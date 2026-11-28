@@ -208,12 +208,16 @@ export function PullRequestRowChip({
   chipState,
   checks,
   prTitle,
+  className,
   ...props
 }: PullRequestRowChipProps) {
   const Icon = state?.Icon ?? PullRequestGlyph.pullRequest;
   return (
     <ComposerControl
       {...props}
+      // 22px row chips sit in tightly stacked lists; drop ComposerControl's 44px touch halo so
+      // coarse taps don't spill onto adjacent rows.
+      className={cn("pointer-coarse:after:hidden", className)}
       size="xs"
       data-fork-composer-status-chip="pull-request"
       data-fork-pr-chip

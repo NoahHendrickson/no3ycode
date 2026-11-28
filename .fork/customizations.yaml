@@ -5956,13 +5956,14 @@
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the title, the sidebar's status mark, a failed thread's error, and a chip per
     pull request (its links plus the linked and branch PR the composer chip shows), rendered as an
-    interactive button through the shared row PR chip (ComposerPullRequestChip PullRequestRowChip,
-    owner's Basic UI kit 552:1425: filled, inked and glyphed by its live PR state — open green,
-    merged purple, closed red, draft/unsynced neutral — with an open PR's CI pill inside the chip
-    and no loose stage label beside it), then the thread's background work as the composer's banner
-    titles it (threadRowLiveState, through presentPendingBackgroundWork). Ready to merge waits until
-    the thread is idle with nothing in the background (maintainer's report, 2026-11-27: a child
-    still running a review read ready).
+    interactive button through the shared row PR chip (ComposerPullRequestChip PullRequestRowChip
+    with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
+    purple, closed red, draft/unsynced neutral — with no border or inset glow on inline transcript
+    rows, an open PR's CI pill inside the chip, and no loose stage label beside it), then the
+    thread's background work as the composer's banner titles it (threadRowLiveState, through
+    presentPendingBackgroundWork). Ready to merge shows only via a launch row's card below it and
+    waits until the thread is idle with nothing in the background (maintainer's report,
+    2026-11-27: a child still running a review read ready).
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
