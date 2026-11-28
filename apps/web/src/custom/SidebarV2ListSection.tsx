@@ -3,7 +3,7 @@
  * row (`fork-coordinator-threads`): a heading whose label folds it, and its cards, the caller's
  * children.
  */
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
@@ -14,6 +14,8 @@ import { SidebarV2SectionLabel } from "./SidebarV2SectionLabel";
 
 export function SidebarV2ListSection(props: {
   readonly label: string;
+  /** Drawn left of the label, in its ink. */
+  readonly icon?: ComponentType<{ readonly className?: string }> | undefined;
   readonly testId: string;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
@@ -21,10 +23,11 @@ export function SidebarV2ListSection(props: {
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
 }) {
-  const { label, testId, collapsed, onToggleCollapsed, children, ...data } = props;
+  const { label, icon: Icon, testId, collapsed, onToggleCollapsed, children, ...data } = props;
   return (
     <SidebarChromeGroup {...data} className="mt-6">
       <div className="flex min-h-8 items-center gap-1.5 px-3">
+        {Icon === undefined ? null : <Icon className="size-4 shrink-0 text-muted-foreground" />}
         <span role="heading" aria-level={2} className="min-w-0 flex-1 truncate text-left">
           <SidebarV2SectionLabel collapsed={collapsed} onToggle={onToggleCollapsed} testId={testId}>
             {label}

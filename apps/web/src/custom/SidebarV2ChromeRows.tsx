@@ -40,13 +40,13 @@ import { CheckIcon, FolderIcon, FolderPlusIcon, SearchIcon } from "./icons/lucid
 // file is fork-owned, so there is no upstream import site to preserve.
 import {
   ArrowUpDownIcon,
-  BotIcon,
   CircleSlashIcon,
   EllipsisVerticalIcon,
   FoldersIcon,
   GitPullRequestIcon,
   NavigationArrowIcon,
-  RocketIcon,
+  Package04Icon,
+  Robot01Icon,
   SettingsIcon,
   ZapIcon,
 } from "./icons/lucide-hugeicons";
@@ -252,7 +252,7 @@ export function SidebarV2ChromeActionRows(props: {
         onClick={props.onNewThread}
       />
       <ChromeLabeledAction
-        icon={BotIcon}
+        icon={Robot01Icon}
         label="New petal"
         ariaLabel="New petal"
         testId="sidebar-v2-new-bot"
@@ -296,7 +296,7 @@ function ChromeNewSprintRow(props: { readonly defaultProject: NewSprintDefaultPr
   return (
     <>
       <ChromeLabeledAction
-        icon={RocketIcon}
+        icon={Package04Icon}
         label="New sprint"
         ariaLabel="New sprint"
         testId="sidebar-v2-new-sprint"

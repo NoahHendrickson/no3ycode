@@ -230,8 +230,8 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     // Icon slot; the Threads row mounts its add, sort and filter glyphs
     // directly. Pin size-4 either way.
     expect(chromeRows).toContain("icon={NavigationArrowIcon}");
-    expect(chromeRows).toContain("icon={BotIcon}");
-    expect(chromeRows).toContain("icon={RocketIcon}");
+    expect(chromeRows).toContain("icon={Robot01Icon}");
+    expect(chromeRows).toContain("icon={Package04Icon}");
     expect(chromeRows).toContain("icon={GitPullRequestIcon}");
     expect(chromeRows).toMatch(/<FolderPlusIcon[\s\S]{0,120}?\bsize-4\b/u);
     const labeledIcon = /<Icon className="([^"]*)"/u.exec(chromeRows)?.[1];

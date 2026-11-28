@@ -5954,12 +5954,13 @@
     its report is the thread's row, its quiet wake goes whole, and it answers from its digest.
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
-    live: a hook, the title, the sidebar's status mark, a failed thread's error, and a chip per
+    live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
+    the title, the sidebar's status mark, a failed thread's error, and a chip per
     pull request (its links plus the linked and branch PR the composer chip shows), rendered as an
     interactive button through the shared row PR chip (ComposerPullRequestChip PullRequestRowChip
     with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
-    purple, closed red, draft/unsynced neutral — with no border or inset glow on inline transcript
-    rows, an open PR's CI pill inside the chip, and no loose stage label beside it), then the
+    purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
+    ready-to-merge card's composer chip keeps its edge), an open PR's CI pill inside the chip, and no loose stage label beside it), then the
     thread's background work as the composer's banner titles it (threadRowLiveState, through
     presentPendingBackgroundWork). Ready to merge shows only via a launch row's card below it and
     waits until the thread is idle with nothing in the background (maintainer's report,
@@ -8956,7 +8957,16 @@
     (fork-bot-digest-links botThreadRowPullRequests; one merged chip so the line fits the 224px
     minimum), and the provider mark, model and effort, ForkSubagentGroup useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
-    2026-11-27), leaving the checkout to the thread.
+    2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
+    text-sidebar-title (14px), the second line text-sidebar-label (13px, the chips' number too), the
+    status mark centred on the title's first line (owner, 2026-11-28). The model reads as said
+    aloud only when its short name does not open on a version: "Opus 5.5", but "Gemini 4 Neon" and
+    "GPT-6-Astra", not "4 Neon" / "6 Astra"; a thread that saved no effort shows its model's
+    default effort, which is what it runs at (custom/forkThreadModel; owner, 2026-11-28). The tab
+    strip has no track behind its closed tabs; the open tab keeps the track under its pick
+    (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
+    label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
+    2026-11-28).
 
     A thread opened from a sprint opens in its panel, never in the main column or a split: the
     panel's header turns into a back arrow and the thread's title, and its body is the thread's

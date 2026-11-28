@@ -4,6 +4,7 @@
  * the thread live and open it in a split beside this conversation.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, use } from "react";
@@ -17,6 +18,8 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
+import { useForkThreadModel } from "../ForkSubagentGroup";
+import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
@@ -140,6 +143,7 @@ export function ForkThreadHookRow(props: {
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
         onClick={openThread}
       >
+        {thread === null ? null : <ThreadProviderMark thread={thread} />}
         <span className="truncate">{title}</span>
         <span className="flex size-4 shrink-0 items-center justify-center">
           <SidebarV2StatusMark status={status} seed={threadKey} idle="dot" celebrate={false} />
@@ -169,6 +173,11 @@ export function ForkThreadHookRow(props: {
       </div>
     </div>
   );
+}
+
+/** The provider the thread runs on, ahead of its name. */
+function ThreadProviderMark(props: { readonly thread: EnvironmentThreadShell }) {
+  return <ForkThreadProviderMark model={useForkThreadModel(props.thread)} />;
 }
 
 /** The threads one reply's turn started, one hooked row each. */

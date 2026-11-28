@@ -336,6 +336,7 @@ export const HardDriveIcon = icon("hard-drive", Hg.HardDriveIcon, "themed");
 export const MemoryStickIcon = icon("memory-stick", Hg.MemoryStickIcon, "themed");
 export const BotIcon = icon("bot", Hg.BotIcon, "themed");
 export const Bot = BotIcon;
+export const Robot01Icon = icon("robot-01", Hg.Robot01Icon, "themed");
 export const Braces = icon("braces", Hg.BracesIcon, "stroke");
 export const LightbulbIcon = icon("lightbulb", Hg.LightbulbIcon, "themed");
 // oxlint-disable-next-line t3code/no-sparkles-icon -- a user-picked project icon resolves "sparkles" by name
@@ -604,6 +605,7 @@ export const TrendingUpIcon = icon("trending-up", Hg.TrendingUpIcon, "stroke");
 export const TicketIcon = icon("ticket", Hg.TicketIcon, "themed");
 export const SlidersHorizontalIcon = icon("sliders-horizontal", Hg.SlidersHorizontalIcon, "stroke");
 export const RocketIcon = icon("rocket", Hg.RocketIcon, "stroke");
+export const Package04Icon = icon("package-04", Hg.Package04Icon, "themed");
 export const WorkflowIcon = icon("workflow", Hg.WorkflowIcon, "stroke");
 export const WorkflowSquare10Icon = icon("workflow-square-10", Hg.WorkflowSquare10Icon, "stroke");
 export const MessageSquareDashedIcon = icon(

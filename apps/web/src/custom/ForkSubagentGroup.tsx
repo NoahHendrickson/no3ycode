@@ -46,6 +46,7 @@ import { serverEnvironment } from "~/state/server";
 import { useQuietThreadShell } from "~/state/entities";
 import { environmentThreadDetails } from "~/state/threads";
 
+import { forkThreadModelWords } from "./forkThreadModel";
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
 import {
   forkSubagentMembers,
@@ -418,7 +419,7 @@ export function useForkSubagentEffort(
   });
 }
 
-/** The model a thread runs and its effort, in the subagent line's words, for a bot panel's row.
+/** The model a thread runs and its effort (forkThreadModelWords), for a bot panel's row.
     Each value is selected on its own, so a providers update re-renders only the rows whose words
     changed. Before providers load the label is the slug's, and there is no effort or driver. */
 export function useForkThreadModel(thread: {
@@ -429,16 +430,17 @@ export function useForkThreadModel(thread: {
   const { environmentId, modelSelection } = thread;
   const instanceId = thread.runtime?.providerInstanceId ?? modelSelection.instanceId;
   const providers = serverEnvironment.providersValueAtom(environmentId);
-  const read = (all: ReadonlyArray<ServerProvider> | null | undefined) => {
-    const provider = all?.find((candidate) => candidate.instanceId === instanceId);
-    return { provider, ...resolveSubagentMetadata({ model: null, modelSelection, provider }) };
-  };
-  const label = useAtomValue(providers, (all) => read(all).modelLabel);
-  const effort = useAtomValue(providers, (all) => {
-    const { provider, modelSlug } = read(all);
-    return formatSubagentEffort({ modelSlug, modelSelection, provider });
-  });
-  const driver = useAtomValue(providers, (all) => read(all).provider?.driver ?? null);
+  const provider = (all: ReadonlyArray<ServerProvider> | null | undefined) =>
+    all?.find((candidate) => candidate.instanceId === instanceId);
+  const label = useAtomValue(
+    providers,
+    (all) => forkThreadModelWords(modelSelection, provider(all)).label,
+  );
+  const effort = useAtomValue(
+    providers,
+    (all) => forkThreadModelWords(modelSelection, provider(all)).effort,
+  );
+  const driver = useAtomValue(providers, (all) => provider(all)?.driver ?? null);
   return { environmentId, instanceId, driver, label, effort };
 }
 

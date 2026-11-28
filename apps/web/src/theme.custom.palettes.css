@@ -515,6 +515,17 @@
       gap: calc(var(--spacing) * 0.25);
     }
 
+    /* A sprint panel's tabs (fork-sprints) sit on no track (owner). The open tab keeps the track
+       under its pick, so it reads exactly as it did on one. */
+    &[data-fork-sprint-tabs] {
+      background-color: transparent;
+
+      & > [data-pressed] {
+        background-color: var(--fork-segmented-track);
+        background-image: linear-gradient(var(--fork-segmented-pick), var(--fork-segmented-pick));
+      }
+    }
+
     /* A plain SegmentedTab has no border, so its line is drawn inside rather than adding one. */
     & > [data-fork-segmented-tab]:not([data-fork-tab])[data-pressed] {
       box-shadow: inset 0 0 0 1px var(--fork-segmented-line);

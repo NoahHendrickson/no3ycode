@@ -37,7 +37,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain("pullRequestLookOf(link.snapshot)");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
-      /\[data-fork-thread-launch-card\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{[^}]*--fork-status-chip-edge:\s*none;[^}]*--fork-pr-chip-edge:\s*none;/u,
+      /\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{\s*--fork-status-chip-edge:\s*none;\s*--fork-pr-chip-edge:\s*none;/u,
     );
   });
 
