@@ -14,12 +14,14 @@ import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@t3to
 import { useState } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
+import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
 import { toastManager } from "~/components/ui/toast";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useEnvironmentScope } from "~/state/session";
+import { useUiStateStore } from "~/uiStateStore";
 
-import { useTellBot } from "../bots/useTellBot";
+import { useTellThread } from "../useTellThread";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
 import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { useThreadAutoMerge } from "../threadAutoMerge";
@@ -43,8 +45,12 @@ export function ForkThreadReadyToMerge(props: {
     branchPullRequest: null,
   });
   const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
-  const tellThread = useTellBot();
+  const tellThread = useTellThread();
   const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const resolveProjectDefault = usePullRequestDefaultMergeMethodResolver(
+    environmentId,
+    thread.projectId,
+  );
   // Merge holds while the host is set to merge it on its own, as the composer's pill does.
   const autoMerge = useThreadAutoMerge(environmentId, thread.projectId, link);
   const host =
@@ -67,7 +73,14 @@ export function ForkThreadReadyToMerge(props: {
           key={link.url}
           disabled={!canSend}
           onSend={() =>
-            tellThread(scopeThreadRef(environmentId, thread.id), threadMergeRequestText(link))
+            tellThread(
+              scopeThreadRef(environmentId, thread.id),
+              // The PR list's choice: the project default, else the method last used there.
+              threadMergeRequestText(
+                link,
+                resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod,
+              ),
+            )
           }
         />
       ) : null}

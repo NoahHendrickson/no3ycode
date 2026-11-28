@@ -7,7 +7,7 @@ import { FORK_COORDINATOR_TAG, isForkCoordinatorThread } from "@t3tools/shared/f
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-import { useTellBot } from "../bots/useTellBot";
+import { useTellThread } from "../useTellThread";
 import {
   COORDINATOR_MENU_ID,
   COORDINATOR_START_MESSAGE,
@@ -33,7 +33,7 @@ export async function switchCoordinator(
 /** Tags or untags the thread, then tells it, behind whatever it is doing. */
 export function useSetCoordinator(): (thread: CoordinatorThread, on: boolean) => Promise<void> {
   const setTag = useOrchestrationCommand(threadEnvironment.setTag);
-  const tell = useTellBot();
+  const tell = useTellThread();
   return async (thread, on) => {
     if (isForkCoordinatorThread(thread.source) === on) return;
     await switchCoordinator(on, {

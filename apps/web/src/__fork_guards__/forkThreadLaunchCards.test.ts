@@ -70,7 +70,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readyCard).toContain('data-fork-composer-status-chip="outline"');
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
-    expect(readyCard).toContain("threadMergeRequestText(link)");
+    expect(readyCard).toContain("threadMergeRequestText(");
     expect(readyCard).not.toContain("usePullRequestActionRunner");
   });
 

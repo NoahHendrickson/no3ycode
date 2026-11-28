@@ -536,11 +536,12 @@ describe("threadRowLiveState", () => {
 });
 
 describe("threadMergeRequestText", () => {
-  it("asks the owning thread to check once more, then merge the PR it names", () => {
+  it("asks the owning thread to check once more, then merge the PR it names by its method", () => {
     const url = "https://github.com/NoahHendrickson/no3ycode/pull/572";
-    const text = threadMergeRequestText({ number: 572, url });
+    const text = threadMergeRequestText({ number: 572, url }, "squash");
     expect(text.startsWith(`Merge PR #572 (${url}). The owner approved it.`)).toBe(true);
     expect(text).toContain("Do one last check first");
+    expect(text).toContain("merge it (merge method: squash)");
     expect(text).toContain("report back instead of merging");
   });
 });
