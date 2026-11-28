@@ -1,6 +1,6 @@
 /**
- * A sidebar section's label and fold caret — the Bots and Threads rows (`fork-bots`) and the
- * status section headers (`sidebar-v2-status-grouping`) share them.
+ * A sidebar section's label and fold caret — the Bots, Threads, Sprints and Coordinators rows
+ * use the label; the status section headers (`sidebar-v2-status-grouping`) share only the caret.
  */
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 
@@ -55,7 +55,10 @@ export function SidebarV2SectionLabel(props: {
       : "text-sidebar-label font-normal text-muted-foreground";
   if (props.onToggle === undefined) {
     return (
-      <span className={cn("inline-flex max-w-full items-center gap-1.5", className)}>
+      <span
+        data-fork-section-label=""
+        className={cn("inline-flex max-w-full items-center gap-1.5", className)}
+      >
         {icon}
         {words}
       </span>
@@ -67,6 +70,7 @@ export function SidebarV2SectionLabel(props: {
       onClick={props.onToggle}
       aria-expanded={props.collapsed !== true}
       data-testid={props.testId}
+      data-fork-section-label=""
       className={cn(
         "group/section inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-left hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         className,
