@@ -172,7 +172,6 @@ describe("fork guard: fork-cool-darker-theme", () => {
       ["../custom/SidebarV2ProjectGroupHeader.tsx", "data-fork-project-section-header"],
       ["../custom/SidebarV2StatusSectionHeader.tsx", "data-fork-status-section-header"],
       ["../custom/SidebarV2SectionLabel.tsx", "data-fork-section-label"],
-      ["../custom/SidebarV2StatusSectionHeader.tsx", "data-fork-section-label"],
       ["../custom/SidebarV2ThreadCardMeta.tsx", "data-fork-thread-card-meta"],
       ["../components/Sidebar.tsx", "data-fork-thread-card-actions"],
       ["../custom/SidebarV2StatusIndicator.tsx", "data-fork-idle-mark"],
@@ -180,6 +179,10 @@ describe("fork guard: fork-cool-darker-theme", () => {
     ] as const) {
       expect(readSibling(file), `${hook} in ${file}`).toContain(`${hook}=""`);
     }
+    // Both of the label's render paths, the plain span and the fold button.
+    expect(
+      readSibling("../custom/SidebarV2SectionLabel.tsx").split('data-fork-section-label=""'),
+    ).toHaveLength(3);
   });
 
   it("keeps gray-400 to the Gray project colour, since Glass repaints it", () => {

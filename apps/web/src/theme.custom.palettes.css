@@ -553,8 +553,8 @@
    labels, marks, carets and icon buttons tint with the surface under them.
    This is an allowlist: anything not named here or below keeps the opaque
    ink. The Bots row is the Projects row's twin, so it rests on the same ink.
-   Every section label (SidebarV2SectionLabel, the status headers) carries
-   data-fork-section-label, so a new section's label never needs its own entry.
+   SidebarV2SectionLabel carries data-fork-section-label, so a new section
+   built on it never needs its own entry.
 
    The derived token, not --muted-foreground: index.css computes
    --contrast-muted-foreground on [data-app-sidebar] and a descendant inherits

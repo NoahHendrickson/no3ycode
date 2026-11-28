@@ -1,6 +1,6 @@
 /**
- * A sidebar section's label and fold caret — the Bots and Threads rows (`fork-bots`) and the
- * status section headers (`sidebar-v2-status-grouping`) share them.
+ * A sidebar section's label and fold caret — the Bots, Threads, Sprints and Coordinators rows
+ * use the label; the status section headers (`sidebar-v2-status-grouping`) share only the caret.
  */
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 
