@@ -59,9 +59,7 @@ export function SprintPanelTabStrip(props: {
           const next = value[0];
           if (isSprintPanelTab(next)) setSprintPanelTab(props.sprintKey, next);
         }}
-        // No track behind the closed tabs; themes that draw one on --fork-segmented-track clear it
-        // in theme.custom.palettes.css.
-        className="bg-transparent dark:bg-transparent"
+        track="none"
         data-fork-sprint-tabs=""
       >
         {SPRINT_PANEL_TABS.map((tab) => {

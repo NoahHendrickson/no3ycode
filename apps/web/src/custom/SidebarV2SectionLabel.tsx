@@ -2,7 +2,7 @@
  * A sidebar section's label and fold caret — the Bots and Threads rows (`fork-bots`) and the
  * status section headers (`sidebar-v2-status-grouping`) share them.
  */
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 
@@ -39,8 +39,16 @@ export function SidebarV2SectionLabel(props: {
   readonly onToggle?: (() => void) | undefined;
   readonly testId: string;
   readonly size?: "sidebar" | "interface";
+  /** Ahead of the label, in its ink. */
+  readonly icon?: ComponentType<{ readonly className?: string }> | undefined;
   readonly children: ReactNode;
 }) {
+  const Icon = props.icon;
+  const icon = Icon === undefined ? null : <Icon className="size-4 shrink-0" />;
+  // The words give the label its baseline, not an icon ahead of them.
+  const words = (
+    <span className={cn("truncate", icon !== null && "self-baseline")}>{props.children}</span>
+  );
   const className =
     props.size === "interface"
       ? "text-base font-normal text-muted-foreground"
@@ -48,7 +56,8 @@ export function SidebarV2SectionLabel(props: {
   if (props.onToggle === undefined) {
     return (
       <span className={cn("inline-flex max-w-full items-center gap-1.5", className)}>
-        <span className="truncate">{props.children}</span>
+        {icon}
+        {words}
       </span>
     );
   }
@@ -63,7 +72,8 @@ export function SidebarV2SectionLabel(props: {
         className,
       )}
     >
-      <span className="truncate">{props.children}</span>
+      {icon}
+      {words}
       <SidebarV2SectionCaret collapsed={props.collapsed === true} className="size-3.5 shrink-0" />
     </button>
   );

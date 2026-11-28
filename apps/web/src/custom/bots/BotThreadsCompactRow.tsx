@@ -7,7 +7,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { PullRequestRowChip } from "../ComposerPullRequestChip";
-import { type ForkThreadModel, useForkThreadModel } from "../ForkSubagentGroup";
+import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
 import type { BotWorkRow } from "./botWork";
@@ -69,7 +69,7 @@ export function BotThreadsCompactRowView(
             )}
             {model === null ? null : (
               <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-                <ForkThreadProviderMark model={model} />
+                <ForkThreadProviderMark provider={model} />
                 <span className="truncate text-foreground">{model.label}</span>
                 {model.effort === null ? null : (
                   <span className="shrink-0 text-muted-foreground">{model.effort}</span>

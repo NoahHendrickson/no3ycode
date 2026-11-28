@@ -515,9 +515,9 @@
       gap: calc(var(--spacing) * 0.25);
     }
 
-    /* A sprint panel's tabs (fork-sprints) sit on no track (owner). The open tab keeps the track
-       under its pick, so it reads exactly as it did on one. */
-    &[data-fork-sprint-tabs] {
+    /* A strip with no track (Tabs track="none"; the sprint panel's, owner): the open tab keeps the
+       track under its translucent pick, so it reads exactly as it did on one. */
+    &[data-fork-tabs-track="none"] {
       background-color: transparent;
 
       & > [data-pressed] {

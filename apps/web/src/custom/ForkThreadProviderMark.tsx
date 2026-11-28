@@ -9,35 +9,39 @@ import type { ProviderDriverKind } from "@t3tools/contracts";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { serverEnvironment } from "~/state/server";
 
-import type { ForkThreadModel } from "./ForkSubagentGroup";
+import type { ForkThreadProvider } from "./forkThreadModel";
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
 
-export function ForkThreadProviderMark(props: { readonly model: ForkThreadModel }) {
-  const { model } = props;
+export function ForkThreadProviderMark(props: { readonly provider: ForkThreadProvider }) {
+  const { provider } = props;
   return (
     <ForkProviderMarkOr
-      driver={model.driver}
+      driver={provider.driver}
       size="0.875rem"
-      fallback={model.driver === null ? null : <ProviderLogo model={model} driver={model.driver} />}
+      fallback={
+        provider.driver === null ? null : (
+          <ProviderLogo provider={provider} driver={provider.driver} />
+        )
+      }
     />
   );
 }
 
 /** The provider's own logo; reads its provider entry only then. */
 function ProviderLogo(props: {
-  readonly model: ForkThreadModel;
+  readonly provider: ForkThreadProvider;
   readonly driver: ProviderDriverKind;
 }) {
-  const { environmentId, instanceId } = props.model;
-  const provider = useAtomValue(serverEnvironment.providersValueAtom(environmentId), (all) =>
+  const { environmentId, instanceId } = props.provider;
+  const entry = useAtomValue(serverEnvironment.providersValueAtom(environmentId), (all) =>
     all?.find((candidate) => candidate.instanceId === instanceId),
   );
   return (
     <ProviderInstanceIcon
       driverKind={props.driver}
-      displayName={provider?.displayName ?? props.model.label}
-      accentColor={provider?.accentColor}
-      acpRegistryIconUrl={provider?.iconUrl}
+      displayName={entry?.displayName ?? props.driver}
+      accentColor={entry?.accentColor}
+      acpRegistryIconUrl={entry?.iconUrl}
       className="z-auto"
       iconClassName="size-3.5"
     />

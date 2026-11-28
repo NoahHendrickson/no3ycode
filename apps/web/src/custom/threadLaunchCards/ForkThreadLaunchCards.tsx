@@ -18,7 +18,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
-import { useForkThreadModel } from "../ForkSubagentGroup";
+import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
@@ -177,7 +177,7 @@ export function ForkThreadHookRow(props: {
 
 /** The provider the thread runs on, ahead of its name. */
 function ThreadProviderMark(props: { readonly thread: EnvironmentThreadShell }) {
-  return <ForkThreadProviderMark model={useForkThreadModel(props.thread)} />;
+  return <ForkThreadProviderMark provider={useForkThreadProvider(props.thread)} />;
 }
 
 /** The threads one reply's turn started, one hooked row each. */

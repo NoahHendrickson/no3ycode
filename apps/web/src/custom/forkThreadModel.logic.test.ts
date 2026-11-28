@@ -2,7 +2,7 @@ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 import { createModelCapabilities, createModelSelection } from "@t3tools/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 
-import { forkThreadModelWords } from "./forkThreadModel";
+import { forkThreadModelWords } from "./forkThreadModel.logic";
 
 const titleCase = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
@@ -68,6 +68,13 @@ describe("forkThreadModelWords", () => {
     ["claudeAgent", "claude-opus-5-5", [{ id: "effort", value: "high" }], "Opus 5.5", "High"],
     ["claudeAgent", "claude-opus-5-5", [], "Opus 5.5", "Medium"],
     ["codex", "gpt-6-astra", [], "GPT-6-Astra", "Medium"],
+    [
+      "codex",
+      "gpt-6-astra",
+      [{ id: "reasoningEffort", value: "retired-effort" }],
+      "GPT-6-Astra",
+      null,
+    ],
   ] as const)("names %s %s with options %j as %s %s", (instance, model, options, label, effort) => {
     const selection = createModelSelection(ProviderInstanceId.make(instance), model, [...options]);
     expect(forkThreadModelWords(selection, providers[instance])).toEqual({ label, effort });

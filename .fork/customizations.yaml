@@ -8955,7 +8955,7 @@
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
     (fork-bot-digest-links botThreadRowPullRequests; one merged chip so the line fits the 224px
-    minimum), and the provider mark, model and effort, ForkSubagentGroup useForkThreadModel; both bot rows
+    minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
     2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
     text-sidebar-title (14px), the second line and the muted time text-sidebar-label (13px, the
@@ -8963,9 +8963,9 @@
     status mark centred on the title's first line (owner, 2026-11-28). The model reads as said
     aloud only when its short name does not open on a version: "Opus 5.5", but "Gemini 4 Neon" and
     "GPT-6-Astra", not "4 Neon" / "6 Astra"; a thread that saved no effort shows its model's
-    default effort, which is what it runs at (custom/forkThreadModel; owner, 2026-11-28). The tab
-    strip has no track behind its closed tabs; the open tab keeps the track under its pick
-    (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
+    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). The tab
+    strip has no track behind its closed tabs (Tabs track="none"); the open tab keeps the track under
+    its pick (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
     label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
     2026-11-28).
 
