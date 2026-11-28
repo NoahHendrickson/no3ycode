@@ -54,6 +54,7 @@ export function SidebarV2StatusSectionHeader(props: {
         aria-expanded={!props.collapsed}
         data-testid="sidebar-v2-status-section-toggle"
         data-status={props.section}
+        data-fork-section-label=""
         className="-ms-3 inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 self-stretch ps-3 text-left text-sidebar-label font-normal text-muted-foreground group-hover/status-header:text-sidebar-foreground focus-visible:rounded-(--radius-sidebar-row) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
       >
         <span className="truncate">{SIDEBAR_V2_STATUS_SECTION_LABELS[props.section]}</span>
