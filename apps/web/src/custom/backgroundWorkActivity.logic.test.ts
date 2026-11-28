@@ -15,7 +15,7 @@ const task = (
 
 describe("backgroundWorkActivity", () => {
   it.each([
-    // The owner's report: a background dev server whose description was the raw command.
+    // A raw command with env assignments and a scratch path.
     [
       task(
         "command",
@@ -40,6 +40,11 @@ describe("backgroundWorkActivity", () => {
     [task("command", "xcodebuild -scheme no3y build"), "Building"],
     [task("command", "vp run mobile:install ios"), "Building"],
     [task("command", "vp add effect"), "Installing packages"],
+    [task("command", "pnpm --filter web dev"), "Running dev server"],
+    [task("command", "pnpm -C apps/web test"), "Running tests"],
+    [task("command", "vp run build && vp run dev"), "Running dev server"],
+    [task("command", "vite build"), "Building"],
+    [task("command", "vite preview"), "Running a command"],
     [task("command", "cd apps/web && sleep 60"), "Waiting"],
     // Paths, quoted text and other programs' arguments never name the work.
     [task("command", "git commit -m 'fix typecheck'"), "Running a command"],
@@ -57,6 +62,14 @@ describe("backgroundWorkActivity", () => {
     [task("subagent", "Subagent: Explore sidebar code"), "Explore sidebar code"],
     [task("subagent", "Fix the vite config"), "Fix the vite config"],
     [task("subagent", "Port the neon review skill"), "Port the neon review skill"],
+    // An untitled subagent carries its prompt; only the first line is read.
+    [
+      task(
+        "subagent",
+        "Look over the sidebar diff.\nRun the tests and start the dev server; neon review comes later.",
+      ),
+      "Look over the sidebar diff",
+    ],
     [
       task("subagent", "Investigate why the sidebar flickers whenever a thread settles"),
       "Waiting on a subagent",
@@ -84,6 +97,13 @@ describe("backgroundWorkActivity", () => {
         task("subagent", "Subagent: Explore sidebar code"),
       ]),
     ).toBe("Explore sidebar code +1");
+    // Unless the agent said it waits on that server.
+    expect(
+      backgroundWorkActivity([
+        { ...task("command", "vp run dev"), awaited: true },
+        task("subagent", "Subagent: Explore sidebar code"),
+      ]),
+    ).toBe("Running dev server +1");
     // Tasks known only by their kind read as the composer's banner counts them, waiting included.
     expect(backgroundWorkActivity([task("command", "ls"), task("command", "pwd")])).toBe(
       "Running 2 commands",

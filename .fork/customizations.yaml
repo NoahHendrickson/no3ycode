@@ -5962,8 +5962,9 @@
     purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
     ready-to-merge card's composer chip keeps its edge), an open PR's CI pill inside the chip, and no loose stage label beside it), then the
     thread's background work in a few words (threadRowLiveState, through custom/backgroundWorkActivity:
-    a command is read by program and subcommand through the shell reader, a description by its
-    opening words; known work by name, such as "Running neon review", "Running tests", "Waiting on
+    a command is read by program and subcommand through the shell reader (its last known step), an
+    untitled subagent by its first line, a description by its opening words; a dev server left up
+    ranks under a description unless the agent marked it awaited; known work by name, such as "Running neon review", "Running tests", "Waiting on
     CI" or "Running dev server"; else a short description written for people; else the composer
     banner's count by kind, waiting included; "+N" for other work. The label names the work, and the
     status mark shows whether the thread waits on it). Never the raw command, a path or an env

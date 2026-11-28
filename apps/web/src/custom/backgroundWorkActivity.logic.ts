@@ -91,13 +91,12 @@ function programWork(program: string, args: ReadonlyArray<string>, path: string)
   if (/sol[-_](?:loop|review)/iu.test(script)) return "solReview";
   const [sub, next] = args;
   if (PACKAGE_RUNNERS.has(program)) {
-    if (sub === undefined) return null;
-    if (sub === "run" || sub === "exec" || sub === "x") {
-      return next === undefined
-        ? null
-        : (scriptWork(next) ?? programWork(next, args.slice(2), next));
-    }
-    return scriptWork(sub) ?? programWork(sub, args.slice(1), sub);
+    // A runner flag's value (`pnpm --filter web dev`) can sit before the script.
+    const named = args.filter((arg) => arg !== "run" && arg !== "exec" && arg !== "x");
+    const script = named.map(scriptWork).find((work) => work !== null);
+    return (
+      script ?? (named[0] === undefined ? null : programWork(named[0], named.slice(1), named[0]))
+    );
   }
   if (program === "gh") {
     return (sub === "run" && next === "watch") || (sub === "pr" && next === "checks") ? "ci" : null;
@@ -122,17 +121,17 @@ function segmentWork(segment: string): Work | null {
   return programWork(program, args, path);
 }
 
-/** The best work across a command's `&&`, `;` and `|` segments. */
+/** The last segment with known work: a background chain lives as its last step (`build && dev`
+    runs the dev server), and a pipe's tail (`| tail -40`) names nothing. */
 function commandWork(command: string): Work | null {
-  let best: Work | null = null;
+  let last: Work | null = null;
   let rest: string | null = commandDisplayText(command);
   for (let segments = 0; rest !== null && segments < 32; segments++) {
     const split = shell.splitFirstShellCommand(rest);
-    const work = segmentWork(split.firstCommand);
-    if (work !== null && (best === null || compareWork(work, best) < 0)) best = work;
+    last = segmentWork(split.firstCommand) ?? last;
     rest = split.remainingCommand;
   }
-  return best;
+  return last;
 }
 
 const PROSE: ReadonlyArray<readonly [RegExp, Work]> = [
@@ -158,22 +157,19 @@ interface Reading {
   readonly label: string;
 }
 
-function compareWork(a: Work, b: Work): number {
-  return (
-    TIERS.indexOf(WORK[a].tier) - TIERS.indexOf(WORK[b].tier) ||
-    WORK_ORDER.indexOf(a) - WORK_ORDER.indexOf(b)
-  );
-}
-
 function readTask(task: OrchestrationV2PendingBackgroundTask): Reading {
+  // A subagent with no title carries its whole prompt; only its first line is title-sized.
   const raw = task.description?.trim() ?? "";
-  const text = task.kind === "subagent" ? formatSubagentDisplayTitle(raw).trim() : raw;
+  const text =
+    task.kind === "subagent" ? formatSubagentDisplayTitle(raw.split("\n")[0]!).trim() : raw;
   const prose = task.kind === "subagent" || isProse(text);
   const work = prose
     ? (PROSE.find(([pattern]) => pattern.test(text))?.[1] ?? null)
     : commandWork(text);
   if (work !== null) {
-    return { tier: WORK[work].tier, order: WORK_ORDER.indexOf(work), label: WORK[work].label };
+    // Only the agent knows a command is a wait rather than a server it left up.
+    const tier = task.awaited === true ? "awaited" : WORK[work].tier;
+    return { tier, order: WORK_ORDER.indexOf(work), label: WORK[work].label };
   }
   const described = text.replace(/[.:\s]+$/u, "");
   if (isProse(described) && described.split(/\s+/u).length <= MAX_DESCRIPTION_WORDS) {
