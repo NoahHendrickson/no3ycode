@@ -51,7 +51,7 @@ import {
   useAnsweredBotDigestAsks,
   useBotDigestConversation,
 } from "./useAnsweredBotDigestAsks";
-import { useTellBot } from "./useTellBot";
+import { useTellThread } from "../useTellThread";
 
 const NO_DIGEST = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false)).pipe(
   Atom.withLabel("bot-digest:none"),
@@ -105,7 +105,7 @@ function BotDigestAsksFor(props: {
   );
   // One card at a time, so the stack above the composer never grows with the list.
   const [page, setPage] = useState<BotDigestPage>({ key: null, index: 0 });
-  const tellBot = useTellBot();
+  const tellBot = useTellThread();
   const openThread = useOpenThread();
   const file = AsyncResult.getOrElse(result, () => null);
   const contents = file === null || file.exists === false ? null : file.contents;

@@ -7,7 +7,7 @@ import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 import { botCrewMessage, botWorkTagWrites } from "./botCrew";
 import { botWorkOwnerId } from "./botWorkRoster";
-import { useTellBot } from "./useTellBot";
+import { useTellThread } from "../useTellThread";
 
 /** Moves `thread` to `botId`'s work (null: to no bot's) and tells each bot what changed. */
 export function useSetBotWork(): (
@@ -15,7 +15,7 @@ export function useSetBotWork(): (
   botId: ThreadId | null,
 ) => Promise<void> {
   const setTag = useOrchestrationCommand(threadEnvironment.setTag);
-  const tellBot = useTellBot();
+  const tellBot = useTellThread();
   return async (thread, botId) => {
     const previous = botWorkOwnerId(thread.source);
     if (previous === botId) return;

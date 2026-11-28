@@ -5977,9 +5977,14 @@
     Then a launch row hands that PR to a card below it sharing the answered-request card surface
     (FORK_THREAD_CARD_SURFACE in ForkThreadRequestCard, with the row's connector arm turned down
     into the card, inset ps-3 as RequestFrame does), containing ForkThreadReadyToMerge's composer
-    controls: the PR chip, a Merge PR chip, which merges on the host after a confirm (the owner's
-    click is the approval; held while auto-merge is armed, as the composer pill is, and left to the
-    PR page for a stacked PR or a host without merge, as the PR list's Merge is), and an outlined
+    controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
+    merge it after one last check (green checks, answered reviews, mergeable and current with its
+    base, by the project default merge method else the last used, as the PR list picks;
+    threadMergeRequestText through useTellThread, no confirm: the click is the approval and
+    the thread is the check; owner, 2026-11-28) and holds "Sent to thread" so it sends once (held
+    while auto-merge is armed, as the composer pill is, and left to the PR page for a stacked PR or
+    a host without merge, as the PR list's Merge is; like the composer's Merge PR pill it asks the
+    thread, and only the PR list's Merge merges on the host), and an outlined
     Go to thread chip (same composer status-chip pill geometry with transparent fill).
     threadRowLiveState alone decides readiness and hands the line its link (the chip is
     ComposerPullRequestChip ThreadPullRequestChip, shared with the composer). A launched thread
@@ -5996,6 +6001,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/forkWorkReports.ts
   shadows: []
@@ -8885,7 +8891,7 @@
     - apps/web/src/custom/bots/readListedBots.ts
     - apps/web/src/custom/bots/useSetBotWork.ts
     # One send-to-bot path, shared with the digest's answers.
-    - apps/web/src/custom/bots/useTellBot.ts
+    - apps/web/src/custom/useTellThread.ts
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
@@ -10582,7 +10588,7 @@
     one in chat. The switch is the `coordinator` tag (thread.tag.set). The standing rules reach
     the thread as a queued owner message when it is switched on (custom/coordinator/
     coordinatorThreads COORDINATOR_START_MESSAGE, and COORDINATOR_STOP_MESSAGE to switch off, sent
-    through fork-bot-crew's useTellBot), which works
+    through fork-bot-crew's useTellThread), which works
     on every provider and marks when the mode began. They stay short: delegate real work with
     delegate_task so the panel shows it, never listing or linking the children (a reply's
     thread links get cut off; the subagents card and the panel show them); short turns that

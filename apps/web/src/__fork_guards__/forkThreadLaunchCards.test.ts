@@ -69,6 +69,9 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain('data-fork-composer-status-chip="outline"');
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
+    // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
+    expect(readyCard).toContain("threadMergeRequestText(");
+    expect(readyCard).not.toContain("usePullRequestActionRunner");
   });
 
   it("answers a thread's open question or approval inline, and only inline in a sprint", () => {

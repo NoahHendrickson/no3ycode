@@ -8,6 +8,7 @@ import type {
   EnvironmentId,
   OrchestrationV2PendingBackgroundTask,
   OrchestrationV2TurnItemStatus,
+  PullRequestMergeMethod,
   RunId,
   ThreadId,
   ThreadLinkedPullRequest,
@@ -431,5 +432,19 @@ export function forkThreadLaunchListsEqual(
   return a.every(
     (entry, index) =>
       entry.id === b[index]?.id && forkThreadLaunchesEqual(entry.launch, b[index]?.launch),
+  );
+}
+
+/** What the ready-to-merge card's Merge PR sends the thread that owns the PR: the owner's approval,
+    with the thread's own last check before it merges, by the method the PR list would use. */
+export function threadMergeRequestText(
+  link: { readonly number: number; readonly url: string },
+  method: PullRequestMergeMethod,
+): string {
+  return (
+    `Merge PR #${link.number} (${link.url}). The owner approved it. Do one last check first: ` +
+    "checks green, review comments answered, mergeable and up to date with its base. If all is " +
+    `good, merge it (merge method: ${method}); if not, fix what you can or report back instead ` +
+    "of merging."
   );
 }
