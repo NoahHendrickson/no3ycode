@@ -448,12 +448,12 @@ const ROW_DENSITY = {
     time: "text-xs text-muted-foreground",
   },
   // A sprint's and a coordinator's panel (Basic UI kit 551:2943): the sidebar's thread title type
-  // for both, so the rows follow Sidebar font size; the time muted (owner).
+  // and the second line's for the time, muted, so the rows follow Sidebar font size (owner).
   compact: {
     item: "gap-2 px-2.5",
     lines: "gap-1.5",
     title: "text-sidebar-title",
-    time: "text-sidebar-title text-muted-foreground",
+    time: "text-sidebar-label text-muted-foreground",
   },
 } as const;
 
