@@ -30,6 +30,11 @@ describe("threadActivitySummary", () => {
     [task("command", "xcodebuild -scheme no3y build"), "Building"],
     [task("command", "node shot.mjs after dark # playwright capture"), "Taking screenshots"],
     [task("command", "vp i"), "Installing packages"],
+    [task("command", "vp add effect"), "Installing packages"],
+    // Words in a path never name the work.
+    [task("command", "cd ~/worktrees/fix-build-tests-lint && vp run dev"), "Running dev server"],
+    [task("command", "oxlint tests/foo.ts"), "Running checks"],
+    [task("command", "cat node_modules/vite-plus/package.json"), "Running a command"],
     [task("command", "sleep 300 && gh pr view 12"), "Waiting"],
     // A description written for people stays, when it is short.
     [task("command", "Start the relay tunnel"), "Start the relay tunnel"],
@@ -58,6 +63,13 @@ describe("threadActivitySummary", () => {
         task("command", "vp test run b.test.ts"),
       ]),
     ).toBe("Running neon review +2");
+    // A description outranks a dev server left up.
+    expect(
+      threadActivitySummary([
+        task("command", "vp run dev"),
+        task("subagent", "Subagent: Explore sidebar code"),
+      ]),
+    ).toBe("Explore sidebar code +1");
     expect(threadActivitySummary([task("command", "a"), task("command", "b")])).toBe(
       "Running 2 commands",
     );

@@ -25,27 +25,27 @@ const KNOWN_WORK: ReadonlyArray<{
   },
   {
     pattern:
-      /\b(?:vitest|jest|pytest|playwright\s+test|(?:vp|pnpm|npm|yarn|bun|go|cargo|swift|deno)\s+(?:run\s+)?test)\b|\btests\b/i,
+      /\b(?:vitest|jest|pytest|playwright\s+test|(?:vp|pnpm|npm|yarn|bun|go|cargo|swift|deno)\s+(?:run\s+)?test)\b|\brun(?:ning)?\s+(?:\w+\s+){0,2}tests?\b/i,
     label: "Running tests",
   },
   {
-    pattern: /\b(?:check:changed|typecheck|tsc|oxlint|eslint|lint|knip)\b/i,
+    pattern: /(?<![\w./-])(?:check:changed|typecheck|tsc|oxlint|eslint|lint|knip)(?![\w/-])/i,
     label: "Running checks",
   },
   {
     pattern:
-      /\b(?:(?:vp|pnpm|npm|yarn|bun|cargo)\s+(?:run\s+)?build|vp\s+pack|xcodebuild|gradlew|mobile:install)\b|\bbuild\b/i,
+      /\b(?:(?:vp|pnpm|npm|yarn|bun|cargo)\s+(?:run\s+)?build|vp\s+pack|xcodebuild|gradlew|mobile:install)\b/i,
     label: "Building",
   },
   { pattern: /\b(?:playwright|screenshots?)\b/i, label: "Taking screenshots" },
   {
     pattern:
-      /\b(?:(?:vp|pnpm|npm|yarn|bun)\s+(?:run\s+)?dev|next\s+dev|vite|expo\s+start|metro)\b|\bdev\s+server\b/i,
+      /\b(?:(?:vp|pnpm|npm|yarn|bun)\s+(?:run\s+)?dev|next\s+dev|vite(?![.-])|expo\s+start|metro)\b|\bdev\s+server\b/i,
     label: "Running dev server",
     lingering: true,
   },
   {
-    pattern: /\b(?:vp\s+i|(?:pnpm|npm|yarn|bun)\s+(?:install|add|i)|pod\s+install)\b/i,
+    pattern: /\b(?:(?:vp|pnpm|npm|yarn|bun)\s+(?:install|add|i)|pod\s+install)\b/i,
     label: "Installing packages",
     lingering: true,
   },
@@ -54,7 +54,7 @@ const KNOWN_WORK: ReadonlyArray<{
 
 /** A description written for people: capitalized, a few words, no path, flag or shell syntax. */
 const MAX_DESCRIPTION_WORDS = 5;
-const PEOPLE_TEXT = /^[A-Z][^/\\=$`|&;<>{}()~]*$/u;
+const PEOPLE_TEXT = /^[A-Z][^/\\=$`|&;<>{}()~\r\n]*$/u;
 
 function describedLabel(description: string): string | null {
   const text = description.replace(/[.:\s]+$/u, "");
