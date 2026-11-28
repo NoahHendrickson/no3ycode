@@ -26,7 +26,7 @@ import type { TimelineEntry } from "~/session-logic";
 
 import { pullRequestChipStateOf } from "../composerPullRequestChip.logic";
 import { forkWorkReportOfEntry, forkWorkReportThreadId } from "../forkWorkReports";
-import { threadActivitySummary } from "./threadActivity.logic";
+import { backgroundWorkActivity } from "../backgroundWorkActivity.logic";
 
 export interface ForkThreadLaunch {
   /** The input's title; null when an oversized input was cut down on the wire. */
@@ -207,7 +207,7 @@ export function threadRowLiveState(
 } {
   if (thread === null) return { activity: null, pullRequests: [], ready: null };
   const work = thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task));
-  const activity = threadActivitySummary(work);
+  const activity = backgroundWorkActivity(work);
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = status === "waiting" && thread.runtime?.status === "idle";
   const idle = (status === "ready" || parked) && activity === null;
