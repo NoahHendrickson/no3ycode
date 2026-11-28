@@ -3,7 +3,7 @@ import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { resolvePullRequestState } from "~/components/pullRequest/pullRequestPresentation";
-import { pullRequestLookOf } from "~/custom/bots/BotPullRequestMark";
+import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import { BotThreadsCompactRowView } from "~/custom/bots/BotThreadsCompactRow";
 import { BotThreadsRowView } from "~/custom/bots/BotThreadsPanel";
 import { BotThreadsPanelControls } from "~/custom/bots/BotThreadsPanelControls";
