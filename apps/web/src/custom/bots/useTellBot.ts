@@ -6,7 +6,7 @@ import { readThreadShell } from "~/state/entities";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-/** Queues `text` as the owner's message to the bot, behind whatever it is doing; false when it was
+/** Queues `text` as the owner's message to the bot (or any thread), behind whatever it is doing; false when it was
     not sent (the bot is gone or archived, or the command failed). */
 export function useTellBot(): (
   botRef: ScopedThreadRef,

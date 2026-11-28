@@ -1,7 +1,8 @@
 /**
  * A launched thread's PR, ready to merge, acted on from the conversation that started it — see
  * `.fork/customizations.yaml#fork-thread-launch-cards`. One slim line under the thread's row, made
- * of the composer's own controls: its PR chip, a merge chip, and an outlined Go to thread chip.
+ * of the composer's own controls: its PR chip, a merge chip that asks the owning thread to merge
+ * (it checks once more first), and an outlined Go to thread chip.
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -10,27 +11,22 @@ import {
 } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
-import { useAtomValue } from "@effect/atom-react";
+import { useState } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
-import { resolvePullRequestMergeMethod } from "~/components/pullRequest/pullRequestDetail.logic";
-import {
-  usePullRequestActionRunner,
-  usePullRequestDefaultMergeMethodResolver,
-} from "~/components/pullRequest/usePullRequestActions";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
+import { toastManager } from "~/components/ui/toast";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { readLocalApi } from "~/localApi";
-import { pullRequestEnvironment } from "~/state/pullRequests";
-import { useUiStateStore } from "~/uiStateStore";
 
+import { useTellBot } from "../bots/useTellBot";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
-import { GitMergeIcon } from "../icons/lucide-hugeicons";
+import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { useThreadAutoMerge } from "../threadAutoMerge";
+import { threadMergeRequestText } from "./threadLaunch.logic";
 
 /** `link`, the thread's current PR, already read ready (threadRowLiveState). The owner's click on
-    Merge, once confirmed, is the approval: it merges on the host as the PR list's Merge does, and
-    like it leaves a stacked PR to its PR page. */
+    Merge is the approval; the thread that owns the PR does the merge, and like the PR list's Merge
+    the card leaves a stacked PR to its PR page. */
 export function ForkThreadReadyToMerge(props: {
   readonly thread: EnvironmentThreadShell;
   readonly link: ThreadPullRequestLink;
@@ -46,47 +42,13 @@ export function ForkThreadReadyToMerge(props: {
     branchPullRequest: null,
   });
   const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
-  const canWrite = useAtomValue(pullRequestEnvironment.runAction.permissionAtom(environmentId));
-  const resolveProjectDefault = usePullRequestDefaultMergeMethodResolver(
-    environmentId,
-    thread.projectId,
-  );
+  const tellThread = useTellBot();
   // Merge holds while the host is set to merge it on its own, as the composer's pill does.
   const autoMerge = useThreadAutoMerge(environmentId, thread.projectId, link);
   const host =
     sourceControlClients.findByChangeRequestUrl(link.url) ?? UNKNOWN_SOURCE_CONTROL_CLIENT;
-  const { actionPending, perform } = usePullRequestActionRunner({
-    environmentId,
-    reference: {
-      projectId: thread.projectId,
-      host: link.host,
-      repository: link.repository,
-      number: link.number,
-    },
-    terminology: host.changeRequest,
-    resolveMergeMethod: (detail) => {
-      const allowed = detail.capabilities.mergeMethods.filter(
-        (method) => detail.mergeCapabilities[method],
-      );
-      if (allowed.length === 0)
-        throw new Error("No merge method is available for this repository.");
-      return resolvePullRequestMergeMethod(
-        allowed,
-        null,
-        resolveProjectDefault(),
-        useUiStateStore.getState().pullRequestMergeMethod,
-      );
-    },
-  });
   const offersMerge =
     autoMerge === null && link.stack === null && host.changeRequestActions.has("merge");
-  const merge = async () => {
-    const confirmed = await readLocalApi()?.dialogs.confirm(
-      [`Merge pull request #${link.number}?`, link.snapshot?.title].filter(Boolean).join("\n"),
-      { initialFocus: "confirm" },
-    );
-    if (confirmed === true) void perform("merge");
-  };
   return (
     <div
       className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
@@ -99,16 +61,11 @@ export function ForkThreadReadyToMerge(props: {
         onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
       />
       {offersMerge ? (
-        <ComposerControl
-          size="xs"
-          data-fork-composer-status-chip="merge"
-          disabled={!canWrite || actionPending}
-          onClick={() => void merge()}
-        >
-          <GitMergeIcon aria-hidden />
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          Merge PR
-        </ComposerControl>
+        <ForkMergeRequestChip
+          onSend={() =>
+            tellThread(scopeThreadRef(environmentId, thread.id), threadMergeRequestText(link))
+          }
+        />
       ) : null}
       <ComposerControl
         size="xs"
@@ -119,5 +76,35 @@ export function ForkThreadReadyToMerge(props: {
         Go to thread
       </ComposerControl>
     </div>
+  );
+}
+
+/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (the card
+    goes when the thread runs), and only a failed send offers it again. */
+export function ForkMergeRequestChip(props: { readonly onSend: () => Promise<boolean> }) {
+  const [sent, setSent] = useState(false);
+  const send = async () => {
+    setSent(true);
+    if (await props.onSend()) return;
+    setSent(false);
+    toastManager.add({
+      type: "error",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+      title: "Could not send the merge to the thread",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+      description: "Try again, or open the thread and ask it there.",
+    });
+  };
+  return (
+    <ComposerControl
+      size="xs"
+      data-fork-composer-status-chip="merge"
+      disabled={sent}
+      onClick={() => void send()}
+    >
+      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
+      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+      {sent ? "Sent to thread" : "Merge PR"}
+    </ComposerControl>
   );
 }
