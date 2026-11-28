@@ -514,7 +514,7 @@ describe("threadRowLiveState", () => {
     });
     // A review still running can change the PR, so it says that instead.
     expect(read("ready", [review])).toEqual({
-      activity: "Waiting · Neon review: sprint start page",
+      activity: "Running neon review",
       stages: [null, "checks-failing"],
       readyUrl: null,
     });

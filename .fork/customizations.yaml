@@ -5961,8 +5961,11 @@
     with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
     purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
     ready-to-merge card's composer chip keeps its edge), an open PR's CI pill inside the chip, and no loose stage label beside it), then the
-    thread's background work as the composer's banner titles it (threadRowLiveState, through
-    presentPendingBackgroundWork). Ready to merge shows only via a launch row's card below it and
+    thread's background work in a few words (threadRowLiveState, through threadActivitySummary:
+    known work by name, such as "Running neon review", "Running tests", "Waiting on CI" or
+    "Running dev server"; else a short description written for people; else the kind; "+N" for
+    other work), never the raw command, a path or an env assignment (owner's report, 2026-11-28:
+    a row read "Running · S=/private/tmp/…"). Ready to merge shows only via a launch row's card below it and
     waits until the thread is idle with nothing in the background (maintainer's report,
     2026-11-27: a child still running a review read ready).
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
@@ -5986,6 +5989,7 @@
   tier: 4
   files:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.ts
+    - apps/web/src/custom/threadLaunchCards/threadActivity.logic.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
@@ -6004,6 +6008,7 @@
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
+    - apps/web/src/custom/threadLaunchCards/threadActivity.logic.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
 - id: fork-subagent-spawn-card
