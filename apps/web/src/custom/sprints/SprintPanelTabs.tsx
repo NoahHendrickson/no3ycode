@@ -59,6 +59,7 @@ export function SprintPanelTabStrip(props: {
           const next = value[0];
           if (isSprintPanelTab(next)) setSprintPanelTab(props.sprintKey, next);
         }}
+        track="none"
         data-fork-sprint-tabs=""
       >
         {SPRINT_PANEL_TABS.map((tab) => {

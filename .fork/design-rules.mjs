@@ -199,6 +199,9 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("wrapper: the frame both storied bot rows draw in (Fork/Petal work row)", {
     "bots/BotThreadsPanel.tsx": ["BotThreadsRowFrame"],
   }),
+  ...b5Exempt("wrapper: picks the fork's provider mark or upstream's ProviderInstanceIcon", {
+    "ForkThreadProviderMark.tsx": ["ForkThreadProviderMark"],
+  }),
   ...b5Exempt("wrapper around PullRequestChipControl (Fork/Composer PR chip)", {
     "ComposerPullRequestChip.tsx": ["ThreadPullRequestChip"],
   }),

@@ -339,8 +339,8 @@
     --fork-pr-chip-ink: #166534;
   }
   &[data-pr-state="merged"] {
-    --fork-pr-chip-fill: #ece6fb;
-    --fork-pr-chip-fill-hover: #e2d9f8;
+    --fork-pr-chip-fill: #f2eefd;
+    --fork-pr-chip-fill-hover: #e9e2fa;
     --fork-pr-chip-ink: #6d28d9;
   }
   &[data-pr-state="closed"] {
@@ -363,8 +363,8 @@
     --fork-pr-chip-ink: #74f1a1;
   }
   &[data-pr-state="merged"] {
-    --fork-pr-chip-fill: #483b6a;
-    --fork-pr-chip-fill-hover: #4e3f72;
+    --fork-pr-chip-fill: #54467a;
+    --fork-pr-chip-fill-hover: #5a4b82;
     --fork-pr-chip-ink: #c9b2ff;
   }
   &[data-pr-state="closed"] {
@@ -375,12 +375,15 @@
 }
 
 /* The row variant: a bot panel's or inline transcript's thread row wears the chip smaller and
-   deeper (Basic UI kit 551:2943 / 552:1425): 22px tall, 6px in, 8px corners, the 12px number, and
-   a darker fill under the same edge. The CI pill is 16px, so it sits 3px from the chip's top,
-   bottom and end: it reaches 3px into the end padding, which the chip keeps at 6px when there is
-   no CI. */
+   deeper (Basic UI kit 551:2943 / 552:1425): 22px tall, 6px in, 8px corners, the row's --text-xs
+   number, and a darker flat fill with no border or inset glow (owner). The CI pill is 16px, so it
+   sits 3px from the chip's top, bottom and end: it reaches 3px into the end padding, which the
+   chip keeps at 6px when there is no CI. The ready-to-merge card's chip is the composer's and keeps
+   its edge. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-fork-composer-status-chip="pull-request"][data-fork-pr-chip-variant="row"] {
+  --fork-status-chip-edge: none;
+  --fork-pr-chip-edge: none;
   --fork-status-chip-height: calc(var(--spacing) * 5.5);
   gap: calc(var(--spacing) * 1);
   padding-inline: calc(var(--spacing) * 1.5);
@@ -405,34 +408,25 @@
   }
 }
 
+/* A bot panel row's second line (BotThreadsCompactRow) is the sidebar's 13px label type, its
+   chips' number and "+N" too (owner). */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-bot-row-detail] {
+  --text-xs: var(--text-sidebar-label);
+  --text-xs--line-height: var(--text-sidebar-label--line-height);
+}
+
 :root[data-fork="noahhendrickson-t3code"].dark
   [data-fork-composer-status-chip="pull-request"][data-fork-pr-chip-variant="row"] {
-  /* The composer's sheen and halo glow on a chip this small: its rims and ring only. */
-  --fork-pr-chip-edge:
-    inset 0 1px 1px -0.5px rgb(from var(--fork-pr-chip-ink) r g b / 20%),
-    inset 0 -1px 1px -0.5px rgb(from var(--fork-pr-chip-ink) r g b / 12%),
-    inset 0 0 0 1px rgb(from var(--fork-pr-chip-ink) r g b / 8%);
-
   &[data-pr-state="open"] {
     --fork-pr-chip-fill: #1c3c2b;
     --fork-pr-chip-fill-hover: #224834;
   }
   &[data-pr-state="merged"] {
-    --fork-pr-chip-fill: #2e2645;
-    --fork-pr-chip-fill-hover: #372e52;
+    --fork-pr-chip-fill: #3a3058;
+    --fork-pr-chip-fill-hover: #42375f;
   }
   &[data-pr-state="closed"] {
     --fork-pr-chip-fill: #3d2325;
     --fork-pr-chip-fill-hover: #492a2c;
   }
-}
-
-/* Inline transcript PR chips (ForkThreadHookRow): flat state fill only, no border or inset glow.
-   Placed after the dark row rule so equal specificity wins in both light and dark modes; panel-row,
-   composer, and ready-to-merge card chips keep their edges. */
-:root[data-fork="noahhendrickson-t3code"]
-  [data-fork-thread-launch-card]
-  [data-fork-composer-status-chip="pull-request"][data-fork-pr-chip-variant="row"] {
-  --fork-status-chip-edge: none;
-  --fork-pr-chip-edge: none;
 }

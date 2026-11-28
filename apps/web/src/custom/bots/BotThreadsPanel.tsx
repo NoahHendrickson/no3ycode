@@ -447,12 +447,13 @@ const ROW_DENSITY = {
     title: "text-sm",
     time: "text-xs text-muted-foreground",
   },
-  // A sprint's and a coordinator's panel (Basic UI kit 551:2943): the title's type for both.
+  // A sprint's and a coordinator's panel (Basic UI kit 551:2943): the sidebar's thread title type
+  // and the second line's for the time, muted, so the rows follow Sidebar font size (owner).
   compact: {
     item: "gap-2 px-2.5",
     lines: "gap-1.5",
-    title: "text-base",
-    time: "text-base text-foreground",
+    title: "text-sidebar-title",
+    time: "text-sidebar-label text-muted-foreground",
   },
 } as const;
 
@@ -482,19 +483,16 @@ export function BotThreadsRowFrame(
         )}
         data-testid="bot-threads-row"
       >
-        <span className="flex h-5 w-3 shrink-0 items-center justify-center">
+        {/* The title's type, so the mark centres on the title's first line at any size. */}
+        <span className={cn("flex h-lh w-3 shrink-0 items-center justify-center", density.title)}>
           <SidebarV2StatusMark status={props.status} seed={props.seed} idle="dot" />
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col", density.lines)}>
           <span className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn("min-w-0 flex-1 truncate leading-5 text-foreground", density.title)}
-            >
+            <span className={cn("min-w-0 flex-1 truncate text-foreground", density.title)}>
               {props.title}
             </span>
-            <span className={cn("shrink-0 leading-5 tabular-nums", density.time)}>
-              {props.time}
-            </span>
+            <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
           </span>
           {props.detail}
         </span>

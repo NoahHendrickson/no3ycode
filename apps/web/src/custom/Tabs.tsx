@@ -18,7 +18,8 @@ const TRACK_HEIGHT = { sm: "h-7", md: "h-8", lg: "h-9" } as const satisfies Reco
   TabsSize,
   string
 >;
-const TRACK = "shrink-0 rounded-xl bg-sidebar-control-surface p-0 dark:bg-sidebar-control-surface";
+const TRACK_SHAPE = "shrink-0 rounded-xl p-0";
+const TRACK = `${TRACK_SHAPE} bg-sidebar-control-surface dark:bg-sidebar-control-surface`;
 const TAB =
   "h-full rounded-xl border border-transparent text-sidebar-muted-foreground hover:text-sidebar-foreground data-pressed:border-sidebar-border data-pressed:bg-sidebar data-pressed:text-sidebar-foreground dark:data-pressed:bg-sidebar dark:data-pressed:text-sidebar-foreground";
 const ICON_TAB = `aspect-square px-0 ${TAB}`;
@@ -26,13 +27,24 @@ const ICON_TAB = `aspect-square px-0 ${TAB}`;
 const WIDE_ICON_TAB = `px-2.5 ${TAB}`;
 const WORD_TAB = `px-3 ${TAB}`;
 
-/** Set on the track, so every tab in a strip matches. */
+/** Set on the track, so every tab in a strip matches. `track="none"` draws no track behind the
+    tabs; the chosen one keeps its look (theme.custom.palettes.css). */
 export function Tabs({
   className,
   size = "sm",
+  track,
   ...props
-}: ComponentProps<typeof SegmentedTabs> & { readonly size?: TabsSize }) {
-  return <SegmentedTabs {...props} className={cn(TRACK, TRACK_HEIGHT[size], className)} />;
+}: ComponentProps<typeof SegmentedTabs> & {
+  readonly size?: TabsSize;
+  readonly track?: "none" | undefined;
+}) {
+  return (
+    <SegmentedTabs
+      {...props}
+      data-fork-tabs-track={track}
+      className={cn(track === "none" ? TRACK_SHAPE : TRACK, TRACK_HEIGHT[size], className)}
+    />
+  );
 }
 
 export function Tab({ className, ...props }: ComponentProps<typeof SegmentedTab>) {
