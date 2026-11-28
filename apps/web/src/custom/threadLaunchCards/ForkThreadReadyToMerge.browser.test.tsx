@@ -7,7 +7,7 @@ import { ForkMergeRequestChip } from "./ForkThreadReadyToMerge";
 describe("ForkMergeRequestChip", () => {
   it("sends the merge once, however often it is clicked", async () => {
     const onSend = vi.fn(() => Promise.resolve(true));
-    await using screen = await render(<ForkMergeRequestChip onSend={onSend} />);
+    await using screen = await render(<ForkMergeRequestChip disabled={false} onSend={onSend} />);
     await userEvent.click(screen.getByRole("button", { name: "Merge PR" }));
     const sent = screen.getByRole("button", { name: "Sent to thread" });
     await expect.element(sent).toBeDisabled();
@@ -17,7 +17,7 @@ describe("ForkMergeRequestChip", () => {
 
   it("offers Merge PR again when the send fails", async () => {
     const onSend = vi.fn(() => Promise.resolve(false));
-    await using screen = await render(<ForkMergeRequestChip onSend={onSend} />);
+    await using screen = await render(<ForkMergeRequestChip disabled={false} onSend={onSend} />);
     await userEvent.click(screen.getByRole("button", { name: "Merge PR" }));
     await expect.element(screen.getByRole("button", { name: "Merge PR" })).toBeEnabled();
     expect(onSend).toHaveBeenCalledTimes(1);

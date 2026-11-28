@@ -10,13 +10,14 @@ import {
   UNKNOWN_SOURCE_CONTROL_CLIENT,
 } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { useState } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
 import { toastManager } from "~/components/ui/toast";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
+import { useEnvironmentScope } from "~/state/session";
 
 import { useTellBot } from "../bots/useTellBot";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
@@ -43,6 +44,7 @@ export function ForkThreadReadyToMerge(props: {
   });
   const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
   const tellThread = useTellBot();
+  const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   // Merge holds while the host is set to merge it on its own, as the composer's pill does.
   const autoMerge = useThreadAutoMerge(environmentId, thread.projectId, link);
   const host =
@@ -62,6 +64,8 @@ export function ForkThreadReadyToMerge(props: {
       />
       {offersMerge ? (
         <ForkMergeRequestChip
+          key={link.url}
+          disabled={!canSend}
           onSend={() =>
             tellThread(scopeThreadRef(environmentId, thread.id), threadMergeRequestText(link))
           }
@@ -81,7 +85,10 @@ export function ForkThreadReadyToMerge(props: {
 
 /** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (the card
     goes when the thread runs), and only a failed send offers it again. */
-export function ForkMergeRequestChip(props: { readonly onSend: () => Promise<boolean> }) {
+export function ForkMergeRequestChip(props: {
+  readonly disabled: boolean;
+  readonly onSend: () => Promise<boolean>;
+}) {
   const [sent, setSent] = useState(false);
   const send = async () => {
     setSent(true);
@@ -99,7 +106,7 @@ export function ForkMergeRequestChip(props: { readonly onSend: () => Promise<boo
     <ComposerControl
       size="xs"
       data-fork-composer-status-chip="merge"
-      disabled={sent}
+      disabled={props.disabled || sent}
       onClick={() => void send()}
     >
       {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
