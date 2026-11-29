@@ -453,8 +453,7 @@
 /* The compact row every started thread uses is the base, and the drawn draft box overrides it.
    The body wrapper carries the surface's px-2 py-2.5: the compact row is 6px on every side, so
    the 28px buttons (2px into their 32px slots) sit 8px from every edge of a 44px surface. The
-   draft box puts the prompt 10px from the top and its 32px attach and send row 6px in from the
-   sides and the bottom, so those buttons also sit 8px from the edges; the prompt keeps 12px. */
+   draft box shares that inset and only moves its top to 10px, where the prompt line starts. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"]
   [data-chat-composer-body="true"] {
@@ -464,7 +463,7 @@
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"][data-draft-hero]
   [data-chat-composer-body="true"] {
-  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5);
+  padding-top: calc(var(--spacing) * 2.5);
 }
 
 /* Attach and send sit 2px either side of the prompt on the compact row. */
@@ -508,8 +507,8 @@
   --fork-composer-prompt-pad-block: calc(var(--spacing) * 1);
   grid-area: prompt;
   min-height: calc(var(--spacing) * 13.5);
-  /* Back in to 12px from the body's 6px; the start keeps the base -4px overhang. */
-  margin-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+  /* 6px further in than attach and send; the start still carries the base -4px overhang. */
+  margin-inline: calc(var(--spacing) * 1.5 - var(--spacing)) calc(var(--spacing) * 1.5);
 }
 
 :root[data-fork="noahhendrickson-t3code"]
@@ -536,8 +535,9 @@
    400ms clock and curve as upstream's slide to the dock (draftHeroTransition,
    shadowed in overrides/components/chat), so the composer travels and shrinks
    as one motion instead of snapping to the compact row and then sliding. The
-   action row's flex-direction cannot animate and flips at the start; the
-   padding and the prompt's reserved height carry the visible change. Declared
+   action row's flex-direction and the prompt's inline margin cannot ride it and
+   flip at the start; the top padding and the prompt's reserved height carry
+   the visible change. Declared
    on the base elements, not under data-draft-hero, so both directions ease.
    Reduced motion drops it, the same query upstream skips its slide on. */
 :root[data-fork="noahhendrickson-t3code"] [data-chat-composer-body="true"] {
