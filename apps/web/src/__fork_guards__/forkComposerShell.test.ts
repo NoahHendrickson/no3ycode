@@ -708,7 +708,8 @@ describe("fork guard: fork-composer-shell", () => {
     expect(chatComposer).toMatch(
       /const composerAttachAction = showComposerAttachAction \? \([\s\S]*?\) : null;(?:(?!fork:begin fork-composer-shell)[\s\S])*?\/\* fork:end fork-composer-shell \*\//u,
     );
-    expect(chatComposer).toContain("leadingAction={composerAttachAction}");
+    // Attach leads the slot; a new-thread draft's Coordinator toggle may follow it (fork-coordinator-threads).
+    expect(chatComposer).toMatch(/leadingAction=\{[\s\S]{0,400}?\bcomposerAttachAction\b/u);
     expect(theme).toMatch(
       /:is\(\[data-fork-composer-action="attach"\],\s*\[data-fork-composer-action="dictate"\]\)\s*\{[^}]*padding-inline:\s*0/u,
     );

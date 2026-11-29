@@ -52,50 +52,10 @@
   background: transparent;
 }
 
-/* The new-thread Coordinator pill (fork-coordinator-threads), a CheckboxPill that wears the composer
-   card's own surface: the vessel's fill here; the sheets that blur, frost or natively draw the card
-   list the pill beside it (palettes, glass, inlet-black). */
+/* The new-thread Coordinator toggle (fork-coordinator-threads): a CheckboxPill beside attach in the
+   prompt row, with no surface of its own (owner). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-toggle] {
-  background: var(--fork-composer-vessel-bg);
-}
-
-/* Flat Glass and Basic follow the owner's Figma 558:7712: one edge on a layer of its own, above
-   whichever surface a sheet paints, native glass included. Dark themes light it with a white wash
-   and glints; on Basic Light, where white glints vanish, it falls back to the vessel's ring. */
-:root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
-    [data-fork-theme="basic"]
-  ) {
-  --fork-checkbox-pill-radius: 10px;
-
-  & [data-fork-coordinator-toggle] {
-    position: relative;
-    isolation: isolate;
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      background: var(--fork-coordinator-toggle-wash, none);
-      box-shadow: var(
-        --fork-coordinator-toggle-rim,
-        inset 0 0 0 1px var(--fork-draft-vessel-ring, var(--fork-composer-border))
-      );
-      pointer-events: none;
-    }
-  }
-}
-
-:root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
-    [data-fork-theme="basic"].dark
-  ) {
-  --fork-coordinator-toggle-wash: var(--fork-white-16);
-  --fork-coordinator-toggle-rim:
-    inset 0 -0.5px 0.5px rgb(255 255 255 / 30%), inset 0 0.5px 0.5px rgb(255 255 255 / 35%),
-    inset 0 1px 3px rgb(255 255 255 / 15%);
+  background: transparent;
 }
 
 /* Two ComposerControls in one pill: the halves take the pill's height, ink and type. A learned

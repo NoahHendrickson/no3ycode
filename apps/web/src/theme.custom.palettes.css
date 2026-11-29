@@ -2177,7 +2177,6 @@
   :is(
     [data-fork-composer-stack="true"] [data-fork-composer-vessel],
     [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-    [data-fork-composer-stack="true"] [data-fork-coordinator-toggle],
     [data-fork-draft-launchpad-card]
   ) {
   background: var(--fork-composer-vessel-bg);
@@ -2194,12 +2193,6 @@
       var(--fork-composer-control-hover),
       var(--fork-composer-control-hover)
     );
-  }
-
-  /* The Coordinator pill blurs at its Figma's 24 (558:7712), 12px in CSS. */
-  &[data-fork-coordinator-toggle] {
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
   }
 }
 
@@ -2237,24 +2230,12 @@
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: transparent;
 
-  &
-    :is(
-      [data-fork-composer-vessel],
-      [data-fork-draft-launchpad-card],
-      [data-fork-coordinator-toggle]
-    ) {
+  & :is([data-fork-composer-vessel], [data-fork-draft-launchpad-card]) {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  /* The native card's own dark outer edge reads as a stroke beside the pill's glints. */
-  & [data-fork-coordinator-toggle]::after {
-    box-shadow:
-      var(--fork-coordinator-toggle-rim),
-      0 0 0 0.5px var(--fork-white-40);
   }
 
   & [data-fork-composer-status-chip="stash"] {

@@ -5,7 +5,7 @@
   align-items: center;
   gap: calc(var(--spacing) * 2);
   padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
-  border-radius: var(--fork-checkbox-pill-radius, var(--radius-lg));
+  border-radius: var(--radius-lg);
   font-size: var(--fork-composer-chip-text);
   font-weight: 400;
   line-height: calc(var(--fork-composer-chip-text) + var(--spacing) * 1.5);

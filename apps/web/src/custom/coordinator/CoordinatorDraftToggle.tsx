@@ -1,6 +1,5 @@
-/** The new-thread composer's "Coordinator" switch, a CheckboxPill over the card's top-right corner,
-    in the card's own surface (ComposerShell.css) — see
-    `.fork/customizations.yaml#fork-coordinator-threads`. */
+/** The new-thread composer's "Coordinator" switch, a bare CheckboxPill beside attach in the prompt
+    row (ComposerShell.css) — see `.fork/customizations.yaml#fork-coordinator-threads`. */
 import { CheckboxPill } from "../CheckboxPill";
 import { CoordinatorIcon } from "../icons/lucide-hugeicons";
 
@@ -12,8 +11,6 @@ export function CoordinatorDraftToggle(props: {
   return (
     <CheckboxPill
       data-fork-coordinator-toggle
-      // Last and pushed right in the chip row above the composer.
-      className="order-last ml-auto"
       // The editor keeps focus on a click, as it does for the composer's other controls.
       preserveFocus
       checked={props.on}
@@ -21,6 +18,7 @@ export function CoordinatorDraftToggle(props: {
       disabled={props.disabled}
       label="Coordinator"
       icon={CoordinatorIcon}
+      iconClassName="size-3"
       tooltip="Start as a coordinator: it hands the work to delegated threads and stays free to talk"
     />
   );

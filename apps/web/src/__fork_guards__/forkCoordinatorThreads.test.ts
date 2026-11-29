@@ -96,7 +96,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(composer).toContain("<CoordinatorDraftToggle");
     // Only a send in flight disables it: a draft with no project yet has no operate scope.
     expect(composer).toMatch(/<CoordinatorDraftToggle[^>]*disabled=\{isSendBusy\}/u);
-    // The generic CheckboxPill, in the composer card's own surface, natively drawn where the card is.
+    // The generic CheckboxPill, beside attach in the prompt row with no surface of its own.
+    expect(composer).toMatch(/\{composerAttachAction\}\s*\{forkCoordinatorToggle\}/u);
     const toggle = read("../custom/coordinator/CoordinatorDraftToggle.tsx");
     expect(toggle).toContain("<CheckboxPill");
     expect(toggle).toContain("data-fork-coordinator-toggle");
@@ -107,17 +108,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(read("../custom/CheckboxPill.css")).toMatch(
       /\[data-fork-checkbox-pill\] \{[^}]*color: var\(--basic-text-strong, var\(--foreground\)\);/u,
     );
-    expect(read("../custom/forkDraftLiquidGlass.ts")).toContain(
-      '"[data-fork-coordinator-toggle]",',
-    );
-    const shellCss = read("../custom/ComposerShell.css");
-    expect(shellCss).toMatch(
-      /\[data-fork-coordinator-toggle\] \{\s*background: var\(--fork-composer-vessel-bg\);/u,
-    );
-    // Figma 558:7712: a white wash and lit rim on their own layer, over whichever surface paints.
-    expect(shellCss).toContain("--fork-checkbox-pill-radius: 10px;");
-    expect(shellCss).toMatch(
-      /&::after \{[^}]*background: var\(--fork-coordinator-toggle-wash, none\);\s*box-shadow: var\(\s*--fork-coordinator-toggle-rim,/u,
+    expect(read("../custom/ComposerShell.css")).toMatch(
+      /\[data-fork-coordinator-toggle\] \{\s*background: transparent;/u,
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");
