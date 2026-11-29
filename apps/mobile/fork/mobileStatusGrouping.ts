@@ -1,4 +1,5 @@
 /** Mobile status-grouped thread list, search/filter/sort pipeline, nav state, and peek selectors. */
+import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   threadSearchMatchKey,
@@ -241,6 +242,8 @@ export function buildNo3yStatusGroupedList(input: {
 
   const rosterThreads = filterForkRosterVisibleThreads(input.threads);
   const listedThreads = rosterThreads.filter((thread) => {
+    // Coordinators list in their own section (no3yHostThreads), never among the threads.
+    if (isListedCoordinator(thread)) return false;
     if (input.environmentId !== null && thread.environmentId !== input.environmentId) return false;
     if (projectKeys !== null && !projectKeys.has(`${thread.environmentId}:${thread.projectId}`)) {
       return false;

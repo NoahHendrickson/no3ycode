@@ -76,6 +76,8 @@ import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
 import { No3yBotsGrid } from "./No3yBotsGrid";
 import { listNo3yBots } from "./forkBots";
+import { No3yHostSections } from "./No3yHostSections";
+import { buildNo3yHostSections } from "./no3yHostThreads";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
@@ -338,13 +340,31 @@ export function No3yThreadsListView(props: {
     onSelectThread(thread);
   };
 
+  const hostSections = buildNo3yHostSections({
+    threads: props.threads,
+    environmentId: props.selectedEnvironmentId,
+    projectKeys:
+      props.scopedProjectGroup === null
+        ? null
+        : new Set(
+            props.scopedProjectGroup.projectRefs.map(
+              (ref) => `${ref.environmentId}:${ref.projectId}`,
+            ),
+          ),
+    searchQuery: props.searchQuery,
+    matchedThreadKeys: props.searchMatchByKey,
+    statusFilter: props.statusFilter,
+    now: props.now,
+  });
+  const hasHostRows = hostSections.sprints.length + hostSections.coordinators.length > 0;
+
   const renderItem = ({ item }: { readonly item: No3yStatusGroupedListItem }) => {
     if (item.type === "no3y-section-header") {
       return (
         <No3yStatusSectionHeader
           section={item.section}
           count={item.count}
-          isFirst={item.isFirst}
+          isFirst={item.isFirst && !hasHostRows}
           collapsed={item.collapsed}
           disabled={item.disabled}
           onToggle={toggleSection}
@@ -459,6 +479,17 @@ export function No3yThreadsListView(props: {
           threadSearchMatchKey({ environmentId: bot.environmentId, threadId: bot.id }),
         )),
   );
+  const hostRows = (isFirst: boolean) => (
+    <No3yHostSections
+      sprints={hostSections.sprints}
+      coordinators={hostSections.coordinators}
+      isFirst={isFirst}
+      selectedThreadKey={props.selectedThreadKey}
+      onOpen={selectThread}
+      onRename={props.onRenameThread}
+      onArchive={props.onArchiveThread}
+    />
+  );
   const listEmpty =
     hasSearchQuery && props.searchIsPending ? (
       <EmptyState
@@ -547,22 +578,29 @@ export function No3yThreadsListView(props: {
                   selectedThreadKey: props.selectedThreadKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
+                  hasHostRows,
                 }}
                 ListHeaderComponent={
                   no3yBottomNav ? (
-                    <No3yBotsGrid
-                      bots={bots}
-                      threads={props.threads}
-                      now={props.now}
-                      onOpen={selectThread}
-                      onRename={props.onRenameThread}
-                      onArchive={props.onArchiveThread}
-                      onDelete={props.onDeleteThread}
-                    />
+                    <>
+                      <No3yBotsGrid
+                        bots={bots}
+                        threads={props.threads}
+                        now={props.now}
+                        onOpen={selectThread}
+                        onRename={props.onRenameThread}
+                        onArchive={props.onArchiveThread}
+                        onDelete={props.onDeleteThread}
+                      />
+                      {hostRows(bots.length === 0)}
+                    </>
                   ) : (
-                    <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 }}>
-                      {filterBar}
-                    </View>
+                    <>
+                      <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 }}>
+                        {filterBar}
+                      </View>
+                      {hostRows(true)}
+                    </>
                   )
                 }
                 ListHeaderComponentStyle={{ zIndex: 1 }}

@@ -9532,8 +9532,8 @@
     becomes its own glass bubble beside the usage one for it, and the
     Automations filter and the model sheet's Favorites/provider and Access
     menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
-    ThreadListFilters.tsx stays untouched). Live, unarchived bots (the Mac's
-    listing rule, fork/forkBots.ts) sit above the status sections under
+    ThreadListFilters.tsx stays untouched). Live, unarchived Petals (the Mac's
+    listing rule, fork/forkBots.ts: sprints list in their own section) sit above the status sections under
     "Petals" (a collapse chevron, as the Mac's header), as the Mac's Petal
     tiles, five to a row and wrapping (fewer still span the row): 12pt-radius
     liquid-glass tiles (fork/No3yGlass.tsx, a wash over it while pressed; rows rise in and
@@ -9840,6 +9840,16 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
+    Under the Petals, Sprints (Package04) and Coordinators (WorkflowSquare10)
+    sections list the Mac's sprints and coordinators oldest first (fork/no3yHostThreads.ts,
+    fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
+    own status mark trailing and, for a meta line, its children's needs-you, working and
+    completed counts, each with its status mark (zeros left out; children by client-runtime
+    threadParentOf, from shells only, so a coordinator's idle delegated children that shells
+    omit go uncounted). Sprints leave the Petals grid and coordinators the status groups and
+    search results; the sections follow the environment, project and search filters and hide
+    under a status filter. Owner answers 2026-11-29: no swipe on these rows; a long press
+    offers Rename and Archive.
   tier: 4
   files:
     - apps/mobile/fork/forkStatusGrouping.ts
@@ -9913,6 +9923,9 @@
     - apps/mobile/fork/forkBots.test.ts
     - apps/mobile/fork/botMascotArt.ts
     - apps/mobile/fork/No3yBotsGrid.tsx
+    - apps/mobile/fork/No3yHostSections.tsx
+    - apps/mobile/fork/no3yHostThreads.ts
+    - apps/mobile/fork/no3yHostThreads.test.ts
     - apps/mobile/fork/No3yStatusPill.tsx
     - apps/mobile/fork/No3yStatusSheet.tsx
     - apps/mobile/fork/no3yStatusSheetStore.ts
