@@ -95,9 +95,10 @@ const BUSY_RUN_STATUSES: ReadonlyArray<OrchestrationV2Run["status"]> = [
 /** Sends the bot to all of its work. Only a queued notice saying it covers a later report, since
     the bot then looks at every thread anyway. */
 const CHECK_OTHERS = "Your other threads may have changed too";
-/** Whether a notice's own words, not a reply it quotes, send the bot to all of its work. */
+/** Whether a notice's own instruction line, not a title or a reply it quotes, sends the bot to all
+    of its work. */
 function sendsToAllWork(text: string): boolean {
-  return text.split("\n").some((line) => !line.startsWith(">") && line.includes(CHECK_OTHERS));
+  return text.split("\n").some((line) => line.startsWith(FROM_T3) && line.includes(CHECK_OTHERS));
 }
 const FROM_T3 = "This notice comes from T3 Code, not from your owner.";
 const CHECK_THE_REST = `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`;
@@ -149,7 +150,7 @@ function notice(work: OrchestrationV2AppThread, report: Report, context: NoticeC
       const quiet =
         others === null
           ? `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`
-          : `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${others === "" ? "" : `${others} Report only what another thread has that your owner has not seen.`}`;
+          : `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${others === "" ? "" : ` unless another thread has something your owner has not seen.${others}`}`;
       return {
         prefix: SEEN_MESSAGE_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
@@ -243,22 +244,28 @@ const make = Effect.gen(function* () {
     ) {
       return;
     }
-    const next = notice(work, value, {
+    const context = {
       sprint: isForkSprintThread(bot.thread.tags),
       busy: bot.runs.length > 0,
-      reply: value.kind === "request" ? null : yield* lastReply(work.id, value.run),
-    });
+      reply: null,
+    };
+    // What covers a notice depends only on its kind, so a covered one reads no reply.
+    const { coveredBy } = notice(work, value, context);
     const covering = bot.runs
       .filter(
         (run) =>
           run.status === "queued" &&
-          next.coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
+          coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
       )
       .map((run) => run.userMessageId);
     if (covering.length > 0) {
       const queued = yield* projections.getMessagesById(botId, covering);
       if ([...queued.values()].some((message) => sendsToAllWork(message.text))) return;
     }
+    const next = notice(work, value, {
+      ...context,
+      reply: value.kind === "request" ? null : yield* lastReply(work.id, value.run),
+    });
     yield* engine.dispatch({
       type: "message.dispatch",
       commandId: CommandId.make(`server:${next.prefix.slice("message:".length)}${key}`),

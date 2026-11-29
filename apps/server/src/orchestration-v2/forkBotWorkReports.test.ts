@@ -322,7 +322,8 @@ it.effect(
       yield* reply(
         chips,
         "chips-final",
-        "Opened PR #12. Checks are running.",
+        // A reply quoting the sweep line is not the notice sending the sprint to its other threads.
+        "Opened PR #12. Checks are running.\nYour other threads may have changed too.",
         DateTime.add(now, { seconds: 1 }),
       );
 
@@ -336,7 +337,10 @@ it.effect(
       assert.include(first?.message.text, "only if that does not tell you what happened");
       assert.notInclude(first?.message.text, "Looking at the chip styles.");
       assert.notInclude(first?.message.text, "DIGEST.md");
-      assert.notInclude(first?.message.text, "Your other threads may have changed too");
+      assert.notInclude(
+        first?.message.text.replace(/^>.*$/gmu, ""),
+        "Your other threads may have changed too",
+      );
 
       // That notice waits now, so the next one goes out on its own and sends the sprint to the rest.
       const rows = yield* runFor(work("rows"), "launch-rows");
