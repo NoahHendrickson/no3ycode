@@ -92,6 +92,7 @@
   "apps/fork-storybook/stories/fork/ThemePicker.stories.tsx": "819dcb7b564de19f",
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": "a549f3d82550c8cf",
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": "62a176c6c22aa1c5",
+  "apps/fork-storybook/stories/fork/TurnFoldLabel.stories.tsx": "f011be301cec5d8d",
   "apps/fork-storybook/stories/fork/UpdateDownloadRing.stories.tsx": "82fcebcd2aff3fa5",
   "apps/fork-storybook/stories/foundations/Colors.stories.tsx": "869e4974eb84bfb1",
   "apps/fork-storybook/stories/foundations/Geometry.stories.tsx": "c845a7b5340b2535",

@@ -24,6 +24,9 @@ import { forkSpaceTranscript, forkTranscriptGapStyle } from "~/custom/forkTransc
 /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
 import { ForkTurnDiffStat } from "~/custom/ForkTurnDiffStat";
 /* fork:end fork-inline-turn-diff */
+/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+import { ForkTurnFoldLabel } from "~/custom/ForkTurnFoldLabel";
+/* fork:end fork-turn-fold-summary */
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
 import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
@@ -2032,17 +2035,29 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           data-scroll-anchor-ignore
           onClick={toggle}
           aria-busy={loading}
-          className="flex cursor-pointer select-none items-center gap-1 rounded-md px-1 text-sm leading-relaxed text-muted-foreground tabular-nums transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+          /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+          // min-w-0 lets a long summary truncate instead of pushing the diff stat off the row.
+          className="flex min-w-0 cursor-pointer select-none items-center gap-1 rounded-md px-1 text-sm leading-relaxed text-muted-foreground tabular-nums transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+          /* fork:end fork-turn-fold-summary */
         >
-          <span>
-            {row.label}
-            {error ? ` · ${error}` : ""}
-          </span>
-          {row.expanded ? (
-            <ChevronDownIcon className="size-3.5" />
+          {/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */}
+          {row.forkSummary ? (
+            <ForkTurnFoldLabel summary={row.forkSummary} error={error} />
           ) : (
-            <ChevronRightIcon className="size-3.5" />
+            /* fork:end fork-turn-fold-summary */
+            <span>
+              {row.label}
+              {error ? ` · ${error}` : ""}
+            </span>
+            /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
           )}
+          {/* Upstream: size-3.5; a truncating label must not squeeze the chevron. */}
+          {row.expanded ? (
+            <ChevronDownIcon className="size-3.5 shrink-0" />
+          ) : (
+            <ChevronRightIcon className="size-3.5 shrink-0" />
+          )}
+          {/* fork:end fork-turn-fold-summary */}
         </button>
         {/* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */}
         {/* The diff stat holds the far right; the hover timestamp shows beside it. */}

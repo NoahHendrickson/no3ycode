@@ -2163,8 +2163,11 @@ describe("deriveMessagesTimelineRows", () => {
     const shape = (timeline: ReadonlyArray<MessagesTimelineRow>) =>
       timeline.map((row) =>
         row.kind === "turn-fold"
-          ? `fold:${row.label}`
-          : row.kind === "message"
+          ? /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary
+               Upstream: `fold:${row.label}`. This case is about folding; the fork names the work. */
+            `fold:${row.forkSummary ? `Worked for ${row.forkSummary.duration}` : row.label}`
+          : /* fork:end fork-turn-fold-summary */
+            row.kind === "message"
             ? `${row.message.role}:${row.message.id}`
             : row.kind,
       );
