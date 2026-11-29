@@ -28,7 +28,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ForkSubagentLinkScope } from "../../custom/ForkSubagentLinkChip";
 /* fork:end no3y-subagent-link-chip */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-import { ForkThreadLaunchList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
+import { ForkThreadRowList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
 /* fork:end fork-thread-launch-cards */
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
@@ -89,8 +89,8 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           </div>
         ) : null}
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-        {row.forkLaunches === undefined ? null : (
-          <ForkThreadLaunchList launches={row.forkLaunches} className="mt-2" />
+        {row.forkThreadRows === undefined ? null : (
+          <ForkThreadRowList rows={row.forkThreadRows} className="mt-2" />
         )}
         {/* fork:end fork-thread-launch-cards */}
         {row.showAssistantMeta ? (

@@ -180,9 +180,11 @@ describe("launch rows", () => {
         : row.kind === "message"
           ? [
               `reply:${row.message.id}`,
-              ...(row.forkLaunches === undefined
+              ...(row.forkThreadRows === undefined
                 ? []
-                : [`in-reply:${row.forkLaunches.map((launch) => launch.id).join("+")}`]),
+                : [
+                    `in-reply:${row.forkThreadRows.map((item) => (item.kind === "launch" ? item.id : item.label)).join("+")}`,
+                  ]),
             ]
           : row.kind === "assistant-meta"
             ? [`actions:${row.message.id}`]
@@ -259,9 +261,11 @@ describe("launch rows", () => {
       row.kind === "message"
         ? [
             `reply:${row.message.id}`,
-            ...(row.forkLaunches === undefined
+            ...(row.forkThreadRows === undefined
               ? []
-              : [`in-reply:${row.forkLaunches.map((launch) => launch.id).join("+")}`]),
+              : [
+                  `in-reply:${row.forkThreadRows.map((item) => (item.kind === "launch" ? item.id : item.label)).join("+")}`,
+                ]),
           ]
         : [],
     );
@@ -302,7 +306,98 @@ describe("launch rows", () => {
         workReportEntry("thread-elsewhere", "run-3"),
         reply("woken", "run-3"),
       ]),
-    ).toEqual(["reply:started", "in-reply:a", "reply:other", "reply:woken"]);
+    ).toEqual([
+      "reply:started",
+      "in-reply:a",
+      "reply:other",
+      "reply:woken",
+      "in-reply:thread-elsewhere finished",
+    ]);
+  });
+
+  it("draws a report's thread row inside its wake's reply, a quiet wake's in the reply before", () => {
+    const tool = (id: string, runId: string): TimelineEntry => ({
+      id,
+      kind: "work",
+      createdAt: at,
+      entry: { id, createdAt: at, runId: RunId.make(runId), label: id, tone: "tool" },
+    });
+    const ask: TimelineEntry = {
+      id: "ask",
+      kind: "message",
+      createdAt: at,
+      message: {
+        id: MessageId.make("ask"),
+        role: "user",
+        runId: RunId.make("run-4"),
+        text: "ask",
+        streaming: false,
+        createdAt: at,
+        updatedAt: at,
+      },
+    };
+    const shown = (timelineEntries: TimelineEntry[], runningRunId?: string) =>
+      deriveMessagesTimelineRows({
+        timelineEntries,
+        isWorking: runningRunId !== undefined,
+        ...(runningRunId === undefined ? {} : { runningRunId: RunId.make(runningRunId) }),
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkQuietWakes: "bot",
+        forkHosted: true,
+      }).flatMap((row) =>
+        row.kind === "work"
+          ? row.groupedEntries.map((entry) => `report:${entry.label}`)
+          : row.kind === "message"
+            ? [
+                `${row.message.role}:${row.message.id}`,
+                ...(row.forkThreadRows ?? []).map((item) =>
+                  item.kind === "report" ? `in-reply:${item.label}` : `in-reply:${item.id}`,
+                ),
+              ]
+            : [],
+      );
+    // Reports sit inside a reply above its actions, once per thread; a question stays the card
+    // that opens its wake.
+    expect(
+      shown([
+        workReportEntry("thread-x", "run-1"),
+        reply("woken", "run-1"),
+        workReportEntry("thread-x", "run-2"),
+        reply("quiet-1", "run-2", FORK_BOT_QUIET_REPLY),
+        workReportEntry("thread-y", "run-3"),
+        reply("quiet-2", "run-3", FORK_BOT_QUIET_REPLY),
+        ask,
+        reply("answered", "run-4"),
+        workReportEntry("thread-z", "run-5"),
+        reply("about-z", "run-5"),
+        workReportEntry("thread-q", "run-6", "question"),
+        reply("asking", "run-6"),
+      ]),
+    ).toEqual([
+      "assistant:woken",
+      "in-reply:thread-x finished",
+      "in-reply:thread-y finished",
+      "user:ask",
+      "assistant:answered",
+      "assistant:about-z",
+      "in-reply:thread-z finished",
+      "report:thread-q has a question",
+      "assistant:asking",
+    ]);
+    // While its wake runs, a report stays where the wake starts, so the row cannot move along
+    // with each new reply.
+    const woken = [workReportEntry("thread-z", "run-1"), reply("first", "run-1")];
+    expect(shown(woken, "run-1")).toEqual(["report:thread-z finished", "assistant:first"]);
+    // A quiet wake's report never joins a reply across another turn's rows.
+    expect(
+      shown([
+        reply("before", "run-1"),
+        tool("failed-step", "run-2"),
+        workReportEntry("thread-y", "run-3"),
+        reply("quiet", "run-3", FORK_BOT_QUIET_REPLY),
+      ]),
+    ).toContain("report:thread-y finished");
   });
 
   it("holds a sprint turn's started launches while its replies are held", () => {
@@ -345,7 +440,7 @@ describe("launch rows", () => {
         row.kind === "fork-thread-launch"
           ? row.launches.map((launch) => launch.id)
           : row.kind === "message"
-            ? (row.forkLaunches?.map((launch) => launch.id) ?? [])
+            ? (row.forkThreadRows?.map((launch) => launch.id) ?? [])
             : row.kind === "work" || row.kind === "work-live"
               ? ["steps"]
               : [],
@@ -382,7 +477,7 @@ describe("launch rows", () => {
               entry.itemType === "notification" ? [entry.label] : [],
             )
           : row.kind === "message"
-            ? (row.forkLaunches?.map((launch) => launch.id) ?? [])
+            ? (row.forkThreadRows?.map((launch) => launch.id) ?? [])
             : row.kind === "turn-fold" || row.kind === "working"
               ? [row.id]
               : [],
@@ -434,13 +529,16 @@ describe("launch rows", () => {
       forkQuietWakes: "bot",
       forkHosted: true,
     });
-    // The moved launch stays on the later reply's forkLaunches (where ForkThreadLaunchList draws
+    // The moved launch stays on the later reply's forkThreadRows (where ForkThreadRowList draws
     // kind="launch" and ForkThreadReadyToMerge), never on the launch reply or as a report row.
     const startedRow = rows.find((row) => row.kind === "message" && row.message.id === "started");
     const readyRow = rows.find((row) => row.kind === "message" && row.message.id === "ready");
-    expect(startedRow?.kind === "message" ? startedRow.forkLaunches : null).toBeUndefined();
-    expect(readyRow?.kind === "message" ? readyRow.forkLaunches : null).toEqual([
+    const launchesOf = (row: (typeof rows)[number] | undefined) =>
+      row?.kind === "message" ? row.forkThreadRows?.filter((item) => item.kind === "launch") : null;
+    expect(launchesOf(startedRow)).toEqual([]);
+    expect(launchesOf(readyRow)).toEqual([
       {
+        kind: "launch",
         id: "a",
         launch: {
           title: "a",
@@ -451,15 +549,19 @@ describe("launch rows", () => {
       },
     ]);
     // Unlaunched thread keeps only its latest quiet-wake report via lastThreadReportIds; launched
-    // thread's reports (visible or quiet) draw no report row.
+    // thread's reports (visible or quiet) draw no report row. The kept one joins the reply before it.
     const reportIds = rows.flatMap((row) =>
       row.kind === "work"
         ? row.groupedEntries.flatMap((entry) =>
             entry.itemType === "notification" ? [entry.id] : [],
           )
-        : [],
+        : row.kind === "message"
+          ? (row.forkThreadRows ?? []).flatMap((item) =>
+              item.kind === "report" ? [`${row.message.id}:${item.id}`] : [],
+            )
+          : [],
     );
-    expect(reportIds).toEqual([workReportEntry("thread-elsewhere", "run-3").id]);
+    expect(reportIds).toEqual([`started:${workReportEntry("thread-elsewhere", "run-3").id}`]);
   });
 });
 
@@ -804,7 +906,7 @@ describe("a host's launch calls in the entries", () => {
         : row.kind === "message"
           ? [
               `${row.kind}:${row.message.id}`,
-              ...(row.forkLaunches ?? []).map((l) => `in-reply:${l.id}`),
+              ...(row.forkThreadRows ?? []).map((l) => `in-reply:${l.id}`),
             ]
           : row.kind === "fork-thread-launch"
             ? row.launches.map((l) => `launch:${l.id}`)
