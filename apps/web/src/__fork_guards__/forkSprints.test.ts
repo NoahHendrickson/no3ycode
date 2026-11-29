@@ -42,6 +42,7 @@ import {
   SPRINT_MEMORY_FILE,
   SPRINT_OWNER_EDITS_DIRECTORY,
   SPRINT_PLAN_FILE,
+  withSprintAnswer,
 } from "../custom/sprints/sprintThreads";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
@@ -112,7 +113,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 11,
-  sha256: "907e7c0d4c37228fee8a7b4eac54a8212ab0a427402d5abe5ec26b9917e9996f",
+  sha256: "9dec42585bc08d4f257e3c7746a13308a51780938bdee46178c347edfecf3bb9",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -190,7 +191,7 @@ describe("fork guard: fork-sprints", () => {
       NodeFS.utimesSync(NodePath.join(folder, ".claude/library-seen"), at("100"), at("100"));
       NodeFS.utimesSync(NodePath.join(folder, "context/spec.md"), at("900"), at("900"));
       expect(run()).toContain(
-        "Library files changed, newest first (read one when the work touches it):\nspec.md",
+        "Library files changed (read one when the work touches it):\nspec.md",
       );
       expect(run()).not.toContain("Library files");
       // A change shows only what changed.
@@ -213,31 +214,26 @@ describe("fork guard: fork-sprints", () => {
     }
   });
 
-  it("shows the sprint the owner's newest card answers, once, without their request keys", () => {
-    const key = (index: number) => `mcp:launch:${"a".repeat(64)}:runtime-request:${index}`;
-    const entry = (index: number) =>
-      `- 2026-11-29 0${index}:00: Fix login (phase${index}): tests (${key(index)}): Which one? → "answer ${index}"`;
-    const log = (count: number) =>
-      `# Answers\n\nYour owner answered these threads directly.\n\n${Array.from({ length: count }, (_, index) => entry(index + 1)).join("\n")}\n`;
+  it("shows the sprint the owner's newest card answers, however long the log", () => {
+    // Real request keys run to about 400 characters, so only a few entries fit the preview.
+    const key = (index: number) =>
+      `mcp:launch:${"a".repeat(64)}:runtime-request:${"b".repeat(300)}:${index}`;
+    const log = Array.from({ length: 9 }, (_, index) => index + 1).reduce(
+      (text, index) =>
+        withSprintAnswer(
+          text,
+          `2026-11-29 0${index}:00: Thread (${key(index)}): Which one? → "answer ${index}"`,
+        ),
+      "",
+    );
     const { folder, write, runTurnHook: run } = sprintFolder(seeded);
     try {
-      write("ANSWERS.md", log(5));
+      write("ANSWERS.md", log);
       write(`${SPRINT_OWNER_EDITS_DIRECTORY}/ANSWERS.md`, "");
-      const first = run();
-      // Nothing shown before: its newest three, newest first, keys dropped, titles kept.
-      expect(first).toContain(
-        'From ANSWERS.md, newest first:\n- 2026-11-29 05:00: Fix login (phase5): tests: Which one? → "answer 5"\n- 2026-11-29 04:00:',
-      );
-      expect(first).not.toContain("answer 2");
-      expect(first).not.toContain("runtime-request");
-      expect(run()).not.toContain("ANSWERS.md");
-      write("ANSWERS.md", log(6));
-      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/ANSWERS.md`, "");
-      const next = run();
-      expect(next).toContain(
-        'newest first:\n- 2026-11-29 06:00: Fix login (phase6): tests: Which one? → "answer 6"',
-      );
-      expect(next).not.toContain("answer 5");
+      const shown = run();
+      expect(shown).toContain("Your owner changed ANSWERS.md. It now reads:");
+      expect(shown).toContain("answer 9");
+      expect(shown).not.toContain('answer 1"');
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }

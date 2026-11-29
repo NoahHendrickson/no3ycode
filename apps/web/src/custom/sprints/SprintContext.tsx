@@ -4,7 +4,6 @@
  * to read or edit. Removing one is a request to the sprint; the server has no delete call.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ProjectListEntriesResult, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useRef, useState } from "react";
@@ -14,11 +13,11 @@ import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "~/state/revisionedQuery";
 
-import { useBotDigestConversation } from "../bots/useAnsweredBotDigestAsks";
 import { ChevronLeftIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SPRINT_CONTEXT_DIRECTORY } from "./sprintContextFiles";
 import { SprintFileEditor } from "./SprintFileEditor";
 import { useAddSprintContext } from "./useAddSprintContext";
+import { useSprintReadKey } from "./useSprintReadKey";
 
 const NO_LIST = Atom.make(AsyncResult.initial<ProjectListEntriesResult, never>(false)).pipe(
   Atom.withLabel("sprint-context:none"),
@@ -34,9 +33,8 @@ export function SprintContext(props: {
   const fileInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  // Threads save files here as they work, so the list reads the folder again whenever one of the
-  // sprint's runs starts or ends (their reports wake it), and after each add.
-  const conversation = useBotDigestConversation(scopedThreadKey(props.sprintRef));
+  const readKey = useSprintReadKey(props.sprintRef);
+  // Bumped after each add, so the list reads the folder again past the query's cache.
   const [revision, setRevision] = useState(0);
   const query = canReadFiles
     ? projectEnvironment.listEntries({
@@ -44,9 +42,7 @@ export function SprintContext(props: {
         input: { cwd: props.folder, directoryPath: SPRINT_CONTEXT_DIRECTORY },
       })
     : NO_LIST;
-  const result = useAtomValue(
-    revisionedQuery(query, `${conversation?.revision ?? ""}:${revision}`),
-  );
+  const result = useAtomValue(revisionedQuery(query, readKey(revision)));
   // A sprint gets the folder with its first file, and a missing folder fails like any other read.
   const files = AsyncResult.isSuccess(result)
     ? result.value.entries

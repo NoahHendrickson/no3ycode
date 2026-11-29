@@ -5,7 +5,6 @@
  * PLAN.md through the same hook, with a lens.
  */
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { type ReactNode, useContext, useState } from "react";
@@ -16,7 +15,6 @@ import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "~/state/revisionedQuery";
 
-import { useBotDigestConversation } from "../bots/useAnsweredBotDigestAsks";
 import { readSprintFile, writeSprintFile } from "./sprintFiles";
 import {
   nextSprintFileDraft,
@@ -24,6 +22,7 @@ import {
   type SprintFileEditorView,
   sprintFileEditorView,
 } from "./sprintFileEditor.logic";
+import { useSprintReadKey } from "./useSprintReadKey";
 
 const NO_FILE = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false)).pipe(
   Atom.withLabel("sprint-file:none"),
@@ -46,7 +45,7 @@ export function useSprintFile(
   const { environmentId } = sprintRef;
   const registry = useContext(RegistryContext);
   const { canReadFiles } = useFilesystemReadAccess(environmentId);
-  const conversation = useBotDigestConversation(scopedThreadKey(sprintRef));
+  const readKey = useSprintReadKey(sprintRef);
   // Bumped after a save, so the file is read again past the query's cache.
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<SprintFileDraft | null>(null);
@@ -59,7 +58,6 @@ export function useSprintFile(
         input: { cwd: folder, relativePath, allowMissing: true },
       })
     : NO_FILE;
-  const readKey = (local: number) => `${conversation?.revision ?? ""}:${local}`;
   const result = useAtomValue(revisionedQuery(query, readKey(revision)));
   const file = AsyncResult.getOrElse(result, () => null);
   const contents = file === null ? null : file.exists === false ? "" : file.contents;

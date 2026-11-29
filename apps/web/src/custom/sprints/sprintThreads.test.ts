@@ -98,13 +98,16 @@ describe("sprint thread model", () => {
 });
 
 describe("sprint answers", () => {
-  it("keeps the newest answers in the sprint's log", () => {
+  it("keeps the newest answers on top of the sprint's log", () => {
     const first = withSprintAnswer("", "a");
     expect(first).toContain("# Answers");
     expect(first.trimEnd().endsWith("- a")).toBe(true);
     const log = ["b", "c", "d"].reduce((text, line) => withSprintAnswer(text, line, 2), first);
     expect(log.match(/^- /gm)).toHaveLength(2);
-    expect(log.trimEnd().endsWith("- c\n- d")).toBe(true);
+    expect(log.trimEnd().endsWith("- d\n- c")).toBe(true);
+    // A log written oldest first, before the header said otherwise, is turned on its next write.
+    const older = "# Answers\n\nYour owner answered these threads directly.\n\n- a\n- b\n";
+    expect(withSprintAnswer(older, "c").trimEnd().endsWith("- c\n- b\n- a")).toBe(true);
   });
 
   it("names a nested file's owner-edit marker as the turn hook reads it", () => {
@@ -140,8 +143,11 @@ describe("sprint answers", () => {
       { question: "Run rm -rf dist; vp build", answer: "Allowed; once" },
     ]);
     expect(sprintAnswersFor(log, "mcp:t1:r3")).toBeNull();
-    expect(sprintAnswersFor("- 10:00: Pick (t2:r1): Which color? → blue", "t2:r1")).toEqual([
-      { question: "Which color?", answer: "blue" },
-    ]);
+    expect(
+      sprintAnswersFor(
+        "- 10:00: Pick (t2:r1): Which color? → blue\n- 10:01: Pick (t2:r1): Which color? → red",
+        "t2:r1",
+      ),
+    ).toEqual([{ question: "Which color?", answer: "red" }]);
   });
 });

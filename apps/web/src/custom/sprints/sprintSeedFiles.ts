@@ -9,7 +9,6 @@ import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBo
 import type { FolderRulesRefresh, RulesSeedFile } from "../refreshFolderRules";
 import { SPRINT_CONTEXT_DIRECTORY } from "./sprintContextFiles";
 import {
-  SPRINT_ANSWERS_FILE,
   SPRINT_MEMORY_FILE,
   SPRINT_OWNER_EDITS_DIRECTORY,
   SPRINT_PLAN_FILE,
@@ -247,8 +246,7 @@ C="$D/${SPRINT_CONTEXT_DIRECTORY}"
 # MEMORY.md and the library listing as last shown, so a change shows only what changed.
 MEMORY_SEEN="$S/memory-seen.md"
 LIBRARY_SEEN="$S/library-seen"
-ANSWERS="$D/${SPRINT_ANSWERS_FILE}"
-ANSWERS_SEEN="$S/answers-seen.md"
+LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
 
 # clip BYTES WHERE: standard input's first BYTES, then a note when it was longer.
@@ -281,16 +279,19 @@ only_in() {
 }
 
 library() { ls -1t "$C" 2>/dev/null; }
-# entries FILE: an answer log's entries, oldest first.
-entries() { grep '^- ' "$1" 2>/dev/null; }
-newest_first() { awk '{ line[NR] = $0 } END { for (i = NR; i > 0; i--) print line[i] }'; }
 over_budget() {
   kb=$(( $(wc -c < "$M") / 1024 ))
   if [ "$kb" -ge ${SPRINT_FILE_BUDGET_KB} ]; then
     echo "MEMORY.md is now $kb KB, over its ${SPRINT_FILE_BUDGET_KB} KB budget: move the longest lines' detail into the library and point to it."
   fi
 }
-snapshot_library() { library > "$LIBRARY_SEEN"; }
+# The listing, stamped with the time before it was read, so a file changed meanwhile is newer than
+# the saved listing next turn.
+list_library() { touch "$LIBRARY_STAMP"; library; }
+save_library() {
+  if [ -n "$1" ]; then printf '%s\\n' "$1"; fi > "$LIBRARY_SEEN"
+  touch -r "$LIBRARY_STAMP" "$LIBRARY_SEEN"
+}
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
 `;
 
@@ -306,18 +307,6 @@ for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   rm -f "$m"
   f=$(basename "$m" | sed 's#__#/#g')
   [ -f "$D/$f" ] || continue
-  if [ "$f" = "${SPRINT_ANSWERS_FILE}" ]; then
-    # The log grows at its end, so only new entries are shown, newest first, without request keys.
-    new=""
-    if [ -f "$ANSWERS_SEEN" ]; then new=$(only_in "$(entries "$ANSWERS")" "$(entries "$ANSWERS_SEEN")"); fi
-    if [ -z "$new" ]; then new=$(entries "$ANSWERS" | tail -n 3); fi
-    cp "$ANSWERS" "$ANSWERS_SEEN"
-    emit "$(
-      echo "Your owner answered your threads on cards here. From ${SPRINT_ANSWERS_FILE}, newest first:"
-      printf '%s\\n' "$new" | newest_first | sed 's/ ([^ ()]*:[^ ()]*): /: /' | clip ${SPRINT_FILE_PREVIEW_BYTES} "read the end of ${SPRINT_ANSWERS_FILE}"
-    )" "Your owner answered your threads on cards here. Read the end of ${SPRINT_ANSWERS_FILE} before you act."
-    continue
-  fi
   emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
     "Your owner changed $f. Read it before you act."
 done
@@ -350,17 +339,15 @@ if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
   snapshot_memory
 fi
 
-now=$(library)
+now=$(list_library)
 seen=$(cat "$LIBRARY_SEEN" 2>/dev/null)
 added=$(only_in "$now" "$seen")
 removed=$(only_in "$seen" "$now")
-# Rewritten in place since the last listing: the same name, newer than that listing. The test
-# program, not the builtin: bash 3.2's -nt drops subseconds, missing an edit in the same second.
+# Rewritten in place since the last listing: newer than it, and not new. find, not test -nt:
+# bash 3.2's builtin drops subseconds, missing an edit in the listing's second.
 changed=""
 if [ -f "$LIBRARY_SEEN" ]; then
-  changed=$(only_in "$now" "$added" | while IFS= read -r f; do
-    if [ -f "$C/$f" ] && env test "$C/$f" -nt "$LIBRARY_SEEN"; then printf '%s\\n' "$f"; fi
-  done)
+  changed=$(only_in "$(find "$C" -maxdepth 1 -type f -newer "$LIBRARY_SEEN" 2>/dev/null | sed 's#.*/##')" "$added")
 fi
 if [ -n "$added$removed$changed" ]; then
   emit "$(
@@ -369,7 +356,7 @@ if [ -n "$added$removed$changed" ]; then
       printf '%s\\n' "$added" | clip ${LIST_PREVIEW_BYTES} "list the folder"
     fi
     if [ -n "$changed" ]; then
-      echo "Library files changed, newest first (read one when the work touches it):"
+      echo "Library files changed (read one when the work touches it):"
       printf '%s\\n' "$changed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
     fi
     if [ -n "$removed" ]; then
@@ -379,7 +366,7 @@ if [ -n "$added$removed$changed" ]; then
   )" "Library files were added, changed or removed. List the folder."
 fi
 # Every turn, so the next one compares file times against this one.
-snapshot_library
+save_library "$now"
 exit 0
 `;
 
@@ -406,7 +393,7 @@ fi
 
 # What it showed is what the turn hook compares against.
 snapshot_memory
-snapshot_library
+save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then
   emit "$(
