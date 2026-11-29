@@ -397,7 +397,6 @@ describe("fork guard: sidebar-v2-card-rows", () => {
       /tone === "approval" \|\| tone === "input" \? \([\s\S]*?<CircleHalfInsetIcon className="size-2\.75" \/>/u,
     );
     expect(marks).not.toContain("CircleAlertIcon");
-    expect(marks).not.toContain("CircleHalfIcon");
     expect(marks).toContain('<span ref={dotRef} className="size-2.5 rounded-full bg-current" />');
     // Idle is the hollow twin of the Done dot, per Noey (2026-09-09).
     expect(marks).toContain(

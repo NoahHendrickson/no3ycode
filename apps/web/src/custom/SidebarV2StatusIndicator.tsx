@@ -4,9 +4,8 @@ import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 // Imported through the shim's own path rather than the `lucide-react` alias.
 // This file is fork-owned, so there is no upstream import site to preserve —
 // the alias exists to keep *upstream's* imports untouched, not this one.
-// CircleAlert is Hugeicons' AlertCircle under its lucide name; the half
-// circle is fork-only. Both are the component set's own status marks (Figma
-// 364:17299 exports them at 9.75px), drawn filled.
+// The inset half circle is fork-only: the component set's own blocked-on-you
+// mark (Figma 364:17299 exports it at 9.75px).
 import { AlarmClockIcon, CircleHalfInsetIcon, PenLineIcon } from "./icons/lucide-hugeicons";
 import { cn } from "~/lib/utils";
 import { BEAD_RING_PERIOD, bakeBeadRingFilm } from "./beadRing";

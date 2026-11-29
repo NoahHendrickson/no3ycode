@@ -58,6 +58,72 @@ export function statusAccessibilityLabel(
   }
 }
 
+function statusGlyph(
+  kind: SidebarV2CardStatusKind | null,
+  idleMode: "dot" | "draft" | undefined,
+  color: string,
+  size: number,
+  palette: FlatGlassPalette,
+) {
+  // Each mark is drawn for a 16pt box; scaling every measure keeps strokes in proportion.
+  const scale = size / 16;
+  const dot = 10 * scale;
+  switch (kind) {
+    case "working":
+      return <No3yBeadRing color={color} size={size} />;
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+      return <ProgressMark color={color} size={13 * scale} />;
+    case "woke":
+      return (
+        <SymbolView
+          name="clock"
+          size={11 * scale}
+          tintColor={color}
+          type="monochrome"
+          weight="semibold"
+        />
+      );
+    case "done":
+    case "failed":
+    case "monitoring":
+    case "waiting":
+      return (
+        <View
+          style={{
+            width: dot,
+            height: dot,
+            borderRadius: dot / 2,
+            backgroundColor: color,
+          }}
+        />
+      );
+    case "connection":
+    case null:
+      return idleMode === "draft" ? (
+        <SymbolView
+          name="pencil"
+          size={11 * scale}
+          tintColor={palette.quietInk}
+          type="monochrome"
+          weight="medium"
+        />
+      ) : (
+        <View
+          style={{
+            width: dot,
+            height: dot,
+            borderRadius: dot / 2,
+            borderWidth: 1.25 * scale,
+            borderColor: palette.statusIdleBorder,
+          }}
+        />
+      );
+  }
+}
+
 export function No3yStatusMark(props: {
   readonly kind: SidebarV2CardStatusKind | null;
   readonly palette: FlatGlassPalette;
@@ -68,10 +134,6 @@ export function No3yStatusMark(props: {
   const color = flatGlassStatusColor(props.kind, props.palette);
   const label = statusAccessibilityLabel(props.kind, props.idleMode);
   const size = props.size ?? NO3Y_STATUS_MARK_SIZE;
-  // Each mark is drawn for a 16pt box; scaling every measure keeps strokes in proportion.
-  const scale = size / 16;
-  const dot = 10 * scale;
-
   return (
     <View
       accessible
@@ -83,52 +145,7 @@ export function No3yStatusMark(props: {
         justifyContent: "center",
       }}
     >
-      {props.kind === "working" ? (
-        <No3yBeadRing color={color} size={size} />
-      ) : props.kind === "approval" ||
-        props.kind === "limited" ||
-        props.kind === "input" ||
-        props.kind === "request" ? (
-        <ProgressMark color={color} size={13 * scale} />
-      ) : props.kind === "woke" ? (
-        <SymbolView
-          name="clock"
-          size={11 * scale}
-          tintColor={color}
-          type="monochrome"
-          weight="semibold"
-        />
-      ) : props.kind === "done" ||
-        props.kind === "failed" ||
-        props.kind === "monitoring" ||
-        props.kind === "waiting" ? (
-        <View
-          style={{
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
-            backgroundColor: color,
-          }}
-        />
-      ) : props.idleMode === "draft" ? (
-        <SymbolView
-          name="pencil"
-          size={11 * scale}
-          tintColor={props.palette.quietInk}
-          type="monochrome"
-          weight="medium"
-        />
-      ) : (
-        <View
-          style={{
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
-            borderWidth: 1.25 * scale,
-            borderColor: props.palette.statusIdleBorder,
-          }}
-        />
-      )}
+      {statusGlyph(props.kind, props.idleMode, color, size, props.palette)}
     </View>
   );
 }

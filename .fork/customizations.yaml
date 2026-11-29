@@ -863,9 +863,8 @@
     amber and one glyph: each means "waiting on you"), the same dot in red for Failed, a slow white
     opacity breath (50% → 20%) while monitoring, a clock for woke — and the
     hue reinforces it: Done is blue,
-    so an unread result reads apart from a live agent. The half circle is
-    12px and the approval ring 11px, so both ink the design's 9.75px beside
-    the 10px dot. The monitoring breath is duty-cycled and stepped (same
+    so an unread result reads apart from a live agent. The shared inset ring
+    is 11px, so it inks the design's 9.75px beside the 10px dot. The monitoring breath is duty-cycled and stepped (same
     compositor contract as upstream ghost-pulse / status-pulse): long holds
     with a short steps(4) ramp, opacity-only, contain:paint, no will-change —
     so it does not repaint every vsync on high-refresh displays. Working is
