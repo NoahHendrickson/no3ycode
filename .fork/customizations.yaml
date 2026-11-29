@@ -6830,7 +6830,7 @@
     first step, so the live group is named for the run, and a status line
     the user opened stays open across updates, as it did when the whole turn
     was one stretch. The held replies are worked out once per derive. MessagesTimeline opts in with
-    forkHoldLiveReplies, except while Find is open, which searches reply
+    forkLiveReplyHold ("all"), except while Find is open, which searches reply
     text, and the guest share page opts out (forkStreamLiveReplies), so a
     guest still watches replies stream as upstream shows them. While the turn
     waits on the user (an approval or a question), the newest reply shows,
@@ -6843,26 +6843,37 @@
     without the flag and keep upstream's shapes. The guard runs one fixture
     through Zen and through the hold and requires the same replies, so a sync
     that adds a Zen exemption fails it. The no3y iOS app is unchanged.
+    NoeyLessZen (Settings, Chat, Activity; custom/noeyLessZen; device-local, off by default, owner
+    2026-11-28) makes the hold "chunks" (custom/noeyLessZen.logic noeyLessZenHeldReplies): a held
+    reply shows once at least ten steps came before it since the last shown one and a step follows
+    it, so a long turn reads as chunks of steps with what the agent said between them. The newest
+    held reply after the last shown one still splits the steps unshown, as without the setting; the
+    turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
+    there and says why.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
+    - apps/web/src/custom/noeyLessZen.tsx
+    - apps/web/src/custom/noeyLessZen.logic.ts
   shadows: []
   watch:
-    # Fenced: the forkHoldLiveReplies input, forkLiveReplyIds, the filter in
+    # Fenced: the forkLiveReplyHold input, forkHeldReplies, the filter in
     # timelineRowEntries after the visibility filters (and its
     # forkLiveReplies parameter), the skipped row for the newest reply in
     # deriveMessagesTimelineRows, the live group's run-named id, and
     # forkFoldableActiveRunIds, which drops the ended run from both fold
     # derivations (the rows and the citation lookup).
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    # Fenced: passes forkHoldLiveReplies (to the rows and the citation fold
-    # lookup), the forkStreamLiveReplies prop, and
+    # Fenced: works out forkLiveReplyHold once and passes it (to the rows and
+    # the citation fold lookup), the forkStreamLiveReplies prop, and
     # reads liveAnswerPreview in every mode (upstream gates it to Zen).
     - apps/web/src/components/chat/MessagesTimeline.tsx
     # Fenced: passes forkStreamLiveReplies through to MessagesTimeline.
     - apps/web/src/components/chat/ReadOnlyThreadTimeline.tsx
     # Fenced: the guest page sets forkStreamLiveReplies.
     - apps/web/src/components/guest/GuestPage.tsx
+    # Fenced: renders custom/noeyLessZen's row, and its Restore defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
   verify:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/forkWorkingRowLast.test.ts
