@@ -15,7 +15,7 @@ import {
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 
-import { botWorkOwnerId } from "./botWorkRoster";
+import { botWorkOwnerId } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 type CrewShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage">;
 

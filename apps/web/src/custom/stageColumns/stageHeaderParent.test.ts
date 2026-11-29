@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../../test-fixtures";
 import type { Thread } from "../../types";
-import { threadParentOf } from "../bots/botWorkRoster";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 function thread(
   tags: ReadonlyArray<string>,

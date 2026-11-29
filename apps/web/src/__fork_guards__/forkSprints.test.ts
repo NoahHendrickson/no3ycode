@@ -22,9 +22,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
 import { isPetalThread, listSidebarBots } from "../custom/bots/botThreads";
 import { botThreadsPanelBotId } from "../custom/bots/botWork";
-import { listSidebarCoordinators } from "../custom/coordinator/coordinatorThreads";
+import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { sidebarV2CardKind } from "../custom/bots/SidebarV2BotCardBody";
-import { SPRINT_CONTEXT_DIRECTORY } from "../custom/sprints/sprintContextFiles";
+import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
 import {
   SPRINT_CHANGE_PREVIEW_BYTES,
@@ -43,7 +43,7 @@ import {
   SPRINT_OWNER_EDITS_DIRECTORY,
   SPRINT_PLAN_FILE,
   withSprintAnswer,
-} from "../custom/sprints/sprintThreads";
+} from "@t3tools/client-runtime/fork-sprint-threads";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
 
@@ -412,7 +412,10 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("keeps sprint code out of the Petal panel, the thread cards and thread links", () => {
-    expect(readSibling("../custom/bots/BotThreadsPanel.tsx")).not.toContain("../sprints/");
+    const sharedSprintImport = "@t3tools/client-runtime/fork-sprint-";
+    const panel = readSibling("../custom/bots/BotThreadsPanel.tsx");
+    expect(panel).not.toContain("../sprints/");
+    expect(panel).not.toContain(sharedSprintImport);
     for (const file of [
       "../custom/threadLaunchCards/ForkThreadLaunchCards.tsx",
       "../custom/threadLaunchCards/ForkThreadRequestCard.tsx",
@@ -420,6 +423,7 @@ describe("fork guard: fork-sprints", () => {
       "../components/ThreadContextChip.tsx",
     ]) {
       expect(readSibling(file)).not.toMatch(/sprints\//);
+      expect(readSibling(file)).not.toContain(sharedSprintImport);
     }
   });
 

@@ -13,7 +13,11 @@ import {
   SprintFileFooter,
   useSprintFile,
 } from "./SprintFileEditor";
-import { parseSprintGoal, SPRINT_PLAN_FILE, withSprintGoal } from "./sprintThreads";
+import {
+  parseSprintGoal,
+  SPRINT_PLAN_FILE,
+  withSprintGoal,
+} from "@t3tools/client-runtime/fork-sprint-threads";
 
 /** PLAN.md's goal line: the editor shows the goal alone. */
 const GOAL_LENS: SprintFileLens = {

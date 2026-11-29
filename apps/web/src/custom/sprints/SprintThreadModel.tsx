@@ -12,7 +12,11 @@ import { useQuietThreadShell } from "~/state/entities";
 
 import { useSprintFile } from "./SprintFileEditor";
 import { SprintModelPicker } from "./SprintModelPicker";
-import { parseSprintThreadModel, SPRINT_PLAN_FILE, withSprintThreadModel } from "./sprintThreads";
+import {
+  parseSprintThreadModel,
+  SPRINT_PLAN_FILE,
+  withSprintThreadModel,
+} from "@t3tools/client-runtime/fork-sprint-threads";
 import { useSprintModelChoices } from "./useSprintModelChoices";
 
 const LABEL = "Model for new threads";

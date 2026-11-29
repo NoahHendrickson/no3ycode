@@ -5993,7 +5993,7 @@
     with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
     purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
     ready-to-merge card's composer chip keeps its edge), an open PR's CI pill inside the chip, and no loose stage label beside it), then the
-    thread's background work in a few words (threadRowLiveState, through custom/backgroundWorkActivity:
+    thread's background work in a few words (client-runtime forkThreadRowLiveState, through forkBackgroundWork:
     a command is read by program and subcommand through the shell reader (its last known step), an
     untitled subagent by its first line, a description by its opening words; a dev server left up
     ranks under a description unless the agent marked it awaited; known work by name, such as "Running neon review", "Running tests", "Waiting on
@@ -6037,7 +6037,8 @@
   tier: 4
   files:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.ts
-    - apps/web/src/custom/backgroundWorkActivity.logic.ts
+    - packages/client-runtime/src/forkBackgroundWork.ts
+    - packages/client-runtime/src/forkThreadRowLiveState.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
@@ -6045,6 +6046,7 @@
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/forkWorkReports.ts
+    - packages/client-runtime/src/forkWorkReports.ts
   shadows: []
   watch:
     - apps/web/src/session-logic.ts
@@ -6060,7 +6062,7 @@
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.test.ts
-    - apps/web/src/custom/backgroundWorkActivity.logic.test.ts
+    - packages/client-runtime/src/forkBackgroundWork.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
 - id: fork-subagent-spawn-card
@@ -8543,6 +8545,7 @@
     - apps/server/src/orchestration-v2/forkBotWork.ts
     - apps/web/src/custom/bots/botWork.ts
     - apps/web/src/custom/bots/botWorkRoster.ts
+    - packages/client-runtime/src/forkBotWorkRoster.ts
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanelControls.tsx
@@ -9047,7 +9050,7 @@
     as the whole) and the newest library names; the fork-sprints guard runs the hooks on an
     oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
-    rewrote the file under it (sprintFileEditor.logic). An Instructions save drops a marker in
+    rewrote the file under it (client-runtime forkSprintFiles). An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
     message, then removes the marker. The tabs sit in the panel header in place of its title: the open
     tab shows its icon and name and names the panel, the others their icon alone with a tooltip;
@@ -9074,7 +9077,7 @@
     from the status mark, says what the thread is doing: while it works, what its own working line
     says (its latest thought's first sentence or bold heading, else "Running <program>" for the
     command it runs; bots/botThreadsRowStatus.logic), else the background work it waits on
-    (backgroundWorkActivity, "Waiting on CI"), else, while it works, the working line's
+    (forkBackgroundWork, "Waiting on CI"), else, while it works, the working line's
     thinking word, so the card keeps its height through a new prompt; nothing otherwise. A parity test
     runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
     atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
@@ -9129,7 +9132,7 @@
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.
   tier: 4
   files:
-    - apps/web/src/custom/sprints/sprintThreads.ts
+    - packages/client-runtime/src/forkSprintThreads.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
     - apps/web/src/custom/sprints/useCreateSprint.ts
     - apps/web/src/custom/sprints/useIsSprintThread.ts
@@ -9146,7 +9149,7 @@
     - apps/web/src/custom/sprints/SprintPanelTabs.tsx
     - apps/web/src/custom/sprints/SprintFileEditor.tsx
     - apps/web/src/custom/bots/BotThreadsChild.tsx
-    - apps/web/src/custom/sprints/sprintFileEditor.logic.ts
+    - packages/client-runtime/src/forkSprintFiles.ts
     - apps/web/src/custom/sprints/sprintPullRequests.logic.ts
     - apps/web/src/custom/sprints/SprintPullRequests.tsx
     - apps/web/src/custom/sprints/SprintEmptyConversation.tsx
@@ -9172,11 +9175,11 @@
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
-    - apps/web/src/custom/sprints/sprintThreads.test.ts
+    - packages/client-runtime/src/forkSprintThreads.test.ts
     - apps/web/src/custom/sprints/sprintPullRequests.logic.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
-    - apps/web/src/custom/sprints/sprintFileEditor.logic.test.ts
+    - packages/client-runtime/src/forkSprintFiles.test.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
@@ -10617,7 +10620,7 @@
     for 10s": the last thought's heading when the provider writes one (Codex
     opens every thought with a bold heading line), else the turn's actions
     ("Changed 3 files, ran tests"), then the time ("· 10s"). Commands are named
-    through the shell reader in backgroundWorkActivity and never shown as
+    through the shell reader in client-runtime forkBackgroundWork and never shown as
     written. Only work the fold hides counts: not a superseded attempt's, not
     tools left visible, and not a tool that failed or was declined. The summary
     truncates to one line; the time always shows, and on a row above a steer
@@ -10632,7 +10635,7 @@
   files:
     - apps/web/src/custom/forkTurnFoldSummary.logic.ts
     - apps/web/src/custom/ForkTurnFoldLabel.tsx
-    - apps/web/src/custom/backgroundWorkActivity.logic.ts
+    - packages/client-runtime/src/forkBackgroundWork.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
@@ -10691,7 +10694,7 @@
     in their own Coordinators section (maintainer, 2026-11-27; custom/coordinator/
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
     after the Petals in Code and after New chat in Chat, the open mode's only: listed, unarchived,
-    tagged, no Petal or sprint (coordinatorThreads listSidebarCoordinators), oldest first, as
+    tagged, no Petal or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
     ordinary thread cards with their usual menu. Its label leads with the draft toggle's
     workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
@@ -10706,8 +10709,8 @@
     It stays as light as possible (maintainer, 2026-11-27): no default thread model, model
     setting or model rule, so children inherit the coordinator's model unless the owner names
     one in chat. The switch is the `coordinator` tag (thread.tag.set). The standing rules reach
-    the thread as a queued owner message when it is switched on (custom/coordinator/
-    coordinatorThreads COORDINATOR_START_MESSAGE, and COORDINATOR_STOP_MESSAGE to switch off, sent
+    the thread as a queued owner message when it is switched on (client-runtime
+    forkCoordinatorThreads COORDINATOR_START_MESSAGE, and COORDINATOR_STOP_MESSAGE to switch off, sent
     through fork-bot-crew's useTellThread), which works
     on every provider and marks when the mode began. They stay short: delegate real work with
     delegate_task so the panel shows it, never listing or linking the children (a reply's
@@ -10772,7 +10775,7 @@
     switch or panel yet.
   tier: 4
   files:
-    - apps/web/src/custom/coordinator/coordinatorThreads.ts
+    - packages/client-runtime/src/forkCoordinatorThreads.ts
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
     - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx

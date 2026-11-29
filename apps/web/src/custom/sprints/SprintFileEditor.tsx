@@ -21,7 +21,7 @@ import {
   type SprintFileDraft,
   type SprintFileEditorView,
   sprintFileEditorView,
-} from "./sprintFileEditor.logic";
+} from "@t3tools/client-runtime/fork-sprint-files";
 import { useSprintReadKey } from "./useSprintReadKey";
 
 const NO_FILE = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false)).pipe(

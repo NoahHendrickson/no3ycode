@@ -13,7 +13,7 @@ import {
   sprintThreadModelLine,
   withSprintGoal,
   withSprintThreadModel,
-} from "./sprintThreads";
+} from "./forkSprintThreads.ts";
 
 describe("parseSprintGoal", () => {
   it.each([

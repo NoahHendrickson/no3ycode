@@ -1,4 +1,8 @@
 import {
+  type PullRequestChipState,
+  pullRequestChipStateOf,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import {
   type ThreadPullRequestBadge,
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
@@ -9,8 +13,6 @@ import type {
 } from "@t3tools/contracts";
 
 import type { ThreadPr } from "~/components/ThreadStatusIndicators";
-
-export type PullRequestChipState = ThreadPullRequestBadge["state"];
 
 /** The state the PR chip is filled by, in step with the glyph upstream's badge draws: the
  * aggregate for a stack or several PRs, else the PR's own resolved state. Undefined (neutral)
@@ -29,14 +31,6 @@ export function resolvePullRequestChipState(input: {
     return badge.state === "open" && !confirmedOpen ? undefined : badge.state;
   }
   return pullRequestChipStateOf(pr);
-}
-
-/** One PR's chip state: a draft while open and a draft, else its own state. */
-export function pullRequestChipStateOf(
-  pr: Pick<NonNullable<ThreadPr>, "state" | "isDraft"> | null,
-): PullRequestChipState | undefined {
-  if (!pr) return undefined;
-  return pr.state === "open" && pr.isDraft === true ? "draft" : pr.state;
 }
 
 /** The CI the chip's inner pill shows: the current PR's checks while it is open. A stack or a

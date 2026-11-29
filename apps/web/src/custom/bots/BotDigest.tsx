@@ -35,7 +35,7 @@ import {
 } from "@t3tools/client-runtime/fork-bot-digest";
 import { BOT_DIGEST_FILE } from "./botSeedFiles";
 import { isListedBot } from "./botThreads";
-import { isSprintThread } from "../sprints/sprintThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import { BotChildApproval, BotChildQuestion } from "./BotChildRequests";
 import {
   BotDigestBanner,

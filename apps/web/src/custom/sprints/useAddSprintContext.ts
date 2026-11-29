@@ -11,10 +11,10 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { projectEnvironment } from "~/state/projects";
 
 import {
-  readContextFile,
   SPRINT_CONTEXT_DIRECTORY,
   skippedContextSummary,
-} from "./sprintContextFiles";
+} from "@t3tools/client-runtime/fork-sprint-files";
+import { readContextFile } from "./sprintContextFiles";
 
 export interface SprintContextTarget {
   readonly environmentId: EnvironmentId;

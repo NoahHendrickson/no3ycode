@@ -24,7 +24,11 @@ import { botFolderName } from "../bots/botThreads";
 import { useBotThreadCreation } from "../bots/useBotThreadCreation";
 import { sprintSeedFiles } from "./sprintSeedFiles";
 import { useAddSprintContext } from "./useAddSprintContext";
-import { FORK_SPRINT_TAG, SPRINT_FOLDERS_DIRECTORY, sprintFolderPath } from "./sprintThreads";
+import {
+  FORK_SPRINT_TAG,
+  SPRINT_FOLDERS_DIRECTORY,
+  sprintFolderPath,
+} from "@t3tools/client-runtime/fork-sprint-threads";
 
 const FAILURE_TITLE = "Could not create the sprint";
 

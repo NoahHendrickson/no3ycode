@@ -6,7 +6,7 @@ import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 import { botCrewMessage, botWorkTagWrites } from "./botCrew";
-import { botWorkOwnerId } from "./botWorkRoster";
+import { botWorkOwnerId } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { useTellThread } from "../useTellThread";
 
 /** Moves `thread` to `botId`'s work (null: to no bot's) and tells each bot what changed. */

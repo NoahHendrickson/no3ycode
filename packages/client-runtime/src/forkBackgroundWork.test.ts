@@ -1,7 +1,7 @@
 import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { backgroundWork } from "./backgroundWorkActivity.logic";
+import { backgroundWork } from "./forkBackgroundWork.ts";
 
 const task = (
   kind: OrchestrationV2PendingBackgroundTask["kind"],

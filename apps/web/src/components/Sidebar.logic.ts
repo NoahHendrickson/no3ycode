@@ -54,7 +54,7 @@ import {
 import { type BotShell, isBotThread } from "../custom/bots/botThreads";
 /* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { isListedCoordinator } from "../custom/coordinator/coordinatorThreads";
+import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
 /* fork:end fork-coordinator-threads */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { isBotWorkOffSidebar, listedBotKeys } from "../custom/bots/botWorkRoster";

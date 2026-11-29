@@ -89,7 +89,7 @@ import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import { useThreadStateBanners } from "~/custom/useThreadStateBanners";
 /* fork:end fork-thread-state-cards */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { coordinatorChildInputs } from "~/custom/coordinator/coordinatorThreads";
+import { coordinatorChildInputs } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
 /* fork:end fork-coordinator-threads */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */

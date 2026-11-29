@@ -547,6 +547,34 @@
       "types": "./src/forkComposerNextStep.ts",
       "default": "./src/forkComposerNextStep.ts"
     },
+    "./fork-background-work": {
+      "types": "./src/forkBackgroundWork.ts",
+      "default": "./src/forkBackgroundWork.ts"
+    },
+    "./fork-bot-work-roster": {
+      "types": "./src/forkBotWorkRoster.ts",
+      "default": "./src/forkBotWorkRoster.ts"
+    },
+    "./fork-coordinator-threads": {
+      "types": "./src/forkCoordinatorThreads.ts",
+      "default": "./src/forkCoordinatorThreads.ts"
+    },
+    "./fork-sprint-files": {
+      "types": "./src/forkSprintFiles.ts",
+      "default": "./src/forkSprintFiles.ts"
+    },
+    "./fork-sprint-threads": {
+      "types": "./src/forkSprintThreads.ts",
+      "default": "./src/forkSprintThreads.ts"
+    },
+    "./fork-thread-row-live-state": {
+      "types": "./src/forkThreadRowLiveState.ts",
+      "default": "./src/forkThreadRowLiveState.ts"
+    },
+    "./fork-work-reports": {
+      "types": "./src/forkWorkReports.ts",
+      "default": "./src/forkWorkReports.ts"
+    },
     "./thread-pull-requests": {
       "types": "./src/threadPullRequests.ts",
       "default": "./src/threadPullRequests.ts"

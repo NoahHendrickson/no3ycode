@@ -9,7 +9,7 @@ import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useQuietThreadShells } from "~/state/entities";
 
 import { GitMergeIcon, GitPullRequestIcon } from "../icons/lucide-hugeicons";
-import { THREAD_PULL_REQUEST_STAGE_LABELS } from "../threadLaunchCards/threadLaunch.logic";
+import { THREAD_PULL_REQUEST_STAGE_LABELS } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import { sprintPullRequests } from "./sprintPullRequests.logic";
 
 export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef }) {

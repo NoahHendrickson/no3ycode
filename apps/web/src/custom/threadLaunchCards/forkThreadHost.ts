@@ -8,7 +8,10 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { RuntimeRequestId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
-import type { ForkWorkReport, forkDelegatedQuestionOf } from "../forkWorkReports";
+import type {
+  ForkWorkReport,
+  forkDelegatedQuestionOf,
+} from "@t3tools/client-runtime/fork-work-reports";
 
 /** One question and what the owner answered; for an approval, what it asked and the decision. */
 export interface ForkRequestAnswer {

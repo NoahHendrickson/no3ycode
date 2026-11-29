@@ -10,7 +10,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ComponentProps } from "react";
 
-import { backgroundWork } from "../backgroundWorkActivity.logic";
+import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";

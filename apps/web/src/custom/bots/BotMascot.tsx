@@ -19,7 +19,7 @@ import {
 } from "./botMascotArt";
 import { Package04Icon, WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
 import { SprintEmptyConversation } from "../sprints/SprintEmptyConversation";
-import { isSprintThread } from "../sprints/sprintThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import { botMascotShape } from "./botMascotTags";
 import { isPetalThread } from "./botThreads";
 

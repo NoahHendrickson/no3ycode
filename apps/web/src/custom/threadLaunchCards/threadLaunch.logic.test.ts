@@ -15,13 +15,16 @@ import { deriveMessagesTimelineRows } from "~/components/chat/MessagesTimeline.l
 import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~/session-logic";
 
 import {
+  threadPullRequestStage,
+  readyCardLink,
+  threadRowLiveState,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
-  threadPullRequestStage,
   threadMergeRequestText,
-  readyCardLink,
-  threadRowLiveState,
+  threadRowTurnOf,
 } from "./threadLaunch.logic";
 import {
   forkDelegatedQuestionOf,
@@ -30,7 +33,7 @@ import {
   forkWorkReportOf,
   forkWorkReportRequestKind,
   forkWorkReportThreadId,
-} from "../forkWorkReports";
+} from "@t3tools/client-runtime/fork-work-reports";
 import { childRequestPendingOf, pendingRequestFor } from "../childRequestControls";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
@@ -617,7 +620,7 @@ describe("threadRowLiveState", () => {
     description: "Neon review: sprint start page",
   } as const;
   const read = (
-    status: Parameters<typeof threadRowLiveState>[1],
+    status: Parameters<typeof threadRowTurnOf>[0],
     pendingBackgroundTasks: ReadonlyArray<typeof review> = [],
     runtime = "idle",
     archivedAt: string | null = null,
@@ -629,7 +632,7 @@ describe("threadRowLiveState", () => {
         runtime: { status: runtime },
         archivedAt,
       },
-      status,
+      threadRowTurnOf(status),
     );
     return {
       activity: state.activity,
@@ -676,11 +679,11 @@ describe("threadRowLiveState", () => {
 
   it("keeps the ready-to-merge card once it showed, while its PR stays open", () => {
     const seen = new Set<string>();
-    const card = (pr: typeof ready, status: Parameters<typeof threadRowLiveState>[1]) =>
+    const card = (pr: typeof ready, status: Parameters<typeof threadRowTurnOf>[0]) =>
       readyCardLink(
         threadRowLiveState(
           { pullRequests: [pr], pendingBackgroundTasks: [], runtime: { status: "idle" } },
-          status,
+          threadRowTurnOf(status),
         ),
         seen,
       )?.url ?? null;

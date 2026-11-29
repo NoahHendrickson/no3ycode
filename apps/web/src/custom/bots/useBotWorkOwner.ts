@@ -8,7 +8,7 @@ import { useQuietThreadShell } from "~/state/entities";
 import { botThreadsPanelBotId } from "./botWork";
 import { isBotThread } from "./botThreads";
 import { useBotThreadsPanelStore } from "./botThreadsPanelStore";
-import { threadParentOf } from "./botWorkRoster";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 /** The bot whose Threads panel the thread shows, or null: a bot shows its own, a bot's launched
     thread or subagent shows its bot's while that bot lists. */

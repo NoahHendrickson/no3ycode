@@ -2,15 +2,14 @@
 /**
  * A thread's background work in a few words, for its row in a conversation — see
  * `.fork/customizations.yaml#fork-thread-launch-cards`. A command task's description is often the
- * raw command, so a command is read through the shell reader and never shown as written.
+ * raw command, so a command is read through the shell reader and never shown as written. Shared by
+ * the Mac and iOS (forkThreadRowLiveState).
  */
-import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
-import { presentPendingBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
-import {
-  commandDisplayText,
-  forkShellCommandParsing as shell,
-} from "@t3tools/client-runtime/work-log/command-label";
 import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
+
+import { formatSubagentDisplayTitle } from "./state/subagentDisplay.ts";
+import { presentPendingBackgroundWork } from "./state/threadExecution.ts";
+import { commandDisplayText, forkShellCommandParsing as shell } from "./work-log/commandLabel.ts";
 
 /** Who leads the line: work the thread waits on, then a description, then work left running
     (a dev server), then a task known only by its kind. */

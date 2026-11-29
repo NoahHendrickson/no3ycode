@@ -1,9 +1,8 @@
+/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
- * Sprints — see `.fork/customizations.yaml#fork-sprints`. A sprint is a bot (tagged `bot`, so the
- * server links, briefs and reports its work as it does a Petal's) that also carries `sprint`,
- * belongs to a real project, and only acts when its owner or its own work speaks to it.
- *
- * No runtime imports from bots/botThreads here: botThreads reads this module.
+ * Sprints — see `.fork/customizations.yaml#fork-sprints`, shared with iOS. A sprint is a bot (tagged
+ * `bot`, so the server links, briefs and reports its work as it does a Petal's) that also carries
+ * `sprint`, belongs to a real project, and only acts when its owner or its own work speaks to it.
  */
 import { type EnvironmentId, ModelSelection, type ScopedThreadRef } from "@t3tools/contracts";
 import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
@@ -37,7 +36,7 @@ export function listSidebarSprints<
 >(threads: ReadonlyArray<T>): T[] {
   return threads
     .filter((thread) => thread.archivedAt === null && isSprintThread(thread.source))
-    .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
 
 /** The project a new sprint starts in: the open thread's, when there is one. */
@@ -66,6 +65,18 @@ export function sprintDefaultProject<
 
 const NO_GOAL = "Not set.";
 
+/** `toSpliced`, which Hermes lacks. */
+function spliced<T>(
+  items: ReadonlyArray<T>,
+  start: number,
+  deleteCount: number,
+  ...added: T[]
+): T[] {
+  const copy = [...items];
+  copy.splice(start, deleteCount, ...added);
+  return copy;
+}
+
 /** The goal line PLAN.md starts with. */
 export function sprintGoalLine(goal: string): string {
   const line = goal.replace(/\s+/g, " ").trim();
@@ -91,11 +102,11 @@ export function parseSprintGoal(plan: string): string | null {
 export function withSprintGoal(plan: string, goal: string): string {
   const lines = plan.split("\n");
   const at = lines.findIndex((line) => GOAL_LINE.test(line));
-  if (at !== -1) return lines.toSpliced(at, 1, sprintGoalLine(goal)).join("\n");
+  if (at !== -1) return spliced(lines, at, 1, sprintGoalLine(goal)).join("\n");
   const title = lines.findIndex((line) => line.startsWith("# "));
   return title === -1
     ? `${sprintGoalLine(goal)}\n\n${plan}`
-    : lines.toSpliced(title + 1, 0, "", sprintGoalLine(goal)).join("\n");
+    : spliced(lines, title + 1, 0, "", sprintGoalLine(goal)).join("\n");
 }
 
 const NO_THREAD_MODEL =
@@ -134,11 +145,11 @@ export function withSprintThreadModel(plan: string, selection: ModelSelection): 
   const lines = plan.split("\n");
   const line = sprintThreadModelLine(selection);
   const at = lines.findIndex((candidate) => THREAD_MODEL_LINE.test(candidate));
-  if (at !== -1) return lines.toSpliced(at, 1, line).join("\n");
+  if (at !== -1) return spliced(lines, at, 1, line).join("\n");
   const pace = lines.findIndex((candidate) => PACE_LINE.test(candidate));
-  if (pace !== -1) return lines.toSpliced(pace + 1, 0, line).join("\n");
+  if (pace !== -1) return spliced(lines, pace + 1, 0, line).join("\n");
   const goal = lines.findIndex((candidate) => GOAL_LINE.test(candidate));
-  return goal === -1 ? `${line}\n\n${plan}` : lines.toSpliced(goal + 1, 0, "", line).join("\n");
+  return goal === -1 ? `${line}\n\n${plan}` : spliced(lines, goal + 1, 0, "", line).join("\n");
 }
 
 /** `folderName` comes from bots/botThreads botFolderName. Joined with the root's own separator:
@@ -179,7 +190,7 @@ function sprintAnswerEntries(log: string): ReadonlyArray<string> {
   const newestFirst = lines.some(
     (line) => !line.startsWith("- ") && line.includes(ANSWERS_NEWEST_FIRST),
   );
-  return newestFirst ? entries : entries.toReversed();
+  return newestFirst ? entries : entries.reverse();
 }
 
 // A question, then its answer as a JSON string (which may hold "; "), or bare words written by hand.

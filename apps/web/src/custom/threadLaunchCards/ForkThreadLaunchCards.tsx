@@ -30,16 +30,19 @@ import {
   forkWorkReportRequestId,
   forkWorkReportThreadId,
   forkWorkReportThreadIds,
-} from "../forkWorkReports";
+} from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
+  readyCardLink,
+  threadRowLiveState,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import {
   type ForkThreadLaunch,
   type ForkThreadRow,
-  readyCardLink,
   threadLaunchActivityLine,
-  threadRowLiveState,
+  threadRowTurnOf,
 } from "./threadLaunch.logic";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
@@ -139,7 +142,7 @@ export function ForkThreadHookRow(props: {
   const title = thread?.title ?? props.fallbackTitle ?? "Thread";
   const error =
     status?.label === "Failed" ? threadLaunchActivityLine(thread?.source.lastError) : null;
-  const live = threadRowLiveState(thread, cardStatus?.status ?? null);
+  const live = threadRowLiveState(thread, threadRowTurnOf(cardStatus?.status ?? null));
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
   const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;

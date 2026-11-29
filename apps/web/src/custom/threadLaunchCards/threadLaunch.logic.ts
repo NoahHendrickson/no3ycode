@@ -1,20 +1,21 @@
 /**
  * A thread an agent started with `t3_thread_launch`, read from its tool call — see
  * `.fork/customizations.yaml#fork-thread-launch-cards`. The wire keeps only the `threadId` of
- * the tool's result (compactDynamicToolOutput), so the title comes from the call's input.
+ * the tool's result (compactDynamicToolOutput), so the title comes from the call's input. A row's
+ * live read of its thread (PR stage, ready to merge) is client-runtime forkThreadRowLiveState.
  */
-import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
+import {
+  type ForkWorkReport,
+  forkWorkReportThreadId,
+} from "@t3tools/client-runtime/fork-work-reports";
+import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type {
   EnvironmentId,
-  OrchestrationV2PendingBackgroundTask,
   OrchestrationV2TurnItemStatus,
   PullRequestMergeMethod,
   RunId,
   ThreadId,
-  ThreadPullRequestLink,
-  ThreadPullRequestSnapshot,
 } from "@t3tools/contracts";
-import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { hasThreadLinks, replaceThreadLinks } from "@t3tools/shared/threadLinks";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
@@ -23,14 +24,12 @@ import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.log
 import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
-import { pullRequestChipStateOf } from "../composerPullRequestChip.logic";
-import {
-  type ForkWorkReport,
-  forkWorkReportOfEntry,
-  forkWorkReportOfWorkEntry,
-  forkWorkReportThreadId,
-} from "../forkWorkReports";
-import { backgroundWork } from "../backgroundWorkActivity.logic";
+import { forkWorkReportOfEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
+
+/** A sidebar status as the shared row read (threadRowLiveState) takes it. */
+export function threadRowTurnOf(status: SidebarThreadStatus | null): ThreadRowTurn {
+  return { settled: status === "ready", waiting: status === "waiting" };
+}
 
 export interface ForkThreadLaunch {
   /** The input's title; null when an oversized input was cut down on the wire. */
@@ -137,97 +136,6 @@ export function threadLaunchActivityLine(text: string | null | undefined): strin
     .replace(/[*_`~]+/g, "")
     .trim();
   return plain === "" ? null : plain;
-}
-
-/** Where a pull request stands, as the next thing it waits on. */
-export type ThreadPullRequestStage =
-  | "draft"
-  | "checks-failing"
-  | "checks-running"
-  | "ready"
-  | "merged"
-  | "closed";
-
-export const THREAD_PULL_REQUEST_STAGE_LABELS: Record<ThreadPullRequestStage, string> = {
-  draft: "Draft",
-  "checks-failing": "Checks failing",
-  "checks-running": "Checks running",
-  ready: "Ready to merge",
-  merged: "Merged",
-  closed: "Closed",
-};
-
-/** The PR chip's state (open, draft, merged, closed), with an open PR's checks read as the next
-    step reads them; null while open with nothing to report or nothing synced yet. */
-export function threadPullRequestStage(
-  snapshot: ThreadPullRequestSnapshot | null | undefined,
-): ThreadPullRequestStage | null {
-  if (snapshot == null) return null;
-  const state = pullRequestChipStateOf(snapshot);
-  if (state !== "open") return state ?? null;
-  if (snapshot.checksState === "failing") return "checks-failing";
-  if (snapshot.checksState === "pending") return "checks-running";
-  return snapshot.checksState === "passing" &&
-    snapshot.mergeability === "mergeable" &&
-    snapshot.reviewDecision !== "changes-requested"
-    ? "ready"
-    : null;
-}
-
-/** A row's live read of its thread: its background work, `ready`, its current PR once that
-    reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
-    watch or a dev server left up never holds it back), and `open`, its current PR while open,
-    ready or not. An archived thread takes no message, so it says so and offers no merge. */
-export function threadRowLiveState(
-  thread: {
-    readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
-    readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
-    readonly runtime: { readonly status: string } | null;
-    readonly archivedAt?: string | null;
-  } | null,
-  status: SidebarThreadStatus | null,
-): {
-  readonly activity: string | null;
-  readonly ready: ThreadPullRequestLink | null;
-  readonly open: ThreadPullRequestLink | null;
-} {
-  if (thread === null) return { activity: null, ready: null, open: null };
-  if (thread.archivedAt != null) return { activity: "Archived", ready: null, open: null };
-  const { activity, busy } = backgroundWork(
-    thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
-  );
-  // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
-  const parked = status === "waiting" && thread.runtime?.status === "idle";
-  const idle = (status === "ready" || parked) && !busy;
-  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
-  return {
-    activity,
-    ready:
-      idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
-        ? current
-        : null,
-    open:
-      current !== null && pullRequestChipStateOf(current.snapshot ?? null) === "open"
-        ? current
-        : null,
-  };
-}
-
-/** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
-    then on for as long as it stays open, so the card never shows and then goes. `seen` keeps the
-    PRs that have read ready across remounts. */
-export function readyCardLink(
-  live: {
-    readonly ready: ThreadPullRequestLink | null;
-    readonly open: ThreadPullRequestLink | null;
-  },
-  seen: Set<string>,
-): ThreadPullRequestLink | null {
-  if (live.ready !== null) {
-    seen.add(live.ready.url);
-    return live.ready;
-  }
-  return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;

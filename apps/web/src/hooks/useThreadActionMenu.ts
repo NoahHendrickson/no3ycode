@@ -55,7 +55,7 @@ import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { coordinatorMenuItems } from "../custom/coordinator/coordinatorThreads";
+import { coordinatorMenuItems } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { useCoordinatorMenuPick } from "../custom/coordinator/useSetCoordinator";
 /* fork:end fork-coordinator-threads */
 
