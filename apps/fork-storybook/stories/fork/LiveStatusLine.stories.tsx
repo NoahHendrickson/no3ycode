@@ -60,6 +60,7 @@ function StatusLine({ timer, group, label, providerStartingLabel, bare = false }
     awaitingUser: false,
     isPreparingWorktree: false,
     providerStartingLabel: providerStartingLabel ?? null,
+    providerStarting: null,
     latestRunId: null,
     backgroundWorktreeSetup: null,
     liveAnswerPreview: null,
