@@ -169,7 +169,7 @@ function resolveRow(
   const completedAt = live?.completedAt ?? item.completedAt;
   const { mark, word } = STATUS_PRESENTATION[status];
   // A deduped live record carries prompt: "" (promptOmitted), so an empty one defers to the item.
-  const prompt = plainDetail(live?.prompt || item.prompt);
+  const prompt = plainDetail(live?.prompt || item.prompt || "");
   return {
     id: item.id,
     title: formatSubagentDisplayTitle(live?.title ?? item.title ?? (prompt || "Subagent")),

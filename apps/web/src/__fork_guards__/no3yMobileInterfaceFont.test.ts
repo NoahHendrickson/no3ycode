@@ -56,11 +56,11 @@ describe("no3y-mobile-interface-font", () => {
       "src/native/useEnrichedLinkVariants.ts",
     ]) {
       const source = read(path);
-      expect(source, path).toContain("useFontFamilies()");
+      expect(source, path).toContain("useFontFamilies(");
       expect(source, path).not.toContain("FONT_FAMILIES.");
     }
     const composer = read("src/native/T3ComposerEditor.ios.tsx");
-    expect(composer).toContain("useComposerFontFace()");
+    expect(composer).toContain("useComposerFontFace(");
     expect(composer).not.toContain("FONT_FAMILIES.");
     for (const path of ["fork/No3yThreadsFilterBar.tsx", "fork/No3yScreenHeader.tsx"]) {
       expect(read(path), path).toContain('className="font-sans"');

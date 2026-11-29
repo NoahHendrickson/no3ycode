@@ -1,10 +1,8 @@
 import { msg } from "gt-react";
+import { createModelSelection } from "@t3tools/shared/model";
 import { ScheduledTaskModelPicker } from "./ScheduledTaskModelPicker";
 import { ScheduledTriggerTabs } from "./ScheduledTriggerTabs";
-import {
-  scheduledTaskDraftSelection,
-  scheduledTaskModelSelection,
-} from "./scheduledTaskModel.logic";
+import { scheduledTaskDraftSelection } from "./scheduledTaskModel.logic";
 import type { AutomationDraft as DraftState } from "./githubAutomation.logic";
 import { Checkbox } from "~/components/ui/checkbox";
 /**
@@ -35,7 +33,6 @@ import {
   MIN_SCHEDULED_TASK_INTERVAL_MS,
   ProviderInstanceId,
   type EnvironmentId,
-  type ModelSelection,
   type ScheduledTask,
 } from "@t3tools/contracts";
 import { DEFAULT_WEBHOOK_PROMPT } from "@t3tools/client-runtime/scheduled-task-webhook";
@@ -104,15 +101,6 @@ const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
 
 export type SetDraft = Dispatch<SetStateAction<DraftState>>;
 
-function splitModelKey(value: string): ModelSelection | null {
-  const index = value.indexOf(":");
-  if (index <= 0) return null;
-  return {
-    instanceId: ProviderInstanceId.make(value.slice(0, index)),
-    model: value.slice(index + 1),
-  };
-}
-
 /**
  * The model the picker shows and the save will store: the draft's pick, or
  * the project's default while the draft has none. Shared with the detail's
@@ -135,13 +123,10 @@ export function useScheduledTaskModel(input: {
     ),
   );
   const firstInstance = instanceEntries[0];
-  const activeSelection = scheduledTaskModelSelection(
-    scheduledTaskDraftSelection(
-      input.draft.modelKey ? splitModelKey(input.draft.modelKey) : null,
-      instanceEntries,
-      () => scheduledTaskDefaultModel(settings, input.project, instanceEntries),
-    ),
-    input.draft.baseModelSelection,
+  const activeSelection = scheduledTaskDraftSelection(
+    input.draft.modelSelection,
+    instanceEntries,
+    () => scheduledTaskDefaultModel(settings, input.project, instanceEntries),
   );
   const activeInstanceId =
     activeSelection?.instanceId ?? firstInstance?.instanceId ?? ProviderInstanceId.make("");
@@ -253,26 +238,22 @@ export function ScheduledTaskEditor(props: ScheduledTaskEditorProps) {
                   instanceEntries={model.instanceEntries}
                   modelOptionsByInstance={model.modelOptionsByInstance}
                   isComposerOwned={false}
-                  onInstanceModelChange={(instanceId, modelId) =>
+                  onInstanceModelChange={(instanceId, modelId) => {
+                    if (
+                      instanceId === model.activeSelection?.instanceId &&
+                      modelId === model.activeSelection.model
+                    )
+                      return;
                     setDraft((current) => ({
                       ...current,
-                      modelKey: `${instanceId}:${modelId}`,
-                      baseModelSelection:
-                        instanceId === model.activeSelection?.instanceId &&
-                        modelId === model.activeSelection.model
-                          ? model.activeSelection
-                          : null,
-                    }))
-                  }
+                      modelSelection: createModelSelection(instanceId, modelId),
+                    }));
+                  }}
                   selection={model.activeSelection}
                   prompt={draft.prompt}
                   onPromptChange={(prompt) => setDraft((current) => ({ ...current, prompt }))}
                   onSelectionChange={(selection) =>
-                    setDraft((current) => ({
-                      ...current,
-                      modelKey: `${selection.instanceId}:${selection.model}`,
-                      baseModelSelection: selection,
-                    }))
+                    setDraft((current) => ({ ...current, modelSelection: selection }))
                   }
                 />
               </div>

@@ -8,6 +8,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
@@ -24,7 +25,6 @@ import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopUserData from "./DesktopUserData.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
-import { openClerkTokenStorage } from "./ClerkTokenStore.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 
 declare const __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
@@ -88,11 +88,7 @@ export const desktopClerkFrontendApiHostname = resolveDesktopClerkFrontendApiHos
     : __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__,
 );
 
-export function createDesktopClerkBridge(
-  stateDir: string,
-  isDevelopment: boolean,
-  userDataPath: string,
-) {
+export function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean) {
   // fork:begin fork-clerk-launch-resilience — main.ts is the sole scheme registrar
   // main.ts already registered the renderer schemes' privileges at module load, so the bridge's
   // own registerSchemesAsPrivileged call adds nothing and throws once Electron is "ready".
@@ -105,11 +101,7 @@ export function createDesktopClerkBridge(
   try {
     // fork:end fork-clerk-launch-resilience
     return createClerkBridge({
-      storage: openClerkTokenStorage(
-        stateDir,
-        (directory) => storage({ path: directory }),
-        userDataPath,
-      ),
+      storage: storage({ path: tokenDirectory }),
       manageSingleInstanceLock: false,
       passkeys: true,
       renderer: {
@@ -131,6 +123,7 @@ export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const electronApp = yield* ElectronApp.ElectronApp;
   const shell = yield* ElectronShell.ElectronShell;
+  const path = yield* Path.Path;
 
   // Must not yield: the bridge registers a scheme Electron rejects once ready.
   const userDataPath = yield* DesktopUserData.resolveUserDataPath(environment);
@@ -177,7 +170,10 @@ export const make = Effect.gen(function* () {
     yield* Effect.acquireRelease(
       Effect.try({
         try: () =>
-          createDesktopClerkBridge(environment.stateDir, environment.isDevelopment, userDataPath),
+          createDesktopClerkBridge(
+            path.resolve(environment.stateDir, "clerk"),
+            environment.isDevelopment,
+          ),
         catch: (cause) =>
           new DesktopClerkBridgeInitializationError({
             stateDir: environment.stateDir,

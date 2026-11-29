@@ -1,6 +1,5 @@
 import { ComposerSelectControl } from "./chat/ComposerControl";
 import { ComposerContextLabel } from "./ComposerContextLabel";
-import { Tooltip, TooltipTrigger, TooltipPopup } from "./ui/tooltip";
 import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -20,6 +19,7 @@ import {
   SelectPopup,
   SelectValue,
 } from "./ui/select";
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 interface BranchToolbarEnvironmentSelectorProps {
   autoEnvironmentLabel?: string | undefined;
@@ -72,6 +72,12 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       <span
         className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
         data-composer-context-control
+        /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+           Locked environment readout is a span; data-fork-context-chip keeps the filled chip
+           paint when there is no select trigger. Upstream made this selector toolbar-only,
+           so the chip paint is unconditional. */
+        data-fork-context-chip
+        /* fork:end fork-composer-shell */
       >
         <EnvironmentMachineIcon
           kind={activeEnvironment?.machine ?? "server"}
@@ -81,18 +87,7 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       </span>
     );
     return (
-      <Tooltip>
-        <TooltipTrigger
-          render={lockedRow}
-          /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-             Locked environment readout is a span; data-fork-context-chip keeps the filled chip
-             paint when there is no select trigger. Upstream made this selector toolbar-only,
-             so the chip paint is unconditional. */
-          data-fork-context-chip
-          /* fork:end fork-composer-shell */
-        />
-        <TooltipPopup>{activeEnvironment?.label ?? gt("Run on")}</TooltipPopup>
-      </Tooltip>
+      <SharedTooltipTrigger render={lockedRow} label={activeEnvironment?.label ?? gt("Run on")} />
     );
   }
 
@@ -111,35 +106,35 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
       }}
       items={environmentItems}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <ComposerSelectControl
-              size="xs"
-              className="min-w-0 max-w-full"
-              aria-label={gt("Run on")}
-              data-composer-shortcut="composer.host"
-              data-composer-context-control
-            />
-          }
-        >
-          {autoEnvironmentLabel ? (
-            <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
-          ) : (
-            <EnvironmentMachineIcon
-              kind={activeEnvironment?.machine ?? "server"}
-              className="size-3 shrink-0"
-            />
-          )}
-          <ComposerContextLabel>
-            <SelectValue />
-          </ComposerContextLabel>
-        </TooltipTrigger>
-        <TooltipPopup>
-          {autoEnvironmentLabel ?? activeEnvironment?.label ?? gt("Run on")}
-          {shortcutLabel ? ` · ${shortcutLabel}` : null}
-        </TooltipPopup>
-      </Tooltip>
+      <SharedTooltipTrigger
+        render={
+          <ComposerSelectControl
+            size="xs"
+            className="min-w-0 max-w-full"
+            aria-label={gt("Run on")}
+            data-composer-shortcut="composer.host"
+            data-composer-context-control
+          />
+        }
+        label={
+          <>
+            {autoEnvironmentLabel ?? activeEnvironment?.label ?? gt("Run on")}
+            {shortcutLabel ? ` · ${shortcutLabel}` : null}
+          </>
+        }
+      >
+        {autoEnvironmentLabel ? (
+          <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
+        ) : (
+          <EnvironmentMachineIcon
+            kind={activeEnvironment?.machine ?? "server"}
+            className="size-3 shrink-0"
+          />
+        )}
+        <ComposerContextLabel>
+          <SelectValue />
+        </ComposerContextLabel>
+      </SharedTooltipTrigger>
       <SelectPopup
         alignItemWithTrigger={false}
         {...composerFloatingLayerProps}

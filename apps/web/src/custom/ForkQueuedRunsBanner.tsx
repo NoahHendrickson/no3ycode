@@ -1,4 +1,5 @@
 import { msg, useMessages } from "gt-react";
+import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -339,6 +340,14 @@ export function ForkQueuedRunsBanner({
         data: { hideCopyButton: true },
       });
     }
+    if (outcome._tag === "StashFull") {
+      toastManager.add({
+        type: "error",
+        title: "Stash is full",
+        description: `The stash holds ${MAX_STASH_ENTRIES} prompts. Restore or delete one to make room; the message stays queued.`,
+        data: { hideCopyButton: true },
+      });
+    }
     if (outcome._tag === "WriteFailed") {
       toastManager.add({
         type: "error",
@@ -348,14 +357,6 @@ export function ForkQueuedRunsBanner({
       });
     }
     if (outcome._tag !== "Moved") return;
-    if (outcome.evicted) {
-      toastManager.add({
-        type: "warning",
-        title: "Oldest stashed prompt discarded",
-        description: `The stash holds ${MAX_STASH_ENTRIES} prompts; the oldest was removed to make room.`,
-        data: { hideCopyButton: true },
-      });
-    }
     if (!outcome.durable) {
       toastManager.add({
         type: "warning",
@@ -405,9 +406,11 @@ export function ForkQueuedRunsBanner({
                   ? `${designChanges.blocks.length} design change${designChanges.blocks.length === 1 ? "" : "s"}`
                   : null;
               const previewText = assistantCitationsToPlainText(
-                replaceComposerContextReferences(
-                  designChanges.promptText,
-                  (reference) => reference.label,
+                composerFileLinksToPlainText(
+                  replaceComposerContextReferences(
+                    designChanges.promptText,
+                    (reference) => reference.label,
+                  ),
                 ),
               ).trim();
               const rowRunId = item.runId;

@@ -195,17 +195,11 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
       "an opaque or tinted fill here stops the wallpaper at the card's edge",
     ).toMatch(/background-color:\s*var\(--fork-white-\d+\)/u);
 
-    // The user's sent bubble is painted from --card by fork-changed-files-card,
-    // and --card under glass is the 88% slab — so the bubble follows the
-    // changed-files card onto the same 5% wash or it is the one opaque block
-    // left in the column.
-    const changedFiles = glassRules.find(
-      (rule) =>
-        rule.selector.includes("[data-changed-files-state]") && rule.body.includes("background"),
-    );
+    // The user's sent bubble is painted from --card, and --card under glass is
+    // the 88% slab, so the bubble takes the 5% wash or it is the one opaque
+    // block left in the column.
     const bubble = glassRules.find((rule) => rule.selector.includes(".bg-message"));
-    expect(changedFiles?.body).toMatch(/background:\s*var\(--fork-white-5\)/u);
-    expect(bubble?.body, "the bubble must match the changed-files card's wash").toMatch(
+    expect(bubble?.body, "the bubble must take the 5% wash").toMatch(
       /background-color:\s*var\(--fork-white-5\)/u,
     );
 

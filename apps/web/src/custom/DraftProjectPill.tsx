@@ -41,7 +41,7 @@ function DraftProjectChipLabel({ children }: { readonly children: ReactNode }) {
 export function DraftProjectPill(props: Parameters<typeof useDraftProjectChoices>[0]) {
   const choices = useDraftProjectChoices(props);
   if (choices.entries.length === 0 && choices.noProjectEnvironmentId === null) {
-    return <DraftAddProjectButton onAdd={openAddProject} />;
+    return <DraftAddProjectButton onAdd={() => openAddProject(props.draftId)} />;
   }
   return <DraftProjectChip choices={choices} draftId={props.draftId} />;
 }
@@ -57,7 +57,7 @@ function DraftProjectChip(props: {
       playDraftProjectPick(props.draftId, chipRef.current);
     }
   }, [props.draftId]);
-  return <DraftProjectPillView ref={chipRef} choices={props.choices} />;
+  return <DraftProjectPillView ref={chipRef} choices={props.choices} draftId={props.draftId} />;
 }
 
 /** What the chip reads: the menu's rows and pick, the selection it names, and whether a pick is
@@ -92,9 +92,11 @@ export function DraftAddProjectButton({ onAdd }: { readonly onAdd: () => void })
 export function DraftProjectPillView({
   choices,
   ref,
+  draftId,
 }: {
   readonly choices: DraftProjectPillViewChoices;
   readonly ref?: Ref<HTMLButtonElement> | undefined;
+  readonly draftId?: DraftId | null | undefined;
 }) {
   const { selection, pending } = choices;
   const label =
@@ -107,6 +109,7 @@ export function DraftProjectPillView({
     <DraftProjectPicker
       choices={choices}
       selection={{ mode: "single", value: choices.value, onPick: choices.pick }}
+      draftId={draftId}
     >
       <ComboboxTrigger
         ref={ref}

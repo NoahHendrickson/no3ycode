@@ -1,12 +1,14 @@
 import type { EnvironmentShellStatus } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, MessageId, ProjectId } from "@t3tools/contracts";
 
-import { msg } from "gt-react-native";
 import { m, type MessageResolver } from "../i18n/messages";
 /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 /* fork:end no3y-media-attachment-no-chip */
-import { deriveThreadTitleFromPrompt } from "../lib/projectThreadStartTurn";
+import {
+  deriveThreadTitleFromPrompt,
+  deriveUnsentThreadTitle,
+} from "../lib/projectThreadStartTurn";
 import {
   isQueuedThreadCreationSendable,
   resolveThreadOutboxDeliveryAction,
@@ -48,17 +50,6 @@ export interface PendingDraftTask {
 
 function composerDraftHasUserContent(draft: ComposerDraft): boolean {
   return draft.text.trim().length > 0 || draft.attachments.length > 0;
-}
-
-function draftTitle(draft: ComposerDraft, resolve: MessageResolver): string {
-  if (draft.text.trim().length > 0) {
-    return deriveThreadTitleFromPrompt(draft.text);
-  }
-  return resolve(
-    msg("{count, plural, one {{count} attachment} other {{count} attachments}}", {
-      count: draft.attachments.length,
-    }),
-  );
 }
 
 /** A project's new-task defaults, as useNewTaskProjectDefaults resolves them. */
@@ -125,7 +116,7 @@ export function isQueuedCreationSending(
   );
 }
 
-/** Render callers pass `useMessages()` so draft titles follow a language switch. */
+/** Render callers pass `useMessages()` so titles follow a language switch. */
 export function buildPendingNewTasks(
   input: {
     readonly queuedMessages: ReadonlyArray<QueuedThreadMessage>;
@@ -151,8 +142,8 @@ export function buildPendingNewTasks(
       /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
       // Media-only messages carry no chip text, so title them from the attachments as the server will.
       title: message.text.trim()
-        ? deriveThreadTitleFromPrompt(message.text)
-        : deriveThreadTitleSeed({ text: "", attachments: message.attachments }, m),
+        ? deriveThreadTitleFromPrompt(message.text, resolve)
+        : deriveThreadTitleSeed({ text: "", attachments: message.attachments }, resolve),
       /* fork:end no3y-media-attachment-no-chip */
       createdAt: message.createdAt,
       message,
@@ -170,7 +161,7 @@ export function buildPendingNewTasks(
       projectId: draft.project.projectId,
       projectTitle: undefined,
       projectCwd: undefined,
-      title: draftTitle(draft, resolve),
+      title: deriveUnsentThreadTitle(draft, resolve),
       createdAt: draft.project.createdAt,
       draftKey,
       draft,

@@ -58,7 +58,7 @@ import {
   MenuSearchInput,
   MenuTrigger,
 } from "~/components/ui/menu";
-import { useSidebar } from "~/components/ui/sidebar";
+import { useSidebarMobile } from "~/components/ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { cn } from "~/lib/utils";
@@ -188,7 +188,7 @@ function ChromeLabeledAction({
  * the tap only closed the sheet.
  */
 function ChromeSearchRow(props: { readonly commandPaletteShortcutLabel: string | null }) {
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   return (
     <SidebarChromeButton
       type="button"
@@ -313,7 +313,7 @@ function ChromeNewSprintRow(props: { readonly defaultProject: NewSprintDefaultPr
     environment cannot list pull requests, as the icon was. */
 function ChromePullRequestsRow() {
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const supported = usePullRequestsSupported();
   const isOnPullRequests = useLocation({
     select: (location) => location.pathname === "/pull-requests",
@@ -349,7 +349,7 @@ const SCHEDULED_TASKS_PATH = "/scheduled";
     way a thread card's hover card describes its thread. */
 function ChromeAutomationsRow() {
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const isOnScheduledTasks = useLocation({
     select: (location) => location.pathname === SCHEDULED_TASKS_PATH,
   });
