@@ -109,7 +109,8 @@ export const COORDINATOR_START_BEFORE_TASK_MESSAGE = `${RULES}\n\nMy first task 
 /** The owner's message that switches coordinating off. */
 export const COORDINATOR_STOP_MESSAGE = `You are no longer this thread's coordinator. Do the work directly again; use children only when they clearly help. Reply in one line.`;
 
-type StartTurnCommand = {
+/** A turn start as the environment's startTurn command takes it. */
+export type StartTurnCommand = {
   readonly environmentId: EnvironmentId;
   readonly input: StartThreadTurnInput;
 };

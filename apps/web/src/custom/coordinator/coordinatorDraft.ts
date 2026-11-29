@@ -8,6 +8,7 @@ import {
   canStartCoordinating,
   coordinatorFirstSendTurns,
   sendCoordinatorFirstTurn,
+  type StartTurnCommand,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
 import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
@@ -39,7 +40,6 @@ export function isCoordinatorDraft(draftId: DraftId, threadId: ThreadId): boolea
   return useCoordinatorDraftStore.getState().byDraft[draftId] === threadId;
 }
 
-type StartTurnCommand = Parameters<typeof threadEnvironment.startTurn.run>[1];
 type Outcome = { readonly _tag: string };
 
 /** Draft threads whose rules turn already created them, for the session. */

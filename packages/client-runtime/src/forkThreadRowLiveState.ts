@@ -62,6 +62,13 @@ export function threadPullRequestStage(
     : null;
 }
 
+/** What a row's status says about its thread's turn, mapped by each client from its own status:
+    `settled`, the turn finished; `waiting`, it waits (on its PR, or on a thread wait). */
+export interface ThreadRowTurn {
+  readonly settled: boolean;
+  readonly waiting: boolean;
+}
+
 /** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
     watch or a dev server left up never holds it back), and `open`, its current PR while open,
@@ -73,8 +80,7 @@ export function threadRowLiveState(
     readonly runtime: { readonly status: string } | null;
     readonly archivedAt?: string | null;
   } | null,
-  /** The row status as the Mac's sidebar names it ("ready", "waiting", …). */
-  status: string | null,
+  turn: ThreadRowTurn,
 ): {
   readonly activity: string | null;
   readonly ready: ThreadPullRequestLink | null;
@@ -86,8 +92,8 @@ export function threadRowLiveState(
     thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
   );
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
-  const parked = status === "waiting" && thread.runtime?.status === "idle";
-  const idle = (status === "ready" || parked) && !busy;
+  const parked = turn.waiting && thread.runtime?.status === "idle";
+  const idle = (turn.settled || parked) && !busy;
   const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
   return {
     activity,

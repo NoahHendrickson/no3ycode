@@ -7,10 +7,9 @@ import {
   type ContextFileRead,
   contextFileName,
   decodeContextText,
+  MAX_BINARY_FILE_BYTES,
+  MAX_TEXT_FILE_BYTES,
 } from "@t3tools/client-runtime/fork-sprint-files";
-
-const MAX_TEXT_FILE_BYTES = 1_000_000;
-const MAX_BINARY_FILE_BYTES = 20_000_000;
 
 /** Text up to 1 MB as UTF-8; anything else (images, PDFs) up to 20 MB as base64. */
 export async function readContextFile(file: File): Promise<ContextFileRead> {

@@ -54,6 +54,10 @@ export function nextSprintFileDraft(
     hooks and paths still hold. Binary files go as base64. */
 export const SPRINT_CONTEXT_DIRECTORY = "context";
 
+/** Text up to 1 MB goes as UTF-8; anything else (images, PDFs) up to 20 MB as base64. */
+export const MAX_TEXT_FILE_BYTES = 1_000_000;
+export const MAX_BINARY_FILE_BYTES = 20_000_000;
+
 export type ContextFileRead =
   | {
       readonly kind: "file";
@@ -96,7 +100,9 @@ export function bytesToBase64(bytes: Uint8Array): string {
 export function skippedContextSummary(read: ReadonlyArray<ContextFileRead>): string | null {
   const skipped = read.flatMap((file) =>
     file.kind === "skipped"
-      ? [`${file.name} (${file.reason === "large" ? "larger than 20 MB" : "could not be read"})`]
+      ? [
+          `${file.name} (${file.reason === "large" ? `larger than ${MAX_BINARY_FILE_BYTES / 1_000_000} MB` : "could not be read"})`,
+        ]
       : [],
   );
   return skipped.length === 0 ? null : `${skipped.join(", ")}.`;

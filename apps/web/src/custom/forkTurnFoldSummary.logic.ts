@@ -3,6 +3,7 @@
  * `.fork/customizations.yaml#fork-turn-fold-summary`. Read from the turn's work on the client,
  * no model call: the last thought's heading, else its actions, else nothing (upstream's label).
  */
+import { commandWorkDone } from "@t3tools/client-runtime/fork-background-work";
 import { summarizeToolGroup, toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
 import { resolveT3McpSummaryAction } from "@t3tools/shared/t3McpToolPresentation";
 import {
@@ -11,7 +12,6 @@ import {
   type WorkLogEntry,
 } from "~/session-logic";
 import type { MessageResolver } from "~/i18n/messages";
-import { commandWorkDone } from "./backgroundWorkActivity.logic";
 
 export interface ForkTurnFoldSummary {
   readonly text: string;

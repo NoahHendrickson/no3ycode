@@ -10620,7 +10620,7 @@
     for 10s": the last thought's heading when the provider writes one (Codex
     opens every thought with a bold heading line), else the turn's actions
     ("Changed 3 files, ran tests"), then the time ("· 10s"). Commands are named
-    through the shell reader in backgroundWorkActivity and never shown as
+    through the shell reader in client-runtime forkBackgroundWork and never shown as
     written. Only work the fold hides counts: not a superseded attempt's, not
     tools left visible, and not a tool that failed or was declined. The summary
     truncates to one line; the time always shows, and on a row above a steer
@@ -10635,7 +10635,7 @@
   files:
     - apps/web/src/custom/forkTurnFoldSummary.logic.ts
     - apps/web/src/custom/ForkTurnFoldLabel.tsx
-    - apps/web/src/custom/backgroundWorkActivity.logic.ts
+    - packages/client-runtime/src/forkBackgroundWork.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/MessagesTimeline.logic.ts

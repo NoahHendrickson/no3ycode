@@ -8,6 +8,7 @@ import {
   type ForkWorkReport,
   forkWorkReportThreadId,
 } from "@t3tools/client-runtime/fork-work-reports";
+import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type {
   EnvironmentId,
   OrchestrationV2TurnItemStatus,
@@ -20,9 +21,15 @@ import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
+import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
 import { forkWorkReportOfEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
+
+/** A sidebar status as the shared row read (threadRowLiveState) takes it. */
+export function threadRowTurnOf(status: SidebarThreadStatus | null): ThreadRowTurn {
+  return { settled: status === "ready", waiting: status === "waiting" };
+}
 
 export interface ForkThreadLaunch {
   /** The input's title; null when an oversized input was cut down on the wire. */
