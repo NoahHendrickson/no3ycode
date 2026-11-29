@@ -5,7 +5,12 @@ import figma from "figma";
 
 const track = figma.selectedInstance;
 // The track's size sets its outer height: 28 / 32 / 36px at sm / md / lg.
-const size = track.getEnum("Kind", { "Icon md": "md", "Icon lg": "lg", Word: "md" });
+const size = track.getEnum("Kind", {
+  "Icon md": "md",
+  "Icon wide": "md",
+  "Icon lg": "lg",
+  Word: "md",
+});
 const tabs = track
   .findConnectedInstances(() => true)
   .flatMap((tab) => (tab.type === "INSTANCE" ? [tab.executeTemplate()] : []));

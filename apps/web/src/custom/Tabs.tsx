@@ -23,8 +23,8 @@ const TRACK = `${TRACK_SHAPE} bg-sidebar-control-surface dark:bg-sidebar-control
 const TAB =
   "h-full rounded-xl border border-transparent text-sidebar-muted-foreground hover:text-sidebar-foreground data-pressed:border-sidebar-border data-pressed:bg-sidebar data-pressed:text-sidebar-foreground dark:data-pressed:bg-sidebar dark:data-pressed:text-sidebar-foreground";
 const ICON_TAB = `aspect-square px-0 ${TAB}`;
-/** The glyph with 10px either side, so the tab reads a little wider than tall. */
-const WIDE_ICON_TAB = `px-2.5 ${TAB}`;
+/** 32px wide, so in a 28px-tall tab the glyph reads a little wider than tall. */
+const WIDE_ICON_TAB = `w-8 px-0 ${TAB}`;
 const WORD_TAB = `px-3 ${TAB}`;
 
 /** Set on the track, so every tab in a strip matches. `track="none"` draws no track behind the
