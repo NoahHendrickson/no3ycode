@@ -5935,9 +5935,12 @@
   intent: >
     Threads hang off the replies they belong to, as a light tree (maintainer's request,
     2026-11-27, after Claude Projects' coordinator video): the threads a reply started hang under
-    it, one hooked row each, and a reply that a thread's work report started opens with that
-    thread's row unless the thread already shows under the reply that launched it: each thread
-    shows once. A launched thread's row follows the conversation about it: it hangs under the
+    it, one hooked row each, and a reply that a thread's finished work report started carries
+    that thread's row in the same place, under its text and above its actions, unless the thread
+    already shows under the reply that launched it: each thread shows once. A quiet wake's kept
+    report joins the reply before it, so no row falls under a reply's actions or above a turn's
+    work log (owner's report, 2026-11-29; placeReportsUnderReplies). A question or approval
+    report stays a card where its wake starts. A launched thread's row follows the conversation about it: it hangs under the
     latest reply that links its thread chip or that its work report started, and stays under its
     launch reply when none does (maintainer's request, 2026-11-27). Any thread, sprint or Petal
     shows them.

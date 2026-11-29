@@ -1,6 +1,6 @@
 /**
  * Threads in a conversation as a light tree — see `.fork/customizations.yaml#fork-thread-launch-cards`.
- * A reply's launches hang off it; a reply a report started opens with that thread's row. Rows read
+ * A reply's launches, and the threads whose reports woke it, hang off it above its actions. Rows read
  * the thread live and open it in a split beside this conversation.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -35,6 +35,7 @@ import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHos
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
+  type ForkReplyReport,
   type ForkThreadLaunch,
   readyCardLink,
   threadLaunchActivityLine,
@@ -226,11 +227,33 @@ export function ForkThreadLaunchList(props: {
   );
 }
 
-/** A work report's notice as the row of the thread it came from, heading the reply it started.
+/** The rows of threads whose finished reports a reply carries, set as its launch rows are. */
+export function ForkThreadReportList(props: {
+  readonly reports: ReadonlyArray<ForkReplyReport>;
+  readonly className?: string;
+}) {
+  return (
+    <ul className={cn("flex flex-col gap-1", props.className)}>
+      {props.reports.map(({ id, report, label }) => (
+        <li key={id} className="max-w-full">
+          <ForkWorkReportRow
+            report={report}
+            fallback={<span className="ps-1 text-sm text-muted-foreground">{label}</span>}
+            inReply
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A work report's notice as the row of the thread it came from: in its reply, or a card.
     The plain notice shows when its thread is not on this machine's list. */
 export function ForkWorkReportRow(props: {
   readonly report: ForkWorkReport;
   readonly fallback: ReactNode;
+  /** Inside a reply, which already sets in its text. */
+  readonly inReply?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
   const host = useForkThreadHost();
@@ -273,7 +296,7 @@ export function ForkWorkReportRow(props: {
   // Only a host that answers inline does: a Petal asks above its composer, so its report is the
   // thread's row alone. Inset as a reply's text is, so its hook lines up with the launch rows.
   return (
-    <div className="ps-2">
+    <div className={props.inReply === true ? "ps-1" : "ps-2"}>
       {request === null || host === null ? (
         <ForkThreadHookRow
           kind="report"

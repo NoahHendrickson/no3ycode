@@ -114,6 +114,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SprintContext.tsx": ["SprintContext"],
     "threadLaunchCards/ForkThreadLaunchCards.tsx": [
       "ForkThreadLaunchList",
+      "ForkThreadReportList",
       "ForkWorkReportRow",
       "ForkThreadHookRow",
     ],

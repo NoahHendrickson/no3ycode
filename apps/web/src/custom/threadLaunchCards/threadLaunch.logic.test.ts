@@ -305,6 +305,69 @@ describe("launch rows", () => {
     ).toEqual(["reply:started", "in-reply:a", "reply:other", "reply:woken"]);
   });
 
+  it("draws a report's thread row inside its wake's reply, a quiet wake's in the reply before", () => {
+    const ask: TimelineEntry = {
+      id: "ask",
+      kind: "message",
+      createdAt: at,
+      message: {
+        id: MessageId.make("ask"),
+        role: "user",
+        runId: RunId.make("run-4"),
+        text: "ask",
+        streaming: false,
+        createdAt: at,
+        updatedAt: at,
+      },
+    };
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        workReportEntry("thread-x", "run-1"),
+        reply("woken", "run-1"),
+        workReportEntry("thread-x", "run-2"),
+        reply("quiet-1", "run-2", FORK_BOT_QUIET_REPLY),
+        workReportEntry("thread-y", "run-3"),
+        reply("quiet-2", "run-3", FORK_BOT_QUIET_REPLY),
+        ask,
+        reply("answered", "run-4"),
+        workReportEntry("thread-z", "run-5"),
+        reply("about-z", "run-5"),
+        workReportEntry("thread-q", "run-6", "question"),
+        reply("asking", "run-6"),
+      ],
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      forkQuietWakes: "bot",
+      forkHosted: true,
+    });
+    // A report heading its wake sat above the turn's work log, right under the reply before;
+    // a kept quiet report stood alone under that reply's actions. Both now sit inside a reply,
+    // above its actions, once per thread. A question stays the card that opens its wake.
+    expect(
+      rows.flatMap((row) =>
+        row.kind === "work"
+          ? row.groupedEntries.map((entry) => `report:${entry.label}`)
+          : row.kind === "message"
+            ? [
+                `${row.message.role}:${row.message.id}`,
+                ...(row.forkReports ?? []).map(({ label }) => `in-reply:${label}`),
+              ]
+            : [],
+      ),
+    ).toEqual([
+      "assistant:woken",
+      "in-reply:thread-x finished",
+      "in-reply:thread-y finished",
+      "user:ask",
+      "assistant:answered",
+      "assistant:about-z",
+      "in-reply:thread-z finished",
+      "report:thread-q has a question",
+      "assistant:asking",
+    ]);
+  });
+
   it("holds a sprint turn's started launches while its replies are held", () => {
     const run2 = RunId.make("run-2");
     const step = (id: string): TimelineEntry => ({
@@ -451,15 +514,17 @@ describe("launch rows", () => {
       },
     ]);
     // Unlaunched thread keeps only its latest quiet-wake report via lastThreadReportIds; launched
-    // thread's reports (visible or quiet) draw no report row.
+    // thread's reports (visible or quiet) draw no report row. The kept one joins the reply before it.
     const reportIds = rows.flatMap((row) =>
       row.kind === "work"
         ? row.groupedEntries.flatMap((entry) =>
             entry.itemType === "notification" ? [entry.id] : [],
           )
-        : [],
+        : row.kind === "message"
+          ? (row.forkReports ?? []).map((report) => `${row.message.id}:${report.id}`)
+          : [],
     );
-    expect(reportIds).toEqual([workReportEntry("thread-elsewhere", "run-3").id]);
+    expect(reportIds).toEqual([`started:${workReportEntry("thread-elsewhere", "run-3").id}`]);
   });
 });
 

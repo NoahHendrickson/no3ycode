@@ -73,11 +73,14 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("const result = placeLaunchesUnderReplies(");
+    expect(logic).toContain("placeLaunchesUnderReplies(");
     expect(logic).toContain("forkLaunched,");
-    expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
-      "<ForkThreadLaunchList launches={row.forkLaunches}",
-    );
+    // A finished report's row joins its wake's reply (a quiet wake's, the reply before), above
+    // the reply's actions, never above its work log or under its actions.
+    expect(logic).toContain("const result = placeReportsUnderReplies(");
+    const reply = readSibling("../components/chat/TimelineAssistantRows.tsx");
+    expect(reply).toContain("<ForkThreadLaunchList launches={row.forkLaunches}");
+    expect(reply).toContain("<ForkThreadReportList reports={row.forkReports}");
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.

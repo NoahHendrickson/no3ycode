@@ -24,7 +24,12 @@ import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
 import { pullRequestChipStateOf } from "../composerPullRequestChip.logic";
-import { forkWorkReportOfEntry, forkWorkReportThreadId } from "../forkWorkReports";
+import {
+  type ForkWorkReport,
+  forkWorkReportOf,
+  forkWorkReportOfEntry,
+  forkWorkReportThreadId,
+} from "../forkWorkReports";
 import { backgroundWork } from "../backgroundWorkActivity.logic";
 
 export interface ForkThreadLaunch {
@@ -425,6 +430,110 @@ export function placeLaunchesUnderReplies(
     );
   });
   return out;
+}
+
+/** A thread's report drawn as its row inside a reply. */
+export interface ForkReplyReport {
+  readonly id: string;
+  readonly report: ForkWorkReport;
+  /** The notice's words, shown when its thread is not on this machine's list. */
+  readonly label: string;
+}
+
+type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
+
+/** A work row's finished reports, when it holds nothing else. A question or approval report is
+    its card, which stays where the run starts. */
+function workRowReports(row: WorkRow): ForkReplyReport[] | null {
+  const reports: ForkReplyReport[] = [];
+  for (const entry of row.groupedEntries) {
+    const item = entry.projectedItem?.item;
+    const report =
+      item?.type === "notification"
+        ? forkWorkReportOf({ id: entry.id, summary: entry.label, source: item.source })
+        : null;
+    if (report === null || report.requestKind !== null) return null;
+    reports.push({ id: entry.id, report, label: entry.label });
+  }
+  return reports.length === 0 ? null : reports;
+}
+
+/** The latest row before \`end\` when it is an assistant reply with nothing but non-message rows
+    after it. */
+function replyIndexBefore(rows: ReadonlyArray<MessagesTimelineRow>, end: number): number {
+  for (let index = end - 1; index >= 0; index -= 1) {
+    const row = rows[index]!;
+    if (row.kind !== "message") continue;
+    return row.message.role === "assistant" ? index : -1;
+  }
+  return -1;
+}
+
+/** A thread's finished report is its row inside a reply, under the text and above the actions,
+    as launches are: its wake's last reply, or, when the wake hid as quiet, the reply before it.
+    A thread shows once per reply. The report stays where it is while its wake has no reply. */
+export function placeReportsUnderReplies(
+  rows: MessagesTimelineRow[],
+  quietRunIds: ReadonlySet<RunId>,
+): MessagesTimelineRow[] {
+  const lastReplyOfRun = new Map<RunId, number>();
+  rows.forEach((row, index) => {
+    if (row.kind === "message" && row.message.role === "assistant" && row.message.runId != null) {
+      lastReplyOfRun.set(row.message.runId, index);
+    }
+  });
+  const reportsByReply = new Map<number, ForkReplyReport[]>();
+  const moved = new Set<number>();
+  rows.forEach((row, index) => {
+    if (row.kind !== "work") return;
+    const runIds = new Set(row.groupedEntries.map((entry) => entry.runId ?? null));
+    const runId = runIds.size === 1 ? [...runIds][0]! : null;
+    if (runId === null) return;
+    const reports = workRowReports(row);
+    if (reports === null) return;
+    const replyIndex =
+      lastReplyOfRun.get(runId) ?? (quietRunIds.has(runId) ? replyIndexBefore(rows, index) : -1);
+    if (replyIndex < 0) return;
+    moved.add(index);
+    reportsByReply.set(replyIndex, [...(reportsByReply.get(replyIndex) ?? []), ...reports]);
+  });
+  if (moved.size === 0) return rows;
+  const out: MessagesTimelineRow[] = [];
+  rows.forEach((row, index) => {
+    if (moved.has(index)) return;
+    const reports = reportsByReply.get(index);
+    if (reports === undefined || row.kind !== "message") {
+      out.push(row);
+      return;
+    }
+    const shown = new Set<string>();
+    const forkReports = reports.filter(({ report }) => {
+      const thread = report.threadId ?? report.key;
+      if (shown.has(thread)) return false;
+      shown.add(thread);
+      return true;
+    });
+    out.push({ ...row, forkReports });
+  });
+  return out;
+}
+
+export function forkReplyReportListsEqual(
+  a: ReadonlyArray<ForkReplyReport> | undefined,
+  b: ReadonlyArray<ForkReplyReport> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined || a.length !== b.length) return false;
+  return a.every((entry, index) => {
+    const other = b[index];
+    return (
+      entry.id === other?.id &&
+      entry.label === other.label &&
+      entry.report.key === other.report.key &&
+      entry.report.threadId === other.report.threadId &&
+      entry.report.requestKind === other.report.requestKind
+    );
+  });
 }
 
 export function forkThreadLaunchListsEqual(
