@@ -42,6 +42,7 @@ import {
 
 /** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
 function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
+  // The down arm hangs below the row by a transform, so it can be longer without making the row taller.
   return props.arm === "down" ? (
     <span
       aria-hidden
