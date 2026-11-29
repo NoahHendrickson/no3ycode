@@ -68,7 +68,9 @@ import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
-import { T3Wordmark } from "../T3Wordmark";
+/* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
+import { No3yToolLeafIcon } from "~/custom/icons/No3yToolLeafIcon";
+/* fork:end fork-no3y-tool-leaf */
 
 export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 
@@ -148,7 +150,11 @@ export function V2LifecycleRow(props: {
     return (
       <WorkLogRow
         data-v2-item-type={item.type}
-        icon={<T3Wordmark className="size-4 text-icon-muted" aria-hidden />}
+        icon={
+          // fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf
+          <No3yToolLeafIcon className="size-4 text-icon-muted" aria-hidden />
+          // fork:end fork-no3y-tool-leaf
+        }
         label={
           item.title ? (
             <T>

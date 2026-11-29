@@ -14,6 +14,7 @@ import {
   ForkProviderMarkOr,
   ModelPickerProviderGlyph,
 } from "~/custom/icons/ModelPickerProviderGlyph";
+import { No3yToolLeafIcon } from "~/custom/icons/No3yToolLeafIcon";
 import { ShieldOffFilledIcon } from "~/custom/icons/ShieldOffFilledIcon";
 import { WorktreeIcon } from "~/custom/icons/WorktreeIcon";
 import { SidebarStageDitherArt } from "~/custom/SidebarStageDitherArt";
@@ -64,6 +65,9 @@ function Glyphs() {
       <Row label="Full access">
         <ShieldOffFilledIcon className="size-3" />
         <ShieldOffFilledIcon className="size-4" />
+      </Row>
+      <Row label="no3y tool">
+        <No3yToolLeafIcon className="size-4 stroke-2 text-icon-muted" />
       </Row>
       <Row label="Worktree">
         <WorktreeIcon className="size-3" />

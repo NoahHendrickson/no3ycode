@@ -144,6 +144,19 @@ describe("fork guard: fork-brand-name", () => {
     expect(standalone).toContain(">no3y Code</span>");
   });
 
+  // fork-no3y-tool-leaf: the app's own tool rows draw the brand leaf, not the flower.
+  it("marks no3y's own tool rows with the leaf", () => {
+    for (const file of [
+      "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
+      "apps/web/src/components/chat/V2LifecycleRow.tsx",
+      "apps/mobile/src/features/threads/thread-work-log.tsx",
+    ]) {
+      const source = read(file);
+      expect(source).toContain("<No3yToolLeafIcon");
+      expect(source).not.toContain("<T3Wordmark");
+    }
+  });
+
   it("rebrands the mobile app through Metro and its own marks", () => {
     expect(read("apps/mobile/metro.config.js")).toContain("./fork/forkBrandNameTransformer.cjs");
     expect(read("apps/mobile/fork/forkBrandNameTransformer.cjs")).toContain(

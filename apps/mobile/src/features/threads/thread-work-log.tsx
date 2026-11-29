@@ -72,7 +72,9 @@ import {
 } from "@t3tools/client-runtime/work-log/command-label";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { T3Wordmark } from "../../components/T3Wordmark";
+/* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
+import { No3yToolLeafIcon } from "../../../fork/No3yToolLeafIcon";
+/* fork:end fork-no3y-tool-leaf */
 import { BrowserAppIcon } from "./BrowserAppIcon";
 import { useAppActive, useReduceMotionEnabled } from "../../lib/appState";
 import { cn } from "../../lib/cn";
@@ -144,9 +146,14 @@ function WorkLogIcon(props: {
   const no3y = useNo3yBottomNavEnabled();
   /* fork:end no3y-mobile-redesign */
   if (props.icon === "t3-code") {
+    /* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
     return (
-      <T3Wordmark height={10} {...(colorClassName ? { colorClassName } : { color: props.color })} />
+      <No3yToolLeafIcon
+        size={14}
+        {...(colorClassName ? { colorClassName } : { color: props.color })}
+      />
     );
+    /* fork:end fork-no3y-tool-leaf */
   }
   if (props.icon === "computer") {
     return (
