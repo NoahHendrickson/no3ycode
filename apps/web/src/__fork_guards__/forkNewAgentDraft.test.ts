@@ -363,7 +363,7 @@ describe("fork guard: fork-new-agent-draft", () => {
     // menu's folder marks.
     const favicon = readSibling("../components/ProjectFavicon.tsx");
     expect(favicon).toContain(
-      "const fallbackProjectName = input.fallbackIcon ? undefined : project.title;",
+      "const fallbackProjectName = input.fallbackIcon ? undefined : monogramTitle;",
     );
     expect(favicon).toContain("projectName={fallbackProjectName}");
     expect(favicon).toContain("fallbackProjectName={fallbackProjectName}");

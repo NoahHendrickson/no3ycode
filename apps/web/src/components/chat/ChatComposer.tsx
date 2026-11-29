@@ -4120,13 +4120,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   // Attach leads the control row's left slot, ahead of the mic and the mode
   // controls. Upstream renders ComposerAttachButton inside its bottom toolbar.
-  const forkAttachIcon = (
-    <>
-      {/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */}
-      <PlusIcon strokeWidth={2.4} />
-      {/* fork:end fork-composer-shell */}
-    </>
-  );
   // The file input is ComposerAttachInput below the banner dock, outside the footer, so a
   // phone's picker still delivers its files after the footer unmounts.
   const composerAttachAction = showComposerAttachAction ? (
@@ -4151,7 +4144,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               />
             }
           >
-            {forkAttachIcon}
+            <PlusIcon strokeWidth={2.4} />
           </TooltipTrigger>
           <TooltipPopup>
             <T>Attach files or a folder</T>
@@ -4186,7 +4179,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             />
           }
         >
-          {forkAttachIcon}
+          <PlusIcon strokeWidth={2.4} />
         </TooltipTrigger>
         <TooltipPopup>
           <T>Attach files</T>

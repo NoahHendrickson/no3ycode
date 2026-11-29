@@ -42,7 +42,7 @@ describe("no3y-media-attachment-no-chip", () => {
   it("titles a pending media-only thread from its attachments", () => {
     for (const source of pendingTitles) {
       expect(source).toContain(
-        'deriveThreadTitleSeed({ text: "", attachments: message.attachments }, m)',
+        'deriveThreadTitleSeed({ text: "", attachments: message.attachments }, resolve)',
       );
     }
   });

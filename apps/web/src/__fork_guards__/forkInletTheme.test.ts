@@ -369,7 +369,6 @@ describe("fork guard: fork-inlet-theme", () => {
   it("opens a row's hover card as a solid tab joined to the row", () => {
     for (const site of [
       "../components/Sidebar.tsx",
-      "../components/sidebar/SidebarThreadRow.tsx",
       "../custom/SidebarV2AutomationsHoverCard.tsx",
       "../custom/SubagentRowHoverCardPopup.tsx",
     ]) {

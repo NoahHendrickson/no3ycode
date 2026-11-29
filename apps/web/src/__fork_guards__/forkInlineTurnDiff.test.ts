@@ -2,8 +2,7 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-inline-turn-diff`.
  *
- * A finished turn's diff stat rides its "Worked for" row, and the reply below drops its
- * changed-files card. A turn with no fold row keeps the card.
+ * A finished turn's diff stat rides its "Worked for" row.
  */
 
 import * as NodeFS from "node:fs";

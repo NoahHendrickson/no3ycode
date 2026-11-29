@@ -103,7 +103,7 @@ describe("fork guard: fork-split-threads", () => {
     // Children with their own window listeners: the stash shortcut and the
     // pending question's digit answers.
     expect(composerStash).toMatch(
-      /fork:begin fork-split-threads[\s\S]*?if \(!ownsGlobalInput\) return;[\s\S]*?composer\.stash/u,
+      /fork:begin fork-split-threads[\s\S]*?if \(!embedded && !ownsGlobalInput\) return;[\s\S]*?composer\.stash/u,
     );
     expect(questionCard).toContain(
       "if (!activeQuestion || responseDisabled || !ownsInput) return;",
