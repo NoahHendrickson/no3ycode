@@ -10688,8 +10688,10 @@
     row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
     (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
-    thinking word, the error of a failed thread, "Archived"), from the shell only. A tap pushes the
-    thread's full screen. A thread shows once, under the latest settled reply about it: a launch
+    thinking word, the error of a failed thread, "Archived"), from the shell only. While the screen
+    is in view the feed holds the host's thread family (no3yHeldHostFamily, useNo3yHostFamily, as
+    the Threads sheet does), since the shell leaves out older settled children and idle subagents
+    and their rows would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the latest settled reply about it: a launch
     under its turn's last reply once that settles (the live turn's launches wait), or under a later
     reply that links it or answers one of its reports; a finished report of a thread not launched
     here under its wake's settled reply. A question or approval report, a report whose wake has

@@ -170,6 +170,15 @@ function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadR
   );
 }
 
+/** The family a transcript holds: its host's, while the screen is in view. The shell leaves out a
+    host's older settled children and idle subagents, and their rows read the shell. */
+export function no3yHeldHostFamily<Ref>(
+  thread: Ref,
+  input: { readonly host: boolean; readonly focused: boolean },
+): Ref | null {
+  return input.host && input.focused ? thread : null;
+}
+
 /**
  * One feed's placer, held for the feed's life (`useState(createNo3yThreadRowPlacer)`), so the rows
  * it hands back keep their identity while nothing about them changes. It hangs each thread's row

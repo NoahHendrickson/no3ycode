@@ -6,8 +6,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
+import { useEffect } from "react";
 
-import { environmentThreadShells } from "../src/state/threads";
+import { appAtomRegistry } from "../src/state/atom-registry";
+import { environmentThreadShells, threadFamilies } from "../src/state/threads";
 import { countNo3yHostNeedsYou, no3yHostKind, type No3yHostKind } from "./no3yHostSheet";
 
 const NO_HOST_ATOM = Atom.make<No3yHostKind | null>(null).pipe(
@@ -49,4 +51,16 @@ export function useNo3yThreadHost(
   const kind = useAtomValue(key === null ? NO_HOST_ATOM : hostKindAtom(key));
   const needsYou = useAtomValue(kind === null || key === null ? NO_COUNT_ATOM : needsYouAtom(key));
   return kind === null ? null : { kind, needsYou };
+}
+
+/** Keeps a thread's family in the shell rows while `ref` is set, as the Threads sheet does. */
+export function useNo3yHostFamily(
+  ref: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId } | null,
+): void {
+  const environmentId = ref?.environmentId ?? null;
+  const threadId = ref?.threadId ?? null;
+  useEffect(() => {
+    if (environmentId === null || threadId === null) return;
+    return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
+  }, [environmentId, threadId]);
 }
