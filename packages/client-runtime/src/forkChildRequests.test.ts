@@ -73,7 +73,7 @@ describe("pendingRequestFor", () => {
     const newer = { requestId: RuntimeRequestId.make("request-2") };
     expect(pendingRequestFor([older, newer], newer.requestId)).toBe(newer);
     expect(pendingRequestFor([older, newer], RuntimeRequestId.make("request-3"))).toBeUndefined();
-    // A caller naming none (a Petal digest) keeps the first.
+    // A caller naming none keeps the first.
     expect(pendingRequestFor([older, newer], undefined)).toBe(older);
   });
 });

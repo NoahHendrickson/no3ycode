@@ -33,7 +33,7 @@ export function useComposerPendingUserInputCard({
   answers: Record<string, PendingUserInputDraftAnswer>;
   questionIndex: number;
   onToggleOption: (questionId: string, optionValue: string) => void;
-  /** Off for a second card on screen (a Petal's copy of a work thread's question). */
+  /** Off for a second card on screen (an inline copy of a thread's question). */
   numberKeys?: boolean;
 }) {
   const progress = derivePendingUserInputProgress(prompt.questions, answers, questionIndex);

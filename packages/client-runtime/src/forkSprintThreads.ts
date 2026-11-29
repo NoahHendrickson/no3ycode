@@ -1,7 +1,7 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
  * Sprints — see `.fork/customizations.yaml#fork-sprints`, shared with iOS. A sprint is a bot (tagged
- * `bot`, so the server links, briefs and reports its work as it does a Petal's) that also carries
+ * `bot`, so the server links, briefs and reports its work) that also carries
  * `sprint`, belongs to a real project, and only acts when its owner or its own work speaks to it.
  */
 import { type EnvironmentId, ModelSelection, type ScopedThreadRef } from "@t3tools/contracts";

@@ -199,7 +199,7 @@ describe("quiet bot wakes", () => {
     expect(kept("question")).toEqual(["work"]);
     expect(kept("approval")).toEqual(["work"]);
     expect(kept(undefined)).toEqual([]);
-    // A Petal asks above its composer, so its quiet wake goes whole.
+    // A host that does not answer inline loses its quiet wake whole.
     expect(kept("question", false)).toEqual([]);
   });
 

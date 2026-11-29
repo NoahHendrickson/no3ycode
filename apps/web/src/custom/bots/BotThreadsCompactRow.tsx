@@ -1,8 +1,7 @@
 /**
  * A bot panel's thread card (mark, title and time; then its pull requests and model; then what it
  * is doing, under the mark's arm) —
- * the sprint panel's (`fork-sprints`) and the coordinator's (`fork-coordinator-threads`); a Petal's
- * panel keeps BotThreadsPanel's row.
+ * the sprint panel's (`fork-sprints`) and the coordinator's (`fork-coordinator-threads`).
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
@@ -47,7 +46,7 @@ export function BotThreadsCompactRow(props: {
     and time, then its pull request as the composer's chip (its row variant), its other merged
     ones, and the model it runs, then `statusLine` under the mark's arm. */
 export function BotThreadsCompactRowView(
-  props: Omit<ComponentProps<typeof BotThreadsRowFrame>, "density" | "detail" | "arm"> & {
+  props: Omit<ComponentProps<typeof BotThreadsRowFrame>, "detail" | "arm"> & {
     /** Its own pull request, then its other merged ones, newest first. */
     readonly pullRequests: ReadonlyArray<BotThreadRowChip>;
     readonly model: ForkThreadModel | null;
@@ -78,7 +77,6 @@ export function BotThreadsCompactRowView(
   return (
     <BotThreadsRowFrame
       {...props}
-      density="compact"
       arm={statusLine !== null}
       detail={
         statusLine === null ? (

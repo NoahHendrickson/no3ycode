@@ -1,5 +1,5 @@
 /**
- * A sprint's Threads panel — see `.fork/customizations.yaml#fork-sprints`. The Petal panel's frame,
+ * A sprint's Threads panel — see `.fork/customizations.yaml#fork-sprints`. The shared frame,
  * list, search and controls (bots/BotThreadsPanel) in the body it shares with a coordinator's
  * (bots/BotThreadsChild), under the sprint's tabs: a thread opened from the sprint shows there
  * with a way back.

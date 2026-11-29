@@ -32,7 +32,7 @@ interface PendingUserInputPanelProps {
   /** Back to the previous question; the card owns Previous and Submit. */
   onPrevious: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
-  /** Drawn last inside the card: a Petal's copy of a work thread's question names that thread. */
+  /** Drawn last inside the card: on a copy shown outside the thread, names that thread. */
   footer?: ReactNode;
   /** Under the options, above Submit: an inline card's typed answer (fork-thread-launch-cards). */
   afterOptions?: ReactNode;

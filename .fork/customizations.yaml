@@ -1806,7 +1806,7 @@
     Usage, Automations) take the 8% line, and every tab strip draws the Figma
     tabs (fork-tabs).
     Basic shares every component shape with Flat Glass (fork-cool-darker-theme):
-    corners (rows, menus, popups, dialogs, cards, the model picker, Petals tiles),
+    corners (rows, menus, popups, dialogs, cards, the model picker),
     rings, hairlines, edges and focus rings come from Flat Glass's rules, which
     name Basic beside Flat Glass in theme.custom.palettes.css; Basic's sheet
     sets colours (and the popups' shadow) only.
@@ -2685,8 +2685,7 @@
     chat column is, flush to a docked sidebar, and the chrome row lit for one
     bridges into the panel the way the open thread row does.
     The Threads header's sort and settings menus (data-fork-tab-menu, their
-    buttons data-fork-tab-trigger, in custom/SidebarV2ChromeRows.tsx), the Bots
-    section's view options menu (custom/bots/SidebarV2BotsSection.tsx), and a
+    buttons data-fork-tab-trigger, in custom/SidebarV2ChromeRows.tsx) and a
     bot's Threads panel's filter and sort menus (custom/bots/
     BotThreadsPanelControls.tsx, their 28px buttons in the panel header,
     data-fork-bot-threads-header) hang from their button the same way: the open button takes the menu's fill,
@@ -2835,8 +2834,8 @@
     line, card titles), -row (14/16, slim titles and the rename field),
     -chrome (14/20, Search and the action rows), -meta (12/16, labels, project
     and status headers, the repo line, the card's PR badge) and -caption
-    (11/15, model label), -status (12/14, a Petal card's
-    status line), plus h-sidebar-14 /
+    (11/15, model label), -status (12/14, unused since the Petal card's status
+    line went), plus h-sidebar-14 /
     -16 / -18 for the fixed line boxes. The
     cards' offscreen contain-intrinsic-size hints sum the same tokens. Line heights are unitless ratios, so
     rows built from padding plus a line box grow with the text instead of
@@ -2964,13 +2963,12 @@
     one leaves the other subtracting from a stale number, and the cards drift
     off the chrome icons' axis with nothing failing.
 
-    Action rows (Search, New agent, New petal, New sprint, Automations, Pull requests) are the design
+    Action rows (Search, New agent, New sprint, Automations, Pull requests) are the design
     system's ghost Button at its default size (Figma 364:11246 / 364:10544):
     32px tall, 10px corners, 12px inline padding, a 16px icon 6px from a
     Label/14 Regular label, icon and label alike at the panel's foreground,
     stacked 2px apart inside the panel's 8px inset and flush under the header.
-    No shortcut chips; the shortcut rides the accessible name. New petal names a
-    Petal in its section (fork-bots) and New sprint opens the New sprint dialog
+    No shortcut chips; the shortcut rides the accessible name. New sprint opens the New sprint dialog
     (fork-sprints); the sections' own plus buttons are gone, so these rows are the
     one door. Pull requests opens /pull-requests under Automations. Usage is
     upstream's footer icon beside Settings, unchanged. Upstream's footer Pull requests
@@ -3008,7 +3006,7 @@
 
     The header draws no brand: the pixel flower and the "no3y" wordmark were
     removed, so the Code / Chat tabs take ml-auto to hold the trailing edge and
-    the width probe measures the controls alone. Search, New agent, New petal, New sprint, Automations and Pull requests remain
+    the width probe measures the controls alone. Search, New agent, New sprint, Automations and Pull requests remain
     labeled action rows; Threads remains a static label whose trailing add,
     sort and filter buttons own adding a project, the sort order and the
     scope / group-by menu.
@@ -3399,14 +3397,9 @@
     clips its table so a hovered row never paints past its corners.
     That composer wears the chat composer's own context-row, vessel,
     surface and control-row stamps, so every palette paints it the same.
-    Grouped by Petal (a device-local choice, off by default), each environment's table
-    lists your automations under Yours first, then a section per listed Petal by name; an
-    automation is a Petal's when it runs in that Petal's own thread. The roster is read from
-    the complete shell list, so the tag filter never moves an automation between sections.
   tier: 4
   files:
     - apps/web/src/custom/scheduled/ScheduledPage.tsx
-    - apps/web/src/custom/scheduled/petalRoster.ts
     - apps/web/src/custom/scheduled/ScheduledTriggerTabs.tsx
     - apps/web/src/custom/SegmentedTabs.tsx
     - apps/web/src/custom/scheduled/ScheduledTaskDetail.tsx
@@ -5217,10 +5210,10 @@
     the question on screen rather than the one it mounted with. Card
     interaction lives in custom/useComposerPendingUserInputCard.ts; the
     override is presentational. Its frame (question, aside, hint and options, actions, footer) is
-    custom/ForkQuestionCard.tsx and each option row custom/ForkQuestionOption.tsx, both filled by a
-    Petal's digest cards (fork-bot-digest) too. An optional footer draws last inside the card (a
-    Petal's copy of a work thread's question names the thread there), and numberKeys turns the
-    1-9 picks off for such a copy, so they stay on the thread's own card.
+    custom/ForkQuestionCard.tsx and each option row custom/ForkQuestionOption.tsx. An optional
+    footer draws last inside the card (a copy shown outside the thread can name it there), and
+    numberKeys turns the 1-9 picks off for a copy beside another question (a sprint's inline
+    card), so they stay on the thread's own card.
     Dark-only true-outline Previous (and shared outline
     tokens with changed-files) keep Previous/Next at 24px; compact Previous
     is pinned to a 24×24 square.
@@ -5907,7 +5900,7 @@
     work log (owner's report, 2026-11-29; placeReportsUnderReplies). A question or approval
     report stays a card where its wake starts. A launched thread's row follows the conversation about it: it hangs under the
     latest reply that links its thread chip or that its work report started, and stays under its
-    launch reply when none does (maintainer's request, 2026-11-27). Any thread, sprint or Petal
+    launch reply when none does (maintainer's request, 2026-11-27). Any thread or sprint
     shows them.
 
     Launches: session-logic lifts each `t3_thread_launch` call out of the work stream into a
@@ -5929,7 +5922,7 @@
     turn still answering from its entries (withoutHeldLaunches, under the one host flag forkHosted),
     exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
     shows some replies mid-turn, and not forkShowLatestHeldReply),
-    so its steps stay one group. A plain thread or Petal keeps the Starting / Could not start rows.
+    so its steps stay one group. A plain thread keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -5958,8 +5951,8 @@
     code). There a report whose summary ends "has a question" / "needs an approval",
     while its thread still waits on that request (the key ends with the shell's
     pendingRuntimeRequest id), draws as the thread's row with its arm turned down (╭) over a card
-    (custom/threadLaunchCards/ForkThreadRequestCard, answering through custom/childRequestControls
-    as a Petal's digest cards do): the question in the override's
+    (custom/threadLaunchCards/ForkThreadRequestCard, answering through custom/childRequestControls):
+    the question in the override's
     ComposerPendingUserInputPanel, bordered and ruled into sections with only the question filled, a
     typed answer as a third row under the options and Open thread at the end of the Submit row
     (the override's afterOptions / afterActions slots; Enter in the typed answer waits out IME
@@ -5976,9 +5969,8 @@
     launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
     forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
-    but keeps the report's card (forkHosted, set where a host is), and a sprint's
-    composer shows no digest asks (BotDigest), so the card is the only place. A Petal has no host:
-    its report is the thread's row, its quiet wake goes whole, and it answers from its digest.
+    but keeps the report's card (forkHosted, set where a host is), so the card is the only place.
+    A thread with no host draws a report as the thread's row alone, and its quiet wake goes whole.
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
@@ -6034,6 +6026,9 @@
     wire, and a launch in it shows once that work is loaded. Web and desktop only.
   tier: 4
   files:
+    - apps/web/src/custom/childRequestControls.ts
+    # The Merge PR chip's send to the owning thread.
+    - apps/web/src/custom/useTellThread.ts
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.ts
     - packages/client-runtime/src/forkBackgroundWork.ts
     - packages/client-runtime/src/forkThreadRowLiveState.ts
@@ -6057,7 +6052,6 @@
     - apps/web/src/components/chat/ThreadTimeline.tsx
     - apps/web/src/custom/bots/quietBotWakes.ts
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-    - apps/web/src/custom/bots/BotDigest.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
   verify:
@@ -8232,14 +8226,10 @@
 
 - id: fork-bots
   intent: >
-    Bots are long-running agents with one ongoing conversation each, listed in
-    their own sidebar section. A bot is a No-project thread tagged `bot` (the
-    server's existing thread tags) whose checkout is its own folder under the
-    No-project workspace (bots/<name>-<id>). Creating one is the existing
-    file-write, thread.create and thread.tag.set commands (`bot` first, then
-    the mascot tag), and its routines are ordinary scheduled tasks the bot
-    makes for itself and binds to its conversation (fork-scheduled-wake-hold
-    keeps those from piling up).
+    A bot is a thread tagged `bot` (the server's existing thread tags). The only bots the
+    clients make are sprints (fork-sprints: `bot` and `sprint`). The Petals that first used this
+    machinery were removed (owner, 2026-11-29: "don't break sprints at all"), so the `bot` tag,
+    the server paths below and the wake limits stay as the machinery sprints run on.
 
     The server owns what a bot reported. A thread shell carries no message
     bodies, but a bot-tagged one carries, as latestVisibleMessage, the first
@@ -8257,112 +8247,25 @@
     ids, timestamps and long numbers); it alerts again when the error changes
     or after a wake succeeds. That memory is per client session.
 
-    Usage limits, because every wake (even a quiet one) is a full model turn:
-    a bot needs Claude (its memory is CLAUDE.md, JOB.md and the folder's
-    hooks) and starts on the newest non-legacy Sonnet of its Claude instance,
-    without the owner's default options (useCreateBot botModelSelection); a
-    task a bot schedules for its own thread defaults to a fresh session
-    (OrchestratorMcpService.scheduleTask), so a forgotten flag cannot resume
-    its long session every wake; and schedule_task refuses a bot an interval
-    under 15 minutes, on create and on a schedule change (mcp/forkBotWakes),
-    and anything acting for it: a subagent or side chat stands in for its root
-    thread (forkBotWork forkBotActingShell, the same rule that links its work).
-    The interval holds for a task the bot leaves unbound too, or unbinding
-    would be the way round. The owner changes it for a task under Automations,
-    which never goes through schedule_task. Its wakes run on whatever model the
-    bot's conversation is set to: a task is saved with the thread's model and a
-    bound wake sends none, as upstream does, so a wake never switches the
-    conversation's model. A task bound to the bot also has "Scheduled wake:" in
-    front of its prompt (scheduledTasks/forkBotTasks, kept through edits). That
-    marker tells the bot a wake from its owner. The
-    seeded CLAUDE.md asks for the slowest schedule and says
-    the scheduler refuses one under 15 minutes, webhook coalescing
-    for event jobs, tail reads of the conversation (t3_thread_read pages from
-    the oldest item), a Log of at most 30 meaningful lines, Haiku subagents,
-    and no task changes or self-sends during a wake; SessionStart prints at
-    most 8 KB of STATE.md. Not limited: total wakes per bot, a per-wake turn
-    budget, and webhook wakes queueing behind an unfinished one. Work reports
-    (fork-bot-work-reports) are wakes too, with their own limits.
+    Wake limits, kept for sprints (owner, 2026-11-29), though a sprint schedules nothing unless
+    asked in so many words: a task a bot schedules for its own thread defaults to a fresh session
+    (OrchestratorMcpService.scheduleTask), so a forgotten flag cannot resume its long session
+    every wake; and schedule_task refuses a bot an interval under 15 minutes, on create and on a
+    schedule change (mcp/forkBotWakes), and anything acting for it: a subagent or side chat
+    stands in for its root thread (forkBotWork forkBotActingShell, the same rule that links its
+    work). The interval holds for a task the bot leaves unbound too, or unbinding would be the way
+    round. The owner changes it for a task under Automations, which never goes through
+    schedule_task. A bound wake sends no model, as upstream does, so a wake never switches the
+    conversation's model. A task bound to the bot has "Scheduled wake:" in front of its prompt
+    (scheduledTasks/forkBotTasks, kept through edits), and fork-scheduled-wake-hold keeps wakes
+    from piling up.
 
-    The folder is what keeps a bot coherent over months, so it is seeded before
-    the thread exists (custom/bots/botSeedFiles). CLAUDE.md holds the bot's
-    standing instructions; Claude Code reloads it from disk at every session
-    start and after every compaction, and the folder's settings deny the bot
-    edits to it. The job the bot keeps lives in JOB.md, which CLAUDE.md imports
-    (@JOB.md) in its Job section, so a bot rewriting its job cannot rewrite its
-    rules. STATE.md holds its
-    cursor, open items and a dated log; a SessionStart hook shows it to the bot
-    whenever its context is new (startup, /clear, compact), and a PreCompact
-    hook tells the summariser to write history with a Handoff section rather
-    than restate rules. The instructions tell the bot to reply with exactly
-    "Nothing to report." when a wake found nothing. A fresh wake drops the chat
-    that came before it, silently, so CLAUDE.md carries the bot's own thread id
-    and tells it how to read the conversation's tail when its owner refers to
-    something it cannot see. A promise of later work becomes a one-time
-    scheduled task in the same turn, since nothing wakes a bot to keep a
-    promise written only in STATE.md. Only the owner changes JOB.md and CREW.md
-    (fork-bot-crew-rules); a wake (a message starting "Scheduled wake:" or "Work
-    report:") writes STATE.md and DIGEST.md (fork-bot-digest) alone. The folder's
-    settings turn Claude Code's auto memory off, compact at 150K tokens, deny
-    the bot edits to .claude and CLAUDE.md, and stamp each turn with the time.
-
-    In Code, a Bots row sits above the Threads row and in its shape (custom/
-    bots/SidebarV2BotsSection): the label, a count, a caret that folds the
-    section, a view-options gear with a List / Grid layout picker
-    (custom/bots/PetalLayoutPicker, each option sketched) and, for List, the
-    bots' own Compact cards (both per device, off by default, apart from
-    sidebar-v2-compact-cards). The chrome's New petal row (fork-sidebar-chrome) names
-    a new bot in place in that section, the one way to start one; the section is hidden while
-    there are no bots and none is being named. Its cards are its children, one per bot, oldest first,
-    built by the same row factory as the threads; a folded Bots section keeps
-    the open bot's card. Chat lists chats alone, so it has no Bots row. Bots
-    never appear among the threads (filterSidebarV2VisibleThreads).
-    Every label the user sees calls them Petals (the section, its buttons,
-    toasts and the user docs); code, tags, folders and storage keep `bot`.
-
-    A sidebar row picks its card kind once (card, compact, bot, bot-compact,
-    bot-grid; custom/bots/SidebarV2BotCardBody sidebarV2CardKind) from one view
-    (card, compact or grid; the Petals section derives its own from the two
-    settings, so Compact cards never reaches the grid), and the kind alone sets
-    the row's offscreen size hint and, for a tile, its shape. In Grid a bot
-    draws SidebarV2BotGridBody: a 62px tile (8 + 28 + 16 + 10) washed 4% in the
-    sidebar's ink, the columns sharing the width at least 56px each and 8px
-    apart (auto-fit, so fewer Petals than fit still span it), the bare mascot fitted to 24px in a 28px box over its name in
-    regular text-sidebar-label (the Sidebar font size less 1px, as group labels), the
-    status mark in its top-right corner, the jump hint in its top-left corner and a sweep's
-    verb badge over its top. A tile drops a card's working timer and hover
-    actions (its context menu keeps them), and its hover card opens beyond the
-    section, level with the tile. A bot card draws
-    SidebarV2BotCardBody: a 44px grid (6 + 16 + 2 + 14 + 6) with the mascot on
-    a 32px tile beside both lines (BotMascotTile: the mascot's body colour at
-    50%, 8px corners, a 1px 24% inner edge, white on dark and black on light;
-    Figma Petal card), scaled
-    into a 22px box so the smallest faces grow most, the title, the row's trailing group (time, actions, pin,
-    status mark) centred on both lines, and a status line in words instead of
-    model, folder and branch: what it is doing or needs from you, its unread
-    report's first line, else when it next checks (its bound scheduled tasks'
-    nextRunAt). A compact bot card keeps the mascot at one pixel per cell before
-    the title. The mascot's mood follows the thread: Thinking while it works,
-    Happy with an unread report, Error after a failed run, Sleeping between
-    wakes, Idle while it is open or waiting on you. Its status mark is any card's, so a working
-    bot draws the working mark chosen in Appearance.
-    A bot's conversation is the composer alone, as a chat's is (it sets the
-    chat column's data-fork-chat-thread).
-
-    Each bot wears one of the leaf and petal bots on the Noey Brand file's
-    "bots" page (custom/bots/botMascotArt draws them by that file's generator's
-    rules, cell for cell), kept as the thread tag mascot:<Shape>
-    (botMascotTags); a bot without one gets a face from its id. It is chosen
-    while naming the bot and changed later in the bot's thread details card (a
-    Mascot grid; BotMascotDetailsSection) or the card's context menu
-    (botMascotMenu); the new tag is set before the old one is cleared. An empty
-    bot conversation shows the mascot large, and the stage header shows just the
-    mascot and the bot's title, without the No project crumb (ChatHeader). A sprint's or a
-    coordinator's title there leads with its sidebar section's icon instead (BotHeaderMascot:
-    Package04, workflow-square-10; owner, 2026-11-28). The
-    mascots do not animate. A bot
-    keeps the name it was given from every client: the orchestrator never
-    starts a title regeneration for a thread tagged `bot`.
+    A bot's conversation is the composer alone, as a chat's is (it sets the chat column's
+    data-fork-chat-thread), and the stage header leaves out the No project crumb (ChatHeader). A
+    sprint's or a coordinator's title there leads with its sidebar section's icon instead
+    (BotHeaderIcon: Package04, workflow-square-10; owner, 2026-11-28), and an empty sprint shows
+    its starters (SprintEmptyConversationOr). A bot keeps the name it was given from every client: the
+    orchestrator never starts a title regeneration for a thread tagged `bot`.
     A bot is never put away: automatic settlement skips it
     (ThreadSettlementService isAutoSettlementCandidate), so a merged PR it
     linked to its own thread or a long idle no longer settles it, and its
@@ -8387,13 +8290,20 @@
     The tags and the bot predicate live in @t3tools/shared/forkBotTags, read
     by server, web and provider-core. A subagent copies its parent thread
     (provider-core subagentProjection) but drops the bot's identity tags
-    (`bot`, mascot:*) there and inherits every other tag, so a bot's subagent
-    is never a bot. Subagents made before that fix keep the copied tags and
-    list as bots until archived; there is no migration.
-    The collapsed tab strip lists bots as a track of mascots beside its project
-    switcher (custom/bots/CollapsedPetalTabs), never as tabs: the bot on screen, or
-    whose work is, is pressed, and picking one opens its conversation. Mobile is
-    not bot-aware and lists bots as No-project threads.
+    (`bot`, and the old Petal mascot:* tags) there and inherits every other tag, so a bot's
+    subagent is never a bot. Subagents made before that fix keep the copied tags until archived;
+    there is no migration.
+
+    A sprint never appears among the threads (filterSidebarV2VisibleThreads keys on
+    isSprintThread); it lists in the Sprints section (custom/bots/botThreads isListedSprint),
+    folded through the list sections' one store (custom/SidebarV2ListSection
+    useSidebarV2CollapsedListSections, which still reads the removed Petals section's "bots" so a
+    saved fold never resets). A thread tagged `bot` alone (a Petal from before they were removed;
+    none is known to exist, owner 2026-11-29) lists as an ordinary thread, so it can be found and
+    archived, and so does its work (bot-work:<its id>); it has no Threads panel
+    (botThreadsPanelBotId) and its old mascot tag is ignored. The server still treats it as a bot
+    (never settled, quiet wakes hidden). Mobile still draws every bot as a Petal tile until it
+    drops Petals too (no3y-mobile-redesign).
   tier: 4
   files:
     - packages/shared/src/forkBotTags.ts
@@ -8402,23 +8312,12 @@
     - apps/server/src/orchestration-v2/forkBotReport.ts
     - apps/server/src/mcp/forkBotWakes.ts
     - apps/server/src/scheduledTasks/forkBotTasks.ts
-    - apps/web/src/custom/bots/botMascotArt.ts
-    - apps/web/src/custom/bots/botMascotTags.ts
-    - apps/web/src/custom/bots/botMascotMenu.ts
-    - apps/web/src/custom/bots/BotMascot.tsx
-    - apps/web/src/custom/bots/botSeedFiles.ts
-    - apps/web/src/custom/bots/useCreateBot.ts
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/bots/useBotThreadCreation.ts
-    - apps/web/src/custom/bots/useSetBotMascot.ts
-    - apps/web/src/custom/bots/BotMascotDetailsSection.tsx
-    - apps/web/src/custom/bots/BotCardStatusLine.tsx
     - apps/web/src/custom/scheduled/ScheduledRelativeLabel.tsx
-    - apps/web/src/custom/bots/SidebarV2BotCardBody.tsx
     - apps/web/src/custom/bots/useIsBotThread.ts
     - apps/web/src/custom/bots/quietBotWakes.ts
-    - apps/web/src/custom/bots/SidebarV2BotsSection.tsx
-    - apps/web/src/custom/bots/PetalLayoutPicker.tsx
-    - apps/web/src/custom/bots/CollapsedPetalTabs.tsx
+    - apps/web/src/custom/SidebarV2ListSection.tsx
     - apps/web/src/custom/SidebarV2SectionLabel.tsx
     - apps/web/src/custom/SidebarV2StatusIndicator.tsx
     - apps/web/src/custom/sidebarV2CardStatus.ts
@@ -8427,17 +8326,13 @@
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/Sidebar.logic.ts
     - apps/web/src/components/ChatView.tsx
-    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
-    # ScheduledRelativeLabel moved out so bot cards do not pull the page into startup.
+    # ScheduledRelativeLabel lives in custom/ (re-exported here), which Storybook draws alone.
     - apps/web/src/components/settings/ScheduledTasksSettings.tsx
-    # Upstream's test mocks a partial shell; the Mascot section reads its tags.
-    - apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
     - apps/web/src/components/ThreadNotificationCoordinator.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/useThreadLifecycle.tsx
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    - docs/user/thread-sidebar.md
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/Orchestrator.ts
     - apps/server/src/orchestration-v2/ThreadSettlementService.ts
@@ -8470,15 +8365,12 @@
     Best effort: a failed tag only lists the thread like any other. No contract field.
     Automation runs are not linked, a GitHub task's included: a task launches its runs unbound
     and does not record which thread made it.
-    A bot's seeded CLAUDE.md (custom/bots/botSeedFiles, "Work goes in its own thread") tells it to
-    launch a thread for work that changes a project or outlasts the reply, to stay inline for
-    lookups, to track what it started in STATE.md, and that its threads report back to it
-    (fork-bot-work-reports) and carry CREW.md (fork-bot-crew-rules). The owner can give it a
-    thread too (fork-bot-crew). Only bots read it: the instructions every
-    other thread gets (provider-core orchestrationInstructions) still launch a thread only when
-    asked.
+    A sprint's seeded CLAUDE.md (fork-sprints) tells it to launch a thread for real work, and its
+    threads report back to it (fork-bot-work-reports) and carry CREW.md (fork-bot-crew-rules).
+    Only bots read it: the instructions every other thread gets (provider-core
+    orchestrationInstructions) still launch a thread only when asked.
 
-    While its bot lists (a live, unarchived bot), such a thread is off the thread list
+    While its sprint lists (live, unarchived), such a thread is off the thread list
     (filterSidebarV2VisibleThreads, one set lookup per thread), unless pinned; deleting or
     archiving the bot brings its work back. Opening one lights its bot's card (Sidebar
     routeRowThreadKey via botWorkRowThreadId), never widens the project scope (routeReveal), and
@@ -8486,7 +8378,7 @@
     headerParentThreadLink, via botWorkRoster's threadParentOf). Notifications are
     unchanged.
 
-    A bot's card says when its unpinned work needs the owner (custom/bots/botWork
+    A sprint's card says when its unpinned work needs the owner (custom/bots/botWork
     botWorkByBot, one pass over the shells the sidebar holds): approval or an answer,
     from a settled thread too, since one can ask again; and a failure, until the owner has
     opened the thread or settled it, so a read failure does not hold the card: the mark and status line take it over the bot's own idle, waiting or unread states,
@@ -8495,8 +8387,10 @@
     thread in its Threads panel running, pinned or not, so a bot waiting on its work never reads
     as Monitoring. An unread report or a wake keeps its own mark over running work.
 
-    A bot's conversation and each of its threads (a launched thread, or a subagent) have the
-    bot's Threads panel, while the bot is not archived (an archived bot's threads are ordinary
+    A sprint's or a coordinator's conversation and each of its threads (a launched thread, or a
+    subagent) have its Threads panel (custom/sprints/SprintPanel, custom/coordinator/
+    CoordinatorPanel, built on custom/bots/BotThreadsPanel's frame, list, search and controls),
+    while it is not archived (an archived bot's threads are ordinary
     threads again; their header still names the bot) (useBotThreadsPanelBot, botThreadsPanelBotId,
     which share threadParentOf with the header's back link): its own column in the stage
     between the conversation and the right panel, never a right panel tab. It is the right panel's
@@ -8520,12 +8414,7 @@
     the bot's launched threads and subagents in the sidebar's status sections (Needs input,
     Completed, Working, Idle, Settled), in the chosen order (last activity first by default),
     pinned ones too, empty sections left out,
-    one plain line when there is none; a row opens its thread. A row is two lines, always: the
-    sidebar's status mark (its working animation included, by the maintainer's request on
-    2026-11-14) with the title and time, then the pull request in its state colour, leftmost,
-    and the sidebar card's checkout mark (SidebarV2CheckoutMark: branch or worktree). No
-    device mark, project or model: a bot's threads are read under the bot. The status is the mark
-    and the section, never a sentence.
+    one plain line when there is none; a row opens its thread (its rows: fork-sprints).
     Its header carries search, filter and sort buttons before the close button
     (BotThreadsPanelControls). Search swaps the title for a field and matches a title or a
     branch; Escape or the button closes it. Filter narrows to chosen status sections and, where
@@ -8541,7 +8430,7 @@
     nothing offers to clear.
     The search field takes focus only when its button opens it, never when the panel remounts
     with search still open. The collapsed tab strip shows no bot work as tabs, as the thread
-    list does not; its bots are a mascot track beside the project switcher (fork-bots).
+    list does not.
     Mobile is not aware of any of it.
   tier: 4
   files:
@@ -8556,6 +8445,7 @@
     - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx
     - apps/web/src/custom/bots/useBotWorkOwner.ts
     - apps/web/src/custom/bots/stagePanels.ts
+    - apps/web/src/custom/bots/BotPullRequestMark.tsx
     - apps/web/src/custom/bots/stagePanelResizeHandles.browser.test.tsx
   shadows: []
   watch:
@@ -8575,7 +8465,6 @@
     # A stable drag start: the Threads panel's drag moves the right panel's cap every frame.
     - apps/web/src/hooks/useResizeDrag.ts
     - apps/web/src/custom/icons/lucide-hugeicons.tsx
-    - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/custom/bots/stagePanelResizeHandles.browser.test.tsx
@@ -8785,208 +8674,33 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWork.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-- id: fork-bot-rules-refresh
-  intent: >
-    Bots made before the rules changed get them. CLAUDE.md starts with a version marker
-    (botSeedFiles BOT_RULES_MARKER, raised whenever its text changes). Once a client session,
-    for each bot the sidebar lists (useRefreshBotRules, called from Sidebar beside
-    listSidebarBots), a client reads the bot's CLAUDE.md through projects.readFile. One whose
-    marker is older than BOT_RULES_VERSION (no marker is version 1) is copied to
-    .claude/CLAUDE.v<its version>.md (its owner may have edited it; one copy per version, so a
-    later refresh never overwrites it), CREW.md and DIGEST.md are written where missing, and
-    AGENTS.md then CLAUDE.md are rewritten from the current template with the bot's current
-    title and id (refreshBotRules). A folder with no CLAUDE.md gets one the same way. A marker at
-    or above the client's version is left alone, so an older client never rolls a newer one's
-    rules back. JOB.md, STATE.md and the folder's settings are never touched. CLAUDE.md goes last,
-    so a failed read or write leaves its old marker; that client tries again a minute later at the
-    earliest (a connection still coming up fails once), and a client that cannot read or write the
-    host's files keeps failing quietly. A running session keeps its loaded rules until Claude Code
-    reloads CLAUDE.md (a new session or a compaction).
-
-    Petals and sprints (fork-sprint-rules-refresh) share one engine. Each seed module returns
-    { rules, replace, addIfMissing } (botRulesRefresh, sprintRulesRefresh), and
-    custom/refreshFolderRules runs it: it parses the `<!-- <kind>-rules: N -->` marker, backs up
-    the old rules, adds what is missing, replaces, then writes CLAUDE.md, and says what a folder
-    with no CLAUDE.md gets. custom/useRefreshFolderRules holds the once-a-session and
-    retry-a-minute-later rule, and custom/hostFolderFiles holds the quiet folder read and write
-    that both refreshes and the sprint panel's file writes (custom/sprints/sprintFiles) use.
-  tier: 4
-  files:
-    - apps/web/src/custom/bots/refreshBotRules.ts
-    - apps/web/src/custom/bots/useRefreshBotRules.ts
-    - apps/web/src/custom/refreshFolderRules.ts
-    - apps/web/src/custom/useRefreshFolderRules.ts
-    - apps/web/src/custom/hostFolderFiles.ts
-  shadows: []
-  watch:
-    - apps/web/src/components/Sidebar.tsx
-  verify:
-    - apps/web/src/custom/bots/refreshBotRules.test.ts
-    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
 - id: fork-bot-digest
   intent: >
-    A bot keeps DIGEST.md in its folder (a `Status:` line, then Needs you, New, In progress;
-    seeded empty, rewritten by the bot as its work changes, per the seeded CLAUDE.md, which also
-    has it write each Needs you item as one question, end each item, after its last sentence, with
-    its thread's link from the thread tools and its pull request's URL, and end every approval or
-    yes-or-no ask, and any other ask a word or two answers, with up to four answers after an arrow,
-    links before the arrow, the yes naming the action: `OK to push and open a PR? <PR URL> → Open
-    PR | Hold`). On the bot's own conversation the digest is the first card in the banner dock
-    above its composer (BotDigestAsks, fenced in ChatComposer's ComposerBanner.Column ahead of the
-    notice cards, so the transcript's bottom inset counts it). Every card fills the Questions card's own frame (custom/ForkQuestionCard, shared with the thread's
-    Questions card, which carries data-fork-pending-user-input and its question, hint, option and
-    footer stamps) inside BotDigestBanner (data-chat-composer-top-drawer), so every theme paints an
-    ask as it paints an agent's question, with no digest rules of its own. Its attachment is marked
-    data-fork-composer-aside, so focus in it
-    (isInsideComposerAside) neither expands the collapsed phone composer nor holds it open. The
-    bot's Threads panel lists its threads only. With an open Needs you ask it shows one ask at a
-    time as that card: a header with the ask's question
-    (splitBotDigestAsk: its first sentence that asks one, else its first sentence), the rest of the line as muted detail, and an X; under it the offered answers as single-select rows
-    (custom/ForkQuestionOption, shared with the Questions card) under "Select one"; and a footer
-    with Send (off until an answer is picked), Reply (outline beside answers, primary alone); and, when the ask links anything, there are two or more asks or any are put away, a bottom
-    section ruled off like the question (data-fork-bot-digest-pager) holding the ask's linked
-    threads and pull requests, then "Show N dismissed", then previous, a dot per ask (the one on
-    show a dash, each opening its ask) and next. Picking never sends: the owner picks,
-    then sends, as on a question. With no ask on show it is a one-line card holding the status line
-    (parseBotDigestStatus; "Nothing yet." shows none; "Needs you" while every ask is dismissed) and
-    "Show N dismissed"; nothing draws for any other thread or while there is neither. New and In
-    progress stay in the file for the bot's own memory and draw nothing: its chat messages already
-    say what it did. The seeded CLAUDE.md has the bot write each ask's question first, naming what
-    it is about, then at most one short sentence of what it will do with the answer; answers that
-    read on their own as the option picked, never a bare name; and a status line that only reports
-    and never asks, since it shows alone with nothing to pick. An ask's answers (an arrow after a
-    finished ask, each at most 32 characters; otherwise the arrow is the line's prose) are its
-    options: Send queues the ask, quoted, and the picked answer as the owner's message to the bot
-    (startTurn, dispatchMode queue).
-    An answered ask leaves the stack, whether its answer came from Send or from Reply
-    and the composer: it stays away while an owner message quoting it (`> ask`, quoteBotDigestAsk) waits on a run
-    that has not settled, and after that until a digest read lands under the revision that settled
-    it, so a stale read cannot flash it back, even after leaving the conversation and returning;
-    it comes back only if the bot keeps it in the digest it leaves (a failed send brings it
-    back with an error toast, through shared state, so a digest mounted since sees it too). The
-    conversation is read through one atom per bot (useAnsweredBotDigestAsks: its run revision and
-    quoting owner messages) that holds while assistant text streams, so the digest never redraws
-    at stream rate, and the digest draws nothing until the conversation loads. Asks show one at a time, so the stack never grows with the
-    list. The X
-    that puts the ask away on this device (localStorage per bot, keyed by the ask as written, so
-    one the bot rewrites comes back, and pruned to the asks the digest still has); "Show N dismissed" brings them back. Reply quotes the ask into the composer beneath, or, when a thread it links waits
-    on a question (hasPendingUserInput), opens that thread to answer it there. Each line is
-    parsed by client-runtime forkBotDigest (shared with iOS): one plain line per item (list marks, emphasis and
-    link targets dropped; links that follow a line's last sentence dropped, so it reads as its
-    ask, while a link the sentence runs into keeps its words; a bare pull request URL reads as
-    its number; "Nothing." left out). Under a line (custom/bots/BotDigestItem), each linked thread shows a speech bubble (MessageSquareIcon) and its
-    title and opens it (one chip however the link spells it; one it cannot find shows the glyph and
-    the bot's label), and each pull request the line names
-    or a linked thread has (its linked one, else its branch's: client-runtime forkBotDigestLinks,
-    also the Threads rows' order) shows its state and number (custom/bots/BotPullRequestMark,
-    shared with the Threads rows; a branch pull request's state from the shared summaries) and
-    opens it as the sidebar PR badge does, opening its thread when it lands in that thread's
-    right panel. A pull request is matched by sourceControlClients.isSameChangeRequest, so a
-    deep link and its thread's copy are one. The digest is read with projects.readFile from the
-    bot's folder (allowMissing) and read again whenever any of the bot's runs starts or ends, as its conversation sees them
-    (revisionedQuery keyed by botDigestRevision, so a read never lands before the answers it
-    settles; the shell's latest run until the conversation loads). An empty, missing or unreadable digest
-    draws nothing.
-    The digest pages through everything that waits on the owner as one stack, one card at a time
-    (custom/bots/botDigestStack, pure and tested: deriveBotDigestStack): first the bot's own work
-    (its bot-work tag, live, in its environment; never a subagent, which the thread view already
-    surfaces; waitingBotChildren) waiting on an approval, oldest thread first (the shell keeps no
-    time for a pending approval), then on a question, longest-waiting first, then the digest's
-    asks. The pager remembers the card the owner chose, by key, so a request arriving ahead of it
-    never swaps the card under the cursor; once that card goes, the place it held
-    (botDigestPageAt). Every card's bottom (custom/bots/BotDigestBottom: BotDigestBottom ruled,
-    BotDigestBottomInline under an approval's actions) takes its links as data and carries them,
-    "Show N dismissed" and the shared pager. A work thread's card is the one the thread itself
-    would show (custom/bots/BotChildRequests, answering through custom/childRequestControls, which a
-    sprint's inline cards share): its approval as the approval notice
-    (forkApprovalNoticeItem with aside, which marks the span holding its actions and detail
-    data-fork-composer-aside) and its question as the Questions card (ComposerPendingUserInputPanel
-    with numberKeys off, so a digit picks on the Petal's own question, its bottom as the footer),
-    naming the thread with the digest's thread chip (childLinks), which opens it. Its picks and
-    question index are the thread's own drafts (usePendingUserInputAnswers,
-    usePendingUserInputQuestionIndex, keyed by userInputDraftKey), so they survive paging and match
-    the thread. Only the card on show is mounted, so only that thread's detail is subscribed to
-    (pendingRequestsAtom; upstream's createChildThreadApprovalsAtom would subscribe to every
-    waiting one); until its request loads, or while the shell's flag runs ahead of it, a note card
-    keeps the pager in place. Answers go to the thread with its own commands (respondToApproval,
-    respondToUserInput, dismissUserInput), one at a time, gated on the thread environment's operate
-    scope and, for a question, on a resumable request; a failure toasts the thread's own message.
-    A question with an option-less part needs typed words, which are the thread composer's, so its
-    card says to open the thread through its chip. A digest ask whose linked thread is that bot's
-    work waiting on a question leaves the stack, and the seeded CLAUDE.md tells the bot not to
-    repeat a thread's question or approval as a Needs you item.
-    On the no3y iPhone composer (fork/No3yBotDigest.tsx, fenced in ThreadDetailScreen beside
-    ChildThreadApprovals, under the no3y layout) the same digest is a 24pt-radius glass card
-    rising in above the composer (the panel stack above the composer draws over the composer's
-    fade-to-page scrim on the no3y layout, a fenced animated zIndex, so the scrim never darkens the
-    bottom edge of the card or any other banner there; it drops back under the composer while the
-    composer's command popover, drawn inside the composer on iOS, is open; the card carries the composer's own No3yBottomScrim, so the transcript never
-    reads through it, and sits under the banners before it so that scrim never covers them):
-    the status strip with the pager and, at its end, the X
-    that dismisses the ask on show (so the question runs the card's full width), then
-    the ask on show with its tile (the pull request state glyph in the no3y PR tones, else the
-    attention amber with a question glyph), question, detail, linked threads (their no3y status
-    mark and title) and pull requests (glyph and number, opening the PR screen), answers as
-    outline pills and Reply. The same answered-ask rules hold (fork/no3yBotDigestAnswers.ts, on
-    the mobile atom registry); answers queue through startTurn, and Reply quotes into the
-    thread's composer draft. Dismissals last for the app session rather than per device, with no way to bring one back
-    early (no "Show N dismissed", by the owner's choice). The
-    digest reads again when the conversation's run revision moves (one effect refresh), and a
-    branch pull request's state comes from the thread's own PR badge (useThreadPr).
+    What is left of a Petal's digest until mobile drops Petals too (the web digest went with the
+    Petals, owner, 2026-11-29). On the no3y iPhone composer (fork/No3yBotDigest.tsx, fenced in
+    ThreadDetailScreen beside ChildThreadApprovals, under the no3y layout) a bot's DIGEST.md is a
+    glass card above the composer: the status strip with its pager and an X, the ask on show with
+    its linked threads and pull requests, its answers as outline pills, and Reply. Answers queue
+    through startTurn (fork/no3yBotDigestAnswers.ts on the mobile atom registry), Reply quotes
+    into the composer draft. Each line is parsed by client-runtime forkBotDigest and its links by
+    forkBotDigestLinks, whose botThreadRowPullRequests also orders the PR chips on sprint and
+    coordinator rows (fork-sprints), so that function outlives the digest. A sprint has no
+    DIGEST.md, so the card draws nothing for one.
   tier: 4
   files:
-    - apps/web/src/custom/bots/BotDigest.tsx
-    - apps/web/src/custom/bots/BotDigestItem.tsx
-    - apps/web/src/custom/bots/BotPullRequestMark.tsx
-    - apps/web/src/custom/bots/useAnsweredBotDigestAsks.ts
-    - apps/web/src/custom/bots/BotChildRequests.tsx
-    - apps/web/src/custom/childRequestControls.ts
-    - apps/web/src/custom/bots/BotDigestBottom.tsx
-    - apps/web/src/custom/ForkQuestionCard.tsx
-    - apps/web/src/custom/bots/botDigestStack.ts
     - packages/client-runtime/src/forkBotDigest.ts
     - packages/client-runtime/src/forkBotDigestLinks.ts
     - apps/mobile/fork/No3yBotDigest.tsx
     - apps/mobile/fork/no3yBotDigestAnswers.ts
   shadows: []
   watch:
-    # Draws the asks first in the banner dock's column, above the notice cards (fenced).
-    - apps/web/src/components/chat/ChatComposer.tsx
-    # The same asks above the iPhone composer, beside ChildThreadApprovals (fenced).
+    # The asks above the iPhone composer, beside ChildThreadApprovals (fenced).
     - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
     # Exports the two subpaths both clients import.
     - packages/client-runtime/package.json
   verify:
     - packages/client-runtime/src/forkBotDigest.test.ts
     - packages/client-runtime/src/forkBotDigestLinks.test.ts
-    - apps/web/src/custom/bots/botDigestStack.test.ts
-    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-- id: fork-bot-crew
-  intent: >
-    The owner moves a thread into a bot's work and back out. A listed thread that is no bot
-    (never a subagent or side chat) has a Petal submenu in its context menu while any bot lists
-    in its environment (custom/bots/botCrew botCrewMenuItems, over custom/bots/readListedBots,
-    kept apart from botThreads because the sidebar logic loads that): the listed bots, ticked at the one
-    it works for, and None. Picking one sets bot-work:<bot> before clearing any other bot-work
-    tag, so the thread never lists in the sidebar between the writes; None clears it
-    (custom/bots/useSetBotWork). Each bot that gained or lost the thread is told in its
-    conversation, as a queued owner message, so its STATE.md keeps up (botCrewMessage). A row in
-    a bot's Threads panel opens the thread's own sidebar menu (sidebarActionsBridge
-    openSidebarThreadMenu, which clears a sidebar selection first), which is where a bot's work
-    is moved or taken back. Promoting a thread into a bot is not offered: a
-    bot is a No-project thread whose checkout is its own folder.
-  tier: 4
-  files:
-    - apps/web/src/custom/bots/botCrew.ts
-    - apps/web/src/custom/bots/readListedBots.ts
-    - apps/web/src/custom/bots/useSetBotWork.ts
-    # One send-to-bot path, shared with the digest's answers.
-    - apps/web/src/custom/useTellThread.ts
-  shadows: []
-  watch:
-    - apps/web/src/components/Sidebar.tsx
-  verify:
-    - apps/web/src/custom/bots/botCrew.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
 - id: fork-sprints
   intent: >
@@ -8995,16 +8709,16 @@
     reports, and only acts when the owner or its own work speaks to it (maintainer's request,
     2026-11-27, after Claude Projects' coordinator). It is a bot (tagged `bot`, then `sprint`,
     custom/sprints/useCreateSprint), so the server links, briefs (CREW.md) and reports its work
-    exactly as a Petal's (fork-bot-work-threads, fork-bot-work-reports, fork-bot-crew-rules),
+    exactly as the removed Petals' were (fork-bot-work-threads, fork-bot-work-reports, fork-bot-crew-rules),
     with no server change. isSprintThread needs both tags, since a subagent inherits `sprint`
     without `bot`.
 
-    Unlike a Petal it belongs to a real project, picked when it starts (the New sprint dialog
+    It belongs to a real project, picked when it starts (the New sprint dialog
     off the chrome's New sprint row, which owns it (custom/sprints/NewSprintDialog), the open
     thread's project first), and launches its threads there
     unless the work belongs to another project. Its folder sits under the No-project workspace
     (sprints/<name>-<id>), out of the project's checkout, and is its working folder, so its
-    rules, hooks and memory work as a Petal's. Its seeded CLAUDE.md
+    rules, hooks and memory load from there. Its seeded CLAUDE.md
     (custom/sprints/sprintSeedFiles) keeps its turns to seconds (no builds, recordings, dev
     servers or waiting on threads; every real job a thread), never creates scheduled tasks
     unless asked in so many words, hands "after X, do Y" to the thread that owns X, and keeps
@@ -9030,7 +8744,7 @@
     reports and summaries in.
 
     Its Threads panel has tabs (custom/sprints/SprintPanelTabs; the open tab per sprint in
-    sprintPanelState): Threads (the Petal list, under a "New threads" row where the owner picks the
+    sprintPanelState): Threads (the shared list, under a "New threads" row where the owner picks the
     Thread model with the dialog's model menu, custom/sprints/SprintThreadModel; maintainer's
     request, 2026-11-27: the goal tab is about the goal, not how threads run), Pull requests
     (custom/sprints/SprintPullRequests:
@@ -9063,8 +8777,8 @@
     On Threads, search, filter and sort sit beside the close button; a search replaces the tabs
     until Escape. A sprint's panel starts at 380px (SPRINT_PANEL_DEFAULT_WIDTH) so they fit.
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
-    Petal panel's frame, list, search and controls (bots/BotThreadsPanel, which stays Petal-only);
-    ChatView picks one or the other once. Its Threads list draws each thread on two lines
+    shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
+    shares); ChatView picks one once. Its Threads list draws each thread on two lines
     (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
@@ -9109,8 +8823,8 @@
     writeSprintFile, which drops the owner-edit marker (sprintOwnerEditMarker, `/` written `__`,
     which the turn hook turns back). The Goal and file tabs share one editor hook
     (SprintFileEditor useSprintFile and its footer); the Goal is a lens on PLAN.md. A creation
-    seeds the folder only once the thread is made and tagged (bots/useBotThreadCreation, the
-    steps a Petal is made with), so a failed one leaves no folder behind.
+    seeds the folder only once the thread is made and tagged (bots/useBotThreadCreation), so a
+    failed one leaves no folder behind.
 
     The library, like a Claude Project's knowledge, holds files the owner adds in the dialog or
     from the Library tab (custom/sprints/SprintContext, drop or Add files; a text file opens in
@@ -9128,14 +8842,14 @@
     only the details and Threads panel toggles (ChatView): no Float, Dock to right or Split
     agent (SplitPaneHeaderControls paneActions; Unsplit stays while a launched thread is open
     beside it), no terminal drawer or right panel toggle. It lists in its own Sprints
-    section above the Petals (custom/sprints/SidebarV2SprintsSection; folds like the Petals,
-    per device, hidden while there are no sprints), as an ordinary thread card: isPetalThread keeps the mascot, its menu, the
-    Petals section and the Petal empty conversation for Petals alone. An empty sprint shows
-    starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation, through BotEmptyConversation)
+    section above the threads (custom/sprints/SidebarV2SprintsSection; folds per device, hidden
+    while there are no sprints), as an ordinary thread card. An empty sprint shows
+    starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation SprintEmptyConversationOr, in MessagesTimeline)
     that write a prompt into the composer draft and never send it. Archiving a sprint wraps it up: its threads list again,
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.
   tier: 4
   files:
+    - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
     - apps/web/src/custom/sprints/useCreateSprint.ts
@@ -9167,6 +8881,8 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
+    # The empty conversation's slot picks a sprint's starters.
+    - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/ChatView.tsx
@@ -9174,12 +8890,13 @@
     - apps/web/src/index.css
     - apps/web/src/custom/splitThreads/SplitPaneHeaderControls.tsx
     - apps/web/src/custom/bots/botThreads.ts
-    - apps/web/src/custom/bots/BotMascot.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/hostFolderFiles.ts
     - packages/contracts/src/project.ts
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
+    - packages/client-runtime/src/forkThreadRunsRevision.test.ts
     - packages/client-runtime/src/forkSprintThreads.test.ts
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
@@ -9190,8 +8907,8 @@
 - id: fork-sprint-rules-refresh
   intent: >
     Sprints made before the rules changed get them, and nothing the owner or the sprint wrote is
-    ever rewritten. sprintSeedFiles sprintRulesRefresh splits a sprint's folder in two, the same
-    shape a Petal's refresh uses (fork-bot-rules-refresh). Replaced, T3 Code's: CLAUDE.md, AGENTS.md,
+    ever rewritten. sprintSeedFiles sprintRulesRefresh splits a sprint's folder in two, returned
+    as { rules, replace, addIfMissing }. Replaced, T3 Code's: CLAUDE.md, AGENTS.md,
     .claude/settings.json and .claude/compact-instructions.md. Added only where missing, the owner's
     and the sprint's: PLAN.md, STATE.md, CREW.md, MEMORY.md and PROJECTS.md; ANSWERS.md and the
     context/ library are never touched. A new sprint is seeded from the same split
@@ -9214,11 +8931,19 @@
     still being seeded and must not be raced. A failed read or write leaves the old marker and is
     retried a minute later at the earliest. Nothing announces an update: Claude Code reads hooks
     when a session starts, so a running session keeps its loaded hooks and rules until Claude
-    Code reloads them, and the next session has already loaded the new CLAUDE.md. Petal rules
-    never reach a sprint: sprints are tagged `sprint` before `bot` and listSidebarBots leaves
-    them out.
+    Code reloads them, and the next session has already loaded the new CLAUDE.md. A client from
+    before Petals were removed never gives a sprint Petal rules: sprints are tagged `sprint`
+    before `bot`, and such a client lists only `bot`-without-`sprint` threads as Petals.
+    custom/refreshFolderRules runs the refresh: it parses the `<!-- sprint-rules: N -->` marker,
+    backs up the old rules, adds what is missing, replaces, then writes CLAUDE.md;
+    custom/useRefreshFolderRules holds the once-a-session and retry-a-minute-later rule, and
+    custom/hostFolderFiles the quiet folder read and write that the refresh and the sprint
+    panel's file writes (custom/sprints/sprintFiles) use.
   tier: 4
   files:
+    - apps/web/src/custom/refreshFolderRules.ts
+    - apps/web/src/custom/useRefreshFolderRules.ts
+    - apps/web/src/custom/hostFolderFiles.ts
     - apps/web/src/custom/sprints/refreshSprintRules.ts
     - apps/web/src/custom/sprints/useRefreshSprintRules.ts
   shadows: []
@@ -9236,11 +8961,11 @@
     When the thread list renders ungrouped (no status or project headers), the
     standalone Threads row's label folds the whole thread list under it, with an
     always-visible filled chevron (custom/SidebarV2SectionLabel, shared with
-    the Petals row and status section headers). When grouped by status or
+    the Sprints and Coordinators rows and status section headers). When grouped by status or
     project, the standalone Threads row is hidden and each grouping header
     exposes its own collapse toggle plus hover-revealed thread controls. Per
     device; Chat never folds. The collapse state shares one store with the
-    Petals section (custom/bots/SidebarV2BotsSection
+    Sprints and Coordinators sections (custom/SidebarV2ListSection
     useSidebarV2CollapsedListSections).
   tier: 4
   files:
@@ -9255,7 +8980,7 @@
   intent: >
     A thread whose mark turns from Working to Done while it is on screen
     celebrates once, in every theme: two rings in the Done dot's colour pulse
-    off it, and a petal's mascot in the same row gives one small hop. The
+    off it. The
     transition is remembered per thread across remounts (a finished row moves
     out of the Working group), but only briefly, so a row unmounted while
     working (a folded section) that comes back Done stays still. Reduced motion skips it.
@@ -9291,10 +9016,7 @@
     registrations, Basic's ramp swept across every tone), so a token added
     upstream appears without a story edit. Fork/ stories draw fork components
     through view exports that take plain props (ForkSubagentStartLineView,
-    BotThreadsRowView,
-    PetalViewOptionsMenu, PETALS_GRID_CLASS_NAME, the
-    working-mark forms, BotDigestStatusView, BotDigestAskCardView,
-    BotDigestBottom, BotDigestBottomInline), marked @public because knip does not follow the
+    BotThreadsCompactRowView, the working-mark forms), marked @public because knip does not follow the
     stories, so a story never copies the app markup it shows. The package
     touches no upstream file: apps/* already covers it and release smoke copies
     a fixed package list. The Figma kit "no3y code — Basic UI kit" is captured
@@ -9327,7 +9049,7 @@
     drops imports nested two levels deep, so every template a parent collects
     (Menu, Select, Dialog, Tabs, …) also carries its imports in metadata for
     that parent to merge. A composite whose look comes from app data (the
-    subagent card, thread card, composer, Petals, changed files card, model
+    subagent card, thread card, composer, changed files card, model
     picker) shows the app's real call; the thread card's row is private to Sidebar.tsx, so its
     template imports nothing and the guard only checks the source defines it.
     Shared helpers live in
@@ -9361,7 +9083,7 @@
     sidebar's Code / Chat switch is built from Tabs, and the Threads menu's Group by
     from MenuTabs. Under Basic, theme.custom.basic.css draws every tab strip in the
     app to Figma t3-fork 740:1163: Tabs, SegmentedTabs (Usage, Automations, the
-    collapsed row's project and Petal strips, the music strip), menu tabs and
+    collapsed row's project strip, the music strip), menu tabs and
     upstream's segmented ToggleGroup (diffs, pull requests, Settings, dialogs),
     and the model menu's option strips (Service Tier, built from Tabs). An
     8% track inset 2px with 8px corners (so Tabs' icon tabs are 24 / 28 / 32px
@@ -10315,7 +10037,7 @@
     value, so a theme that sets none draws what upstream draws. menu.tsx
     exports MenuItem's row (menuRowClassName) and its tones (menuRowToneClassName,
     "muted"), and custom/ListItem, a row for lists that stay on screen (the new
-    agent launchpad, the music strip, the Petal threads panel), is built from
+    agent launchpad, the music strip, the sprint and coordinator Threads panels), is built from
     the same string, so the two cannot drift. Variants several fork features pick: Button "ghost-tint" (the
     sidebar's icon buttons), RadioGroup density "compact", TableRow
     interactive={false}, TableCell tone and truncate. Every default is
@@ -10717,12 +10439,12 @@
     ("Make coordinator", and "Stop coordinating" to switch back). The sidebar lists coordinators
     in their own Coordinators section (maintainer, 2026-11-27; custom/coordinator/
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
-    after the Petals in Code and after New chat in Chat, the open mode's only: listed, unarchived,
-    tagged, no Petal or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
+    after the Sprints in Code and after New chat in Chat, the open mode's only: listed, unarchived,
+    tagged, no bot or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
     ordinary thread cards with their usual menu. Its label leads with the draft toggle's
     workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
-    (SidebarV2BotsSection's fold store), keeps the open coordinator's card while folded, has no
+    (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
     puts it back among them; its delegate_task children stay under it as before.
@@ -10735,7 +10457,7 @@
     one in chat. The switch is the `coordinator` tag (thread.tag.set). The standing rules reach
     the thread as a queued owner message when it is switched on (client-runtime
     forkCoordinatorThreads COORDINATOR_START_MESSAGE, and COORDINATOR_STOP_MESSAGE to switch off, sent
-    through fork-bot-crew's useTellThread), which works
+    through custom/useTellThread), which works
     on every provider and marks when the mode began. They stay short: delegate real work with
     delegate_task so the panel shows it, never listing or linking the children (a reply's
     thread links get cut off; the subagents card and the panel show them); short turns that
@@ -10748,8 +10470,8 @@
     two-line rows, bots/BotThreadsCompactRow, under interface-size headers); ordinary
     threads keep their inline sub-agent cards. It shows on the coordinator and on each of its
     children (fork-bot-work-threads botThreadsPanelBotId; none for an archived coordinator's
-    children), behind the usual Threads toggle, and lists the children by status with the Petal
-    panel's shared parts (bots/BotThreadsPanel). No tabs. On the coordinator's own page a child
+    children), behind the usual Threads toggle, and lists the children by status with the
+    shared panel parts (bots/BotThreadsPanel). No tabs. On the coordinator's own page a child
     opens inside the panel with a back arrow (bots/BotThreadsChild, shared with fork-sprints), so
     the coordinator keeps the main column; on a child's page the child holds the column and is
     never embedded in itself. The coordinator's timeline gets a host (coordinatorThreadHost,
@@ -10787,7 +10509,7 @@
     useThreadLifecycle, forkWorkReports isForkDelegatedTaskChildOf); side chats, nested
     delegates, native subagents and approvals keep it. A coordinator has one definition,
     @t3tools/shared/forkBotTags isForkCoordinatorThread, which the server and web both read:
-    tagged, listed, and no Petal, sprint or bot's work (the sidebar adds unarchived). Subagents and
+    tagged, listed, and no bot, sprint or bot's work (the sidebar adds unarchived). Subagents and
     delegated children no longer inherit the tag (forkSubagentTags drops it, as a bot's identity);
     the lineage check stays for side chats, which copy their parent's tags, and for children made
     before. The thread menus offer one switch item (COORDINATOR_MENU_ID) that flips the thread,
@@ -10795,7 +10517,7 @@
     the draft; switching from the menu puts the tag back when the rules could not be sent. With
     no host, an ordinary
     thread draws the notice as before. Approvals do not wake the parent, so they wait in the
-    child. Petals, sprints, subagents and side chats get no switch. Web-only: mobile has no
+    child. Bots (sprints), subagents and side chats get no switch. Web-only: mobile has no
     switch or panel yet.
   tier: 4
   files:
@@ -10835,7 +10557,7 @@
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - packages/shared/src/forkBotTags.ts
     - apps/web/src/components/Sidebar.logic.ts
-    - apps/web/src/custom/bots/SidebarV2BotsSection.tsx
+    - apps/web/src/custom/SidebarV2ListSection.tsx
     - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
     - apps/web/src/theme.custom.palettes.css
     - apps/web/src/theme.custom.glass.css
@@ -10856,7 +10578,6 @@
     - packages/shared/src/forkBotTags.test.ts
     - apps/web/src/hooks/useThreadActionMenu.test.ts
     - apps/web/src/custom/bots/botWork.ts
-    - apps/web/src/custom/bots/botCrew.ts
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
   verify:
@@ -10871,7 +10592,7 @@
   intent: >
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
     page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
-    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderMascot) and a Threads button before
+    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button opens a native formSheet
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
     delegated children and subagents) in the Mac panel's sections: Needs input, Completed, Working,
@@ -11056,11 +10777,11 @@
 
 - id: fork-panel-trimmed-children
   intent: >
-    A Petal's, sprint's or coordinator's Threads panel lists all of its work for as long as the
+    A sprint's or coordinator's Threads panel lists all of its work for as long as the
     owner exists, finished and settled children included (they sit under Settled). Shell snapshots
     leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
     (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's
-    or Petal's settled launched threads dropped out of the panel on the next snapshot (a reload or
+    settled launched threads dropped out of the panel on the next snapshot (a reload or
     reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
     owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
     merges those rows behind the shell's. A coordinator's children share its root, so upstream's

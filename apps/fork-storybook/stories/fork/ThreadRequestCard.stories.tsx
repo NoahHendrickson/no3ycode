@@ -171,7 +171,6 @@ export const States: Story = {
                   disabled: false,
                   isResponding: false,
                   onRespondToApproval: async () => {},
-                  aside: true,
                 }),
               ]}
             />
