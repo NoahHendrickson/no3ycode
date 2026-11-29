@@ -1059,6 +1059,16 @@ function timelineEntryIsCompaction(entry: TimelineEntry): boolean {
   return entry.kind === "work" && entry.entry.sourceActivityKind === "context-compaction";
 }
 
+/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+/** A `/compact` run the owner sent; an idle one T3 Code sent carries its reason. */
+function forkOwnerCompactionRun(
+  compactionRuns: ReadonlyMap<RunId, OrchestrationV2IdleCompaction | undefined>,
+  runId: RunId | null | undefined,
+): boolean {
+  return runId != null && compactionRuns.has(runId) && compactionRuns.get(runId) === undefined;
+}
+/* fork:end fork-thread-launch-cards */
+
 function responseBoundaryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") return entry.message.runId ?? null;
   if (entry.kind === "work") return entry.entry.runId ?? null;
@@ -2335,6 +2345,13 @@ export function deriveMessagesTimelineRows(
       const title = compactionTitle(compactionRunId, timelineEntry.id);
       const reason = compactionRunId == null ? undefined : compactionRuns.get(compactionRunId);
       const failed = compaction?.type === "compaction" && compaction.status === "failed";
+      /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+         A host draws only the compactions its owner asked for and the ones that failed; while one
+         runs, the working row says so instead. */
+      if (forkHosted && !failed && !forkOwnerCompactionRun(compactionRuns, compactionRunId)) {
+        continue;
+      }
+      /* fork:end fork-thread-launch-cards */
       const failure = failed ? compaction.summary?.trim() || undefined : undefined;
       const compacted =
         !(active && reason) &&
@@ -2626,7 +2643,13 @@ export function deriveMessagesTimelineRows(
     const compactionRun =
       compactionRunId !== null && isCompactionCommandMessage(timelineEntry.message);
     if (compactionRun) {
-      if (!compactedRunIds.has(compactionRunId) && compactionRunId !== activeCompactionRunId) {
+      if (
+        !compactedRunIds.has(compactionRunId) &&
+        compactionRunId !== activeCompactionRunId &&
+        /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+        !(forkHosted && !forkOwnerCompactionRun(compactionRuns, compactionRunId))
+        /* fork:end fork-thread-launch-cards */
+      ) {
         const pending = compactionRunId === runningCompactionRunId;
         const reason = compactionRuns.get(compactionRunId);
         nextRows.push({

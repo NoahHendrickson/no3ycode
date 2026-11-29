@@ -659,6 +659,57 @@ describe("deriveMessagesTimelineRows", () => {
     },
   );
 
+  it("keeps a host's compactions out of its rows unless the owner asked or one failed", () => {
+    const fixture = makeStreamingTimelineFixture();
+    const [history0, history1, history2, liveUser, , liveAssistant] = fixture.visibleTurnItems;
+    if (liveUser?.item.type !== "user_message" || liveAssistant?.item.type !== "assistant_message")
+      throw new Error("Expected live fixture items");
+    const running = {
+      ...liveAssistant,
+      item: {
+        ...liveAssistant.item,
+        type: "compaction" as const,
+        driver: null,
+        status: "running" as const,
+        beforeTokenCount: 117_000,
+      },
+    };
+    const done = {
+      ...running,
+      item: { ...running.item, status: "completed" as const, afterTokenCount: 19_000 },
+    };
+    const failed = { ...running, item: { ...running.item, status: "failed" as const } };
+    const userItem = liveUser.item;
+    const prompt = (idleCompaction?: "beforeCacheExpires") => ({
+      ...liveUser,
+      item: { ...userItem, text: "/compact", idleCompaction },
+    });
+    const dividers = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
+          visibleTurnItems: [history0!, history1!, history2!, ...visibleTurnItems],
+          optimisticMessages: [],
+        }),
+        isWorking: true,
+        runningRunId: fixture.runId,
+        activeTurnStartedAt: fixture.time(5),
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHosted,
+      }).filter((row) => row.kind === "context-compaction");
+
+    // Automatic, mid-turn: hidden while it runs and once it is done.
+    expect(dividers([liveUser, running])).toEqual([]);
+    expect(dividers([liveUser, done])).toEqual([]);
+    expect(dividers([liveUser, done], false)).toHaveLength(1);
+    // Idle compaction T3 Code sent: hidden too.
+    expect(dividers([prompt("beforeCacheExpires")])).toEqual([]);
+    expect(dividers([prompt("beforeCacheExpires"), done])).toEqual([]);
+    // The owner's own /compact and any failure stay.
+    expect(dividers([prompt(), done])).toMatchObject([{ active: false }]);
+    expect(dividers([liveUser, failed])).toMatchObject([{ failed: true }]);
+  });
+
   it("shows each compaction trigger as one live status, then a reasoned token divider", () => {
     const fixture = makeStreamingTimelineFixture();
     const [history0, history1, history2, liveUser, , liveAssistant] = fixture.visibleTurnItems;
