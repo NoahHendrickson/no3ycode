@@ -5,6 +5,7 @@
  */
 import type {
   OrchestrationV2RuntimeRequest,
+  OrchestrationV2TurnItem,
   ProviderApprovalDecision,
   RuntimeRequestId,
 } from "@t3tools/contracts";
@@ -27,7 +28,7 @@ export function pendingRequestFor<T extends { readonly requestId: RuntimeRequest
     : pending.find((entry) => entry.requestId === requestId);
 }
 
-type RequestStatus = OrchestrationV2RuntimeRequest["status"];
+export type RequestStatus = OrchestrationV2RuntimeRequest["status"];
 
 /** Whether the thread still waits on `requestId`; null while its detail loads. A detail that lists
     the request is current about it. One that does not can be a copy cached before the request, so
@@ -42,40 +43,17 @@ export function childRequestPendingOf(
   return detailStatus === undefined ? null : false;
 }
 
-interface AnsweredQuestionItem {
-  readonly type: "user_input_request";
-  readonly requestId: string;
-  readonly questions: ReadonlyArray<{ readonly id: string; readonly question: string }>;
-  readonly questionAnswer?:
-    | {
-        readonly questionTextById?: Readonly<Record<string, string>> | undefined;
-        readonly answers: Readonly<Record<string, unknown>>;
-      }
-    | undefined;
-}
-
-const isApprovalItem = (item: {
-  readonly type: string;
-}): item is {
-  readonly type: "approval_request";
-  readonly requestId: string;
-  readonly prompt?: string;
-} => item.type === "approval_request";
-
-const isQuestionItem = (item: { readonly type: string }): item is AnsweredQuestionItem =>
-  item.type === "user_input_request";
-
 /** Each question of the child's request `requestId` and the answer it got, or null when the
     request carries none (an answer older than the item's record of it). */
 export function childQuestionAnswers(
-  turnItems: ReadonlyArray<{ readonly type: string }>,
+  turnItems: ReadonlyArray<OrchestrationV2TurnItem>,
   requestId: string,
 ): ForkRequestAnswer[] | null {
-  const item = turnItems
-    .filter(isQuestionItem)
-    .findLast((candidate) => candidate.requestId === requestId);
-  const record = item?.questionAnswer;
-  if (item === undefined || record === undefined) return null;
+  const item = turnItems.findLast(
+    (candidate) => candidate.type === "user_input_request" && candidate.requestId === requestId,
+  );
+  if (item?.type !== "user_input_request" || item.questionAnswer === undefined) return null;
+  const record = item.questionAnswer;
   const answers = Object.entries(record.answers).flatMap(([id, value]) => {
     const answer = getQuestionAnswerText(value);
     if (answer === "") return [];
@@ -101,17 +79,17 @@ export function childApprovalAnswers(
     readonly kind: string;
     readonly decision?: ProviderApprovalDecision | undefined;
   }>,
-  turnItems: ReadonlyArray<{ readonly type: string }>,
+  turnItems: ReadonlyArray<OrchestrationV2TurnItem>,
   requestId: string,
 ): ForkRequestAnswer[] | null {
   const request = runtimeRequests.find((candidate) => candidate.id === requestId);
   if (request?.decision === undefined) return null;
-  const item = turnItems
-    .filter(isApprovalItem)
-    .findLast((candidate) => candidate.requestId === requestId);
+  const item = turnItems.findLast(
+    (candidate) => candidate.type === "approval_request" && candidate.requestId === requestId,
+  );
   return [
     {
-      question: item?.prompt ?? request.kind,
+      question: (item?.type === "approval_request" ? item.prompt : undefined) ?? request.kind,
       answer: DECISION_WORDS[request.decision] ?? request.decision,
     },
   ];

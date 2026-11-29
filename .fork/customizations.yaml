@@ -6064,6 +6064,9 @@
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
     - packages/client-runtime/src/forkChildRequests.test.ts
+    - packages/client-runtime/src/forkThreadLaunches.test.ts
+    - packages/client-runtime/src/forkThreadRowLiveState.test.ts
+    - packages/client-runtime/src/forkWorkReports.test.ts
     - packages/client-runtime/src/forkBackgroundWork.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -9179,7 +9182,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
     - packages/client-runtime/src/forkSprintThreads.test.ts
-    - apps/web/src/custom/sprints/sprintPullRequests.logic.test.ts
+    - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
     - packages/client-runtime/src/forkSprintFileEditor.test.ts

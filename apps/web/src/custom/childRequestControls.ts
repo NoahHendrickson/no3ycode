@@ -7,6 +7,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   childRequestPendingOf,
   pendingRequestFor,
+  type RequestStatus,
 } from "@t3tools/client-runtime/fork-child-requests";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -28,7 +29,6 @@ import {
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
-  type OrchestrationV2RuntimeRequest,
   type ProviderApprovalDecision,
   type RuntimeRequestId,
   type ThreadId,
@@ -101,8 +101,6 @@ export interface ChildQuestionControls {
   /** Everything the Questions panel takes but its footer and slots. */
   readonly panel: QuestionPanelProps;
 }
-
-type RequestStatus = OrchestrationV2RuntimeRequest["status"];
 
 /** One request's status in the thread's detail: undefined while it loads, null when it lacks it. */
 const requestStatusAtomFamily = Atom.family((key: string) => {

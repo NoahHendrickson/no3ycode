@@ -1,22 +1,26 @@
-import { ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { FORK_BOT_WORK_TAG_PREFIX } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
-import { makeThreadFixture } from "~/test-fixtures";
+import { sprintPullRequests } from "./forkSprintPullRequests.ts";
+import type { EnvironmentThreadShell } from "./state/models.ts";
 
-import { sprintPullRequests } from "@t3tools/client-runtime/fork-sprint-pull-requests";
-
+/** A thread with just what the PR list reads: a bot's work, listed, with its PR links. */
 function work(
   id: string,
   owner: string,
   updatedAt: string,
   links: ReadonlyArray<{ number: number; snapshot: object | null }>,
 ) {
-  const thread = makeThreadFixture({ id: ThreadId.make(id) });
   return {
-    ...thread,
+    id: ThreadId.make(id),
+    environmentId: EnvironmentId.make("environment-test"),
+    archivedAt: null,
     updatedAt,
-    source: { ...thread.source, tags: [`${FORK_BOT_WORK_TAG_PREFIX}${owner}`] },
+    lineage: { parentThreadId: null, relationshipToParent: null },
+    source: { tags: [`${FORK_BOT_WORK_TAG_PREFIX}${owner}`] },
+    linkedPullRequest: null,
+    branchPullRequest: null,
     pullRequests: links.map(({ number, snapshot }) => ({
       host: "github.com",
       repository: "o/r",
@@ -24,8 +28,8 @@ function work(
       url: `https://github.com/o/r/pull/${number}`,
       source: "created",
       snapshot: snapshot === null ? null : { title: `PR ${number}`, ...snapshot },
-    })) as never,
-  };
+    })),
+  } as unknown as EnvironmentThreadShell;
 }
 
 describe("sprintPullRequests", () => {
