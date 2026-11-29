@@ -193,7 +193,7 @@ export function ForkThreadHookRow(props: {
 
 /** The provider the thread runs on, ahead of its name. */
 function ThreadProviderMark(props: { readonly thread: EnvironmentThreadShell }) {
-  return <ForkThreadProviderMark provider={useForkThreadProvider(props.thread)} />;
+  return <ForkThreadProviderMark provider={useForkThreadProvider(props.thread)} size="md" />;
 }
 
 /** The threads one reply's turn started, one hooked row each. */

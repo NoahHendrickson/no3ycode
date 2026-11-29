@@ -148,7 +148,7 @@ export const Badges: Story = {
             <span className="relative flex shrink-0 items-center justify-center">
               <ForkProviderMarkOr
                 driver={ProviderDriverKind.make("claudeAgent")}
-                size="0.875rem"
+                size="1rem"
                 fallback={null}
               />
               <SidebarV2StatusBadge status={status} seed={kind ?? "idle"} celebrate={false} />
