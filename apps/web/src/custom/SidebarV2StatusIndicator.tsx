@@ -1,5 +1,5 @@
 import type { PullRequestChecksState } from "@t3tools/contracts";
-import { type JSX, type RefObject, useRef } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 // Imported through the shim's own path rather than the `lucide-react` alias.
 // This file is fork-owned, so there is no upstream import site to preserve —
@@ -535,6 +535,48 @@ export type SidebarV2TopStatusMark =
   | { readonly label: string; readonly mark: "monitoring" }
   | { readonly label: string; readonly mark: "woke"; readonly tone?: SidebarV2DotTone }
   | { readonly label: string; readonly mark: "dot"; readonly tone: SidebarV2DotTone };
+
+/** A 16px icon wearing its status in the bottom-right corner, on a disc of the surface's colour:
+    a subagent line's provider mark and a conversation's thread rows. Without an icon the status
+    draws alone in the box; without a status, the icon does. Idle draws the hollow dot. Hidden
+    from screen readers, so callers voice the status. */
+export function SidebarV2StatusBadge(props: {
+  readonly children?: ReactNode;
+  readonly status?:
+    | {
+        readonly mark: SidebarV2TopStatusMark | null;
+        readonly seed: string;
+        readonly celebrate?: boolean | undefined;
+      }
+    | undefined;
+  /** Layout only. */
+  readonly className?: string | undefined;
+}) {
+  const { status } = props;
+  const mark =
+    status === undefined ? null : (
+      <SidebarV2StatusMark
+        status={status.mark}
+        seed={status.seed}
+        idle="dot"
+        celebrate={status.celebrate}
+      />
+    );
+  const icon = props.children ?? null;
+  return (
+    <span
+      aria-hidden
+      className={cn("relative flex size-4 shrink-0 items-center justify-center", props.className)}
+    >
+      {icon ?? mark}
+      {icon === null || mark === null ? null : (
+        <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background">
+          <span className="flex scale-75 items-center justify-center">{mark}</span>
+        </span>
+      )}
+    </span>
+  );
+}
 
 /** One mark renderer for card and slim rows so monitoring is never a second path. */
 export function SidebarV2StatusMark(props: {

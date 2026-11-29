@@ -66,7 +66,7 @@ export function BotThreadsCompactRowView(
         <BotThreadRowChips chips={pullRequests} className="flex shrink-0 items-center gap-1" />
         {model === null ? null : (
           <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-            <ForkThreadProviderMark provider={model} />
+            <ForkThreadProviderMark provider={model} size="sm" />
             <span className="truncate text-foreground">{model.label}</span>
             {model.effort === null ? null : (
               <span className="shrink-0 text-muted-foreground">{model.effort}</span>
