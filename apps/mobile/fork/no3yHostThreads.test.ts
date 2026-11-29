@@ -171,6 +171,10 @@ describe("Sprints and Coordinators sections", () => {
     });
     expect(found.items.map((item) => item.type)).toEqual(["no3y-host-header", "no3y-host"]);
     expect(found.contentOnlyThreadKeys.has(matchKey)).toBe(true);
+    // A folded section stays folded while searching, so its chevron still works.
+    expect(
+      layout([coordinator], { searchQuery: "cafe", collapsedSections: new Set(["coordinators"]) }),
+    ).toEqual(["# coordinators"]);
   });
 
   it("follows the environment, project, chat and automation filters", () => {

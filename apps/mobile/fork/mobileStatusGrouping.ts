@@ -486,7 +486,7 @@ export function buildNo3yStatusGroupedList(input: {
     pushHostSections(
       hostItems,
       { sprints: hostSprints, coordinators: hostCoordinators },
-      new Set(),
+      input.collapsedSections,
     );
     return {
       items: [...hostItems, ...results],
