@@ -337,8 +337,61 @@ describe("sidebar thread menu on a phone", () => {
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
       </SidebarProvider>,
     );
+    const diag = (label: string) => {
+      const describeEl = (el: Element) => {
+        const chain: string[] = [];
+        for (let node: Element | null = el; node; node = node.parentElement) {
+          const flags = [
+            node.hasAttribute("hidden") ? "hidden" : "",
+            node.hasAttribute("inert") ? "inert" : "",
+            node.getAttribute("aria-hidden") === "true" ? "aria-hidden" : "",
+            getComputedStyle(node).display === "none" ? "display:none" : "",
+            getComputedStyle(node).visibility === "hidden" ? "vis:hidden" : "",
+          ].filter(Boolean);
+          if (flags.length > 0 || node.hasAttribute("data-slot"))
+            chain.push(`${node.tagName.toLowerCase()}[${node.getAttribute("data-slot") ?? ""}]{${flags.join(",")}}`);
+        }
+        return chain.join(" < ");
+      };
+      const buttons = [...document.querySelectorAll("button")].map(
+        (b) => `${JSON.stringify(b.textContent?.trim().slice(0, 40))} :: ${describeEl(b)}`,
+      );
+      const texts = [...document.querySelectorAll("span")]
+        .map((s) => s.textContent?.trim())
+        .filter((t) => t && /project|thread|chat/i.test(t))
+        .slice(0, 20);
+      console.info(
+        `[DIAG ${label}]`,
+        JSON.stringify(
+          {
+            inner: [window.innerWidth, window.innerHeight],
+            mobile: window.matchMedia("(max-width: 767px)").matches,
+            reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            html: [...document.documentElement.attributes].map((a) => `${a.name}=${a.value}`),
+            ls: Object.keys(localStorage),
+            sheets: [...document.querySelectorAll('[data-slot="sidebar"]')].map((s) =>
+              [...s.attributes].map((a) => `${a.name}=${a.value.slice(0, 60)}`).join(" "),
+            ),
+            bodyChildren: [...document.body.children].map(
+              (c) => `${c.tagName}#${c.id}.${c.className.toString().slice(0, 30)} ${[...c.attributes].filter((a) => /hidden|inert/.test(a.name)).map((a) => a.name).join(",")}`,
+            ),
+            buttons,
+            texts,
+            list: document.querySelector("[data-fork-thread-list]")?.outerHTML.slice(0, 3000) ?? "NO LIST",
+            content: [...document.querySelectorAll("[data-slot=sidebar-content] > *")].map((e) => (e.getAttribute("data-slot") ?? e.tagName) + ":" + (e.textContent ?? "").trim().slice(0, 80)),
+            t: performance.now(),
+          },
+          null,
+          1,
+        ),
+      );
+    };
+    diag("before-open");
     await userEvent.click(screen.getByRole("button", { name: "Sheet closed" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add project" }));
+    diag("after-open-0");
+    await new Promise((r) => setTimeout(r, 1500));
+    diag("after-open-1500");
+    await userEvent.click(screen.getByRole("button", { name: "Add project" }), { timeout: 4000 }).catch((e) => { diag("click-failed"); throw e; });
     expect(openCommandPalette).toHaveBeenCalledExactlyOnceWith({ open: "add-project" });
     await expect.element(screen.getByRole("button", { name: "Sheet closed" })).toBeInTheDocument();
   });
