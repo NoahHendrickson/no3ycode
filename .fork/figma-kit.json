@@ -53,7 +53,10 @@
   "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": "102b59512aebfede",
   "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": "9f104f0e53076d83",
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": "00f6484ab808b90f",
-  "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": "d2639750cdd12498",
+  "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
+    "hash": "d2639750cdd12498",
+    "node": "563:9915"
+  },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": "b3c7be082be6c829",
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": "1c476101c5c97717",
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": "181e8bdbb984905b",
@@ -90,7 +93,10 @@
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": "ee366ec7a55c46b2",
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": "49a3921cc911ffe9",
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": "b5cbaf1a4617515e",
-  "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": "bab448d9e37fd45d",
+  "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
+    "hash": "bab448d9e37fd45d",
+    "node": "563:11362"
+  },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": "6d1a720fcaf57368",
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": "93c9ac5996e7f110",
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": "bdfb8cd720444ffd",
@@ -98,7 +104,7 @@
   "apps/fork-storybook/stories/fork/ThemePicker.stories.tsx": "a2126cc56e899b30",
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": "2b21545afde2095c",
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "a014337433215a77",
+    "hash": "f08af6556495f928",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
