@@ -168,6 +168,20 @@ export function sprintAnswerLine(answers: ReadonlyArray<SprintAnswer>): string {
     .join("; ");
 }
 
+/** ANSWERS.md's header says its entries run newest first, so the turn hook, which shows a
+    changed file from its start, shows the newest answers; a log without it runs oldest first. */
+const ANSWERS_NEWEST_FIRST = "Newest first.";
+
+/** A log's entries, newest first, whichever order it was written in. */
+function sprintAnswerEntries(log: string): ReadonlyArray<string> {
+  const lines = log.split("\n");
+  const entries = lines.filter((line) => line.startsWith("- "));
+  const newestFirst = lines.some(
+    (line) => !line.startsWith("- ") && line.includes(ANSWERS_NEWEST_FIRST),
+  );
+  return newestFirst ? entries : entries.toReversed();
+}
+
 // A question, then its answer as a JSON string (which may hold "; "), or bare words written by hand.
 const SPRINT_ANSWER = /(.+?) → ("(?:[^"\\]|\\.)*"|[^;]*)(?:; |$)/g;
 
@@ -178,10 +192,7 @@ export function sprintAnswersFor(
   reportKey: string,
 ): ReadonlyArray<SprintAnswer> | null {
   const marker = `(${reportKey}): `;
-  const line = log
-    .split("\n")
-    .filter((entry) => entry.startsWith("- ") && entry.includes(marker))
-    .at(-1);
+  const line = sprintAnswerEntries(log).find((entry) => entry.includes(marker));
   if (line === undefined) return null;
   const said = line.slice(line.indexOf(marker) + marker.length);
   const answers = [...said.matchAll(SPRINT_ANSWER)].map(([, question = "", raw = ""]) => {
@@ -198,14 +209,11 @@ export function sprintAnswersFor(
   return answers.length === 0 ? null : answers;
 }
 
-/** One line in the sprint's ANSWERS.md for an answer the owner gave a thread directly; the log
-    keeps the newest `keep` lines under its title. */
+/** One line on top of the sprint's ANSWERS.md for an answer the owner gave a thread directly; the
+    log keeps the newest `keep` lines under its title. */
 export function withSprintAnswer(log: string, line: string, keep = 20): string {
-  const entries = log
-    .split("\n")
-    .filter((entry) => entry.startsWith("- "))
-    .slice(-(keep - 1));
-  return `# Answers\n\nYour owner answered these threads directly, from the sprint's conversation.\n\n${[...entries, `- ${line}`].join("\n")}\n`;
+  const entries = [`- ${line}`, ...sprintAnswerEntries(log)].slice(0, keep);
+  return `# Answers\n\nYour owner answered these threads directly, from the sprint's conversation. ${ANSWERS_NEWEST_FIRST}\n\n${entries.join("\n")}\n`;
 }
 
 /** The marker an owner's save of `relativePath` leaves in SPRINT_OWNER_EDITS_DIRECTORY: one flat

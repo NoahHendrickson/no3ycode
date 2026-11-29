@@ -17,6 +17,7 @@ import { ChevronLeftIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SPRINT_CONTEXT_DIRECTORY } from "./sprintContextFiles";
 import { SprintFileEditor } from "./SprintFileEditor";
 import { useAddSprintContext } from "./useAddSprintContext";
+import { useSprintReadKey } from "./useSprintReadKey";
 
 const NO_LIST = Atom.make(AsyncResult.initial<ProjectListEntriesResult, never>(false)).pipe(
   Atom.withLabel("sprint-context:none"),
@@ -32,6 +33,7 @@ export function SprintContext(props: {
   const fileInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const readKey = useSprintReadKey(props.sprintRef);
   // Bumped after each add, so the list reads the folder again past the query's cache.
   const [revision, setRevision] = useState(0);
   const query = canReadFiles
@@ -40,8 +42,8 @@ export function SprintContext(props: {
         input: { cwd: props.folder, directoryPath: SPRINT_CONTEXT_DIRECTORY },
       })
     : NO_LIST;
-  const result = useAtomValue(revisionedQuery(query, String(revision)));
-  // A sprint gets the folder with its first file, so a failed read is an empty list.
+  const result = useAtomValue(revisionedQuery(query, readKey(revision)));
+  // A sprint gets the folder with its first file, and a missing folder fails like any other read.
   const files = AsyncResult.isSuccess(result)
     ? result.value.entries
         .filter((entry) => entry.kind === "file")
