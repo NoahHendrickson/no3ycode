@@ -704,7 +704,9 @@ describe("deriveMessagesTimelineRows", () => {
 
     // Automatic, mid-turn: hidden while it runs and once it is done; the working row stays.
     expect(dividers([liveUser, running])).toEqual([]);
-    expect(working([liveUser, running])).toHaveLength(1);
+    expect(working([liveUser, running])).toMatchObject([{ compacting: true }]);
+    expect(working([liveUser, done])).toMatchObject([{ kind: "working" }]);
+    expect(working([liveUser, done])[0]).not.toHaveProperty("compacting");
     expect(dividers([liveUser, done])).toEqual([]);
     expect(dividers([liveUser, done], false)).toHaveLength(1);
     // Idle compaction T3 Code sent: hidden too, and the working row says it is compacting.

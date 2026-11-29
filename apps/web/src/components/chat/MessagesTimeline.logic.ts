@@ -2211,10 +2211,14 @@ export function deriveMessagesTimelineRows(
       activeTurnHeaderIndex;
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A host hides that compaction's divider (below), so the working row carries its status. */
+  const forkActiveCompaction = activeCompactionEntry?.entry.structuredPayload;
   const forkHostCompacting =
     forkHosted &&
-    runningCompactionRunId !== null &&
-    !forkOwnerCompactionRun(compactionRuns, runningCompactionRunId);
+    (runningCompactionRunId !== null
+      ? !forkOwnerCompactionRun(compactionRuns, runningCompactionRunId)
+      : forkActiveCompaction?.type === "compaction" &&
+        isOrchestrationV2WorkActive(forkActiveCompaction.status) &&
+        !forkOwnerCompactionRun(compactionRuns, activeCompactionEntry?.entry.runId));
   /* fork:end fork-thread-launch-cards */
   const appendWorkingRow = () => {
     if (compactionOnlyRunFinished || zenAnswerLanded) return;
