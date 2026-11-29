@@ -1,7 +1,7 @@
 /**
  * The fork Questions card's frame — see `.fork/customizations.yaml#fork-pending-user-input`. The
- * thread's own question (the override's ComposerPendingUserInputPanel) and a Petal's digest cards
- * (fork-bot-digest) fill its slots, so its markup and the theme hooks it carries exist once.
+ * thread's own question (the override's ComposerPendingUserInputPanel) fills its slots, so its
+ * markup and the theme hooks it carries exist once.
  */
 import type { ComponentProps, ReactNode } from "react";
 

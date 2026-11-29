@@ -38,11 +38,8 @@ export function forkApprovalNoticeItem(input: {
   readonly disabled: boolean;
   readonly isResponding: boolean;
   readonly onRespondToApproval: ForkApprovalResponder;
-  /** Under the actions: a Petal's copy of a work thread's approval names that thread. */
+  /** Under the actions: on a copy shown outside the thread, names that thread. */
   readonly source?: ReactNode;
-  /** A Petal's copy, outside the composer: focus on its actions or detail never expands the
-      collapsed phone composer (isInsideComposerAside). */
-  readonly aside?: boolean;
 }): ComposerBannerStackItem {
   const { approval } = input;
   const label = APPROVAL_LABEL[approval.requestKind];
@@ -67,11 +64,7 @@ export function forkApprovalNoticeItem(input: {
       </span>
     ),
     description: (
-      <span
-        className="flex w-full min-w-0 flex-col gap-1.5"
-        data-fork-approval-notice="true"
-        data-fork-composer-aside={input.aside ? "true" : undefined}
-      >
+      <span className="flex w-full min-w-0 flex-col gap-1.5" data-fork-approval-notice="true">
         {/* No detail means nothing new to show; echoing the title read as a duplicate line. */}
         {approval.detail ? (
           <Detail

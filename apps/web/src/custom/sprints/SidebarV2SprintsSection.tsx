@@ -1,6 +1,6 @@
 /**
- * The sidebar's Sprints section — see `.fork/customizations.yaml#fork-sprints`. The row has the
- * Petals row's shape: a label that folds the section. Its cards are ordinary thread cards, its
+ * The sidebar's Sprints section — see `.fork/customizations.yaml#fork-sprints`. The row is a
+ * label that folds the section. Its cards are ordinary thread cards, its
  * children.
  */
 import type { ReactNode } from "react";

@@ -8,7 +8,7 @@
 import type { OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { botWorkOwnerId } from "@t3tools/client-runtime/fork-bot-work-roster";
 
-import { isListedBot } from "./botThreads";
+import { isListedSprint } from "./botThreads";
 
 type TaggedShell = { readonly source: Pick<OrchestrationV2ThreadShell, "tags"> };
 
@@ -24,7 +24,7 @@ export function listedBotKeys(
 ): ReadonlySet<string> {
   const keys = new Set<string>();
   for (const thread of threads) {
-    if (isListedBot(thread)) {
+    if (isListedSprint(thread)) {
       keys.add(`${thread.environmentId}:${thread.id}`);
     }
   }
@@ -71,7 +71,9 @@ export function botWorkRowThreadId<
   if (owner === null) return rowThreadId;
   const bot = threads.find(
     (candidate) =>
-      candidate.id === owner && candidate.environmentId === environmentId && isListedBot(candidate),
+      candidate.id === owner &&
+      candidate.environmentId === environmentId &&
+      isListedSprint(candidate),
   );
   return bot?.id ?? rowThreadId;
 }

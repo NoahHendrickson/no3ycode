@@ -20,10 +20,9 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
-import { isPetalThread, listSidebarBots } from "../custom/bots/botThreads";
+import { isListedSprint } from "../custom/bots/botThreads";
 import { botThreadsPanelBotId } from "../custom/bots/botWork";
 import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
-import { sidebarV2CardKind } from "../custom/bots/SidebarV2BotCardBody";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
 import {
@@ -117,13 +116,11 @@ const PINNED_RULES = {
 };
 
 describe("fork guard: fork-sprints", () => {
-  it("lists sprints in their own section and Petals in theirs", () => {
+  it("lists sprints in their own section, and nothing else there", () => {
     const threads = [petal, sprint, sprintSubagent];
     expect(listSidebarSprints(threads).map((thread) => thread.id)).toEqual(["sprint"]);
-    expect(listSidebarBots(threads).map((thread) => thread.id)).toEqual(["petal"]);
-    expect(isPetalThread(sprint.source)).toBe(false);
-    expect(sidebarV2CardKind(sprint.source, "card")).toBe("card");
-    expect(sidebarV2CardKind(sprint.source, "compact")).toBe("compact");
+    expect(isListedSprint(sprint)).toBe(true);
+    expect(isListedSprint(petal)).toBe(false);
   });
 
   it("keeps a sprint and its work off the thread list, in its Threads panel", () => {
@@ -148,7 +145,7 @@ describe("fork guard: fork-sprints", () => {
     expect(parseSprintGoal(seededFile(SPRINT_PLAN_FILE))).toBe(
       "Redesign the composer for Flat Glass",
     );
-    // No job, no digest: those are a Petal's.
+    // No job, no digest: those were a Petal's.
     expect(seeded.map((file) => file.relativePath)).not.toContain("JOB.md");
     expect(seeded.map((file) => file.relativePath)).not.toContain("DIGEST.md");
   });
@@ -360,7 +357,9 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("offers starter prompts in an empty sprint", () => {
-    expect(readSibling("../custom/bots/BotMascot.tsx")).toContain("<SprintEmptyConversation");
+    expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
+      "<SprintEmptyConversationOr",
+    );
   });
 
   it("says under each thread card what its working line says", () => {
@@ -411,7 +410,7 @@ describe("fork guard: fork-sprints", () => {
     expect(chatView).toContain("? sprintThreadHost(forkSprintRef)");
   });
 
-  it("keeps sprint code out of the Petal panel, the thread cards and thread links", () => {
+  it("keeps sprint code out of the shared panel, the thread cards and thread links", () => {
     const sharedSprintImport = "@t3tools/client-runtime/fork-sprint-";
     const panel = readSibling("../custom/bots/BotThreadsPanel.tsx");
     expect(panel).not.toContain("../sprints/");

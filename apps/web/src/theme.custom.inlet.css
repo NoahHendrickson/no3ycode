@@ -33,8 +33,7 @@
   --fork-menu-row-radius: var(--fork-inlet-menu-row-radius);
   /* Thread rows, tabs and the tab strip's switcher: the nav rows' 10px. */
   --fork-inlet-row-radius: 0.625rem;
-  /* A Petals grid tile is 4px rounder than a row; page tabs in the inset round to 8px. */
-  --fork-petals-tile-radius: calc(var(--fork-inlet-row-radius) + 0.25rem);
+  /* Page tabs in the inset round to 8px. */
   --fork-page-tabs-radius: var(--radius-lg);
   /* A hung menu's faint lift, cast away from what it hangs from. */
   --fork-inlet-lift-down: 0 8px 12px rgb(0 0 0 / 14%);

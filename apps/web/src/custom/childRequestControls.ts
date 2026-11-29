@@ -1,7 +1,8 @@
 /**
- * A thread's open question or approval, answered from outside it — see `#fork-bot-digest`: Petal
- * digest cards and a sprint's inline cards share these. Only the card on show subscribes to its
- * thread's detail; upstream's createChildThreadApprovalsAtom would subscribe to every waiting one.
+ * A thread's open question or approval, answered from outside it — see
+ * `#fork-thread-launch-cards`: a sprint's or a coordinator's inline cards. Only the card on show
+ * subscribes to its thread's detail; upstream's createChildThreadApprovalsAtom would subscribe to
+ * every waiting one.
  */
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -295,7 +296,6 @@ export function useChildApproval(
         disabled: !canOperate,
         isResponding: responding === approval.requestId,
         onRespondToApproval,
-        aside: true,
         ...(source === undefined ? {} : { source }),
       }),
   };

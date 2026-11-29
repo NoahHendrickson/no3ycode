@@ -371,15 +371,9 @@ import {
   useSidebarModePolicy,
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
-/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { BotMascotLead } from "~/custom/bots/BotMascot";
-import {
-  botMascotFromMenuId,
-  botMascotMenuItem,
-  isBotMascotMenuId,
-} from "~/custom/bots/botMascotMenu";
-import { botMascotMood, botMascotShape, nextBotMascotShape } from "~/custom/bots/botMascotTags";
-import { isPetalThread, listSidebarBots } from "~/custom/bots/botThreads";
+/* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
+import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
+/* fork:end sidebar-v2-threads-fold */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
@@ -391,29 +385,6 @@ import {
 /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
 import { useRefreshSprintRules } from "~/custom/sprints/useRefreshSprintRules";
 /* fork:end fork-sprint-rules-refresh */
-import {
-  petalTileHoverAnchor,
-  SidebarV2BotCardBody,
-  SidebarV2BotGridBody,
-  type SidebarV2CardKind,
-  sidebarV2CardKind,
-  type SidebarV2CardView,
-} from "~/custom/bots/SidebarV2BotCardBody";
-import {
-  SidebarV2BotsSection,
-  SidebarV2NewBotRow,
-  useSidebarV2BotsLayout,
-  useSidebarV2CollapsedListSections,
-  useSidebarV2CompactBots,
-  useNewPetal,
-} from "~/custom/bots/SidebarV2BotsSection";
-import { useSetBotMascot } from "~/custom/bots/useSetBotMascot";
-/* fork:end fork-bots */
-/* fork:begin fork-bot-crew — see .fork/customizations.yaml#fork-bot-crew */
-import { botCrewMenuItems, botFromCrewMenuId, isBotCrewMenuId } from "~/custom/bots/botCrew";
-import { readListedBots } from "~/custom/bots/readListedBots";
-import { useSetBotWork } from "~/custom/bots/useSetBotWork";
-/* fork:end fork-bot-crew */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import {
   coordinatorMenuItems,
@@ -422,9 +393,6 @@ import {
 import { SidebarV2CoordinatorsSection } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
 import { useCoordinatorMenuPick } from "~/custom/coordinator/useSetCoordinator";
 /* fork:end fork-coordinator-threads */
-/* fork:begin fork-bot-rules-refresh — see .fork/customizations.yaml#fork-bot-rules-refresh */
-import { useRefreshBotRules } from "~/custom/bots/useRefreshBotRules";
-/* fork:end fork-bot-rules-refresh */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { type BotWork, botWorkByBot, withBotWorkAttention } from "~/custom/bots/botWork";
 import { botWorkRowThreadId } from "~/custom/bots/botWorkRoster";
@@ -725,16 +693,11 @@ function threadTimeTimestamp(thread: SidebarThreadSummary): string {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
    content-visibility skips offscreen rows; each kind's drawn height keeps the scrollbar honest
    while they are skipped. The li carries no padding of its own, so it equals the drawn card. */
-const CARD_INTRINSIC_SIZE: Record<SidebarV2CardKind, string> = {
+const CARD_INTRINSIC_SIZE: Record<"card" | "compact", string> = {
   // 8 + 18 + 4 + 16 + 8, sidebarV2CardHeight() in custom/sidebarV2CardAlignment.
   card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_20px)]",
   // The title line alone, 7 + 18 + 7, sidebarV2CompactCardHeight() (sidebar-v2-compact-cards).
   compact: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
-  // A bot's avatar card, 6 + 16 + 2 + 14 + 6; the rows never drop below the 32px mascot (fork-bots).
-  bot: "[contain-intrinsic-size:auto_calc(max(16px,var(--spacing-sidebar-16))_+_max(14px,var(--spacing-sidebar-14))_+_14px)]",
-  "bot-compact": "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
-  // A Petals grid tile, 8 + 28 + 16 + 10 (fork-bots).
-  "bot-grid": "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_46px)]",
 };
 /* fork:end sidebar-v2-card-rows */
 
@@ -774,9 +737,6 @@ function SidebarThreadTooltip({
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
   onOpenSplitPair,
   /* fork:end fork-split-threads */
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-  anchor,
-  /* fork:end fork-bots */
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -804,10 +764,6 @@ function SidebarThreadTooltip({
   // An open pair stays joined to the panel, so its cards' hover card floats.
   onOpenSplitPair: boolean;
   /* fork:end fork-split-threads */
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-  /** Where a Petals grid tile's card opens from: beyond the section, level with the tile. */
-  anchor?: ReturnType<typeof petalTileHoverAnchor> | undefined;
-  /* fork:end fork-bots */
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const previousProviderNames = thread.providerInstanceHistory
@@ -819,9 +775,6 @@ function SidebarThreadTooltip({
       side="right"
       align="start"
       sideOffset={4}
-      /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-      {...(anchor === undefined ? {} : { anchor })}
-      /* fork:end fork-bots */
       /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
       data-fork-row-hover-card=""
       /* fork:end fork-inlet-theme */
@@ -1131,10 +1084,6 @@ type SidebarThreadRowProps = {
   /** What a bot card's work says on it (custom/bots/botWork). */
   botWork?: BotWork | null;
   /* fork:end fork-bot-work-threads */
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-  /** The Petals section's view, which overrides `compact` for its rows. */
-  petalView?: SidebarV2CardView;
-  /* fork:end fork-bots */
   isActive: boolean;
   // Unlike isActive, never true for the ancestor standing in for an open
   // subagent: drafts and PR clicks care about which composer is on screen.
@@ -1314,9 +1263,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      are one derivation. Upstream computes isUnread and isWoke inline here; the
      semantics (never-visited reads as read, timer wakes survive a visit, a
      settled thread never wakes) are documented with the shared function. */
-  const { status, isUnread, isWoke, topStatus, botWork } =
+  const { status, isUnread, isWoke, topStatus } =
     /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
-       A bot's card says so when its launched threads, off the sidebar, need you. */
+       A sprint's card says so when its launched threads, off the sidebar, need you. */
     withBotWorkAttention(
       /* fork:end fork-bot-work-threads */
       resolveSidebarV2CardStatus(thread, {
@@ -1443,15 +1392,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         }`;
   /* fork:end sidebar-v2-dev-server-pulse */
 
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     The card's kind is chosen once: a bot's card draws its own body, led by a mascot whose
-     face follows what the bot is doing. */
-  const cardKind = sidebarV2CardKind(
-    thread.source,
-    props.petalView ?? (props.compact === true ? "compact" : "card"),
-  );
-  const botMood = botMascotMood({ status, isUnread, resting: !props.isActive });
-  /* fork:end fork-bots */
   const detailsTooltip = (
     <SidebarThreadTooltip
       thread={thread}
@@ -1473,9 +1413,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
       onOpenSplitPair={props.onOpenSplitPair === true}
       /* fork:end fork-split-threads */
-      /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-      anchor={cardKind === "bot-grid" ? petalTileHoverAnchor(threadKey) : undefined}
-      /* fork:end fork-bots */
     />
   );
 
@@ -1661,12 +1598,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       recedes: variant === "card" ? cardRecedes : shouldRecede,
       /* fork:end sidebar-v2-card-rows */
       /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-      shape:
-        /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-        cardKind === "bot-grid"
-          ? "tile"
-          : /* fork:end fork-bots */
-            threadRowShape({ variant, compact: props.compact === true }),
+      shape: threadRowShape({ variant, compact: props.compact === true }),
       /* fork:end sidebar-v2-compact-cards */
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
       onOpenPair: props.onOpenSplitPair === true,
@@ -2020,151 +1952,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     );
   }
 
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     The trailing group is a value so the bot body can place it beside both lines. */
-  const trailingGroup = (
-    <>
-      {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                  Trailing group (Figma 364:18276): the hover actions cell, the pinned glyph, then the status mark flush
-                  with the card's content edge. Status is a cell of its own,
-                  after the actions, on purpose: it used to share their
-                  crossfade cell, went to opacity-0 on hover, became a stacking
-                  context and hit-tested above settle. The PR badge moved down
-                  to the repo line (364:14308), so nothing here is a link. */}
-      <span className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}>
-        {/* fork:end sidebar-v2-card-rows */}
-        {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
-                    The repo line's facts as marks, leading the trailing group
-                    so the title truncates against them. */}
-        {props.compact === true ? (
-          <SidebarV2ThreadCardCompactMarks
-            isRemote={isRemote}
-            terminalSlot={terminalStatusIcon}
-            prSlot={prBadge}
-          />
-        ) : null}
-        {/* fork:end sidebar-v2-compact-cards */}
-        {/* Hover actions when offered, right-aligned so the title
-                    truncates against them. */}
-        {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-        {/* h-6, not the line's 18px: the hover actions need a 24px
-                    target and it cannot fit in an 18px cell. The cell
-                    is centred in the title line, so it overhangs 3px into the
-                    py-2 above and through the 4px row gap below — flush with,
-                    never over, the repo line. 0px of clearance is what the
-                    design's 54px leaves once the hit target holds its 24px
-                    WCAG floor (see custom/sidebarV2TrailingColumn — that
-                    floor is design-wide, not this cell's private call).
-                    Shrinking the cell to buy clearance would trade a visual
-                    seam for a sub-minimum target. */}
-        {/* fork:end sidebar-v2-row-action-hit-area */}
-        {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-        {hasHoverActions ? (
-          /* fork:end sidebar-v2-draft-rows */
-          <span
-            /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
-            data-fork-thread-card-actions=""
-            /* fork:end fork-cool-darker-theme */
-            className={cn(
-              // Zero-width at rest so a settled row's title still runs
-              // the full width of the card when nothing is pointing at
-              // it; the column only widens once the actions are
-              // actually showing, and the title re-truncates to match.
-              // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-              // focus-within:overflow-visible, because the clip that
-              // collapses this to zero width also cuts the focus ring:
-              // it is a box-shadow 4px outside a button the wrapper
-              // hugs exactly, so a keyboard user got no indicator at
-              // all on the one control the ring was added for. Only
-              // lifted while focus is inside, which is the same
-              // condition that widens the wrapper.
-              //
-              // The offset is derived in custom/sidebarV2TrailingColumn
-              // with the rest of the column's.
-              // fork:end sidebar-v2-row-action-hit-area
-              SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-              "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
-              snoozeMenuOpen && "w-auto opacity-100",
-              isSwept && "hidden",
-            )}
-          >
-            {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                          Pin leads the cell, ahead of snooze. A pinned card
-                          unpins from its marker (pinIndicator), not from here. */}
-            {showPinAction ? (
-              <SidebarV2IconButton aria-label="Pin thread" onClick={handlePinClick}>
-                <PinIcon weight="stroke" className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-row-action-hit-area */}
-            {showSnoozeButton ? (
-              <SnoozeMenuButton
-                open={snoozeMenuOpen}
-                onOpenChange={setSnoozeMenuOpen}
-                onSnooze={handleSnoozePreset}
-                timestampFormat={props.timestampFormat}
-                environmentId={thread.environmentId}
-              />
-            ) : null}
-            {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-            {props.settlementSupported ? (
-              <SidebarV2IconButton
-                aria-label="Settle thread"
-                onClick={handleSettleClick}
-                onPointerDown={handleActionPointerDown}
-              >
-                {/* Icon-only in v2: at 282px the "Settle" text pushed the
-                              hover actions over the title, which now shares their
-                              line. `aria-label` carries the name. */}
-                <CheckIcon className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-row-action-hit-area */}
-            {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-            {showDiscardDraft ? (
-              <SidebarV2IconButton aria-label="Discard draft" onClick={handleDiscardDraftClick}>
-                <XIcon className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-draft-rows */}
-          </span>
-        ) : null}
-        {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                    Pinned state rides the title line as a 12px glyph ahead of
-                    the docked glyph and status mark: the pinned block above the divider
-                    carries the grouping, the glyph names the state per card. */}
-        {pinIndicator}
-        {/* fork:end sidebar-v2-row-action-hit-area */}
-        {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
-        {docked ? <SidebarDockedMark /> : null}
-        {/* fork:end fork-split-threads */}
-        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                    The status box (Figma 364:17299 `Vector`, 9.75px): the
-                    design's 10px wide by the rain's 14 tall, pulled 2px past
-                    the content edge so it centres on the trailing axis. The
-                    marks inside keep their own sizes and centre in it.
-                    pointer-events-none: a mark is never a target, and it must
-                    never hit-test above the actions. */}
-        <span
-          className={cn(
-            "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-            SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-            SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
-            isSwept && "hidden",
-          )}
-        >
-          <SidebarV2StatusMark
-            status={topStatus}
-            seed={threadKey}
-            idle={showDiscardDraft ? "draft" : "dot"}
-          />
-        </span>
-        {/* fork:end sidebar-v2-card-rows */}
-        {isSwept ? sweepBadge : null}
-      </span>
-    </>
-  );
-  /* fork:end fork-bots */
   return (
     <li
       data-thread-item={threadKey}
@@ -2196,7 +1983,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         "list-none [content-visibility:auto]",
         sortable?.isDragging && "z-20 opacity-80",
         /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
-        CARD_INTRINSIC_SIZE[cardKind],
+        CARD_INTRINSIC_SIZE[props.compact === true ? "compact" : "card"],
         /* fork:end sidebar-v2-card-rows */
       )}
     >
@@ -2234,76 +2021,41 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               Figma 364:17299: px-12 py-8, 4px between the rows — every value
               from custom/sidebarV2CardAlignment. List pad 8 + px-12 puts the
               prompt on the 20px edge the project header's folder mark shares. */}
-          {/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */}
-          {cardKind === "bot-grid" ? (
-            <SidebarV2BotGridBody
-              shell={thread.source}
-              mood={botMood}
-              status={topStatus}
-              seed={threadKey}
-              name={thread.title}
-              renameField={isRenaming ? title : null}
-              regenerating={isRegeneratingTitle}
-              sweepBadge={isSwept ? sweepBadge : null}
-            />
-          ) : cardKind === "bot" ? (
-            <SidebarV2BotCardBody
-              environmentId={thread.environmentId}
-              threadId={thread.id}
-              shell={thread.source}
-              status={status}
-              isUnread={isUnread}
-              /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-              work={botWork}
-              /* fork:end fork-bot-work-threads */
-              mood={botMood}
-              title={title}
-              trailing={trailingGroup}
-            />
-          ) : (
-            /* fork:end fork-bots */
-            <div
-              className={cn(
-                "relative z-10 flex flex-col",
-                SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
-                SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
-                /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-                props.compact === true
-                  ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
-                  : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
-                /* fork:end sidebar-v2-compact-cards */
-              )}
-            >
-              {/* fork:end sidebar-v2-card-rows */}
-              {/* Title line is 18px tall — the 14px prompt's own line box, and
+          <div
+            className={cn(
+              "relative z-10 flex flex-col",
+              SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
+              SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
+              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+              props.compact === true
+                ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
+                : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
+              /* fork:end sidebar-v2-compact-cards */
+            )}
+          >
+            {/* fork:end sidebar-v2-card-rows */}
+            {/* Title line is 18px tall — the 14px prompt's own line box, and
                 one of the terms the card's 54 is measured from (see
                 custom/sidebarV2CardAlignment). */}
-              {/* No overflow-hidden on the row: the trailing settle/X cell is
+            {/* No overflow-hidden on the row: the trailing settle/X cell is
                 h-6 and must overhang into py-2. Clipping here cut the 24px
                 hover fill into a short rectangle. Rain clips itself in the
                 status slot below. */}
-              <div
-                className={cn(
-                  "flex h-sidebar-18 min-h-sidebar-18 min-w-0 items-center",
-                  SIDEBAR_V2_CARD_ALIGNMENT.titleGap,
-                )}
-              >
-                {/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-                  A compact bot card has one line, so the mascot leads its title. */}
-                {cardKind === "bot-compact" ? (
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <BotMascotLead shape={botMascotShape(thread.source)} mood={botMood} />
-                    {title}
-                  </span>
-                ) : /* fork:end fork-bots */
+            <div
+              className={cn(
+                "flex h-sidebar-18 min-h-sidebar-18 min-w-0 items-center",
+                SIDEBAR_V2_CARD_ALIGNMENT.titleGap,
+              )}
+            >
+              {
                 /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
                   A compact card has no repo line to name its project, so the
                   favicon leads the title instead, as on the slim rows. Under a
                   project header the header already names it. */
                 props.compact === true &&
-                  props.projectTitleHidden !== true &&
-                  /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                  props.hideProjectMark !== true ? (
+                props.projectTitleHidden !== true &&
+                /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+                props.hideProjectMark !== true ? (
                   /* fork:end fork-chat-mode */
                   <span className="flex min-w-0 flex-1 items-center gap-2">
                     <SidebarV2CompactCardLead project={props.project} />
@@ -2312,65 +2064,207 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 ) : (
                   /* fork:end sidebar-v2-compact-cards */
                   title
-                )}
-                {isRegeneratingTitle ? (
-                  <span role="status" className="sr-only">
-                    Regenerating title
+                )
+              }
+              {isRegeneratingTitle ? (
+                <span role="status" className="sr-only">
+                  Regenerating title
+                </span>
+              ) : null}
+              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                Trailing group (Figma 364:18276): the hover actions cell, the pinned glyph, then the status mark flush
+                with the card's content edge. Status is a cell of its own,
+                after the actions, on purpose: it used to share their
+                crossfade cell, went to opacity-0 on hover, became a stacking
+                context and hit-tested above settle. The PR badge moved down
+                to the repo line (364:14308), so nothing here is a link. */}
+              <span
+                className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}
+              >
+                {/* fork:end sidebar-v2-card-rows */}
+                {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+                  The repo line's facts as marks, leading the trailing group
+                  so the title truncates against them. */}
+                {props.compact === true ? (
+                  <SidebarV2ThreadCardCompactMarks
+                    isRemote={isRemote}
+                    terminalSlot={terminalStatusIcon}
+                    prSlot={prBadge}
+                  />
+                ) : null}
+                {/* fork:end sidebar-v2-compact-cards */}
+                {/* Hover actions when offered, right-aligned so the title
+                  truncates against them. */}
+                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+                {/* h-6, not the line's 18px: the hover actions need a 24px
+                  target and it cannot fit in an 18px cell. The cell
+                  is centred in the title line, so it overhangs 3px into the
+                  py-2 above and through the 4px row gap below — flush with,
+                  never over, the repo line. 0px of clearance is what the
+                  design's 54px leaves once the hit target holds its 24px
+                  WCAG floor (see custom/sidebarV2TrailingColumn — that
+                  floor is design-wide, not this cell's private call).
+                  Shrinking the cell to buy clearance would trade a visual
+                  seam for a sub-minimum target. */}
+                {/* fork:end sidebar-v2-row-action-hit-area */}
+                {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+                {hasHoverActions ? (
+                  /* fork:end sidebar-v2-draft-rows */
+                  <span
+                    /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+                    data-fork-thread-card-actions=""
+                    /* fork:end fork-cool-darker-theme */
+                    className={cn(
+                      // Zero-width at rest so a settled row's title still runs
+                      // the full width of the card when nothing is pointing at
+                      // it; the column only widens once the actions are
+                      // actually showing, and the title re-truncates to match.
+                      // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                      // focus-within:overflow-visible, because the clip that
+                      // collapses this to zero width also cuts the focus ring:
+                      // it is a box-shadow 4px outside a button the wrapper
+                      // hugs exactly, so a keyboard user got no indicator at
+                      // all on the one control the ring was added for. Only
+                      // lifted while focus is inside, which is the same
+                      // condition that widens the wrapper.
+                      //
+                      // The offset is derived in custom/sidebarV2TrailingColumn
+                      // with the rest of the column's.
+                      // fork:end sidebar-v2-row-action-hit-area
+                      SIDEBAR_V2_TRAILING_OFFSET.cardActions,
+                      "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
+                      snoozeMenuOpen && "w-auto opacity-100",
+                      isSwept && "hidden",
+                    )}
+                  >
+                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                      Pin leads the cell, ahead of snooze. A pinned card
+                      unpins from its marker (pinIndicator), not from here. */}
+                    {showPinAction ? (
+                      <SidebarV2IconButton aria-label="Pin thread" onClick={handlePinClick}>
+                        <PinIcon weight="stroke" className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-row-action-hit-area */}
+                    {showSnoozeButton ? (
+                      <SnoozeMenuButton
+                        open={snoozeMenuOpen}
+                        onOpenChange={setSnoozeMenuOpen}
+                        onSnooze={handleSnoozePreset}
+                        timestampFormat={props.timestampFormat}
+                        environmentId={thread.environmentId}
+                      />
+                    ) : null}
+                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+                    {props.settlementSupported ? (
+                      <SidebarV2IconButton
+                        aria-label="Settle thread"
+                        onClick={handleSettleClick}
+                        onPointerDown={handleActionPointerDown}
+                      >
+                        {/* Icon-only in v2: at 282px the "Settle" text pushed the
+                          hover actions over the title, which now shares their
+                          line. `aria-label` carries the name. */}
+                        <CheckIcon className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-row-action-hit-area */}
+                    {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+                    {showDiscardDraft ? (
+                      <SidebarV2IconButton
+                        aria-label="Discard draft"
+                        onClick={handleDiscardDraftClick}
+                      >
+                        <XIcon className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-draft-rows */}
                   </span>
                 ) : null}
-                {trailingGroup}
-              </div>
-              {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
-              {props.compact === true ? null : (
-                /* fork:end sidebar-v2-compact-cards */
-                <SidebarV2ThreadCardMeta
-                  projectTitle={props.projectTitle}
-                  /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
-                  projectTitleHidden={
-                    props.projectTitleHidden === true ||
-                    /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                    props.hideProjectMark === true
-                    /* fork:end fork-chat-mode */
-                  }
-                  /* fork:end sidebar-v2-project-grouping */
-                  /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                  Pinned state rides the title line as a 12px glyph ahead of
+                  the docked glyph and status mark: the pinned block above the divider
+                  carries the grouping, the glyph names the state per card. */}
+                {pinIndicator}
+                {/* fork:end sidebar-v2-row-action-hit-area */}
+                {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
+                {docked ? <SidebarDockedMark /> : null}
+                {/* fork:end fork-split-threads */}
+                {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                  The status box (Figma 364:17299 `Vector`, 9.75px): the
+                  design's 10px wide by the rain's 14 tall, pulled 2px past
+                  the content edge so it centres on the trailing axis. The
+                  marks inside keep their own sizes and centre in it.
+                  pointer-events-none: a mark is never a target, and it must
+                  never hit-test above the actions. */}
+                <span
+                  className={cn(
+                    "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+                    SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+                    SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                    isSwept && "hidden",
+                  )}
+                >
+                  <SidebarV2StatusMark
+                    status={topStatus}
+                    seed={threadKey}
+                    idle={showDiscardDraft ? "draft" : "dot"}
+                  />
+                </span>
+                {/* fork:end sidebar-v2-card-rows */}
+                {isSwept ? sweepBadge : null}
+              </span>
+            </div>
+            {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
+            {props.compact === true ? null : (
+              /* fork:end sidebar-v2-compact-cards */
+              <SidebarV2ThreadCardMeta
+                projectTitle={props.projectTitle}
+                /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
+                projectTitleHidden={
+                  props.projectTitleHidden === true ||
+                  /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+                  props.hideProjectMark === true
+                  /* fork:end fork-chat-mode */
+                }
+                /* fork:end sidebar-v2-project-grouping */
+                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The project favicon, pre-built above beside the terminal glyph. */
-                  projectIconSlot={projectIcon}
-                  /* fork:end sidebar-v2-card-rows */
-                  branch={thread.branch}
-                  // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                  // The same predicate the row already uses to pick its git cwd and
-                  // env mode above, so the mark cannot claim a worktree the rest of
-                  // the row is not treating as one.
-                  // fork:end sidebar-v2-card-rows
-                  hasWorktree={thread.worktreePath !== null}
-                  /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
-                  devServerPort={devServerPort}
-                  /* fork:end sidebar-v2-dev-server-pulse */
-                  /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                projectIconSlot={projectIcon}
+                /* fork:end sidebar-v2-card-rows */
+                branch={thread.branch}
+                // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                // The same predicate the row already uses to pick its git cwd and
+                // env mode above, so the mark cannot claim a worktree the rest of
+                // the row is not treating as one.
+                // fork:end sidebar-v2-card-rows
+                hasWorktree={thread.worktreePath !== null}
+                /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
+                devServerPort={devServerPort}
+                /* fork:end sidebar-v2-dev-server-pulse */
+                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  Upstream's terminal-status glyph (#4712), pre-built above and
                  handed in as a slot so the fork card keeps upstream's
                  after-the-branch reading order without upstream state crossing
                  the component boundary. */
-                  terminalSlot={terminalStatusIcon}
-                  /* fork:end sidebar-v2-card-rows */
-                  /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                terminalSlot={terminalStatusIcon}
+                /* fork:end sidebar-v2-card-rows */
+                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The PR badge, pre-built above: a link with upstream's tone and
                  click routing, so it stays on the row's side of the seam.
                  The card shows no provider icon, so the model is named the way
                  the iconless picker trigger names it: "Opus 5.5" for Claude,
                  "Cursor Opus 5.5" for Cursor. The tooltip keeps modelLabel
                  beside its icon. */
-                  prSlot={prBadge}
-                  modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
-                  /* fork:end sidebar-v2-card-rows */
-                  isRemote={isRemote}
-                />
-                /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-              )}
-              {/* fork:end sidebar-v2-compact-cards */}
-            </div>
-          )}
+                prSlot={prBadge}
+                modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
+                /* fork:end sidebar-v2-card-rows */
+                isRemote={isRemote}
+              />
+              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+            )}
+            {/* fork:end sidebar-v2-compact-cards */}
+          </div>
           {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
         </TooltipTrigger>
         {detailsTooltip}
@@ -2428,12 +2322,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const moveThreadToMode = modePolicy.moveThread;
   /* fork:end fork-chat-mode */
   const delegatedUnderParent = useDelegatedUnderParent();
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     Bots list in their own section above the threads, in Code only: Chat lists chats alone. */
-  const botThreads = listSidebarBots(threads);
-  /* fork:begin fork-bot-rules-refresh — see .fork/customizations.yaml#fork-bot-rules-refresh */
-  useRefreshBotRules(botThreads);
-  /* fork:end fork-bot-rules-refresh */
   /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
   const botWorkByKey = botWorkByBot(threads);
   // Picking a bot whose work needs you opens its Threads panel, so that work is in view.
@@ -2442,27 +2330,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       openBotThreadsPanel(threadRef);
   });
   /* fork:end fork-bot-work-threads */
+  /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
   const [isListSectionCollapsed, toggleListSectionCollapsed] = useSidebarV2CollapsedListSections();
-  const botsSectionCollapsed = isListSectionCollapsed("bots");
-  const [compactBots, setCompactBots] = useSidebarV2CompactBots();
-  const [botsLayout, setBotsLayout] = useSidebarV2BotsLayout();
-  // One view from the two saved settings: Compact cards is the list's alone.
-  const petalView: SidebarV2CardView =
-    botsLayout === "grid" ? "grid" : compactBots ? "compact" : "card";
-  const newPetal = useNewPetal(botThreads);
-  const setBotMascot = useSetBotMascot();
-  /* fork:end fork-bots */
+  /* fork:end sidebar-v2-threads-fold */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-     Sprints list in their own section above the Petals, in Code only, like the Petals. */
+     Sprints list in their own section above the threads, in Code only: Chat lists chats alone. */
   const sprintThreads = listSidebarSprints(threads);
   const sprintsSectionCollapsed = isListSectionCollapsed("sprints");
   /* fork:end fork-sprints */
   /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
   useRefreshSprintRules(sprintThreads, projectByKey);
   /* fork:end fork-sprint-rules-refresh */
-  /* fork:begin fork-bot-crew — see .fork/customizations.yaml#fork-bot-crew */
-  const setBotWork = useSetBotWork();
-  /* fork:end fork-bot-crew */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Coordinators list in their own section, the open mode's only, and never among the threads. */
   const pickCoordinatorMenuItem = useCoordinatorMenuPick();
@@ -4616,23 +4494,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 },
                 snoozePresets,
               }),
-              /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-              ...(isPetalThread(thread.source)
-                ? [
-                    botMascotMenuItem(
-                      thread.source,
-                      readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-                    ),
-                  ]
-                : []),
-              /* fork:end fork-bots */
-              /* fork:begin fork-bot-crew — see .fork/customizations.yaml#fork-bot-crew */
-              ...botCrewMenuItems(
-                thread.source,
-                readListedBots(threadRef.environmentId),
-                readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-              ),
-              /* fork:end fork-bot-crew */
               /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
               ...coordinatorMenuItems(
                 thread.source,
@@ -4651,21 +4512,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
-        /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-        if (isBotMascotMenuId(clicked.value)) {
-          const mascot = botMascotFromMenuId(clicked.value);
-          if (mascot !== null && checkThreadOperations([thread])) void setBotMascot(thread, mascot);
-          return;
-        }
-        /* fork:end fork-bots */
-        /* fork:begin fork-bot-crew — see .fork/customizations.yaml#fork-bot-crew */
-        if (isBotCrewMenuId(clicked.value)) {
-          const botId = botFromCrewMenuId(clicked.value);
-          if (botId !== undefined && checkThreadOperations([thread]))
-            void setBotWork(thread, botId);
-          return;
-        }
-        /* fork:end fork-bot-crew */
         /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
         if (pickCoordinatorMenuItem(clicked.value, thread, () => checkThreadOperations([thread]))) {
           return;
@@ -4937,12 +4783,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       moveThreadToMode,
       modePolicy.projectControls,
       /* fork:end fork-chat-mode */
-      /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-      setBotMascot,
-      /* fork:end fork-bots */
-      /* fork:begin fork-bot-crew — see .fork/customizations.yaml#fork-bot-crew */
-      setBotWork,
-      /* fork:end fork-bot-crew */
     ],
   );
   /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
@@ -5210,9 +5050,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      palette shortcut. */
   const commandPaletteShortcutLabel = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
   /* fork:end fork-sidebar-chrome */
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     The row factory sits above both lists, so the Bots section renders its own cards. */
-  /* fork:end fork-bots */
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
                        renderOneThreadRow is upstream's renderThreadRow; the
                        name now belongs to the split-aware wrapper below. */
@@ -5232,10 +5069,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
       readonly onOpenSplitPair?: boolean;
       /* fork:end fork-split-threads */
-      /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-                           The Petals section's own view, apart from the threads' Compact cards. */
-      readonly petalView?: SidebarV2CardView;
-      /* fork:end fork-bots */
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
       readonly botWork?: BotWork | null;
       /* fork:end fork-bot-work-threads */
@@ -5285,12 +5118,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
         isPinned={thread.pinnedAt != null}
         /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-        compact={
-          /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-          (options.petalView === undefined ? null : options.petalView === "compact") ??
-          /* fork:end fork-bots */
-          compactCards
-        }
+        compact={compactCards}
         /* fork:end sidebar-v2-compact-cards */
         /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
         onOpenSplitPair={options.onOpenSplitPair === true}
@@ -5334,9 +5162,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
         botWork={options.botWork ?? null}
         /* fork:end fork-bot-work-threads */
-        /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-        {...(options.petalView === undefined ? {} : { petalView: options.petalView })}
-        /* fork:end fork-bots */
         isActive={routeRowThreadKey === threadKey}
         revealRef={routeRowThreadKey === threadKey ? revealActiveRow : undefined}
         isRouteThread={routeThreadKey === threadKey}
@@ -5460,39 +5285,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       </SidebarV2SprintsSection>
     );
   /* fork:end fork-sprints */
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     Hidden while there are none, except while the New petal row names one. */
-  const botsSection = !newPetal.shown ? null : (
-    <SidebarV2BotsSection
-      collapsed={botsSectionCollapsed}
-      onToggleCollapsed={() => toggleListSectionCollapsed("bots")}
-      layout={botsLayout}
-      onLayoutChange={setBotsLayout}
-      compactCards={compactBots}
-      onCompactCardsChange={setCompactBots}
-      naming={
-        newPetal.naming ? (
-          <SidebarV2NewBotRow
-            view={petalView}
-            initialMascot={nextBotMascotShape(botThreads.map((bot) => botMascotShape(bot.source)))}
-            onCreate={newPetal.create}
-            onDone={newPetal.stop}
-          />
-        ) : null
-      }
-    >
-      {visibleSectionThreads(botThreads, botsSectionCollapsed, routeRowThreadKey).map((bot) =>
-        renderOneThreadRow(bot, "active", {
-          petalView,
-          /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-          botWork:
-            botWorkByKey.get(scopedThreadKey(scopeThreadRef(bot.environmentId, bot.id))) ?? null,
-          /* fork:end fork-bot-work-threads */
-        }),
-      )}
-    </SidebarV2BotsSection>
-  );
-  /* fork:end fork-bots */
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader
@@ -5528,12 +5320,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               newThreadActive={isUnassignedDraft(newThreadContext.activeDraftThread)}
               /* fork:end fork-new-agent-draft */
               onNewThread={handleNewThreadClick}
-              /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-              onNewBot={() => {
-                newPetal.start();
-                if (botsSectionCollapsed) toggleListSectionCollapsed("bots");
-              }}
-              /* fork:end fork-bots */
               /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
               newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
               /* fork:end fork-sprints */
@@ -5541,9 +5327,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
             {sprintsSection}
             {/* fork:end fork-sprints */}
-            {/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */}
-            {botsSection}
-            {/* fork:end fork-bots */}
             {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
             {coordinatorsSection}
             {/* fork:end fork-coordinator-threads */}

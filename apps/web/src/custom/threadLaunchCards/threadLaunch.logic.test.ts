@@ -391,7 +391,7 @@ describe("launch rows", () => {
         "run-3",
       ),
     ).toEqual(["turn-fold:run-1", "a", "working-indicator-row"]);
-    // A question keeps its card where the conversation answers inline; a Petal draws only the row.
+    // A question keeps its card where the conversation answers inline; elsewhere only the row.
     const asked = [workReportEntry("thread-a", "run-2", "question")];
     expect(shown(asked, "run-2")).toEqual([
       "turn-fold:run-1",

@@ -484,7 +484,6 @@ import { useIsChatThread } from "~/custom/useChatMode";
 import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:end fork-bots */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-import { BotThreadsPanel } from "~/custom/bots/BotThreadsPanel";
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/useBotWorkOwner";
 /* fork:end fork-bot-work-threads */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
@@ -4966,8 +4965,7 @@ export default function ChatView(props: ChatViewProps) {
       {/* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */}
       {forkBotThreadsBot !== null && activeThreadRef ? (
         /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-           A sprint and each of its threads show the sprint's panel, a Petal and its threads the
-           Petal's. */
+           A sprint and each of its threads show the sprint's panel. */
         forkBotThreadsIsSprint ? (
           <SprintPanel
             botRef={forkBotThreadsBot}
@@ -4995,19 +4993,8 @@ export default function ChatView(props: ChatViewProps) {
             animationDurationMs={panelAnimationDurationMs}
             parentPanel={sideChatParentPanel}
           />
-        ) : (
-          /* fork:end fork-coordinator-threads */
-          <BotThreadsPanel
-            botRef={forkBotThreadsBot}
-            threadRef={activeThreadRef}
-            workspaceLayoutElement={workspaceLayoutElement}
-            sheet={prefersPlanSidebarSheet}
-            held={forkBotThreadsHeld}
-            rightPanelInline={inlineRightPanelOwnsTitleBar}
-            animationsActive={panelAnimationsActive}
-            animationDurationMs={panelAnimationDurationMs}
-          />
-        )
+        ) : /* fork:end fork-coordinator-threads */
+        null
       ) : null}
       {/* fork:end fork-bot-work-threads */}
       {rightPanelPresent && activeThreadRef && !embedded ? (

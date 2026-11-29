@@ -1,5 +1,5 @@
 /**
- * The Sidebar V2 control rows — search, new agent, new petal, new sprint, automations, pull
+ * The Sidebar V2 control rows — search, new agent, new sprint, automations, pull
  * requests, and the Threads row (add project, sort, filter) — see `.fork/customizations.yaml#fork-sidebar-chrome`.
  *
  * Metrics from Figma t3-fork node 364:11246: the action rows are the
@@ -46,7 +46,6 @@ import {
   GitPullRequestIcon,
   NavigationArrowIcon,
   Package04Icon,
-  Robot01Icon,
   SettingsIcon,
   ZapIcon,
 } from "./icons/lucide-hugeicons";
@@ -117,7 +116,7 @@ const CHROME_ACTION = "h-auto w-full";
 
 type ChromeIcon = ComponentType<SVGProps<SVGSVGElement>>;
 
-/** New agent, New petal, New sprint, Automations, and Pull requests share one shape; Search
+/** New agent, New sprint, Automations, and Pull requests share one shape; Search
     keeps its own (a div label, see ChromeSearchRow). onClick is optional so a row can hand
     the same button to PopoverTrigger / DialogTrigger via `render`. Extra
     props (ref, aria-expanded) forward onto the button. */
@@ -211,7 +210,7 @@ function ChromeSearchRow(props: { readonly commandPaletteShortcutLabel: string |
   );
 }
 
-/** Search + New agent + New petal + New sprint + Automations + Pull requests share one group so Figma's
+/** Search + New agent + New sprint + Automations + Pull requests share one group so Figma's
  *  stacked action block (364:11246) does not pick up inter-group padding: the
  *  block starts flush under the header and stacks its rows 2px apart inside
  *  the panel's 8px inset. */
@@ -224,8 +223,6 @@ export function SidebarV2ChromeActionRows(props: {
       chosen, which is when the draft leaves this row for a card. */
   readonly newThreadActive: boolean;
   readonly onNewThread: () => void;
-  /** Names a new Petal in its section (fork-bots). */
-  readonly onNewBot: () => void;
   /** The project a new sprint starts in, when the open thread has one (fork-sprints). */
   readonly newSprintDefaultProject: NewSprintDefaultProject;
 }) {
@@ -250,13 +247,6 @@ export function SidebarV2ChromeActionRows(props: {
         disabled={props.newThreadDisabled}
         active={props.newThreadActive}
         onClick={props.onNewThread}
-      />
-      <ChromeLabeledAction
-        icon={Robot01Icon}
-        label="New petal"
-        ariaLabel="New petal"
-        testId="sidebar-v2-new-bot"
-        onClick={props.onNewBot}
       />
       <ChromeNewSprintRow defaultProject={props.newSprintDefaultProject} />
       <ChromeAutomationsRow />

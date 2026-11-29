@@ -22,7 +22,7 @@ import type { StartThreadTurnInput } from "./operations/commands.ts";
 
 type CoordinatorShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage">;
 
-/** A listed thread that is no Petal or sprint, nor one's work: those coordinate by their own rules. */
+/** A listed thread that is no bot (a sprint), nor a bot's work: those coordinate by their own rules. */
 function canCoordinate(shell: CoordinatorShell): boolean {
   return (
     !isForkBotThread(shell.tags) &&

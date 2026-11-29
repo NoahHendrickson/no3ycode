@@ -1,7 +1,7 @@
 /**
- * Bot mascot art for the no3y iOS Threads screen — a copy of the Mac fork's
- * apps/web/src/custom/bots/botMascotArt.ts (see `.fork/customizations.yaml#no3y-mobile-redesign`);
- * the no3yMobileRedesign guard pins every sprite to the Mac's.
+ * Bot mascot art for the no3y iOS Threads screen — see
+ * `.fork/customizations.yaml#no3y-mobile-redesign`. Web dropped Petals, so this is the only copy
+ * and no guard pins its sprites until mobile drops them too.
  */
 export const BOT_MASCOT_MOODS = ["Idle", "Thinking", "Happy", "Sleeping", "Error"] as const;
 export type BotMascotMood = (typeof BOT_MASCOT_MOODS)[number];
