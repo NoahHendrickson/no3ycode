@@ -18,6 +18,12 @@ import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
 import { forkTrailSummary } from "~/custom/forkTrailSummary";
 /* fork:end fork-trail-summary */
+/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+import {
+  forkQuietActiveCompactionRunId,
+  forkQuietCompactions,
+} from "~/custom/forkQuietCompaction.logic";
+/* fork:end fork-quiet-live-turn */
 /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
 import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "~/custom/forkTurnFoldSummary.logic";
 /* fork:end fork-turn-fold-summary */
@@ -1920,6 +1926,10 @@ export function deriveMessagesTimelineRows(
   const forkLaunched = forkLaunchedThreads(timelineEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
   /* fork:end fork-thread-launch-cards */
+  /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+  const forkQuiet = forkQuietCompactions(timelineEntries, forkHosted);
+  for (const id of forkQuiet.entryIds) forkUnshownEntryIds.add(id);
+  /* fork:end fork-quiet-live-turn */
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {
     if ((entry.kind === "html-render" || entry.kind === "mcp-app") && entry.runId !== null) {
@@ -2192,7 +2202,17 @@ export function deriveMessagesTimelineRows(
       : undefined;
   const activeCompactionRunId = compactsOnReturn
     ? runningCompactionRunId
-    : (resumeCompactionEntry?.entry.runId ?? null);
+    : (resumeCompactionEntry?.entry.runId ??
+      /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
+         A host's quiet compaction draws no divider, so the working row speaks for it. */
+      forkQuietActiveCompactionRunId(
+        forkQuiet,
+        runningCompactionRunId,
+        timelineEntries,
+        workEntryIsInActiveRun,
+      ) ??
+      /* fork:end fork-quiet-live-turn */
+      null);
   const endedRunId = input.latestRun?.turnEnded === true ? input.latestRun.runId : null;
   const zenAnswerLanded =
     input.toolCallVisibility === "zen" &&

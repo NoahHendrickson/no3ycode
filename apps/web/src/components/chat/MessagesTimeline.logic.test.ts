@@ -659,6 +659,89 @@ describe("deriveMessagesTimelineRows", () => {
     },
   );
 
+  it("keeps a host's compactions out of its rows unless the owner asked or one failed", () => {
+    const fixture = makeStreamingTimelineFixture();
+    const [history0, history1, history2, liveUser, , liveAssistant] = fixture.visibleTurnItems;
+    if (liveUser?.item.type !== "user_message" || liveAssistant?.item.type !== "assistant_message")
+      throw new Error("Expected live fixture items");
+    const running = {
+      ...liveAssistant,
+      item: {
+        ...liveAssistant.item,
+        type: "compaction" as const,
+        driver: null,
+        status: "running" as const,
+        beforeTokenCount: 117_000,
+      },
+    };
+    const done = {
+      ...running,
+      item: { ...running.item, status: "completed" as const, afterTokenCount: 19_000 },
+    };
+    const failed = { ...running, item: { ...running.item, status: "failed" as const } };
+    const userItem = liveUser.item;
+    const prompt = (idleCompaction?: "beforeCacheExpires") => ({
+      ...liveUser,
+      item: { ...userItem, text: "/compact", idleCompaction },
+    });
+    const rowsFor = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
+          visibleTurnItems: [history0!, history1!, history2!, ...visibleTurnItems],
+          optimisticMessages: [],
+        }),
+        isWorking: true,
+        runningRunId: fixture.runId,
+        activeTurnStartedAt: fixture.time(5),
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHosted,
+      });
+    const dividers = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
+      rowsFor(visibleTurnItems, forkHosted).filter((row) => row.kind === "context-compaction");
+    const working = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[]) =>
+      rowsFor(visibleTurnItems).filter((row) => row.kind === "working");
+
+    // Automatic, mid-turn: hidden while it runs and once it is done; the working row stays.
+    expect(dividers([liveUser, running])).toEqual([]);
+    expect(working([liveUser, running])).toMatchObject([{ compacting: true }]);
+    expect(working([liveUser, done])).toMatchObject([{ kind: "working" }]);
+    expect(working([liveUser, done])[0]).not.toHaveProperty("compacting");
+    expect(dividers([liveUser, done])).toEqual([]);
+    expect(dividers([liveUser, done], false)).toHaveLength(1);
+    // An older run's compaction left running speaks for nothing in this turn.
+    const stale = { ...running, item: { ...running.item, runId: RunId.make("run:older") } };
+    expect(working([stale, liveUser])).toMatchObject([{ kind: "working" }]);
+    expect(working([stale, liveUser])[0]).not.toHaveProperty("compacting");
+    // Idle compaction T3 Code sent: hidden too, and the working row says it is compacting.
+    expect(dividers([prompt("beforeCacheExpires")])).toEqual([]);
+    expect(working([prompt("beforeCacheExpires")])).toMatchObject([{ compacting: true }]);
+    expect(working([prompt("beforeCacheExpires"), running])).toMatchObject([{ compacting: true }]);
+    expect(dividers([prompt("beforeCacheExpires"), done])).toEqual([]);
+    // One with no run can't say why it ran, nor a working row speak for it, so it stays.
+    const runlessEntries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [history0!, history1!, history2!, liveUser, running],
+      optimisticMessages: [],
+    }).map((entry) =>
+      entry.kind === "work" ? { ...entry, entry: { ...entry.entry, runId: null } } : entry,
+    );
+    expect(
+      deriveMessagesTimelineRows({
+        timelineEntries: runlessEntries,
+        isWorking: true,
+        runningRunId: null,
+        runlessWorkActive: true,
+        activeTurnStartedAt: fixture.time(5),
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHosted: true,
+      }).filter((row) => row.kind === "context-compaction"),
+    ).toMatchObject([{ active: true }]);
+    // The owner's own /compact and any failure stay.
+    expect(dividers([prompt(), done])).toMatchObject([{ active: false }]);
+    expect(dividers([liveUser, failed])).toMatchObject([{ failed: true }]);
+  });
+
   it("shows each compaction trigger as one live status, then a reasoned token divider", () => {
     const fixture = makeStreamingTimelineFixture();
     const [history0, history1, history2, liveUser, , liveAssistant] = fixture.visibleTurnItems;
@@ -930,8 +1013,13 @@ describe("deriveMessagesTimelineRows", () => {
         startedAt: compactionStartedAt,
       },
     });
-    const rowsFor = (status: "running" | "completed", laterCompaction = false) =>
+    const rowsFor = (
+      status: "running" | "completed",
+      laterCompaction = false,
+      forkHosted = false,
+    ) =>
       deriveMessagesTimelineRows({
+        forkHosted,
         timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
           visibleTurnItems: [
             history0!,
@@ -960,8 +1048,8 @@ describe("deriveMessagesTimelineRows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
       });
-    const liveRows = (status: "running" | "completed") => {
-      const rows = rowsFor(status);
+    const liveRows = (status: "running" | "completed", forkHosted = false) => {
+      const rows = rowsFor(status, false, forkHosted);
       return rows.slice(rows.findIndex((row) => row.id.includes("live-user")) + 1);
     };
     expect(liveRows("running")).toMatchObject([
@@ -969,6 +1057,17 @@ describe("deriveMessagesTimelineRows", () => {
     ]);
     expect(liveRows("completed")).toMatchObject([
       { kind: "context-compaction", title: "Context compacted after 1h 5m idle" },
+    ]);
+    // The owner chose it, so a sprint or coordinator keeps it too (forkQuietCompactions).
+    expect(liveRows("completed", true)).toEqual(liveRows("completed"));
+    // Only the compaction the answer asked for: a later one in that run is quiet, so the working
+    // row speaks for it.
+    const hostedLater = rowsFor("running", true, true);
+    expect(hostedLater.filter((row) => row.kind === "context-compaction")).toMatchObject([
+      { title: "Context compacted after 1h 5m idle", active: false },
+    ]);
+    expect(hostedLater.filter((row) => row.kind === "working")).toMatchObject([
+      { compacting: true },
     ]);
     const laterRows = rowsFor("running", true);
     const dividers = laterRows.filter((row) => row.kind === "context-compaction");
