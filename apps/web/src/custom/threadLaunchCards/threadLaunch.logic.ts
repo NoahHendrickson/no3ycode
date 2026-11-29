@@ -220,7 +220,8 @@ function idleStage(
 
 /** A row's live read of its thread: its background work, and PRs that read "Ready to merge" only
     once nothing runs. A PR watch is not work: on a ready PR it waits on the owner's merge. `ready`
-    is the current PR when it reads ready, the one place that decides it. */
+    is the current PR when it reads ready, the one place that decides it; `open` is the current PR
+    while it is open, ready or not. */
 export function threadRowLiveState(
   thread:
     | (ThreadPullRequestSource & {
@@ -233,20 +234,44 @@ export function threadRowLiveState(
   readonly activity: string | null;
   readonly pullRequests: ReadonlyArray<ThreadLaunchPullRequest>;
   readonly ready: ThreadPullRequestLink | null;
+  readonly open: ThreadPullRequestLink | null;
 } {
-  if (thread === null) return { activity: null, pullRequests: [], ready: null };
+  if (thread === null) return { activity: null, pullRequests: [], ready: null, open: null };
   const work = thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task));
   const activity = backgroundWorkActivity(work);
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = status === "waiting" && thread.runtime?.status === "idle";
   const idle = (status === "ready" || parked) && activity === null;
-  const current = idle ? resolveThreadCurrentPullRequestLink(thread.pullRequests) : null;
+  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
   return {
     activity,
     pullRequests: threadLaunchPullRequests(thread, idle),
     ready:
-      current !== null && threadPullRequestStage(current.snapshot) === "ready" ? current : null,
+      idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
+        ? current
+        : null,
+    open:
+      current !== null && pullRequestChipStateOf(current.snapshot ?? null) === "open"
+        ? current
+        : null,
   };
+}
+
+/** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
+    then on for as long as it stays open, so the card never shows and then goes (owner, 2026-11-29:
+    it vanished when checks re-ran). `seen` keeps the PRs that have read ready across remounts. */
+export function readyCardLink(
+  live: {
+    readonly ready: ThreadPullRequestLink | null;
+    readonly open: ThreadPullRequestLink | null;
+  },
+  seen: Set<string>,
+): ThreadPullRequestLink | null {
+  if (live.ready !== null) {
+    seen.add(live.ready.url);
+    return live.ready;
+  }
+  return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;

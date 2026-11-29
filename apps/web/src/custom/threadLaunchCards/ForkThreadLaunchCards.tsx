@@ -36,9 +36,13 @@ import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
   type ForkThreadLaunch,
+  readyCardLink,
   threadLaunchActivityLine,
   threadRowLiveState,
 } from "./threadLaunch.logic";
+
+/** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
+const readyCardsShown = new Set<string>();
 
 const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
 
@@ -137,7 +141,7 @@ export function ForkThreadHookRow(props: {
   const live = threadRowLiveState(thread, cardStatus?.status ?? null);
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
-  const ready = props.kind === "launch" ? live.ready : null;
+  const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;
   const pullRequests =
     ready === null ? live.pullRequests : live.pullRequests.filter((pr) => pr.url !== ready.url);
 
@@ -179,7 +183,12 @@ export function ForkThreadHookRow(props: {
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
-        <ForkThreadReadyToMerge thread={thread} link={ready} onOpenThread={openThread} />
+        <ForkThreadReadyToMerge
+          thread={thread}
+          link={ready}
+          ready={live.ready !== null}
+          onOpenThread={openThread}
+        />
       </div>
     </div>
   );

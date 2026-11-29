@@ -27,12 +27,14 @@ import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { useThreadAutoMerge } from "../threadAutoMerge";
 import { threadMergeRequestText } from "./threadLaunch.logic";
 
-/** `link`, the thread's current PR, already read ready (threadRowLiveState). The owner's click on
-    Merge is the approval; the thread that owns the PR does the merge, and like the PR list's Merge
-    the card leaves a stacked PR to its PR page. */
+/** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
+    does, else Merge waits as its chip shows why. The owner's click on Merge is the approval; the
+    thread that owns the PR does the merge, and like the PR list's Merge the card leaves a stacked
+    PR to its PR page. */
 export function ForkThreadReadyToMerge(props: {
   readonly thread: EnvironmentThreadShell;
   readonly link: ThreadPullRequestLink;
+  readonly ready: boolean;
   readonly onOpenThread: () => void;
 }) {
   const { thread, link } = props;
@@ -70,8 +72,10 @@ export function ForkThreadReadyToMerge(props: {
       />
       {offersMerge ? (
         <ForkMergeRequestChip
-          key={link.url}
-          disabled={!canSend}
+          // A fresh chip each time readiness flips: a sent merge the thread then declined offers
+          // Merge PR again once the PR reads ready.
+          key={`${link.url}:${props.ready}`}
+          disabled={!canSend || !props.ready}
           onSend={() =>
             tellThread(
               scopeThreadRef(environmentId, thread.id),
@@ -96,8 +100,8 @@ export function ForkThreadReadyToMerge(props: {
   );
 }
 
-/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (the card
-    goes when the thread runs), and only a failed send offers it again. */
+/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (the PR
+    stops reading ready while it runs, which resets the chip), and only a failed send offers it again. */
 export function ForkMergeRequestChip(props: {
   readonly disabled: boolean;
   readonly onSend: () => Promise<boolean>;

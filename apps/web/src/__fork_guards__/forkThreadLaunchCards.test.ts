@@ -74,7 +74,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain('const ready = props.kind === "launch" ? live.ready : null;');
+    // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.
+    expect(cards).toContain(
+      'const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;',
+    );
+    expect(cards).toContain("ready={live.ready !== null}");
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
     expect(cards).toContain("FORK_THREAD_CARD_SURFACE");
     expect(cards).toContain("<ForkThreadReadyToMerge");
@@ -84,6 +88,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     expect(readyCard).toContain("threadMergeRequestText(");
     expect(readyCard).not.toContain("usePullRequestActionRunner");
+    expect(readyCard).toContain("disabled={!canSend || !props.ready}");
   });
 
   it("answers a thread's open question or approval inline, and only inline in a sprint", () => {

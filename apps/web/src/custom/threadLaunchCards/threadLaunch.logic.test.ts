@@ -22,6 +22,7 @@ import {
   threadLaunchPullRequests,
   threadPullRequestStage,
   threadMergeRequestText,
+  readyCardLink,
   threadRowLiveState,
 } from "./threadLaunch.logic";
 import {
@@ -571,6 +572,30 @@ describe("threadRowLiveState", () => {
     expect(read("waiting", [watch as never], "running")).toEqual(busy);
     expect(read("working")).toEqual(busy);
     expect(read(null)).toEqual(busy);
+  });
+
+  it("keeps the ready-to-merge card once it showed, while its PR stays open", () => {
+    const seen = new Set<string>();
+    const card = (pr: typeof ready, status: Parameters<typeof threadRowLiveState>[1]) =>
+      readyCardLink(
+        threadRowLiveState(
+          { pullRequests: [pr], pendingBackgroundTasks: [], runtime: { status: "idle" } },
+          status,
+        ),
+        seen,
+      )?.url ?? null;
+    const rerun = link(558, {
+      state: "open",
+      isDraft: false,
+      checksState: "pending",
+      mergeability: "mergeable",
+    });
+    // Never read ready: no card.
+    expect(card(rerun, "ready")).toBeNull();
+    expect(card(ready, "ready")).toBe("https://h/o/r/pull/558");
+    // A push re-runs its checks while the thread works: the card stays, and Merge waits.
+    expect(card(rerun, "working")).toBe("https://h/o/r/pull/558");
+    expect(card(link(558, { state: "merged", isDraft: false }), "ready")).toBeNull();
   });
 });
 
