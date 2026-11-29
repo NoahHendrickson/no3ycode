@@ -6,7 +6,6 @@
 import {
   createSidebarV2CompletedHoldTracker,
   type SidebarV2StatusHeaderKey,
-  type SidebarV2StatusSectionKey,
 } from "./forkStatusGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
@@ -25,9 +24,11 @@ import {
 import {
   buildNo3yStatusGroupedList,
   type No3yStatusFilter,
+  type No3yListSectionKey,
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { useNo3ySentChats } from "./no3yChatTagging";
+import type { No3yHostSectionKey } from "./no3yHostThreads";
 
 // Kept at module scope so navigating into a thread and back preserves 5-minute Completed holds.
 const mobileCompletedHolds = createSidebarV2CompletedHoldTracker();
@@ -92,11 +93,11 @@ export function useNo3yStatusGroupedList(input: {
   readonly toggleSettledShelf: () => void;
   readonly selectedThreadKey: string | null;
 }) {
-  const [collapsedSections, setCollapsedSections] = useState<
-    ReadonlySet<SidebarV2StatusSectionKey>
-  >(() => new Set());
+  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<No3yListSectionKey>>(
+    () => new Set(),
+  );
 
-  const toggleSection = (section: SidebarV2StatusHeaderKey) => {
+  const toggleSection = (section: SidebarV2StatusHeaderKey | No3yHostSectionKey) => {
     if (section === "snoozed") {
       input.toggleSnoozedShelf();
       return;

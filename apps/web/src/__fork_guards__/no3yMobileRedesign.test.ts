@@ -485,8 +485,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const archivedBot = withSource(threadFixture("bot-archived", { archivedAt: NOW }), {
       tags: ["bot"],
     });
+    const sprint = withSource(threadFixture("sprint"), { tags: ["bot", "sprint"] });
     const work = withSource(threadFixture("bot-work"), { tags: ["bot-work:bot-newer"] });
-    const fixtures = [newer, work, archivedBot, threadFixture("plain"), older];
+    const fixtures = [newer, work, archivedBot, threadFixture("plain"), older, sprint];
 
     const ids = (threads: ReadonlyArray<Thread>) => threads.map((thread) => thread.id);
     expect(ids(bots.listNo3yBots(fixtures))).toEqual(ids(webListSidebarBots(fixtures)));

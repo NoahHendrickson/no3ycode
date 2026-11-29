@@ -3,6 +3,7 @@
  * rules (apps/web/src/custom/bots/botThreads.ts, botMascotTags.ts), parity-guarded in
  * `no3yMobileRedesign.test.ts`; see `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import {
   FORK_BOT_MASCOT_TAG_PREFIX,
   forkBotWorkOwner,
@@ -23,10 +24,16 @@ interface BotListFields {
   readonly source?: { readonly tags?: ReadonlyArray<string> | undefined } | undefined;
 }
 
-/** Live, unarchived bots, oldest first so a bot keeps its place (the Mac's listSidebarBots). */
+/** Live, unarchived Petals, oldest first so a bot keeps its place (the Mac's listSidebarBots):
+    sprints list in their own section (no3yHostThreads). */
 export function listNo3yBots<T extends BotListFields>(threads: ReadonlyArray<T>): T[] {
   return threads
-    .filter((thread) => thread.archivedAt === null && isForkBotThread(thread.source?.tags))
+    .filter(
+      (thread) =>
+        thread.archivedAt === null &&
+        isForkBotThread(thread.source?.tags) &&
+        !isSprintThread(thread.source ?? {}),
+    )
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
 
