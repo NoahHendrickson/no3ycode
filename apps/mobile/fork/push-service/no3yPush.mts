@@ -19,6 +19,7 @@ import {
   type ProjectThreadAwarenessV2Input,
   type SubagentRequestAwareness,
 } from "@t3tools/shared/agentAwareness";
+import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
@@ -40,6 +41,8 @@ const LAUNCH_AGENT_LABEL = "com.noahhendrickson.no3y-push";
 // Matches the official relay: a run can end just before its continuation starts.
 const COMPLETION_SETTLE_MS = 5_000;
 const NOTIFY_PHASES = new Set(["completed", "failed", "waiting_for_approval", "waiting_for_input"]);
+/** A completion this soon after a push that made a sound arrives without one. */
+export const QUIET_FOLLOW_UP_MS = 120_000;
 
 const home = process.env.NO3Y_PUSH_HOME ?? NodePath.join(NodeOS.homedir(), ".no3y-push");
 const configPath = NodePath.join(home, "config.json");
@@ -59,6 +62,8 @@ export interface ApnsNotification {
   readonly environmentId: string;
   readonly threadId: string;
   readonly deepLink: string;
+  /** A finished turn, which may arrive silently in a burst; waits and failures always sound. */
+  readonly completion?: boolean;
 }
 
 function log(message: string) {
@@ -106,14 +111,15 @@ export function notificationForState(state: AgentAwarenessState): ApnsNotificati
     environmentId: state.environmentId,
     threadId: state.threadId,
     deepLink: state.deepLink,
+    ...(state.phase === "completed" ? { completion: true } : {}),
   };
 }
 
-export function apnsPayload(notification: ApnsNotification) {
+export function apnsPayload(notification: ApnsNotification, quiet = false) {
   return {
     aps: {
       alert: { title: notification.title, body: notification.body },
-      sound: "default",
+      ...(quiet ? { "interruption-level": "passive" } : { sound: "default" }),
       // The relay groups alerts that belong to no thread the same way.
       "thread-id":
         notification.threadId === ""
@@ -148,16 +154,27 @@ function alertRequest(token: PushToken, payload: unknown): ApnsRequest {
   };
 }
 
+/** Whether each alert, in send order, arrives quietly: a completion soon after a sounding one. */
+export function makeBurstGate() {
+  let lastSoundAt = Number.NEGATIVE_INFINITY;
+  return (notification: ApnsNotification, nowMs: number): boolean => {
+    if (notification.completion === true && nowMs - lastSoundAt < QUIET_FOLLOW_UP_MS) return true;
+    lastSoundAt = nowMs;
+    return false;
+  };
+}
+
 // One alert at a time, so they arrive in the order they happened.
 let sends: Promise<void> = Promise.resolve();
+const quietInBurst = makeBurstGate();
 
 function notifyAll(notification: ApnsNotification): Promise<void> {
-  sends = sends.then(() => sendToAllDevices(notification));
+  sends = sends.then(() => sendToAllDevices(notification, quietInBurst(notification, Date.now())));
   return sends;
 }
 
-async function sendToAllDevices(notification: ApnsNotification) {
-  const payload = apnsPayload(notification);
+async function sendToAllDevices(notification: ApnsNotification, quiet: boolean) {
+  const payload = apnsPayload(notification, quiet);
   for (const token of alertTokens.read()) {
     await apns.deliver(alertTokens, token, alertRequest(token, payload));
   }
@@ -243,6 +260,8 @@ export interface Tracker {
   readonly notify: (notification: ApnsNotification, run: AlertRun) => void;
   /** Called after every applied shell item; the Live Activity card is derived from the threads. */
   readonly onChange: () => void;
+  /** A held completion the rules kept off the phone. */
+  readonly onSilent: (threadId: string, reason: string) => void;
   /** Threads the card has shown, which keep their finish even if it predates this service. */
   readonly shownOnCard: Set<string>;
   readonly projectTitles: Map<string, string>;
@@ -260,12 +279,14 @@ export function makeTracker(
   environmentId: EnvironmentId,
   notify: Tracker["notify"],
   onChange: Tracker["onChange"],
+  onSilent: Tracker["onSilent"] = () => {},
 ): Tracker {
   return {
     environmentId,
     startedAt: Date.now(),
     notify,
     onChange,
+    onSilent,
     shownOnCard: new Set(),
     projectTitles: new Map(),
     threads: new Map(),
@@ -287,6 +308,12 @@ type ObservedThread = ProjectThreadAwarenessV2Input["thread"] &
     | "pinnedAt"
     | "archivedAt"
     | "creationSource"
+    | "tags"
+    | "latestVisibleMessage"
+    | "lastVisitedAt"
+    | "latestUserAuthoredMessageAt"
+    | "latestRunRequestedAt"
+    | "latestRunStartedAt"
   >;
 
 /** Mirrors the roster: an automation run stays off the thread list, and off the phone, unless pinned. */
@@ -396,6 +423,44 @@ export function observeThread(tracker: Tracker, thread: ObservedThread, silent: 
   if (parent !== undefined) observeListedThread(tracker, parent, silent, false);
 }
 
+/** A bot's wake ended on "Nothing to report.": the server's report (latestVisibleMessage on a
+    bot's shell) skips quiet replies, so none is newer than the run. As the desktop's
+    isQuietBotCompletion. */
+function isQuietBotWake(thread: ObservedThread) {
+  const report = thread.latestVisibleMessage;
+  if (report === null) return true;
+  const runAt = thread.latestRunRequestedAt ?? thread.latestRunStartedAt;
+  return runAt != null && DateTime.isLessThan(report.updatedAt, runAt);
+}
+
+/** The owner started the turn and a client had the thread open when it finished, the server's
+    "watched" test for work reports (forkBotWorkReports). An open thread records a visit at once. */
+function ownerWatchedFinish(thread: ObservedThread) {
+  const { latestUserAuthoredMessageAt: sent, latestRunRequestedAt: requested } = thread;
+  const { latestRunCompletedAt: completed, lastVisitedAt: visited } = thread;
+  return (
+    sent != null &&
+    requested != null &&
+    completed != null &&
+    visited != null &&
+    !DateTime.isLessThan(sent, requested) &&
+    !DateTime.isLessThan(visited, completed)
+  );
+}
+
+/** Why a held completion stays off the phone, or null to push it. */
+export function silentCompletionReason(tracker: Tracker, thread: ObservedThread): string | null {
+  if (isForkBotThread(thread.tags) && isQuietBotWake(thread)) return "nothing to report";
+  // The server wakes the bot with a work report for this finish, and the bot reports it.
+  const botId = forkBotWorkOwner(thread.tags);
+  const bot = botId === null ? undefined : tracker.threads.get(botId);
+  if (bot !== undefined && bot.archivedAt === null && isForkBotThread(bot.tags)) {
+    return "its bot reports it";
+  }
+  if (ownerWatchedFinish(thread)) return "the owner watched it";
+  return null;
+}
+
 function observeListedThread(
   tracker: Tracker,
   thread: ObservedThread,
@@ -436,7 +501,11 @@ function observeListedThread(
     thread.id,
     setTimeout(() => {
       tracker.settleTimers.delete(thread.id);
-      if (tracker.lastKeys.get(thread.id) === key) tracker.notify(notificationForState(state), run);
+      if (tracker.lastKeys.get(thread.id) !== key) return;
+      // An open thread's visit lands after the completion itself, so judge the latest shell.
+      const reason = silentCompletionReason(tracker, tracker.threads.get(thread.id) ?? thread);
+      if (reason === null) tracker.notify(notificationForState(state), run);
+      else tracker.onSilent(thread.id, reason);
     }, COMPLETION_SETTLE_MS),
   );
 }
@@ -570,7 +639,9 @@ async function trackerFor(config: Config, previous: Tracker | null, onChange: ()
   const id = await environmentId(config);
   return previous?.environmentId === id
     ? previous
-    : makeTracker(id, alertWithCurrentConfig, onChange);
+    : makeTracker(id, alertWithCurrentConfig, onChange, (threadId, reason) =>
+        log(`silent finish for ${threadId}: ${reason}`),
+      );
 }
 
 async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivityService) {
