@@ -398,6 +398,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         searchQuery,
         (model) => ({
           name: model.name,
+        slug: model.slug,
           ...(model.shortName ? { shortName: model.shortName } : {}),
           ...(model.subProvider ? { subProvider: model.subProvider } : {}),
           driverKind: model.driverKind,
@@ -1180,7 +1181,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   };
 
   return (
-    <TooltipProvider delay={0}>
+    // One provider, so moving between provider icons does not repeat the hover delay.
+    <TooltipProvider>
       <div
         ref={contentRef}
         className="-mx-1 -mt-1 flex min-h-0 flex-col last:-mb-1"

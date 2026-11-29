@@ -12,6 +12,7 @@ import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
+  type OrchestrationV2AppThread,
   type ThreadId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
@@ -186,7 +187,8 @@ function pullRequestSettles(
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement
    Upstream's isDelegatedAppThread, with a subagent counted only when it settles with its parent. */
 const settlesWithoutPullRequest = (
-  thread: Pick<ProjectionStore.ProjectionSettlementCandidate, "settlesWithParent" | "delegatedFrom">,
+  thread: Pick<ProjectionStore.ProjectionSettlementCandidate, "settlesWithParent"> &
+    Partial<Pick<OrchestrationV2AppThread, "delegatedFrom">>,
 ) => thread.settlesWithParent || thread.delegatedFrom != null;
 /* fork:end fork-own-checkout-child-settlement */
 

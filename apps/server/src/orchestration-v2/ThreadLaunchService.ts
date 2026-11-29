@@ -76,9 +76,6 @@ import * as ThreadManagement from "./ThreadManagementService.ts";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { forkBotIdFor, linkForkBotWork, withForkBotCrewRules } from "./forkBotWork.ts";
 /* fork:end fork-bot-work-threads */
-/* fork:begin fork-bot-crew-rules — see .fork/customizations.yaml#fork-bot-crew-rules */
-import * as FileSystem from "effect/FileSystem";
-/* fork:end fork-bot-crew-rules */
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 
@@ -324,16 +321,15 @@ const make = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const eventSink = yield* EventSink.EventSinkV2;
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
-  /* fork:begin fork-bot-crew-rules — see .fork/customizations.yaml#fork-bot-crew-rules */
+  const taskFolders = yield* TaskFolders.TaskFolders;
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
   const fileSystem = yield* FileSystem.FileSystem;
+  /* fork:begin fork-bot-crew-rules — see .fork/customizations.yaml#fork-bot-crew-rules */
   // The span is withForkBotCrewRules' own.
   const forkBotCrewRules = Effect.fnUntraced(function* (botId: ThreadId, text: string) {
     return yield* withForkBotCrewRules(threads, fileSystem, botId, text);
   });
   /* fork:end fork-bot-crew-rules */
-  const taskFolders = yield* TaskFolders.TaskFolders;
-  const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   // A project-folder launch that names no branch records the folder's checkout, as the composer does.
   const launchBranch = (strategy: ThreadLaunchWorkspaceStrategy, workspaceRoot: string) =>

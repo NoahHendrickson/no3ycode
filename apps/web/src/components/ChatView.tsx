@@ -2833,6 +2833,9 @@ export default function ChatView(props: ChatViewProps) {
     duplicateBrowserSurfaceStable,
     moveRightPanelSurfacesStable,
     onOpenToolDiffStable,
+    /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
+    onOpenTurnDiffStable,
+    /* fork:end fork-inline-turn-diff */
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
@@ -4045,6 +4048,10 @@ export default function ChatView(props: ChatViewProps) {
     </StageHeaderControls>
   );
   const panelLayoutControls = rightPanelMaximized ? null : stageControlCluster;
+  const rightPanelMaximizeShortcutLabel = shortcutLabelForCommand(
+    keybindings,
+    "rightPanel.toggleMaximized",
+  );
   const forkControlsInRightPanel = rightPanelMaximized && !forkProjectlessDraft;
   /* fork:end fork-stage-columns */
   /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
@@ -4396,7 +4403,14 @@ export default function ChatView(props: ChatViewProps) {
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
                   // A fork would promote the side chat.
-                  {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
+                  {...(embedded
+                    ? {}
+                    : {
+                        /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
+                        onOpenTurnDiff: onOpenTurnDiffStable,
+                        /* fork:end fork-inline-turn-diff */
+                        onForkFromRun: onForkFromRunStable,
+                      })}
                   onOpenThread={onOpenRelatedThreadStable}
                   parentThreadLink={parentThreadLink}
                   workflowOpening={workflowOpening}

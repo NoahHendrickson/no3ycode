@@ -39,7 +39,6 @@ import {
 } from "react";
 import { Badge } from "../ui/badge";
 import { Menu, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { useIsInletActive } from "~/custom/forkActivePalette";
@@ -54,6 +53,7 @@ import { useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
@@ -350,26 +350,26 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               ) : null}
             </>
           )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span
-                  className="min-w-0 flex-1 overflow-hidden truncate"
-                  data-chat-provider-model-picker-label="true"
-                />
-              }
-            >
-              {modelLabel}
-            </TooltipTrigger>
-            <TooltipPopup side="top">
-              {triggerTooltipContent}
-              {/* The composer hides the provider icon, so the tooltip names
-                  the instance serving the model. */}
-              {activeEntry ? (
-                <span className="block text-muted-foreground">{activeEntry.displayName}</span>
-              ) : null}
-            </TooltipPopup>
-          </Tooltip>
+          <SharedTooltipTrigger
+            render={
+              <span
+                className="min-w-0 flex-1 overflow-hidden truncate"
+                data-chat-provider-model-picker-label="true"
+              />
+            }
+            label={
+              <>
+                {triggerTooltipContent}
+                {/* The composer hides the provider icon, so the tooltip names
+                    the instance serving the model. */}
+                {activeEntry ? (
+                  <span className="block text-muted-foreground">{activeEntry.displayName}</span>
+                ) : null}
+              </>
+            }
+          >
+            {modelLabel}
+          </SharedTooltipTrigger>
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">
               <T context="badge on a model that cannot be selected">Unavailable</T>

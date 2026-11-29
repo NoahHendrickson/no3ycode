@@ -9,6 +9,9 @@ import type { EnvironmentId } from "@t3tools/contracts";
 
 /** Every status a sidebar thread can report before folding into card marks. */
 export type SidebarThreadBaseStatus =
+  | "connecting"
+  | "reconnecting"
+  | "offline"
   | "approval"
   | "input"
   | "request"
@@ -89,6 +92,13 @@ export function resolveSidebarV2CardStatusKind(input: {
   readonly hasPendingBackgroundTasks: boolean;
 }): SidebarV2CardStatusKind | null {
   if (input.status === "preparing") return "working";
+  // A thread whose machine is (re)connecting or offline has no live run to mark (upstream #25471).
+  if (
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "offline"
+  )
+    return null;
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";

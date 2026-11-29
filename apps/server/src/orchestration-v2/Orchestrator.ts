@@ -225,7 +225,6 @@ import {
   monitorUpdateRunIds,
   subagentThreadTitle,
   /* fork:begin fork-delegated-children-watch-prs — see .fork/customizations.yaml#fork-delegated-children-watch-prs */
-  backgroundMonitorRunIds,
   isBackgroundMonitorNotice,
   /* fork:end fork-delegated-children-watch-prs */
 } from "@t3tools/provider-core/server/subagentProjection";

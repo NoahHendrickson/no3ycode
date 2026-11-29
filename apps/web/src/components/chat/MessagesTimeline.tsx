@@ -317,6 +317,9 @@ interface MessagesTimelineProps {
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
+  /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
+  onOpenTurnDiff?: (runId: RunId, filePath?: string) => void;
+  /* fork:end fork-inline-turn-diff */
   onOpenThread: (
     threadId: OrchestrationV2TurnItem["threadId"],
     environmentId?: EnvironmentId,
@@ -448,6 +451,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
   displayThreadKey,
   announceTurnStatus = true,
   onOpenToolDiff,
+  /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
+  onOpenTurnDiff,
+  /* fork:end fork-inline-turn-diff */
   onOpenThread,
   renderHtmlRender,
   turnItemSource,
@@ -1272,6 +1278,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onFileDownload,
     openPullRequest,
     onOpenToolDiff,
+    /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
+    onOpenTurnDiff,
+    /* fork:end fork-inline-turn-diff */
     onOpenThread,
     renderHtmlRender,
     turnItemSource,

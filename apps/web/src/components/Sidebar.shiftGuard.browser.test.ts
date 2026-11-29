@@ -207,7 +207,7 @@ describe("sidebar shift guard", () => {
       createSidebarShiftGuard(list, (item) => item.getAttribute("data-name") === "draft"),
       { [Symbol.dispose]: () => guard.dispose() },
     );
-    using _clock = fakeTimers();
+    using _clock = manualClock();
     const pressed: string[] = [];
     list.addEventListener("click", (event) => {
       pressed.push((event.target as HTMLElement).textContent ?? "");

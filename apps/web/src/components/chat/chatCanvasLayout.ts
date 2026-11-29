@@ -47,6 +47,10 @@ export function resolveChatCanvasLayout({
      The docked details card floats over the chat, so the lane centres as if it were not there. */
   const normalWidth = centeredWidth;
   const normalLeft = Math.max(padding, (container.width - normalWidth) / 2);
+  // Upstream's wider HTML preview still keeps clear of the card.
+  const laneRight = detailsCard
+    ? detailsCard.left - DETAILS_CARD_CLEARANCE
+    : container.width - padding;
   /* fork:end fork-details-card-overlay */
   let chat = {
     left: normalLeft,

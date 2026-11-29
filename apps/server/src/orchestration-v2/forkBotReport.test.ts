@@ -1,4 +1,5 @@
 // Fork test — see `.fork/customizations.yaml#fork-bots`.
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   EventId,
@@ -21,7 +22,10 @@ import { FORK_BOT_REPORT_LOOKBACK } from "./forkBotReport.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
 const layerTest = Layer.mergeAll(
-  ProjectionStore.layer.pipe(Layer.provideMerge(SqlitePersistence.layerMemory)),
+  ProjectionStore.layer.pipe(
+    Layer.provideMerge(SqlitePersistence.layerMemory),
+    Layer.provide(NodeCrypto.layerDigest),
+  ),
   SqlitePersistence.layerMemory,
 );
 const modelSelection = {

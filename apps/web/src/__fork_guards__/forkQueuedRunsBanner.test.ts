@@ -48,7 +48,7 @@ describe("fork-queued-runs-banner", () => {
     expect(banner).toContain('aria-label="Remove queued message"');
     expect(banner).toContain('aria-label="Move queued message to stash"');
     expect(banner).toContain("await moveQueuedRunToStash({");
-    expect(stashStore).toContain("unstashEntry: (entryId, evicted) => {");
+    expect(stashStore).toContain("unstashEntry: (entryId) => {");
     expect(banner).toContain('workflow?.canSendNow ? "Send now" : "Steer"');
   });
 

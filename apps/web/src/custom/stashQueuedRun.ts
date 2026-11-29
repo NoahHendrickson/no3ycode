@@ -19,7 +19,6 @@ import {
 import type { PersistedComposerImageAttachment } from "~/composerDraftStore";
 import { collectComposerPromptInlineTokens } from "~/composer-editor-mentions";
 import { extractTrailingDesignChanges } from "~/custom/designMode/designChangeTranscript";
-import { releasePersistedAttachmentUpload } from "~/lib/attachmentUploadQueue";
 import { isResponseContextRecord } from "~/lib/composerContextRecords";
 import {
   collectInlineContextIds,
@@ -172,9 +171,10 @@ async function queuedRunStashEntry(input: {
 
 export type QueuedRunStashOutcome =
   | { readonly _tag: "ImagesFailed"; readonly imageNames: ReadonlyArray<string> }
+  | { readonly _tag: "StashFull" }
   | { readonly _tag: "WriteFailed" }
   | { readonly _tag: "CancelFailed" }
-  | { readonly _tag: "Moved"; readonly durable: boolean; readonly evicted: boolean };
+  | { readonly _tag: "Moved"; readonly durable: boolean };
 
 /** Stash first, then remove: a run that starts in between keeps its message and the stash is restored. */
 export async function moveQueuedRunToStash(input: {
@@ -187,12 +187,13 @@ export async function moveQueuedRunToStash(input: {
 }): Promise<QueuedRunStashOutcome> {
   const { entry, unsavedImageNames } = await queuedRunStashEntry(input);
   if (!entry) return { _tag: "ImagesFailed", imageNames: unsavedImageNames };
-  const { written, durable, evicted } = usePromptStashStore.getState().stashEntry(entry);
+  // A full stash is never trimmed to make room (upstream #43183); the run stays queued.
+  const { full, written, durable } = usePromptStashStore.getState().stashEntry(entry);
+  if (full) return { _tag: "StashFull" };
   if (!written) return { _tag: "WriteFailed" };
   if (!(await input.cancel())) {
-    usePromptStashStore.getState().unstashEntry(entry.id, evicted);
+    usePromptStashStore.getState().unstashEntry(entry.id);
     return { _tag: "CancelFailed" };
   }
-  for (const file of evicted?.files ?? []) releasePersistedAttachmentUpload(file);
-  return { _tag: "Moved", durable, evicted: evicted !== null };
+  return { _tag: "Moved", durable };
 }

@@ -85,6 +85,13 @@ export function resolveSidebarV2CardStatusKind(input: {
 }): SidebarV2CardStatusKind | null {
   // Worktree setup (upstream "Setting up") draws as working, as upstream's rollups count it.
   if (input.status === "preparing") return "working";
+  // A thread whose machine is (re)connecting or offline has no live run to mark (upstream #25471).
+  if (
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "offline"
+  )
+    return null;
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";

@@ -164,8 +164,8 @@ interface PromptStashStoreState {
   /** durable=false means removal was not persisted and reload would restore the entry. */
   takeEntry: (entryId: string) => { entry: PromptStashEntry | null; durable: boolean };
   /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
-  /** Undoes stashEntry: drops the entry and puts back the one it evicted, as the oldest. */
-  unstashEntry: (entryId: string, evicted: PromptStashEntry | null) => { durable: boolean };
+  /** Undoes stashEntry: drops the entry it wrote. */
+  unstashEntry: (entryId: string) => { durable: boolean };
   /* fork:end fork-queued-runs-banner */
   /** attached=false means the entry disappeared while encoding, so images could not be saved. */
   finalizeEntryImages: (
@@ -206,12 +206,10 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
     return { entry, durable };
   },
   /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
-  unstashEntry: (entryId, evicted) => {
-    const entries = latestEntries(get().entries).filter((candidate) => candidate.id !== entryId);
-    const nextEntries =
-      evicted && !entries.some((candidate) => candidate.id === evicted.id)
-        ? [...entries, evicted]
-        : entries;
+  unstashEntry: (entryId) => {
+    const nextEntries = latestEntries(get().entries).filter(
+      (candidate) => candidate.id !== entryId,
+    );
     const { durable } = persistEntries(nextEntries);
     set(() => ({ entries: nextEntries }));
     return { durable };

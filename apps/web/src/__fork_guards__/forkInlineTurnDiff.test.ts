@@ -61,14 +61,9 @@ function derive(timelineEntries: Input["timelineEntries"]): Rows {
     supportsConversationRollback: false,
   });
 }
-const reply = (rows: Rows) =>
-  rows.find(
-    (row): row is Extract<Rows[number], { kind: "message" }> =>
-      row.kind === "message" && row.message.role === "assistant",
-  );
 
 describe("fork-inline-turn-diff", () => {
-  it("moves the turn's diff from the reply onto its Worked for row", () => {
+  it("puts the turn's diff on its Worked for row", () => {
     const rows = derive([
       message("user-1", "user", 0),
       work,
@@ -76,13 +71,6 @@ describe("fork-inline-turn-diff", () => {
     ]);
     const fold = rows.find((row) => row.kind === "turn-fold");
     expect(fold).toMatchObject({ kind: "turn-fold", turnDiffSummary: summary });
-    expect(reply(rows)?.assistantTurnDiffSummary).toBeUndefined();
-  });
-
-  it("keeps the card on a reply whose turn has no fold row", () => {
-    const rows = derive([message("user-1", "user", 0), message("assistant-1", "assistant", 20)]);
-    expect(rows.some((row) => row.kind === "turn-fold")).toBe(false);
-    expect(reply(rows)?.assistantTurnDiffSummary).toBe(summary);
   });
 
   it("renders the stat on the fold row", () => {

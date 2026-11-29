@@ -66,6 +66,9 @@ export function no3yBotMascotMood(kind: SidebarV2CardStatusKind | null): BotMasc
 
 /** A thread's status in the Mac sidebar's words, which the bot rules read. */
 export type No3yBotThreadStatus =
+  | "connecting"
+  | "reconnecting"
+  | "offline"
   | "working"
   | "preparing"
   | "approval"
