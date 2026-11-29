@@ -72,15 +72,16 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 
 <!-- fork:begin ci-on-custom — see .fork/customizations.yaml#ci-on-custom -->
 
-  In this fork it compares against the merge base with `origin/custom`, or with a ref you pass.
+In this fork it compares against the merge base with `origin/custom`, or with a ref you pass.
 
 <!-- fork:end ci-on-custom -->
 
 <!-- fork:begin check-changed-budget — see .fork/customizations.yaml#check-changed-budget -->
 
-  Steps share a budget of one slot per two cores and per 6 GiB of available memory. Typecheck and test workers each reserve a slot; browser and Node Vitest pools run in separate steps. Pass `--concurrency <n>` or set `CHECK_CHANGED_CONCURRENCY` to change the budget (`1` runs steps and test files one at a time).
+Steps share a budget of one slot per two cores and per 6 GiB of available memory. Typecheck and test workers each reserve a slot; browser and Node Vitest pools run in separate steps. Pass `--concurrency <n>` or set `CHECK_CHANGED_CONCURRENCY` to change the budget (`1` runs steps and test files one at a time).
 
 <!-- fork:end check-changed-budget -->
+
 - Focused iteration: `vp test run <files>`, `vp lint <files>`, `vp run --filter <pkg> typecheck`, `vp run knip:check`, `vp run lint:mobile`.
 - `apps/web` uses real Chromium (`*.browser.test.{ts,tsx}`) for DOM/React tests (no jsdom) and Node for `*.test.ts`.
 - Typechecking uses `effect-tsgo tsrs --noEmit` (`@effect/tsgo`), not `typescript` (except `apps/marketing` for Astro). On Windows, open the workspace through WSL for VS Code's `.vscode/tsdk/tsgo`.
