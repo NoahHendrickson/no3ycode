@@ -8768,9 +8768,10 @@
     .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
     and the replace list writes them before settings.json). Every hook stays well under the
     ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
-    where it cut: SessionStart shows PLAN.md and STATE.md up to 2,500 bytes each, MEMORY.md
-    whole only when it fits (otherwise it tells the sprint to read it, since a cut memory reads
-    as the whole) and the newest library names; the fork-sprints guard runs the hooks on an
+    where it cut. PLAN.md, STATE.md and MEMORY.md reach a new context as CLAUDE.md imports
+    instead, in full: Claude Code rereads imports from disk at session start and after compaction
+    (tested on 2.1.332, a 20 KB import), though not mid-session, which the turn hook covers.
+    SessionStart lists only the newest library names; the fork-sprints guard runs the hooks on an
     oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
     rewrote the file under it (client-runtime forkSprintFileEditor). An Instructions save drops a marker in
