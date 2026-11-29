@@ -5,6 +5,7 @@
  */
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -16,6 +17,7 @@ import {
   botMascotBaseColor,
   botMascotSprite,
 } from "./botMascotArt";
+import { Package04Icon, WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
 import { SprintEmptyConversation } from "../sprints/SprintEmptyConversation";
 import { isSprintThread } from "../sprints/sprintThreads";
 import { botMascotShape } from "./botMascotTags";
@@ -103,9 +105,16 @@ export function BotEmptyConversation(props: {
   );
 }
 
-/** A bot's mascot before its title in the stage header. Other threads get nothing. */
+/** A bot's mascot before its title in the stage header, or the icon its sidebar section leads
+    with for a sprint or a coordinator. Other threads get nothing. */
 export function BotHeaderMascot(props: { readonly threadRef: ScopedThreadRef }) {
   const shell = useQuietThreadShell(props.threadRef);
-  if (shell === null || !isPetalThread(shell.source)) return null;
+  if (shell === null) return null;
+  // The sidebar labels' icon size and gap (SidebarV2SectionLabel).
+  if (isSprintThread(shell.source)) return <Package04Icon className="mr-1.5 size-4 shrink-0" />;
+  if (isForkCoordinatorThread(shell.source)) {
+    return <WorkflowSquare10Icon className="mr-1.5 size-4 shrink-0" />;
+  }
+  if (!isPetalThread(shell.source)) return null;
   return <BotMascot shape={botMascotShape(shell.source)} mood="Idle" fit={18} className="mr-2" />;
 }

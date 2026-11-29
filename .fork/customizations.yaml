@@ -8290,7 +8290,9 @@
     Mascot grid; BotMascotDetailsSection) or the card's context menu
     (botMascotMenu); the new tag is set before the old one is cleared. An empty
     bot conversation shows the mascot large, and the stage header shows just the
-    mascot and the bot's title, without the No project crumb (ChatHeader). The
+    mascot and the bot's title, without the No project crumb (ChatHeader). A sprint's or a
+    coordinator's title there leads with its sidebar section's icon instead (BotHeaderMascot:
+    Package04, workflow-square-10; owner, 2026-11-28). The
     mascots do not animate. A bot
     keeps the name it was given from every client: the orchestrator never
     starts a title regeneration for a thread tagged `bot`.
