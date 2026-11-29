@@ -5923,11 +5923,6 @@
     exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
     shows some replies mid-turn, and not forkShowLatestHeldReply),
     so its steps stay one group. A plain thread keeps the Starting / Could not start rows.
-    A host draws no compaction divider unless the owner sent the `/compact` or the compaction
-    failed (owner, 2026-11-29: it happens often in parent threads and they don't want to see it;
-    forkOwnerCompactionRun): automatic and idle compactions leave no row, and while one runs the
-    working row says "Compacting…" as it does when no divider is active. Thread details › Usage
-    still shows the context. Mobile has no host flag yet, so its feed keeps the divider.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -6899,11 +6894,19 @@
     held reply after the last shown one still splits the steps unshown, as without the setting; the
     turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
     there and says why.
+    A sprint or coordinator (forkHosted) compacts often, and the owner doesn't want to see it
+    (2026-11-29): custom/forkQuietCompaction.logic adds its compaction items and idle `/compact`
+    prompts to forkUnshownEntryIds, except an explicit `/compact` (one with no idle reason, whoever
+    sent it), a compaction an answered "compact before continuing?" asked for, and any that
+    failed. While a quiet one runs, its run joins activeCompactionRunId, upstream's "the working
+    row speaks for the compaction", so the working row reads "Compacting…". Thread details ›
+    Usage still shows the context. Mobile has no host flag yet, so its feed keeps the divider.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/noeyLessZen.tsx
     - apps/web/src/custom/noeyLessZen.logic.ts
+    - apps/web/src/custom/forkQuietCompaction.logic.ts
   shadows: []
   watch:
     # Fenced: the forkLiveReplyHold input, forkHeldReplies, the filter in
@@ -6911,7 +6914,8 @@
     # forkLiveReplies parameter), the skipped row for the newest reply in
     # deriveMessagesTimelineRows, the live group's run-named id, and
     # forkFoldableActiveRunIds, which drops the ended run from both fold
-    # derivations (the rows and the citation lookup).
+    # derivations (the rows and the citation lookup). Also the quiet host
+    # compactions joining forkUnshownEntryIds and activeCompactionRunId.
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     # Fenced: works out forkLiveReplyHold once and passes it (to the rows and
     # the citation fold lookup), the forkStreamLiveReplies prop, and

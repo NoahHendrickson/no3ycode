@@ -990,8 +990,13 @@ describe("deriveMessagesTimelineRows", () => {
         startedAt: compactionStartedAt,
       },
     });
-    const rowsFor = (status: "running" | "completed", laterCompaction = false) =>
+    const rowsFor = (
+      status: "running" | "completed",
+      laterCompaction = false,
+      forkHosted = false,
+    ) =>
       deriveMessagesTimelineRows({
+        forkHosted,
         timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
           visibleTurnItems: [
             history0!,
@@ -1020,8 +1025,8 @@ describe("deriveMessagesTimelineRows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
       });
-    const liveRows = (status: "running" | "completed") => {
-      const rows = rowsFor(status);
+    const liveRows = (status: "running" | "completed", forkHosted = false) => {
+      const rows = rowsFor(status, false, forkHosted);
       return rows.slice(rows.findIndex((row) => row.id.includes("live-user")) + 1);
     };
     expect(liveRows("running")).toMatchObject([
@@ -1030,6 +1035,8 @@ describe("deriveMessagesTimelineRows", () => {
     expect(liveRows("completed")).toMatchObject([
       { kind: "context-compaction", title: "Context compacted after 1h 5m idle" },
     ]);
+    // The owner chose it, so a sprint or coordinator keeps it too (forkQuietCompactions).
+    expect(liveRows("completed", true)).toEqual(liveRows("completed"));
     const laterRows = rowsFor("running", true);
     const dividers = laterRows.filter((row) => row.kind === "context-compaction");
     expect(dividers).toHaveLength(2);
