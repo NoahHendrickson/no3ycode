@@ -492,6 +492,46 @@ it.effect(
       yield* projections.apply(reviewUpdate("completed"));
       yield* reactor.handle(reviewUpdate("completed"));
       assert.lengthOf(yield* keysOf(chips), 1);
+      for (const run of (yield* projections.getThreadRecords(sprintId, ["runs"], {
+        runStatuses: ["queued"],
+      })).runs) {
+        yield* orchestrator.dispatch({
+          type: "queued-run.cancel",
+          commandId: CommandId.make(`cancel-again:${run.id}`),
+          threadId: sprintId,
+          runId: run.id,
+        });
+      }
+      const firstChips = yield* keysOf(chips);
+      // The owner's turn ends first; the next one ends while its review runs, so it is held, and
+      // the owner's report, late from its grace, must not take that hold.
+      yield* send(chips, "chips-owner", "user");
+      yield* send(chips, "chips-next", "agent");
+      yield* settle(yield* runFor(chips, "chips-owner"), "completed");
+      const nextRun = yield* runFor(chips, "chips-next");
+      yield* projections.apply({
+        ...reviewUpdate("running"),
+        payload: { ...review, runId: nextRun.id, nodeId: nextRun.rootNodeId },
+      });
+      yield* settle(nextRun, "completed");
+      yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
+      assert.deepEqual(yield* keysOf(chips), firstChips);
+      const reviewDone = {
+        ...reviewUpdate("completed"),
+        payload: {
+          ...review,
+          runId: nextRun.id,
+          nodeId: nextRun.rootNodeId,
+          status: "completed",
+          completedAt: now,
+        },
+      } satisfies OrchestrationV2DomainEvent;
+      yield* projections.apply(reviewDone);
+      yield* reactor.handle(reviewDone);
+      assert.deepEqual(yield* keysOf(chips), [
+        ...firstChips,
+        `message:fork-bot-work-report:${chips}:${nextRun.id}:completed`,
+      ]);
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 

@@ -258,7 +258,11 @@ const make = Effect.gen(function* () {
       instead, or the hold is let go once the work ends. Held in memory: a restart drops it. */
   const held = new Map<
     ThreadId,
-    { readonly botId: ThreadId; readonly key: string; readonly value: Report }
+    {
+      readonly botId: ThreadId;
+      readonly key: string;
+      readonly value: Extract<Report, { readonly run: OrchestrationV2Run }>;
+    }
   >();
 
   /** What the thread's newest turn after `run` means for its report: "reported" when it settled
@@ -310,7 +314,9 @@ const make = Effect.gen(function* () {
     // One report per finished stretch of work: a failure always, a settled turn once the thread
     // has nothing newer and nothing of its own still running.
     if (value.kind !== "request") {
-      held.delete(work.id);
+      // An older turn's report, late from its grace, never takes a newer turn's hold.
+      const hold = held.get(work.id);
+      if (hold === undefined || hold.value.run.ordinal <= value.run.ordinal) held.delete(work.id);
       if (value.run.status !== "failed") {
         const newer = yield* newerTurn(work.id, value.run);
         if (newer === "reported") return;
