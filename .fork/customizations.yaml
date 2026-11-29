@@ -1549,7 +1549,9 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/SidebarV2StatusIndicator.tsx
-    # Upstream's numbered-jumps case drives its draft block; a fenced note declines it.
+    # Upstream's numbered-jumps case drives its draft block; a fenced note declines it. Its
+    # Add project case empties the draft store: drafts are rows, and other files' saved drafts
+    # reach it through the localStorage all browser test files share.
     - apps/web/src/components/Sidebar.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2DraftRows.test.ts
