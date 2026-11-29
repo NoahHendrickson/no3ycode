@@ -1,8 +1,8 @@
 /**
  * A coordinator's first send from the outbox — see `.fork/customizations.yaml#fork-coordinator-threads`.
- * As web's draft toggle: the rules create the thread, the tag makes it a coordinator, then the
- * owner's task queues behind the rules (shared coordinatorFirstSendTurns). Each step has its own
- * command id, so a resend after a failed step is replayed by the server for the steps it took.
+ * Rules (they create the thread), tag, then the owner's task, each under its own command id so the
+ * server replays the steps it took. A resend whose thread exists starts after the rules, and after
+ * the tag once the thread carries it (web's sendCoordinatorFirstTurn rulesSent).
  */
 import {
   coordinatorFirstSendTurns,
@@ -33,40 +33,44 @@ export function no3yCoordinatorRulesMessageId(message: QueuedThreadMessage): Mes
   return MessageId.make(`${message.messageId}:coordinator-rules`);
 }
 
-/** The steps a queued new task sends before its own turn, and that turn; none for a plain task. */
+/** The steps a queued new task sends before its own turn, and that turn; none for a plain task.
+    `thread` is the task's thread when it already exists. */
 export function no3yFirstSend(
   message: QueuedThreadMessage,
   launch: StartTurnCommand,
+  thread?: { readonly source: { readonly tags?: ReadonlyArray<string> | undefined } },
 ): { readonly prelude: ReadonlyArray<No3yFirstSendStep>; readonly send: StartTurnCommand } {
   if (message.coordinator !== true) return { prelude: [], send: launch };
   const turns = coordinatorFirstSendTurns(launch, no3yCoordinatorRulesMessageId(message));
-  return {
-    prelude: [
-      {
-        _tag: "turn",
-        command: {
-          environmentId: turns.rules.environmentId,
-          input: {
-            ...turns.rules.input,
-            commandId: CommandId.make(`${message.commandId}:coordinator-rules`),
-          },
-        },
+  const rules: No3yFirstSendStep = {
+    _tag: "turn",
+    command: {
+      environmentId: turns.rules.environmentId,
+      input: {
+        ...turns.rules.input,
+        commandId: CommandId.make(`${message.commandId}:coordinator-rules`),
       },
-      {
-        _tag: "tag",
-        command: {
-          environmentId: message.environmentId,
-          input: {
-            commandId: CommandId.make(`${message.commandId}:coordinator-tag`),
-            threadId: message.threadId,
-            tag: FORK_COORDINATOR_TAG,
-            tagged: true,
-          },
-        },
-      },
-    ],
-    send: turns.task,
+    },
   };
+  const tag: No3yFirstSendStep = {
+    _tag: "tag",
+    command: {
+      environmentId: message.environmentId,
+      input: {
+        commandId: CommandId.make(`${message.commandId}:coordinator-tag`),
+        threadId: message.threadId,
+        tag: FORK_COORDINATOR_TAG,
+        tagged: true,
+      },
+    },
+  };
+  const prelude =
+    thread === undefined
+      ? [rules, tag]
+      : thread.source.tags?.includes(FORK_COORDINATOR_TAG) === true
+        ? []
+        : [tag];
+  return { prelude, send: turns.task };
 }
 
 /** The message whose arrival ends a new task's "preparing": a coordinator thread starts with its

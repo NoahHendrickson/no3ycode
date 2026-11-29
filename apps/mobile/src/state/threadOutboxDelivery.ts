@@ -1154,11 +1154,23 @@ export function createThreadOutboxDelivery(): {
       currentConfig.providers,
     );
     if (!hasAccess()) return;
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    // A coordinator's thread that exists was made by its rules, the one step that takes a workspace.
+    const coordinatorThread =
+      queuedMessage.coordinator === true
+        ? findThread(appAtomRegistry.get(environmentThreadShells.threadShellsAtom), queuedMessage)
+        : undefined;
+    /* fork:end fork-coordinator-threads */
     let workspace = creation;
     const launched = launchedCreations.get(persistedMessage.messageId);
     if (launched?.revision === deliveryRevision) {
       workspace = launched.workspace;
-    } else if (creation.pullRequestReference) {
+    } else if (
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      coordinatorThread === undefined &&
+      /* fork:end fork-coordinator-threads */
+      creation.pullRequestReference
+    ) {
       const checkout = yield* deliveryCommand(gitEnvironment.preparePullRequestThread, {
         environmentId: queuedMessage.environmentId,
         input: { cwd: projectCwd, reference: creation.pullRequestReference, mode: "worktree" },
@@ -1238,8 +1250,8 @@ export function createThreadOutboxDelivery(): {
     };
     // A coordinator's rules and tag go first (fork/no3yCoordinatorDelivery). Once the rules have
     // created the thread, a rejected step hands the task to that thread, never to a new draft.
-    const { prelude, send } = no3yFirstSend(queuedMessage, launch);
-    let threadCreated = false;
+    const { prelude, send } = no3yFirstSend(queuedMessage, launch, coordinatorThread);
+    let threadCreated = coordinatorThread !== undefined;
     const handBack = (reason: string) =>
       threadCreated
         ? Effect.sync(() =>
@@ -1387,7 +1399,12 @@ export function createThreadOutboxDelivery(): {
     }
     const resendLaunch =
       creation !== undefined &&
-      launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId);
+      (launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId) ||
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        // Its rules made the thread before the tag and task went, even when that was before a
+        // restart that lost the launch record, so it resumes from there (fork/no3yCoordinatorDelivery).
+        nextQueuedMessage.coordinator === true);
+    /* fork:end fork-coordinator-threads */
     const deliveryAction = resolveThreadOutboxDeliveryAction({
       isCreation: creation !== undefined,
       // A resend goes through the same gates as the first launch.

@@ -10543,7 +10543,10 @@
     (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
     it took. A step rejected before the rules created the thread hands the task back to a new draft
     with the switch on; once the thread exists, to that thread's composer with the reason (a new
-    draft would make a second thread). A coordinator creation stops "preparing" once its rules
+    draft would make a second thread). A queued coordinator whose thread exists (its rules made it,
+    perhaps before a restart lost the in-memory launch record) is resent, never handed back: from
+    the tag (skipped once the thread carries it), then the task as it stands, with no PR checkout.
+    A coordinator creation stops "preparing" once its rules
     message and a run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back
     task never does. Mobile has no coordinator panel or slash command yet.
   tier: 4

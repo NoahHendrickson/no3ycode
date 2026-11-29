@@ -825,6 +825,64 @@ describe("coordinator first send", () => {
     expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(false);
     expect(remaining()).toEqual([]);
   });
+
+  // A fresh delivery service has no launch record, as after the app was killed and relaunched.
+  const madeThread = (tags: ReadonlyArray<string>) =>
+    appAtomRegistry.set(state.threadShells, [
+      state.thread,
+      { ...state.thread, id: "new-thread", source: { tags } },
+    ]);
+
+  it("resumes a coordinator whose rules made its thread before a restart with the tag, then the edited task", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([]);
+    const queued = queuedCoordinator();
+    const withPullRequest = {
+      ...queued,
+      creation: {
+        ...queued.creation!,
+        pullRequestReference: "https://github.com/acme/repo/pull/1",
+      },
+    };
+    await state.manager.enqueue(withPullRequest);
+    await state.manager.update({ ...withPullRequest, text: "Fix the flaky test, then the lint" });
+    await runDrain();
+    expect(order).toEqual(["command:coordinator-tag", "command"]);
+    // Only the rules take the workspace, so the PR is not checked out again.
+    expect(state.checkout).not.toHaveBeenCalled();
+    expect(state.start.mock.calls[0]?.[0].input).toMatchObject({
+      message: { messageId: "message", text: "Fix the flaky test, then the lint" },
+      dispatchMode: "queue",
+    });
+    expect(composerDrafts.mergeComposerDraftContent).not.toHaveBeenCalledWith(
+      "secondary:new-thread",
+      expect.anything(),
+    );
+    expect(remaining()).toEqual([]);
+  });
+
+  it("sends only the task once the thread carries the tag", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([FORK_COORDINATOR_TAG]);
+    await state.manager.enqueue(queuedCoordinator());
+    await runDrain();
+    expect(order).toEqual(["command"]);
+    expect(remaining()).toEqual([]);
+  });
+
+  it("still hands an ordinary new task whose thread exists back to that thread", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([]);
+    const { coordinator: _coordinator, ...ordinary } = queuedCoordinator();
+    await state.manager.enqueue(ordinary);
+    await runDrain();
+    expect(order).toEqual([]);
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      "secondary:new-thread",
+      expect.objectContaining({ text: "Fix the flaky test" }),
+    );
+    expect(remaining()).toEqual([]);
+  });
 });
 
 describe("queued delivery timing", () => {
