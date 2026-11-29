@@ -30,6 +30,18 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
+  it("shows a sprint or coordinator only launches that started, once their turn ends", () => {
+    expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
+      ": forkUnstartedLaunchesAsWork(displayedEntries)",
+    );
+    expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
+      "forkHoldLiveLaunches: forkThreadHost !== null,",
+    );
+    expect(readSibling("../components/chat/MessagesTimeline.logic.ts")).toContain(
+      "input.forkHoldLiveLaunches === true && input.isWorking",
+    );
+  });
+
   it("draws each pull request with the state-coloured row PR chip and no loose stage label", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     const shellCss = readSibling("../custom/ComposerShell.css");

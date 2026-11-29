@@ -18,6 +18,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
+  type PendingThreadRequests,
   seedUserInputDraftAnswers,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
@@ -103,18 +104,28 @@ export function pendingRequestFor<T extends { readonly requestId: RuntimeRequest
     : pending.find((entry) => entry.requestId === requestId);
 }
 
-/** Whether the thread still waits on `requestId`; null while its requests load. */
+/** Whether the thread still waits on `requestId`; null while its requests load. The shell, always
+    live, wins when it names the request: the detail can start from a copy cached before it. */
+export function childRequestPendingOf(
+  requests: PendingThreadRequests | null,
+  requestId: RuntimeRequestId,
+  shellRequestId: RuntimeRequestId | null | undefined,
+): boolean | null {
+  if (shellRequestId === requestId) return true;
+  if (requests === null) return null;
+  return [...requests.userInputs, ...requests.approvals].some(
+    (entry) => entry.requestId === requestId,
+  );
+}
+
 export function useChildRequestPending(
-  child: Pick<EnvironmentThreadShell, "environmentId" | "id">,
+  child: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">,
   requestId: RuntimeRequestId,
 ): boolean | null {
   const requests = useAtomValue(
     environmentThreadDetails.pendingRequestsAtom(scopeThreadRef(child.environmentId, child.id)),
   );
-  if (requests === null) return null;
-  return [...requests.userInputs, ...requests.approvals].some(
-    (entry) => entry.requestId === requestId,
-  );
+  return childRequestPendingOf(requests, requestId, child.source.pendingRuntimeRequest?.id);
 }
 
 /** The thread's open question `requestId`, or its first, answered from here; null while it has

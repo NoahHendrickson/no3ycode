@@ -1,13 +1,23 @@
-import { MessageId, NodeId, RunId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import {
+  MessageId,
+  NodeId,
+  type OrchestrationV2TurnItem,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
 import { deriveMessagesTimelineRows } from "~/components/chat/MessagesTimeline.logic";
-import type { TimelineEntry } from "~/session-logic";
+import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~/session-logic";
 
 import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
+  forkUnstartedLaunchesAsWork,
   threadLaunchActivityLine,
   threadLaunchPullRequests,
   threadPullRequestStage,
@@ -22,7 +32,7 @@ import {
   forkWorkReportRequestKind,
   forkWorkReportThreadId,
 } from "../forkWorkReports";
-import { pendingRequestFor } from "../childRequestControls";
+import { childRequestPendingOf, pendingRequestFor } from "../childRequestControls";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("forkThreadLaunchFromToolItem", () => {
@@ -294,6 +304,35 @@ describe("launch rows", () => {
         reply("woken", "run-3"),
       ]),
     ).toEqual(["reply:started", "in-reply:a", "reply:other", "reply:woken"]);
+  });
+
+  it("holds a sprint turn's started launches until its provider turn ends", () => {
+    const run2 = RunId.make("run-2");
+    const rows = (turnEnded: boolean, forkHoldLiveLaunches: boolean) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: [
+          launchEntry("a", "run-1"),
+          reply("started", "run-1"),
+          launchEntry("b", "run-2"),
+        ],
+        isWorking: true,
+        runningRunId: run2,
+        latestRun: { runId: run2, status: "running", startedAt: at, completedAt: null, turnEnded },
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHoldLiveLaunches,
+      }).flatMap((row) =>
+        row.kind === "fork-thread-launch"
+          ? row.launches.map((launch) => launch.id)
+          : row.kind === "message"
+            ? (row.forkLaunches?.map((launch) => launch.id) ?? [])
+            : [],
+      );
+    // An earlier turn's row stays; the running turn's waits, as its reply does.
+    expect(rows(false, true)).toEqual(["a"]);
+    expect(rows(true, true)).toEqual(["a", "b"]);
+    // A plain thread draws it at once.
+    expect(rows(false, false)).toEqual(["a", "b"]);
   });
 
   it("shows a launched thread once: its later turn reports add no second row", () => {
@@ -638,5 +677,158 @@ describe("pendingRequestFor", () => {
     expect(pendingRequestFor([older, newer], RuntimeRequestId.make("request-3"))).toBeUndefined();
     // A caller naming none (a Petal digest) keeps the first.
     expect(pendingRequestFor([older, newer], undefined)).toBe(older);
+  });
+});
+
+describe("childRequestPendingOf", () => {
+  const asked = RuntimeRequestId.make("request-1");
+  const question = {
+    requestId: asked,
+    createdAt: "2026-11-29T04:59:58.996Z",
+    questions: [],
+    responseCapability: "live" as const,
+    dismissible: false,
+  };
+  it("keeps a question open while the thread list still names it, over an older detail copy", () => {
+    // A detail cached before the question was asked lists nothing open.
+    const before = { approvals: [], userInputs: [] };
+    expect(childRequestPendingOf(before, asked, asked)).toBe(true);
+    expect(childRequestPendingOf(null, asked, asked)).toBe(true);
+    // Answered: neither names it.
+    expect(childRequestPendingOf(before, asked, null)).toBe(false);
+    // A second open request the thread list does not name: the detail decides.
+    const both = { approvals: [], userInputs: [question] };
+    expect(childRequestPendingOf(both, asked, RuntimeRequestId.make("request-2"))).toBe(true);
+    expect(childRequestPendingOf(null, asked, null)).toBeNull();
+  });
+});
+
+describe("forkUnstartedLaunchesAsWork", () => {
+  const runId = RunId.make("launch-run");
+  const at = (second: number) =>
+    DateTime.makeUnsafe(`2026-11-28T12:00:${String(second).padStart(2, "0")}.000Z`);
+  const item = (id: string, second: number) => ({
+    id: TurnItemId.make(id),
+    threadId: ThreadId.make("sprint"),
+    runId,
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: second,
+    status: "completed" as const,
+    title: null,
+    startedAt: at(second),
+    completedAt: at(second),
+    updatedAt: at(second),
+  });
+  const launch = (
+    id: string,
+    second: number,
+    status: OrchestrationV2TurnItem["status"],
+    output?: unknown,
+  ): OrchestrationV2TurnItem => ({
+    ...item(id, second),
+    status,
+    type: "dynamic_tool",
+    toolName: "mcp__t3-code__t3_thread_launch",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+    input: { title: "Fewer pushes", message: "Trim the push logic" },
+    ...(output === undefined ? {} : { output }),
+  });
+  const entries = (calls: ReadonlyArray<OrchestrationV2TurnItem>) =>
+    deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [
+        {
+          ...item("prompt", 0),
+          type: "user_message",
+          messageId: MessageId.make("prompt"),
+          inputIntent: "turn_start",
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+          text: "Start it",
+          createdBy: "user",
+          creationSource: "server",
+          attachments: [],
+        } satisfies OrchestrationV2TurnItem,
+        ...calls,
+        {
+          ...item("reply", 9),
+          type: "assistant_message",
+          messageId: MessageId.make("reply"),
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+          text: "Started it.",
+          streaming: false,
+        } satisfies OrchestrationV2TurnItem,
+      ].map((turnItem) => ({
+        position: turnItem.ordinal,
+        visibility: "local" as const,
+        sourceThreadId: turnItem.threadId,
+        sourceItemId: turnItem.id,
+        item: turnItem,
+      })),
+      optimisticMessages: [],
+    });
+  const rows = (timelineEntries: ReadonlyArray<TimelineEntry>, expanded: boolean) =>
+    deriveMessagesTimelineRows({
+      timelineEntries,
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(9)),
+      },
+      ...(expanded ? { expandedRunIds: new Set([runId]) } : {}),
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    }).flatMap((row) =>
+      row.kind === "work"
+        ? row.groupedEntries.map((entry) => `step:${entry.id}`)
+        : row.kind === "message"
+          ? [
+              `${row.kind}:${row.message.id}`,
+              ...(row.forkLaunches ?? []).map((l) => `in-reply:${l.id}`),
+            ]
+          : row.kind === "fork-thread-launch"
+            ? row.launches.map((l) => `launch:${l.id}`)
+            : [row.kind],
+    );
+
+  it("folds a failed attempt into the turn's work log and keeps the retry's row", () => {
+    const turn = entries([
+      launch("failed", 1, "failed", "InputValidationError: JSON parse failed"),
+      launch("retry", 2, "completed", { threadId: "thread-1" }),
+    ]);
+    // A plain thread still draws the failed attempt under the reply.
+    expect(rows(turn, false)).toEqual([
+      "message:prompt",
+      "message:reply",
+      "in-reply:failed",
+      "in-reply:retry",
+    ]);
+    const hosted = forkUnstartedLaunchesAsWork(turn);
+    expect(rows(hosted, false)).toEqual([
+      "message:prompt",
+      "turn-fold",
+      "message:reply",
+      "in-reply:retry",
+    ]);
+    expect(rows(hosted, true)).toEqual([
+      "message:prompt",
+      "turn-fold",
+      "step:failed",
+      "message:reply",
+      "in-reply:retry",
+    ]);
+    expect(forkUnstartedLaunchesAsWork(turn)).toEqual(hosted);
+    expect(forkUnstartedLaunchesAsWork(turn)[1]).toBe(hosted[1]);
+  });
+
+  it("shows a running call as its step, and leaves a timeline without one as it is", () => {
+    const running = forkUnstartedLaunchesAsWork(entries([launch("call", 1, "running")]));
+    expect(running.find((entry) => entry.id === "call")?.kind).toBe("work");
+    const started = entries([launch("call", 1, "completed", { threadId: "thread-1" })]);
+    expect(forkUnstartedLaunchesAsWork(started)).toBe(started);
   });
 });

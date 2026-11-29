@@ -1776,6 +1776,10 @@ export function deriveMessagesTimelineRows(
     /** Except a question or approval report, where the conversation answers its threads inline. */
     forkKeepRequestReports?: boolean;
     /* fork:end fork-bots */
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    /** A sprint or coordinator: the threads a turn started show once its reply can. */
+    forkHoldLiveLaunches?: boolean;
+    /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the newest still splits its steps. */
     forkHoldLiveReplies?: boolean;
@@ -1800,6 +1804,18 @@ export function deriveMessagesTimelineRows(
   const forkKeepRequestReports = input.forkKeepRequestReports === true;
   const forkLaunched = forkLaunchedThreads(timelineEntries, forkKeepRequestReports);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
+  // Held as the hold above holds replies: until the provider turn ends.
+  const forkAnsweringRunId =
+    input.forkHoldLiveLaunches === true && input.isWorking && input.latestRun?.turnEnded !== true
+      ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
+      : null;
+  if (forkAnsweringRunId !== null) {
+    for (const entry of timelineEntries) {
+      if (entry.kind === "fork-thread-launch" && entry.runId === forkAnsweringRunId) {
+        forkUnshownEntryIds.add(entry.id);
+      }
+    }
+  }
   /* fork:end fork-thread-launch-cards */
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {

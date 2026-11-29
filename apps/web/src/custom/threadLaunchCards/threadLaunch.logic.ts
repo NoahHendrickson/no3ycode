@@ -69,6 +69,34 @@ export function forkThreadLaunchFromToolItem(item: {
   };
 }
 
+const unstartedLaunchWork = new WeakMap<TimelineEntry, TimelineEntry>();
+
+/** A host that draws only started launches (a sprint, a coordinator) gets a call still running or
+    failed back as the tool step it is, so it sits in the turn's "Worked for" log. Same array when
+    there is none; each swapped entry keeps its identity across derives. */
+export function forkUnstartedLaunchesAsWork(
+  entries: ReadonlyArray<TimelineEntry>,
+): ReadonlyArray<TimelineEntry> {
+  let out: TimelineEntry[] | null = null;
+  entries.forEach((entry, index) => {
+    if (entry.kind !== "fork-thread-launch" || entry.work === undefined) return;
+    let work = unstartedLaunchWork.get(entry);
+    if (work === undefined) {
+      work = {
+        id: entry.id,
+        kind: "work",
+        createdAt: entry.createdAt,
+        entry: entry.work,
+        ...(entry.attempt === undefined ? {} : { attempt: entry.attempt }),
+      };
+      unstartedLaunchWork.set(entry, work);
+    }
+    out ??= [...entries];
+    out[index] = work;
+  });
+  return out ?? entries;
+}
+
 /** Launches in one row: consecutive in the same run, as the transcript groups subagents. */
 function sameLaunchGroup(
   previous: { readonly runId: RunId | null } | undefined,

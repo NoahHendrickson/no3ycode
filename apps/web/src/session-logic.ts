@@ -146,6 +146,9 @@ export type TimelineEntry = (
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly launch: ForkThreadLaunch;
+      /** The call as a work-log step until it starts a thread, for a host that draws only
+          started launches (forkUnstartedLaunchesAsWork). */
+      readonly work?: WorkLogEntry;
     }
   /* fork:end fork-thread-launch-cards */
   | {
@@ -748,6 +751,9 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         createdAt,
         runId: item.runId,
         launch: forkLaunch,
+        ...(forkLaunch.threadId === null
+          ? { work: projectedWorkEntry(row, input.resolve ?? m) }
+          : {}),
         ...attemptMetadata,
       });
       continue;

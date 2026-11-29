@@ -69,13 +69,7 @@ export function ForkThreadRequestCard(props: {
   return (
     <RequestFrame thread={props.thread} hostRef={props.hostRef} kind={props.kind}>
       {props.kind === "question" ? (
-        <div className={CARD}>
-          <ThreadQuestion
-            thread={props.thread}
-            hostRef={props.hostRef}
-            requestId={props.requestId}
-          />
-        </div>
+        <ThreadQuestion thread={props.thread} hostRef={props.hostRef} requestId={props.requestId} />
       ) : (
         <div className="max-w-xl">
           <ThreadApproval thread={props.thread} requestId={props.requestId} />
@@ -137,53 +131,56 @@ function ThreadQuestion(props: {
       ),
     props.requestId,
   );
+  // Still loading the question: the row stands alone rather than over an empty card.
   if (controls === null) return null;
   const { question, answers, canAnswer, setDraft, advance } = controls;
   return (
-    <ComposerPendingUserInputPanel
-      {...controls.panel}
-      afterOptions={
-        question === undefined || question.allowCustomAnswer === false ? null : (
-          // A third choice under the options, sent with Submit like them.
-          <div className="px-2 pt-1">
-            <input
-              type="text"
-              aria-label="Your own answer"
-              className="h-10 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring disabled:opacity-64 dark:bg-input/32"
-              placeholder="Or type your own answer"
-              disabled={!canAnswer}
-              value={answers[question.id]?.customAnswer ?? ""}
-              onChange={(event) =>
-                setDraft(
-                  question.id,
-                  setPendingUserInputCustomAnswer(
-                    question,
-                    answers[question.id],
-                    event.target.value,
-                  ),
-                )
-              }
-              onKeyDown={(event) => {
-                // Enter while an IME composes picks a candidate, not the answer.
-                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                advance();
-              }}
-              data-testid="fork-thread-request-typed-answer"
-            />
-          </div>
-        )
-      }
-      afterActions={
-        <button
-          type="button"
-          className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          onClick={openThread}
-        >
-          Open thread
-        </button>
-      }
-    />
+    <div className={CARD}>
+      <ComposerPendingUserInputPanel
+        {...controls.panel}
+        afterOptions={
+          question === undefined || question.allowCustomAnswer === false ? null : (
+            // A third choice under the options, sent with Submit like them.
+            <div className="px-2 pt-1">
+              <input
+                type="text"
+                aria-label="Your own answer"
+                className="h-10 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring disabled:opacity-64 dark:bg-input/32"
+                placeholder="Or type your own answer"
+                disabled={!canAnswer}
+                value={answers[question.id]?.customAnswer ?? ""}
+                onChange={(event) =>
+                  setDraft(
+                    question.id,
+                    setPendingUserInputCustomAnswer(
+                      question,
+                      answers[question.id],
+                      event.target.value,
+                    ),
+                  )
+                }
+                onKeyDown={(event) => {
+                  // Enter while an IME composes picks a candidate, not the answer.
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  advance();
+                }}
+                data-testid="fork-thread-request-typed-answer"
+              />
+            </div>
+          )
+        }
+        afterActions={
+          <button
+            type="button"
+            className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            onClick={openThread}
+          >
+            Open thread
+          </button>
+        }
+      />
+    </div>
   );
 }
 

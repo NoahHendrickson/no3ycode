@@ -5915,6 +5915,14 @@
     and its hover-only actions (TimelineAssistantRows), so the three hover as one; a launch stays
     where the call happened (one run's consecutive calls in one row) only when neither its launch
     turn nor any later referring turn shows a reply.
+    A host (a sprint or a coordinator) shows only launches that started, and only once their turn
+    can show its reply (owner, 2026-11-29: "I don't like how we show that you tried to start a
+    thread before the actual response comes through"): ThreadTimeline turns a call still running or
+    failed back into its tool step (forkUnstartedLaunchesAsWork, from the work entry session-logic
+    keeps on an unstarted launch), so a failed attempt the agent retried sits in "Worked for", and
+    deriveMessagesTimelineRows draws no row for a started launch of the turn still answering
+    (forkHoldLiveLaunches, held until the provider turn ends as replies are). A plain thread or Petal
+    keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -5948,10 +5956,16 @@
     ComposerPendingUserInputPanel, bordered and ruled into sections with only the question filled, a
     typed answer as a third row under the options and Open thread at the end of the Submit row
     (the override's afterOptions / afterActions slots; Enter in the typed answer waits out IME
-    composition); an approval in forkApprovalNoticeItem. The answer goes straight to the thread,
+    composition); an approval in forkApprovalNoticeItem. The card stays open while the shell, which
+    is always live, names its request, even when the thread's detail says otherwise: that detail can
+    start from a copy cached before the request (childRequestPendingOf; owner's report, 2026-11-29:
+    cards vanished before they were answered), and the card body waits for the question to load
+    rather than drawing empty. The answer goes straight to the thread,
     and the host hears it (onAnswered): a sprint logs it to ANSWERS.md in its folder (fork-sprints).
     Once settled the host draws the card (AnsweredRequest): a sprint keeps it with the question and
-    the answer read back from ANSWERS.md, or the thread's row when the answer came from elsewhere.
+    the answer read back from ANSWERS.md, else from the thread's own answered item (coordinatorAnswers,
+    as a coordinator reads it), and draws nothing without an answer: the thread already has its row
+    there (owner's report, 2026-11-29: answered in the child, the row drew twice in a row).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
     but keeps the report's card (forkKeepRequestReports, set where a host is), and a sprint's
     composer shows no digest asks (BotDigest), so the card is the only place. A Petal has no host:
@@ -10621,7 +10635,7 @@
     while that request is open, so the owner answers the child in place, and as the child's row
     once answered as the answered card (the question, a check and the answer), read from the
     child's own answered user_input_request item (custom/coordinator/coordinatorAnswers; only an
-    answered card subscribes to its child, through a memoized atom), else the child's row; the
+    answered card subscribes to its child, through a memoized atom), else nothing; the
     coordinator keeps no ANSWERS.md (sprint-only). The server's notice of a child's question
     tells a parent to ask the user when the task does not settle it; for a coordinator parent
     it says instead that the owner answers on the card and never to ask or restate it, then to
