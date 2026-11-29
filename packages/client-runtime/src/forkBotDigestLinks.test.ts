@@ -119,6 +119,22 @@ describe("botThreadRowPullRequests", () => {
     expect(botThreadRowPullRequests(thread).map((link) => link.number)).toEqual([564, 562, 560]);
   });
 
+  it("falls back to the pull request attached to the thread, then its branch's", () => {
+    const attached = {
+      projectId: "p",
+      repository: "acme/app",
+      number: 70,
+      url: "https://github.com/acme/app/pull/70",
+    };
+    const branch = { ...attached, number: 71, url: "https://github.com/acme/app/pull/71" };
+    const thread = (fields: object) =>
+      shell("thread-1", fields as unknown as Partial<EnvironmentThreadShell>);
+    const first = (fields: object) => botThreadRowPullRequests(thread(fields))[0]?.number;
+    expect(first({ linkedPullRequest: attached, branchPullRequest: branch })).toBe(70);
+    expect(first({ linkedPullRequest: null, branchPullRequest: branch })).toBe(71);
+    expect(first({ pullRequests: [pr(564, "open")], linkedPullRequest: attached })).toBe(564);
+  });
+
   it("lists the merged one the row already shows once when none is open", () => {
     const thread = shell("thread-1", {
       pullRequests: [

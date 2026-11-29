@@ -9,7 +9,6 @@ import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
-  threadLaunchPullRequests,
   threadPullRequestStage,
   threadMergeRequestText,
   threadRowLiveState,
@@ -424,48 +423,6 @@ describe("threadPullRequestStage", () => {
   });
 });
 
-describe("threadLaunchPullRequests", () => {
-  const branch = { projectId: "p", repository: "o/r", number: 31, url: "https://h/o/r/pull/31" };
-
-  it("shows the branch's pull request when the thread has no links", () => {
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [],
-        linkedPullRequest: null,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      { number: 31, url: "https://h/o/r/pull/31", title: null, snapshot: null, stage: null },
-    ]);
-  });
-
-  it("lists each pull request once, the link's details first", () => {
-    const snapshot = { state: "merged", title: "Cinnabars page" };
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [
-          {
-            number: 31,
-            url: "https://h/o/r/pull/31",
-            source: "created",
-            snapshot,
-          } as never,
-        ],
-        linkedPullRequest: branch as never,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      {
-        number: 31,
-        url: "https://h/o/r/pull/31",
-        title: "Cinnabars page",
-        snapshot,
-        stage: "merged",
-      },
-    ]);
-  });
-});
-
 describe("threadRowLiveState", () => {
   const link = (number: number, snapshot: object) =>
     ({
@@ -495,14 +452,19 @@ describe("threadRowLiveState", () => {
     status: Parameters<typeof threadRowLiveState>[1],
     pendingBackgroundTasks: ReadonlyArray<typeof review> = [],
     runtime = "idle",
+    archivedAt: string | null = null,
   ) => {
     const state = threadRowLiveState(
-      { pullRequests: [ready, failing], pendingBackgroundTasks, runtime: { status: runtime } },
+      {
+        pullRequests: [ready, failing],
+        pendingBackgroundTasks,
+        runtime: { status: runtime },
+        archivedAt,
+      },
       status,
     );
     return {
       activity: state.activity,
-      stages: state.pullRequests.map((pr) => pr.stage),
       readyUrl: state.ready?.url ?? null,
     };
   };
@@ -510,13 +472,11 @@ describe("threadRowLiveState", () => {
   it("says ready to merge only once the thread is idle with nothing in the background", () => {
     expect(read("ready")).toEqual({
       activity: null,
-      stages: ["ready", "checks-failing"],
       readyUrl: "https://h/o/r/pull/558",
     });
     // A review still running can change the PR, so it says that instead.
     expect(read("ready", [review])).toEqual({
       activity: "Running neon review",
-      stages: [null, "checks-failing"],
       readyUrl: null,
     });
     // A watch on its PR waits on the owner's merge, so it neither shows nor holds ready back.
@@ -527,11 +487,23 @@ describe("threadRowLiveState", () => {
       description: "Watching pull request #558",
     } as const;
     expect(read("waiting", [watch as never])).toEqual(read("ready"));
+    // A dev server it left up never changes the PR: it shows, and ready stands.
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+    const devServer = { taskId: "task-2", kind: "command", description: "vp run dev" } as const;
+    expect(read("ready", [devServer as never])).toEqual({
+      ...read("ready"),
+      activity: "Running dev server",
+    });
     // "waiting" is also a turn blocked on a thread wait, still at work.
-    const busy = { activity: null, stages: [null, "checks-failing"], readyUrl: null };
+    const busy = { activity: null, readyUrl: null };
     expect(read("waiting", [watch as never], "running")).toEqual(busy);
     expect(read("working")).toEqual(busy);
     expect(read(null)).toEqual(busy);
+    // An archived thread takes no message: it says so and offers no merge.
+    expect(read("ready", [], "idle", "2026-11-28T00:00:00.000Z")).toEqual({
+      activity: "Archived",
+      readyUrl: null,
+    });
   });
 });
 

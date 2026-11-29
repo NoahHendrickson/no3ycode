@@ -30,11 +30,14 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("draws each pull request with the state-coloured row PR chip and no loose stage label", () => {
+  it("draws the panel row's pull requests with the state-coloured row PR chip and no loose stage label", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     const shellCss = readSibling("../custom/ComposerShell.css");
-    expect(cards).toContain("<PullRequestRowChip");
-    expect(cards).toContain("pullRequestLookOf(link.snapshot)");
+    expect(readSibling("../custom/bots/BotThreadRowChips.tsx")).toContain("<PullRequestRowChip");
+    // The panel row's chips, from the one shared hook and list, so both rows read the same.
+    expect(cards).toContain("useBotThreadRowChips(thread, threadRef.environmentId)");
+    expect(cards).toContain("<BotThreadRowChips");
+    expect(readSibling("../custom/bots/BotThreadsCompactRow.tsx")).toContain("<BotThreadRowChips");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
       /\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{\s*--fork-status-chip-edge:\s*none;\s*--fork-pr-chip-edge:\s*none;/u,
