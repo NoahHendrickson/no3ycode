@@ -2142,6 +2142,10 @@
     color: var(--fork-white);
   }
 
+  & [data-fork-coordinator-toggle] {
+    --fork-coordinator-toggle-off-ink: var(--fork-white-65);
+  }
+
   & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {
     --contrast-muted-foreground: rgb(255 255 255 / 92%);
   }

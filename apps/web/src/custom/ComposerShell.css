@@ -56,6 +56,10 @@
    prompt row, with no surface of its own (owner). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-toggle] {
   background: transparent;
+
+  &[data-fork-coordinator-on="false"] > span {
+    color: var(--fork-coordinator-toggle-off-ink, var(--muted-foreground));
+  }
 }
 
 /* Two ComposerControls in one pill: the halves take the pill's height, ink and type. A learned

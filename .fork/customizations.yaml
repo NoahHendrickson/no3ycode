@@ -10551,7 +10551,8 @@
     (+) in the prompt row's leading slot (ChatComposer's ComposerPromptRow leadingAction), with no
     surface of its own (custom/ComposerShell.css): a plain checkbox, then CoordinatorIcon
     (custom/icons/lucide-hugeicons: the kit's workflow-square-10 with its top node filled, Figma
-    558:7712) and the label, in the composer chips' type and strong (on Flat Glass, white) text
+    558:7712) and the label, in the composer chips' type and strong (on Flat Glass, white) text, muted
+    while off (data-fork-coordinator-on)
     (owner, 2026-11-29; it was a pill above the card's top-right corner wearing the card's surface)
     (custom/coordinator/CoordinatorDraftToggle, held per draft and thread id in
     custom/coordinator/coordinatorDraft, never on existing threads, reset by sending or a new

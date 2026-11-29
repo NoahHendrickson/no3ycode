@@ -11,6 +11,8 @@ export function CoordinatorDraftToggle(props: {
   return (
     <CheckboxPill
       data-fork-coordinator-toggle
+      // Off, its icon and label take the muted ink (ComposerShell.css).
+      data-fork-coordinator-on={props.on}
       // The editor keeps focus on a click, as it does for the composer's other controls.
       preserveFocus
       checked={props.on}
