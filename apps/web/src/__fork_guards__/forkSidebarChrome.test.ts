@@ -197,6 +197,9 @@ describe("fork guard: fork-sidebar-chrome", () => {
     // drops upstream's Pull requests icon, since the row above opens the same page.
     expect(sidebarV2).toContain("<SidebarChromeFooter />");
     expect(chrome).not.toContain('label="Pull requests"');
+    // The owner hid the footer's Issues icon; the command palette still opens the list.
+    expect(chrome).not.toContain("IssueGlyph");
+    expect(chrome).not.toContain('to: "/issues"');
     expect(chrome).not.toContain("hideUsage");
     expect(chrome).toMatch(
       /<SidebarUtilityItem\s+icon=\{<ChartNoAxesColumnIcon \/>\}\s+label=\{gt\("Usage"\)\}/u,
