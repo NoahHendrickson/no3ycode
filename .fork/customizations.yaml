@@ -3840,12 +3840,14 @@
     leads the prompt row opposite Send, and the dictation mic sits beside Send.
     [data-fork-composer-control-row] in theme.custom.css is the single owner of
     the ghost control geometry (text + 12px tall, 8px padding, 6px radius) and
-    hover/ink tokens across both control-row slots. Attach, send and stop are 32px squares at 8px radius
-    (the kit's icon button) with 16px glyphs, inside a 16px-cornered vessel and
+    hover/ink tokens across both control-row slots. Attach, send and stop are
+    28px squares (the kit's icon button, --radius-lg corners) centred in 32px
+    slots, with 16px glyphs, inside a 16px-cornered vessel and
     prompt (--fork-composer-radius; Inlet adds its 4px inset); send uses
     Hugeicons' CornerDownLeftIcon and flat white/black dark styling outside
-    Glass. The compact row is 8px on every side with 2px between the actions and
-    the prompt (Figma no3y-code 34:8764). The permissions chip is icon-only (the
+    Glass. A started thread's compact row is 6px on every side with 2px between
+    the actions and the prompt, so its one-line surface is 44px and attach and
+    send sit 8px from every edge (kit Composer set 56:429, Type=Thread). The permissions chip is icon-only (the
     mode's runtimeModeConfig icon, upstream's own; Full access draws the
     hand-drawn ShieldOffFilledIcon), its name in the tooltip and aria-label.
     Typed text defaults to 16px (text-base, so it still follows the interface
