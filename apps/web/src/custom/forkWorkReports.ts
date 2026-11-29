@@ -12,6 +12,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import {
+  FORK_BOT_WORK_REPORT_PREFIXES,
   FORK_DELEGATED_QUESTION_MESSAGE_PREFIX,
   FORK_DELEGATED_TASK_THREAD_PREFIX,
 } from "@t3tools/shared/forkBotTags";
@@ -22,7 +23,6 @@ import type { TimelineEntry } from "~/session-logic";
 // request it reports on. A notification's turn item id is `turn-item:message:` and that message
 // id, URI-encoded.
 const NOTIFICATION_ITEM_PREFIX = "turn-item:message:";
-const WORK_REPORT_PREFIXES = ["message:fork-bot-work-report:", "message:fork-bot-work-seen:"];
 
 function notificationMessageId(itemId: string): string | null {
   if (!itemId.startsWith(NOTIFICATION_ITEM_PREFIX)) return null;
@@ -37,7 +37,7 @@ function notificationMessageId(itemId: string): string | null {
 export function forkWorkReportKey(itemId: string): string | null {
   const messageId = notificationMessageId(itemId);
   if (messageId === null) return null;
-  const prefix = WORK_REPORT_PREFIXES.find((candidate) => messageId.startsWith(candidate));
+  const prefix = FORK_BOT_WORK_REPORT_PREFIXES.find((candidate) => messageId.startsWith(candidate));
   return prefix === undefined ? null : messageId.slice(prefix.length);
 }
 
