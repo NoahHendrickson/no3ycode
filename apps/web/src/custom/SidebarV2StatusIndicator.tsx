@@ -7,12 +7,7 @@ import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 // CircleAlert is Hugeicons' AlertCircle under its lucide name; the half
 // circle is fork-only. Both are the component set's own status marks (Figma
 // 364:17299 exports them at 9.75px), drawn filled.
-import {
-  AlarmClockIcon,
-  CircleHalfIcon,
-  CircleHalfInsetIcon,
-  PenLineIcon,
-} from "./icons/lucide-hugeicons";
+import { AlarmClockIcon, CircleHalfInsetIcon, PenLineIcon } from "./icons/lucide-hugeicons";
 import { cn } from "~/lib/utils";
 import { BEAD_RING_PERIOD, bakeBeadRingFilm } from "./beadRing";
 import { useDoneCelebration } from "./doneCelebration";
@@ -419,9 +414,9 @@ export function SidebarV2WorkingMark({ seed, still }: WorkingMarkProps) {
 }
 
 /** The settled counterpart to the rain. Done and Failed are the design's 10px
-    dot, blue and red; the blocked-on-you states draw a ring with a filled
-    half (an inset ring after Hugeicons Progress03 for Approval, the component set's half circle
-    for Input), so "waiting on you" reads apart by form. Both ink a ~9.75px
+    dot, blue and red; the blocked-on-you states (Input and Approval) share
+    one inset ring with a filled half, after Hugeicons Progress03, per Noey
+    (2026-11-29), so "waiting on you" reads apart by form. It inks a ~9.75px
     circle: the same visual weight as the 10px dot. */
 function SidebarV2StatusDot({
   tone,
@@ -432,11 +427,9 @@ function SidebarV2StatusDot({
 }) {
   return (
     <span aria-hidden className={cn(MARK_SLOT_CLASS, TONE_TEXT_CLASS[tone])}>
-      {tone === "approval" ? (
-        // Its ring is r=10 against the half circle's r=9; 11px keeps the same 9.75px footprint.
+      {tone === "approval" || tone === "input" ? (
+        // Its ring is r=10 on the 24 grid; 11px inks the same 9.75px footprint as the 10px dot.
         <CircleHalfInsetIcon className="size-2.75" />
-      ) : tone === "input" ? (
-        <CircleHalfIcon className="size-3" />
       ) : (
         <span ref={dotRef} className="size-2.5 rounded-full bg-current" />
       )}
