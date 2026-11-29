@@ -270,7 +270,13 @@ describe("fork guard: fork-coordinator-threads", () => {
       "const task = coordinator ? { ...message, coordinator } : message;",
     );
     const delivery = read(`${mobile}src/state/threadOutboxDelivery.ts`);
-    expect(delivery).toContain("const { prelude, send } = no3yFirstSend(queuedMessage, launch);");
+    expect(delivery).toContain(
+      "const { prelude, send } = no3yFirstSend(queuedMessage, launch, coordinatorThread);",
+    );
+    // A coordinator whose thread exists resumes after a restart instead of being handed back.
+    expect(delivery).toMatch(
+      /threadOutboxRevision\(messageId\) \|\|[\s\S]{0,400}nextQueuedMessage\.coordinator === true\);/u,
+    );
     expect(delivery).toContain(
       "const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);",
     );
