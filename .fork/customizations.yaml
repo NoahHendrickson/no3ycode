@@ -8652,7 +8652,15 @@
     model call over the bot's context. A sprint's notices drop DIGEST.md and say to update
     STATE.md only if something in it changed; one sends a sprint to its other threads only when
     the sprint was busy as the notice was written (a run preparing, queued, starting, running or
-    waiting), and only a queued notice that says so covers later reports. A queued quiet notice covers only another quiet one, and a
+    waiting), and only a queued notice that says so covers later reports.
+    A settled turn reports once per finished stretch of a thread's work (owner, 2026-11-29: most
+    wakes ended "Nothing to report."). It sends nothing when a newer turn of that thread already
+    settled and reported, as an owner turn does once its grace ends behind quick PR-watch wakes.
+    It is held while a newer turn is still to run or settle, or while the thread's own background
+    work holds the turn open (backgroundWorkHoldsCompletion, PR watches aside), such as a review
+    it started. The turn that ends that work reports instead, or the hold is let go when the
+    work ends or the newer turn stops (mayEndHold). A failure always reports at once, and
+    requests are never held. Holds live in memory, one per thread, so a restart drops them. A queued quiet notice covers only another quiet one, and a
     question or approval is never covered: someone waiting is always said outright. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's

@@ -8,12 +8,16 @@ import {
   MessageId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Run,
+  NodeId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderSessionId,
+  ProviderThreadId,
+  ProviderTurnId,
   RuntimeRequestId,
   ThreadId,
+  TurnItemId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -130,6 +134,7 @@ it.effect(
       const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
       const botId = ThreadId.make("thread:bot");
       const workId = ThreadId.make("thread:work");
+      const ownerWorkId = ThreadId.make("thread:owner-work");
       const now = yield* DateTime.now;
 
       const { create, send, runFor, settled, reportsOf } = yield* harness(now);
@@ -140,16 +145,17 @@ it.effect(
       yield* send(botId, "owner-chat", "user");
       yield* create(workId, "Fix the flaky test", `bot-work:${botId}`);
       yield* send(workId, "bot-launch", "agent");
-      yield* send(workId, "owner-follow-up", "user");
+      yield* create(ownerWorkId, "Fix the flaky test", `bot-work:${botId}`);
+      yield* send(ownerWorkId, "owner-follow-up", "user");
       const botRun = yield* runFor(workId, "bot-launch");
-      const ownerRun = yield* runFor(workId, "owner-follow-up");
+      const ownerRun = yield* runFor(ownerWorkId, "owner-follow-up");
 
       // A turn the owner watched from the thread still reaches the bot, quietly.
       yield* reactor.handle(settled(ownerRun, "completed"));
       yield* orchestrator.dispatch({
         type: "thread.visit",
         commandId: CommandId.make("visit-work"),
-        threadId: workId,
+        threadId: ownerWorkId,
         visitedAt: DateTime.formatIso(now),
       });
       yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
@@ -359,6 +365,133 @@ it.effect(
       const tabs = yield* runFor(work("tabs"), "launch-tabs");
       yield* reactor.handle(settled(tabs, "completed"));
       assert.lengthOf(yield* reports, 2);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect(
+  "reports each finished stretch of a thread's work once: never a turn a newer one speaks for, nor one whose own work still runs",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
+      const now = yield* DateTime.now;
+      const { create, send, runFor, settled, reportsOf } = yield* harness(now);
+      const sprintId = ThreadId.make("thread:sprint");
+      const reports = reportsOf(sprintId);
+      const keysOf = (threadId: ThreadId) =>
+        reports.pipe(
+          Effect.map((all) =>
+            all
+              .filter((report) => {
+                const source = report.message.notification?.source;
+                return source?.kind === "system" && source.forkWorkReport?.threadId === threadId;
+              })
+              .map((report) => report.message.id),
+          ),
+        );
+      // Projected as well as heard, as the stream delivers it after commit.
+      const settle = (run: OrchestrationV2Run, status: "completed" | "failed" | "cancelled") =>
+        Effect.gen(function* () {
+          const event = {
+            ...settled(run, "completed"),
+            payload: { ...run, status, completedAt: now },
+          };
+          yield* projections.apply(event);
+          yield* reactor.handle(event);
+        });
+      yield* create(sprintId, "Composer sprint", "sprint");
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        commandId: CommandId.make("tag:sprint-bot"),
+        threadId: sprintId,
+        tag: "bot",
+        tagged: true,
+      });
+
+      // The 00:12 case: the owner's turn waits out its grace while the thread's PR-watch wakes
+      // settle and report, so by then a newer turn already speaks for the thread.
+      const ui = ThreadId.make("thread:ui");
+      yield* create(ui, "Coordinator UI", `bot-work:${sprintId}`);
+      yield* send(ui, "ui-owner", "user");
+      yield* send(ui, "ui-watch", "agent");
+      yield* settle(yield* runFor(ui, "ui-owner"), "completed");
+      const watch = yield* runFor(ui, "ui-watch");
+      yield* settle(watch, "completed");
+      yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
+      assert.deepEqual(yield* keysOf(ui), [
+        `message:fork-bot-work-report:${ui}:${watch.id}:completed`,
+      ]);
+
+      // A turn with a newer one still queued waits for it; that one stopping lets it go.
+      const rows = ThreadId.make("thread:rows");
+      yield* create(rows, "Fix the rows", `bot-work:${sprintId}`);
+      yield* send(rows, "rows-first", "agent");
+      yield* send(rows, "rows-next", "agent");
+      const first = yield* runFor(rows, "rows-first");
+      yield* settle(first, "completed");
+      assert.lengthOf(yield* keysOf(rows), 0);
+      yield* settle(yield* runFor(rows, "rows-next"), "cancelled");
+      assert.deepEqual(yield* keysOf(rows), [
+        `message:fork-bot-work-report:${rows}:${first.id}:completed`,
+      ]);
+
+      // The sprint has read those, so a later report is not folded into them.
+      for (const run of (yield* projections.getThreadRecords(sprintId, ["runs"], {
+        runStatuses: ["queued"],
+      })).runs) {
+        yield* orchestrator.dispatch({
+          type: "queued-run.cancel",
+          commandId: CommandId.make(`cancel:${run.id}`),
+          threadId: sprintId,
+          runId: run.id,
+        });
+      }
+
+      // A turn that ends while its own review runs ("sol round 1 running") waits for the review.
+      const chips = ThreadId.make("thread:chips");
+      yield* create(chips, "Fix the chips", `bot-work:${sprintId}`);
+      yield* send(chips, "chips-launch", "agent");
+      const chipsRun = yield* runFor(chips, "chips-launch");
+      const review = {
+        id: TurnItemId.make("item:chips-review"),
+        threadId: chips,
+        runId: chipsRun.id,
+        nodeId: chipsRun.rootNodeId,
+        providerThreadId: ProviderThreadId.make("provider-thread:chips"),
+        providerTurnId: ProviderTurnId.make("provider-turn:chips"),
+        nativeItemRef: null,
+        parentItemId: null,
+        ordinal: 1,
+        status: "running",
+        title: null,
+        startedAt: now,
+        completedAt: null,
+        updatedAt: now,
+        type: "subagent",
+        subagentId: NodeId.make("subagent:chips-review"),
+        origin: "app_owned",
+        driver: ProviderDriverKind.make("codex"),
+        providerInstanceId: instanceId,
+        childThreadId: null,
+        prompt: "Review the change",
+        result: null,
+      } as const;
+      const reviewUpdate = (status: "running" | "completed") =>
+        ({
+          id: EventId.make(`event:chips-review:${status}`),
+          type: "turn-item.updated",
+          threadId: chips,
+          runId: chipsRun.id,
+          occurredAt: now,
+          payload: { ...review, status, ...(status === "completed" ? { completedAt: now } : {}) },
+        }) satisfies OrchestrationV2DomainEvent;
+      yield* projections.apply(reviewUpdate("running"));
+      yield* settle(chipsRun, "completed");
+      assert.lengthOf(yield* keysOf(chips), 0);
+      yield* projections.apply(reviewUpdate("completed"));
+      yield* reactor.handle(reviewUpdate("completed"));
+      assert.lengthOf(yield* keysOf(chips), 1);
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
