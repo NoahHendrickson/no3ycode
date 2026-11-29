@@ -43,13 +43,6 @@ import {
   type SidebarV2StatusHeaderKey,
   type SidebarV2StatusSection,
 } from "../custom/sidebarV2StatusGrouping";
-import {
-  BOT_MASCOT_MOODS as WEB_BOT_MASCOT_MOODS,
-  BOT_MASCOT_SHAPES as WEB_BOT_MASCOT_SHAPES,
-  botMascotSprite as webBotMascotSprite,
-} from "../custom/bots/botMascotArt";
-import { botMascotShape as webBotMascotShape } from "../custom/bots/botMascotTags";
-import { listSidebarBots as webListSidebarBots } from "../custom/bots/botThreads";
 import { isChatThread as webIsChatThread, shellThreadKey } from "../custom/chatMode";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
@@ -164,7 +157,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const automationPinned = withSource(threadFixture("auto-pinned", { pinnedAt: NOW }), {
       scheduledTaskId: ScheduledTaskId.make("sched-1"),
     });
-    const liveBot = withSource(threadFixture("bot-live"), { tags: ["bot"] });
+    // A sprint: web lists a `bot`-only thread and its work as ordinary threads, while mobile still
+    // files them under its Petal grid until it drops Petals, so the two agree on sprints only.
+    const liveBot = withSource(threadFixture("bot-live"), { tags: ["bot", "sprint"] });
     const botWorkUnpinned = withSource(threadFixture("bot-work-unpinned"), {
       tags: ["bot-work:bot-live"],
     });
@@ -172,7 +167,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       tags: ["bot-work:bot-live"],
     });
     const archivedBot = withSource(threadFixture("bot-archived", { archivedAt: NOW }), {
-      tags: ["bot"],
+      tags: ["bot", "sprint"],
     });
     const orphanedBotWork = withSource(threadFixture("bot-work-orphan"), {
       tags: ["bot-work:bot-archived"],
@@ -450,56 +445,6 @@ describe("fork guard: no3y-mobile-redesign", () => {
       snoozed: mobilePartition.snoozed.map((thread) => thread.id),
       settled: mobilePartition.settled.map((thread) => thread.id),
     }).toEqual(webPartition);
-  });
-
-  it("lists bots, picks their mascots and draws their sprites exactly as web does", async () => {
-    const botsPath = NodeURL.fileURLToPath(
-      new URL("../../../mobile/fork/forkBots.ts", import.meta.url),
-    );
-    const artPath = NodeURL.fileURLToPath(
-      new URL("../../../mobile/fork/botMascotArt.ts", import.meta.url),
-    );
-    const [bots, art] = (await Promise.all([
-      import(/* @vite-ignore */ botsPath),
-      import(/* @vite-ignore */ artPath),
-    ])) as [
-      {
-        readonly listNo3yBots: typeof webListSidebarBots;
-        readonly no3yBotMascotShape: typeof webBotMascotShape;
-      },
-      { readonly botMascotSprite: typeof webBotMascotSprite },
-    ];
-
-    const older = withSource(
-      threadFixture("bot-older", { createdAt: "2026-11-20T10:00:00.000Z" }),
-      {
-        tags: ["bot", "mascot:Heart"],
-      },
-    );
-    const newer = withSource(
-      threadFixture("bot-newer", { createdAt: "2026-11-21T10:00:00.000Z" }),
-      {
-        tags: ["bot"],
-      },
-    );
-    const archivedBot = withSource(threadFixture("bot-archived", { archivedAt: NOW }), {
-      tags: ["bot"],
-    });
-    const sprint = withSource(threadFixture("sprint"), { tags: ["bot", "sprint"] });
-    const work = withSource(threadFixture("bot-work"), { tags: ["bot-work:bot-newer"] });
-    const fixtures = [newer, work, archivedBot, threadFixture("plain"), older, sprint];
-
-    const ids = (threads: ReadonlyArray<Thread>) => threads.map((thread) => thread.id);
-    expect(ids(bots.listNo3yBots(fixtures))).toEqual(ids(webListSidebarBots(fixtures)));
-    for (const thread of fixtures) {
-      const shell = { id: thread.id, tags: thread.source.tags };
-      expect(bots.no3yBotMascotShape(shell)).toBe(webBotMascotShape(shell));
-    }
-    for (const shape of WEB_BOT_MASCOT_SHAPES) {
-      for (const mood of WEB_BOT_MASCOT_MOODS) {
-        expect(art.botMascotSprite(shape, mood)).toEqual(webBotMascotSprite(shape, mood));
-      }
-    }
   });
 
   it("files a thread under Chat exactly as web does", async () => {

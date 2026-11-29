@@ -6,12 +6,12 @@ import { StageHeaderControls } from "~/custom/stageColumns/StageHeaderControls";
 
 import { Row, Stack } from "../Specimen.tsx";
 
-/** A petal conversation's header, with the toggle at its right end. */
+/** A sprint conversation's header, with the toggle at its right end. */
 function Header(props: { readonly open: boolean }) {
   const [open, setOpen] = useState(props.open);
   return (
     <div className="flex h-12 w-[560px] max-w-full items-center border-b border-border px-3">
-      <span className="truncate text-sm font-medium">Jolly Petal</span>
+      <span className="truncate text-sm font-medium">Checkout v2</span>
       <StageHeaderControls>
         <BotThreadsPanelToggleView open={open} onToggle={() => setOpen((current) => !current)} />
       </StageHeaderControls>
@@ -20,7 +20,7 @@ function Header(props: { readonly open: boolean }) {
 }
 
 const meta = {
-  title: "Fork/Petal threads toggle",
+  title: "Fork/Threads panel toggle",
   component: Header,
   tags: ["autodocs"],
   parameters: { surface: "stage" },
@@ -30,7 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opens and closes the Threads panel beside a petal's conversation and its work. */
+/** Opens and closes the Threads panel beside a sprint's conversation and its work. */
 export const Playground: Story = {
   // The header holds open in state; remount it when the control changes.
   render: (args) => <Header key={String(args.open)} {...args} />,

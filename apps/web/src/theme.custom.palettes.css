@@ -158,12 +158,11 @@
   --fork-popup-filter: none;
 }
 
-/* A section header's icon button (Threads / grouping headers: add, sort, settings; Petals: view, new) holds the
+/* A section header's icon button (Threads / grouping headers: add, sort, settings) holds the
    panel's selected fill while its menu is open, so the menu names the button it came from. Basic too. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   :is(
     [data-fork-projects-row],
-    [data-fork-bots-row],
     [data-fork-status-section-header],
     [data-fork-project-section-header]
   )
@@ -171,7 +170,6 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"]
   :is(
     [data-fork-projects-row],
-    [data-fork-bots-row],
     [data-fork-status-section-header],
     [data-fork-project-section-header]
   )
@@ -275,7 +273,7 @@
    corner, ring, hairline and edge goes in this block; colours go in each theme's own rules.
 
    List rows across the sidebar (threads, top chrome rows, active split pairs, project group
-   headers, collapsed thread tabs), menus, selects, command palette items, Petals drawer rows,
+   headers, collapsed thread tabs), menus, selects, command palette items,
    the model picker search field, and the draft launchpad cards share one 8px continuous
    (iOS-smoothed) corner radius. CSS corner-shape stays inside border-radius (unlike iOS/Figma,
    which extend ~1.5x along the edge), so engines supporting superellipse(1.6) bump the token to
@@ -287,7 +285,6 @@
   --fork-flat-radius: 8px;
   --fork-flat-model-picker-radius: 14px;
   --fork-flat-popup-radius: 12px;
-  --fork-petals-tile-radius: calc(var(--fork-flat-radius) + var(--spacing));
   /* Popups and rows the rules below leave alone keep upstream's corners. */
   --fork-menu-radius: var(--radius-lg);
   --fork-menu-row-radius: var(--radius-sm);
@@ -465,8 +462,8 @@
      An 8% track inset 2px, the pick a 12% wash behind an 8% line, every label at full ink in 12px
      regular type (0.75rem, so the interface font size still scales it). Each strip keeps its own
      height; Tabs.tsx sizes its track and tabs fill it. Every direct child of a strip is a tab.
-     The collapsed sidebar's thread tabs are not a strip and keep their own look; the project and
-     Petal strips beside them take this one.
+     The collapsed sidebar's thread tabs are not a strip and keep their own look; the project
+     strip beside them takes this one.
      Flat Glass draws the same geometry in translucent white washes so Liquid Glass shines through;
      each theme sets the --fork-segmented-* colours. */
   /* design-lint-disable-next-line C1 -- ToggleGroup's segmented variant shares the tab strip with the fork's SegmentedTabs, which owns the strip's geometry */
@@ -533,19 +530,6 @@
   }
 }
 
-/* A Petals grid tile is a square-ish cell, which reads squarer: 4px rounder than a row. Flat
-   Glass and Basic set the radius in the shared shapes block; the fallback is Inlet's. */
-:root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
-    [data-fork-theme="basic"],
-    [data-fork-theme="inlet"][data-fork-inlet-color]
-  )
-  [data-sidebar-version="v2"]
-  [data-fork-petals-grid]
-  [data-fork-thread-row] {
-  border-radius: var(--fork-petals-tile-radius, 0.875rem);
-}
-
 /* Project chrome — the Projects row, the recent-projects strip, every project
    and status section header, each thread card's meta line (project chip,
    branch, model), its hover actions (pin, snooze, settle) and the idle
@@ -564,7 +548,6 @@
   [data-sidebar-version="v2"]
   :is(
     [data-fork-projects-row],
-    [data-fork-bots-row],
     [data-fork-project-section-header],
     [data-fork-status-section-header],
     [data-fork-section-label],

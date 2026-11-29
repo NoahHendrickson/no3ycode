@@ -12,6 +12,8 @@ import type {
 } from "@t3tools/contracts";
 import { parseThreadLinkHref, type ThreadLink } from "@t3tools/shared/threadLinks";
 
+import { SETTLED_RUN_STATUSES, threadRunsRevision } from "./forkThreadRunsRevision.ts";
+
 export interface BotDigestPullRequest {
   readonly url: string;
   readonly number: number;
@@ -231,27 +233,13 @@ export function splitBotDigestAsk(text: string): {
   return { question: sentences[at]!, detail: detail === "" ? null : detail };
 }
 
-/** A run the bot has finished: the digest it leaves is its word on what it still asks. */
-const SETTLED_RUN: ReadonlySet<string> = new Set([
-  "completed",
-  "interrupted",
-  "failed",
-  "cancelled",
-  "rolled_back",
-]);
-
 /** How Reply and the answers quote an ask to the bot, and how its answers are found again. */
 export function quoteBotDigestAsk(source: string): string {
   return `> ${source}\n\n`;
 }
 
-/** Changes whenever one of the conversation's runs starts or settles, any run, not only its
-    latest. Counts suffice because a run's status only moves forward. */
-export function botDigestRevision(runs: ReadonlyArray<Pick<OrchestrationV2Run, "status">>): string {
-  const settled = runs.filter((run) => SETTLED_RUN.has(run.status)).length;
-  const begun = runs.filter((run) => run.status !== "preparing" && run.status !== "queued").length;
-  return `${runs.length}:${begun}:${settled}:${runs.at(-1)?.status ?? "none"}`;
-}
+/** The digest's read key: the thread's run revision (client-runtime forkThreadRunsRevision). */
+export const botDigestRevision = threadRunsRevision;
 
 /** An owner message, the asks it quotes, and whether the run that reads it has settled. */
 export interface BotDigestQuote {
@@ -280,7 +268,7 @@ export function botDigestQuotes(projection: {
     quotes.push({
       messageId: message.id,
       asks,
-      settled: status !== undefined && SETTLED_RUN.has(status),
+      settled: status !== undefined && SETTLED_RUN_STATUSES.has(status),
     });
   }
   return quotes;

@@ -1,6 +1,6 @@
 /**
- * The sidebar chrome's look (Figma 364:11246 / 368:21211): the action rows, the Threads and Petals
- * rows' icon buttons, their groups and their sort menus, drawn on the sidebar primitives. State
+ * The sidebar chrome's look (Figma 364:11246 / 368:21211): the action rows, the Threads row's
+ * icon buttons, their groups and their sort menus, drawn on the sidebar primitives. State
  * rides the attributes the primitives stamp: a held row is `isActive` (data-active), a lit icon
  * `lit` (data-lit). See `.fork/customizations.yaml#fork-sidebar-chrome`.
  */
@@ -24,7 +24,7 @@ const CHROME_ROW = `gap-1.5 rounded-(--radius-sidebar-row) py-1.5 border-0 bg-tr
 // oxlint-disable-next-line shadcn/no-restyle -- the chrome icon button's look, which only these rows draw
 const CHROME_ICON = `relative size-8 shrink-0 justify-center font-medium rounded-(--radius-sidebar-row) border-0 bg-transparent p-0 text-muted-foreground ${CHROME_FOCUS} ${CHROME_ICON_TINT} [&>svg]:text-current data-lit:text-sidebar-foreground`;
 
-/** A chrome row (`shape="row"`) or one of the Threads and Petals rows' icon buttons. */
+/** A chrome row (`shape="row"`) or one of the Threads row's icon buttons. */
 export function SidebarChromeButton({
   shape = "row",
   lit = false,

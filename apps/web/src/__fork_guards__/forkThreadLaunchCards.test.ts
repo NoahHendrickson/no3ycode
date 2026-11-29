@@ -111,12 +111,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const rows = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     expect(rows).toContain("<ForkThreadRequestCard");
     expect(rows).toContain("<host.AnsweredRequest");
-    // Only a host answers inline (a sprint's timeline); a Petal asks above its composer.
+    // Only a host answers inline (a sprint's or a coordinator's timeline).
     expect(rows).toContain("request === null || host === null ? (");
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
       "<ForkThreadHostContext value={forkThreadHost}>",
     );
-    expect(readSibling("../custom/bots/BotDigest.tsx")).toContain("|| isSprintThread(bot.source)");
     expect(readSibling("../custom/bots/quietBotWakes.ts")).toContain(
       "(keepRequestReports && isForkWorkRequestReport(entry))",
     );

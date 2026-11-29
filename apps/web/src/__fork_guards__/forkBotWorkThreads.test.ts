@@ -13,6 +13,7 @@ import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,
   FORK_COORDINATOR_TAG,
+  FORK_SPRINT_TAG,
 } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -26,7 +27,6 @@ import {
   groupBotWork,
   withBotWorkAttention,
 } from "../custom/bots/botWork";
-import { botSeedFiles } from "../custom/bots/botSeedFiles";
 import { botWorkRowThreadId } from "../custom/bots/botWorkRoster";
 import {
   toggleBotThreadsPanel,
@@ -48,11 +48,6 @@ function readSibling(relativePath: string): string {
 }
 
 const chatView = readSibling("../components/ChatView.tsx");
-const chatComposer = readSibling("../components/chat/ChatComposer.tsx");
-const botDigest = readSibling("../custom/bots/BotDigest.tsx");
-const botDigestParts = readSibling("../custom/bots/BotDigestBottom.tsx");
-// Its controller, shared with a sprint's inline cards (fork-thread-launch-cards).
-const childRequestControls = readSibling("../custom/childRequestControls.ts");
 const sidebar = readSibling("../components/Sidebar.tsx");
 const panelControls = readSibling("../components/chat/PanelLayoutControls.tsx");
 const inlineSize = readSibling("../hooks/usePreviewPanelInlineSize.ts");
@@ -81,9 +76,11 @@ function withTags(thread: Thread, tags: ReadonlyArray<string>): Thread {
   return { ...thread, source: { ...thread.source, tags } };
 }
 
+/** A sprint: the one bot the sidebar lists. */
 function bot(id: string, overrides: Partial<Thread> = {}): Thread {
   return withTags(makeThreadFixture({ id: id as Thread["id"], ...overrides }), [
     FORK_BOT_THREAD_TAG,
+    FORK_SPRINT_TAG,
   ]);
 }
 
@@ -365,19 +362,11 @@ describe("fork guard: fork-bot-work-threads", () => {
       "yield* linkForkBotWork(threadManagement, { commandId, threadId, botId: forkBotId });",
     );
     expect(launchTool).toContain("{ launchedBy: caller.id }");
-    // A bot's own rules send real work to a thread it launches; no other thread reads them.
-    const rules = botSeedFiles({ name: "Mail Bot", today: "2026-11-14", threadId: "mail" })[0];
-    expect(rules?.relativePath).toBe("CLAUDE.md");
-    expect(rules?.contents).toContain("**Start a thread** with `t3_thread_launch`");
     // The bot's limits for its threads live in CREW.md, which the server adds to each launch.
-    expect(rules?.contents).toContain(
-      "**CREW.md holds the rules every thread you start follows.**",
-    );
     expect(launch).toContain(": yield* forkBotCrewRules(forkBotId, input.initialMessage.text)");
     expect(mcp).toContain("yield* threadLaunch.withForkBotCrewRules(forkBotId, request.prompt)");
-    // Its threads report back, so it no longer polls them on each wake.
-    expect(rules?.contents).toContain("**Your threads report to you.**");
-    expect(chatView).toContain("<BotThreadsPanel");
+    expect(chatView).toContain("<SprintPanel");
+    expect(chatView).toContain("<CoordinatorPanel");
     expect(sidebar).toContain("openBotWorkOnPick(threadRef);");
     expect(panelControls).toContain("<BotThreadsPanelToggle threadRef={botThreadsThreadRef} />");
     // The Threads panel counts the right panel at its minimum, so the list keeps its width.
@@ -386,40 +375,16 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(inlineSize).toContain("readonly floorWidth?: number | undefined;");
   });
 
-  // fork-bot-work-reports, fork-bot-crew-rules, fork-bot-digest, fork-bot-crew.
-  it("reports a bot's work back to it, carries its crew rules, shows its digest and moves threads", () => {
+  // fork-bot-work-reports, fork-bot-crew-rules.
+  it("reports a bot's work back to it and carries its crew rules", () => {
     expect(server).toContain("yield* ForkBotWorkReports.ForkBotWorkReports;");
     expect(launch).toContain(": yield* forkBotCrewRules(forkBotId, input.initialMessage.text)");
     expect(wakeHold).toContain('if (shell?.archivedAt != null) return "skip";');
-    // A Petal's asks are the first card in the banner dock above its composer, worn as the
-    // Questions card; the Threads panel lists threads only.
-    expect(chatView).not.toContain("BotDigestAsks");
-    expect(chatComposer).toMatch(
-      /<ComposerBanner\.Column>\s*\{\/\* fork:begin fork-bot-digest[^\n]*\n\s*<BotDigestAsks threadRef=\{routeThreadRef\} \/>/u,
-    );
-    expect(botDigestParts).toContain('data-fork-composer-aside="true"');
-    // A work thread's approval notice is the aside too, on the span holding its actions.
-    expect(childRequestControls).toContain("aside: true,");
-    expect(botDigest).toContain("<ForkQuestionCard");
-    // A work thread's question or approval pages with the digest's asks, answered from the Petal.
-    expect(botDigest).toContain("deriveBotDigestStack({");
-    // Focus in the digest neither expands the collapsed phone composer nor holds it open.
-    expect(chatComposer).toContain("!isInsideComposerAside(activeElement) &&");
-    expect(chatComposer).toContain("if (isInsideComposerAside(activeElement)) return;");
-    expect(threadsPanel).not.toContain("BotDigest");
-    // iOS draws the same digest above its composer, from the parsing both clients share.
+    // iOS still draws a Petal digest above its composer until mobile drops Petals too.
     expect(iosThread).toMatch(
       /<ChildThreadApprovals[\s\S]*?\/>\s*\{\/\* fork:begin fork-bot-digest[\s\S]*?<No3yBotDigest\n/u,
     );
     expect(threadsPanel).toContain("openSidebarThreadMenu(ref, {");
-    expect(sidebar).toContain("...botCrewMenuItems(");
-    expect(sidebar).toContain("void setBotWork(thread, botId);");
-    // Bots made before these rules get them.
-    expect(sidebar).toContain("useRefreshBotRules(botThreads);");
-    const files = botSeedFiles({ name: "Mail Bot", today: "2026-11-15", threadId: "mail" });
-    expect(files.map((file) => file.relativePath)).toEqual(
-      expect.arrayContaining(["CREW.md", "DIGEST.md"]),
-    );
   });
 
   it("keeps the conversation widest with both panels open, and holds one panel where both do not fit", () => {

@@ -1,6 +1,6 @@
 /**
- * A thread that finishes while you watch the sidebar: two rings pulse off its Done dot, and a
- * petal's mascot gives one small hop. See `.fork/customizations.yaml#fork-done-celebration`.
+ * A thread that finishes while you watch the sidebar: two rings pulse off its Done dot. See
+ * `.fork/customizations.yaml#fork-done-celebration`.
  */
 import { type RefObject, useEffect } from "react";
 
@@ -60,10 +60,8 @@ export function useDoneCelebration(
     if (!finished || (element !== null && isOnScreen(element))) {
       transitions.enter(threadKey, kind, now);
       if (finished && element !== null) {
-        const row = element.closest("[data-thread-item], [data-fork-thread-tab]");
-        const mascot = row?.querySelector<SVGElement>("svg[data-fork-bot-mascot]") ?? null;
         void landed(element).then(() => {
-          if (live && element.isConnected && isOnScreen(element)) celebrateDone(element, mascot);
+          if (live && element.isConnected && isOnScreen(element)) celebrateDone(element);
         });
       }
     }
@@ -111,7 +109,7 @@ function isOnScreen(element: HTMLElement): boolean {
 }
 
 /** The rings' look is in theme.custom.css ([data-fork-done-ring]). */
-function celebrateDone(dot: HTMLElement, mascot: SVGElement | null) {
+function celebrateDone(dot: HTMLElement) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   // Two rings in the dot's own color, the second 320ms behind the first.
@@ -136,18 +134,4 @@ function celebrateDone(dot: HTMLElement, mascot: SVGElement | null) {
       { duration: 1200, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" },
     ).onfinish = () => ring.remove();
   }
-
-  // The mascot: crouch, hop 3.5px, land with a soft squash, settle. Anchored at its feet.
-  if (mascot === null) return;
-  mascot.style.transformOrigin = "50% 100%";
-  mascot.animate(
-    [
-      { transform: "translateY(0) scale(1, 1)" },
-      { transform: "translateY(0) scale(1.06, .9)", offset: 0.14 },
-      { transform: "translateY(-3.5px) scale(.96, 1.05)", offset: 0.42 },
-      { transform: "translateY(0) scale(1.05, .93)", offset: 0.7 },
-      { transform: "translateY(0) scale(1, 1)" },
-    ],
-    { duration: 560, easing: "ease-in-out" },
-  );
 }

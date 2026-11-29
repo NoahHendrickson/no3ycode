@@ -18,7 +18,9 @@ import {
   sidebarV2StatusBucketForKind,
 } from "../sidebarV2StatusGrouping";
 
-import { isBotThread, isListedBot } from "./botThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
+
+import { isBotThread, isListedSprint } from "./botThreads";
 import {
   botWorkOwnerId,
   filterHostChildren,
@@ -32,16 +34,17 @@ import {
   threadParentOf,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 
-/** Whose Threads panel a thread shows: a bot or a coordinator (fork-coordinator-threads) its
+/** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
     own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt"> | null,
 ) {
-  if (isBotThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
+  if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
   return parent !== null &&
     parent.id === threadParentOf(thread)?.threadId &&
-    (isListedBot(parent) || (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
+    (isListedSprint(parent) ||
+      (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
     ? parent.id
     : null;
 }
