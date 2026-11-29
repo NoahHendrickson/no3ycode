@@ -25,7 +25,6 @@ import {
   FORK_BOT_WORK_SEEN_PREFIX,
   forkBotWorkOwner,
   isForkBotThread,
-  isForkSprintThread,
 } from "@t3tools/shared/forkBotTags";
 import {
   backgroundWorkHoldsCompletion,
@@ -202,15 +201,9 @@ interface Voice {
   readonly settles: string;
 }
 
-const PETAL_VOICE: Voice = {
-  sweeps: true,
-  handle: `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`,
-  quiet: `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`,
-  settles: "JOB.md or CREW.md",
-};
-
-/** A sprint keeps no DIGEST.md, and each of its threads reports for itself; only a notice that
-    waits behind a turn can stand for later reports, so only that one sends it to the rest. */
+/** Each of a sprint's threads reports for itself; only a notice that waits behind a turn can
+    stand for later reports, so only that one sends it to the rest. A Petal left from before Petals
+    were removed hears the same. */
 function sprintVoice(busy: boolean): Voice {
   const others = busy
     ? ` ${CHECK_OTHERS}: this notice waited behind another turn, and reports that came meanwhile were left out of it, so check the threads that may have moved.`
@@ -414,9 +407,7 @@ const make = Effect.gen(function* () {
         }
       }
     }
-    const voice = isForkSprintThread(bot.thread.tags)
-      ? sprintVoice(bot.runs.length > 0)
-      : PETAL_VOICE;
+    const voice = sprintVoice(bot.runs.length > 0);
     // What covers a notice depends only on its kind, so a covered one reads no reply.
     const { coveredBy } = notice(work, value, voice, null);
     if (
