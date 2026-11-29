@@ -1,6 +1,9 @@
 import { getElementContext } from "react-grab/primitives";
 
 import { installPasskeyBridge } from "./PasskeyBridge.ts";
+/* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
+import { installDesignSourceResolver } from "./DesignSourceResolver.ts";
+/* fork:end fork-design-mode */
 
 export interface PageWorldHost {
   /** Absent when this guest has no passkey bridge. */
@@ -15,6 +18,9 @@ export interface PageWorldHost {
  */
 export function installPageWorld(host: PageWorldHost) {
   if (host.invokePasskey) installPasskeyBridge(host.invokePasskey);
+  /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
+  installDesignSourceResolver();
+  /* fork:end fork-design-mode */
   return {
     elementContext: async (element: Element) => {
       const context = await getElementContext(element);

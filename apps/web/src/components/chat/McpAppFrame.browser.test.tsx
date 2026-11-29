@@ -1,4 +1,5 @@
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import { APP_BASE_NAME } from "~/branding";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -179,7 +180,9 @@ describe("McpAppFrame", () => {
     await expect
       .element(
         screen.getByText(
-          "The Demo app needs a newer T3 Code server on this environment. Update the server to use it.",
+          // fork:begin fork-brand-name — see .fork/customizations.yaml#fork-brand-name
+          `The Demo app needs a newer ${APP_BASE_NAME} server on this environment. Update the server to use it.`,
+          // fork:end fork-brand-name
         ),
       )
       .toBeInTheDocument();

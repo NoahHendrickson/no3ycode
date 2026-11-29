@@ -1,8 +1,5 @@
 import { PRIMARY_PASTE_DISABLED_ARGUMENT } from "./preview/GuestProtocol.ts";
 import "./preview/PickPreload.ts";
-/* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
-import "./preview/DesignSourceResolver.ts";
-/* fork:end fork-design-mode */
 
 // Electron hands webPreferences.additionalArguments to sandboxed preloads in process.argv.
 if (process.argv.includes(PRIMARY_PASTE_DISABLED_ARGUMENT)) {

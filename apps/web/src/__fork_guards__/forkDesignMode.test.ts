@@ -1021,14 +1021,14 @@ describe("fork guard: design mode", () => {
     expect(preloadResult).toContain(`"${resolverGlobal}"`);
     expect(engineNativeSource).toContain(`"${resolverGlobal}"`);
 
-    // The preload entry must keep the fenced resolver import — an upstream sync that
-    // reverts the entry file to its one-line upstream form drops the whole bridge.
-    const preloadEntry = NodeFS.readFileSync(
-      NodePath.join(desktopRoot, "src/preview-pick-preload.ts"),
+    // The resolver installs from the page's world (the preload is isolated), through a
+    // fenced call in upstream's PageWorld; without it the whole bridge is gone.
+    const pageWorld = NodeFS.readFileSync(
+      NodePath.join(desktopRoot, "src/preview/PageWorld.ts"),
       "utf8",
     );
-    expect(preloadEntry).toContain("fork:begin fork-design-mode");
-    expect(preloadEntry).toContain('import "./preview/DesignSourceResolver.ts"');
+    expect(pageWorld).toContain("fork:begin fork-design-mode");
+    expect(pageWorld).toContain("installDesignSourceResolver();");
 
     // Every package the resolver imports must be BUNDLED into the preload artifact. This
     // webview is sandboxed, so a leftover external require() throws before the preload

@@ -659,6 +659,7 @@
   shadows:
     - apps/web/src/components/T3Wordmark.tsx
   watch:
+    - apps/web/src/components/chat/McpAppFrame.browser.test.tsx
     - apps/web/vite.config.ts
     - apps/web/src/components/ui/standalone-page.tsx
     - apps/mobile/metro.config.js
@@ -4353,8 +4354,8 @@
     remain the most precise source and always win per element, but on
     untagged React pages the desktop preload's react-grab-backed resolver
     (a frozen __T3_DESIGN_SOURCE_RESOLVER_V1__ page global installed by
-    src/preview/DesignSourceResolver.ts beside the element picker, reached
-    through the fenced import in preview-pick-preload.ts) recovers
+    src/preview/DesignSourceResolver.ts in the page's own world, through a
+    fenced call in upstream's PageWorld.ts beside the element picker) recovers
     file:line:col lazily — on hover dwell, selection, and send — and the
     engine synthesizes a canonical data-dc-source (marked
     data-t3-native-source so it is never mistaken for a project tag).
@@ -4647,6 +4648,7 @@
   shadows:
     - apps/web/src/components/preview/PreviewPanel.tsx
   watch:
+    - apps/desktop/scripts/preview-preload-bundle.test.mjs
     # A multi-model send detaches and restores the pills with its cleared draft.
     - apps/web/src/components/chat/useMultipleModelSend.ts
     # Fenced minWidth option: design mode's floor for the right panel width.
@@ -4656,10 +4658,10 @@
     # Fenced queued-run edit: upstream moved queued-message editing out of
     # ChatView (#20304); the design-change run split/re-append followed it.
     - apps/web/src/components/chat/useQueuedRunEdit.ts
-    # Fenced import of the DesignSourceResolver preload module beside the
-    # upstream PickPreload entry — the whole desktop half of native source
-    # recovery hangs off this one line.
-    - apps/desktop/src/preview-pick-preload.ts
+    # Fenced installDesignSourceResolver call in the page-world function: the
+    # preview preload is isolated, so the resolver (and its fiber reads) must
+    # run in the page's world. The whole desktop half hangs off this call.
+    - apps/desktop/src/preview/PageWorld.ts
     # alwaysBundle for the preview-pick-preload entry must keep listing every
     # package the resolver imports (react-grab AND bippy). The webview is
     # sandboxed, so anything left external becomes a require() that throws
@@ -10061,6 +10063,7 @@
   shadows:
     - apps/web/src/components/settings/TypographySettings.tsx
   watch:
+    - apps/web/src/components/settings/TypographySettings.browser.test.tsx
     - apps/web/src/main.tsx
     # The selectors key on this DOM hook and on the text scale staying non-inline @theme.
     - apps/web/src/components/chat/MessagesTimeline.tsx

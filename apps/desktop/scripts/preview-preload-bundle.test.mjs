@@ -64,6 +64,10 @@ it("gives the page's world a function that runs without the preload's scope", as
       page.window.document.getElementById("target"),
     );
     assert.equal(context.selector, "#target");
+    // fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode
+    // The design-mode source resolver lands in the page's world with the picker.
+    assert.equal(typeof page.window.__T3_DESIGN_SOURCE_RESOLVER_V1__?.resolve, "function");
+    // fork:end fork-design-mode
   } finally {
     await NodeFSP.rm(directory, { recursive: true, force: true });
   }
