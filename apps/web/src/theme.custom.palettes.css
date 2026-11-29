@@ -2250,6 +2250,13 @@
     backdrop-filter: none;
   }
 
+  /* The native card's own dark outer edge reads as a stroke beside the pill's glints. */
+  & [data-fork-coordinator-toggle]::after {
+    box-shadow:
+      var(--fork-coordinator-toggle-rim),
+      0 0 0 0.5px var(--fork-white-40);
+  }
+
   & [data-fork-composer-status-chip="stash"] {
     --fork-composer-control-hover: var(--fork-white-10);
     background-color: transparent;

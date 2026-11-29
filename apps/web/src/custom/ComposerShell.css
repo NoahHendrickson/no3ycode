@@ -94,8 +94,8 @@
   ) {
   --fork-coordinator-toggle-wash: var(--fork-white-16);
   --fork-coordinator-toggle-rim:
-    inset 0 -0.5px 0.5px rgb(255 255 255 / 50%), inset 0 0.5px 0.5px rgb(255 255 255 / 60%),
-    inset 0 1px 3px rgb(255 255 255 / 25%);
+    inset 0 -0.5px 0.5px rgb(255 255 255 / 30%), inset 0 0.5px 0.5px rgb(255 255 255 / 35%),
+    inset 0 1px 3px rgb(255 255 255 / 15%);
 }
 
 /* Two ComposerControls in one pill: the halves take the pill's height, ink and type. A learned
