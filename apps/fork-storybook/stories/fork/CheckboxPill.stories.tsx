@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import { CheckboxPill } from "~/custom/CheckboxPill";
-import { WorkflowSquare10Icon } from "~/custom/icons/lucide-hugeicons";
+import { CoordinatorIcon } from "~/custom/icons/lucide-hugeicons";
 
 import { Row, Stack } from "../Specimen.tsx";
 
@@ -19,7 +19,7 @@ function Pill(props: {
       onCheckedChange={setChecked}
       disabled={props.disabled === true}
       label="Coordinator"
-      {...(props.withIcon === true ? { icon: WorkflowSquare10Icon } : {})}
+      {...(props.withIcon === true ? { icon: CoordinatorIcon } : {})}
       tooltip="A checkbox and its label as one control"
     />
   );

@@ -16,22 +16,35 @@ import {
 import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
   sidebarV2StatusBucketForKind,
-  type SidebarV2StatusBucket,
 } from "../sidebarV2StatusGrouping";
 
-import { isBotThread, isListedBot } from "./botThreads";
-import { botWorkOwnerId, threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
-/** Whose Threads panel a thread shows: a bot or a coordinator (fork-coordinator-threads) its
+import { isBotThread, isListedSprint } from "./botThreads";
+import {
+  botWorkOwnerId,
+  filterHostChildren,
+  groupHostChildren,
+  HOST_CHILD_GROUP_ORDER,
+  HOST_CHILD_SORT_LABELS,
+  HOST_CHILD_SORTS,
+  type HostChildFilter,
+  type HostChildGroupKey,
+  type HostChildSort,
+  threadParentOf,
+} from "@t3tools/client-runtime/fork-bot-work-roster";
+
+/** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
     own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt"> | null,
 ) {
-  if (isBotThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
+  if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
   return parent !== null &&
     parent.id === threadParentOf(thread)?.threadId &&
-    (isListedBot(parent) || (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
+    (isListedSprint(parent) ||
+      (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
     ? parent.id
     : null;
 }
@@ -60,11 +73,6 @@ function attentionStatus(status: SidebarThreadStatus): BotWorkAttention["status"
     default:
       return null;
   }
-}
-
-/** Blocked on the owner now, which a settled thread can become again. */
-function asksOwner(status: SidebarThreadStatus | SidebarV2CardStatus["kind"]): boolean {
-  return status === "approval" || status === "input" || status === "request";
 }
 
 /** A failure the owner has opened since is read: it stops holding the bot's card. */
@@ -177,21 +185,13 @@ export function botWorkStatusText(attention: BotWorkAttention): string {
   }
 }
 
-export type BotWorkGroupKey = Exclude<SidebarV2StatusBucket, "drafts"> | "settled";
-
-const BOT_WORK_GROUP_ORDER: ReadonlyArray<BotWorkGroupKey> = [
-  "input",
-  "done",
-  "working",
-  "idle",
-  "settled",
-];
+export type BotWorkGroupKey = HostChildGroupKey;
 
 /** Every section the panel can show, in its order, for the filter menu. */
 export const BOT_WORK_GROUPS: ReadonlyArray<{
   readonly key: BotWorkGroupKey;
   readonly label: string;
-}> = BOT_WORK_GROUP_ORDER.map((key) => ({ key, label: SIDEBAR_V2_STATUS_SECTION_LABELS[key] }));
+}> = HOST_CHILD_GROUP_ORDER.map((key) => ({ key, label: SIDEBAR_V2_STATUS_SECTION_LABELS[key] }));
 
 export interface BotWorkRow {
   readonly thread: EnvironmentThreadShell;
@@ -204,101 +204,45 @@ export interface BotWorkGroup {
   readonly rows: ReadonlyArray<BotWorkRow>;
 }
 
-function activityAt(thread: EnvironmentThreadShell): string {
-  return thread.latestUserMessageAt ?? thread.updatedAt;
-}
-
 /** How the rows inside each section are ordered. */
-export type BotWorkSort = "activity" | "newest" | "oldest" | "title";
+export type BotWorkSort = HostChildSort;
 
-export const BOT_WORK_SORTS: ReadonlyArray<BotWorkSort> = ["activity", "newest", "oldest", "title"];
+export const BOT_WORK_SORTS = HOST_CHILD_SORTS;
 
-export const BOT_WORK_SORT_LABELS: Record<BotWorkSort, string> = {
-  activity: "Last activity",
-  newest: "Newest",
-  oldest: "Oldest",
-  title: "Title",
-};
-
-const BOT_WORK_COMPARE: Record<BotWorkSort, (left: BotWorkRow, right: BotWorkRow) => number> = {
-  activity: (left, right) => activityAt(right.thread).localeCompare(activityAt(left.thread)),
-  newest: (left, right) => right.thread.createdAt.localeCompare(left.thread.createdAt),
-  oldest: (left, right) => left.thread.createdAt.localeCompare(right.thread.createdAt),
-  title: (left, right) =>
-    left.thread.title.localeCompare(right.thread.title, undefined, { sensitivity: "base" }),
-};
+export const BOT_WORK_SORT_LABELS = HOST_CHILD_SORT_LABELS;
 
 /** What the Threads panel is narrowed to; an empty set or query narrows nothing. */
-export interface BotWorkFilter {
-  readonly query: string;
-  readonly groups: ReadonlySet<BotWorkGroupKey>;
-  readonly projectIds: ReadonlySet<string>;
-}
+export type BotWorkFilter = HostChildFilter;
 
-/** The sections and rows a filter keeps: a query matches a title or a branch. Sections left
-    with no row are dropped, and an untouched section keeps its identity. */
+/** The sections and rows a filter keeps (client-runtime filterHostChildren). */
 export function filterBotWork(
   groups: ReadonlyArray<BotWorkGroup>,
   filter: BotWorkFilter,
 ): ReadonlyArray<BotWorkGroup> {
-  const query = filter.query.trim().toLowerCase();
-  if (query === "" && filter.groups.size === 0 && filter.projectIds.size === 0) return groups;
-  return groups.flatMap((group) => {
-    if (filter.groups.size > 0 && !filter.groups.has(group.key)) return [];
-    const rows = group.rows.filter(
-      ({ thread }) =>
-        (filter.projectIds.size === 0 || filter.projectIds.has(thread.projectId)) &&
-        (query === "" ||
-          thread.title.toLowerCase().includes(query) ||
-          (thread.branch?.toLowerCase().includes(query) ?? false)),
-    );
-    if (rows.length === 0) return [];
-    return [rows.length === group.rows.length ? group : { ...group, rows }];
-  });
+  return filterHostChildren(groups, filter);
 }
 
 /** A bot's work in the sidebar's status sections, what needs the owner first, ordered by `sort`
-    in each; empty sections are left out. Read state is the sidebar's (`lastVisitedAt`). */
+    in each; empty sections are left out (client-runtime groupHostChildren). Read state is the
+    sidebar's (`lastVisitedAt`). */
 export function groupBotWork(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   bot: { readonly environmentId: string; readonly threadId: string },
   lastVisitedAt: (thread: EnvironmentThreadShell) => string | undefined,
   sort: BotWorkSort = "activity",
 ): ReadonlyArray<BotWorkGroup> {
-  const byGroup = new Map<BotWorkGroupKey, BotWorkRow[]>();
-  for (const thread of threads) {
-    if (
-      thread.environmentId !== bot.environmentId ||
-      thread.archivedAt !== null ||
-      threadParentOf(thread)?.threadId !== bot.threadId
-    ) {
-      continue;
-    }
-    const card = resolveSidebarV2CardStatus(thread, {
-      lastVisitedAt: lastVisitedAt(thread),
-      wokeAt: null,
-    });
-    const bucket = sidebarV2StatusBucketForKind(card.kind);
-    // Settled is put away, a settled failure too, unless the thread is working or asks again.
-    const key: BotWorkGroupKey =
-      thread.settledOverride === "settled" && bucket !== "working" && !asksOwner(card.kind)
-        ? "settled"
-        : bucket === "drafts"
-          ? "idle"
-          : bucket;
-    const rows = byGroup.get(key) ?? [];
-    rows.push({ thread, card });
-    byGroup.set(key, rows);
-  }
-  return BOT_WORK_GROUP_ORDER.flatMap((key) => {
-    const rows = byGroup.get(key);
-    if (rows === undefined) return [];
-    return [
-      {
-        key,
-        label: SIDEBAR_V2_STATUS_SECTION_LABELS[key],
-        rows: rows.toSorted(BOT_WORK_COMPARE[sort]),
-      },
-    ];
-  });
+  return groupHostChildren(threads, bot, {
+    sort,
+    classify: (thread) => {
+      const card = resolveSidebarV2CardStatus(thread, {
+        lastVisitedAt: lastVisitedAt(thread),
+        wokeAt: null,
+      });
+      return {
+        row: { thread, card },
+        kind: card.kind,
+        bucket: sidebarV2StatusBucketForKind(card.kind),
+      };
+    },
+  }).map((group) => ({ ...group, label: SIDEBAR_V2_STATUS_SECTION_LABELS[group.key] }));
 }

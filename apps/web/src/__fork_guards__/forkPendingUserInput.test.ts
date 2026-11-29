@@ -25,9 +25,9 @@ const theme = readSibling("../theme.custom.css");
 const palettes = readSibling("../theme.custom.palettes.css");
 const override = readSibling("../overrides/components/chat/ComposerPendingUserInputPanel.tsx");
 const hook = readSibling("../custom/useComposerPendingUserInputCard.ts");
-// Each option row, shared with a Petal's digest asks (fork-bot-digest).
+// Each option row.
 const option = readSibling("../custom/ForkQuestionOption.tsx");
-// The card's frame, shared with a Petal's digest cards (fork-bot-digest).
+// The card's frame.
 const card = readSibling("../custom/ForkQuestionCard.tsx");
 const upstream = readSibling("../components/chat/ComposerPendingUserInputPanel.tsx");
 const primaryActions = readSibling("../components/chat/ComposerPrimaryActions.tsx");

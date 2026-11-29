@@ -1,5 +1,5 @@
 /**
- * The steps a Petal (useCreateBot) and a sprint (sprints/useCreateSprint) are made with — see
+ * The steps a sprint (sprints/useCreateSprint) is made with — see
  * `.fork/customizations.yaml#fork-bots`. Existing commands only: write its folder's seed files,
  * create the thread, tag it in order. Each step reports its own failure under the flow's title.
  */

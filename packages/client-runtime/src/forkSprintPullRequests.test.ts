@@ -47,7 +47,7 @@ describe("sprintPullRequests", () => {
         { number: 2, snapshot: { ...open, checksState: "pending" } },
         { number: 4, snapshot: null },
       ]),
-      work("someone-else", "petal", "2026-11-03T00:00:00.000Z", [
+      work("someone-else", "other-bot", "2026-11-03T00:00:00.000Z", [
         { number: 9, snapshot: { ...open, checksState: "failing" } },
       ]),
     ];

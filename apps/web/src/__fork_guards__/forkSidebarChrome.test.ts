@@ -178,7 +178,6 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(rows).toContain('data-testid="command-palette-trigger"');
     expect(rows).toContain('testId="sidebar-v2-new-thread"');
     expect(rows).toContain('data-testid="sidebar-v2-add-project"');
-    expect(rows).toContain('testId="sidebar-v2-new-bot"');
     expect(rows).toContain('testId="sidebar-v2-new-sprint"');
     expect(rows).not.toContain('testId="sidebar-v2-usage"');
     expect(rows).toContain('testId="sidebar-v2-pull-requests"');
@@ -186,7 +185,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(rows).toMatch(/>Search</u);
     expect(rows).toContain('label="New agent"');
     expect(rows).toContain('label="Pull requests"');
-    expect(rows).toContain('label="New petal"');
+    expect(rows).not.toContain('label="New petal"');
     expect(rows).toContain('label="New sprint"');
     // Add a project is the Threads row's icon button, not a labeled row.
     expect(rows).not.toMatch(/(?<![-\w])label="Add a project"/u);

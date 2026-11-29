@@ -6,15 +6,18 @@
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
 import GitPullRequestIcon from "@hugeicons/core-free-icons/GitPullRequestIcon";
+import MessagesSquareIcon from "@hugeicons/core-free-icons/MessagesSquareIcon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
+import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import { useAtomMount } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
 import { HeaderHeightContext } from "@react-navigation/elements";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import { Atom } from "effect/reactivity";
 import { useId, type ReactNode } from "react";
@@ -30,7 +33,12 @@ import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefre
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { NativeStackScreenOptions } from "../src/native/StackHeader";
 import { useServerConfigs } from "../src/state/entities";
-import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_CONTROL_SIZE,
+  NO3Y_FONT,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import { No3yGlassLayer } from "./No3yGlass";
@@ -40,6 +48,8 @@ import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
+import type { No3yHostKind } from "./no3yHostSheet";
+import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
 /** Opens the half-height usage sheet (fork/No3yUsageSheet.tsx), a thread's provider first. */
 function useOpenUsage() {
@@ -276,6 +286,13 @@ export interface No3yThreadBar {
   /** That limit's window, "5h" or "7d", for its accessibility label. */
   readonly windowLabel: string | null;
   readonly openUsage: () => void;
+  /** A sprint or coordinator (fork no3y-sprint-threads-sheet): its glyph before the title, and
+      the Threads button with how many of its threads need the owner. Null for other threads. */
+  readonly host: {
+    readonly kind: No3yHostKind;
+    readonly needsYou: number;
+    readonly openThreads: () => void;
+  } | null;
 }
 
 /**
@@ -289,6 +306,7 @@ export function useNo3yThreadBar(
     | {
         readonly environmentId: EnvironmentId;
         readonly providerInstanceId: ProviderInstanceId;
+        readonly threadId: ThreadId;
         readonly subtitle: string;
         readonly branch: string | null;
         readonly menus: ReadonlyArray<AppBarMenu | null>;
@@ -299,7 +317,10 @@ export function useNo3yThreadBar(
   const enabled = useNo3yBottomNavEnabled();
   const usageWindow = useProviderUsageWindow(input);
   const openUsageSheet = useOpenUsage();
+  const navigation = useNavigation();
+  const host = useNo3yThreadHost(enabled ? input : undefined);
   if (!enabled || input === undefined) return undefined;
+  const hostRef = { environmentId: String(input.environmentId), threadId: String(input.threadId) };
   const info = [
     ...input.subtitle.split(" · ").filter((part) => part.length > 0),
     ...(input.branch ? [input.branch] : []),
@@ -339,6 +360,13 @@ export function useNo3yThreadBar(
     remaining: usageWindow?.remainingPercent ?? null,
     windowLabel: usageWindow?.label ?? null,
     openUsage: () => openUsageSheet(usageWindow?.driver),
+    host:
+      host === null
+        ? null
+        : {
+            ...host,
+            openThreads: () => navigation.dispatch(StackActions.push("No3yHostThreads", hostRef)),
+          },
   };
 }
 
@@ -422,7 +450,7 @@ export function No3yThreadHeader(props: {
   const palette = flatGlassPalette(themeAppearance);
   const fadeId = `no3y-top-fade-${useId().replace(/[^\w-]/g, "")}`;
   const height = useNo3yThreadBarInset() + TOP_FADE_TAIL;
-  const { menu, remaining, windowLabel, openUsage } = props.bar;
+  const { menu, remaining, windowLabel, openUsage, host } = props.bar;
   return (
     <>
       <NativeStackScreenOptions options={{ headerShown: false }} />
@@ -467,13 +495,31 @@ export function No3yThreadHeader(props: {
             onPress={props.onBack}
           />
           <View pointerEvents="box-none" style={{ flex: 1, minWidth: 0, alignItems: "center" }}>
-            <View style={{ maxWidth: "100%", height: BUBBLE, justifyContent: "center" }}>
+            <View
+              style={{
+                maxWidth: "100%",
+                height: BUBBLE,
+                flexDirection: "row",
+                alignItems: "center",
+                // A host's pill fills its slot, its glyph and title from the left (kit 34:700).
+                ...(host === null ? null : { alignSelf: "stretch", gap: 8, paddingLeft: 16 }),
+              }}
+            >
               <No3yGlassLayer radius={BUBBLE / 2} />
+              {host === null ? null : (
+                <HugeIcon
+                  icon={host.kind === "sprint" ? Package04Icon : WorkflowSquare10Icon}
+                  size={18}
+                  color={palette.foreground}
+                />
+              )}
               <Text
                 accessibilityRole="header"
                 numberOfLines={1}
                 style={{
-                  paddingHorizontal: 16,
+                  flexShrink: 1,
+                  paddingLeft: host === null ? 16 : 0,
+                  paddingRight: 16,
                   ...NO3Y_FONT.medium,
                   fontSize: 16,
                   color: palette.titleInk,
@@ -483,6 +529,13 @@ export function No3yThreadHeader(props: {
               </Text>
             </View>
           </View>
+          {host === null ? null : (
+            <No3yThreadsButton
+              palette={palette}
+              needsYou={host.needsYou}
+              onPress={host.openThreads}
+            />
+          )}
           <View style={{ height: BUBBLE, flexDirection: "row", alignItems: "center" }}>
             <No3yGlassLayer radius={BUBBLE / 2} />
             <Pressable
@@ -542,6 +595,61 @@ export function No3yThreadHeader(props: {
         </View>
       </View>
     </>
+  );
+}
+
+/** A host's Threads button (kit 31:379): the threads glyph, and an amber count of the threads
+    that need the owner. */
+function No3yThreadsButton(props: {
+  readonly palette: FlatGlassPalette;
+  readonly needsYou: number;
+  readonly onPress: () => void;
+}) {
+  const { palette, needsYou } = props;
+  return (
+    <View>
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel={
+          needsYou === 0
+            ? "Threads"
+            : `Threads, ${needsYou} ${needsYou === 1 ? "needs" : "need"} you`
+        }
+        icon={MessagesSquareIcon}
+        onPress={props.onPress}
+      />
+      {needsYou === 0 ? null : (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 29,
+            top: -3,
+            minWidth: 18,
+            height: 18,
+            paddingHorizontal: 5,
+            borderRadius: 9,
+            borderWidth: 2,
+            borderColor: palette.stageBackground,
+            backgroundColor: palette.statusAttention,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text
+            style={{
+              ...NO3Y_FONT.medium,
+              fontSize: 11,
+              lineHeight: 14,
+              fontVariant: ["tabular-nums"],
+              color: palette.stageBackground,
+            }}
+          >
+            {needsYou}
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }
 

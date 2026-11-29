@@ -25,12 +25,9 @@ function projectsListedInOldRules(rules: string): ReadonlyArray<SprintOtherProje
   });
 }
 
-/** A folder with no CLAUDE.md is left alone: its sprint is still being seeded. */
 export function refreshSprintRules(files: FolderFiles, sprint: SprintIdentity): Promise<boolean> {
   return refreshFolderRules(files, {
-    kind: "sprint",
     version: SPRINT_RULES_VERSION,
-    withoutRules: "leave",
-    refresh: (current) => sprintRulesRefresh(sprint, projectsListedInOldRules(current ?? "")),
+    refresh: (current) => sprintRulesRefresh(sprint, projectsListedInOldRules(current)),
   });
 }

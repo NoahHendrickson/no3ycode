@@ -575,6 +575,10 @@
       "types": "./src/forkCoordinatorThreads.ts",
       "default": "./src/forkCoordinatorThreads.ts"
     },
+    "./fork-thread-runs-revision": {
+      "types": "./src/forkThreadRunsRevision.ts",
+      "default": "./src/forkThreadRunsRevision.ts"
+    },
     "./fork-sprint-files": {
       "types": "./src/forkSprintFiles.ts",
       "default": "./src/forkSprintFiles.ts"
@@ -582,6 +586,10 @@
     "./fork-sprint-threads": {
       "types": "./src/forkSprintThreads.ts",
       "default": "./src/forkSprintThreads.ts"
+    },
+    "./fork-thread-effort": {
+      "types": "./src/forkThreadEffort.ts",
+      "default": "./src/forkThreadEffort.ts"
     },
     "./fork-thread-row-live-state": {
       "types": "./src/forkThreadRowLiveState.ts",

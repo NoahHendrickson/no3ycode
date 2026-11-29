@@ -3,7 +3,7 @@
 // component=BotPullRequestMark
 import figma from "figma";
 
-// A pull request's number in its state's glyph and tone, as a Petal's rows show it.
+// A pull request's number in its state's glyph and tone.
 const number = Number(figma.selectedInstance.getString("Number"));
 
 export default {

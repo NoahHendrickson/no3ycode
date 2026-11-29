@@ -198,9 +198,6 @@ import { isUnassignedDraft } from "~/custom/newAgentDraft";
 /* fork:begin fork-touch-affordances — see .fork/customizations.yaml#fork-touch-affordances */
 import { ForkReturnGlyph } from "~/custom/ForkReturnGlyph";
 /* fork:end fork-touch-affordances */
-/* fork:begin fork-bot-digest — see .fork/customizations.yaml#fork-bot-digest */
-import { BotDigestAsks } from "~/custom/bots/BotDigest";
-/* fork:end fork-bot-digest */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { useCoordinatorComposer } from "~/custom/coordinator/coordinatorDraft";
 import { CoordinatorDraftToggle } from "~/custom/coordinator/CoordinatorDraftToggle";
@@ -216,11 +213,7 @@ import {
 } from "../composerFooterLayout";
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { shouldUseCompactComposerModelSlot } from "../../custom/composerModelSlotCompact";
-import {
-  ComposerPromptRow,
-  ComposerShell,
-  isInsideComposerAside,
-} from "../../custom/ComposerShell";
+import { ComposerPromptRow, ComposerShell } from "../../custom/ComposerShell";
 import { ComposerStashChip } from "../../custom/ComposerStashChip";
 import { ComposerControl } from "./ComposerControl";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
@@ -3561,9 +3554,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       if (
         activeElement instanceof Node &&
-        /* fork:begin fork-bot-digest — see .fork/customizations.yaml#fork-bot-digest */
-        !isInsideComposerAside(activeElement) &&
-        /* fork:end fork-bot-digest */
         ((composerSurface && composerSurface.contains(activeElement)) ||
           (composerForm && composerForm.contains(activeElement)))
       ) {
@@ -4312,9 +4302,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (isInsideCollapsedComposerControls(activeElement)) {
           return;
         }
-        /* fork:begin fork-bot-digest — see .fork/customizations.yaml#fork-bot-digest */
-        if (isInsideComposerAside(activeElement)) return;
-        /* fork:end fork-bot-digest */
         if (composerBlurFrameRef.current !== null) {
           window.cancelAnimationFrame(composerBlurFrameRef.current);
           composerBlurFrameRef.current = null;
@@ -4379,9 +4366,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         banners={
           <ComposerBanner.Dock>
             <ComposerBanner.Column>
-              {/* fork:begin fork-bot-digest — see .fork/customizations.yaml#fork-bot-digest */}
-              <BotDigestAsks threadRef={routeThreadRef} />
-              {/* fork:end fork-bot-digest */}
               {/* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */}
               <ComposerBannerStack items={forkShelfItems} />
               {/* fork:end fork-composer-approval-notice */}

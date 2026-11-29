@@ -167,8 +167,10 @@ import { useClientSettings } from "../../hooks/useSettings";
 /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
 import { useForkTimelineRowsStamp } from "~/custom/forkStageStamps";
 /* fork:end fork-stage-stamps */
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+import { SprintEmptyConversationOr } from "~/custom/sprints/SprintEmptyConversation";
+/* fork:end fork-sprints */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { BotEmptyConversation } from "~/custom/bots/BotMascot";
 import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
@@ -1611,9 +1613,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
           className="flex h-full items-center justify-center ps-(--chat-lane-inset-start) pe-(--chat-lane-inset-end)"
           style={{ paddingBottom: emptyPlaceholderInset }}
         >
-          {/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-              An empty bot greets with its mascot; every other thread keeps upstream's line. */}
-          <BotEmptyConversation
+          {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+              An empty sprint shows its starters; every other thread keeps upstream's line. */}
+          <SprintEmptyConversationOr
             threadKey={routeThreadKey}
             fallback={
               <p className="text-sm text-muted-foreground">
@@ -1621,7 +1623,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               </p>
             }
           />
-          {/* fork:end fork-bots */}
+          {/* fork:end fork-sprints */}
         </div>
       </>
     );

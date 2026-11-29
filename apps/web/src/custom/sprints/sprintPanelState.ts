@@ -21,7 +21,7 @@ export const SPRINT_PANEL_TABS = [
   { id: "memory", label: "Memory" },
 ] as const;
 
-/** Room for the tabs and, on Threads, search, filter and sort beside the close button; a Petal's is 320. */
+/** Room for the tabs and, on Threads, search, filter and sort beside the close button. */
 export const SPRINT_PANEL_DEFAULT_WIDTH = 380;
 
 export type SprintPanelTab = (typeof SPRINT_PANEL_TABS)[number]["id"];
