@@ -455,10 +455,10 @@ const ROW_DENSITY = {
   },
 } as const;
 
-/** A bot panel's thread row: its status mark, then the title and time over `detail`, the
-    second line each panel draws its own way, and `statusLine`, what the thread is doing, which
-    the mark's arm reaches down to. Both panels' rows share it, so they keep one focus, current
-    and menu behaviour. */
+/** A bot panel's thread row: its status mark, then the title and time over `detail`, which
+    each panel draws its own way. With `arm`, an arm drops from the mark and turns into the
+    detail's last line (a sprint card's status line). Both panels' rows share it, so they keep one
+    focus, current and menu behaviour. */
 export function BotThreadsRowFrame(
   props: Pick<
     BotThreadsRowViewProps,
@@ -466,12 +466,10 @@ export function BotThreadsRowFrame(
   > & {
     readonly density: keyof typeof ROW_DENSITY;
     readonly detail: ReactNode;
-    readonly statusLine?: string | null | undefined;
+    readonly arm?: boolean;
   },
 ) {
   const density = ROW_DENSITY[props.density];
-  const { detail, statusLine = null } = props;
-  const statusRow = detail == null ? "row-start-2" : "row-start-3";
   return (
     <li>
       <ListItem
@@ -495,46 +493,19 @@ export function BotThreadsRowFrame(
           </span>
           <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
         </span>
-        {detail == null ? null : (
-          <>
-            {statusLine === null ? null : <BotThreadsRowArm row="row-start-2" />}
-            <span className="col-start-2 row-start-2 min-w-0">{detail}</span>
-          </>
-        )}
-        {statusLine === null ? null : (
-          <>
-            <BotThreadsRowArm end row={statusRow} />
-            <span
-              className={cn(
-                "col-start-2 min-w-0 truncate ps-2.5 text-sidebar-meta text-muted-foreground",
-                statusRow,
-              )}
-              data-fork-bot-row-status=""
-            >
-              {statusLine}
-            </span>
-          </>
+        {props.arm === true ? (
+          // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.
+          <span
+            aria-hidden
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- in the status line's own lh, so the turn follows the sidebar font size
+            className="col-start-1 row-start-2 ms-1.5 -me-2.5 mb-[0.375lh] self-stretch rounded-bl-md border-b border-l border-muted-foreground/60 text-sidebar-meta"
+          />
+        ) : null}
+        {props.detail == null ? null : (
+          <span className="col-start-2 row-start-2 min-w-0">{props.detail}</span>
         )}
       </ListItem>
     </li>
-  );
-}
-
-/** The mark's arm, down past the second line (bridging the row gap under it) and, `end`, curving
-    into the status line at its lowercase letters' middle (5/8 of the line), short of its text. */
-function BotThreadsRowArm(props: { readonly row: string; readonly end?: boolean }) {
-  return props.end ? (
-    <span aria-hidden className={cn("col-start-1 -me-2.5 ms-1.5 self-stretch", props.row)}>
-      <span className="block h-5/8 rounded-bl-md border-b border-l border-muted-foreground/60" />
-    </span>
-  ) : (
-    <span
-      aria-hidden
-      className={cn(
-        "col-start-1 -mb-1.5 ms-1.5 self-stretch border-l border-muted-foreground/60",
-        props.row,
-      )}
-    />
   );
 }
 

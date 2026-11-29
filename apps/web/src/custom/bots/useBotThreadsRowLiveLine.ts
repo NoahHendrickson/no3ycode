@@ -19,7 +19,8 @@ const NO_LINE_ATOM = Atom.make<string | null>(null).pipe(
 
 const liveLineAtomFamily = Atom.family((key: string) => {
   const ref = parseScopedThreadKey(key);
-  if (ref === null) return NO_LINE_ATOM;
+  // Keys come only from scopedThreadKey below.
+  if (ref === null) throw new Error(`Not a scoped thread key: ${key}`);
   return Atom.make((get) =>
     botThreadsRowLiveLine(get(environmentThreadDetails.visibleTurnItemsAtom(ref))),
   ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-bot-row-live-line:${key}`));

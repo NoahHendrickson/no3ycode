@@ -229,7 +229,8 @@ describe("fork guard: fork-sprints", () => {
     const row = readSibling("../custom/bots/BotThreadsCompactRow.tsx");
     expect(row).toContain("useBotThreadsRowLiveLine(");
     expect(row).toContain("statusLine={");
-    expect(readSibling("../custom/bots/BotThreadsPanel.tsx")).toContain("data-fork-bot-row-status");
+    expect(row).toContain("data-fork-bot-row-status");
+    expect(row).toContain("arm={statusLine !== null}");
   });
 
   it("lets the owner pick the sprint's model in the dialog", () => {

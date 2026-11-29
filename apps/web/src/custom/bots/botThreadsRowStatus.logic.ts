@@ -10,13 +10,15 @@ import { forkStatusThought } from "../forkWorkingRowLast";
 
 type VisibleTurnItem = OrchestrationV2ThreadProjection["visibleTurnItems"][number];
 
-/** A new prompt or a notification starts a response; a steer joins the one running. */
+/** A new prompt or a notification starts a response; a steer joins the one running, and a
+    follow-up still queued has not started one (the timeline skips it, session-logic). */
 function startsResponse(item: VisibleTurnItem["item"]): boolean {
+  if (item.type === "notification") return true;
   return (
-    (item.type === "user_message" &&
-      item.inputIntent !== "steer" &&
-      item.inputIntent !== "promoted_queued_to_steer") ||
-    item.type === "notification"
+    item.type === "user_message" &&
+    item.inputIntent !== "steer" &&
+    item.inputIntent !== "promoted_queued_to_steer" &&
+    !(item.inputIntent === "queued_turn" && item.status === "pending")
   );
 }
 

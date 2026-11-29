@@ -8981,7 +8981,9 @@
     from the status mark, says what the thread is doing: while it works, what its own working line
     says (its latest thought's first sentence or bold heading, else "Running <program>" for the
     command it runs; bots/botThreadsRowStatus.logic), else the background work it waits on
-    (threadRowLiveState, "Waiting on CI"); nothing otherwise. Each working row reads a derived string
+    (backgroundWorkActivity, "Waiting on CI"), else, while it works, the working line's
+    thinking word, so the card keeps its height through a new prompt; nothing otherwise. A parity test
+    runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
     atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
     row only when the line's words change and never the list; the desktop app already keeps a
     running thread's detail open, a browser opens it while the row works (owner, 2026-11-28). The tab
