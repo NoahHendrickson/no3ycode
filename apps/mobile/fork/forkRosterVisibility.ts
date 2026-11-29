@@ -2,7 +2,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import { EnvironmentId, ThreadId, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
-import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
+import { forkBotWorkOwner, isForkSprintThread } from "@t3tools/shared/forkBotTags";
 
 /** Optional so roster callers that never carry a shell still type-check. */
 export interface ScheduledRunRosterFields {
@@ -23,18 +23,19 @@ export interface BotRosterThreadFields {
   readonly source?: Pick<OrchestrationV2ThreadShell, "tags"> | undefined;
 }
 
-/** Live, unarchived bot threads keyed as `environmentId:threadId`. */
+/** Live, unarchived sprints keyed as `environmentId:threadId`. A thread tagged `bot` alone (a
+    Petal from before they were removed) is an ordinary thread, as on web. */
 export function listedBotKeys(threads: ReadonlyArray<BotRosterThreadFields>): ReadonlySet<string> {
   const keys = new Set<string>();
   for (const thread of threads) {
-    if (thread.archivedAt === null && isForkBotThread(thread.source?.tags)) {
+    if (thread.archivedAt === null && isForkSprintThread(thread.source?.tags)) {
       keys.add(`${thread.environmentId}:${thread.id}`);
     }
   }
   return keys;
 }
 
-/** True for a bot's work the owner has not pinned, while its bot is still live and unarchived. */
+/** True for a sprint's work the owner has not pinned, while its sprint is live and unarchived. */
 export function isBotWorkOffSidebar(
   thread: Pick<BotRosterThreadFields, "environmentId" | "pinnedAt" | "source">,
   listedBots: ReadonlySet<string>,
@@ -49,7 +50,8 @@ export interface ForkRosterThread extends ScheduledRunRosterFields, BotRosterThr
   readonly source?: Pick<OrchestrationV2ThreadShell, "scheduledTaskId" | "tags"> | undefined;
 }
 
-/** Excludes archived, subagent/delegated, unpinned automation-run, bot, and live bot-work threads. */
+/** Excludes archived, subagent/delegated, unpinned automation-run, sprint, and live sprint-work
+    threads. */
 export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
   threads: readonly T[],
   options?: {
@@ -72,7 +74,7 @@ export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
         delegatedUnderParent,
       ) &&
       !isScheduledRunOffSidebar(thread) &&
-      (!excludeBots || !isForkBotThread(thread.source?.tags)) &&
+      (!excludeBots || !isForkSprintThread(thread.source?.tags)) &&
       !isBotWorkOffSidebar(thread, listedBots),
   );
 }

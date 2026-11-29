@@ -789,7 +789,7 @@ export function HomeScreen(props: HomeScreenProps) {
   }
 
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  // The phone dock layout only: iPad keeps upstream's list, which has no Chat tab or Petal grid.
+  // The phone dock layout only: iPad keeps upstream's list, which has no Chat tab.
   if (no3yBottomNav) {
     return (
       <No3yThreadsListView

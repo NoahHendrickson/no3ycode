@@ -146,7 +146,7 @@ describe("buildNo3yStatusGroupedList", () => {
       makeThread("auto-pinned", { pinnedAt: "2026-11-22T11:30:00.000Z" }),
       { scheduledTaskId: ScheduledTaskId.make("task-1") },
     );
-    const liveBot = withSourcePatch(makeThread("bot-1"), { tags: ["bot"] });
+    const liveBot = withSourcePatch(makeThread("bot-1"), { tags: ["bot", "sprint"] });
     const botWorkHidden = withSourcePatch(makeThread("bot-work-1"), {
       tags: ["bot-work:bot-1"],
     });
@@ -156,7 +156,7 @@ describe("buildNo3yStatusGroupedList", () => {
     );
     const archivedBot = withSourcePatch(
       makeThread("bot-archived", { archivedAt: "2026-11-22T08:00:00.000Z" }),
-      { tags: ["bot"] },
+      { tags: ["bot", "sprint"] },
     );
     const orphanedBotWork = withSourcePatch(makeThread("bot-work-orphan"), {
       tags: ["bot-work:bot-archived"],

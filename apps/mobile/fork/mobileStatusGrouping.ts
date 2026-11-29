@@ -556,7 +556,7 @@ export function buildNo3yStatusGroupedList(input: {
     });
   };
 
-  // 0. Sprints and Coordinators, under the Petals as in the iOS kit.
+  // 0. Sprints and Coordinators, above the status groups as in the iOS kit.
   pushHostSections(items, { sprints: sprintThreads, coordinators }, input.collapsedSections);
 
   // 1. Drafts (painted above Pinned, matching Mac sidebar).
