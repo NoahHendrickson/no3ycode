@@ -10,6 +10,9 @@ import { resolveUserMessageGrouping } from "@t3tools/client-runtime/user-message
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+import type { No3yThreadRow, No3yThreadRowsFeedEntry } from "../../../fork/no3yThreadRows";
+/* fork:end no3y-sprint-transcript-rows */
 import type {
   AcknowledgedThreadMessage,
   QueuedThreadMessage,
@@ -30,6 +33,10 @@ export interface GuestPendingFeedEntry {
 export type PendingThreadFeedEntry = ThreadFeedEntry & {
   readonly pendingMessage?: QueuedThreadMessage;
   readonly acknowledged?: boolean;
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  /** A host's thread rows, under this reply. */
+  readonly no3yThreadRows?: ReadonlyArray<No3yThreadRow>;
+  /* fork:end no3y-sprint-transcript-rows */
 };
 
 // An acknowledged row stops being pending once the thread catches up to it,
@@ -66,7 +73,13 @@ export interface PendingFoldFeedEntry {
 }
 
 /** A row of the thread feed's list. */
-export type ThreadFeedRow = PendingThreadFeedEntry | GuestPendingFeedEntry | PendingFoldFeedEntry;
+export type ThreadFeedRow =
+  | PendingThreadFeedEntry
+  | GuestPendingFeedEntry
+  | PendingFoldFeedEntry
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  | No3yThreadRowsFeedEntry;
+/* fork:end no3y-sprint-transcript-rows */
 
 export type GroupedThreadFeedRow = ThreadFeedRow & {
   readonly userMessageGrouping: ReturnType<typeof resolveUserMessageGrouping>;
@@ -114,7 +127,13 @@ export function createThreadFeedGrouping() {
 
 /** Waiting guest messages go after the transcript, oldest first. */
 export function appendGuestPendingMessages(
-  presentedFeed: ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry>,
+  presentedFeed: ReadonlyArray<
+    | PendingThreadFeedEntry
+    | PendingFoldFeedEntry
+    /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+    | No3yThreadRowsFeedEntry
+    /* fork:end no3y-sprint-transcript-rows */
+  >,
   share: ThreadGuestShare | null,
   resolve: MessageResolver = m,
 ): ReadonlyArray<ThreadFeedRow> {
