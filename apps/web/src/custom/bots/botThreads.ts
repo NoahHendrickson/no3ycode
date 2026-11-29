@@ -1,17 +1,12 @@
 /**
- * Bots — see `.fork/customizations.yaml#fork-bots`. A bot is a No-project thread tagged `bot`
- * that runs in its own folder; the folder, not the transcript, holds what it knows.
+ * Bots — see `.fork/customizations.yaml#fork-bots`. A bot is a thread tagged `bot`; the clients
+ * make one kind, a sprint (`fork-sprints`), which runs in its own folder.
  */
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-
-import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
-
-/** Where bot folders live, relative to the No-project workspace root. */
-export const BOT_FOLDERS_DIRECTORY = "bots";
 
 /** The part of a thread shell bots read. Its `latestVisibleMessage` is the bot's latest report:
     the server fills it for bots only, skipping quiet wakes (orchestration-v2/forkBotReport). */
@@ -21,18 +16,12 @@ export function isBotThread(shell: Pick<BotShell, "tags">): boolean {
   return isForkBotThread(shell.tags);
 }
 
-/** A bot that is a Petal: every bot but a sprint (`fork-sprints`), which shares the bot machinery
-    and none of a Petal's face, section or wakes. */
-export function isPetalThread(shell: Pick<BotShell, "tags">): boolean {
-  return isBotThread(shell) && !isSprintThread(shell);
-}
-
-/** A bot the sidebar lists: an archived bot's work is ordinary threads again, everywhere. */
-export function isListedBot(thread: {
+/** A sprint the sidebar lists. An archived one's work is ordinary threads again, everywhere. */
+export function isListedSprint(thread: {
   readonly archivedAt: string | null;
   readonly source: Pick<BotShell, "tags">;
 }): boolean {
-  return thread.archivedAt === null && isBotThread(thread.source);
+  return thread.archivedAt === null && isSprintThread(thread.source);
 }
 
 /** Whether a bot's latest report arrived after the thread was last opened. Server clock on both
@@ -57,20 +46,6 @@ export function isQuietBotCompletion(
   return !Number.isNaN(runAt) && DateTime.toEpochMillis(report.updatedAt) < runAt;
 }
 
-/** Bots listed in the sidebar's Bots section, oldest first so a bot keeps its place. Petals only:
-    sprints list in their own section. */
-export function listSidebarBots<
-  T extends {
-    readonly archivedAt: string | null;
-    readonly createdAt: string;
-    readonly source: Pick<BotShell, "tags">;
-  },
->(threads: ReadonlyArray<T>): T[] {
-  return threads
-    .filter((thread) => isListedBot(thread) && !isSprintThread(thread.source))
-    .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
-}
-
 /** A folder name from the bot's name, made unique by a slice of its thread id. */
 export function botFolderName(name: string, threadId: string): string {
   const words = name
@@ -86,59 +61,4 @@ export function botFolderName(name: string, threadId: string): string {
     .replace(/[^a-z0-9]/g, "")
     .slice(-8);
   return [words, id].filter(Boolean).join("-");
-}
-
-/** Joined with the root's own separator: the path is the server's, not the browser's. */
-export function botFolderPath(scratchWorkspaceRoot: string, folderName: string): string {
-  const separator = scratchWorkspaceRoot.includes("\\") ? "\\" : "/";
-  const root = scratchWorkspaceRoot.replace(/[\\/]+$/, "");
-  return [root, BOT_FOLDERS_DIRECTORY, folderName].join(separator);
-}
-
-/** A bot card's second line: what it is doing, did last, or does next. Never model or branch. */
-export type BotStatusLine = { readonly text: string } | { readonly nextWakeAt: string };
-
-/** The first line of a message as plain words: markdown marks and link targets dropped. */
-function botMessageSummary(text: string): string {
-  const line =
-    text
-      .split("\n")
-      .map((candidate) => candidate.trim())
-      .find((candidate) => candidate !== "" && !/^(```|---|\*\*\*)/.test(candidate)) ?? "";
-  return line
-    .replace(/^(#{1,6}|[-*+]|\d+\.|>)\s+/, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/(\*\*|__|`)/g, "")
-    .trim();
-}
-
-/** An unread report is the news; once it is read, when the bot next checks. */
-export function botStatusLine(input: {
-  readonly shell: BotShell;
-  readonly status: SidebarThreadStatus;
-  readonly isUnread: boolean;
-  readonly nextWakeAt: string | null;
-}): BotStatusLine {
-  switch (input.status) {
-    case "working":
-    case "preparing":
-      return { text: "Working on it…" };
-    case "approval":
-      return { text: "Needs your approval" };
-    case "input":
-    case "request":
-      return { text: "Waiting for your reply" };
-    case "failed":
-      return { text: "Last run failed" };
-    case "limited":
-      return { text: "Hit a usage limit" };
-    case "waiting":
-    case "ready":
-      break;
-  }
-  const report = input.shell.latestVisibleMessage;
-  const summary = report == null ? "" : botMessageSummary(report.text);
-  if (summary !== "" && (input.isUnread || input.nextWakeAt === null)) return { text: summary };
-  if (input.nextWakeAt !== null) return { nextWakeAt: input.nextWakeAt };
-  return { text: "Tell it what its job is" };
 }

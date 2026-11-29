@@ -7,6 +7,7 @@ import { ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_COORDINATOR_TAG,
+  FORK_SPRINT_TAG,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
@@ -29,7 +30,7 @@ const read = (path: string) =>
 const root = { rootThreadId: ThreadId.make("t"), parentThreadId: null, relationshipToParent: null };
 
 describe("fork guard: fork-coordinator-threads", () => {
-  it("switches a listed thread on and off, and never a Petal or a subagent", () => {
+  it("switches a listed thread on and off, and never a bot or a subagent", () => {
     // One item; picking it flips the thread (useCoordinatorMenuPick), so only the label differs.
     const [on] = coordinatorMenuItems({ tags: [], lineage: root }, true);
     expect(on?.id).toBe(COORDINATOR_MENU_ID);
@@ -68,8 +69,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     const plain = thread("plain", []);
     const coordinator = thread("coordinator", [FORK_COORDINATOR_TAG]);
     const archived = thread("archived", [FORK_COORDINATOR_TAG], "2026-11-27T00:00:00.000Z");
-    const petal = thread("petal", [FORK_BOT_THREAD_TAG, FORK_COORDINATOR_TAG]);
-    const threads = [plain, coordinator, archived, petal];
+    const bot = thread("bot", [FORK_BOT_THREAD_TAG, FORK_SPRINT_TAG, FORK_COORDINATOR_TAG]);
+    const threads = [plain, coordinator, archived, bot];
     expect(listSidebarCoordinators(threads).map((row) => row.id)).toEqual(["coordinator"]);
     expect(filterSidebarV2VisibleThreads(threads, null, new Set()).map((row) => row.id)).toEqual([
       "plain",
@@ -89,8 +90,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(section).toContain('label="Coordinators"');
     // The label leads with the coordinator icon, as Sprints leads with its own.
     expect(section).toContain("icon={WorkflowSquare10Icon}");
-    // The chat header's title leads with the same icons, the slot a Petal's mascot uses.
-    const mascot = read("../custom/bots/BotMascot.tsx");
+    // The chat header's title leads with the same icons.
+    const mascot = read("../custom/bots/BotHeaderIcon.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
     expect(mascot).toContain("return <WorkflowSquare10Icon");
   });
@@ -246,6 +247,43 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(host).toContain("delegatedQuestionOf: forkDelegatedQuestionOf,");
     expect(read("../custom/sprints/sprintThreadHost.tsx")).toContain(
       "delegatedQuestionOf: () => null,",
+    );
+  });
+
+  it("switches coordinating on the phone: the ⋯ menu, and the New agent pill through the outbox", () => {
+    const mobile = "../../../mobile/";
+    // The ⋯ menu runs web's switch steps (tag, then rules, the tag back if they fail).
+    const coordinator = read(`${mobile}fork/no3yCoordinator.ts`);
+    expect(coordinator).toContain("await switchCoordinator(on, {");
+    expect(coordinator).toContain("coordinatorSwitchOf(shell.source)");
+    expect(read(`${mobile}fork/No3yScreenHeader.tsx`)).toContain(
+      "...(coordinatorItem === null ? [] : [coordinatorItem]),",
+    );
+    expect(read(`${mobile}src/features/threads/ThreadRouteScreen.tsx`)).toContain(
+      "threadId: selectedThread.id,",
+    );
+    // The pill marks the queued task; the outbox sends the rules, the tag, then the task.
+    expect(read(`${mobile}fork/No3yNewAgent.tsx`)).toContain(
+      "leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}",
+    );
+    expect(read(`${mobile}src/features/threads/NewTaskDraftScreen.tsx`)).toContain(
+      "const task = coordinator ? { ...message, coordinator } : message;",
+    );
+    const delivery = read(`${mobile}src/state/threadOutboxDelivery.ts`);
+    expect(delivery).toContain("const { prelude, send } = no3yFirstSend(queuedMessage, launch);");
+    expect(delivery).toContain(
+      "const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);",
+    );
+    // Once the rules made the thread, a rejection hands the task to it, never to a new draft.
+    expect(delivery).toContain("return yield* handBack(failure.message);");
+    expect(read(`${mobile}src/state/pending-thread-creation.ts`)).toContain(
+      "creationMessageId: no3yCreationMessageId(creation.message),",
+    );
+    expect(read(`${mobile}fork/no3yCoordinatorDelivery.ts`)).toContain(
+      "const turns = coordinatorFirstSendTurns(",
+    );
+    expect(read(`${mobile}src/state/thread-outbox-model.ts`)).toContain(
+      "coordinator: Schema.optional(Schema.Boolean),",
     );
   });
 });

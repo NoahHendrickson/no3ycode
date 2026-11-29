@@ -1222,14 +1222,6 @@
   height: calc(var(--spacing) * 4);
 }
 
-/* A Petals grid tile's jump hint sits in its top-left corner, off the mascot (fork-bots). */
-:root[data-fork="noahhendrickson-t3code"] [data-fork-petals-grid] [data-jump-hint] {
-  top: 2px;
-  right: auto;
-  left: 2px;
-  translate: none;
-}
-
 /* Codex's cloud fills its box edge to edge and read large beside the model's name. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-model-controls] {
   --fork-codex-mark-size: 14px;
@@ -2716,11 +2708,6 @@
   /* The question heads the card, ruled off from its options. */
   & [data-fork-pending-user-input-question] {
     border-bottom: 1px solid var(--fork-composer-border);
-  }
-
-  /* A Petal digest's pager (fork-bot-digest) is ruled off below its actions the same way. */
-  & [data-fork-bot-digest-pager] {
-    border-top: 1px solid var(--fork-composer-border);
   }
 
   /* "Select one" reads at 14px (times Chat stream size), a step under the 16px answers. */

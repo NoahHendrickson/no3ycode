@@ -347,7 +347,7 @@ function Field({
 }
 
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-   Moved to custom/scheduled/ScheduledRelativeLabel.tsx so the sidebar's bot cards skip this page. */
+   Lives in custom/scheduled/ScheduledRelativeLabel.tsx, which Storybook draws without this page. */
 export { ScheduledRelativeLabel };
 /* fork:end fork-bots */
 

@@ -575,6 +575,10 @@
       "types": "./src/forkCoordinatorThreads.ts",
       "default": "./src/forkCoordinatorThreads.ts"
     },
+    "./fork-thread-runs-revision": {
+      "types": "./src/forkThreadRunsRevision.ts",
+      "default": "./src/forkThreadRunsRevision.ts"
+    },
     "./fork-sprint-files": {
       "types": "./src/forkSprintFiles.ts",
       "default": "./src/forkSprintFiles.ts"

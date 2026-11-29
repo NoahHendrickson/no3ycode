@@ -1,5 +1,5 @@
 /**
- * Creating a sprint — see `.fork/customizations.yaml#fork-sprints`: a Petal's steps, in the chosen
+ * Creating a sprint — see `.fork/customizations.yaml#fork-sprints`: a bot thread in the chosen
  * project, its folder under the No-project workspace. Seeded once the thread stands, so a failed
  * creation leaves no folder; nothing runs there before the owner's first message.
  */
@@ -79,8 +79,8 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
     const folderName = botFolderName(name, threadId);
     const folderPath = sprintFolderPath(scratchRoot, folderName);
     const folder = `${SPRINT_FOLDERS_DIRECTORY}/${folderName}`;
-    // `sprint` first: a thread tagged `bot` alone reads as a Petal, whose rules refresh would
-    // overwrite the sprint's CLAUDE.md.
+    // `sprint` first: to a client from before Petals were removed, a thread tagged `bot` alone
+    // reads as a Petal, whose rules refresh would overwrite the sprint's CLAUDE.md.
     const created = await createTagged(
       environmentId,
       {
