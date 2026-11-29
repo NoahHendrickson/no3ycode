@@ -39,8 +39,6 @@ function OpenMenu(props: { readonly noProject: boolean }) {
   const [value, setValue] = useState<string>("no3ycode");
   const choices: DraftProjectMenuChoices = {
     entries: ENTRIES,
-    value,
-    pick: setValue,
     noProjectEnvironmentId: props.noProject ? environmentId : null,
     recentKeys: ENTRIES.map((entry) => entry.group.projectKey),
     canPin: () => true,
@@ -49,7 +47,11 @@ function OpenMenu(props: { readonly noProject: boolean }) {
   const label = ENTRIES.find((entry) => entry.group.projectKey === value)?.group.displayName;
   return (
     <div className="pt-64">
-      <DraftProjectPicker choices={choices} defaultOpen>
+      <DraftProjectPicker
+        choices={choices}
+        selection={{ mode: "single", value, onPick: setValue }}
+        defaultOpen
+      >
         <ComboboxTrigger render={<Button variant="ghost" size="sm" />}>
           <FolderIcon />
           {value === NO_PROJECT_VALUE ? "No project" : label}

@@ -57,6 +57,7 @@ import {
   stageFitsBothPanels,
 } from "./stagePanels";
 import { useBotThreadsPanelOpen } from "./useBotWorkOwner";
+import { useHeldBotWork } from "./useHeldBotWork";
 
 /** Whether the stage row holds the conversation and both panels, kept current as it resizes. */
 function useStageFitsBothPanels(row: HTMLElement | null): boolean {
@@ -145,6 +146,7 @@ export function BotThreadsPanel(props: BotThreadsPanelProps) {
 /** The bot's work in its groups, by the panel's search, filter and order, and the fold of each. */
 export function useBotThreadsListing(botRef: ScopedThreadRef) {
   const botKey = scopedThreadKey(botRef);
+  useHeldBotWork(botRef);
   const threads = useQuietThreadShells();
   const projects = useProjects();
   const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);

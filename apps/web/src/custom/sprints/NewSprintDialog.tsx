@@ -5,9 +5,13 @@
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import type { ModelSelection } from "@t3tools/contracts";
-import { useId, useRef, useState } from "react";
+import { type Ref, useId, useRef, useState } from "react";
+
+import { ComposerControl } from "~/components/chat/ComposerControl";
 
 import { scheduledTaskDefaultModel } from "~/components/settings/scheduledTasksSettings.logic";
+import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "~/components/settings/settingsLayout";
+import { rankRecentProjectEntries } from "~/components/Sidebar.logic";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -20,46 +24,111 @@ import {
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Menu, MenuCheckboxItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
+import { ComboboxTrigger } from "~/components/ui/combobox";
+import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
-import { useProjects } from "~/state/entities";
+import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
+import { cn } from "~/lib/utils";
+import type { SidebarProjectGroupMember, SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { useProjects, useQuietThreadShells } from "~/state/entities";
 
-import { ChevronDownIcon, XIcon } from "../icons/lucide-hugeicons";
+import { DraftProjectPicker } from "../DraftProjectPicker";
+import { FolderIcon, XIcon } from "../icons/lucide-hugeicons";
+import type { DraftProjectMenuChoices } from "../useDraftProjectChoices";
 import { scheduledTaskDraftSelection } from "../scheduled/scheduledTaskModel.logic";
 import { sprintDefaultModel } from "./sprintModel";
 import { SprintModelPicker } from "./SprintModelPicker";
 import { type NewSprint, useCreateSprint } from "./useCreateSprint";
 import { useSprintModelChoices } from "./useSprintModelChoices";
 
-/** Projects a sprint can start in: unarchived, not the No-project workspace, on a machine with
-    a No-project workspace to keep the sprint's notes in. */
-function useSprintProjects(): ReadonlyArray<EnvironmentProject> {
-  const projects = useProjects();
+const projectKeyOf = (project: Pick<EnvironmentProject, "environmentId" | "id">) =>
+  scopedProjectKey(scopeProjectRef(project.environmentId, project.id));
+
+/** A project's row in the new agent project menu. Keyed by the project, since a sprint runs on one
+    machine; its pin and recent use are its sidebar group's, as in the draft's menu. */
+function sprintProjectRow(project: SidebarProjectGroupMember, group: SidebarProjectSnapshot) {
+  return {
+    group: {
+      projectKey: projectKeyOf(project),
+      displayName: project.title,
+      pinned: group.pinned,
+      memberProjects: group.memberProjects,
+    },
+    targetProject: project,
+  };
+}
+
+/** Projects a sprint can start in (unarchived, not the No-project workspace, on a machine with a
+    No-project workspace to keep the sprint's notes in) and their menu rows. */
+function useSprintProjectChoices(): {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly rows: DraftProjectMenuChoices;
+} {
+  const allProjects = useProjects();
   const { scratchWorkspaceRootFor } = useScratchProject();
-  return projects.filter((project) => {
+  const groups = useSidebarProjectGroups();
+  const threads = useQuietThreadShells();
+  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const projects = allProjects.filter((project) => {
     const scratchRoot = scratchWorkspaceRootFor(project.environmentId);
     return (
       project.archivedAt == null && scratchRoot !== null && project.workspaceRoot !== scratchRoot
     );
   });
+  const keys = new Set(projects.map(projectKeyOf));
+  return {
+    projects,
+    rows: {
+      entries: groups.flatMap((group) =>
+        group.memberProjects
+          .filter((member) => keys.has(projectKeyOf(member)))
+          .map((member) => sprintProjectRow(member, group)),
+      ),
+      recentKeys: rankRecentProjectEntries(
+        groups.map((group) => ({ group })),
+        threads,
+        groups.length,
+      ).flatMap(({ group }) => group.memberProjects.map(projectKeyOf)),
+      canPin: canPinProjectGroup,
+      togglePin: toggleProjectGroupPin,
+      noProjectEnvironmentId: null,
+    },
+  };
 }
 
-const projectKeyOf = (project: EnvironmentProject) =>
-  scopedProjectKey(scopeProjectRef(project.environmentId, project.id));
+/** The menu's trigger dressed as the dialog's other pickers: the draft chip's folder and name. */
+function SprintProjectTrigger({
+  ref,
+  ...props
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
+}) {
+  return (
+    <ComboboxTrigger
+      id={props.id}
+      ref={ref}
+      disabled={props.disabled}
+      render={
+        <ComposerControl
+          className={cn("max-w-full justify-start", SETTINGS_PICKER_TRIGGER_CLASSNAME)}
+        />
+      }
+    >
+      <FolderIcon />
+      <span className="min-w-0 truncate">{props.label}</span>
+    </ComboboxTrigger>
+  );
+}
 
 export function NewSprintDialog(props: {
   /** The project a new sprint starts in, when the open thread has one. */
   readonly defaultProject: { readonly environmentId: string; readonly projectId: string } | null;
   readonly onDone: () => void;
 }) {
-  const projects = useSprintProjects();
+  const { projects, rows } = useSprintProjectChoices();
   const [submitting, setSubmitting] = useState(false);
   return (
     <Dialog
@@ -86,6 +155,7 @@ export function NewSprintDialog(props: {
         ) : (
           <NewSprintForm
             projects={projects}
+            rows={rows}
             defaultProject={props.defaultProject}
             submitting={submitting}
             onSubmittingChange={setSubmitting}
@@ -111,15 +181,17 @@ function NewSprintHeader() {
 
 function NewSprintForm(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly rows: DraftProjectMenuChoices;
   readonly defaultProject: { readonly environmentId: string; readonly projectId: string } | null;
   readonly submitting: boolean;
   readonly onSubmittingChange: (submitting: boolean) => void;
   readonly onDone: () => void;
 }) {
-  const { projects, submitting } = props;
+  const { projects, rows, submitting } = props;
   const id = useId();
   const createSprint = useCreateSprint();
   const fileInput = useRef<HTMLInputElement>(null);
+  const alsoTrigger = useRef<HTMLButtonElement>(null);
   const [projectKey, setProjectKey] = useState(() => {
     const preferred = projects.find(
       (project) =>
@@ -140,6 +212,11 @@ function NewSprintForm(props: {
     (candidate) => candidate.environmentId === project.environmentId && candidate.id !== project.id,
   );
   const otherProjects = alsoChoices.filter((candidate) => alsoKeys.has(projectKeyOf(candidate)));
+  const alsoChoiceKeys = new Set(alsoChoices.map(projectKeyOf));
+  const alsoRows = {
+    ...rows,
+    entries: rows.entries.filter((entry) => alsoChoiceKeys.has(entry.group.projectKey)),
+  };
 
   const {
     instanceEntries,
@@ -212,72 +289,54 @@ function NewSprintForm(props: {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-project`}>Project</Label>
-            <Select
-              value={projectKey}
-              items={Object.fromEntries(
-                projects.map((candidate) => [projectKeyOf(candidate), candidate.title]),
-              )}
-              onValueChange={(value) => {
-                if (typeof value === "string") setProjectKey(value);
-              }}
-            >
-              <SelectTrigger id={`${id}-project`} className="min-w-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {projects.map((candidate) => (
-                  <SelectItem key={projectKeyOf(candidate)} value={projectKeyOf(candidate)}>
-                    {candidate.title}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
+            <div className="flex">
+              <DraftProjectPicker
+                side="bottom"
+                choices={rows}
+                selection={{ mode: "single", value: projectKey, onPick: setProjectKey }}
+              >
+                <SprintProjectTrigger
+                  id={`${id}-project`}
+                  label={project.title}
+                  disabled={submitting}
+                />
+              </DraftProjectPicker>
+            </div>
           </div>
           {alsoChoices.length === 0 ? null : (
             <div className="flex flex-col gap-2" data-testid="new-sprint-also-touches">
               <Label htmlFor={`${id}-also`}>Also touches (optional)</Label>
-              <Menu>
-                <MenuTrigger
-                  render={
-                    <Button
-                      id={`${id}-also`}
-                      type="button"
-                      variant="outline"
-                      className="justify-between"
-                      disabled={submitting}
-                    />
-                  }
+              <div className="flex">
+                <DraftProjectPicker
+                  side="bottom"
+                  choices={alsoRows}
+                  selection={{
+                    mode: "multiple",
+                    values: otherProjects.map(projectKeyOf),
+                    anchor: alsoTrigger,
+                    // Picks on another machine stay, for a switch back to it.
+                    onValuesChange: (keys) =>
+                      setAlsoKeys(
+                        (current) =>
+                          new Set([
+                            ...[...current].filter((key) => !alsoChoiceKeys.has(key)),
+                            ...keys,
+                          ]),
+                      ),
+                  }}
                 >
-                  <span className="min-w-0 truncate">
-                    {otherProjects.length === 0
-                      ? "No other projects"
-                      : otherProjects.map((other) => other.title).join(", ")}
-                  </span>
-                  <ChevronDownIcon />
-                </MenuTrigger>
-                <MenuPopup align="start">
-                  {alsoChoices.map((candidate) => {
-                    const key = projectKeyOf(candidate);
-                    return (
-                      <MenuCheckboxItem
-                        key={key}
-                        closeOnClick={false}
-                        checked={alsoKeys.has(key)}
-                        onCheckedChange={(checked) =>
-                          setAlsoKeys((current) => {
-                            const next = new Set(current);
-                            if (checked) next.add(key);
-                            else next.delete(key);
-                            return next;
-                          })
-                        }
-                      >
-                        {candidate.title}
-                      </MenuCheckboxItem>
-                    );
-                  })}
-                </MenuPopup>
-              </Menu>
+                  <SprintProjectTrigger
+                    ref={alsoTrigger}
+                    id={`${id}-also`}
+                    label={
+                      otherProjects.length === 0
+                        ? "No other projects"
+                        : otherProjects.map((other) => other.title).join(", ")
+                    }
+                    disabled={submitting}
+                  />
+                </DraftProjectPicker>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Other projects the work spans. The sprint plans across them from its first turn.
               </p>

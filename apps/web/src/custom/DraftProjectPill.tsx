@@ -62,12 +62,13 @@ function DraftProjectChip(props: {
 
 /** What the chip reads: the menu's rows and pick, the selection it names, and whether a pick is
     still landing. */
-export type DraftProjectPillViewChoices = DraftProjectMenuChoices & {
-  readonly selection:
-    | { readonly kind: "unassigned" | "no-project" }
-    | { readonly kind: "project"; readonly label: string };
-  readonly pending: boolean;
-};
+export type DraftProjectPillViewChoices = DraftProjectMenuChoices &
+  Pick<DraftProjectChoices, "value" | "pick"> & {
+    readonly selection:
+      | { readonly kind: "unassigned" | "no-project" }
+      | { readonly kind: "project"; readonly label: string };
+    readonly pending: boolean;
+  };
 
 /** @public — the chip in a pill's place when there is no project to pick; Storybook renders it. */
 export function DraftAddProjectButton({ onAdd }: { readonly onAdd: () => void }) {
@@ -103,7 +104,10 @@ export function DraftProjectPillView({
         ? selection.label
         : "Choose a project";
   return (
-    <DraftProjectPicker choices={choices}>
+    <DraftProjectPicker
+      choices={choices}
+      selection={{ mode: "single", value: choices.value, onPick: choices.pick }}
+    >
       <ComboboxTrigger
         ref={ref}
         render={

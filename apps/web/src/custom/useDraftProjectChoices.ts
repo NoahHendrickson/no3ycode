@@ -256,11 +256,10 @@ export function useDraftProjectChoices(props: {
 
 export type DraftProjectChoices = ReturnType<typeof useDraftProjectChoices>;
 
-/** What the shared menu reads: the rows (each project's key, name and favicon), the checked value
-    and the dispatcher. */
+/** The rows the shared menu draws: each project's key, name and favicon, its pin and recent use. */
 export type DraftProjectMenuChoices = Pick<
   DraftProjectChoices,
-  "value" | "pick" | "noProjectEnvironmentId" | "recentKeys" | "canPin" | "togglePin"
+  "noProjectEnvironmentId" | "recentKeys" | "canPin" | "togglePin"
 > & {
   readonly entries: ReadonlyArray<{
     readonly group: Pick<

@@ -73,6 +73,9 @@ export function threadFamilyRowsMissingFromShell(input: {
  * and search rows mount through `mountRows`. All merge behind shell rows, which win (deltas carry
  * every change), and are never persisted.
  */
+/* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+// A bot's family also holds its top-level `bot-work:<id>` threads (see OrchestrationV2ThreadFamily).
+/* fork:end fork-panel-trimmed-children */
 export function createThreadFamilyAtoms<R, ER, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, ER>,
   shellStateAtom: (
