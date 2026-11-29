@@ -8599,18 +8599,18 @@
     DelegatedTaskQuestionReactor): message.dispatch with queue_after_active, createdBy agent,
     creationSource server, a system notification, ids keyed by thread and run or request so a
     replayed event never sends twice. Its text starts "Work report:", names the thread, says
-    it comes from T3 Code and not the owner, and says to handle it as a wake (update STATE.md
-    and DIGEST.md, report or reply "Nothing to report."), so bots seeded before this read it
-    safely too. A question tells the bot it may answer with t3_pending_request when JOB.md or
-    CREW.md settles it; an approval tells it it cannot approve (the tool refuses permission
-    requests) and must tell the owner.
+    it comes from T3 Code and not the owner, and says to handle it as its rules say (update
+    STATE.md only if something in it changed, report or reply "Nothing to report."). A question
+    tells the bot it may answer with t3_pending_request when PLAN.md, CREW.md or MEMORY.md settles
+    it; an approval tells it it cannot approve (the tool refuses permission requests) and must
+    tell the owner.
     A bot always knows what its work did, but pings the owner only about what they did not see
     (maintainer's request, 2026-11-15). A run the owner started from the work thread (its
     message is user-authored) waits 30 seconds after it settles, then checks the thread's
     lastVisitedAt (an open thread records a visit on every update, every 10 seconds while it
     streams): if a client was on the thread then, the bot gets a quiet notice instead
-    (message:fork-bot-work-seen:…, telling it the owner saw it, to update STATE.md and DIGEST.md
-    and reply "Nothing to report.", which keeps the wake silent). A question or approval on such a
+    (message:fork-bot-work-seen:…, telling it the owner saw it, to update STATE.md only if
+    something in it changed and reply "Nothing to report.", which keeps the wake silent). A question or approval on such a
     run sends nothing if the owner was there or it is no longer pending. The wait runs off the
     event stream and is lost if the server stops during it. Runs anyone else started report at
     once. A notice is one of three kinds (settled, watched, request), each with its message
