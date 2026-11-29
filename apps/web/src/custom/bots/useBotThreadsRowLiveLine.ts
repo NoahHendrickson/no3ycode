@@ -1,9 +1,7 @@
 /**
- * A working panel row's live line — see `botThreadsRowStatus.logic.ts`. The row reads a string
- * derived from its thread's detail, so streamed tokens wake it only when the line's words change,
- * and the list above it never. Desktop only: the app already keeps a running thread's detail
- * open (RunningThreadKeepAlive), where a browser would open one stream per working row (owner,
- * 2026-11-28).
+ * A working panel row's live line (botThreadsRowStatus.logic): a derived string, so a streamed
+ * token wakes only its row, and only when the words change. Desktop only: the app already streams
+ * running threads' detail (RunningThreadKeepAlive); a browser would open one stream per row.
  */
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
