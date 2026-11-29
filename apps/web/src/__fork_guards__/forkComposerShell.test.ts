@@ -23,7 +23,7 @@ import {
   resolveComposerShellVisibility,
 } from "../custom/ComposerShell";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
-import { resolveThreadContextBranch } from "../custom/ThreadContextReadout";
+import { resolveThreadContextBranch, ThreadContextReadout } from "../custom/ThreadContextReadout";
 import { cssRules, ruleBodyFor } from "./cssRules";
 
 /** Form ceiling from ChatComposer's `max-w-3xl` — keep compact thresholds below it. */
@@ -292,6 +292,31 @@ describe("fork guard: fork-composer-shell", () => {
     expect(
       resolveThreadContextBranch({ ...branch, isGitRepo: false, activeWorktreePath: null }),
     ).toBeNull();
+  });
+
+  it("names a sprint or coordinator panel thread's branch, without its project", () => {
+    // Panel children are embedded like side chats; only they (not side chats) get the readout.
+    expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toMatch(
+      /<PanelChildThreadContext value>[\s\S]*?<ChatView[\s\S]*?embedded=\{props\.parentPanel\}/u,
+    );
+    expect(chatView).toMatch(
+      /\(!embedded \|\|\s*\(panelChildThread && resolveThreadContextBranch\(threadContextInput\) !== null\)\)/u,
+    );
+    expect(chatView).toContain("showProject={!embedded}");
+    const markup = renderToStaticMarkup(
+      createElement(ThreadContextReadout, {
+        project: { title: "no3ycode", repositoryIdentity: null },
+        isGitRepo: true,
+        envMode: "worktree",
+        activeWorktreePath: "/tmp/wt",
+        activeThreadBranch: "t3/child",
+        currentGitBranch: "t3/child",
+        showProject: false,
+      }),
+    );
+    expect(markup).not.toContain('data-testid="thread-project-readout"');
+    expect(markup).toContain('data-testid="thread-branch-readout"');
+    expect(markup).toContain("t3/child");
   });
 
   it("keeps composer styling scoped to the fork marker", () => {

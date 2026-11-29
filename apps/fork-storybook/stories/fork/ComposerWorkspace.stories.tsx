@@ -50,7 +50,8 @@ type Story = StoryObj<typeof meta>;
     on a hosted repository) on click. */
 export const Playground: Story = {};
 
-/** On a branch, in a worktree, and outside git, where only the project shows. */
+/** On a branch, in a worktree, and outside git, where only the project shows. A thread opened in a
+    sprint's or coordinator's panel shows only its branch, on a branch and in a worktree. */
 export const Readouts: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
@@ -58,6 +59,13 @@ export const Readouts: Story = {
       <Readout {...READOUT} />
       <Readout {...READOUT} envMode="worktree" activeWorktreePath="/Users/story/.worktrees/a" />
       <Readout {...READOUT} isGitRepo={false} activeThreadBranch={null} currentGitBranch={null} />
+      <Readout {...READOUT} showProject={false} />
+      <Readout
+        {...READOUT}
+        showProject={false}
+        envMode="worktree"
+        activeWorktreePath="/Users/story/.worktrees/a"
+      />
     </Stack>
   ),
 };

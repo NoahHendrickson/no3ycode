@@ -46,6 +46,8 @@ export function ThreadContextReadout(props: {
   readonly activeThreadBranch: string | null;
   /** The live ref from git status; null before it resolves. */
   readonly currentGitBranch: string | null;
+  /** False in a sprint's or coordinator's panel, whose project the owner already knows. */
+  readonly showProject?: boolean;
 }) {
   const branch = resolveThreadContextBranch(props);
   const BranchIcon = props.activeWorktreePath !== null ? WorktreeIcon : GitBranchIcon;
@@ -81,15 +83,17 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
-      <span
-        data-fork-context-chip="project"
-        data-composer-context-control
-        data-testid="thread-project-readout"
-        className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-72 shrink-0`}
-      >
-        <FolderIcon className="size-3 shrink-0" />
-        <span className="min-w-0 truncate">{props.project.title}</span>
-      </span>
+      {props.showProject === false ? null : (
+        <span
+          data-fork-context-chip="project"
+          data-composer-context-control
+          data-testid="thread-project-readout"
+          className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-72 shrink-0`}
+        >
+          <FolderIcon className="size-3 shrink-0" />
+          <span className="min-w-0 truncate">{props.project.title}</span>
+        </span>
+      )}
       {branch ? (
         // A span, not a button: the row's CSS gives buttons a hover fill that would replace the chip's.
         <span

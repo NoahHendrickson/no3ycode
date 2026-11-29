@@ -377,7 +377,8 @@ import { lastOwnerPrompt } from "@t3tools/client-runtime/fork-composer-next-step
 /* fork:end fork-composer-next-step */
 import { forkQueuedItemCount } from "~/custom/forkQueuedItems";
 import { composerBackgroundWorkItems } from "~/custom/composerBackgroundWork.logic";
-import { ThreadContextReadout } from "~/custom/ThreadContextReadout";
+import { resolveThreadContextBranch, ThreadContextReadout } from "~/custom/ThreadContextReadout";
+import { PanelChildThreadContext } from "~/custom/bots/panelChildThread";
 /* fork:end fork-composer-shell */
 /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
 import { forkChatColumnRef, forkDraftHeroShownRef } from "~/custom/forkStageStamps";
@@ -1986,6 +1987,9 @@ export default function ChatView(props: ChatViewProps) {
   };
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
+  /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
+  const panelChildThread = use(PanelChildThreadContext);
+  /* fork:end fork-composer-shell */
   const scriptKeybindings =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
     DEFAULT_RESOLVED_KEYBINDINGS;
@@ -4071,20 +4075,25 @@ export default function ChatView(props: ChatViewProps) {
   // `!showProviderSubagentBar` is for the Shell's contextRow predicate below: the subagent
   // bar unmounts the whole composer, strip included.
   const currentGitBranch = gitStatusQuery.data?.refName ?? null;
+  const threadContextInput = {
+    isGitRepo,
+    envMode,
+    activeWorktreePath,
+    activeThreadBranch,
+    currentGitBranch,
+  };
   const threadContextReadout =
     isServerThread &&
     activeProject &&
     !showComposerContextStrip &&
     !showProviderSubagentBar &&
-    // A side chat shows no context, as upstream hides its strip there.
-    !embedded ? (
+    // A side chat shows no context, as upstream hides its strip there. A thread in a sprint's or
+    // coordinator's panel shows only its branch, and no row at all when it has none.
+    (!embedded || (panelChildThread && resolveThreadContextBranch(threadContextInput) !== null)) ? (
       <ThreadContextReadout
         project={activeProject}
-        isGitRepo={isGitRepo}
-        envMode={envMode}
-        activeWorktreePath={activeWorktreePath}
-        activeThreadBranch={activeThreadBranch}
-        currentGitBranch={currentGitBranch}
+        {...threadContextInput}
+        showProject={!embedded}
       />
     ) : null;
   // What leads the context row: a draft's project chooser or a server thread's

@@ -286,8 +286,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "c64d30a62eff63ec",
-    "node": "414:1243"
+    "hash": "c5cb3332b798fd7b",
+    "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
     "hash": "f6cb46b2f1faabf5",

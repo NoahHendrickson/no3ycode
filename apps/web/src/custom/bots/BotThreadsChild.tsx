@@ -27,6 +27,7 @@ import {
   useBotThreadsListing,
 } from "./BotThreadsPanel";
 import { closeBotThreadsChild, useBotThreadsOpenChild } from "./botThreadsPanelStore";
+import { PanelChildThreadContext } from "./panelChildThread";
 
 /** The header's back arrow and the open thread's title, in place of the panel's own title. */
 function BotThreadsChildHeading(props: {
@@ -69,15 +70,17 @@ function BotThreadsChildConversation(props: {
       data-side-chat-pane={childRef.threadId}
     >
       <BackgroundThreadContext value>
-        <ComposerHandleContext value={null}>
-          <ChatView
-            key={childRef.threadId}
-            environmentId={childRef.environmentId}
-            threadId={childRef.threadId}
-            routeKind="server"
-            embedded={props.parentPanel}
-          />
-        </ComposerHandleContext>
+        <PanelChildThreadContext value>
+          <ComposerHandleContext value={null}>
+            <ChatView
+              key={childRef.threadId}
+              environmentId={childRef.environmentId}
+              threadId={childRef.threadId}
+              routeKind="server"
+              embedded={props.parentPanel}
+            />
+          </ComposerHandleContext>
+        </PanelChildThreadContext>
       </BackgroundThreadContext>
     </div>
   );
