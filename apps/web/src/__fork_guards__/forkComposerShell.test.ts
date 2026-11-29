@@ -714,26 +714,22 @@ describe("fork guard: fork-composer-shell", () => {
     );
     // The compact row is the base: one line centres on the action slot from the two tokens, and
     // the draft's own box sets its prompt back to 4px.
-    const promptLift = rules.find(
-      (rule) =>
-        rule.selector.includes('[data-chat-composer-overlay="true"]') &&
-        !rule.selector.includes("[data-draft-hero]") &&
-        rule.selector.endsWith("[data-fork-composer-prompt]") &&
-        rule.body.includes("padding-block:"),
-    );
-    expect(promptLift?.body, "one line centres on the 32px buttons").toMatch(
+    const promptLift = ruleBodyFor(rules, [
+      MARKER,
+      '[data-chat-composer-overlay="true"]',
+      "[data-fork-composer-prompt]",
+    ]);
+    expect(promptLift, "one line centres on the 32px buttons").toMatch(
       /--fork-composer-prompt-pad-block:\s*calc\(\s*\(var\(--fork-composer-action-slot\) - var\(--fork-composer-prompt-line\)\) \/ 2 \+ var\(--spacing\)\s*\)/u,
     );
     expect(theme).not.toMatch(/:not\(\[data-draft-hero\]\)\s*\[data-fork-composer-prompt\]/u);
     // A started thread's surface is 44px: 6px around the 32px slots, 8px around the buttons.
-    const compactBody = rules.find(
-      (rule) =>
-        rule.selector.includes('[data-chat-composer-overlay="true"]') &&
-        !rule.selector.includes("[data-draft-hero]") &&
-        rule.selector.endsWith('[data-chat-composer-body="true"]') &&
-        rule.body.includes("padding:"),
-    );
-    expect(compactBody?.body, "the compact row is 6px on every side").toMatch(
+    const compactBody = ruleBodyFor(rules, [
+      MARKER,
+      '[data-chat-composer-overlay="true"]',
+      '[data-chat-composer-body="true"]',
+    ]);
+    expect(compactBody, "the compact row is 6px on every side").toMatch(
       /padding:\s*calc\(var\(--spacing\) \* 1\.5\)/u,
     );
     expect(chatComposer).not.toMatch(
