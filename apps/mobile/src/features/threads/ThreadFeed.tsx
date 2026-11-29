@@ -255,7 +255,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
 import { useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
-import { placeNo3yThreadRows } from "../../../fork/no3yThreadRows";
+import { createNo3yThreadRowPlacer } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import {
@@ -2213,7 +2213,7 @@ function renderFeedEntry(
 
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   if (entry.type === "no3y-thread-rows") {
-    return <No3yThreadRowList rows={entry.rows} environmentId={props.environmentId} standing />;
+    return <No3yThreadRowList rows={entry.rows} standing />;
   }
   /* fork:end no3y-sprint-transcript-rows */
 
@@ -2968,7 +2968,7 @@ function renderFeedEntry(
         />
         {/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */}
         {entry.no3yThreadRows === undefined ? null : (
-          <No3yThreadRowList rows={entry.no3yThreadRows} environmentId={props.environmentId} />
+          <No3yThreadRowList rows={entry.no3yThreadRows} />
         )}
         {/* fork:end no3y-sprint-transcript-rows */}
         {/* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */}
@@ -4239,16 +4239,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     environmentId: props.environmentId,
     threadId: props.threadId,
   });
+  const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const presentedFeed = appendGuestPendingMessages(
     threadHost === null
       ? no3yPresentedFeed
-      : placeNo3yThreadRows(
-          no3yPresentedFeed,
-          props.feed,
-          threadFeedRunIsUnsettled(props.latestRun) && props.latestRun.turnEnded !== true
-            ? props.latestRun.runId
-            : null,
-        ),
+      : placeThreadRows(no3yPresentedFeed, props.feed, props.latestRun, props.environmentId),
     /* fork:end no3y-sprint-transcript-rows */
     guestShare,
     m,

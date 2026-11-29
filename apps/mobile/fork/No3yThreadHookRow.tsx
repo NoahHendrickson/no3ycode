@@ -7,6 +7,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -16,6 +17,7 @@ import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWo
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import { environmentThreadShells } from "../src/state/threads";
+import { useThreadPr } from "../src/state/use-thread-pr";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
@@ -100,6 +102,15 @@ function useOpenThread() {
   };
 }
 
+/** The thread's own pull request, its state read as the Threads sheet reads it. */
+function ThreadChip(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly palette: FlatGlassPalette;
+}) {
+  const chip = rowChips(props.thread, useThreadPr(props.thread))[0];
+  return chip === undefined ? null : <RowPullRequestChip chip={chip} palette={props.palette} />;
+}
+
 function HookRow(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -123,7 +134,6 @@ function HookRow(props: {
         : status === "failed"
           ? threadLaunchActivityLine(thread.source.lastError)
           : no3yHostRowActivity(thread, status);
-  const chip = thread === null ? undefined : rowChips(thread, null)[0];
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,7 +165,7 @@ function HookRow(props: {
         >
           {title}
         </Text>
-        {chip === undefined ? null : <RowPullRequestChip chip={chip} palette={palette} />}
+        {thread === null ? null : <ThreadChip thread={thread} palette={palette} />}
       </View>
       {activity === null ? null : (
         <Text
@@ -175,53 +185,33 @@ function HookRow(props: {
   );
 }
 
-function ThreadRow(props: {
-  readonly row: No3yThreadRow;
-  readonly environmentId: EnvironmentId;
-  readonly palette: FlatGlassPalette;
-}) {
-  const { row, palette } = props;
-  if (row.kind === "launch") {
-    return (
-      <HookRow
-        environmentId={row.environmentId ?? props.environmentId}
-        threadId={row.threadId}
-        fallbackTitle={row.title}
-        palette={palette}
-      />
-    );
-  }
-  // An older server names the thread only inside the report's key; its notice says which.
-  if (row.report.threadId === null) {
-    return (
-      <Text style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}>
-        {row.label}
-      </Text>
-    );
-  }
-  return (
-    <HookRow
-      environmentId={props.environmentId}
-      threadId={row.report.threadId}
-      fallbackTitle={row.label}
-      palette={palette}
-    />
-  );
-}
-
 /** A reply's thread rows, or a turn's rows standing on their own, one hooked row each. */
 export function No3yThreadRowList(props: {
   readonly rows: ReadonlyArray<No3yThreadRow>;
-  readonly environmentId: EnvironmentId;
   readonly standing?: boolean;
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   return (
     <View style={{ gap: 6, marginTop: props.standing ? 0 : 8, marginBottom: 4 }}>
-      {props.rows.map((row) => (
-        <ThreadRow key={row.id} row={row} environmentId={props.environmentId} palette={palette} />
-      ))}
+      {props.rows.map((row) =>
+        "thread" in row ? (
+          <HookRow
+            key={row.id}
+            environmentId={row.thread.environmentId}
+            threadId={row.thread.threadId}
+            fallbackTitle={row.fallbackTitle}
+            palette={palette}
+          />
+        ) : (
+          <Text
+            key={row.id}
+            style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
+          >
+            {row.label}
+          </Text>
+        ),
+      )}
     </View>
   );
 }

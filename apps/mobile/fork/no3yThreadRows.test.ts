@@ -1,4 +1,5 @@
 import {
+  EnvironmentId,
   MessageId,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2TurnItem,
@@ -11,10 +12,24 @@ import { formatThreadLink } from "@t3tools/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildThreadFeed, deriveThreadFeedPresentation } from "../src/lib/threadActivity";
-import { placeNo3yThreadRows } from "./no3yThreadRows";
+import {
+  buildThreadFeed,
+  deriveThreadFeedPresentation,
+  type ThreadFeedLatestRun,
+} from "../src/lib/threadActivity";
+import { createNo3yThreadRowPlacer } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
+const environmentId = EnvironmentId.make("env-1");
+
+function liveRun(run: string): ThreadFeedLatestRun {
+  return {
+    runId: RunId.make(run),
+    status: "running",
+    startedAt: "2026-11-29T00:00:00.000Z",
+    completedAt: null,
+  };
+}
 
 let ordinal = 0;
 function base(id: string, run: string, second: number) {
@@ -105,13 +120,15 @@ function feedOf(items: ReadonlyArray<OrchestrationV2TurnItem>) {
   );
 }
 
-/** Each row as its id, with a reply's thread rows (`launch:<thread>` / `report:<thread>`). */
-function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, liveRunId: string | null = null) {
+/** Each row as its id, with a reply's thread rows (`thread:<id>`, or `label:<words>`). */
+function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | null = null) {
   const feed = feedOf(items);
-  const rows = placeNo3yThreadRows(
-    deriveThreadFeedPresentation(feed, null, new Set()),
+  const latestRun = live === null ? null : liveRun(live);
+  const rows = createNo3yThreadRowPlacer()(
+    deriveThreadFeedPresentation(feed, latestRun, new Set(), new Set(), latestRun?.startedAt),
     feed,
-    liveRunId === null ? null : RunId.make(liveRunId),
+    latestRun,
+    environmentId,
   );
   return rows.map((row) => {
     const threadRows =
@@ -125,9 +142,7 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, liveRunId: string
       ? label
       : `${label} [${threadRows
           .map((thread) =>
-            thread.kind === "launch"
-              ? `launch:${thread.threadId}`
-              : `report:${thread.report.threadId}`,
+            "thread" in thread ? `thread:${thread.thread.threadId}` : `label:${thread.label}`,
           )
           .join(", ")}]`;
   });
@@ -145,7 +160,7 @@ describe("placeNo3yThreadRows", () => {
     ).toEqual([
       "message-user-run-1",
       "run-fold:run-1",
-      "message-reply-run-1 [launch:child-a, launch:child-b]",
+      "message-reply-run-1 [thread:child-a, thread:child-b]",
     ]);
   });
 
@@ -162,9 +177,8 @@ describe("placeNo3yThreadRows", () => {
     ).toEqual([
       "message-user-run-1",
       "run-fold:run-1",
-      "message-reply-run-1 [launch:child-b]",
-      "run-fold:run-2",
-      "message-reply-run-2 [launch:child-a]",
+      "message-reply-run-1 [thread:child-b]",
+      "message-reply-run-2 [thread:child-a]",
     ]);
   });
 
@@ -186,14 +200,13 @@ describe("placeNo3yThreadRows", () => {
       "run-fold:run-1",
       "message-reply-run-1",
       "message-user-run-2",
-      "message-reply-run-2 [launch:child-a]",
+      "message-reply-run-2 [thread:child-a]",
     ]);
   });
 
-  it("puts a report of a thread not launched here under its wake's reply", () => {
+  it("puts a report of a thread not launched here under its wake's reply, with no empty fold", () => {
     expect(placed([report("run-1", 1, "child-x"), reply("run-1", 2)])).toEqual([
-      "run-fold:run-1",
-      "message-reply-run-1 [report:child-x]",
+      "message-reply-run-1 [thread:child-x]",
     ]);
   });
 
@@ -209,9 +222,8 @@ describe("placeNo3yThreadRows", () => {
     ).toEqual([
       "message-user-run-1",
       "run-fold:run-1",
-      "message-reply-run-1 [launch:child-a]",
-      "standing [report:child-a]",
-      "run-fold:run-2",
+      "message-reply-run-1 [thread:child-a]",
+      "standing [thread:child-a]",
       "message-reply-run-2",
     ]);
   });
@@ -221,10 +233,11 @@ describe("placeNo3yThreadRows", () => {
       [prompt("run-1", 1), launch("run-1", 2, "child-a"), reply("run-1", 3, "Starting", true)],
       "run-1",
     );
-    expect(live.some((row) => row.includes("launch:child-a"))).toBe(false);
+    expect(live.some((row) => row.includes("thread:child-a"))).toBe(false);
     expect(placed([report("run-1", 1, "child-x")], "run-1")).toEqual([
-      "standing [report:child-x]",
+      "standing [thread:child-x]",
       "run-fold:run-1",
+      "live-activity-row",
     ]);
   });
 
@@ -232,13 +245,13 @@ describe("placeNo3yThreadRows", () => {
     const feed = feedOf([report("run-1", 1, "child-x"), reply("run-1", 2)]);
     const expanded = deriveThreadFeedPresentation(feed, null, new Set([RunId.make("run-1")]));
     expect(expanded.some((row) => row.type === "activity-group")).toBe(true);
-    const rows = placeNo3yThreadRows(expanded, feed, null);
+    const rows = createNo3yThreadRowPlacer()(expanded, feed, null, environmentId);
     expect(rows.some((row) => row.type === "activity-group")).toBe(false);
   });
 
   it("returns the presentation untouched with no launches or reports", () => {
     const feed = feedOf([prompt("run-1", 1), reply("run-1", 2)]);
     const presented = deriveThreadFeedPresentation(feed, null, new Set());
-    expect(placeNo3yThreadRows(presented, feed, null)).toBe(presented);
+    expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId)).toBe(presented);
   });
 });
