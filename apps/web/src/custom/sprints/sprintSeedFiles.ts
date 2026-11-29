@@ -235,12 +235,14 @@ const MEMORY_SEEN = '"$S/memory-seen.md"';
 const LIBRARY_SEEN = '"$S/library-seen"';
 const TURN_HOOK = [
   ...HOOK_SETUP,
+  // Sections share one budget, most important first; one that no longer fits says what to read.
+  'left=8500; emit() { n=$(wc -c < "$1"); if [ "$n" -le "$left" ]; then cat "$1"; left=$((left - n)); else echo "$2"; left=$((left - 120)); fi; }',
   'date "+Now: %A %Y-%m-%d %H:%M %Z"',
-  `ls -1t "$C" 2>/dev/null > "$S/library-now"; touch ${LIBRARY_SEEN}`,
-  `if ! cmp -s "$S/library-now" ${LIBRARY_SEEN}; then lines "$S/library-now" ${LIBRARY_SEEN} > "$S/library-added"; lines ${LIBRARY_SEEN} "$S/library-now" > "$S/library-removed"; if [ -s "$S/library-added" ]; then echo "Library files added, newest first:"; show "$S/library-added" 1500 "list the folder"; fi; if [ -s "$S/library-removed" ]; then echo "Library files removed:"; show "$S/library-removed" 600 "list the folder"; fi; mv "$S/library-now" ${LIBRARY_SEEN}; fi`,
-  `if [ -f "$M" ] && ! cmp -s "$M" ${MEMORY_SEEN}; then if [ -f ${MEMORY_SEEN} ]; then lines "$M" ${MEMORY_SEEN} > "$S/memory-added"; lines ${MEMORY_SEEN} "$M" > "$S/memory-removed"; echo "MEMORY.md changed. Its new or changed lines:"; show "$S/memory-added" 4000 "read MEMORY.md"; if [ -s "$S/memory-removed" ]; then echo "Lines it no longer has:"; show "$S/memory-removed" 1500 "read MEMORY.md"; fi; else echo "MEMORY.md changed. It now reads:"; show "$M" 6000; fi; cp "$M" ${MEMORY_SEEN}; fi`,
   // A marker per file the owner saved in the panel: show its text once, then drop the marker.
-  `for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do [ -e "$m" ] || continue; f=$(basename "$m" | sed 's#__#/#g'); echo "Your owner changed $f. It now reads:"; show "$D/$f" 2500; rm -f "$m"; done`,
+  `for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do [ -e "$m" ] || continue; f=$(basename "$m" | sed 's#__#/#g'); { echo "Your owner changed $f. It now reads:"; show "$D/$f" 2500; } > "$S/section"; emit "$S/section" "Your owner changed $f. Read it before you act."; rm -f "$m"; done`,
+  `if [ -f "$M" ] && ! cmp -s "$M" ${MEMORY_SEEN}; then if [ -f ${MEMORY_SEEN} ]; then lines "$M" ${MEMORY_SEEN} > "$S/memory-added"; lines ${MEMORY_SEEN} "$M" > "$S/memory-removed"; { echo "MEMORY.md changed. Its new or changed lines:"; show "$S/memory-added" 4000 "read MEMORY.md"; if [ -s "$S/memory-removed" ]; then echo "Lines it no longer has:"; show "$S/memory-removed" 1500 "read MEMORY.md"; fi; } > "$S/section"; else { echo "MEMORY.md changed. It now reads:"; show "$M" 6000; } > "$S/section"; fi; emit "$S/section" "MEMORY.md changed. Read it before you act."; cp "$M" ${MEMORY_SEEN}; fi`,
+  `ls -1t "$C" 2>/dev/null > "$S/library-now"; touch ${LIBRARY_SEEN}`,
+  `if ! cmp -s "$S/library-now" ${LIBRARY_SEEN}; then lines "$S/library-now" ${LIBRARY_SEEN} > "$S/library-added"; lines ${LIBRARY_SEEN} "$S/library-now" > "$S/library-removed"; { if [ -s "$S/library-added" ]; then echo "Library files added, newest first:"; show "$S/library-added" 1500 "list the folder"; fi; if [ -s "$S/library-removed" ]; then echo "Library files removed:"; show "$S/library-removed" 600 "list the folder"; fi; } > "$S/section"; emit "$S/section" "Library files were added or removed. List the folder."; mv "$S/library-now" ${LIBRARY_SEEN}; fi`,
   "exit 0",
 ].join("; ");
 const SESSION_START_HOOK = [

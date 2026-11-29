@@ -109,7 +109,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 9,
-  sha256: "83cabc7c94e0ef229ef69d5cc1c94bf42837ecaed717a1371e87a08267ba20e9",
+  sha256: "4d8101077e5f97165c70cd52fd3bb3df4347e94388aeabb3e522c4ad1c9a3046",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -243,6 +243,19 @@ describe("fork guard: fork-sprints", () => {
       const reshown = runTurnHook();
       expect(reshown.length).toBeLessThan(limit);
       expect(reshown).toContain("(Cut after 6000 bytes: read MEMORY.md for the rest.)");
+
+      // Everything at once still fits: what no longer does is named, owner edits first.
+      NodeFS.rmSync(NodePath.join(folder, ".claude/memory-seen.md"));
+      for (const file of ["CREW.md", SPRINT_PLAN_FILE, "STATE.md"]) {
+        write(`${SPRINT_OWNER_EDITS_DIRECTORY}/${file}`, "");
+      }
+      write("context/zz-another-report.md", "new");
+      const crowded = runTurnHook();
+      expect(crowded.length).toBeLessThan(limit);
+      expect(crowded).toContain("Your owner changed PLAN.md. It now reads:");
+      expect(crowded).toContain("MEMORY.md changed. Read it before you act.");
+      expect(crowded).toContain("Library files added, newest first:\nzz-another-report.md");
+      expect(runTurnHook()).not.toMatch(/owner changed|MEMORY\.md changed|Library files/);
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }
