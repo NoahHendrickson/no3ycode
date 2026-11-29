@@ -371,11 +371,12 @@ import { ForkChip } from "~/custom/ForkChip";`;
           NodeFS.mkdirSync(NodePath.dirname(NodePath.join(root, path)), { recursive: true });
           NodeFS.writeFileSync(NodePath.join(root, path), text);
         };
-        const story = `import { ForkChip } from "~/custom/ForkChip";\nimport { ForkMark } from "../../../web/src/custom/ForkMark";\nimport { cn } from "~/lib/utils";`;
+        const story = `import { ForkChip } from "~/custom/ForkChip";\nimport { ForkMark } from "../../../web/src/custom/ForkMark";\nimport * as Icons from "~/custom/icons/shim";\nimport { cn } from "~/lib/utils";`;
         write(STORY, story);
         write("apps/web/src/custom/ForkChip.tsx", "export function ForkChip() {}");
         write("apps/web/src/custom/ForkChip.css", "[data-fork-chip] {}");
         write("apps/web/src/custom/ForkMark.tsx", "export function ForkMark() {}");
+        write("apps/web/src/custom/icons/shim.tsx", "export const A = 1;");
         write("apps/web/src/lib/utils.ts", "export const cn = () => '';");
         write(".fork/figma-kit.json", "{}");
         DesignLint.stampFigma(root, [STORY], { node: "1:2" });
@@ -395,6 +396,12 @@ import { ForkChip } from "~/custom/ForkChip";`;
         // A component imported by a relative path counts as well as one by the alias.
         DesignLint.stampFigma(root, [STORY], { node: "1:2" });
         write("apps/web/src/custom/ForkMark.tsx", "export function ForkMark() { return 1; }");
+        expect((DesignLint.checkFigma(root) as readonly Finding[])[0]?.message).toMatch(
+          /changed since/,
+        );
+        // So does a namespace import (Icons.stories.tsx reads the icon shim this way).
+        DesignLint.stampFigma(root, [STORY], { node: "1:2" });
+        write("apps/web/src/custom/icons/shim.tsx", "export const A = 2;");
         expect((DesignLint.checkFigma(root) as readonly Finding[])[0]?.message).toMatch(
           /changed since/,
         );

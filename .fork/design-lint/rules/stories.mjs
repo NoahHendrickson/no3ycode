@@ -17,12 +17,13 @@ export function exportedComponents(text) {
     .filter(({ name }) => /[a-z]/u.test(name) && !/(?:Provider|Context)$/u.test(name));
 }
 
-/** A file's named imports: each source with the names it brings in. */
+/** A file's imports, named, default or namespace: each source with the names it brings in by
+    name (a namespace or default import brings its source alone). */
 export function namedImports(text) {
-  return [...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/gu)].map(
+  return [...text.matchAll(/import\s+(?:type\s+)?([^"';]*?)\s+from\s+["']([^"']+)["']/gu)].map(
     (match) => ({
       source: match[2],
-      names: match[1]
+      names: (/\{([^}]*)\}/u.exec(match[1])?.[1] ?? "")
         .split(",")
         .map(
           (part) =>
