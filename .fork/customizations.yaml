@@ -8732,16 +8732,14 @@
     It is held while a newer turn is still to run or settle, or while the thread's own background
     work holds the turn open (backgroundWorkHoldsCompletion, PR watches aside), such as a review
     it started. The turn that ends that work reports instead, or the hold is let go when the
-    work ends or the newer turn stops (mayEndHold). A turn the thread's own wake started (a
-    message with a `notification`, a PR check or comment, or a `delegatedCompletion`, its
-    delegated tasks finishing) waits
+    work ends or the newer turn stops (mayEndHold). A turn the thread's own work started waits
     FORK_BOT_WAKE_QUIET (20 minutes, longer than a CI run) before it reports, so a newer turn
-    settling meanwhile speaks for it and a fix-and-recheck loop reports once, at its end (owner,
-    2026-11-29: about half of a sprint's report wakes were these and ended "Nothing to report.";
-    they chose a delay over dropping them, so a child stuck after a failed check is still heard).
-    A wake that ends a PR watch (`watchEnded`: merged or closed) reports at once like any other.
-    A failure always reports at once, and
-    requests are never held. Holds and quiet waits live in memory, so a restart drops them. Reports
+    settling meanwhile speaks for it and a fix-and-recheck loop reports once, at its end, while a
+    child stuck after a failed check is still heard. Its own work is a PR-watch, subagent or
+    command notice, or a `delegatedCompletion` (forkBotTurnStart names each notice kind); a
+    delegated task's question and a restart resuming the turn (`system`) are news and report at
+    once. So do a failure, a wake that ends a PR watch (merged or closed) and requests, which are
+    never held (settledReportWait). Holds and quiet waits live in memory, so a restart drops them. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's
     conversation (no fresh session) and are not held by fork-scheduled-wake-hold. Work-thread
@@ -8761,6 +8759,8 @@
   watch:
     - apps/server/src/server.ts
     - packages/contracts/src/orchestrationV2.ts
+    # Fenced: monitorPullRequestStamps is exported, so a wake that ends a watch reports at once.
+    - apps/server/src/orchestration-v2/Orchestrator.ts
   verify:
     - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts

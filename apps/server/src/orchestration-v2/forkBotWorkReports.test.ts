@@ -8,6 +8,7 @@ import {
   EventId,
   MessageId,
   type OrchestrationV2DomainEvent,
+  type OrchestrationV2Notification,
   type OrchestrationV2Run,
   NodeId,
   ProjectId,
@@ -642,7 +643,7 @@ it.effect(
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
-it("tells a thread's own wakes from other sends, a merge or close aside", () => {
+it("tells who started a turn, naming each notice that is the thread's own work", () => {
   const pullRequest = {
     host: "github.com",
     repository: "owner/repo",
@@ -650,26 +651,45 @@ it("tells a thread's own wakes from other sends, a merge or close aside", () => 
     watchStartedAt: "2026-11-29T00:00:00.000Z",
     headSha: null,
   };
-  const monitor = (watchEnded?: true) => ({
-    notification: {
-      source: { kind: "monitor" as const, pullRequest: { ...pullRequest, watchEnded } },
-      outcome: "completed" as const,
-      summary: "#7: checks passed",
-    },
+  const notice = (source: OrchestrationV2Notification["source"]) => ({
+    createdBy: "agent" as const,
+    notification: { source, outcome: "completed" as const, summary: "notice" },
   });
-  assert.isTrue(ForkBotWorkReports.forkBotWakeStarted(monitor()));
-  assert.isFalse(ForkBotWorkReports.forkBotWakeStarted(monitor(true)));
-  // ProviderContinuationService sends delegated tasks' results with no notification.
-  assert.isTrue(
-    ForkBotWorkReports.forkBotWakeStarted({
-      delegatedCompletion: {
-        parentRunId: "run:thread:ci:ordinal:1" as never,
-        generation: 1,
-        taskIds: [],
+  const start = ForkBotWorkReports.forkBotTurnStart;
+  for (const [message, expected] of [
+    [{ createdBy: "user" as const }, { by: "owner", endsWatch: false }],
+    [{ createdBy: "agent" as const }, { by: "other", endsWatch: false }],
+    [
+      { createdBy: "agent" as const, idleCompaction: "onReturn" as const },
+      { by: "compaction", endsWatch: false },
+    ],
+    // A PR check or comment, a native subagent or background command finishing: check-ins.
+    [notice({ kind: "monitor", pullRequest }), { by: "wake", endsWatch: false }],
+    [
+      notice({ kind: "monitor", pullRequest: { ...pullRequest, watchEnded: true } }),
+      { by: "wake", endsWatch: true },
+    ],
+    [notice({ kind: "subagent" }), { by: "wake", endsWatch: false }],
+    [notice({ kind: "command" }), { by: "wake", endsWatch: false }],
+    [notice({ kind: "background_task" }), { by: "wake", endsWatch: false }],
+    // ProviderContinuationService sends delegated tasks' results with no notification.
+    [
+      {
+        createdBy: "agent" as const,
+        delegatedCompletion: {
+          parentRunId: "run:thread:ci:ordinal:1" as never,
+          generation: 1,
+          taskIds: [],
+        },
       },
-    }),
-  );
-  assert.isFalse(ForkBotWorkReports.forkBotWakeStarted({}));
+      { by: "wake", endsWatch: false },
+    ],
+    // A delegated task's question and a restart resuming the turn are news.
+    [notice({ kind: "delegated_task", taskIds: [] }), { by: "other", endsWatch: false }],
+    [notice({ kind: "system" }), { by: "other", endsWatch: false }],
+  ] as const) {
+    assert.deepEqual(start(message), expected);
+  }
 });
 
 it("names the bot a listed thread works for, never a subagent's or side chat's", () => {
