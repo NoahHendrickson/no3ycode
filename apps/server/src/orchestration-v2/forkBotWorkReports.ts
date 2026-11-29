@@ -14,7 +14,7 @@ import {
   ThreadId,
   isListedThreadLineage,
 } from "@t3tools/contracts";
-import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
+import { forkBotWorkOwner, isForkBotThread, isForkSprintThread } from "@t3tools/shared/forkBotTags";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -81,42 +81,94 @@ interface Notice {
   };
 }
 
-const CHECK_THE_REST = `This notice comes from T3 Code, not from your owner. Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." Your other threads may have changed too, so check them while you are at it.`;
+/** How much of a settled turn's last reply a notice carries, so most reports need no thread read. */
+export const FORK_BOT_REPORT_REPLY_CHARS = 1_500;
+/** A bot with a run in one of these is busy: a notice written now waits behind that turn. */
+const BUSY_RUN_STATUSES: ReadonlyArray<OrchestrationV2Run["status"]> = [
+  "preparing",
+  "queued",
+  "starting",
+  "running",
+  "waiting",
+];
 
-function notice(work: OrchestrationV2AppThread, report: Report): Notice {
+/** Sends the bot to all of its work. Only a queued notice saying it covers a later report, since
+    the bot then looks at every thread anyway. */
+const CHECK_OTHERS = "Your other threads may have changed too";
+/** Whether a notice's own words, not a reply it quotes, send the bot to all of its work. */
+function sendsToAllWork(text: string): boolean {
+  return text.split("\n").some((line) => !line.startsWith(">") && line.includes(CHECK_OTHERS));
+}
+const FROM_T3 = "This notice comes from T3 Code, not from your owner.";
+const CHECK_THE_REST = `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`;
+// A sprint keeps no DIGEST.md, and each of its threads reports for itself; only a notice that
+// waits behind a turn can stand for later reports, so only that one sends it to the rest.
+const SPRINT_CHECK_OTHERS = `${CHECK_OTHERS}: this notice waited behind another turn, and reports that came meanwhile were left out of it, so check the threads that may have moved.`;
+
+/** What a notice is written knowing: whether its bot is a sprint, whether the bot was busy, and
+    the settled turn's last reply. */
+interface NoticeContext {
+  readonly sprint: boolean;
+  readonly busy: boolean;
+  readonly reply: string | null;
+}
+
+function replyBlock(work: OrchestrationV2AppThread, reply: string | null): string {
+  const read = `t3_thread_read, threadId ${work.id}, limit 3`;
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy
+  if (reply === null) return `It left no reply. Read its latest messages with ${read}.`;
+  const cut = reply.length > FORK_BOT_REPORT_REPLY_CHARS;
+  const quoted = (cut ? reply.slice(0, FORK_BOT_REPORT_REPLY_CHARS) : reply)
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy
+  return `Its last reply${cut ? `, cut after ${FORK_BOT_REPORT_REPLY_CHARS} characters` : ""}:\n\n${quoted}\n\nRead its latest messages with ${read} only if that does not tell you what happened.`;
+}
+
+function notice(work: OrchestrationV2AppThread, report: Report, context: NoticeContext): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
-  const read = `Read its latest messages with t3_thread_read, threadId ${work.id}, limit 5.`;
+  const others = context.sprint ? (context.busy ? ` ${SPRINT_CHECK_OTHERS}` : "") : null;
+  const handle =
+    others === null
+      ? CHECK_THE_REST
+      : `${FROM_T3} Handle it as your rules say: update STATE.md only if something in it changed, then report only what needs your owner, or reply with exactly "Nothing to report."${others}`;
   switch (report.kind) {
     case "settled": {
       const failed = report.run.status === "failed";
       return {
         prefix: REPORT_MESSAGE_PREFIX,
         coveredBy: [REPORT_MESSAGE_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${read}\n\n${CHECK_THE_REST}`,
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, context.reply)}\n\n${handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
     }
     case "watched": {
       const failed = report.run.status === "failed";
+      const quiet =
+        others === null
+          ? `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`
+          : `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${others === "" ? "" : `${others} Report only what another thread has that your owner has not seen.`}`;
       return {
         prefix: SEEN_MESSAGE_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy: [REPORT_MESSAGE_PREFIX, SEEN_MESSAGE_PREFIX],
-        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${read}\n\nThis notice comes from T3 Code, not from your owner. They have already seen it, so do not report it. Your other threads may have changed too, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`,
+        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, context.reply)}\n\n${quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
       };
     }
     case "request": {
       const question = report.waits === "question";
+      const settles = context.sprint ? "PLAN.md, CREW.md or MEMORY.md" : "JOB.md or CREW.md";
       return {
         prefix: REPORT_MESSAGE_PREFIX,
         // Someone is waiting: always said outright, never left to a notice about other work.
         coveredBy: [],
         text: question
-          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when JOB.md or CREW.md already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${CHECK_THE_REST}`
-          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${CHECK_THE_REST}`,
+          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${settles} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${handle}`
+          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${handle}`,
         summary: `${work.title} ${question ? "has a question" : "needs an approval"}`,
         outcome: "updated",
         request: { id: report.request.id, kind: report.waits },
@@ -155,6 +207,20 @@ const make = Effect.gen(function* () {
     return message?.createdBy === "user" ? ("owner" as const) : ("other" as const);
   });
 
+  /** The text of `run`'s last assistant reply, or null when it left none. */
+  const lastReply = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+    const { messages } = yield* projections.getThreadRecords(threadId, ["messages"], {
+      messageRunIds: [run.id],
+      messageRoles: ["assistant"],
+    });
+    const text = messages
+      .filter((message) => message.text.trim() !== "")
+      .toSorted((left, right) => DateTime.Order(left.createdAt, right.createdAt))
+      .at(-1)
+      ?.text.trim();
+    return text ?? null;
+  });
+
   /** Whether a client had the thread open at or after `since`. */
   const ownerWasThere = Effect.fnUntraced(function* (threadId: ThreadId, since: DateTime.Utc) {
     const { lastVisitedAt } = yield* projections.getThread(threadId);
@@ -167,7 +233,9 @@ const make = Effect.gen(function* () {
     key: string,
     value: Report,
   ) {
-    const bot = yield* projections.getThreadRecords(botId, ["runs"], { runStatuses: ["queued"] });
+    const bot = yield* projections.getThreadRecords(botId, ["runs"], {
+      runStatuses: BUSY_RUN_STATUSES,
+    });
     if (
       !isForkBotThread(bot.thread.tags) ||
       bot.thread.archivedAt !== null ||
@@ -175,11 +243,21 @@ const make = Effect.gen(function* () {
     ) {
       return;
     }
-    const next = notice(work, value);
-    if (
-      bot.runs.some((run) => next.coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)))
-    ) {
-      return;
+    const next = notice(work, value, {
+      sprint: isForkSprintThread(bot.thread.tags),
+      busy: bot.runs.length > 0,
+      reply: value.kind === "request" ? null : yield* lastReply(work.id, value.run),
+    });
+    const covering = bot.runs
+      .filter(
+        (run) =>
+          run.status === "queued" &&
+          next.coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
+      )
+      .map((run) => run.userMessageId);
+    if (covering.length > 0) {
+      const queued = yield* projections.getMessagesById(botId, covering);
+      if ([...queued.values()].some((message) => sendsToAllWork(message.text))) return;
     }
     yield* engine.dispatch({
       type: "message.dispatch",

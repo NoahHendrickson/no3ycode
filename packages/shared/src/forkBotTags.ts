@@ -29,6 +29,14 @@ export function isForkBotThread(tags: ReadonlyArray<string> | undefined): boolea
   return tags?.includes(FORK_BOT_THREAD_TAG) === true;
 }
 
+/** The second tag that makes a bot a sprint — see `.fork/customizations.yaml#fork-sprints`. A
+    subagent inherits it without `bot`, so a sprint is always both. */
+export const FORK_SPRINT_TAG = "sprint";
+
+export function isForkSprintThread(tags: ReadonlyArray<string> | undefined): boolean {
+  return isForkBotThread(tags) && tags?.includes(FORK_SPRINT_TAG) === true;
+}
+
 /** The tag that makes a thread a coordinator — see `.fork/customizations.yaml#fork-coordinator-threads`.
     Here, beside the bot tags, so the server words its notices to one by the same spelling. */
 export const FORK_COORDINATOR_TAG = "coordinator";

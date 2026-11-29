@@ -51,6 +51,76 @@ const layerTest = Layer.mergeAll(
   ),
 );
 
+const projectId = ProjectId.make("project:bots");
+
+/** Threads, messages and settled runs for the reactor to hear about. */
+const harness = Effect.fnUntraced(function* (now: DateTime.Utc) {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const create = (threadId: ThreadId, title: string, tag: string) =>
+    Effect.gen(function* () {
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make(`create:${threadId}`),
+        threadId,
+        projectId,
+        title,
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        commandId: CommandId.make(`tag:${threadId}`),
+        threadId,
+        tag,
+        tagged: true,
+      });
+    });
+  const send = (threadId: ThreadId, key: string, createdBy: "user" | "agent") =>
+    orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make(`send:${key}`),
+      threadId,
+      messageId: MessageId.make(`message:${key}`),
+      text: key,
+      attachments: [],
+      dispatchMode: { type: "queue_after_active" },
+      createdBy,
+      creationSource: createdBy === "user" ? "web" : "mcp",
+    });
+  const runFor = (threadId: ThreadId, key: string) =>
+    projections
+      .getThreadRecords(threadId, ["runs"])
+      .pipe(Effect.map(({ runs }) => runs.find((run) => run.userMessageId === `message:${key}`)!));
+  const settled = (run: OrchestrationV2Run, status: "completed" | "failed", completedAt = now) =>
+    ({
+      id: EventId.make(`event:${run.id}:${status}`),
+      type: "run.updated",
+      threadId: run.threadId,
+      runId: run.id,
+      occurredAt: completedAt,
+      payload: { ...run, status, completedAt },
+    }) satisfies OrchestrationV2DomainEvent;
+  const reportsOf = (botId: ThreadId) =>
+    projections.getThreadRecords(botId, ["messages", "runs"]).pipe(
+      Effect.map(({ messages, runs }) =>
+        messages
+          .filter((message) => message.id.startsWith("message:fork-bot-work-report:"))
+          .map((message) => ({
+            message,
+            status: runs.find((run) => run.userMessageId === message.id)?.status,
+          })),
+      ),
+    );
+
+  return { create, send, runFor, settled, reportsOf };
+});
+
 it.effect(
   "tells a bot when its work settles a turn or waits on someone, once per queued notice",
   () =>
@@ -58,76 +128,12 @@ it.effect(
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const projections = yield* ProjectionStore.ProjectionStoreV2;
       const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
-      const projectId = ProjectId.make("project:bots");
       const botId = ThreadId.make("thread:bot");
       const workId = ThreadId.make("thread:work");
       const now = yield* DateTime.now;
 
-      const create = (threadId: ThreadId, title: string, tag: string) =>
-        Effect.gen(function* () {
-          yield* orchestrator.dispatch({
-            type: "thread.create",
-            commandId: CommandId.make(`create:${threadId}`),
-            threadId,
-            projectId,
-            title,
-            modelSelection,
-            runtimeMode: "full-access",
-            interactionMode: "default",
-            branch: null,
-            worktreePath: null,
-            createdBy: "user",
-            creationSource: "web",
-          });
-          yield* orchestrator.dispatch({
-            type: "thread.tag.set",
-            commandId: CommandId.make(`tag:${threadId}`),
-            threadId,
-            tag,
-            tagged: true,
-          });
-        });
-      const send = (threadId: ThreadId, key: string, createdBy: "user" | "agent") =>
-        orchestrator.dispatch({
-          type: "message.dispatch",
-          commandId: CommandId.make(`send:${key}`),
-          threadId,
-          messageId: MessageId.make(`message:${key}`),
-          text: key,
-          attachments: [],
-          dispatchMode: { type: "queue_after_active" },
-          createdBy,
-          creationSource: createdBy === "user" ? "web" : "mcp",
-        });
-      const runFor = (threadId: ThreadId, key: string) =>
-        projections
-          .getThreadRecords(threadId, ["runs"])
-          .pipe(
-            Effect.map(({ runs }) => runs.find((run) => run.userMessageId === `message:${key}`)!),
-          );
-      const settled = (
-        run: OrchestrationV2Run,
-        status: "completed" | "failed",
-        completedAt = now,
-      ) =>
-        ({
-          id: EventId.make(`event:${run.id}:${status}`),
-          type: "run.updated",
-          threadId: run.threadId,
-          runId: run.id,
-          occurredAt: completedAt,
-          payload: { ...run, status, completedAt },
-        }) satisfies OrchestrationV2DomainEvent;
-      const reports = projections.getThreadRecords(botId, ["messages", "runs"]).pipe(
-        Effect.map(({ messages, runs }) =>
-          messages
-            .filter((message) => message.id.startsWith("message:fork-bot-work-report:"))
-            .map((message) => ({
-              message,
-              status: runs.find((run) => run.userMessageId === message.id)?.status,
-            })),
-        ),
-      );
+      const { create, send, runFor, settled, reportsOf } = yield* harness(now);
+      const reports = reportsOf(botId);
 
       yield* create(botId, "Scout", "bot");
       // The owner is mid-chat with the bot, so its notices queue behind that turn.
@@ -261,6 +267,94 @@ it.effect(
         (report) => report.message.notification?.summary === "Fix the flaky test failed",
       );
       assert.equal(third?.status, "queued");
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect(
+  "hands a sprint each settled turn's last reply, and sends it to its other threads only after waiting",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
+      const now = yield* DateTime.now;
+      const { create, send, runFor, settled, reportsOf } = yield* harness(now);
+      const sprintId = ThreadId.make("thread:sprint");
+      const reports = reportsOf(sprintId);
+      const reply = (run: OrchestrationV2Run, key: string, text: string, at = now) =>
+        projections.apply({
+          id: EventId.make(`event:reply:${key}`),
+          type: "message.updated",
+          threadId: run.threadId,
+          runId: run.id,
+          occurredAt: now,
+          payload: {
+            id: MessageId.make(`message:reply:${key}`),
+            threadId: run.threadId,
+            runId: run.id,
+            nodeId: null,
+            role: "assistant",
+            text,
+            attachments: [],
+            streaming: false,
+            createdBy: "agent",
+            creationSource: "server",
+            createdAt: at,
+            updatedAt: at,
+          },
+        });
+
+      yield* create(sprintId, "Composer sprint", "sprint");
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        commandId: CommandId.make("tag:sprint-bot"),
+        threadId: sprintId,
+        tag: "bot",
+        tagged: true,
+      });
+      const work = (key: string) => ThreadId.make(`thread:${key}`);
+      for (const key of ["chips", "rows", "tabs"]) {
+        yield* create(work(key), `Fix the ${key}`, `bot-work:${sprintId}`);
+        yield* send(work(key), `launch-${key}`, "agent");
+      }
+      const chips = yield* runFor(work("chips"), "launch-chips");
+      yield* reply(chips, "chips-progress", "Looking at the chip styles.");
+      yield* reply(
+        chips,
+        "chips-final",
+        "Opened PR #12. Checks are running.",
+        DateTime.add(now, { seconds: 1 }),
+      );
+
+      // An idle sprint gets the reply, nothing about DIGEST.md, and no sweep of its other threads.
+      yield* reactor.handle(settled(chips, "completed"));
+      const [first] = yield* reports;
+      assert.include(
+        first?.message.text,
+        "Its last reply:\n\n> Opened PR #12. Checks are running.",
+      );
+      assert.include(first?.message.text, "only if that does not tell you what happened");
+      assert.notInclude(first?.message.text, "Looking at the chip styles.");
+      assert.notInclude(first?.message.text, "DIGEST.md");
+      assert.notInclude(first?.message.text, "Your other threads may have changed too");
+
+      // That notice waits now, so the next one goes out on its own and sends the sprint to the rest.
+      const rows = yield* runFor(work("rows"), "launch-rows");
+      yield* reply(
+        rows,
+        "rows-final",
+        "x".repeat(ForkBotWorkReports.FORK_BOT_REPORT_REPLY_CHARS + 10),
+      );
+      yield* reactor.handle(settled(rows, "failed"));
+      const second = (yield* reports).find((report) => report.message.id !== first!.message.id);
+      assert.include(second?.message.text, "failed its latest turn");
+      assert.include(second?.message.text, "cut after 1500 characters");
+      assert.include(second?.message.text, "this notice waited behind another turn");
+
+      // Which covers a third: the sprint is already sent to look at every thread.
+      const tabs = yield* runFor(work("tabs"), "launch-tabs");
+      yield* reactor.handle(settled(tabs, "completed"));
+      assert.lengthOf(yield* reports, 2);
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 

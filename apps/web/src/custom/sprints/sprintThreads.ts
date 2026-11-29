@@ -6,13 +6,11 @@
  * No runtime imports from bots/botThreads here: botThreads reads this module.
  */
 import { type EnvironmentId, ModelSelection, type ScopedThreadRef } from "@t3tools/contracts";
-import { isForkBotThread } from "@t3tools/shared/forkBotTags";
+import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-/** The second tag that makes a bot a sprint. A subagent inherits it without `bot`, so a sprint
-    is always both. */
-export const FORK_SPRINT_TAG = "sprint";
+export { FORK_SPRINT_TAG } from "@t3tools/shared/forkBotTags";
 /** Where sprint folders live, relative to the No-project workspace root, beside `bots`. */
 export const SPRINT_FOLDERS_DIRECTORY = "sprints";
 /** The sprint's plan: its goal on the first line under the title, then its phases. */
@@ -26,7 +24,7 @@ export const SPRINT_OWNER_EDITS_DIRECTORY = ".claude/owner-edits";
 export function isSprintThread(shell: {
   readonly tags?: ReadonlyArray<string> | undefined;
 }): boolean {
-  return isForkBotThread(shell.tags) && shell.tags?.includes(FORK_SPRINT_TAG) === true;
+  return isForkSprintThread(shell.tags);
 }
 
 /** Sprints the sidebar lists, oldest first so a sprint keeps its place. */

@@ -8646,7 +8646,13 @@
     prefix, text and the queued notices that cover it, in one place (forkBotWorkReports notice).
     Cost: every notice is a bot turn, so none goes out for an idle compaction or for an archived
     or deleted bot; and while a notice is still queued, later turns add none, since it tells the
-    bot to check all of its work. A queued quiet notice covers only another quiet one, and a
+    bot to check all of its work. A settled or watched notice carries the run's last assistant
+    reply (its first FORK_BOT_REPORT_REPLY_CHARS characters, saying when cut, or that it left
+    none), so the bot reads the thread only when that is not enough: each read is a whole extra
+    model call over the bot's context. A sprint's notices drop DIGEST.md and say to update
+    STATE.md only if something in it changed; one sends a sprint to its other threads only when
+    the sprint was busy as the notice was written (a run preparing, queued, starting, running or
+    waiting), and only a queued notice that says so covers later reports. A queued quiet notice covers only another quiet one, and a
     question or approval is never covered: someone waiting is always said outright. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's
