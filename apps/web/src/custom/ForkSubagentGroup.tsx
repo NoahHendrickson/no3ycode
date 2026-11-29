@@ -294,7 +294,14 @@ function ForkSubagentLineMark(props: {
 }) {
   const { member } = props;
   return (
-    <span aria-hidden className="relative me-0.5 flex size-4 shrink-0 items-center justify-center">
+    <SidebarV2StatusBadge
+      className="me-0.5"
+      status={
+        props.withStatus
+          ? { mark: forkSubagentStatusMark(member.mark), seed: member.id }
+          : undefined
+      }
+    >
       <ForkProviderMarkOr
         driver={forkSubagentMarkDriver(member)}
         size="1rem"
@@ -309,10 +316,7 @@ function ForkSubagentLineMark(props: {
           />
         }
       />
-      {props.withStatus ? (
-        <SidebarV2StatusBadge status={forkSubagentStatusMark(member.mark)} seed={member.id} />
-      ) : null}
-    </span>
+    </SidebarV2StatusBadge>
   );
 }
 

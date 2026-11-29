@@ -12,19 +12,24 @@ import { serverEnvironment } from "~/state/server";
 import type { ForkThreadProvider } from "./forkThreadModel";
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
 
+const MARK_SIZES = {
+  sm: { rem: "0.875rem", icon: "size-3.5" },
+  md: { rem: "1rem", icon: "size-4" },
+} as const;
+
 export function ForkThreadProviderMark(props: {
   readonly provider: ForkThreadProvider;
-  readonly size?: "sm" | "md" | undefined;
+  readonly size: keyof typeof MARK_SIZES;
 }) {
   const { provider } = props;
-  const md = props.size === "md";
+  const size = MARK_SIZES[props.size];
   return (
     <ForkProviderMarkOr
       driver={provider.driver}
-      size={md ? "1rem" : "0.875rem"}
+      size={size.rem}
       fallback={
         provider.driver === null ? null : (
-          <ProviderLogo provider={provider} driver={provider.driver} md={md} />
+          <ProviderLogo provider={provider} driver={provider.driver} iconClassName={size.icon} />
         )
       }
     />
@@ -35,7 +40,7 @@ export function ForkThreadProviderMark(props: {
 function ProviderLogo(props: {
   readonly provider: ForkThreadProvider;
   readonly driver: ProviderDriverKind;
-  readonly md: boolean;
+  readonly iconClassName: string;
 }) {
   const { environmentId, instanceId } = props.provider;
   const entry = useAtomValue(serverEnvironment.providersValueAtom(environmentId), (all) =>
@@ -48,7 +53,7 @@ function ProviderLogo(props: {
       accentColor={entry?.accentColor}
       acpRegistryIconUrl={entry?.iconUrl}
       className="z-auto"
-      iconClassName={props.md ? "size-4" : "size-3.5"}
+      iconClassName={props.iconClassName}
     />
   );
 }

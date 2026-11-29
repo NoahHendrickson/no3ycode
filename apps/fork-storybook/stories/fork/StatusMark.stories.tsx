@@ -145,14 +145,16 @@ export const Badges: Story = {
         const status = sidebarV2CardTopStatus(kind, { goalActive: false });
         return (
           <Row key={kind ?? "idle"} label={status?.label ?? "Idle"}>
-            <span className="relative flex size-4 shrink-0 items-center justify-center">
+            <SidebarV2StatusBadge status={{ mark: status, seed: kind ?? "idle", celebrate: false }}>
               <ForkProviderMarkOr
                 driver={ProviderDriverKind.make("claudeAgent")}
                 size="1rem"
                 fallback={null}
               />
-              <SidebarV2StatusBadge status={status} seed={kind ?? "idle"} celebrate={false} />
-            </span>
+            </SidebarV2StatusBadge>
+            <SidebarV2StatusBadge
+              status={{ mark: status, seed: kind ?? "idle", celebrate: false }}
+            />
           </Row>
         );
       })}
