@@ -115,9 +115,9 @@ describe("fork guard: fork-coordinator-threads", () => {
       /\[data-fork-coordinator-toggle\] \{\s*background: var\(--fork-composer-vessel-bg\);/u,
     );
     // Figma 558:7712: a white wash and lit rim on their own layer, over whichever surface paints.
-    expect(shellCss).toContain("--fork-coordinator-toggle-radius: 10px;");
+    expect(shellCss).toContain("--fork-checkbox-pill-radius: 10px;");
     expect(shellCss).toMatch(
-      /&::after \{[^}]*background: var\(--fork-coordinator-toggle-wash\);\s*box-shadow: var\(--fork-coordinator-toggle-rim\);/u,
+      /&::after \{[^}]*background: var\(--fork-coordinator-toggle-wash, none\);\s*box-shadow: var\(\s*--fork-coordinator-toggle-rim,/u,
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");

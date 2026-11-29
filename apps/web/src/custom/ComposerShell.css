@@ -59,21 +59,33 @@
   background: var(--fork-composer-vessel-bg);
 }
 
-/* Outranks CheckboxPill.css's own corner. */
-:root[data-fork="noahhendrickson-t3code"] [data-fork-checkbox-pill][data-fork-coordinator-toggle] {
-  border-radius: var(--fork-coordinator-toggle-radius);
-}
-
-:root[data-fork="noahhendrickson-t3code"] {
-  --fork-coordinator-toggle-radius: var(--radius-lg);
-}
-
-/* Flat Glass and Basic follow the owner's Figma 558:7712. */
+/* Flat Glass and Basic follow the owner's Figma 558:7712: one edge on a layer of its own, above
+   whichever surface a sheet paints, native glass included. Dark themes light it with a white wash
+   and glints; on Basic Light, where white glints vanish, it falls back to the vessel's ring. */
 :root[data-fork="noahhendrickson-t3code"]:is(
     [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
     [data-fork-theme="basic"]
   ) {
-  --fork-coordinator-toggle-radius: 10px;
+  --fork-checkbox-pill-radius: 10px;
+
+  & [data-fork-coordinator-toggle] {
+    position: relative;
+    isolation: isolate;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--fork-coordinator-toggle-wash, none);
+      box-shadow: var(
+        --fork-coordinator-toggle-rim,
+        inset 0 0 0 1px var(--fork-draft-vessel-ring, var(--fork-composer-border))
+      );
+      pointer-events: none;
+    }
+  }
 }
 
 :root[data-fork="noahhendrickson-t3code"]:is(
@@ -84,34 +96,6 @@
   --fork-coordinator-toggle-rim:
     inset 0 -0.5px 0.5px rgb(255 255 255 / 50%), inset 0 0.5px 0.5px rgb(255 255 255 / 60%),
     inset 0 1px 3px rgb(255 255 255 / 25%);
-}
-
-/* A white wash and a lit rim over that surface, on a layer of their own so they sit above whichever
-   surface a sheet paints, native glass included. */
-:root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
-    [data-fork-theme="basic"].dark
-  )
-  [data-fork-coordinator-toggle] {
-  position: relative;
-  isolation: isolate;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--fork-coordinator-toggle-wash);
-    box-shadow: var(--fork-coordinator-toggle-rim);
-    pointer-events: none;
-  }
-}
-
-/* White glints vanish on Basic Light, so it keeps the vessel's ring. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"]:not(.dark)
-  [data-fork-coordinator-toggle] {
-  box-shadow: inset 0 0 0 1px var(--fork-draft-vessel-ring, var(--fork-composer-border));
 }
 
 /* Two ComposerControls in one pill: the halves take the pill's height, ink and type. A learned

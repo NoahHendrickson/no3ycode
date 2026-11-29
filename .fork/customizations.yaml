@@ -10550,8 +10550,8 @@
     owns structure and type, its caller the surface, over a neutral default), over the composer
     card's top-right corner, last and right-aligned in the chip row above it (owner's placement).
     It matches the owner's Figma pill (kit 558:7712, 2026-11-28):
-    checkbox, then custom/icons/CoordinatorIcon (the kit's workflow-square-10 with its top node
-    filled) and the label, the composer chips' type in strong
+    checkbox, then CoordinatorIcon (custom/icons/lucide-hugeicons: the kit's workflow-square-10
+    with its top node filled) and the label, the composer chips' type in strong
     (on Flat Glass, white) text, 10px corners on Flat Glass and Basic. It wears the composer card's
     own surface (owner, 2026-11-27; a CSS blur cannot reach the desktop wallpaper behind the
     window): the vessel's fill (custom/ComposerShell.css), then on Flat Glass and Basic dark a 16%
@@ -10670,7 +10670,6 @@
     - apps/web/src/custom/SidebarV2ListSection.tsx
     - apps/web/src/custom/sidebarV2SectionThreads.ts
     - apps/web/src/custom/coordinator/CoordinatorDraftToggle.tsx
-    - apps/web/src/custom/icons/CoordinatorIcon.tsx
     - apps/web/src/custom/CheckboxPill.tsx
     - apps/web/src/custom/CheckboxPill.css
     - apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx

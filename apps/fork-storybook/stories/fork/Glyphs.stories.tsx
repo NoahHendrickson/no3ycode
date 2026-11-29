@@ -7,9 +7,8 @@ import { CornerRadiusIcon } from "~/custom/designMode/panel/CornerRadiusIcon";
 import { LayerTypeIcon } from "~/custom/designMode/panel/LayerTypeIcon";
 import { PaddingIcon } from "~/custom/designMode/panel/PaddingIcon";
 import { ForkReturnGlyph } from "~/custom/ForkReturnGlyph";
-import { CoordinatorIcon } from "~/custom/icons/CoordinatorIcon";
 import type { IconSvgElement } from "~/custom/icons/hugeiconsFill";
-import { HugeGlyph } from "~/custom/icons/lucide-hugeicons";
+import { CoordinatorIcon, HugeGlyph } from "~/custom/icons/lucide-hugeicons";
 import {
   ForkProviderMark,
   ForkProviderMarkOr,

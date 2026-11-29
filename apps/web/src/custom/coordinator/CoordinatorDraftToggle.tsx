@@ -2,7 +2,7 @@
     in the card's own surface (ComposerShell.css) — see
     `.fork/customizations.yaml#fork-coordinator-threads`. */
 import { CheckboxPill } from "../CheckboxPill";
-import { CoordinatorIcon } from "../icons/CoordinatorIcon";
+import { CoordinatorIcon } from "../icons/lucide-hugeicons";
 
 export function CoordinatorDraftToggle(props: {
   readonly on: boolean;
