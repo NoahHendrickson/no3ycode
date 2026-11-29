@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { Package04Icon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 
-export function SidebarV2SprintsRow(props: {
+export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   readonly children: ReactNode;

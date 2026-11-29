@@ -75,12 +75,12 @@ export const DESIGN_ARBITRARY_VALUE_ALLOW = [
  */
 export const DESIGN_LINT_ALLOWLIST = [
   // { rule: "A1", file: "apps/web/src/theme.custom.css", match: ".fork-wordmark", reason: "…" },
-  ...b5Exempt("route page", {
+  ...b5Exempt("route page", "a route's whole screen", {
     "scheduled/ScheduledPage.tsx": ["ScheduledPage"],
     "scheduled/ScheduledTaskDetail.tsx": ["ScheduledTaskDetail"],
     "scheduled/ScheduledTaskEditor.tsx": ["ScheduledTaskEditor"],
   }),
-  ...b5Exempt("page layout: lays out one screen or panel", {
+  ...b5Exempt("page layout", "lays out one screen or panel", {
     "DraftLaunchpad.tsx": ["DraftLaunchpad"],
     "sideChat/SideChatShell.tsx": ["SideChatShell"],
     "splitThreads/SplitThreadPanes.tsx": ["SplitThreadPanes"],
@@ -90,7 +90,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       "BotThreadsHeader",
       "BotThreadsSearchInput",
       "BotThreadsListControls",
-      "BotThreadsCloseButton",
       "BotThreadsListBody",
       "BotThreadsList",
     ],
@@ -100,31 +99,19 @@ export const DESIGN_LINT_ALLOWLIST = [
     "designMode/panel/ForkDesignPanel.tsx": ["ForkDesignPanel"],
     "designMode/ForkLayersTree.tsx": ["ForkLayersTree"],
   }),
-  ...b5Exempt("section: lays out storied atoms for one region of one screen", {
+  ...b5Exempt("section", "lays out storied atoms for one region of one screen", {
     "SidebarV2ChromeRows.tsx": ["SidebarV2ChromeActionRows", "SidebarV2ChatActionRows"],
     "CollapsedThreadTabs.tsx": ["CollapsedThreadTabs"],
     "bots/CollapsedPetalTabs.tsx": ["CollapsedPetalTabs"],
-    "bots/SidebarV2BotsSection.tsx": ["SidebarV2BotsRow"],
+    "bots/SidebarV2BotsSection.tsx": ["SidebarV2BotsSection"],
     "bots/BotMascotDetailsSection.tsx": ["BotMascotDetailsSection"],
-    "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsRow"],
-    "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsRow"],
+    "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
+    "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
     "sprints/SprintGoal.tsx": ["SprintGoal"],
     "sprints/SprintThreadModel.tsx": ["SprintThreadModel"],
     "sprints/SprintContext.tsx": ["SprintContext"],
-    "threadLaunchCards/ForkThreadLaunchCards.tsx": [
-      "ForkThreadRowList",
-      "ForkWorkReportRow",
-      "ForkThreadHookRow",
-    ],
-    "threadLaunchCards/ForkThreadRequestCard.tsx": [
-      "ForkThreadRequestCard",
-      "ForkAnsweredRequestCard",
-    ],
-    "threadLaunchCards/ForkThreadReadyToMerge.tsx": [
-      "ForkThreadReadyToMerge",
-      "ForkMergeRequestChip",
-    ],
+    "threadLaunchCards/ForkThreadLaunchCards.tsx": ["ForkThreadRowList"],
     "sprints/SprintPanelTabs.tsx": ["SprintPanelTabStrip", "SprintPanelTabContent"],
     "sprints/SprintFileEditor.tsx": ["SprintFileEditor", "SprintFileFooter", "NoSprintFileAccess"],
     "bots/BotThreadsChild.tsx": [
@@ -135,7 +122,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SprintPullRequests.tsx": ["SprintPullRequests"],
     "sprints/SprintEmptyConversation.tsx": ["SprintEmptyConversation"],
     "bots/BotDigest.tsx": ["BotDigestAsks"],
-    "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunsHeader", "ScheduledRunRows"],
+    "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunsHeader"],
     "designMode/panel/SentPreviewResolution.tsx": ["SentPreviewResolution"],
     "designMode/panel/sections/AppearanceSection.tsx": ["AppearanceSection"],
     "designMode/panel/sections/LayoutSection.tsx": ["LayoutSection"],
@@ -148,7 +135,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "designMode/panel/sections/TypographySection.tsx": ["TypographySection"],
     "designMode/panel/sections/section.tsx": ["SideFields"],
   }),
-  ...b5Exempt("provider/host: draws no UI of its own", {
+  ...b5Exempt("provider", "draws no UI of its own", {
     "ForkSubagentLinkChip.tsx": ["ForkSubagentLinkScope"],
     "forkTimelineRowMotion.tsx": ["ForkTimelineRowFrame"],
     "voice/ForkDictationHotkeyHost.tsx": ["ForkDictationHotkeyHost"],
@@ -156,86 +143,119 @@ export const DESIGN_LINT_ALLOWLIST = [
     // Renders whatever the picker's host passes for a model row.
     "modelRowControl.tsx": ["RowControlSlot"],
   }),
-  ...b5Exempt("screen backdrop: full-bleed art behind a screen", {
+  ...b5Exempt("backdrop", "full-bleed art behind a screen", {
     "BasicNewAgentBackdrop.tsx": ["BasicNewAgentBackdrop"],
     "pixelTexture/PixelTextureBackdrop.tsx": ["PixelTextureBackdrop"],
   }),
-  ...b5Exempt("wrapper: the unstyled base under Tabs and MenuTabs (Components/Tabs)", {
-    "SegmentedTabs.tsx": ["SegmentedTabs", "SegmentedTab", "SegmentedMenuTabs", "SegmentedMenuTab"],
-  }),
-  ...b5Exempt("wrapper: reads live thread state, then draws a storied view", {
-    // BotThreadsCompactRowView, Fork/Petal work row › Compact.
-    "bots/BotThreadsCompactRow.tsx": ["BotThreadsCompactRow"],
-    // ForkSubagentStartLineView, Fork/Subagent line.
-    "ForkSubagentGroup.tsx": ["ForkSubagentGroup", "ForkSubagentNotice"],
-    // SubagentLinkMark in a ContextChip, Fork/Subagent link.
-    "ForkSubagentLinkChip.tsx": ["ForkSubagentLinkChip"],
-    // BotMascot, Fork/Petal mascot.
-    "bots/BotMascot.tsx": ["BotEmptyConversation", "BotHeaderMascot"],
-    // SidebarProviderUpdatesButtonView.
-    "SidebarProviderUpdatesButton.tsx": ["SidebarProviderUpdatesButton"],
-    // MusicStripCardView, Fork/Music strip.
-    "music/MusicStrip.tsx": ["SidebarMusicStrip"],
-    // SidebarV2AutomationsHoverCardView and SidebarV2AutomationsRunView, Fork/Automations hover card.
-    "SidebarV2AutomationsHoverCard.tsx": ["SidebarV2AutomationsHoverCard"],
-    // ComposerPendingUserInputPanel and forkApprovalNoticeItem, Fork/Petal digest › Work thread requests.
-    "bots/BotChildRequests.tsx": ["BotChildQuestion", "BotChildApproval"],
-  }),
-  ...b5Exempt("frame of storied cards: draws only the slots its callers fill", {
-    // The Questions card's frame, Fork/Composer cards › Question card and Fork/Petal digest.
-    "ForkQuestionCard.tsx": ["ForkQuestionCard"],
-    // The banner every digest card draws in, Fork/Petal digest.
-    "bots/BotDigestBottom.tsx": ["BotDigestBanner"],
-  }),
-  ...b5Exempt("part of a storied card, drawn only inside it", {
-    // The Questions card's option row, Fork/Composer cards › Question card and Fork/Petal digest.
-    "ForkQuestionOption.tsx": ["ForkQuestionOption"],
-    // BotDigestBottom's and the status line's button, Fork/Petal digest › Dismissed hidden.
-    "bots/BotDigestBottom.tsx": ["BotDigestShowDismissed"],
-  }),
-  ...b5Exempt("wrapper: the sidebar chrome's look on a primitive (Fork/Sidebar controls)", {
-    "SidebarChromeButton.tsx": ["SidebarChromeGroup", "SidebarChromeRadioItem"],
-  }),
-  ...b5Exempt("wrapper around CheckboxPill (Fork/Checkbox pill)", {
-    "coordinator/CoordinatorDraftToggle.tsx": ["CoordinatorDraftToggle"],
-  }),
-  ...b5Exempt("part of a storied row: its PR chips, also drawn in a conversation's thread row", {
-    // BotThreadsCompactRowView's chips, Fork/Petal work row; ForkThreadHookRow draws them too.
-    "bots/BotThreadRowChips.tsx": ["BotThreadRowChips"],
-  }),
-  ...b5Exempt("wrapper: the frame both storied bot rows draw in (Fork/Petal work row)", {
-    "bots/BotThreadsPanel.tsx": ["BotThreadsRowFrame"],
-  }),
-  ...b5Exempt("wrapper: picks the fork's provider mark or upstream's ProviderInstanceIcon", {
-    "ForkThreadProviderMark.tsx": ["ForkThreadProviderMark"],
-  }),
-  ...b5Exempt("wrapper around PullRequestChipControl (Fork/Composer PR chip)", {
-    "ComposerPullRequestChip.tsx": ["ThreadPullRequestChip"],
-  }),
-  ...b5Exempt("wrapper around ComposerModelPicker", {
-    "scheduled/ScheduledTaskModelPicker.tsx": ["ScheduledTaskModelPicker"],
-    "sprints/SprintModelPicker.tsx": ["SprintModelPicker"],
-  }),
-  ...b5Exempt("wrapper around upstream's ThreadHoverCardPopup, which places it", {
-    "SubagentRowHoverCardPopup.tsx": ["SubagentRowHoverCardPopup"],
-  }),
-  ...b5Exempt(
-    "settings row: upstream SettingsRow and Switch over a fork setting, no look of its own",
-    {
-      "noeyLessZen.tsx": ["NoeyLessZenRow"],
+  ...b5Exempt("part", "the unstyled base under the storied tab strips", {
+    "SegmentedTabs.tsx": {
+      SegmentedTabs: "Tabs",
+      SegmentedTab: "Tabs",
+      SegmentedMenuTabs: "MenuTabs",
+      SegmentedMenuTab: "MenuTabs",
     },
-  ),
-  ...b5Exempt("wrapper around an upstream control that reads live state itself", {
-    "ComposerModelPicker.tsx": ["ComposerModelPicker"],
-    "DraftMachineChip.tsx": ["DraftMachineChip"],
-    "EmbeddedThreadPullRequestsPanel.tsx": ["EmbeddedThreadPullRequestsPanel"],
+  }),
+  ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
+    "bots/BotThreadsCompactRow.tsx": { BotThreadsCompactRow: "BotThreadsCompactRowView" },
+    "ForkSubagentGroup.tsx": {
+      ForkSubagentGroup: "ForkSubagentStartLineView",
+      ForkSubagentNotice: "ForkSubagentStartLineView",
+    },
+    "ForkSubagentLinkChip.tsx": { ForkSubagentLinkChip: "SubagentLinkMark" },
+    "bots/BotMascot.tsx": { BotEmptyConversation: "BotMascot", BotHeaderMascot: "BotMascot" },
+    "SidebarProviderUpdatesButton.tsx": {
+      SidebarProviderUpdatesButton: "SidebarProviderUpdatesButtonView",
+    },
+    "music/MusicStrip.tsx": { SidebarMusicStrip: "MusicStripCardView" },
+    "SidebarV2AutomationsHoverCard.tsx": {
+      SidebarV2AutomationsHoverCard: "SidebarV2AutomationsHoverCardView",
+    },
+    // ForkWorkReportRow picks the row or the request card a report's thread needs.
+    "threadLaunchCards/ForkThreadLaunchCards.tsx": {
+      ForkThreadHookRow: "ForkThreadHookRowView",
+      ForkWorkReportRow: "ForkThreadHookRowView",
+    },
+    "threadLaunchCards/ForkThreadRequestCard.tsx": {
+      ForkThreadRequestCard: "ForkThreadQuestionCardView",
+      ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",
+    },
+    "threadLaunchCards/ForkThreadReadyToMerge.tsx": {
+      ForkThreadReadyToMerge: "ForkThreadReadyToMergeView",
+      // Holds Merge PR's sent state.
+      ForkMergeRequestChip: "ForkMergeRequestChipView",
+    },
+    "bots/BotThreadsPanel.tsx": { BotThreadsCloseButton: "StagePanelCloseButton" },
+    "coordinator/CoordinatorDraftToggle.tsx": { CoordinatorDraftToggle: "CheckboxPill" },
+    // Picks the fork's provider mark or upstream's ProviderInstanceIcon.
+    "ForkThreadProviderMark.tsx": { ForkThreadProviderMark: "ForkProviderMark" },
+    "ComposerPullRequestChip.tsx": { ThreadPullRequestChip: "PullRequestChipControl" },
+    // ComposerModelPicker, drawn as Fork/Model picker.
+    "scheduled/ScheduledTaskModelPicker.tsx": { ScheduledTaskModelPicker: "ModelPicker" },
+    "sprints/SprintModelPicker.tsx": { SprintModelPicker: "ModelPicker" },
+    // The sidebar chrome's look on a primitive, Fork/Sidebar controls.
+    "SidebarChromeButton.tsx": {
+      SidebarChromeGroup: "SidebarControls",
+      SidebarChromeRadioItem: "SidebarControls",
+    },
+  }),
+  ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {
+    "bots/BotChildRequests.tsx": {
+      BotChildQuestion: "ComposerPendingUserInputPanel",
+      BotChildApproval: "ComposerBannerStack",
+    },
+    "scheduled/ScheduledRunsTable.tsx": { ScheduledRunRows: "TableRow" },
+    "SubagentRowHoverCardPopup.tsx": { SubagentRowHoverCardPopup: "ThreadHoverCardPopup" },
+    "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },
+    "ComposerModelPicker.tsx": { ComposerModelPicker: "ProviderModelPicker" },
+    "DraftMachineChip.tsx": { DraftMachineChip: "BranchToolbarEnvironmentSelector" },
+    "EmbeddedThreadPullRequestsPanel.tsx": {
+      EmbeddedThreadPullRequestsPanel: "ThreadPullRequestsPanel",
+    },
+  }),
+  ...b5Exempt("frame", "draws only the slots its storied callers fill", {
+    "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
+    "bots/BotDigestBottom.tsx": { BotDigestBanner: "PetalDigest" },
+    // The frame both storied bot rows draw in.
+    "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsRowView" },
+  }),
+  ...b5Exempt("part", "drawn only inside the storied card or row", {
+    "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
+    "bots/BotDigestBottom.tsx": { BotDigestShowDismissed: "PetalDigest" },
+    // Also drawn in a conversation's thread row.
+    "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCompactRowView" },
   }),
 ];
 
-/** B5 entries for components that are not atomic: one per name, which must match exactly. */
-function b5Exempt(reason, byFile) {
+/** B5 exemption kinds. Layout kinds (route page, page layout, section) may not hold atoms; a
+    wrapper, frame or part names the storied component or story it draws in `wraps`; an upstream
+    wrapper names the upstream export it wraps, which its file imports. design-lint checks all of
+    it (rules/stories.mjs). */
+export const B5_KINDS = [
+  "route page",
+  "page layout",
+  "section",
+  "provider",
+  "backdrop",
+  "wrapper",
+  "upstream wrapper",
+  "frame",
+  "part",
+];
+
+/** B5 entries for components that are not atomic: `byFile` maps each file to its names, or to
+    `{ name: wraps }` for the kinds that name what they draw. A name must match exactly. */
+function b5Exempt(kind, reason, byFile) {
   return Object.entries(byFile).flatMap(([file, names]) =>
-    names.map((name) => ({ rule: "B5", file: `apps/web/src/custom/${file}`, name, reason })),
+    (Array.isArray(names) ? names.map((name) => [name, undefined]) : Object.entries(names)).map(
+      ([name, wraps]) => ({
+        rule: "B5",
+        file: `apps/web/src/custom/${file}`,
+        name,
+        kind,
+        reason: `${kind}: ${reason}`,
+        ...(wraps === undefined ? {} : { wraps }),
+      }),
+    ),
   );
 }
 

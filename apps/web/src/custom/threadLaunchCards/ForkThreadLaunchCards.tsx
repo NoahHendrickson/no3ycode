@@ -17,11 +17,10 @@ import { useEnvironmentThreadRefs, useQuietThreadShell } from "~/state/entities"
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
+import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
-import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
-import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
 import { useSplitPane } from "../splitThreads/splitPaneContext";
 import { useSplitThreadStore } from "../splitThreads/splitThreadStore";
@@ -33,58 +32,22 @@ import {
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
-import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
+import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
   readyCardLink,
   threadRowLiveState,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import {
-  type ForkThreadLaunch,
-  threadLaunchActivityLine,
-} from "@t3tools/client-runtime/fork-thread-launches";
+import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, threadRowTurnOf } from "./threadLaunch.logic";
+import {
+  ForkThreadHookRowView,
+  ForkThreadRowMark,
+  HookedCard,
+  PendingLaunchRow,
+} from "./threadCardViews";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
 const readyCardsShown = new Set<string>();
-
-const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
-
-/** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
-function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
-  // Drawn, not bordered: Chromium rounds a 1.25px border down to 1px. The down arm hangs below the
-  // row by a transform, so it can be longer without making the row taller.
-  return props.arm === "down" ? (
-    <svg
-      aria-hidden
-      viewBox="0 0 10 16"
-      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center text-muted-foreground/40"
-    >
-      <path d="M0.625 16V4A3.375 3.375 0 0 1 4 0.625H10" {...HOOK_STROKE} />
-    </svg>
-  ) : (
-    <svg
-      aria-hidden
-      viewBox="0 0 10 10"
-      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center text-muted-foreground/40"
-    >
-      <path d="M0.625 0V6A3.375 3.375 0 0 0 4 9.375H10" {...HOOK_STROKE} />
-    </svg>
-  );
-}
-
-const ROW = "flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
-
-function PendingLaunchRow(props: { readonly launch: ForkThreadLaunch }) {
-  return (
-    <div className={ROW} data-fork-thread-launch-card={props.launch.callStatus}>
-      <Hook />
-      <span className="truncate">{props.launch.title ?? "New thread"}</span>
-      <span className="shrink-0 text-xs">
-        {props.launch.callStatus === "starting" ? "Starting" : "Could not start"}
-      </span>
-    </div>
-  );
-}
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -150,50 +113,35 @@ export function ForkThreadHookRow(props: {
 
   const hasCard = ready !== null && thread !== null;
   const row = (
-    <div
-      className={ROW}
-      data-fork-thread-launch-card={props.kind === "launch" ? "started" : props.kind}
-    >
-      <Hook arm={hasCard ? "down" : props.arm} />
-      <button
-        type="button"
-        className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
-        onClick={openThread}
-      >
-        {thread === null ? (
-          <SidebarV2StatusBadge status={{ mark: status, seed: threadKey, celebrate: false }} />
+    <ForkThreadHookRowView
+      kind={props.kind === "launch" ? "started" : props.kind}
+      arm={hasCard ? "down" : props.arm}
+      mark={
+        thread === null ? (
+          <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
         ) : (
           <ThreadMark thread={thread} status={status} seed={threadKey} />
-        )}
-        <span className="truncate">{title}</span>
-        <span role={status === null ? undefined : "status"} className="sr-only">
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          {status?.label ?? "Idle"}
-        </span>
-        {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
-      </button>
-      <BotThreadRowChips
-        chips={ready === null ? chips : chips.slice(1)}
-        onOpen={openPrLink}
-        className="flex shrink-0 items-center gap-1.5 text-xs"
-      />
-      {activity === null ? null : <span className="min-w-0 truncate text-xs">{activity}</span>}
-    </div>
+        )
+      }
+      title={title}
+      statusLabel={status?.label ?? null}
+      error={error}
+      chips={ready === null ? chips : chips.slice(1)}
+      onOpenPullRequest={openPrLink}
+      activity={activity}
+      onOpenThread={openThread}
+    />
   );
   if (!hasCard) return row;
   return (
-    <div className="flex max-w-full flex-col gap-2">
-      {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
-      <div className="ps-3">{row}</div>
-      <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
-        <ForkThreadReadyToMerge
-          thread={thread}
-          link={ready}
-          ready={live.ready !== null}
-          onOpenThread={openThread}
-        />
-      </div>
-    </div>
+    <HookedCard row={row}>
+      <ForkThreadReadyToMerge
+        thread={thread}
+        link={ready}
+        ready={live.ready !== null}
+        onOpenThread={openThread}
+      />
+    </HookedCard>
   );
 }
 
@@ -204,11 +152,12 @@ function ThreadMark(props: {
   readonly status: SidebarV2TopStatusMark | null;
   readonly seed: string;
 }) {
-  const provider = useForkThreadProvider(props.thread);
   return (
-    <SidebarV2StatusBadge status={{ mark: props.status, seed: props.seed, celebrate: false }}>
-      {provider.driver === null ? null : <ForkThreadProviderMark provider={provider} size="md" />}
-    </SidebarV2StatusBadge>
+    <ForkThreadRowMark
+      provider={useForkThreadProvider(props.thread)}
+      status={props.status}
+      seed={props.seed}
+    />
   );
 }
 

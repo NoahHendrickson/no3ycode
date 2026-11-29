@@ -13,6 +13,11 @@ export declare const DESIGN_LINT_ALLOWLIST: Array<{
   file?: string;
   match?: string;
   name?: string;
+  /** B5 only: one of B5_KINDS. */
+  kind?: string;
+  /** B5 only: the storied component (or upstream export) a wrapper, frame or part draws. */
+  wraps?: string;
   reason: string;
 }>;
+export declare const B5_KINDS: string[];
 export declare const RUNTIME_TOKEN_PREFIXES: string[];

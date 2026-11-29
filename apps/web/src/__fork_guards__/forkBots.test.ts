@@ -273,7 +273,7 @@ describe("fork guard: fork-bots", () => {
   });
 
   it("paints Bots above a collapsible Threads section, with the bots' own density", () => {
-    expect(sidebar).toContain("<SidebarV2BotsRow");
+    expect(sidebar).toContain("<SidebarV2BotsSection");
     // Hidden while empty, but kept from New petal until the created Petal reaches the store.
     expect(sidebar).toMatch(/const botsSection = !newPetal\.shown \? null/u);
     expect(sidebar).toContain("{botsSection}");

@@ -440,7 +440,7 @@ describe("fork guard: fork-sprints", () => {
 
   it("draws the Sprints section and tags a new sprint `sprint` before `bot`", () => {
     const sidebar = readSibling("../components/Sidebar.tsx");
-    expect(sidebar).toContain("<SidebarV2SprintsRow");
+    expect(sidebar).toContain("<SidebarV2SprintsSection");
     // Hidden while empty, so the chrome's New sprint row owns the dialog that starts one.
     expect(sidebar).toMatch(/const sprintsSection =\s*sprintThreads\.length === 0 \? null/u);
     expect(sidebar).toContain("{sprintsSection}");

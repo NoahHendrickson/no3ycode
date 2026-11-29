@@ -1,100 +1,501 @@
 {
-  "apps/fork-storybook/stories/components/Alert.stories.tsx": "6fdc1c6f5db1d78f",
-  "apps/fork-storybook/stories/components/AlertDialog.stories.tsx": "52c1114ad1c0c8b8",
-  "apps/fork-storybook/stories/components/Autocomplete.stories.tsx": "840366223421481f",
-  "apps/fork-storybook/stories/components/Badge.stories.tsx": "068ced8af8040f5e",
-  "apps/fork-storybook/stories/components/Button.stories.tsx": "55e3fcd7dfb840d9",
-  "apps/fork-storybook/stories/components/ButtonGroup.stories.tsx": "1b38c6133ab9f3bd",
-  "apps/fork-storybook/stories/components/Calendar.stories.tsx": "065b48594f353d84",
-  "apps/fork-storybook/stories/components/Checkbox.stories.tsx": "9d137eb0c123650d",
-  "apps/fork-storybook/stories/components/Collapsible.stories.tsx": "a8a4dae7a42123ae",
-  "apps/fork-storybook/stories/components/CollapsibleSectionHeader.stories.tsx": "e96749286158f189",
-  "apps/fork-storybook/stories/components/ColorPicker.stories.tsx": "ab08c639f4627624",
-  "apps/fork-storybook/stories/components/Combobox.stories.tsx": "25f451cc4013bccb",
-  "apps/fork-storybook/stories/components/Command.stories.tsx": "9f8d1b9dffacbad9",
-  "apps/fork-storybook/stories/components/Dialog.stories.tsx": "86f02cf5c5d9e25c",
-  "apps/fork-storybook/stories/components/DiscoveryList.stories.tsx": "bf4c05d7c7816e2a",
-  "apps/fork-storybook/stories/components/DraftInput.stories.tsx": "99350ec677f87a25",
-  "apps/fork-storybook/stories/components/Empty.stories.tsx": "3de8774c8f6a09ca",
-  "apps/fork-storybook/stories/components/FormField.stories.tsx": "67bbe3bc4bc17685",
-  "apps/fork-storybook/stories/components/Input.stories.tsx": "0758416e0afaf4e2",
-  "apps/fork-storybook/stories/components/InputGroup.stories.tsx": "9df1cc3b948bbe78",
-  "apps/fork-storybook/stories/components/Kbd.stories.tsx": "71a340c6d531db4d",
-  "apps/fork-storybook/stories/components/Label.stories.tsx": "4c4596f37daafcfb",
-  "apps/fork-storybook/stories/components/Menu.stories.tsx": "9b5a2fa6318946c8",
-  "apps/fork-storybook/stories/components/MiddleTruncate.stories.tsx": "93858df821a67f90",
-  "apps/fork-storybook/stories/components/NumberField.stories.tsx": "1decdf7e63b999d3",
-  "apps/fork-storybook/stories/components/PanelTabCloseButton.stories.tsx": "ab74d7ad0b9a9a06",
-  "apps/fork-storybook/stories/components/Popover.stories.tsx": "a48ecfb58a61a593",
-  "apps/fork-storybook/stories/components/PreviewCard.stories.tsx": "d2a425df49296405",
-  "apps/fork-storybook/stories/components/QrCode.stories.tsx": "ae7a722ddc0ab4c0",
-  "apps/fork-storybook/stories/components/RadioGroup.stories.tsx": "b408a07fa10d1af8",
-  "apps/fork-storybook/stories/components/RefreshIcon.stories.tsx": "6f9ed337af269044",
-  "apps/fork-storybook/stories/components/ScrollArea.stories.tsx": "581ec2374e1ae7a4",
-  "apps/fork-storybook/stories/components/Select.stories.tsx": "62de1a0ab56c31e1",
-  "apps/fork-storybook/stories/components/Separator.stories.tsx": "5279d430baf48c30",
-  "apps/fork-storybook/stories/components/Sheet.stories.tsx": "2ab5f82431d88df2",
-  "apps/fork-storybook/stories/components/Sidebar.stories.tsx": "c249a4cc9dc63fcd",
-  "apps/fork-storybook/stories/components/Skeleton.stories.tsx": "ec3dc88893394eb0",
-  "apps/fork-storybook/stories/components/Spinner.stories.tsx": "fc7ea4c546aa9fef",
-  "apps/fork-storybook/stories/components/StandalonePage.stories.tsx": "263df7645cbf4f8f",
-  "apps/fork-storybook/stories/components/Switch.stories.tsx": "91957c1252211f72",
-  "apps/fork-storybook/stories/components/Table.stories.tsx": "15d01cc8c177cbe5",
-  "apps/fork-storybook/stories/components/Tabs.stories.tsx": "10e0aaf6107f6534",
-  "apps/fork-storybook/stories/components/Textarea.stories.tsx": "19a872fecbe8ab95",
-  "apps/fork-storybook/stories/components/Toast.stories.tsx": "95b70da9237c88e8",
-  "apps/fork-storybook/stories/components/Toggle.stories.tsx": "d1f75d73c69a2a9f",
-  "apps/fork-storybook/stories/components/ToggleGroup.stories.tsx": "cfdc1c68f03dad66",
-  "apps/fork-storybook/stories/components/Tooltip.stories.tsx": "cf08be21c655d4db",
-  "apps/fork-storybook/stories/components/Wizard.stories.tsx": "94143a0766e56a79",
-  "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": "c53b2c8480ac6844",
-  "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": "af393c6500e1e290",
-  "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": "58486c92db4c7668",
-  "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": "add99a361c431144",
-  "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": "4737b0e1de2f71ec",
-  "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": "89982e0f4c0778ac",
-  "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": "bf68a4a6e6135828",
-  "apps/fork-storybook/stories/fork/ComposerPermissions.stories.tsx": "54a0980506432061",
-  "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": "b156b3111c9c1035",
-  "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": "4d345bfb6b218e8e",
-  "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": "af273ccfaa5d0e60",
-  "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": "8b92df37b43f2a96",
-  "apps/fork-storybook/stories/fork/DesignPanelControls.stories.tsx": "6fc4c1ec84b04389",
-  "apps/fork-storybook/stories/fork/Dictation.stories.tsx": "e76b7140acf244a9",
-  "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": "daf72bd8768daad5",
-  "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": "dcf162e6d83e4d3d",
-  "apps/fork-storybook/stories/fork/EnvironmentLabel.stories.tsx": "e578c4807c057663",
-  "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": "40a2b9ee933cab7c",
-  "apps/fork-storybook/stories/fork/ListItem.stories.tsx": "9a8c6ae4b67ab836",
-  "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": "067905313f4265d3",
-  "apps/fork-storybook/stories/fork/LiveTaskList.stories.tsx": "938ad749d31f040e",
-  "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": "140293f2618edd96",
-  "apps/fork-storybook/stories/fork/MusicStrip.stories.tsx": "0a71f7fbf692f4fc",
-  "apps/fork-storybook/stories/fork/PetalCard.stories.tsx": "87053aedede7a22e",
-  "apps/fork-storybook/stories/fork/PetalDigest.stories.tsx": "49f581deead1da20",
-  "apps/fork-storybook/stories/fork/PetalGridTile.stories.tsx": "5da523e6946e15ee",
-  "apps/fork-storybook/stories/fork/PetalLayoutPicker.stories.tsx": "d40f7d143d3625eb",
-  "apps/fork-storybook/stories/fork/PetalWorkRow.stories.tsx": "b66f170d97210a6c",
-  "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": "a22fad29a3f7f1d9",
-  "apps/fork-storybook/stories/fork/SidebarAutomationsHoverCard.stories.tsx": "871b600f78f85ea9",
-  "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": "5ce3a2a8242f000b",
-  "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": "845f55e8a802a427",
-  "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": "f4995b2b88f7947e",
-  "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": "73c4ae3b46bf2b6b",
-  "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": "e328040ab6af780d",
-  "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": "de1393fbcbad0fbf",
-  "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": "58f33408bdbd5cc1",
-  "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": "7b832ad4f7a73340",
-  "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": "c4da93d5db86572e",
-  "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": "d506ded39fc6673a",
-  "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": "79fbf172ece2a33a",
-  "apps/fork-storybook/stories/fork/ThemePicker.stories.tsx": "819dcb7b564de19f",
-  "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": "a549f3d82550c8cf",
-  "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": "62a176c6c22aa1c5",
-  "apps/fork-storybook/stories/fork/TurnFoldLabel.stories.tsx": "a6d34b1d32adb051",
-  "apps/fork-storybook/stories/fork/UpdateDownloadRing.stories.tsx": "82fcebcd2aff3fa5",
-  "apps/fork-storybook/stories/foundations/Colors.stories.tsx": "869e4974eb84bfb1",
-  "apps/fork-storybook/stories/foundations/Geometry.stories.tsx": "c845a7b5340b2535",
-  "apps/fork-storybook/stories/foundations/Icons.stories.tsx": "44310b2de6a6c1a8",
-  "apps/fork-storybook/stories/foundations/Typography.stories.tsx": "244714c7cef1bba2"
+  "apps/fork-storybook/stories/components/Alert.stories.tsx": {
+    "hash": "6fdc1c6f5db1d78f",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/AlertDialog.stories.tsx": {
+    "hash": "52c1114ad1c0c8b8",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Autocomplete.stories.tsx": {
+    "hash": "840366223421481f",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Badge.stories.tsx": {
+    "hash": "068ced8af8040f5e",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Button.stories.tsx": {
+    "hash": "55e3fcd7dfb840d9",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/ButtonGroup.stories.tsx": {
+    "hash": "1b38c6133ab9f3bd",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Calendar.stories.tsx": {
+    "hash": "065b48594f353d84",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Checkbox.stories.tsx": {
+    "hash": "9d137eb0c123650d",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Collapsible.stories.tsx": {
+    "hash": "a8a4dae7a42123ae",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/CollapsibleSectionHeader.stories.tsx": {
+    "hash": "e96749286158f189",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/ColorPicker.stories.tsx": {
+    "hash": "ab08c639f4627624",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Combobox.stories.tsx": {
+    "hash": "25f451cc4013bccb",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Command.stories.tsx": {
+    "hash": "9f8d1b9dffacbad9",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Dialog.stories.tsx": {
+    "hash": "86f02cf5c5d9e25c",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/DiscoveryList.stories.tsx": {
+    "hash": "bf4c05d7c7816e2a",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/DraftInput.stories.tsx": {
+    "hash": "99350ec677f87a25",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Empty.stories.tsx": {
+    "hash": "3de8774c8f6a09ca",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/FormField.stories.tsx": {
+    "hash": "67bbe3bc4bc17685",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Input.stories.tsx": {
+    "hash": "0758416e0afaf4e2",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/InputGroup.stories.tsx": {
+    "hash": "9df1cc3b948bbe78",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Kbd.stories.tsx": {
+    "hash": "71a340c6d531db4d",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Label.stories.tsx": {
+    "hash": "4c4596f37daafcfb",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Menu.stories.tsx": {
+    "hash": "9b5a2fa6318946c8",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/MiddleTruncate.stories.tsx": {
+    "hash": "93858df821a67f90",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/NumberField.stories.tsx": {
+    "hash": "1decdf7e63b999d3",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/PanelTabCloseButton.stories.tsx": {
+    "hash": "ab74d7ad0b9a9a06",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Popover.stories.tsx": {
+    "hash": "a48ecfb58a61a593",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/PreviewCard.stories.tsx": {
+    "hash": "d2a425df49296405",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/QrCode.stories.tsx": {
+    "hash": "ae7a722ddc0ab4c0",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/RadioGroup.stories.tsx": {
+    "hash": "b408a07fa10d1af8",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/RefreshIcon.stories.tsx": {
+    "hash": "6f9ed337af269044",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/ScrollArea.stories.tsx": {
+    "hash": "581ec2374e1ae7a4",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Select.stories.tsx": {
+    "hash": "62de1a0ab56c31e1",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Separator.stories.tsx": {
+    "hash": "5279d430baf48c30",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Sheet.stories.tsx": {
+    "hash": "2ab5f82431d88df2",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Sidebar.stories.tsx": {
+    "hash": "c249a4cc9dc63fcd",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Skeleton.stories.tsx": {
+    "hash": "ec3dc88893394eb0",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Spinner.stories.tsx": {
+    "hash": "fc7ea4c546aa9fef",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/StandalonePage.stories.tsx": {
+    "hash": "263df7645cbf4f8f",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Switch.stories.tsx": {
+    "hash": "91957c1252211f72",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Table.stories.tsx": {
+    "hash": "15d01cc8c177cbe5",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Tabs.stories.tsx": {
+    "hash": "7fde718678f6f941",
+    "node": "40:191"
+  },
+  "apps/fork-storybook/stories/components/Textarea.stories.tsx": {
+    "hash": "19a872fecbe8ab95",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Toast.stories.tsx": {
+    "hash": "95b70da9237c88e8",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Toggle.stories.tsx": {
+    "hash": "d1f75d73c69a2a9f",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/ToggleGroup.stories.tsx": {
+    "hash": "cfdc1c68f03dad66",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Tooltip.stories.tsx": {
+    "hash": "cf08be21c655d4db",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/components/Wizard.stories.tsx": {
+    "hash": "94143a0766e56a79",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": {
+    "hash": "102b59512aebfede",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": {
+    "hash": "9f104f0e53076d83",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
+    "hash": "00f6484ab808b90f",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
+    "hash": "d2639750cdd12498",
+    "node": "563:9915"
+  },
+  "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
+    "hash": "b3c7be082be6c829",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
+    "hash": "1c476101c5c97717",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
+    "hash": "181e8bdbb984905b",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerPermissions.stories.tsx": {
+    "hash": "54a0980506432061",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
+    "hash": "8da9ab632738e5b0",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
+    "hash": "0cba360b38774b7c",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
+    "hash": "453af4a5d9fdec66",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
+    "hash": "f6cb46b2f1faabf5",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/DesignPanelControls.stories.tsx": {
+    "hash": "3041101f8f1c6b38",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/Dictation.stories.tsx": {
+    "hash": "6ec645376a6f41d9",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
+    "hash": "fb09e6064e87cf96",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
+    "hash": "84b3c18a5ebf6ab3",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/EnvironmentLabel.stories.tsx": {
+    "hash": "020e961363209468",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
+    "hash": "198010680f668c0b",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
+    "hash": "391d5aca68272825",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
+    "hash": "5a0abdda715569fc",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/LiveTaskList.stories.tsx": {
+    "hash": "ea361c90ab76ebab",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
+    "hash": "e64f0c9708addaaf",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/MusicStrip.stories.tsx": {
+    "hash": "e00b18203fee0a1b",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/PetalCard.stories.tsx": {
+    "hash": "9d0004d41f8433ae",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/PetalDigest.stories.tsx": {
+    "hash": "499f284c7812a198",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/PetalGridTile.stories.tsx": {
+    "hash": "ad14053893541874",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/PetalLayoutPicker.stories.tsx": {
+    "hash": "acb7bab7051ae593",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/PetalWorkRow.stories.tsx": {
+    "hash": "192209da0faf6f2a",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
+    "hash": "867fbe44cbbda302",
+    "node": "563:10497"
+  },
+  "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
+    "hash": "967c3eecd1a42ecd",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SidebarAutomationsHoverCard.stories.tsx": {
+    "hash": "5c8344ce89371182",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
+    "hash": "ebab011d103dec4a",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
+    "hash": "657c5efdd84848d9",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
+    "hash": "cfc2fa795d29fed6",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
+    "hash": "ee366ec7a55c46b2",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
+    "hash": "49a3921cc911ffe9",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
+    "hash": "b5cbaf1a4617515e",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
+    "hash": "bab448d9e37fd45d",
+    "node": "563:11362"
+  },
+  "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
+    "hash": "6d1a720fcaf57368",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
+    "hash": "93c9ac5996e7f110",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
+    "hash": "bdfb8cd720444ffd",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": {
+    "hash": "b82ad6c866452318",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ThemePicker.stories.tsx": {
+    "hash": "a2126cc56e899b30",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
+    "hash": "2b21545afde2095c",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
+    "hash": "4b5eb8aa03074bfb",
+    "node": "563:10388"
+  },
+  "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
+    "hash": "2d103f3aca4e5c64",
+    "node": "563:10659"
+  },
+  "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
+    "hash": "d37fecb87b489f50",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/TurnFoldLabel.stories.tsx": {
+    "hash": "32d8ac9defd5b575",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/fork/UpdateDownloadRing.stories.tsx": {
+    "hash": "c08ff20127130f57",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/foundations/Colors.stories.tsx": {
+    "hash": "869e4974eb84bfb1",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/foundations/Geometry.stories.tsx": {
+    "hash": "c845a7b5340b2535",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
+    "hash": "3fcaa04a29c188a6",
+    "node": null,
+    "reason": "predates kit node recording"
+  },
+  "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {
+    "hash": "244714c7cef1bba2",
+    "node": null,
+    "reason": "predates kit node recording"
+  }
 }

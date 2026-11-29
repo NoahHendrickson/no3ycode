@@ -6013,8 +6013,8 @@
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
     Then a launch row hands that PR to a card below it sharing the answered-request card surface
-    (FORK_THREAD_CARD_SURFACE in ForkThreadRequestCard, with the row's connector arm turned down
-    into the card, inset ps-3 as RequestFrame does), containing ForkThreadReadyToMerge's composer
+    (FORK_THREAD_CARD_SURFACE, with the row's connector arm turned down into the card through
+    HookedCard's ps-3 inset; the rows and cards as drawn live in threadCardViews), containing ForkThreadReadyToMerge's composer
     controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
     merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
@@ -6041,6 +6041,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
+    - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - packages/client-runtime/src/forkThreadLaunches.ts
@@ -10347,9 +10348,11 @@
   intent: >
     Fork UI takes its values from tokens and its controls from components/ui,
     per the rules in .fork/DESIGN-RULES.md (A1-A5 values, B1-B6 components,
-    C1-C6 theme CSS). design-lint.mjs --check (a CI step) checks the CSS and
-    the cross-file rules (stories, the Figma kit check on changed stories,
-    the per-theme token contract, dead [data-fork-*] selectors). The TSX rules are oxlint overrides that
+    C1-C6 theme CSS). design-lint.mjs --check (a CI step, and a check:changed
+    step) checks the CSS and the cross-file rules (stories, the Figma kit
+    check on a changed story or a custom/ component it imports, recorded with
+    the kit node checked, the per-theme token contract, dead [data-fork-*]
+    selectors). The TSX rules are oxlint overrides that
     vite.config.ts always applies: the shadcn rules re-enabled for custom/ and
     overrides/, plus the fork's three oxlint rules (no-hand-built-primitives,
     no-hand-built-status-marks, no-direct-icon-imports). Flat Glass, Basic
@@ -10388,8 +10391,9 @@
     - oxlint-plugin-t3code/index.ts
     # Appends the design overrides to lint.overrides.
     - vite.config.ts
-    # Carries the step that runs the check.
+    # Carry the steps that run the check, in CI and in check:changed.
     - .github/workflows/ci.yml
+    - scripts/check-changed.ts
   verify:
     - apps/web/src/__fork_guards__/forkDesignLint.test.ts
     - oxlint-plugin-t3code/rules/no-direct-icon-imports.test.ts

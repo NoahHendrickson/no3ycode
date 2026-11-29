@@ -224,7 +224,7 @@ export function PetalViewOptionsMenu(props: {
 
 /** The Bots section above the Threads row, in its shape: label, fold chevron and view options.
     Its cards are its children; the sidebar's New petal row opens the naming row. */
-export function SidebarV2BotsRow(props: {
+export function SidebarV2BotsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   readonly layout: PetalLayout;
