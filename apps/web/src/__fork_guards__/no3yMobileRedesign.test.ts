@@ -850,7 +850,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(newAgent).toContain("header: <NewAgentHeader />,");
     // iOS draws the system font everywhere; Android keeps DM Sans.
     expect(globalCss).toContain('--font-sans: "System";');
-    expect(fontFamilies).toContain('const SYSTEM_FAMILY = Platform.OS === "ios" ? "System" : "sans-serif";');
+    expect(fontFamilies).toContain(
+      'const SYSTEM_FAMILY = Platform.OS === "ios" ? "System" : "sans-serif";',
+    );
     expect(fontFamilies).toContain(
       'export const DEFAULT_MOBILE_FONT_ID: MobileFontId = Platform.OS === "ios" ? "system" : "dm-sans";',
     );

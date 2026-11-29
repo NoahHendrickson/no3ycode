@@ -27,8 +27,8 @@ export function ForkTurnDiffStat({
       {/* The file count joins the visible +/− in the name, rather than replacing it. */}
       <span className="sr-only">
         {gt(
-          "{count, plural, one {{formattedCount} changed file} other {{formattedCount} changed files}}",
-          { count: totals.count, formattedCount: totals.count.toLocaleString() },
+          "{count, plural, one {{formatted} changed file} other {{formatted} changed files}}",
+          { count: totals.count, formatted: totals.count.toLocaleString() },
         )}
       </span>
       <DiffStatLabel additions={totals.additions} deletions={totals.deletions} layout="inline" />

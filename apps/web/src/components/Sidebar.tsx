@@ -5313,7 +5313,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? snoozeWakeLabel(
                 thread.snoozedUntil,
                 {
-                  // oxlint-disable-next-line react/purity -- the label re-renders on the minute clock
                   now: new Date().toISOString(),
                 },
                 messages,
@@ -6104,10 +6103,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       items.push(renderThreadRow(thread, "snoozed"));
                     }
                     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
-                       Same header as the status sections in every grouping,
-                       which leaves upstream's hairline shelf below unreached;
-                       the tail's own expanded flag still decides which rows
-                       paint. */
+                       Same header as the status sections in every grouping, leaving upstream's
+                       hairline shelf below unreached; the tail's expanded flag picks the rows. */
                     if (settledSectionShown) {
                       items.push(
                         <SidebarV2StatusSectionHeader

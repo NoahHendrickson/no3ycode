@@ -124,9 +124,9 @@ describe("sidebar header new thread", () => {
   });
 });
 
-// Upstream's "sidebar project folder new thread" case is not ported: it drives the boring
-// sidebar's project folders, which the fork does not render. Its project headers' plus
-// already starts on the viewed machine's copy (handleNewThreadInProject).
+// Upstream's "sidebar project folder new thread" case is not ported: the fork renders no
+// boring-sidebar folders, and its project headers' plus already starts on the viewed machine.
+
 // fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows
 // Upstream's "sidebar numbered jumps" case is not ported: it drives the upstream draft block's
 // sidebar-draft-row; the fork folds draft cards into the thread order, so jumps already reach them.

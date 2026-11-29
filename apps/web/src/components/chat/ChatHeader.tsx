@@ -339,7 +339,7 @@ export const ChatHeader = memo(function ChatHeader({
               >
                 <WorkspaceBreadcrumbText
                   aria-hidden
-                    className={cn("font-normal", collapseParentTitle && "w-0")}
+                  className={cn("font-normal", collapseParentTitle && "w-0")}
                 >
                   {parentThreadLink.title}
                 </WorkspaceBreadcrumbText>
@@ -394,10 +394,10 @@ export const ChatHeader = memo(function ChatHeader({
               }
               label={activeThreadTitle}
             >
-                <h2
-                  className="min-w-0 text-sm font-normal text-foreground"
-                  dir={textDirection(activeThreadTitle)}
-                >
+              <h2
+                className="min-w-0 text-sm font-normal text-foreground"
+                dir={textDirection(activeThreadTitle)}
+              >
                 <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
               </h2>
               <ChevronDownIcon
@@ -411,7 +411,7 @@ export const ChatHeader = memo(function ChatHeader({
               render={
                 <h2
                   aria-label={activeThreadTitle}
-                    className="min-w-0 flex-1 text-sm font-normal text-foreground"
+                  className="min-w-0 flex-1 text-sm font-normal text-foreground"
                   dir={textDirection(activeThreadTitle)}
                 />
               }

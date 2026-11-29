@@ -71,7 +71,10 @@ export function scheduleLabel(
   }
   const weekdays = [...new Set(schedule.weekdays ?? [])]
     .filter((day) => day >= 0 && day <= 6)
-    .toSorted((a, b) => a - b);
+    /* fork:begin fork-scheduled-page — see .fork/customizations.yaml#fork-scheduled-page
+       Monday-first, as the fork's day picker draws the week. */
+    .toSorted((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  /* fork:end fork-scheduled-page */
   const time = formatTimeOfDay(schedule.timeOfDay, timestampFormat);
   const zone = scheduleTimeZoneLabel(timeZone, runAt);
   if (weekdays.length === 0 || weekdays.length === 7) {

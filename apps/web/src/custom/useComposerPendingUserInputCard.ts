@@ -73,7 +73,7 @@ export function useComposerPendingUserInputCard({
     const handler = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
-      // Editable focus includes shadow-root inputs and role="textbox" (upstream #43703).
+      // Editable focus includes shadow-root inputs and role="textbox", as in upstream's panel.
       if (isInSideChatPane(target) || isEditableFocused(target)) return;
       // A digit typed into a menu, dialog or popup stays there, as upstream's panel does.
       if (

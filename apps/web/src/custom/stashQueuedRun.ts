@@ -187,7 +187,7 @@ export async function moveQueuedRunToStash(input: {
 }): Promise<QueuedRunStashOutcome> {
   const { entry, unsavedImageNames } = await queuedRunStashEntry(input);
   if (!entry) return { _tag: "ImagesFailed", imageNames: unsavedImageNames };
-  // A full stash is never trimmed to make room (upstream #43183); the run stays queued.
+  // A full stash is never trimmed to make room, as upstream's stash; the run stays queued.
   const { full, written, durable } = usePromptStashStore.getState().stashEntry(entry);
   if (full) return { _tag: "StashFull" };
   if (!written) return { _tag: "WriteFailed" };
