@@ -620,7 +620,7 @@ export function No3yThreadsListView(props: {
                     />
                   ) : null
                 }
-                ListEmptyComponent={listEmpty}
+                ListEmptyComponent={hasHostRows ? null : listEmpty}
                 style={{ flex: 1 }}
                 automaticallyAdjustsScrollIndicatorInsets
                 contentInsetAdjustmentBehavior="never"
