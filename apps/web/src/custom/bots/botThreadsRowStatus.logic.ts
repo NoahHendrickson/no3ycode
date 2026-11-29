@@ -20,6 +20,10 @@ function startsResponse(item: VisibleTurnItem["item"]): boolean {
   );
 }
 
+/** The line is one sentence, and it reruns on every streamed token: reading the whole reply
+    each time cost ~30× more on a 20k-character reply (measured). */
+const THOUGHT_HEAD = 400;
+
 /**
  * The current response's latest thought, as the thread's working line reads it (its first
  * sentence, or its bold heading); else the command it is running ("Running vp"). Null before
@@ -31,7 +35,7 @@ export function botThreadsRowLiveLine(items: ReadonlyArray<VisibleTurnItem>): st
     const { item } = items[index]!;
     if (startsResponse(item)) break;
     if (item.type === "assistant_message" || item.type === "reasoning") {
-      const thought = forkStatusThought(liveThoughtLine(item.text));
+      const thought = forkStatusThought(liveThoughtLine(item.text.slice(0, THOUGHT_HEAD)));
       if (thought !== null) return thought;
     } else if (command === null && item.type === "command_execution" && item.status === "running") {
       const program = commandProgramName(item.input);
