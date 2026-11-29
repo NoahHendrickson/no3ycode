@@ -111,8 +111,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 10,
-  sha256: "f01ebb6bf71ae443cf133b47229288e55bad7f98a9768bef26f4d3c08445c6d7",
+  version: 11,
+  sha256: "907e7c0d4c37228fee8a7b4eac54a8212ab0a427402d5abe5ec26b9917e9996f",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -183,6 +183,16 @@ describe("fork guard: fork-sprints", () => {
       expect(second).not.toContain("Your owner changed");
       expect(second).not.toContain("MEMORY.md changed");
       expect(second).not.toContain("Library files");
+      // A file rewritten in place keeps its name, so its time says it changed, even within the
+      // second the listing was taken in; it is named once.
+      write("context/spec.md", "spec, revised");
+      const at = (time: string) => new Date(`2020-01-01T00:00:00.${time}Z`);
+      NodeFS.utimesSync(NodePath.join(folder, ".claude/library-seen"), at("100"), at("100"));
+      NodeFS.utimesSync(NodePath.join(folder, "context/spec.md"), at("900"), at("900"));
+      expect(run()).toContain(
+        "Library files changed, newest first (read one when the work touches it):\nspec.md",
+      );
+      expect(run()).not.toContain("Library files");
       // A change shows only what changed.
       NodeFS.appendFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "- 2026-11-27: Use pnpm.\n");
       const third = run();
@@ -190,6 +200,7 @@ describe("fork guard: fork-sprints", () => {
         "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-27: Use pnpm.",
       );
       expect(third).not.toContain("# Memory");
+      expect(third).not.toContain("budget");
       // A reorder changes the file but no line of it, so there is nothing to show.
       const memory = NodeFS.readFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "utf8");
       NodeFS.writeFileSync(
@@ -197,6 +208,36 @@ describe("fork guard: fork-sprints", () => {
         memory.split("\n").toReversed().join("\n"),
       );
       expect(run()).not.toContain("MEMORY.md changed");
+    } finally {
+      NodeFS.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("shows the sprint the owner's newest card answers, once, without their request keys", () => {
+    const key = (index: number) => `mcp:launch:${"a".repeat(64)}:runtime-request:${index}`;
+    const entry = (index: number) =>
+      `- 2026-11-29 0${index}:00: Fix login (phase${index}): tests (${key(index)}): Which one? → "answer ${index}"`;
+    const log = (count: number) =>
+      `# Answers\n\nYour owner answered these threads directly.\n\n${Array.from({ length: count }, (_, index) => entry(index + 1)).join("\n")}\n`;
+    const { folder, write, runTurnHook: run } = sprintFolder(seeded);
+    try {
+      write("ANSWERS.md", log(5));
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/ANSWERS.md`, "");
+      const first = run();
+      // Nothing shown before: its newest three, newest first, keys dropped, titles kept.
+      expect(first).toContain(
+        'From ANSWERS.md, newest first:\n- 2026-11-29 05:00: Fix login (phase5): tests: Which one? → "answer 5"\n- 2026-11-29 04:00:',
+      );
+      expect(first).not.toContain("answer 2");
+      expect(first).not.toContain("runtime-request");
+      expect(run()).not.toContain("ANSWERS.md");
+      write("ANSWERS.md", log(6));
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/ANSWERS.md`, "");
+      const next = run();
+      expect(next).toContain(
+        'newest first:\n- 2026-11-29 06:00: Fix login (phase6): tests: Which one? → "answer 6"',
+      );
+      expect(next).not.toContain("answer 5");
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }
@@ -247,6 +288,7 @@ describe("fork guard: fork-sprints", () => {
       expect(turn).toContain(
         "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-29: Newest fact.",
       );
+      expect(turn).toMatch(/MEMORY\.md is now \d+ KB, over its 8 KB budget/);
       expect(turn).toContain("Library files added, newest first:\nzz-new-report.md");
       expect(turn).toContain(
         `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read CREW.md for the rest.)`,
