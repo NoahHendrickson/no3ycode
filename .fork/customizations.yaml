@@ -10846,3 +10846,19 @@
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts
     - apps/server/src/pullRequest/PullRequestWatchService.test.ts
     - apps/server/src/mcp/McpHttpServer.test.ts
+
+- id: fork-viewed-image-thumbnails
+  intent: >
+    Images an agent opens with its file-read tool (screenshots it checks its
+    work against) show under the work-log row as a strip of small thumbnails,
+    80px tall, side by side and wrapping when they don't fit. Upstream draws
+    them 160px tall, so a few wide screenshots stack full width down the
+    running turn. Clicking a thumbnail still opens the full-size viewer; the
+    image inside an expanded tool entry keeps its upstream size.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
