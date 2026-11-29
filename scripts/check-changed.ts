@@ -506,6 +506,13 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     }),
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
+  /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
+  // CI's Lint job runs the fork's design lint; it reads web and desktop source, stories and .fork.
+  const runDesignLint = files.some((file) =>
+    /^(?:apps\/web\/src|apps\/desktop\/src|apps\/fork-storybook|\.fork)\//.test(file),
+  );
+  /* fork:end fork-design-lint */
+
   // CI's Lint job checks that generated GraphQL operations match their sources.
   const graphql = [
     "apps/server",
@@ -550,6 +557,11 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...graphql.map((dir) =>
       command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
     ),
+    /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
+    ...(runDesignLint
+      ? [command("design lint", ["exec", "node", ".fork/design-lint.mjs", "--check"])]
+      : []),
+    /* fork:end fork-design-lint */
     ...(affected.length > 0
       ? [
           {

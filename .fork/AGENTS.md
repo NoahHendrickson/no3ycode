@@ -64,10 +64,13 @@ When you change a component the Figma kit draws ("no3y code — Basic UI kit",
 kUDQTOR0ndxERlBCqgy3nk), look at its Figma component as part of the same change and bring
 whichever side is behind up to date. If its props change, update its Code Connect template in
 `apps/fork-storybook/code-connect/` and run `vp run --filter @t3tools/fork-storybook figma:publish`.
-Design lint B6 holds this for stories: a changed story fails until the kit is checked and the
-story is stamped with `node .fork/design-lint.mjs --figma-checked <story files…>`. Stamp only
-after the kit is updated (or confirmed not to draw it). A weekly scheduled check reports drift
-the stories don't show, such as a CSS-only restyle.
+Design lint B6 holds this for stories: a story fails when it, or a `custom/` component it
+imports (or that component's same-name CSS), changed since the kit was checked. Open the kit
+component, bring it up to date, then stamp the story with the node you checked:
+`node .fork/design-lint.mjs --figma-checked <story files…> --node <kit node id>`. When the kit
+draws no such component, say why with `--not-in-kit "<why>"` instead; that is a decision the
+owner can read, not a default. A weekly scheduled check reports drift the stories don't show,
+such as a restyle in a theme stylesheet.
 
 ## No `:has()` on large ancestors
 

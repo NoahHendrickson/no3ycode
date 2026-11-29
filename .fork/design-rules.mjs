@@ -90,7 +90,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       "BotThreadsHeader",
       "BotThreadsSearchInput",
       "BotThreadsListControls",
-      "BotThreadsCloseButton",
       "BotThreadsListBody",
       "BotThreadsList",
     ],
@@ -104,27 +103,15 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarV2ChromeRows.tsx": ["SidebarV2ChromeActionRows", "SidebarV2ChatActionRows"],
     "CollapsedThreadTabs.tsx": ["CollapsedThreadTabs"],
     "bots/CollapsedPetalTabs.tsx": ["CollapsedPetalTabs"],
-    "bots/SidebarV2BotsSection.tsx": ["SidebarV2BotsRow"],
+    "bots/SidebarV2BotsSection.tsx": ["SidebarV2BotsSection"],
     "bots/BotMascotDetailsSection.tsx": ["BotMascotDetailsSection"],
-    "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsRow"],
-    "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsRow"],
+    "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
+    "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
     "sprints/SprintGoal.tsx": ["SprintGoal"],
     "sprints/SprintThreadModel.tsx": ["SprintThreadModel"],
     "sprints/SprintContext.tsx": ["SprintContext"],
-    "threadLaunchCards/ForkThreadLaunchCards.tsx": [
-      "ForkThreadRowList",
-      "ForkWorkReportRow",
-      "ForkThreadHookRow",
-    ],
-    "threadLaunchCards/ForkThreadRequestCard.tsx": [
-      "ForkThreadRequestCard",
-      "ForkAnsweredRequestCard",
-    ],
-    "threadLaunchCards/ForkThreadReadyToMerge.tsx": [
-      "ForkThreadReadyToMerge",
-      "ForkMergeRequestChip",
-    ],
+    "threadLaunchCards/ForkThreadLaunchCards.tsx": ["ForkThreadRowList"],
     "sprints/SprintPanelTabs.tsx": ["SprintPanelTabStrip", "SprintPanelTabContent"],
     "sprints/SprintFileEditor.tsx": ["SprintFileEditor", "SprintFileFooter", "NoSprintFileAccess"],
     "bots/BotThreadsChild.tsx": [
@@ -135,7 +122,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SprintPullRequests.tsx": ["SprintPullRequests"],
     "sprints/SprintEmptyConversation.tsx": ["SprintEmptyConversation"],
     "bots/BotDigest.tsx": ["BotDigestAsks"],
-    "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunsHeader", "ScheduledRunRows"],
+    "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunsHeader"],
     "designMode/panel/SentPreviewResolution.tsx": ["SentPreviewResolution"],
     "designMode/panel/sections/AppearanceSection.tsx": ["AppearanceSection"],
     "designMode/panel/sections/LayoutSection.tsx": ["LayoutSection"],
@@ -180,6 +167,29 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarV2AutomationsHoverCard.tsx": ["SidebarV2AutomationsHoverCard"],
     // ComposerPendingUserInputPanel and forkApprovalNoticeItem, Fork/Petal digest › Work thread requests.
     "bots/BotChildRequests.tsx": ["BotChildQuestion", "BotChildApproval"],
+    // ForkThreadHookRowView in HookedCard, Fork/Thread hook row. ForkWorkReportRow picks the row
+    // or the request card a report's thread needs.
+    "threadLaunchCards/ForkThreadLaunchCards.tsx": ["ForkThreadHookRow", "ForkWorkReportRow"],
+    // ForkThreadRequestCardView and ForkAnsweredRequestCardView, Fork/Thread request card.
+    "threadLaunchCards/ForkThreadRequestCard.tsx": [
+      "ForkThreadRequestCard",
+      "ForkAnsweredRequestCard",
+    ],
+    // ForkThreadReadyToMergeView, Fork/Ready to merge.
+    "threadLaunchCards/ForkThreadReadyToMerge.tsx": ["ForkThreadReadyToMerge"],
+  }),
+  ...b5Exempt(
+    "wrapper: reads a task's runs, then draws Table rows (Components/Table › Scheduled runs)",
+    {
+      "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunRows"],
+    },
+  ),
+  ...b5Exempt("wrapper: holds Merge PR's sent state, then draws a storied view", {
+    // ForkMergeRequestChipView, Fork/Ready to merge.
+    "threadLaunchCards/ForkThreadReadyToMerge.tsx": ["ForkMergeRequestChip"],
+  }),
+  ...b5Exempt("wrapper around StagePanelCloseButton (Fork/Stage header controls)", {
+    "bots/BotThreadsPanel.tsx": ["BotThreadsCloseButton"],
   }),
   ...b5Exempt("frame of storied cards: draws only the slots its callers fill", {
     // The Questions card's frame, Fork/Composer cards › Question card and Fork/Petal digest.

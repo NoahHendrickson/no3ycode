@@ -57,3 +57,25 @@ export function checkStories(root) {
   }
   return out;
 }
+
+const ATOMIC_NAME = /(?:Row|Card|Chip|Pill|Button|Toggle|Mark|Badge)$/u;
+const LAYOUT_KIND = /^(?:route page|page layout|section)\b/u;
+
+/** A `b5Exempt` entry may not call an atom a layout: a name that says row, card or chip under a
+    route page, page layout or section kind needs a story, a wrapper entry naming the storied view
+    it draws, or a truer name. */
+export function checkB5Exemptions(allowlist) {
+  return allowlist
+    .filter(
+      (entry) =>
+        entry.rule === "B5" && ATOMIC_NAME.test(entry.name ?? "") && LAYOUT_KIND.test(entry.reason),
+    )
+    .map((entry) =>
+      finding(
+        "B5",
+        entry.file,
+        1,
+        `${entry.name} is exempt as "${entry.reason}", but its name says it is atomic: give it a story, file it as a wrapper around the storied view it draws, or rename it`,
+      ),
+    );
+}
