@@ -1,0 +1,267 @@
+/**
+ * The thread rows and cards of a conversation, as drawn — see
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. Plain props only: the live containers
+ * (ForkThreadLaunchCards, ForkThreadReadyToMerge, ForkThreadRequestCard) read the thread and draw
+ * these, and Storybook draws them on their own. Imports nothing from those containers.
+ */
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
+
+import { ComposerControl } from "~/components/chat/ComposerControl";
+import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
+
+import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
+import type { ForkThreadProvider } from "../forkThreadModel";
+import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
+import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
+import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
+
+/** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
+export const FORK_THREAD_CARD_SURFACE = "overflow-hidden rounded-xl border border-border";
+
+/** Ruled into sections as the Questions card above the composer is; only the question is filled. */
+const CARD = `max-w-xl ${FORK_THREAD_CARD_SURFACE} [&_[data-fork-pending-user-input-question]]:bg-card [&_[data-fork-pending-user-input-question]]:border-b [&_[data-fork-pending-user-input-question]]:border-border`;
+
+const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
+
+/** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
+function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
+  // Drawn, not bordered: Chromium rounds a 1.25px border down to 1px. The down arm hangs below the
+  // row by a transform, so it can be longer without making the row taller.
+  return props.arm === "down" ? (
+    <svg
+      aria-hidden
+      viewBox="0 0 10 16"
+      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center text-muted-foreground/40"
+    >
+      <path d="M0.625 16V4A3.375 3.375 0 0 1 4 0.625H10" {...HOOK_STROKE} />
+    </svg>
+  ) : (
+    <svg
+      aria-hidden
+      viewBox="0 0 10 10"
+      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center text-muted-foreground/40"
+    >
+      <path d="M0.625 0V6A3.375 3.375 0 0 0 4 9.375H10" {...HOOK_STROKE} />
+    </svg>
+  );
+}
+
+const ROW = "flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
+
+/** A launch whose thread has no id yet: starting, or it could not start. */
+export function PendingLaunchRow(props: { readonly launch: ForkThreadLaunch }) {
+  return (
+    <div className={ROW} data-fork-thread-launch-card={props.launch.callStatus}>
+      <Hook />
+      <span className="truncate">{props.launch.title ?? "New thread"}</span>
+      <span className="shrink-0 text-xs">
+        {props.launch.callStatus === "starting" ? "Starting" : "Could not start"}
+      </span>
+    </div>
+  );
+}
+
+/** The provider the thread runs on, ahead of its name, wearing the thread's status; the status
+    alone until the provider is known. */
+export function ForkThreadRowMark(props: {
+  readonly provider: ForkThreadProvider | null;
+  readonly status: SidebarV2TopStatusMark | null;
+  readonly seed: string;
+}) {
+  const { provider } = props;
+  return (
+    <SidebarV2StatusBadge status={{ mark: props.status, seed: props.seed, celebrate: false }}>
+      {provider === null || provider.driver === null ? null : (
+        <ForkThreadProviderMark provider={provider} size="md" />
+      )}
+    </SidebarV2StatusBadge>
+  );
+}
+
+/** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. */
+export function ForkThreadHookRowView(props: {
+  readonly kind: "started" | "report" | "request";
+  readonly arm?: "up" | "down" | undefined;
+  readonly mark: ReactNode;
+  readonly title: string;
+  /** Read to screen readers; null while the thread is idle. */
+  readonly statusLabel: string | null;
+  readonly error: string | null;
+  readonly chips: ReadonlyArray<BotThreadRowChip>;
+  readonly onOpenPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
+  readonly activity: string | null;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <div className={ROW} data-fork-thread-launch-card={props.kind}>
+      <Hook arm={props.arm} />
+      <button
+        type="button"
+        className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
+        onClick={props.onOpenThread}
+      >
+        {props.mark}
+        <span className="truncate">{props.title}</span>
+        <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          {props.statusLabel ?? "Idle"}
+        </span>
+        {props.error === null ? null : (
+          <span className="min-w-0 truncate text-xs">{props.error}</span>
+        )}
+      </button>
+      <BotThreadRowChips
+        chips={props.chips}
+        onOpen={props.onOpenPullRequest}
+        className="flex shrink-0 items-center gap-1.5 text-xs"
+      />
+      {props.activity === null ? null : (
+        <span className="min-w-0 truncate text-xs">{props.activity}</span>
+      )}
+    </div>
+  );
+}
+
+/** A row over the card it heads, its down arm dropping onto the card. */
+export function HookedCard(props: {
+  readonly row: ReactNode;
+  readonly children: ReactNode;
+  /** The card's own hook for styles and tests, e.g. `data-fork-thread-request-card`. */
+  readonly [dataAttribute: `data-${string}`]: string | undefined;
+}) {
+  const { row, children, ...data } = props;
+  return (
+    <div {...data} className="flex max-w-full flex-col gap-2">
+      {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
+      <div className="ps-3">{row}</div>
+      {children}
+    </div>
+  );
+}
+
+/** The ready-to-merge card: the PR's chip, Merge PR when the card offers it, Go to thread. */
+export function ForkThreadReadyToMergeView(props: {
+  readonly pullRequestChip: ReactNode;
+  readonly mergeChip: ReactNode;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
+      <div
+        className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
+        data-fork-thread-ready-to-merge=""
+      >
+        {props.pullRequestChip}
+        {props.mergeChip}
+        <ComposerControl
+          size="xs"
+          data-fork-composer-status-chip="outline"
+          onClick={props.onOpenThread}
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          Go to thread
+        </ComposerControl>
+      </div>
+    </div>
+  );
+}
+
+/** Merge PR as drawn: once sent it holds on "Sent to thread". */
+export function ForkMergeRequestChipView(props: {
+  readonly sent: boolean;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  const { sent } = props;
+  return (
+    <ComposerControl
+      size="xs"
+      data-fork-composer-status-chip="merge"
+      disabled={props.disabled || sent}
+      onClick={props.onClick}
+    >
+      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
+      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+      {sent ? "Sent to thread" : "Merge PR"}
+    </ComposerControl>
+  );
+}
+
+/** A thread's open question: the composer's Questions panel in the inline card surface. */
+export function ForkThreadQuestionCardView(
+  props: ComponentProps<typeof ComposerPendingUserInputPanel>,
+) {
+  return (
+    <div className={CARD}>
+      <ComposerPendingUserInputPanel {...props} />
+    </div>
+  );
+}
+
+/** A thread's open approval: the composer's approval notice, at the card's width. */
+export function ForkThreadApprovalCardView(props: { readonly children: ReactNode }) {
+  return <div className="max-w-xl">{props.children}</div>;
+}
+
+/** A settled request whose answers the host kept: each question, then its answer. */
+export function ForkAnsweredRequestCardView(props: {
+  readonly answers: ReadonlyArray<ForkRequestAnswer>;
+}) {
+  return (
+    <div className={`${CARD} divide-y divide-border`} data-fork-thread-request-answered="">
+      {props.answers.map((entry) => (
+        <div key={entry.question} className="flex flex-col gap-1.5 px-4 py-3 text-sm">
+          <p className="text-muted-foreground wrap-anywhere">{entry.question}</p>
+          <p className="flex items-center gap-2 text-foreground">
+            <CheckIcon className="size-3.5 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{entry.answer}</span>
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A third choice under the question's options, sent with Submit like them. */
+export function ForkThreadTypedAnswer(props: {
+  readonly disabled: boolean;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  readonly onSubmit: () => void;
+}) {
+  return (
+    <div className="px-2 pt-1">
+      <input
+        type="text"
+        aria-label="Your own answer"
+        className="h-10 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring disabled:opacity-64 dark:bg-input/32"
+        placeholder="Or type your own answer"
+        disabled={props.disabled}
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        onKeyDown={(event) => {
+          // Enter while an IME composes picks a candidate, not the answer.
+          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          props.onSubmit();
+        }}
+        data-testid="fork-thread-request-typed-answer"
+      />
+    </div>
+  );
+}
+
+/** The question card's Open thread, at the end of its actions. */
+export function ForkThreadOpenButton(props: { readonly onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      onClick={props.onClick}
+    >
+      Open thread
+    </button>
+  );
+}

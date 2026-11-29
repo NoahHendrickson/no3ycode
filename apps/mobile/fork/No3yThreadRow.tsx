@@ -63,6 +63,7 @@ import {
 } from "../src/features/threads/turnThreadIntoProject";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
+import { No3yHostThreadRowBody } from "./No3yHostThreadRow";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark } from "./No3yStatusMark";
@@ -199,8 +200,10 @@ function OneLineTitle(props: {
 
 export const No3yThreadRow = memo(function No3yThreadRow(props: {
   readonly thread: EnvironmentThreadShell;
-  /** `chat`: the Chat tab's one-line card, the provider mark before the title. */
-  readonly variant: "card" | "slim" | "chat";
+  /** `chat`: the Chat tab's one-line card, the provider mark before the title. `child`: a
+      sprint's or coordinator's Threads sheet row (No3yHostThreadRow), its swipes a card's, or a
+      slim row's once settled. */
+  readonly variant: "card" | "slim" | "chat" | "child";
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
   readonly selected: boolean;
@@ -316,8 +319,12 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
     : null;
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
+  const actionVariant =
+    variant === "slim" || (variant === "child" && thread.settledOverride === "settled")
+      ? "slim"
+      : "card";
   const swipeActions = resolveThreadListV2SwipeActions({
-    variant: variant === "chat" ? "card" : variant,
+    variant: actionVariant,
     settlementSupported: props.settlementSupported,
     snoozeSupported: props.snoozeSupported,
     snoozable: canSnooze(thread, { now: snoozeGateNow }),
@@ -443,7 +450,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
         secondary: [...titleItems, LEGACY_MENU_ACTIONS[1]!],
       });
     }
-    if (variant === "slim") {
+    if (actionVariant === "slim") {
       return layoutThreadListV2RowMenuActions({
         nested,
         direct: [...direct, SLIM_MENU_ACTIONS[0]!],
@@ -482,7 +489,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
     thread.branch,
     thread.pinnedAt,
     thread.runtime,
-    variant,
+    actionVariant,
   ]);
 
   const handleMenuAction = useCallback(
@@ -696,6 +703,22 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
             <OneLineTitle title={thread.title} fontSize={16} color={palette.titleInk} />
             {trailingMarks}
           </>
+        );
+      case "child":
+        return (
+          <No3yHostThreadRowBody
+            thread={thread}
+            statusKind={statusKind}
+            timeLabel={
+              snoozed && props.snoozeWakeLabelText !== undefined
+                ? props.snoozeWakeLabelText
+                : props.timeLabel
+            }
+            pinned={pinned}
+            pr={pr}
+            palette={palette}
+            providerMark={providerMark}
+          />
         );
       case "card":
         return (

@@ -82,7 +82,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     ).toEqual(["plain", "coordinator"]);
 
     const sidebar = read("../components/Sidebar.tsx");
-    expect(sidebar).toContain("<SidebarV2CoordinatorsRow");
+    expect(sidebar).toContain("<SidebarV2CoordinatorsSection");
     expect(sidebar).toContain("coordinatorThreads.length === 0 ? null : (");
     expect(sidebar).toContain('toggleListSectionCollapsed("coordinators")');
     const section = read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx");

@@ -3,7 +3,10 @@
  * `#fork-thread-launch-cards`. The sprint and coordinator panel rows and a thread's row in a
  * conversation read and draw them here, so both rows show the same chips.
  */
-import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
+import {
+  botThreadRowChipsShown,
+  botThreadRowPullRequests,
+} from "@t3tools/client-runtime/fork-bot-digest-links";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { ComponentProps, MouseEvent } from "react";
@@ -36,10 +39,6 @@ export function useBotThreadRowChips(
   ];
 }
 
-/** The thread's own chip and one merged one; more fold into "+N", so the line fits the narrowest
-    panel. */
-const ROW_CHIP_LIMIT = 2;
-
 /** The chips as a row draws them: buttons that open their PR with `onOpen`, else spans inside the
     row's own button. */
 export function BotThreadRowChips(props: {
@@ -48,11 +47,11 @@ export function BotThreadRowChips(props: {
   readonly className?: string;
 }) {
   const { chips, onOpen } = props;
-  const hidden = chips.length - ROW_CHIP_LIMIT;
+  const { shown, hidden } = botThreadRowChipsShown(chips);
   if (chips.length === 0) return null;
   return (
     <span className={props.className}>
-      {chips.slice(0, ROW_CHIP_LIMIT).map(({ url, ...chip }, index) => {
+      {shown.map(({ url, ...chip }, index) => {
         const open =
           onOpen === undefined || url === undefined
             ? null

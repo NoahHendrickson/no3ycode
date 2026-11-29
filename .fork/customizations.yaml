@@ -6013,8 +6013,8 @@
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
     Then a launch row hands that PR to a card below it sharing the answered-request card surface
-    (FORK_THREAD_CARD_SURFACE in ForkThreadRequestCard, with the row's connector arm turned down
-    into the card, inset ps-3 as RequestFrame does), containing ForkThreadReadyToMerge's composer
+    (FORK_THREAD_CARD_SURFACE, with the row's connector arm turned down into the card through
+    HookedCard's ps-3 inset; the rows and cards as drawn live in threadCardViews), containing ForkThreadReadyToMerge's composer
     controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
     merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
@@ -6041,6 +6041,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
+    - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - packages/client-runtime/src/forkThreadLaunches.ts
@@ -10348,9 +10349,11 @@
   intent: >
     Fork UI takes its values from tokens and its controls from components/ui,
     per the rules in .fork/DESIGN-RULES.md (A1-A5 values, B1-B6 components,
-    C1-C6 theme CSS). design-lint.mjs --check (a CI step) checks the CSS and
-    the cross-file rules (stories, the Figma kit check on changed stories,
-    the per-theme token contract, dead [data-fork-*] selectors). The TSX rules are oxlint overrides that
+    C1-C6 theme CSS). design-lint.mjs --check (a CI step, and a check:changed
+    step) checks the CSS and the cross-file rules (stories, the Figma kit
+    check on a changed story or a custom/ component it imports, recorded with
+    the kit node checked, the per-theme token contract, dead [data-fork-*]
+    selectors). The TSX rules are oxlint overrides that
     vite.config.ts always applies: the shadcn rules re-enabled for custom/ and
     overrides/, plus the fork's three oxlint rules (no-hand-built-primitives,
     no-hand-built-status-marks, no-direct-icon-imports). Flat Glass, Basic
@@ -10389,8 +10392,9 @@
     - oxlint-plugin-t3code/index.ts
     # Appends the design overrides to lint.overrides.
     - vite.config.ts
-    # Carries the step that runs the check.
+    # Carry the steps that run the check, in CI and in check:changed.
     - .github/workflows/ci.yml
+    - scripts/check-changed.ts
   verify:
     - apps/web/src/__fork_guards__/forkDesignLint.test.ts
     - oxlint-plugin-t3code/rules/no-direct-icon-imports.test.ts
@@ -10863,6 +10867,57 @@
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
+
+- id: no3y-sprint-threads-sheet
+  intent: >
+    On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
+    page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
+    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderMascot) and a Threads button before
+    usage, with an amber count of its threads in Needs input. The button opens a native formSheet
+    (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
+    delegated children and subagents) in the Mac panel's sections: Needs input, Completed, Working,
+    Idle, then Settled, folded (a settled thread that asks again stays in Needs input). Rows are two
+    lines (status mark, title, time; PR chips as the kit's Row PR chip, own then one merged then
+    "+N", and the model with its effort), with a third line under an arm only from the shell:
+    background work in a few words, else the thinking word while it works; no row opens a thread
+    detail stream. Search matches titles and branches; one glass menu holds Status, Project (when
+    the threads span several) and Sort by. Rows keep the standard swipes and long-press menu (a
+    settled row swipes to un-settle). A tap closes the sheet and pushes the child's full thread
+    screen over the host, so back returns to it. A sprint's sheet carries the Threads · PRs · Notes
+    control; PRs and Notes say they are Mac-only until their step lands. While the sheet is open it
+    holds the host's thread family (threadFamilies.mount), so idle subagents and older settled
+    threads the shell leaves out still list. The section, filter and sort rule is the Mac panel's
+    own (client-runtime fork-bot-work-roster groupHostChildren / filterHostChildren, which web
+    groupBotWork calls too), as are the effort words (fork-thread-effort, which web
+    forkThreadModelWords calls) and the row chip cap (fork-bot-digest-links
+    botThreadRowChipsShown); mobile only supplies its own status marks.
+  tier: 4
+  files:
+    - packages/client-runtime/src/forkThreadEffort.ts
+    - apps/mobile/fork/no3yHostSheet.ts
+    - apps/mobile/fork/no3yHostSheet.test.ts
+    - apps/mobile/fork/No3yHostThreadRow.tsx
+    - apps/mobile/fork/No3yHostThreadsSheet.tsx
+    - apps/mobile/fork/useNo3yThreadHost.ts
+    - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
+  shadows: []
+  watch:
+    # The thread bar draws the host glyph and the Threads button.
+    - apps/mobile/fork/No3yScreenHeader.tsx
+    # The `child` row variant.
+    - apps/mobile/fork/No3yThreadRow.tsx
+    # The shared section rule, effort words and chip cap.
+    - packages/client-runtime/src/forkBotWorkRoster.ts
+    - packages/client-runtime/src/forkBotDigestLinks.ts
+    # Registers the No3yHostThreads sheet route.
+    - apps/mobile/src/Stack.tsx
+    # Passes the thread id to the no3y thread bar.
+    - apps/mobile/src/features/threads/ThreadHeader.tsx
+    - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
+  verify:
+    - apps/mobile/fork/no3yHostSheet.test.ts
+    - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
+
 - id: fork-own-checkout-child-settlement
   intent: >
     Upstream settles a subagent with its parent: the settlement store returns a subagent only once

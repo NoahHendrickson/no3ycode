@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 
-export function SidebarV2CoordinatorsRow(props: {
+export function SidebarV2CoordinatorsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   readonly children: ReactNode;

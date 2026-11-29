@@ -23,12 +23,21 @@ import { Matrix, POPUP_ANCHOR, Row, Stack } from "../Specimen.tsx";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
 
-function WordTabs({ labels, initial = 0 }: { labels: ReadonlyArray<string>; initial?: number }) {
+function WordTabs({
+  labels,
+  initial = 0,
+  track,
+}: {
+  labels: ReadonlyArray<string>;
+  initial?: number;
+  track?: "none";
+}) {
   const [value, setValue] = useState(labels[initial]!);
   return (
     <Tabs
       aria-label="Example"
       size="md"
+      track={track}
       value={[value]}
       onValueChange={(next) => next[0] && setValue(next[0])}
     >
@@ -45,16 +54,19 @@ function IconTabs({
   tabs,
   tooltips = false,
   size = "sm",
+  track,
 }: {
   tabs: ReadonlyArray<{ label: string; Icon: Glyph }>;
   tooltips?: boolean;
   size?: TabsSize;
+  track?: "none";
 }) {
   const [value, setValue] = useState(tabs[0]!.label);
   return (
     <Tabs
       aria-label="Example"
       size={size}
+      track={track}
       value={[value]}
       onValueChange={(next) => next[0] && setValue(next[0])}
     >
@@ -269,6 +281,22 @@ export const Word: Story = {
       </Row>
       <Row label="4 tabs">
         <WordTabs labels={["Summary", "Guide", "Timeline", "Code"]} />
+      </Row>
+    </Stack>
+  ),
+};
+
+/** `track="none"`: no track behind the tabs, only the raised pick, as the sprint panel's header
+    strip draws its tabs. */
+export const Trackless: Story = {
+  name: "Trackless strip",
+  render: () => (
+    <Stack gap={3}>
+      <Row label="icon sm">
+        <IconTabs tabs={VIEWS} tooltips track="none" />
+      </Row>
+      <Row label="word">
+        <WordTabs labels={["Threads", "Pull requests", "Goal"]} track="none" />
       </Row>
     </Stack>
   ),

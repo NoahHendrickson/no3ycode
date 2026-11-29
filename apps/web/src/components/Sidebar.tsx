@@ -381,7 +381,7 @@ import {
 import { botMascotMood, botMascotShape, nextBotMascotShape } from "~/custom/bots/botMascotTags";
 import { isPetalThread, listSidebarBots } from "~/custom/bots/botThreads";
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-import { SidebarV2SprintsRow } from "~/custom/sprints/SidebarV2SprintsSection";
+import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
 import {
   listSidebarSprints,
@@ -400,7 +400,7 @@ import {
   type SidebarV2CardView,
 } from "~/custom/bots/SidebarV2BotCardBody";
 import {
-  SidebarV2BotsRow,
+  SidebarV2BotsSection,
   SidebarV2NewBotRow,
   useSidebarV2BotsLayout,
   useSidebarV2CollapsedListSections,
@@ -419,7 +419,7 @@ import {
   coordinatorMenuItems,
   listSidebarCoordinators,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
-import { SidebarV2CoordinatorsRow } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
+import { SidebarV2CoordinatorsSection } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
 import { useCoordinatorMenuPick } from "~/custom/coordinator/useSetCoordinator";
 /* fork:end fork-coordinator-threads */
 /* fork:begin fork-bot-rules-refresh — see .fork/customizations.yaml#fork-bot-rules-refresh */
@@ -5428,7 +5428,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      Hidden while there are none; a folded section keeps the open coordinator's card. */
   const coordinatorsSection =
     coordinatorThreads.length === 0 ? null : (
-      <SidebarV2CoordinatorsRow
+      <SidebarV2CoordinatorsSection
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
       >
@@ -5437,14 +5437,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           coordinatorsSectionCollapsed,
           routeRowThreadKey,
         ).map((thread) => renderOneThreadRow(thread, "active"))}
-      </SidebarV2CoordinatorsRow>
+      </SidebarV2CoordinatorsSection>
     );
   /* fork:end fork-coordinator-threads */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Hidden while there are none; the New sprint row starts one. */
   const sprintsSection =
     sprintThreads.length === 0 ? null : (
-      <SidebarV2SprintsRow
+      <SidebarV2SprintsSection
         collapsed={sprintsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
       >
@@ -5457,13 +5457,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 ) ?? null,
             }),
         )}
-      </SidebarV2SprintsRow>
+      </SidebarV2SprintsSection>
     );
   /* fork:end fork-sprints */
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
      Hidden while there are none, except while the New petal row names one. */
   const botsSection = !newPetal.shown ? null : (
-    <SidebarV2BotsRow
+    <SidebarV2BotsSection
       collapsed={botsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("bots")}
       layout={botsLayout}
@@ -5490,7 +5490,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           /* fork:end fork-bot-work-threads */
         }),
       )}
-    </SidebarV2BotsRow>
+    </SidebarV2BotsSection>
   );
   /* fork:end fork-bots */
   return (
