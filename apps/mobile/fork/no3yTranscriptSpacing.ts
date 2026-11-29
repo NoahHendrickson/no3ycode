@@ -98,6 +98,9 @@ export function no3yRowKind(row: SpacedRow): No3yRowKind {
       return "work";
     case "activity-group":
       return row.continuesWorkLog ? "work" : "work-block";
+    // A host's standing thread rows keep a tool row's own bottom margin.
+    case "no3y-thread-rows":
+      return "work-block";
     default:
       return "other";
   }
