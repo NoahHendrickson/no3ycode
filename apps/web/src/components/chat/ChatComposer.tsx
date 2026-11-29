@@ -3934,6 +3934,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       </Tooltip>
     </>
   ) : null;
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+     A new-thread draft's Coordinator toggle, beside attach; not on the collapsed phone pill. */
+  const forkCoordinatorToggle =
+    forkCoordinator.toggle !== null && !isComposerCollapsedMobile ? (
+      <CoordinatorDraftToggle
+        on={forkCoordinator.toggle.on}
+        onChange={forkCoordinator.toggle.setOn}
+        // A local flag: a draft with no project yet has no operate scope to wait for.
+        disabled={isSendBusy}
+      />
+    ) : null;
+  /* fork:end fork-coordinator-threads */
   const composerPrimaryActionSlot = (
     <div
       data-chat-composer-actions="right"
@@ -4099,18 +4111,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 onOpen={toggleStashMenuStable}
               />
             )}
-            {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-                A new-thread draft's Coordinator toggle, at the card's top-right; not over the
-                collapsed phone pill, where the status chips hide too. */}
-            {forkCoordinator.toggle !== null && !isComposerCollapsedMobile ? (
-              <CoordinatorDraftToggle
-                on={forkCoordinator.toggle.on}
-                onChange={forkCoordinator.toggle.setOn}
-                // A local flag: a draft with no project yet has no operate scope to wait for.
-                disabled={isSendBusy}
-              />
-            ) : null}
-            {/* fork:end fork-coordinator-threads */}
           </>
         }
         mobilePendingActionsVisible={showMobilePendingAnswerActions}
@@ -4381,7 +4381,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   ) : null}
                   {/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */}
                   <ComposerPromptRow
-                    leadingAction={composerAttachAction}
+                    leadingAction={
+                      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+                      forkCoordinatorToggle === null ? (
+                        composerAttachAction
+                      ) : (
+                        <>
+                          {composerAttachAction}
+                          {forkCoordinatorToggle}
+                        </>
+                      )
+                      /* fork:end fork-coordinator-threads */
+                    }
                     action={composerPrimaryActionSlot}
                     approvalPending={activePendingApproval !== null}
                     mobilePendingActionsVisible={showMobilePendingAnswerActions}

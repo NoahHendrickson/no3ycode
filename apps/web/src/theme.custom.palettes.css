@@ -2136,9 +2136,14 @@
       [data-fork-composer-action="dictate"],
       [data-chat-provider-model-picker-traits],
       [data-fork-composer-status-chip="stash"],
+      [data-fork-coordinator-toggle],
       [data-fork-composer-control-row] :is(button, [data-slot="button"], [data-fork-context-chip])
     ) {
     color: var(--fork-white);
+  }
+
+  & [data-fork-coordinator-toggle] {
+    --fork-coordinator-toggle-off-ink: var(--fork-white-65);
   }
 
   & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {
@@ -2176,7 +2181,6 @@
   :is(
     [data-fork-composer-stack="true"] [data-fork-composer-vessel],
     [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-    [data-fork-composer-stack="true"] [data-fork-coordinator-toggle],
     [data-fork-draft-launchpad-card]
   ) {
   background: var(--fork-composer-vessel-bg);
@@ -2230,12 +2234,7 @@
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: transparent;
 
-  &
-    :is(
-      [data-fork-composer-vessel],
-      [data-fork-draft-launchpad-card],
-      [data-fork-coordinator-toggle]
-    ) {
+  & :is([data-fork-composer-vessel], [data-fork-draft-launchpad-card]) {
     background: transparent;
     border-color: transparent;
     box-shadow: none;

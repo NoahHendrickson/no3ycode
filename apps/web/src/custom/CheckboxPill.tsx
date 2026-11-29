@@ -14,8 +14,9 @@ export interface CheckboxPillProps {
   readonly onCheckedChange: (checked: boolean) => void;
   readonly label: string;
   readonly disabled?: boolean;
-  /** Drawn at 16px between the checkbox and the label. */
+  /** Drawn between the checkbox and the label, at 16px unless `iconClassName` sizes it. */
   readonly icon?: LucideIcon;
+  readonly iconClassName?: string;
   readonly tooltip?: ReactNode;
   /** Layout only (placement in the caller's row); the surface goes on a data attribute. */
   readonly className?: string;
@@ -31,6 +32,7 @@ export function CheckboxPill({
   label,
   disabled = false,
   icon: Icon,
+  iconClassName = "size-4",
   tooltip,
   className,
   preserveFocus = false,
@@ -52,7 +54,7 @@ export function CheckboxPill({
         onCheckedChange={(next) => onCheckedChange(next)}
       />
       <span className="flex items-center gap-1">
-        {Icon ? <Icon aria-hidden className="size-4" /> : null}
+        {Icon ? <Icon aria-hidden className={iconClassName} /> : null}
         {label}
       </span>
     </>

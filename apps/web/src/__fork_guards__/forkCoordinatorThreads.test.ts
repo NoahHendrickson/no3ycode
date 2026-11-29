@@ -101,22 +101,20 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(composer).toContain("<CoordinatorDraftToggle");
     // Only a send in flight disables it: a draft with no project yet has no operate scope.
     expect(composer).toMatch(/<CoordinatorDraftToggle[^>]*disabled=\{isSendBusy\}/u);
-    // The generic CheckboxPill, in the composer card's own surface, natively drawn where the card is.
+    // The generic CheckboxPill, beside attach in the prompt row with no surface of its own.
+    expect(composer).toMatch(/\{composerAttachAction\}\s*\{forkCoordinatorToggle\}/u);
     const toggle = read("../custom/coordinator/CoordinatorDraftToggle.tsx");
     expect(toggle).toContain("<CheckboxPill");
     expect(toggle).toContain("data-fork-coordinator-toggle");
-    expect(toggle).toContain("icon={WorkflowSquare10Icon}");
+    expect(toggle).toContain("icon={CoordinatorIcon}");
     const pill = read("../custom/CheckboxPill.tsx");
     expect(pill).toContain("<label");
     expect(pill).toContain('variant="contrast"');
     expect(read("../custom/CheckboxPill.css")).toMatch(
       /\[data-fork-checkbox-pill\] \{[^}]*color: var\(--basic-text-strong, var\(--foreground\)\);/u,
     );
-    expect(read("../custom/forkDraftLiquidGlass.ts")).toContain(
-      '"[data-fork-coordinator-toggle]",',
-    );
     expect(read("../custom/ComposerShell.css")).toMatch(
-      /\[data-fork-coordinator-toggle\] \{\s*background: var\(--fork-composer-vessel-bg\);/u,
+      /\[data-fork-coordinator-toggle\] \{\s*background: transparent;/u,
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");

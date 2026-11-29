@@ -9,7 +9,7 @@ import { LayerTypeIcon } from "~/custom/designMode/panel/LayerTypeIcon";
 import { PaddingIcon } from "~/custom/designMode/panel/PaddingIcon";
 import { ForkReturnGlyph } from "~/custom/ForkReturnGlyph";
 import type { IconSvgElement } from "~/custom/icons/hugeiconsFill";
-import { HugeGlyph } from "~/custom/icons/lucide-hugeicons";
+import { CoordinatorIcon, HugeGlyph } from "~/custom/icons/lucide-hugeicons";
 import {
   ForkProviderMark,
   ForkProviderMarkOr,
@@ -65,6 +65,9 @@ function Glyphs() {
       <Row label="Full access">
         <ShieldOffFilledIcon className="size-3" />
         <ShieldOffFilledIcon className="size-4" />
+      </Row>
+      <Row label="Coordinator">
+        <CoordinatorIcon className="size-4" />
       </Row>
       <Row label="no3y tool">
         <HugeGlyph

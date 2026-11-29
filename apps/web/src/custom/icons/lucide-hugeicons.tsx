@@ -608,6 +608,12 @@ export const RocketIcon = icon("rocket", Hg.RocketIcon, "stroke");
 export const Package04Icon = icon("package-04", Hg.Package04Icon, "themed");
 export const WorkflowIcon = icon("workflow", Hg.WorkflowIcon, "stroke");
 export const WorkflowSquare10Icon = icon("workflow-square-10", Hg.WorkflowSquare10Icon, "stroke");
+// The Coordinator pill's glyph (kit 558:7566): workflow-square-10 with its top node filled.
+const WorkflowSquare10TopFilled: IconSvgElement = Hg.WorkflowSquare10Icon.map(([tag, attrs]) => [
+  tag,
+  attrs.key === "0" ? { ...attrs, fill: "currentColor" } : attrs,
+]);
+export const CoordinatorIcon = icon("coordinator", WorkflowSquare10TopFilled, "stroke");
 export const MessageSquareDashedIcon = icon(
   "message-square-dashed",
   Hg.MessageSquareDashedIcon,
