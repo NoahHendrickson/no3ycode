@@ -4,7 +4,11 @@
  * its effort; then, under an arm, its background work or thinking word. No3yThreadRow's `child`
  * variant draws it inside its swipes and menu.
  */
-import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
+import {
+  botThreadRowChipsShown,
+  botThreadRowPullRequests,
+} from "@t3tools/client-runtime/fork-bot-digest-links";
+import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
 import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { PullRequestChecksState } from "@t3tools/contracts";
@@ -19,13 +23,10 @@ import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
 import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon } from "./HugeIcon";
-import { no3yHostRowActivity, no3yThreadEffort } from "./no3yHostThreads";
+import { no3yHostRowActivity } from "./no3yHostThreads";
 import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
 import { No3yStatusMark } from "./No3yStatusMark";
-
-/** The own chip and one merged one; more fold into "+N", as on the Mac's panel rows. */
-const ROW_CHIP_LIMIT = 2;
 
 interface RowChip {
   readonly key: string;
@@ -140,7 +141,7 @@ function useModelWords(thread: EnvironmentThreadShell) {
   );
   return {
     label: formatModelSlugName(thread.modelSelection.model).replace(/^Claude /, ""),
-    effort: no3yThreadEffort(thread.modelSelection, provider),
+    effort: forkThreadEffort(thread.modelSelection, provider),
   };
 }
 
@@ -170,12 +171,12 @@ export function No3yHostThreadRowBody(props: {
   readonly providerMark: ReactNode;
 }) {
   const { thread, palette } = props;
-  const chips = rowChips(thread, props.pr);
+  const { shown, hidden } = botThreadRowChipsShown(rowChips(thread, props.pr));
   const model = useModelWords(thread);
   const activity = no3yHostRowActivity(thread, props.statusKind);
-  const hidden = chips.length - ROW_CHIP_LIMIT;
+  // Top-aligned, so the mark stays on the title's line however many lines follow.
   return (
-    <>
+    <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
       <No3yStatusMark kind={props.statusKind} palette={palette} />
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -204,7 +205,7 @@ export function No3yHostThreadRowBody(props: {
           </Text>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, overflow: "hidden" }}>
-          {chips.slice(0, ROW_CHIP_LIMIT).map((chip) => (
+          {shown.map((chip) => (
             <RowPullRequestChip key={chip.key} chip={chip} palette={palette} />
           ))}
           {hidden > 0 ? (
@@ -251,6 +252,6 @@ export function No3yHostThreadRowBody(props: {
           </View>
         )}
       </View>
-    </>
+    </View>
   );
 }

@@ -320,13 +320,9 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
   const actionVariant =
-    variant === "chat"
-      ? "card"
-      : variant === "child"
-        ? thread.settledOverride === "settled"
-          ? "slim"
-          : "card"
-        : variant;
+    variant === "slim" || (variant === "child" && thread.settledOverride === "settled")
+      ? "slim"
+      : "card";
   const swipeActions = resolveThreadListV2SwipeActions({
     variant: actionVariant,
     settlementSupported: props.settlementSupported,
@@ -841,7 +837,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
         }}
         style={({ pressed }) => ({
           flexDirection: "row",
-          alignItems: variant === "child" ? "flex-start" : "center",
+          alignItems: "center",
           gap: 8,
           borderRadius: 14,
           paddingLeft: 8,

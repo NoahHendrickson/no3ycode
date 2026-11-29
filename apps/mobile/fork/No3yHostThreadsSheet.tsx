@@ -9,6 +9,12 @@ import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import {
+  HOST_CHILD_SORT_LABELS,
+  HOST_CHILD_SORTS,
+  type HostChildGroupKey,
+  type HostChildSort,
+} from "@t3tools/client-runtime/fork-bot-work-roster";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -41,10 +47,7 @@ import {
   filterNo3yHostThreads,
   groupNo3yHostThreads,
   no3yHostKind,
-  NO3Y_HOST_SORTS,
   NO3Y_HOST_STATUS_FILTERS,
-  type No3yHostGroupKey,
-  type No3yHostSort,
   type No3yHostStatusFilter,
 } from "./no3yHostThreads";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
@@ -59,52 +62,62 @@ const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string 
   { value: "notes", label: "Notes" },
 ];
 
-function menuActions(input: {
+/** The filter menu's actions, and what each one does by its id. */
+function filterMenu(input: {
   readonly status: No3yHostStatusFilter;
   readonly projectId: string | null;
   readonly projects: ReadonlyArray<{ readonly id: string; readonly title: string }>;
-  readonly sort: No3yHostSort;
-}): MenuAction[] {
-  const on = (selected: boolean) => (selected ? ({ state: "on" } as const) : {});
-  return [
-    {
-      id: "status",
-      title: "Status",
-      displayInline: true,
-      subactions: NO3Y_HOST_STATUS_FILTERS.map((option) => ({
-        id: `status:${option.id}`,
-        title: option.label,
-        ...on(input.status === option.id),
-      })),
-    },
+  readonly sort: HostChildSort;
+  readonly setStatus: (status: No3yHostStatusFilter) => void;
+  readonly setProjectId: (projectId: string | null) => void;
+  readonly setSort: (sort: HostChildSort) => void;
+}): { readonly actions: MenuAction[]; readonly handlers: ReadonlyMap<string, () => void> } {
+  const handlers = new Map<string, () => void>();
+  const item = (id: string, title: string, selected: boolean, run: () => void): MenuAction => {
+    handlers.set(id, run);
+    return { id, title, ...(selected ? { state: "on" as const } : {}) };
+  };
+  const section = (id: string, title: string, subactions: MenuAction[]): MenuAction => ({
+    id,
+    title,
+    displayInline: true,
+    subactions,
+  });
+  const actions = [
+    section(
+      "status",
+      "Status",
+      NO3Y_HOST_STATUS_FILTERS.map((option) =>
+        item(`status:${option.id}`, option.label, input.status === option.id, () =>
+          input.setStatus(option.id),
+        ),
+      ),
+    ),
     ...(input.projects.length > 1
       ? [
-          {
-            id: "project",
-            title: "Project",
-            displayInline: true,
-            subactions: [
-              { id: "project:all", title: "All projects", ...on(input.projectId === null) },
-              ...input.projects.map((project) => ({
-                id: `project:${project.id}`,
-                title: project.title,
-                ...on(input.projectId === project.id),
-              })),
-            ],
-          },
+          section("project", "Project", [
+            item("project:all", "All projects", input.projectId === null, () =>
+              input.setProjectId(null),
+            ),
+            ...input.projects.map((project) =>
+              item(`project:${project.id}`, project.title, input.projectId === project.id, () =>
+                input.setProjectId(project.id),
+              ),
+            ),
+          ]),
         ]
       : []),
-    {
-      id: "sort",
-      title: "Sort by",
-      displayInline: true,
-      subactions: NO3Y_HOST_SORTS.map((option) => ({
-        id: `sort:${option.id}`,
-        title: option.label,
-        ...on(input.sort === option.id),
-      })),
-    },
+    section(
+      "sort",
+      "Sort by",
+      HOST_CHILD_SORTS.map((sort) =>
+        item(`sort:${sort}`, HOST_CHILD_SORT_LABELS[sort], input.sort === sort, () =>
+          input.setSort(sort),
+        ),
+      ),
+    ),
   ];
+  return { actions, handlers };
 }
 
 export function No3yHostThreadsSheet({
@@ -141,8 +154,8 @@ export function No3yHostThreadsSheet({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<No3yHostStatusFilter>("all");
   const [projectId, setProjectId] = useState<string | null>(null);
-  const [sort, setSort] = useState<No3yHostSort>("activity");
-  const [folded, setFolded] = useState<ReadonlySet<No3yHostGroupKey>>(() => new Set(["settled"]));
+  const [sort, setSort] = useState<HostChildSort>("activity");
+  const [folded, setFolded] = useState<ReadonlySet<HostChildGroupKey>>(() => new Set(["settled"]));
 
   // Shell snapshots leave out idle subagents and older settled threads, so a coordinator's finished
   // children and a sprint's settled work come from the host's family read while the sheet lists.
@@ -178,12 +191,15 @@ export function No3yHostThreadsSheet({
       },
     });
 
-  const onMenu = (id: string) => {
-    const [group, value = ""] = id.split(/:(.*)/s);
-    if (group === "status") setStatus(value as No3yHostStatusFilter);
-    else if (group === "project") setProjectId(value === "all" ? null : value);
-    else if (group === "sort") setSort(value as No3yHostSort);
-  };
+  const menu = filterMenu({
+    status,
+    projectId,
+    projects: childProjects,
+    sort,
+    setStatus,
+    setProjectId,
+    setSort,
+  });
 
   const closeSearch = () => {
     setQuery("");
@@ -272,8 +288,8 @@ export function No3yHostThreadsSheet({
         accessibilityLabel="Filter and sort threads"
         icon={ListFilterIcon}
         filled={false}
-        actions={menuActions({ status, projectId, projects: childProjects, sort })}
-        onPressAction={onMenu}
+        actions={menu.actions}
+        onPressAction={(id) => menu.handlers.get(id)?.()}
       />
     </View>
   );

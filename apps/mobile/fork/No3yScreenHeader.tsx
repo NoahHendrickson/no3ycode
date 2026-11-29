@@ -306,7 +306,7 @@ export function useNo3yThreadBar(
     | {
         readonly environmentId: EnvironmentId;
         readonly providerInstanceId: ProviderInstanceId;
-        readonly threadId?: ThreadId;
+        readonly threadId: ThreadId;
         readonly subtitle: string;
         readonly branch: string | null;
         readonly menus: ReadonlyArray<AppBarMenu | null>;
@@ -318,16 +318,9 @@ export function useNo3yThreadBar(
   const usageWindow = useProviderUsageWindow(input);
   const openUsageSheet = useOpenUsage();
   const navigation = useNavigation();
-  const host = useNo3yThreadHost(
-    enabled && input?.threadId !== undefined
-      ? { environmentId: input.environmentId, threadId: input.threadId }
-      : undefined,
-  );
+  const host = useNo3yThreadHost(enabled ? input : undefined);
   if (!enabled || input === undefined) return undefined;
-  const hostRef =
-    input.threadId === undefined
-      ? null
-      : { environmentId: String(input.environmentId), threadId: String(input.threadId) };
+  const hostRef = { environmentId: String(input.environmentId), threadId: String(input.threadId) };
   const info = [
     ...input.subtitle.split(" · ").filter((part) => part.length > 0),
     ...(input.branch ? [input.branch] : []),
@@ -368,7 +361,7 @@ export function useNo3yThreadBar(
     windowLabel: usageWindow?.label ?? null,
     openUsage: () => openUsageSheet(usageWindow?.driver),
     host:
-      host === null || hostRef === null
+      host === null
         ? null
         : {
             ...host,

@@ -28,12 +28,12 @@ export function ThreadHeader(props: {
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  /** The no3y iPhone bar: a usage button, and a ⋯ menu holding the subtitle and the bar's items. */
-  readonly no3yUsage?: {
+  /** The no3y iPhone bar: a usage button, a ⋯ menu holding the subtitle and the bar's items, and
+      a sprint's or coordinator's Threads button. */
+  readonly no3yThread?: {
     readonly environmentId: EnvironmentId;
+    readonly threadId: ThreadId;
     readonly providerInstanceId: ProviderInstanceId;
-    /** A sprint or coordinator shows its Threads button. */
-    readonly threadId?: ThreadId;
   };
   /* fork:end no3y-mobile-redesign */
 }) {
@@ -60,10 +60,10 @@ export function ThreadHeader(props: {
   const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yBar = useNo3yThreadBar(
-    props.draft || !props.no3yUsage
+    props.draft || !props.no3yThread
       ? undefined
       : {
-          ...props.no3yUsage,
+          ...props.no3yThread,
           subtitle: props.subtitle,
           branch: props.gitControls.gitStatus?.refName ?? props.gitControls.currentBranch,
           menus: [gitMenu, terminalMenu],

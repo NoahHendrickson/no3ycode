@@ -22,8 +22,8 @@ const sheet = read("../../../mobile/fork/No3yHostThreadsSheet.tsx");
 
 describe("no3y-sprint-threads-sheet", () => {
   it("passes the open thread's id to the no3y thread bar", () => {
-    expect(routeScreen).toMatch(/no3yUsage=\{\{[\s\S]*?threadId: selectedThread\.id,/u);
-    expect(threadHeader).toMatch(/readonly threadId\?: ThreadId;/u);
+    expect(routeScreen).toMatch(/no3yThread=\{\{[\s\S]*?threadId: selectedThread\.id,/u);
+    expect(threadHeader).toMatch(/readonly threadId: ThreadId;/u);
   });
 
   it("draws a host's Threads button that opens its sheet", () => {

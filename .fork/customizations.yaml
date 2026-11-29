@@ -10867,9 +10867,14 @@
     screen over the host, so back returns to it. A sprint's sheet carries the Threads · PRs · Notes
     control; PRs and Notes say they are Mac-only until their step lands. While the sheet is open it
     holds the host's thread family (threadFamilies.mount), so idle subagents and older settled
-    threads the shell leaves out still list.
+    threads the shell leaves out still list. The section, filter and sort rule is the Mac panel's
+    own (client-runtime fork-bot-work-roster groupHostChildren / filterHostChildren, which web
+    groupBotWork calls too), as are the effort words (fork-thread-effort, which web
+    forkThreadModelWords calls) and the row chip cap (fork-bot-digest-links
+    botThreadRowChipsShown); mobile only supplies its own status marks.
   tier: 4
   files:
+    - packages/client-runtime/src/forkThreadEffort.ts
     - apps/mobile/fork/no3yHostThreads.ts
     - apps/mobile/fork/no3yHostThreads.test.ts
     - apps/mobile/fork/No3yHostThreadRow.tsx
@@ -10882,6 +10887,9 @@
     - apps/mobile/fork/No3yScreenHeader.tsx
     # The `child` row variant.
     - apps/mobile/fork/No3yThreadRow.tsx
+    # The shared section rule, effort words and chip cap.
+    - packages/client-runtime/src/forkBotWorkRoster.ts
+    - packages/client-runtime/src/forkBotDigestLinks.ts
     # Registers the No3yHostThreads sheet route.
     - apps/mobile/src/Stack.tsx
     # Passes the thread id to the no3y thread bar.

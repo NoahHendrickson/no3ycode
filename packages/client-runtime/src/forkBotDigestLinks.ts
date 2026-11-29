@@ -84,6 +84,21 @@ export function botThreadRowPullRequests(
   return [own, ...merged];
 }
 
+/** A row shows its own chip and one merged one; the rest fold into "+N", so the line fits the
+    narrowest panel and a phone. */
+const BOT_THREAD_ROW_CHIP_LIMIT = 2;
+
+/** The chips a thread row draws and how many fold into its "+N". */
+export function botThreadRowChipsShown<Chip>(chips: ReadonlyArray<Chip>): {
+  readonly shown: ReadonlyArray<Chip>;
+  readonly hidden: number;
+} {
+  return {
+    shown: chips.slice(0, BOT_THREAD_ROW_CHIP_LIMIT),
+    hidden: Math.max(0, chips.length - BOT_THREAD_ROW_CHIP_LIMIT),
+  };
+}
+
 function pullRequestsOf(shell: EnvironmentThreadShell): ReadonlyArray<BotPullRequest> {
   // A pull request the owner took off the thread neither belongs to it nor speaks for it.
   const linked = visibleThreadPullRequests(shell.pullRequests).map((pullRequest) => ({
