@@ -31,14 +31,18 @@ import {
   forkWorkReportThreadId,
   forkWorkReportThreadIds,
 } from "../forkWorkReports";
-import { useForkThreadHost } from "./forkThreadHost";
+import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
   type ForkThreadLaunch,
+  readyCardLink,
   threadLaunchActivityLine,
   threadRowLiveState,
 } from "./threadLaunch.logic";
+
+/** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
+const readyCardsShown = new Set<string>();
 
 const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
 
@@ -137,8 +141,8 @@ export function ForkThreadHookRow(props: {
   const live = threadRowLiveState(thread, cardStatus?.status ?? null);
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
-  const ready = props.kind === "launch" ? live.ready : null;
-  // The panel row's chips. A ready PR is the thread's current link, so its own, the first chip.
+  const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;
+  // The panel row's chips. The card's PR is the thread's current link, so its own, the first chip.
   const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 
   const hasCard = ready !== null && thread !== null;
@@ -174,7 +178,12 @@ export function ForkThreadHookRow(props: {
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
-        <ForkThreadReadyToMerge thread={thread} link={ready} onOpenThread={openThread} />
+        <ForkThreadReadyToMerge
+          thread={thread}
+          link={ready}
+          ready={live.ready !== null}
+          onOpenThread={openThread}
+        />
       </div>
     </div>
   );
@@ -235,6 +244,8 @@ export function ForkWorkReportRow(props: {
   const thread = useQuietThreadShell(
     threadId === null ? null : scopeThreadRef(environmentId, threadId),
   );
+  const launched = use(ForkLaunchedThreadIdsContext);
+  const launchedHere = threadId !== null && launched.has(threadId);
   if (thread === null) return props.fallback;
   const request = props.report.requestKind;
   const requestId = forkWorkReportRequestId(key, thread.id);
@@ -246,6 +257,16 @@ export function ForkWorkReportRow(props: {
         requestId={requestId}
         hostRef={ctx.threadRef}
         kind={request}
+        fallback={
+          launchedHere ? null : (
+            <ForkThreadHookRow
+              kind="report"
+              threadRef={scopeThreadRef(environmentId, thread.id)}
+              fallbackTitle={null}
+              hostRef={ctx.threadRef}
+            />
+          )
+        }
       />
     );
   // A question or approval still open is answered right here; once settled the host draws it.

@@ -14,7 +14,10 @@ function sameInput(left: TimelineEntriesInput, right: TimelineEntriesInput): boo
     left.attachmentUrlById === right.attachmentUrlById &&
     left.attempts === right.attempts &&
     left.nodes === right.nodes &&
-    left.plans === right.plans
+    left.plans === right.plans &&
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    left.forkLaunchesOnlyStarted === right.forkLaunchesOnlyStarted
+    /* fork:end fork-thread-launch-cards */
   );
 }
 

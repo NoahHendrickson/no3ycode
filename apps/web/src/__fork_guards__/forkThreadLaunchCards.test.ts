@@ -30,6 +30,21 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
+  it("shows a sprint or coordinator only launches that started, once their turn ends", () => {
+    expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
+      "forkLaunchesOnlyStarted: forkThreadHost !== null,",
+    );
+    expect(readSibling("../session-logic.ts")).toContain(
+      "(input.forkLaunchesOnlyStarted !== true || forkLaunch.threadId !== null)",
+    );
+    expect(readSibling("../hooks/useIncrementalTimelineEntries.ts")).toContain(
+      "left.forkLaunchesOnlyStarted === right.forkLaunchesOnlyStarted",
+    );
+    expect(readSibling("../components/chat/MessagesTimeline.logic.ts")).toContain(
+      "const timelineEntries = withoutHeldLaunches(",
+    );
+  });
+
   it("draws the panel row's pull requests with the state-coloured row PR chip and no loose stage label", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     const shellCss = readSibling("../custom/ComposerShell.css");
@@ -52,7 +67,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("drops a launched thread's turn reports, so its row shows once", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("forkLaunchedThreads(timelineEntries, forkKeepRequestReports)");
+    expect(logic).toContain("forkLaunchedThreads(timelineEntries, forkHosted)");
     expect(logic).toContain("if (forkUnshownEntryIds.has(timelineEntry.id)) continue;");
   });
 
@@ -65,7 +80,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain('const ready = props.kind === "launch" ? live.ready : null;');
+    // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.
+    expect(cards).toContain(
+      'const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;',
+    );
+    expect(cards).toContain("ready={live.ready !== null}");
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
     expect(cards).toContain("FORK_THREAD_CARD_SURFACE");
     expect(cards).toContain("<ForkThreadReadyToMerge");
@@ -75,6 +94,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     expect(readyCard).toContain("threadMergeRequestText(");
     expect(readyCard).not.toContain("usePullRequestActionRunner");
+    expect(readyCard).toContain("disabled={!canSend || !props.ready}");
   });
 
   it("answers a thread's open question or approval inline, and only inline in a sprint", () => {
@@ -91,7 +111,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "(keepRequestReports && isForkWorkRequestReport(entry))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkKeepRequestReports: forkThreadHost !== null,",
+      "forkHosted: forkThreadHost !== null,",
     );
   });
 });

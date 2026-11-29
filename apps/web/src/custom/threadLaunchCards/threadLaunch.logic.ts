@@ -67,6 +67,38 @@ export function forkThreadLaunchFromToolItem(item: {
   };
 }
 
+const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
+
+/** The threads a launch row in these entries started, once per entries array. */
+export function forkLaunchedThreadIds(
+  entries: ReadonlyArray<TimelineEntry>,
+): ReadonlySet<ThreadId> {
+  let ids = launchedIdsByEntries.get(entries);
+  if (ids === undefined) {
+    const found = new Set<ThreadId>();
+    for (const entry of entries) {
+      if (entry.kind === "fork-thread-launch" && entry.launch.threadId !== null) {
+        found.add(entry.launch.threadId);
+      }
+    }
+    ids = found;
+    launchedIdsByEntries.set(entries, ids);
+  }
+  return ids;
+}
+
+/** Drops the launches of the run still answering, so its steps stay one group and its rows show
+    with its reply; the same array when there are none. */
+export function withoutHeldLaunches(
+  entries: ReadonlyArray<TimelineEntry>,
+  answeringRunId: RunId | null,
+): ReadonlyArray<TimelineEntry> {
+  if (answeringRunId === null) return entries;
+  const held = (entry: TimelineEntry) =>
+    entry.kind === "fork-thread-launch" && entry.runId === answeringRunId;
+  return entries.some(held) ? entries.filter((entry) => !held(entry)) : entries;
+}
+
 /** Launches in one row: consecutive in the same run, as the transcript groups subagents. */
 function sameLaunchGroup(
   previous: { readonly runId: RunId | null } | undefined,
@@ -137,10 +169,10 @@ export function threadPullRequestStage(
     : null;
 }
 
-/** A row's live read of its thread: its background work, and `ready`, its current PR once that
+/** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
-    watch or a dev server left up never holds it back). An archived thread takes no message, so it
-    says so and offers no merge. */
+    watch or a dev server left up never holds it back), and `open`, its current PR while open,
+    ready or not. An archived thread takes no message, so it says so and offers no merge. */
 export function threadRowLiveState(
   thread: {
     readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
@@ -152,21 +184,45 @@ export function threadRowLiveState(
 ): {
   readonly activity: string | null;
   readonly ready: ThreadPullRequestLink | null;
+  readonly open: ThreadPullRequestLink | null;
 } {
-  if (thread === null) return { activity: null, ready: null };
-  if (thread.archivedAt != null) return { activity: "Archived", ready: null };
+  if (thread === null) return { activity: null, ready: null, open: null };
+  if (thread.archivedAt != null) return { activity: "Archived", ready: null, open: null };
   const { activity, busy } = backgroundWork(
     thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
   );
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = status === "waiting" && thread.runtime?.status === "idle";
   const idle = (status === "ready" || parked) && !busy;
-  const current = idle ? resolveThreadCurrentPullRequestLink(thread.pullRequests) : null;
+  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
   return {
     activity,
     ready:
-      current !== null && threadPullRequestStage(current.snapshot) === "ready" ? current : null,
+      idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
+        ? current
+        : null,
+    open:
+      current !== null && pullRequestChipStateOf(current.snapshot ?? null) === "open"
+        ? current
+        : null,
   };
+}
+
+/** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
+    then on for as long as it stays open, so the card never shows and then goes. `seen` keeps the
+    PRs that have read ready across remounts. */
+export function readyCardLink(
+  live: {
+    readonly ready: ThreadPullRequestLink | null;
+    readonly open: ThreadPullRequestLink | null;
+  },
+  seen: Set<string>,
+): ThreadPullRequestLink | null {
+  if (live.ready !== null) {
+    seen.add(live.ready.url);
+    return live.ready;
+  }
+  return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;

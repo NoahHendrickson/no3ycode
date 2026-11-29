@@ -4,9 +4,9 @@
  * from a card is noted in ANSWERS.md, and a settled card reads that answer back.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts";
+import type { ProjectReadFileResult, RuntimeRequestId, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -14,9 +14,10 @@ import { readThreadShell, useQuietThreadShell } from "~/state/entities";
 import { projectEnvironment } from "~/state/projects";
 
 import type { HostFolder } from "../hostFolderFiles";
-import { ForkThreadHookRow } from "../threadLaunchCards/ForkThreadLaunchCards";
+import { useChildAnswers } from "../threadLaunchCards/childAnswers";
 import { ForkAnsweredRequestCard } from "../threadLaunchCards/ForkThreadRequestCard";
 import type { ForkThreadHost } from "../threadLaunchCards/forkThreadHost";
+import type { ReactNode } from "react";
 import { noteSprintAnswer } from "./sprintFiles";
 import { openInSprintPanel } from "./sprintPanelState";
 import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "./sprintThreads";
@@ -31,13 +32,15 @@ const NO_LOG = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false
   Atom.withLabel("sprint-answers:none"),
 );
 
-/** A settled card: the question and the owner's answer, when they gave it from the sprint's card;
-    otherwise the thread's row alone. */
+/** A settled card: the question and the owner's answer, from ANSWERS.md when they gave it on the
+    sprint's card, else from the thread's own record of it; else `fallback`. */
 function SprintAnsweredRequest(props: {
   readonly thread: EnvironmentThreadShell;
   readonly reportKey: string;
+  readonly requestId: RuntimeRequestId | null;
   readonly hostRef: ScopedThreadRef | null;
   readonly kind: "question" | "approval";
+  readonly fallback: ReactNode;
 }) {
   const folder = sprintFolderOf(useQuietThreadShell(props.hostRef));
   const result = useAtomValue(
@@ -49,17 +52,21 @@ function SprintAnsweredRequest(props: {
         }),
   );
   const file = AsyncResult.getOrElse(result, () => null);
-  const answers =
+  const loaded = folder === null || file !== null;
+  const logged =
     file === null || file.exists === false
       ? null
       : sprintAnswersFor(file.contents, props.reportKey);
+  // Answered in the thread itself, the log has no line for it.
+  const recorded = useChildAnswers(
+    props.thread,
+    loaded && logged === null ? props.requestId : null,
+    props.kind,
+  );
+  const answers = logged ?? recorded;
+  if (!loaded) return null;
   return answers === null ? (
-    <ForkThreadHookRow
-      kind="report"
-      threadRef={scopeThreadRef(props.thread.environmentId, props.thread.id)}
-      fallbackTitle={null}
-      hostRef={props.hostRef}
-    />
+    props.fallback
   ) : (
     <ForkAnsweredRequestCard
       thread={props.thread}

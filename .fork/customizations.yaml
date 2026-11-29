@@ -5928,6 +5928,16 @@
     and its hover-only actions (TimelineAssistantRows), so the three hover as one; a launch stays
     where the call happened (one run's consecutive calls in one row) only when neither its launch
     turn nor any later referring turn shows a reply.
+    A host (a sprint or a coordinator) shows only launches that started, and only once their turn
+    can show its reply (owner, 2026-11-29: "I don't like how we show that you tried to start a
+    thread before the actual response comes through"): ThreadTimeline sets forkLaunchesOnlyStarted on
+    the entries input, so session-logic leaves a call still running or failed as the tool step it is
+    (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
+    incremental derive compare the flag), and deriveMessagesTimelineRows drops the launches of the
+    turn still answering from its entries (withoutHeldLaunches, under the one host flag forkHosted),
+    exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
+    shows some replies mid-turn, and not forkShowLatestHeldReply),
+    so its steps stay one group. A plain thread or Petal keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -5961,12 +5971,20 @@
     ComposerPendingUserInputPanel, bordered and ruled into sections with only the question filled, a
     typed answer as a third row under the options and Open thread at the end of the Submit row
     (the override's afterOptions / afterActions slots; Enter in the typed answer waits out IME
-    composition); an approval in forkApprovalNoticeItem. The answer goes straight to the thread,
+    composition); an approval in forkApprovalNoticeItem. A detail that lists the request decides
+    whether it is still open; one that does not (a copy cached before the request, or still loading)
+    yields to the shell, which is always live, while it names the request (childRequestPendingOf;
+    owner's report, 2026-11-29: cards vanished before they were answered), and the card body waits
+    for the question to load rather than drawing empty. The answer goes straight to the thread,
     and the host hears it (onAnswered): a sprint logs it to ANSWERS.md in its folder (fork-sprints).
     Once settled the host draws the card (AnsweredRequest): a sprint keeps it with the question and
-    the answer read back from ANSWERS.md, or the thread's row when the answer came from elsewhere.
+    the answer read back from ANSWERS.md, else, once that file has loaded without it, from the
+    thread's own record (threadLaunchCards/childAnswers: a question's answered item, an approval's
+    decision), as a coordinator reads it. With no answer it draws the thread's row only when no
+    launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
+    forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
-    but keeps the report's card (forkKeepRequestReports, set where a host is), and a sprint's
+    but keeps the report's card (forkHosted, set where a host is), and a sprint's
     composer shows no digest asks (BotDigest), so the card is the only place. A Petal has no host:
     its report is the thread's row, its quiet wake goes whole, and it answers from its digest.
 
@@ -5994,6 +6012,11 @@
     left up (a command that is only a dev server, not a chain that tests or builds first, and not a
     subagent) still shows but never holds it back (backgroundWork's busy). An archived thread reads
     "Archived" and offers no card (threadRowLiveState).
+    Once a launch row has shown that card for a PR, it keeps it while the PR stays open (readyCardLink,
+    remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
+    updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
+    "Showing something and then taking it away is just a bad UX"). It goes when the PR merges or
+    closes, or the thread is archived.
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
@@ -6026,10 +6049,12 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
+    - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/forkWorkReports.ts
   shadows: []
   watch:
     - apps/web/src/session-logic.ts
+    - apps/web/src/hooks/useIncrementalTimelineEntries.ts
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/ThreadTimeline.tsx
@@ -6040,6 +6065,7 @@
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
+    - apps/web/src/custom/threadLaunchCards/childAnswers.test.ts
     - apps/web/src/custom/backgroundWorkActivity.logic.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -10673,8 +10699,8 @@
     forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
     while that request is open, so the owner answers the child in place, and as the child's row
     once answered as the answered card (the question, a check and the answer), read from the
-    child's own answered user_input_request item (custom/coordinator/coordinatorAnswers; only an
-    answered card subscribes to its child, through a memoized atom), else the child's row; the
+    child's own record (custom/threadLaunchCards/childAnswers; only an answered card subscribes to
+    its child, through a memoized atom), else the child's row unless a launch row draws it; the
     coordinator keeps no ANSWERS.md (sprint-only). The server's notice of a child's question
     tells a parent to ask the user when the task does not settle it; for a coordinator parent
     it says instead that the owner answers on the card and never to ask or restate it, then to
@@ -10721,7 +10747,6 @@
     - apps/web/src/custom/bots/BotThreadsCompactRow.tsx
     - apps/web/src/custom/bots/BotThreadRowChips.tsx
     - apps/web/src/custom/coordinator/coordinatorDraft.ts
-    - apps/web/src/custom/coordinator/coordinatorAnswers.ts
     - apps/web/src/custom/coordinator/SidebarV2CoordinatorsSection.tsx
     - apps/web/src/custom/SidebarV2ListSection.tsx
     - apps/web/src/custom/sidebarV2SectionThreads.ts
@@ -10777,7 +10802,6 @@
   verify:
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
-    - apps/web/src/custom/coordinator/coordinatorAnswers.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
