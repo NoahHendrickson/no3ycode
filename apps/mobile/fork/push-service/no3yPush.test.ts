@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
 import {
   MessageId,
   ProviderInstanceId,
@@ -13,6 +13,7 @@ import {
   apnsPayload,
   applyShellItem,
   isAutomationRunWithoutThread,
+  transcriptSilentReason,
   makeBurstGate,
   makeTracker,
   no3yLiveActivityCard,
@@ -20,6 +21,7 @@ import {
   pairingTokenFromUrl,
   parseRegistration,
   QUIET_FOLLOW_UP_MS,
+  type AlertRun,
   type ApnsNotification,
 } from "./no3yPush.mts";
 
@@ -388,11 +390,13 @@ describe("automation runs that make no thread stay silent", () => {
     threadId: "thread-1",
     latestRunId: "run-2",
     launchedByAutomation: false,
+    coordinator: false,
     silentReason: null,
   };
   const user = (runId: string, scheduledTaskId?: string) => ({
-    type: "user_message",
+    type: "user_message" as const,
     runId,
+    createdBy: "user" as const,
     ...(scheduledTaskId ? { scheduledTaskId } : {}),
   });
 
@@ -417,6 +421,124 @@ describe("automation runs that make no thread stay silent", () => {
         { turnItems: [user("run-1"), user("run-2", "task")], hasMoreHistory: false },
       ),
     ).toBe(false);
+  });
+});
+
+describe("a coordinator's quiet wakes stay silent", () => {
+  const coordinator = (overrides: Partial<ObservedThread>) =>
+    thread({
+      id: "coord-1" as ThreadId,
+      title: "Coordinator",
+      tags: ["coordinator"],
+      ...overrides,
+    });
+  const notice = (outcome: "completed" | "updated" | "failed") => ({
+    type: "notification" as const,
+    runId: "run-2",
+    source: { kind: "delegated_task" as const, taskIds: [] },
+    outcome,
+  });
+  const reply = (text: string, runId = "run-2") => ({
+    type: "assistant_message" as const,
+    runId,
+    text,
+    streaming: false,
+  });
+  const owner = (runId: string) => ({
+    type: "user_message" as const,
+    runId,
+    createdBy: "user" as const,
+  });
+  const launch = (status: "completed" | "running") => ({
+    type: "dynamic_tool" as const,
+    runId: "run-2",
+    toolName: "mcp__t3-code__t3_thread_launch",
+    status,
+  });
+  // The owner's earlier turn that started the child, then the wake's own items.
+  const window = (...turnItems: Parameters<typeof transcriptSilentReason>[2]["turnItems"]) => ({
+    hasMoreHistory: false,
+    turnItems: [owner("run-1"), reply("Started the child.", "run-1"), ...turnItems],
+  });
+  const finished: ApnsNotification = {
+    title: "Coordinator",
+    body: "Agent finished: no3ycode",
+    environmentId: "env-1",
+    threadId: "coord-1",
+    deepLink: "/threads/env-1/coord-1",
+    completion: true,
+  };
+  const run = {
+    threadId: "coord-1",
+    latestRunId: "run-2",
+    launchedByAutomation: false,
+    coordinator: true,
+    silentReason: null,
+  };
+  const quiet = window(notice("completed"), reply("Nothing to report."));
+
+  it("hands the completion to the transcript check as a coordinator's", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const runs: AlertRun[] = [];
+    const t = makeTracker(
+      "env-1" as EnvironmentId,
+      (_n, run) => runs.push(run),
+      () => {},
+    );
+    for (const shell of [coordinator({}), thread({ id: "plain" as ThreadId })]) {
+      observeThread(t, { ...shell, latestRunId: "run-2" as RunId }, false);
+      observeThread(t, { ...shell, latestRunId: "run-2" as RunId, status: "completed" }, false);
+    }
+    vi.advanceTimersByTime(5_000);
+    expect(runs.map((r) => [r.threadId, r.coordinator, r.silentReason])).toEqual([
+      ["coord-1", true, null],
+      ["plain", false, null],
+    ]);
+  });
+
+  it.each([
+    ["a finished child's wake that found nothing", quiet, "nothing to report"],
+    [
+      "a wake that reported the child's result",
+      window(notice("completed"), reply("PR #600 is open.")),
+      null,
+    ],
+    // The owner answers the question on its card; this push is how they hear of it.
+    ["a child's question wake", window(notice("updated"), reply("Nothing to report.")), null],
+    [
+      "a wake that also carried a question",
+      window(notice("completed"), notice("updated"), reply("Nothing to report.")),
+      null,
+    ],
+    ["a failed child's wake", window(notice("failed"), reply("Nothing to report.")), null],
+    [
+      "a turn the owner started",
+      window(owner("run-2"), notice("completed"), reply("Nothing to report.")),
+      null,
+    ],
+    // A started thread is news, as on the desktop.
+    [
+      "a wake that launched a thread",
+      window(notice("completed"), launch("completed"), reply("Nothing to report.")),
+      null,
+    ],
+    [
+      "a reply still streaming",
+      window(notice("completed"), { ...reply("Nothing to report."), streaming: true }),
+      null,
+    ],
+  ])("%s", (_name, snapshot, reason) => {
+    expect(transcriptSilentReason(finished, run, snapshot)).toBe(reason);
+  });
+
+  it("still pushes a subagent's wait that alerts with the quiet wake as the latest run", () => {
+    const approval = { ...finished, body: "Approval needed: no3ycode", completion: false };
+    expect(transcriptSilentReason(approval, run, quiet)).toBeNull();
+  });
+
+  it("leaves other threads' quiet replies to their own rules", () => {
+    expect(transcriptSilentReason(finished, { ...run, coordinator: false }, quiet)).toBeNull();
   });
 });
 
