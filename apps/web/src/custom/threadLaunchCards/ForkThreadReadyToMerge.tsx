@@ -11,7 +11,7 @@ import {
 } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@t3tools/contracts";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
 import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
@@ -25,6 +25,7 @@ import { useTellThread } from "../useTellThread";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
 import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { useThreadAutoMerge } from "../threadAutoMerge";
+import { FORK_THREAD_CARD_SURFACE } from "./ForkThreadRequestCard";
 import { threadMergeRequestText } from "./threadLaunch.logic";
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
@@ -60,42 +61,63 @@ export function ForkThreadReadyToMerge(props: {
   const offersMerge =
     autoMerge === null && link.stack === null && host.changeRequestActions.has("merge");
   return (
-    <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
-      data-fork-thread-ready-to-merge=""
-    >
-      <ThreadPullRequestChip
-        pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
-        pullRequests={onlyLink}
-        onOpenList={props.onOpenThread}
-        onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
-      />
-      {offersMerge ? (
-        <ForkMergeRequestChip
-          // A fresh chip each time readiness flips: a sent merge the thread then declined offers
-          // Merge PR again once the PR reads ready.
-          key={`${link.url}:${props.ready}`}
-          disabled={!canSend || !props.ready}
-          onSend={() =>
-            tellThread(
-              scopeThreadRef(environmentId, thread.id),
-              // The PR list's choice: the project default, else the method last used there.
-              threadMergeRequestText(
-                link,
-                resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod,
-              ),
-            )
-          }
+    <ForkThreadReadyToMergeView
+      pullRequestChip={
+        <ThreadPullRequestChip
+          pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
+          pullRequests={onlyLink}
+          onOpenList={props.onOpenThread}
+          onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
         />
-      ) : null}
-      <ComposerControl
-        size="xs"
-        data-fork-composer-status-chip="outline"
-        onClick={props.onOpenThread}
+      }
+      mergeChip={
+        offersMerge ? (
+          <ForkMergeRequestChip
+            // A fresh chip each time readiness flips: a sent merge the thread then declined offers
+            // Merge PR again once the PR reads ready.
+            key={`${link.url}:${props.ready}`}
+            disabled={!canSend || !props.ready}
+            onSend={() =>
+              tellThread(
+                scopeThreadRef(environmentId, thread.id),
+                // The PR list's choice: the project default, else the method last used there.
+                threadMergeRequestText(
+                  link,
+                  resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod,
+                ),
+              )
+            }
+          />
+        ) : null
+      }
+      onOpenThread={props.onOpenThread}
+    />
+  );
+}
+
+/** @public — the card as drawn: the PR's chip, Merge PR when the card offers it, Go to thread. */
+export function ForkThreadReadyToMergeView(props: {
+  readonly pullRequestChip: ReactNode;
+  readonly mergeChip: ReactNode;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
+      <div
+        className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
+        data-fork-thread-ready-to-merge=""
       >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-        Go to thread
-      </ComposerControl>
+        {props.pullRequestChip}
+        {props.mergeChip}
+        <ComposerControl
+          size="xs"
+          data-fork-composer-status-chip="outline"
+          onClick={props.onOpenThread}
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          Go to thread
+        </ComposerControl>
+      </div>
     </div>
   );
 }
@@ -120,11 +142,23 @@ export function ForkMergeRequestChip(props: {
     });
   };
   return (
+    <ForkMergeRequestChipView sent={sent} disabled={props.disabled} onClick={() => void send()} />
+  );
+}
+
+/** @public — Merge PR as drawn: once sent it holds on "Sent to thread". */
+export function ForkMergeRequestChipView(props: {
+  readonly sent: boolean;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  const { sent } = props;
+  return (
     <ComposerControl
       size="xs"
       data-fork-composer-status-chip="merge"
       disabled={props.disabled || sent}
-      onClick={() => void send()}
+      onClick={props.onClick}
     >
       {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}

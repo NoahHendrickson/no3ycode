@@ -88,9 +88,10 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     expect(cards).toContain("ready={live.ready !== null}");
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
-    expect(cards).toContain("FORK_THREAD_CARD_SURFACE");
+    expect(cards).toContain("<HookedCard row={row}>");
     expect(cards).toContain("<ForkThreadReadyToMerge");
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
+    expect(readyCard).toContain("FORK_THREAD_CARD_SURFACE");
     expect(readyCard).toContain('data-fork-composer-status-chip="outline"');
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
