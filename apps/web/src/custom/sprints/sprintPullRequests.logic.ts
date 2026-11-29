@@ -7,11 +7,11 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
-import { threadParentOf } from "../bots/botWorkRoster";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import {
   type ThreadPullRequestStage,
   threadPullRequestStage,
-} from "../threadLaunchCards/threadLaunch.logic";
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
 
 export interface SprintPullRequest {
   readonly number: number;

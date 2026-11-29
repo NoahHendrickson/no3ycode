@@ -11,15 +11,15 @@ import { DraftId } from "~/composerDraftStore";
 
 import {
   coordinateCommandAvailable,
-  coordinatorFirstSendTurns,
-  sendCoordinatorFirstTurn,
   isCoordinatorDraft,
   setCoordinatorDraft,
 } from "./coordinatorDraft";
 import {
   COORDINATOR_START_BEFORE_TASK_MESSAGE,
   COORDINATOR_START_MESSAGE,
-} from "./coordinatorThreads";
+  coordinatorFirstSendTurns,
+  sendCoordinatorFirstTurn,
+} from "@t3tools/client-runtime/fork-coordinator-threads";
 import { switchCoordinator } from "./useSetCoordinator";
 
 const ownerText = "flaky-test";

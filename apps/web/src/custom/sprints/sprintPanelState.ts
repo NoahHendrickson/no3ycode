@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { readThreadShell } from "~/state/entities";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
-import { isSprintThread, SPRINT_MEMORY_FILE } from "./sprintThreads";
+import { isSprintThread, SPRINT_MEMORY_FILE } from "@t3tools/client-runtime/fork-sprint-threads";
 
 export const SPRINT_PANEL_TABS = [
   { id: "threads", label: "Threads" },

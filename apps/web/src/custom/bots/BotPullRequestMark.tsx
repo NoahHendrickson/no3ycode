@@ -13,7 +13,7 @@ import { cn } from "~/lib/utils";
 import { useSharedPullRequestSummary } from "~/state/pullRequests";
 
 import { pullRequestLookOf } from "../ComposerPullRequestChip";
-import type { PullRequestChipState } from "../composerPullRequestChip.logic";
+import type { PullRequestChipState } from "@t3tools/client-runtime/fork-thread-row-live-state";
 
 import type { BotPullRequest } from "@t3tools/client-runtime/fork-bot-digest-links";
 

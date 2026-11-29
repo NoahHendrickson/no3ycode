@@ -6,7 +6,7 @@ import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 
-import { isSprintThread } from "../sprints/sprintThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 

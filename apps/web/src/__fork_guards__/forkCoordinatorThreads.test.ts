@@ -19,7 +19,7 @@ import {
   coordinatorChildInputs,
   coordinatorMenuItems,
   listSidebarCoordinators,
-} from "../custom/coordinator/coordinatorThreads";
+} from "@t3tools/client-runtime/fork-coordinator-threads";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
 
@@ -119,11 +119,11 @@ describe("fork guard: fork-coordinator-threads", () => {
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");
     expect(send).toContain("const startPromise = forkStartOwnerTurn({");
-    const draft = read("../custom/coordinator/coordinatorDraft.ts");
-    expect(draft).toContain("const rules = await steps.startTurn(turns.rules);");
+    const firstSend = read("../../../../packages/client-runtime/src/forkCoordinatorThreads.ts");
+    expect(firstSend).toContain("const rules = await steps.startTurn(turns.rules);");
     // An untagged thread gets no task: the composer keeps it in the draft.
-    expect(draft).toContain('if (tagged._tag !== "Success") return tagged;');
-    expect(draft).toContain("const task = await steps.startTurn(turns.task);");
+    expect(firstSend).toContain('if (tagged._tag !== "Success") return tagged;');
+    expect(firstSend).toContain("const task = await steps.startTurn(turns.task);");
   });
 
   it("offers /coordinate in the composer where it can apply", () => {

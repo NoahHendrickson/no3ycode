@@ -62,7 +62,7 @@ import { ForkSubagentNotice } from "~/custom/ForkSubagentGroup";
 /* fork:end fork-subagent-spawn-card */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkWorkReportRow } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
-import { forkWorkReportOf } from "~/custom/forkWorkReports";
+import { forkWorkReportOf } from "@t3tools/client-runtime/fork-work-reports";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";

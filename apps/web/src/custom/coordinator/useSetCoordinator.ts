@@ -12,7 +12,7 @@ import {
   COORDINATOR_MENU_ID,
   COORDINATOR_START_MESSAGE,
   COORDINATOR_STOP_MESSAGE,
-} from "./coordinatorThreads";
+} from "@t3tools/client-runtime/fork-coordinator-threads";
 
 type CoordinatorThread = Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">;
 

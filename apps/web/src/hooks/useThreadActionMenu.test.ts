@@ -122,7 +122,9 @@ vi.mock("./useSettings", () => ({
 }));
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 // The fixture thread has no source; the coordinator switch has its own guard test.
-vi.mock("../custom/coordinator/coordinatorThreads", () => ({ coordinatorMenuItems: () => [] }));
+vi.mock("@t3tools/client-runtime/fork-coordinator-threads", () => ({
+  coordinatorMenuItems: () => [],
+}));
 vi.mock("../custom/coordinator/useSetCoordinator", () => ({
   useCoordinatorMenuPick: () => () => false,
 }));

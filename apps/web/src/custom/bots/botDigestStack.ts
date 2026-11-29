@@ -6,7 +6,7 @@
 import type { BotDigestItem } from "@t3tools/client-runtime/fork-bot-digest";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
-import { botWorkOwnerId } from "./botWorkRoster";
+import { botWorkOwnerId } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 type ChildShell = Pick<
   EnvironmentThreadShell,

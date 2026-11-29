@@ -33,8 +33,10 @@ import { BanIcon, GitMergeIcon } from "./icons/lucide-hugeicons";
 import { PullRequestChecksDot } from "./SidebarV2StatusIndicator";
 import {
   type PullRequestChipState,
-  pullRequestChecksOf,
   pullRequestChipStateOf,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import {
+  pullRequestChecksOf,
   resolvePullRequestChipChecks,
   resolvePullRequestChipState,
 } from "./composerPullRequestChip.logic";

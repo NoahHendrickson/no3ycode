@@ -20,7 +20,7 @@ import type { ForkThreadHost } from "../threadLaunchCards/forkThreadHost";
 import type { ReactNode } from "react";
 import { noteSprintAnswer } from "./sprintFiles";
 import { openInSprintPanel } from "./sprintPanelState";
-import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "./sprintThreads";
+import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "@t3tools/client-runtime/fork-sprint-threads";
 
 function sprintFolderOf(shell: EnvironmentThreadShell | null): HostFolder | null {
   return shell === null || shell.worktreePath === null

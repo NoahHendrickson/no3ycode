@@ -12,7 +12,7 @@ import {
   sprintAnswerLine,
   sprintOwnerEditMarker,
   withSprintAnswer,
-} from "./sprintThreads";
+} from "@t3tools/client-runtime/fork-sprint-threads";
 
 const ASKED = { reportDefect: true } as const;
 

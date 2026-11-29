@@ -1,18 +1,25 @@
+/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
  * Coordinator threads — see `.fork/customizations.yaml#fork-coordinator-threads`. An ordinary
  * thread switched to handing its work to delegated children, which its Threads panel lists. The
  * switch is the `coordinator` tag (what is one: shared forkBotTags isForkCoordinatorThread); the
- * standing rules travel as the owner's message when it is switched on.
+ * standing rules travel as the owner's message when it is switched on. Shared with iOS.
  */
-import { type OrchestrationV2ThreadShell, isListedThreadLineage } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  type MessageId,
+  type OrchestrationV2ThreadShell,
+  isListedThreadLineage,
+} from "@t3tools/contracts";
 import {
   FORK_BOT_QUIET_REPLY,
   isForkBotThread,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 
-import { botWorkOwnerId } from "../bots/botWorkRoster";
-import { isForkDelegatedTaskChildOf } from "../forkWorkReports";
+import { botWorkOwnerId } from "./forkBotWorkRoster.ts";
+import { isForkDelegatedTaskChildOf } from "./forkWorkReports.ts";
+import type { StartThreadTurnInput } from "./operations/commands.ts";
 
 type CoordinatorShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage">;
 
@@ -62,7 +69,7 @@ export function listSidebarCoordinators<
 >(threads: ReadonlyArray<T>): T[] {
   return threads
     .filter(isListedCoordinator)
-    .toSorted((left, right) => left.createdAt.localeCompare(right.createdAt));
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
 
 /** Where the menu would offer "Make coordinator": a thread that can coordinate and does not yet. */
@@ -101,3 +108,79 @@ export const COORDINATOR_START_BEFORE_TASK_MESSAGE = `${RULES}\n\nMy first task 
 
 /** The owner's message that switches coordinating off. */
 export const COORDINATOR_STOP_MESSAGE = `You are no longer this thread's coordinator. Do the work directly again; use children only when they clearly help. Reply in one line.`;
+
+type StartTurnCommand = {
+  readonly environmentId: EnvironmentId;
+  readonly input: StartThreadTurnInput;
+};
+
+/** A new-thread draft switched to coordinating sends its first message as two turns: the rules
+    create the thread (with the draft's bootstrap), and the owner's own message queues behind
+    them. Only the task seeds the title. */
+export function coordinatorFirstSendTurns(
+  command: StartTurnCommand,
+  rulesMessageId: MessageId,
+): { readonly rules: StartTurnCommand; readonly task: StartTurnCommand } {
+  const { message, bootstrap, dispatchMode: _dispatchMode, titleSeed, ...rest } = command.input;
+  // Both turns carry the draft's send time, and the server lists messages by createdAt, then by
+  // their (random) ids, so the rules go a millisecond earlier to always show first.
+  const rulesCreatedAt =
+    rest.createdAt === undefined
+      ? {}
+      : // @effect-diagnostics-next-line globalDate:off
+        { createdAt: new Date(Date.parse(rest.createdAt) - 1).toISOString() };
+  return {
+    rules: {
+      environmentId: command.environmentId,
+      input: {
+        ...rest,
+        ...rulesCreatedAt,
+        message: {
+          messageId: rulesMessageId,
+          role: "user",
+          text: COORDINATOR_START_BEFORE_TASK_MESSAGE,
+          attachments: [],
+        },
+        ...(bootstrap === undefined ? {} : { bootstrap }),
+      },
+    },
+    task: {
+      environmentId: command.environmentId,
+      input: {
+        ...rest,
+        message,
+        ...(titleSeed === undefined ? {} : { titleSeed }),
+        dispatchMode: "queue",
+      },
+    },
+  };
+}
+
+type Outcome = { readonly _tag: string };
+
+/** A coordinator draft's first send: the rules create the thread, the tag makes it a coordinator,
+    then the owner's task follows. A failed step stops it, so the composer keeps the task in the
+    draft and reports the failure; only a sent task clears the switch. A retry after the rules
+    went out (they created the thread) sends only the tag and the task. */
+export async function sendCoordinatorFirstTurn<R extends Outcome, T extends Outcome>(
+  turns: ReturnType<typeof coordinatorFirstSendTurns>,
+  steps: {
+    readonly rulesSent: boolean;
+    readonly startTurn: (command: StartTurnCommand) => Promise<R>;
+    readonly rulesDone: () => void;
+    readonly tag: () => Promise<T>;
+    readonly sent: () => void;
+  },
+): Promise<R | T> {
+  if (!steps.rulesSent) {
+    const rules = await steps.startTurn(turns.rules);
+    if (rules._tag !== "Success") return rules;
+    steps.rulesDone();
+  }
+  // Rules on an untagged thread make no coordinator; the task waits in the draft instead.
+  const tagged = await steps.tag();
+  if (tagged._tag !== "Success") return tagged;
+  const task = await steps.startTurn(turns.task);
+  if (task._tag === "Success") steps.sent();
+  return task;
+}

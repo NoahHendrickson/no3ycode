@@ -3,7 +3,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { useQuietThreadShell } from "~/state/entities";
 
-import { isSprintThread } from "./sprintThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 export function useIsSprintThread(ref: ScopedThreadRef | null): boolean {
   const shell = useQuietThreadShell(ref);

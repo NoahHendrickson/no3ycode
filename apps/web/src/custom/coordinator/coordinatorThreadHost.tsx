@@ -8,7 +8,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
-import { forkDelegatedQuestionOf } from "../forkWorkReports";
+import { forkDelegatedQuestionOf } from "@t3tools/client-runtime/fork-work-reports";
 import { useChildAnswers } from "../threadLaunchCards/childAnswers";
 import { ForkAnsweredRequestCard } from "../threadLaunchCards/ForkThreadRequestCard";
 import type { ForkThreadHost } from "../threadLaunchCards/forkThreadHost";

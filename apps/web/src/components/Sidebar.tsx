@@ -383,7 +383,10 @@ import { isPetalThread, listSidebarBots } from "~/custom/bots/botThreads";
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SidebarV2SprintsRow } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
-import { listSidebarSprints, sprintDefaultProject } from "~/custom/sprints/sprintThreads";
+import {
+  listSidebarSprints,
+  sprintDefaultProject,
+} from "@t3tools/client-runtime/fork-sprint-threads";
 /* fork:end fork-sprints */
 /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
 import { useRefreshSprintRules } from "~/custom/sprints/useRefreshSprintRules";
@@ -415,7 +418,7 @@ import { useSetBotWork } from "~/custom/bots/useSetBotWork";
 import {
   coordinatorMenuItems,
   listSidebarCoordinators,
-} from "~/custom/coordinator/coordinatorThreads";
+} from "@t3tools/client-runtime/fork-coordinator-threads";
 import { SidebarV2CoordinatorsRow } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
 import { useCoordinatorMenuPick } from "~/custom/coordinator/useSetCoordinator";
 /* fork:end fork-coordinator-threads */

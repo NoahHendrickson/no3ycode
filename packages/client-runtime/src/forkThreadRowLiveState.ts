@@ -1,0 +1,120 @@
+/**
+ * A thread row's live read of its thread: its background work and where its pull request stands —
+ * see `.fork/customizations.yaml#fork-thread-launch-cards`. Shared by the Mac (launch rows, the
+ * sprint and coordinator Threads panels) and iOS.
+ */
+import type {
+  OrchestrationV2PendingBackgroundTask,
+  ThreadPullRequestLink,
+  ThreadPullRequestSnapshot,
+  VcsStatusResult,
+} from "@t3tools/contracts";
+import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+
+import { backgroundWork } from "./forkBackgroundWork.ts";
+import {
+  resolveThreadCurrentPullRequestLink,
+  type ThreadPullRequestBadge,
+} from "./threadPullRequests.ts";
+
+export type PullRequestChipState = ThreadPullRequestBadge["state"];
+
+/** One PR's chip state: a draft while open and a draft, else its own state. */
+export function pullRequestChipStateOf(
+  pr: Pick<NonNullable<VcsStatusResult["pr"]>, "state" | "isDraft"> | null,
+): PullRequestChipState | undefined {
+  if (!pr) return undefined;
+  return pr.state === "open" && pr.isDraft === true ? "draft" : pr.state;
+}
+
+/** Where a pull request stands, as the next thing it waits on. */
+export type ThreadPullRequestStage =
+  | "draft"
+  | "checks-failing"
+  | "checks-running"
+  | "ready"
+  | "merged"
+  | "closed";
+
+export const THREAD_PULL_REQUEST_STAGE_LABELS: Record<ThreadPullRequestStage, string> = {
+  draft: "Draft",
+  "checks-failing": "Checks failing",
+  "checks-running": "Checks running",
+  ready: "Ready to merge",
+  merged: "Merged",
+  closed: "Closed",
+};
+
+/** The PR chip's state (open, draft, merged, closed), with an open PR's checks read as the next
+    step reads them; null while open with nothing to report or nothing synced yet. */
+export function threadPullRequestStage(
+  snapshot: ThreadPullRequestSnapshot | null | undefined,
+): ThreadPullRequestStage | null {
+  if (snapshot == null) return null;
+  const state = pullRequestChipStateOf(snapshot);
+  if (state !== "open") return state ?? null;
+  if (snapshot.checksState === "failing") return "checks-failing";
+  if (snapshot.checksState === "pending") return "checks-running";
+  return snapshot.checksState === "passing" &&
+    snapshot.mergeability === "mergeable" &&
+    snapshot.reviewDecision !== "changes-requested"
+    ? "ready"
+    : null;
+}
+
+/** A row's live read of its thread: its background work, `ready`, its current PR once that
+    reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
+    watch or a dev server left up never holds it back), and `open`, its current PR while open,
+    ready or not. An archived thread takes no message, so it says so and offers no merge. */
+export function threadRowLiveState(
+  thread: {
+    readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+    readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
+    readonly runtime: { readonly status: string } | null;
+    readonly archivedAt?: string | null;
+  } | null,
+  /** The row status as the Mac's sidebar names it ("ready", "waiting", …). */
+  status: string | null,
+): {
+  readonly activity: string | null;
+  readonly ready: ThreadPullRequestLink | null;
+  readonly open: ThreadPullRequestLink | null;
+} {
+  if (thread === null) return { activity: null, ready: null, open: null };
+  if (thread.archivedAt != null) return { activity: "Archived", ready: null, open: null };
+  const { activity, busy } = backgroundWork(
+    thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
+  );
+  // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
+  const parked = status === "waiting" && thread.runtime?.status === "idle";
+  const idle = (status === "ready" || parked) && !busy;
+  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
+  return {
+    activity,
+    ready:
+      idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
+        ? current
+        : null,
+    open:
+      current !== null && pullRequestChipStateOf(current.snapshot ?? null) === "open"
+        ? current
+        : null,
+  };
+}
+
+/** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
+    then on for as long as it stays open, so the card never shows and then goes. `seen` keeps the
+    PRs that have read ready across remounts. */
+export function readyCardLink(
+  live: {
+    readonly ready: ThreadPullRequestLink | null;
+    readonly open: ThreadPullRequestLink | null;
+  },
+  seen: Set<string>,
+): ThreadPullRequestLink | null {
+  if (live.ready !== null) {
+    seen.add(live.ready.url);
+    return live.ready;
+  }
+  return live.open !== null && seen.has(live.open.url) ? live.open : null;
+}

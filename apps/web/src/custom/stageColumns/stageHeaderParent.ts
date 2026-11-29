@@ -8,7 +8,7 @@ import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 
 import { useQuietThreadShell } from "~/state/entities";
 
-import { threadParentOf } from "../bots/botWorkRoster";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 /** The parent with its title. A subagent's parent not loaded yet keeps upstream's placeholder;
     a bot that is gone leads nowhere. */

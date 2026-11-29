@@ -7,14 +7,14 @@ import type { ModelSelection } from "@t3tools/contracts";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 
 import type { FolderRulesRefresh, RulesSeedFile } from "../refreshFolderRules";
-import { SPRINT_CONTEXT_DIRECTORY } from "./sprintContextFiles";
+import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import {
   SPRINT_MEMORY_FILE,
   SPRINT_OWNER_EDITS_DIRECTORY,
   SPRINT_PLAN_FILE,
   sprintGoalLine,
   sprintThreadModelLine,
-} from "./sprintThreads";
+} from "@t3tools/client-runtime/fork-sprint-threads";
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */

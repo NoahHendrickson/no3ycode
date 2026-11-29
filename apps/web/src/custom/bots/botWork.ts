@@ -20,7 +20,7 @@ import {
 } from "../sidebarV2StatusGrouping";
 
 import { isBotThread, isListedBot } from "./botThreads";
-import { botWorkOwnerId, threadParentOf } from "./botWorkRoster";
+import { botWorkOwnerId, threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 /** Whose Threads panel a thread shows: a bot or a coordinator (fork-coordinator-threads) its
     own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */

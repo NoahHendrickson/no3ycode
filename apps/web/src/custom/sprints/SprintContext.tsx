@@ -14,7 +14,7 @@ import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "~/state/revisionedQuery";
 
 import { ChevronLeftIcon, PlusIcon } from "../icons/lucide-hugeicons";
-import { SPRINT_CONTEXT_DIRECTORY } from "./sprintContextFiles";
+import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import { SprintFileEditor } from "./SprintFileEditor";
 import { useAddSprintContext } from "./useAddSprintContext";
 import { useSprintReadKey } from "./useSprintReadKey";

@@ -5,9 +5,9 @@ import {
   bytesToBase64,
   contextFileName,
   decodeContextText,
-  readContextFile,
   skippedContextSummary,
-} from "./sprintContextFiles";
+} from "@t3tools/client-runtime/fork-sprint-files";
+import { readContextFile } from "./sprintContextFiles";
 import { withoutPromptInjectedLevels } from "./sprintModel";
 
 describe("contextFileName", () => {

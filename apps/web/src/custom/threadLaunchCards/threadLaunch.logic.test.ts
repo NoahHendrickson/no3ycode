@@ -15,13 +15,15 @@ import { deriveMessagesTimelineRows } from "~/components/chat/MessagesTimeline.l
 import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~/session-logic";
 
 import {
+  threadPullRequestStage,
+  readyCardLink,
+  threadRowLiveState,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
-  threadPullRequestStage,
   threadMergeRequestText,
-  readyCardLink,
-  threadRowLiveState,
 } from "./threadLaunch.logic";
 import {
   forkDelegatedQuestionOf,
@@ -30,7 +32,7 @@ import {
   forkWorkReportOf,
   forkWorkReportRequestKind,
   forkWorkReportThreadId,
-} from "../forkWorkReports";
+} from "@t3tools/client-runtime/fork-work-reports";
 import { childRequestPendingOf, pendingRequestFor } from "../childRequestControls";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
