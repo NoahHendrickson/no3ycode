@@ -21,15 +21,15 @@ import { type ForkWorkingMark, useForkWorkingMark } from "./forkWorkingMark";
     it. Rain while working is the phanttom Ghostty vocabulary this started
     from; the settled marks follow the component set (Figma 364:17299,
     "thread card v3"): a 10px dot for Done (blue — a finished turn you have
-    not read) and Idle (muted), amber marks for the blocked-on-you states (a
-    progress ring for Approval, a half-filled circle for Input), and a filled
+    not read) and Idle (muted), one amber mark for the blocked-on-you states (a
+    ring with an inset filled half), and a filled
     warning circle for Failed.
     Text labels ("Working", "Approval") are gone — at 282px wide the label
     crowded out the branch name, and the row already says what it is through
     the mark plus the duration readout.
 
     Form now separates more than rain / dot / clock: Approval and Input
-    both mean "waiting on you", share the amber, and differ by glyph, while Done and
+    both mean "waiting on you" and share the amber and the glyph, while Done and
     Idle share the dot and differ by hue (blue vs muted). Screen
     readers get the `role="status"` label SidebarV2 renders alongside the
     mark. */

@@ -15,23 +15,13 @@ import {
 } from "./flatGlassTheme";
 import { No3yBeadRing } from "./No3yBeadRing";
 
-/** The Mac sidebar's approval mark (a ring around an inset filled half), drawn at HalfCircleMark's
-    outer edge and stroke weight so the two amber marks sit together. */
+/** The Mac sidebar's blocked-on-you mark (a ring around an inset filled half), shared by
+    every amber state. */
 function ProgressMark(props: { readonly color: string; readonly size: number }) {
   return (
     <Svg width={props.size} height={props.size} viewBox="0 0 24 24">
       <Circle cx={12} cy={12} r={9.5} stroke={props.color} strokeWidth={2.6} fill="none" />
       <Path d="M12 6.75 A5.25 5.25 0 0 1 12 17.25 Z" fill={props.color} />
-    </Svg>
-  );
-}
-
-/** Half-filled circle matching the Mac sidebar's CircleHalfIcon for blocked-on-you states. */
-function HalfCircleMark(props: { readonly color: string; readonly size: number }) {
-  return (
-    <Svg width={props.size} height={props.size} viewBox="0 0 12 12">
-      <Circle cx={6} cy={6} r={4.75} stroke={props.color} strokeWidth={1.3} fill="none" />
-      <Path d="M6 1.25 A4.75 4.75 0 0 1 6 10.75 Z" fill={props.color} />
     </Svg>
   );
 }
@@ -95,10 +85,11 @@ export function No3yStatusMark(props: {
     >
       {props.kind === "working" ? (
         <No3yBeadRing color={color} size={size} />
-      ) : props.kind === "approval" || props.kind === "limited" ? (
+      ) : props.kind === "approval" ||
+        props.kind === "limited" ||
+        props.kind === "input" ||
+        props.kind === "request" ? (
         <ProgressMark color={color} size={13 * scale} />
-      ) : props.kind === "input" || props.kind === "request" ? (
-        <HalfCircleMark color={color} size={13 * scale} />
       ) : props.kind === "woke" ? (
         <SymbolView
           name="clock"
