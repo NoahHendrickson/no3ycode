@@ -642,6 +642,36 @@ it.effect(
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
+it("tells a thread's own wakes from other sends, a merge or close aside", () => {
+  const pullRequest = {
+    host: "github.com",
+    repository: "owner/repo",
+    number: 7,
+    watchStartedAt: "2026-11-29T00:00:00.000Z",
+    headSha: null,
+  };
+  const monitor = (watchEnded?: true) => ({
+    notification: {
+      source: { kind: "monitor" as const, pullRequest: { ...pullRequest, watchEnded } },
+      outcome: "completed" as const,
+      summary: "#7: checks passed",
+    },
+  });
+  assert.isTrue(ForkBotWorkReports.forkBotWakeStarted(monitor()));
+  assert.isFalse(ForkBotWorkReports.forkBotWakeStarted(monitor(true)));
+  // ProviderContinuationService sends delegated tasks' results with no notification.
+  assert.isTrue(
+    ForkBotWorkReports.forkBotWakeStarted({
+      delegatedCompletion: {
+        parentRunId: "run:thread:ci:ordinal:1" as never,
+        generation: 1,
+        taskIds: [],
+      },
+    }),
+  );
+  assert.isFalse(ForkBotWorkReports.forkBotWakeStarted({}));
+});
+
 it("names the bot a listed thread works for, never a subagent's or side chat's", () => {
   const botId = ThreadId.make("thread:bot");
   const lineage = { parentThreadId: null, relationshipToParent: null, rootThreadId: botId };

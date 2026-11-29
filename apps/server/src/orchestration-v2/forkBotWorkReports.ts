@@ -9,6 +9,7 @@ import {
   type ForkWorkRequestKind,
   MessageId,
   type OrchestrationV2AppThread,
+  type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Notification,
   type OrchestrationV2Run,
@@ -61,6 +62,15 @@ function endsPullRequestWatch(notification: OrchestrationV2Notification): boolea
     (source.pullRequest?.watchEnded === true ||
       (source.otherPullRequests ?? []).some((pullRequest) => pullRequest.watchEnded === true))
   );
+}
+
+/** Whether the thread's own work woke it with `message` (a notification, or its delegated tasks
+    finishing), short of a wake that ends a PR watch. */
+export function forkBotWakeStarted(
+  message: Pick<OrchestrationV2ConversationMessage, "notification" | "delegatedCompletion">,
+): boolean {
+  if (message.delegatedCompletion !== undefined) return true;
+  return message.notification !== undefined && !endsPullRequestWatch(message.notification);
 }
 
 /** Requests that wait on a person, and what each waits on: a bot can answer a question, never an
@@ -277,7 +287,7 @@ const make = Effect.gen(function* () {
     const message = messages[0];
     if (message?.idleCompaction !== undefined) return "compaction" as const;
     if (message?.createdBy === "user") return "owner" as const;
-    return message?.notification !== undefined && !endsPullRequestWatch(message.notification)
+    return message !== undefined && forkBotWakeStarted(message)
       ? ("wake" as const)
       : ("other" as const);
   });

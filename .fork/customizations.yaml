@@ -8733,7 +8733,8 @@
     work holds the turn open (backgroundWorkHoldsCompletion, PR watches aside), such as a review
     it started. The turn that ends that work reports instead, or the hold is let go when the
     work ends or the newer turn stops (mayEndHold). A turn the thread's own wake started (a
-    message with a `notification`: a PR check or comment, a delegated review finishing) waits
+    message with a `notification`, a PR check or comment, or a `delegatedCompletion`, its
+    delegated tasks finishing) waits
     FORK_BOT_WAKE_QUIET (20 minutes, longer than a CI run) before it reports, so a newer turn
     settling meanwhile speaks for it and a fix-and-recheck loop reports once, at its end (owner,
     2026-11-29: about half of a sprint's report wakes were these and ended "Nothing to report.";
