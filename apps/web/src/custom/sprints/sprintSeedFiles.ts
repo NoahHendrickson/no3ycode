@@ -18,12 +18,15 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 10;
+export const SPRINT_RULES_VERSION = 11;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
 /** The other projects the sprint plans across, picked when it starts; CLAUDE.md imports it. */
 export const SPRINT_PROJECTS_FILE = "PROJECTS.md";
+
+/** What MEMORY.md and STATE.md should stay under: every thread reads MEMORY.md whole. */
+const SPRINT_FILE_BUDGET_KB = 8;
 
 /** Everything CLAUDE.md is made from, all of it kept outside CLAUDE.md: the thread (name, id,
     folder) and its project. */
@@ -81,7 +84,7 @@ The line above imports ${SPRINT_PROJECTS_FILE}, in this folder, which lists the 
 
 ${FORK_BOT_CREW_FILE}, shown above, holds your owner's standing instructions for this sprint. They are for you and for every thread you start: T3 Code adds the file to the first message of each thread you launch. Follow them. If one conflicts with the rules below, ask your owner which wins. When your owner gives a standing rule ("run a sol loop after big chunks", "address every review before merging"), write it in ${FORK_BOT_CREW_FILE} in that same turn. Change the file only when your owner asks.
 
-Your owner can edit the goal, ${FORK_BOT_CREW_FILE} and ${SPRINT_MEMORY_FILE} in the sprint's panel, and answer threads on cards here (ANSWERS.md). When they do, your next message shows the file's new text. Treat it as their latest word, and plan from it.
+Your owner can edit the goal, ${FORK_BOT_CREW_FILE} and ${SPRINT_MEMORY_FILE} in the sprint's panel, and answer threads on cards here (ANSWERS.md). When they do, your next message shows what changed. Treat it as their latest word, and plan from it.
 
 ## Your turns are short
 
@@ -131,18 +134,18 @@ PLAN.md is the sprint. Keep it short and current, and rewrite lines instead of a
 
 ## STATE.md
 
-STATE.md is your own working state. Its start is shown to you whenever your context is new; when it says it was cut, read the rest. Keep it under about 100 lines:
+STATE.md is your own working state. Its start is shown to you whenever your context is new; when it says it was cut, read the rest. Keep it under about 100 lines and ${SPRINT_FILE_BUDGET_KB} KB:
 
 - **Open**: each thread you started that is not finished: its \`link\`, its id and its purpose. Take finished work off.
 - **Log**: one dated line for each decision or finished piece of work, newest first, at most 30 lines.
 
 ## MEMORY.md
 
-MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and whenever your context is new it is shown to you, or you are told to read it. When it changes, your next message shows the lines that changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, under about 80 lines. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
+MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and whenever your context is new it is shown to you, or you are told to read it. When it changes, your next message shows the lines that changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, a sentence or two long, and the whole file under about ${SPRINT_FILE_BUDGET_KB} KB, since every thread reads all of it: a longer note goes in the library, with a line here pointing to it. When your next message says it is over that, move the longest lines' detail into the library. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
 
 ## Library
 
-\`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder (\`${sprintFolderEntry(sprint.folderPath, SPRINT_CONTEXT_DIRECTORY)}\`) is the sprint's library: reference material your owner added (specs, notes, code, images, PDFs) and outputs your threads saved there (reports, summaries, research). When files are added or removed, your next message names them, and whenever your context is new you are shown the newest; list the folder for the rest. Read a file when the work touches it. Point a thread at the files it needs by their absolute path instead of pasting them into its prompt. Threads may add files there; CREW.md tells them where. Do not edit or remove files unless your owner asks.
+\`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder (\`${sprintFolderEntry(sprint.folderPath, SPRINT_CONTEXT_DIRECTORY)}\`) is the sprint's library: reference material your owner added (specs, notes, code, images, PDFs) and outputs your threads saved there (reports, summaries, research). When files are added, removed or changed, your next message names them, and whenever your context is new you are shown the newest; list the folder for the rest. Read a file when the work touches it. Point a thread at the files it needs by their absolute path instead of pasting them into its prompt. Threads may add files there; CREW.md tells them where. Do not edit or remove files unless your owner asks.
 
 ## Your sessions
 
@@ -198,7 +201,7 @@ function crew(folderPath: string): string {
 
 The owner's standing instructions for this sprint. The sprint follows them, and so does every thread it starts.
 
-- Read the sprint's memory, \`${sprintFolderEntry(folderPath, SPRINT_MEMORY_FILE)}\`, before you start. When you learn something anyone working on this sprint should know (a decision, a constraint, a gotcha, how something is set up), add one dated line to it. Keep it short, and replace a line when it changes.
+- Read the sprint's memory, \`${sprintFolderEntry(folderPath, SPRINT_MEMORY_FILE)}\`, before you start. When you learn something anyone working on this sprint should know (a decision, a constraint, a gotcha, how something is set up), add one dated line to it. Keep it to a sentence or two (put a longer note in the library and point to it), and replace a line when it changes.
 - Own your pull request. When your change is ready, open a pull request, link it to your thread and watch it with \`watch_pull_request\`. When checks fail, fix them and push. Address every review comment, with a fix or a reply.
 - Never merge a pull request, push to the default branch, delete, send or pay unless your task says the owner approved it. Stop and report instead.
 - Save what the owner will want to read later (reports, summaries, research) as files in the sprint's library, \`${sprintFolderEntry(folderPath, SPRINT_CONTEXT_DIRECTORY)}\`, and name them in your final message.
@@ -243,6 +246,7 @@ C="$D/${SPRINT_CONTEXT_DIRECTORY}"
 # MEMORY.md and the library listing as last shown, so a change shows only what changed.
 MEMORY_SEEN="$S/memory-seen.md"
 LIBRARY_SEEN="$S/library-seen"
+LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
 
 # clip BYTES WHERE: standard input's first BYTES, then a note when it was longer.
@@ -275,7 +279,19 @@ only_in() {
 }
 
 library() { ls -1t "$C" 2>/dev/null; }
-snapshot_library() { library > "$LIBRARY_SEEN"; }
+over_budget() {
+  kb=$(( $(wc -c < "$M") / 1024 ))
+  if [ "$kb" -ge ${SPRINT_FILE_BUDGET_KB} ]; then
+    echo "MEMORY.md is now $kb KB, over its ${SPRINT_FILE_BUDGET_KB} KB budget: move the longest lines' detail into the library and point to it."
+  fi
+}
+# The listing, stamped with the time before it was read, so a file changed meanwhile is newer than
+# the saved listing next turn.
+list_library() { touch "$LIBRARY_STAMP"; library; }
+save_library() {
+  if [ -n "$1" ]; then printf '%s\\n' "$1"; fi > "$LIBRARY_SEEN"
+  touch -r "$LIBRARY_STAMP" "$LIBRARY_SEEN"
+}
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
 `;
 
@@ -313,35 +329,44 @@ if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
           echo "Lines it no longer has:"
           printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "read MEMORY.md"
         fi
+        over_budget
       )" "MEMORY.md changed. Read it before you act."
     fi
   else
-    emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M")" \\
+    emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M"; over_budget)" \\
       "MEMORY.md changed. Read it before you act."
   fi
   snapshot_memory
 fi
 
-now=$(library)
+now=$(list_library)
 seen=$(cat "$LIBRARY_SEEN" 2>/dev/null)
-if [ "$now" != "$seen" ]; then
-  added=$(only_in "$now" "$seen")
-  removed=$(only_in "$seen" "$now")
-  # A file rewritten in place moves in the listing but is neither.
-  if [ -n "$added$removed" ]; then
-    emit "$(
-      if [ -n "$added" ]; then
-        echo "Library files added, newest first:"
-        printf '%s\\n' "$added" | clip ${LIST_PREVIEW_BYTES} "list the folder"
-      fi
-      if [ -n "$removed" ]; then
-        echo "Library files removed:"
-        printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
-      fi
-    )" "Library files were added or removed. List the folder."
-  fi
-  snapshot_library
+added=$(only_in "$now" "$seen")
+removed=$(only_in "$seen" "$now")
+# Rewritten in place since the last listing: newer than it, and not new. find, not test -nt:
+# bash 3.2's builtin drops subseconds, missing an edit in the listing's second.
+changed=""
+if [ -f "$LIBRARY_SEEN" ]; then
+  changed=$(only_in "$(find "$C" -maxdepth 1 -type f -newer "$LIBRARY_SEEN" 2>/dev/null | sed 's#.*/##')" "$added")
 fi
+if [ -n "$added$removed$changed" ]; then
+  emit "$(
+    if [ -n "$added" ]; then
+      echo "Library files added, newest first:"
+      printf '%s\\n' "$added" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+    fi
+    if [ -n "$changed" ]; then
+      echo "Library files changed (read one when the work touches it):"
+      printf '%s\\n' "$changed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+    fi
+    if [ -n "$removed" ]; then
+      echo "Library files removed:"
+      printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+    fi
+  )" "Library files were added, changed or removed. List the folder."
+fi
+# Every turn, so the next one compares file times against this one.
+save_library "$now"
 exit 0
 `;
 
@@ -368,7 +393,7 @@ fi
 
 # What it showed is what the turn hook compares against.
 snapshot_memory
-snapshot_library
+save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then
   emit "$(

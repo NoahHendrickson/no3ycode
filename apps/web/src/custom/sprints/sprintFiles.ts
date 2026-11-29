@@ -62,7 +62,9 @@ export function noteSprintAnswer(
   const queueKey = `${folder.environmentId}\n${folder.cwd}`;
   const append = async () => {
     const read = await readSprintFile(registry, folder, SPRINT_ANSWERS_FILE);
-    const log = read._tag === "Success" && read.value.exists !== false ? read.value.contents : "";
+    // A failed or cut read is not an empty log: writing after it would drop the earlier answers.
+    if (read._tag !== "Success" || read.value.truncated) return;
+    const log = read.value.exists === false ? "" : read.value.contents;
     const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
     const line = `${stamp}: ${entry.threadTitle} (${entry.reportKey}): ${sprintAnswerLine(entry.answers)}`;
     const written = await writeSprintFile(
