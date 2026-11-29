@@ -10639,6 +10639,44 @@
     - apps/mobile/fork/no3yHostSheet.test.ts
     - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
 
+- id: no3y-sprint-transcript-rows
+  intent: >
+    On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 4, iOS kit Hook
+    row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
+    (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
+    as a corner badge, the title, its PR chip and a short activity line (background work, the
+    thinking word, the error of a failed thread, "Archived"), from the shell only. A tap pushes the
+    thread's full screen. A thread shows once, under the latest settled reply about it: a launch
+    under its turn's last reply once that settles (the live turn's launches wait), or under a later
+    reply that links it or answers one of its reports; a finished report of a thread not launched
+    here under its wake's settled reply. A question or approval report, a report whose wake has
+    not replied yet, and a launch whose settled turn never replied stand on their own in the feed.
+    Report notices leave the work rows in a host, so they no longer fold into "Worked for"; plain
+    threads keep no3y-notification-in-fold. Placement is web's placeThreadRowsUnderReplies ported
+    onto the mobile feed on the shared client-runtime readings; mobile shows quiet wakes, so a
+    report joins its own wake's reply.
+  tier: 4
+  files:
+    - apps/mobile/fork/no3yThreadRows.ts
+    - apps/mobile/fork/no3yThreadRows.test.ts
+    - apps/mobile/fork/No3yThreadHookRow.tsx
+    - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
+  shadows: []
+  watch:
+    # Places the rows in a host's presented feed and draws them under replies and standing.
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    # The reply's rows field and the standing entry in the feed's row union.
+    - apps/mobile/src/features/threads/pending-thread-feed.ts
+    # Standing rows space as a tool row.
+    - apps/mobile/fork/no3yTranscriptSpacing.ts
+    # The Row PR chip the rows reuse.
+    - apps/mobile/fork/No3yHostThreadRow.tsx
+    # Stubs the row list and host hook, since it renders the feed with mocked state.
+    - apps/mobile/src/lib/filePreview.test.ts
+  verify:
+    - apps/mobile/fork/no3yThreadRows.test.ts
+    - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
+
 - id: fork-own-checkout-child-settlement
   intent: >
     Upstream settles a subagent with its parent: the settlement store returns a subagent only once

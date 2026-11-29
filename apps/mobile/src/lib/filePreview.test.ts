@@ -289,6 +289,10 @@ vi.mock("../../fork/No3ySentBubbleRise", () => ({
   No3ySentBubbleRise: ({ children }: { children?: ReactNode }) => children,
 }));
 /* fork:end no3y-mobile-redesign */
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+vi.mock("../../fork/No3yThreadHookRow", () => ({ No3yThreadRowList: () => null }));
+vi.mock("../../fork/useNo3yThreadHost", () => ({ useNo3yHostKind: () => null }));
+/* fork:end no3y-sprint-transcript-rows */
 vi.mock("../native/useMarkdownImageSource", () => ({ useMarkdownImageSource: () => vi.fn() }));
 vi.mock("../native/useEnrichedLinkVariants", () => ({
   enrichedThreadLinkCustomization: () => undefined,
