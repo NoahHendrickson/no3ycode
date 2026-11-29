@@ -486,6 +486,9 @@ import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/useBotWorkOwner";
 /* fork:end fork-bot-work-threads */
+/* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+import { useHeldBotWork } from "~/custom/bots/useHeldBotWork";
+/* fork:end fork-panel-trimmed-children */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { BotThreadsPanelToggle } from "~/custom/bots/BotThreadsPanelToggle";
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
@@ -1230,6 +1233,10 @@ export default function ChatView(props: ChatViewProps) {
   const forkCoordinatorRef =
     useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;
   /* fork:end fork-coordinator-threads */
+  /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children
+     The host's conversation rows read its children's shells, panel open or not. */
+  useHeldBotWork(forkSprintRef ?? forkCoordinatorRef);
+  /* fork:end fork-panel-trimmed-children */
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,
