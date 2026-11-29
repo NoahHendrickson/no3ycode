@@ -11,6 +11,7 @@ import {
   EnvironmentId,
   isListedThreadLineage,
   OrchestrationV2ShellStreamItem,
+  type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
 import {
   projectThreadAwarenessV2,
@@ -25,6 +26,7 @@ import {
   isForkBotThread,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
+import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
@@ -334,16 +336,19 @@ export interface AlertRun {
   readonly silentReason: string | null;
 }
 
-interface TurnItemSummary {
-  readonly type: string;
-  readonly runId?: string | null;
-  readonly scheduledTaskId?: string;
-  readonly createdBy?: string;
-  readonly text?: string;
-  readonly streaming?: boolean;
-  readonly source?: { readonly kind: string };
-  readonly outcome?: string;
-}
+/** The bounded snapshot's turn items as they arrive, with only the fields read here. */
+type WireTurnItem = typeof OrchestrationV2TurnItem.Encoded;
+type WireItem<
+  Type extends WireTurnItem["type"],
+  Key extends keyof Extract<WireTurnItem, { type: Type }>,
+> = Pick<Extract<WireTurnItem, { type: Type }>, "type" | "runId" | Key>;
+type ReadTurnItemType = "user_message" | "assistant_message" | "notification" | "dynamic_tool";
+type TurnItemSummary =
+  | WireItem<"user_message", "scheduledTaskId" | "createdBy">
+  | WireItem<"assistant_message", "text" | "streaming">
+  | WireItem<"notification", "source" | "outcome">
+  | WireItem<"dynamic_tool", "toolName" | "status">
+  | Pick<Exclude<WireTurnItem, { type: ReadTurnItemType }>, "type" | "runId">;
 
 interface TranscriptWindow {
   readonly hasMoreHistory: boolean;
@@ -359,28 +364,46 @@ export function isAutomationRunWithoutThread(run: AlertRun, snapshot: Transcript
   return index > 0 || snapshot.hasMoreHistory;
 }
 
-/** A coordinator woken by a child finishing that replied "Nothing to report." and never touched
-    the owner. A child's question wakes it with the same reply, but that push is how the owner
-    hears of the question, so only a finished child's notice counts (isForkDelegatedCompletionReport). */
-export function isQuietCoordinatorWake(run: AlertRun, snapshot: TranscriptWindow): boolean {
+/** A coordinator's finish woken only by children finishing, that replied "Nothing to report."
+    and asked or told the owner nothing. A question wake gets the same reply, but its push is how
+    the owner hears of the question. A thread launch is news, as on the desktop
+    (quietBotWakeRunIds); any completed launch counts, so a failed one errs toward pushing. */
+function isQuietCoordinatorFinish(run: AlertRun, snapshot: TranscriptWindow): boolean {
   if (!run.coordinator || run.latestRunId === null) return false;
   const items = snapshot.turnItems.filter((item) => item.runId === run.latestRunId);
-  const notices = items.filter(
-    (item) => item.type === "notification" && item.source?.kind === "delegated_task",
-  );
-  const childFinished =
+  const notices = items
+    .filter((item) => item.type === "notification")
+    .filter((notice) => notice.source.kind === "delegated_task");
+  const childrenFinished =
     notices.length > 0 && notices.every((notice) => notice.outcome === "completed");
-  const touchedOwner = items.some(
+  const news = items.some(
     (item) =>
       item.type === "user_input_request" ||
       item.type === "approval_request" ||
       (item.type === "user_message" &&
-        (item.createdBy ?? "user") === "user" &&
-        item.scheduledTaskId === undefined),
+        item.createdBy === "user" &&
+        item.scheduledTaskId === undefined) ||
+      (item.type === "dynamic_tool" &&
+        item.status === "completed" &&
+        resolveT3McpToolId(item.toolName) === "t3_thread_launch"),
   );
-  if (!childFinished || touchedOwner) return false;
+  if (!childrenFinished || news) return false;
   const reply = items.findLast((item) => item.type === "assistant_message");
-  return reply?.streaming === false && isForkBotQuietReply(reply.text ?? "");
+  return reply !== undefined && !reply.streaming && isForkBotQuietReply(reply.text);
+}
+
+/** Why the thread's transcript keeps this alert off the phone, or null. */
+export function transcriptSilentReason(
+  notification: ApnsNotification,
+  run: AlertRun,
+  snapshot: TranscriptWindow,
+): string | null {
+  if (isAutomationRunWithoutThread(run, snapshot)) return "automation run in an existing thread";
+  // A subagent's wait alerts with its coordinator's latest run, which may be a quiet one.
+  if (notification.completion && isQuietCoordinatorFinish(run, snapshot)) {
+    return "nothing to report";
+  }
+  return null;
 }
 
 function awareness(
@@ -651,14 +674,9 @@ async function alertUnlessSilent(config: Config, notification: ApnsNotification,
         hasMoreHistory: snapshot.hasMoreHistory,
         turnItems: snapshot.projection.turnItems,
       };
-      if (isAutomationRunWithoutThread(run, items)) {
-        log(
-          `silent "${notification.body}" for ${run.threadId}: automation run in an existing thread`,
-        );
-        return;
-      }
-      if (isQuietCoordinatorWake(run, items)) {
-        log(`silent "${notification.body}" for ${run.threadId}: nothing to report`);
+      const reason = transcriptSilentReason(notification, run, items);
+      if (reason !== null) {
+        log(`silent "${notification.body}" for ${run.threadId}: ${reason}`);
         return;
       }
     }
