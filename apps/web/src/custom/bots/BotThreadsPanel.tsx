@@ -521,11 +521,11 @@ export function BotThreadsRowFrame(
 }
 
 /** The mark's arm, down past the second line (bridging the row gap under it) and, `end`, curving
-    into the status line's middle, short of its text. */
+    into the status line at its lowercase letters' middle (5/8 of the line), short of its text. */
 function BotThreadsRowArm(props: { readonly row: string; readonly end?: boolean }) {
   return props.end ? (
     <span aria-hidden className={cn("col-start-1 -me-2.5 ms-1.5 self-stretch", props.row)}>
-      <span className="block h-1/2 rounded-bl-md border-b border-l border-muted-foreground/60" />
+      <span className="block h-5/8 rounded-bl-md border-b border-l border-muted-foreground/60" />
     </span>
   ) : (
     <span
