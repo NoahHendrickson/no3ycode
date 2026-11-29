@@ -10614,6 +10614,37 @@
   verify:
     - apps/web/src/__fork_guards__/forkInlineTurnDiff.test.ts
 
+- id: fork-turn-fold-summary
+  intent: >
+    A finished turn's fold row says what the turn did instead of only "Worked
+    for 10s": the last thought's heading when the provider writes one (Codex
+    opens every thought with a bold heading line), else the turn's actions
+    ("Changed 3 files, ran tests"), then the time ("· 10s"). Commands are named
+    through the shell reader in backgroundWorkActivity and never shown as
+    written. Only work the fold hides counts: not a superseded attempt's, not
+    tools left visible, and not a tool that failed or was declined. The summary
+    truncates to one line; the time always shows, and on a row above a steer
+    it is the first segment's own time. Read on the client from work already
+    loaded, with no model call. The row keeps upstream's `label`; the summary
+    rides beside it as `forkSummary`. Upstream's label shows for a turn with
+    nothing to name (only plain-prose thoughts, as from Claude and Gemini), a
+    turn you stopped, and a turn whose work the server deferred (over 150
+    items) until opening the row loads that work. Steer segments get the same
+    treatment.
+  tier: 4
+  files:
+    - apps/web/src/custom/forkTurnFoldSummary.logic.ts
+    - apps/web/src/custom/ForkTurnFoldLabel.tsx
+    - apps/web/src/custom/backgroundWorkActivity.logic.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/MessagesTimeline.logic.ts
+    - apps/web/src/components/chat/MessagesTimeline.tsx
+    - apps/web/src/components/guest/GuestPage.browser.test.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkTurnFoldSummary.test.ts
+    - apps/web/src/custom/forkTurnFoldSummary.logic.test.ts
+
 - id: fork-dev-electron-no-startup-relaunch
   intent: >
     The desktop dev runner relaunches Electron after any abnormal exit. When

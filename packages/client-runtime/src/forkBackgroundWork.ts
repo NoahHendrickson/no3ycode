@@ -134,6 +134,24 @@ function commandWorks(command: string): ReadonlyArray<Work> {
   return works;
 }
 
+/** What finished foreground work did, for a turn's fold row (`forkTurnFoldSummary`). */
+const DONE: Readonly<Record<Work, string | null>> = {
+  neonReview: "ran a neon review",
+  solReview: "ran a sol review",
+  ci: "checked CI",
+  tests: "ran tests",
+  checks: "ran checks",
+  build: "ran a build",
+  install: "installed packages",
+  wait: null,
+  devServer: "started the dev server",
+};
+
+/** A finished command's known work in past-tense words ("ran tests"); empty when it names none. */
+export function commandWorkDone(command: string): ReadonlyArray<string> {
+  return commandWorks(command).flatMap((work) => DONE[work] ?? []);
+}
+
 const PROSE: ReadonlyArray<readonly [RegExp, Work]> = [
   [/^neon review\b/iu, "neonReview"],
   [/^sol (?:loop|review)\b/iu, "solReview"],

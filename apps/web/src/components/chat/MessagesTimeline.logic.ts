@@ -18,6 +18,9 @@ import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
 import { forkTrailSummary } from "~/custom/forkTrailSummary";
 /* fork:end fork-trail-summary */
+/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "~/custom/forkTurnFoldSummary.logic";
+/* fork:end fork-turn-fold-summary */
 import {
   commandDisplayText,
   commandProgramName,
@@ -649,6 +652,10 @@ type MessagesTimelineRowContent =
       /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
       turnDiffSummary?: TurnDiffSummary;
       /* fork:end fork-inline-turn-diff */
+      /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+      /** What the turn did, shown in place of `label`. */
+      forkSummary?: ForkTurnFoldSummary;
+      /* fork:end fork-turn-fold-summary */
     }
   | {
       kind: "attempt-fold";
@@ -837,6 +844,9 @@ interface TurnFold {
   /** Every entry in the segment, including the cards a fold never hides. */
   entryIds: ReadonlySet<string>;
   label: string;
+  /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+  forkSummary?: ForkTurnFoldSummary;
+  /* fork:end fork-turn-fold-summary */
 }
 
 interface SupersededAttemptFold {
@@ -1342,6 +1352,38 @@ function deriveTurnFolds(input: {
     const segmentHiddenIds = (entries: ReadonlyArray<TimelineEntry>) =>
       new Set(entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])));
     const firstSegment = group.entries.slice(0, group.steerSegments[0]?.startIndex);
+    /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+    // A turn you stopped keeps saying so. Only the work the fold hides counts, and not a
+    // superseded attempt's, which folds on its own.
+    const forkSegmentSummary = (
+      entries: ReadonlyArray<TimelineEntry>,
+      segmentMs: number | null,
+    ): Pick<TurnFold, "forkSummary"> | null => {
+      if (isLatestInterruptedTurn) return null;
+      const text = forkTurnFoldSummary(
+        entries.flatMap((entry) =>
+          entry.kind === "work" &&
+          hiddenEntryIds.has(entry.id) &&
+          entry.attempt?.status !== "superseded"
+            ? [entry.entry]
+            : [],
+        ),
+        resolve,
+      );
+      if (text === null) return null;
+      return {
+        forkSummary: {
+          text,
+          duration: segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
+        },
+      };
+    };
+    // The top row's time covers steers too; its summary covers only the first segment.
+    const firstSteer = group.steerSegments[0]?.steer;
+    const firstSegmentMs = firstSteer
+      ? computeElapsedMs(group.startBoundary ?? firstEntry.createdAt, firstSteer.createdAt)
+      : elapsedMs;
+    /* fork:end fork-turn-fold-summary */
     foldsByAnchorEntryId.set(group.anchorEntryId, {
       runId,
       anchorEntryId: group.anchorEntryId,
@@ -1349,6 +1391,9 @@ function deriveTurnFolds(input: {
       hiddenEntryIds: segmentHiddenIds(firstSegment),
       entryIds: new Set(firstSegment.map((entry) => entry.id)),
       label,
+      /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+      ...forkSegmentSummary(firstSegment, firstSegmentMs),
+      /* fork:end fork-turn-fold-summary */
     });
     for (const [index, { startIndex, steer }] of group.steerSegments.entries()) {
       const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
@@ -1373,6 +1418,9 @@ function deriveTurnFolds(input: {
                 msg("Continued for {duration}", { duration: formatDuration(segmentMs, resolve) }),
               )
             : resolve(msg("Continued")),
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        ...forkSegmentSummary(entries, segmentMs),
+        /* fork:end fork-turn-fold-summary */
       });
     }
   }
@@ -2236,6 +2284,9 @@ export function deriveMessagesTimelineRows(
         /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
         ...foldDiff(turnFold.runId),
         /* fork:end fork-inline-turn-diff */
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        ...(turnFold.forkSummary ? { forkSummary: turnFold.forkSummary } : {}),
+        /* fork:end fork-turn-fold-summary */
       });
     }
 
@@ -3127,6 +3178,12 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
           bf.kind !== "turn-fold" ||
           a.turnDiffSummary === bf.turnDiffSummary) &&
         /* fork:end fork-inline-turn-diff */
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        (a.kind !== "turn-fold" ||
+          bf.kind !== "turn-fold" ||
+          (a.forkSummary?.text === bf.forkSummary?.text &&
+            a.forkSummary?.duration === bf.forkSummary?.duration)) &&
+        /* fork:end fork-turn-fold-summary */
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
