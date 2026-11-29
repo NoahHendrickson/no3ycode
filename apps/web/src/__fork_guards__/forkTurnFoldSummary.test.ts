@@ -58,7 +58,7 @@ const edit = work({ itemType: "file_change", label: "Changed a.ts", changedFiles
 describe("fork guard: fork-turn-fold-summary", () => {
   it("names what a finished turn did and keeps its time", () => {
     expect(fold(edit)).toMatchObject({
-      label: "Changed 1 file · 20s",
+      label: "Worked for 20s",
       forkSummary: { text: "Changed 1 file", duration: "20s" },
     });
   });
@@ -88,7 +88,9 @@ describe("fork guard: fork-turn-fold-summary", () => {
       "utf8",
     );
     const foldRow = /function TurnFoldTimelineRow\([\s\S]*?\n\}/u.exec(timeline)?.[0];
-    expect(foldRow).toMatch(/<ForkTurnFoldLabel summary=\{row\.forkSummary\}/u);
+    expect(foldRow).toMatch(
+      /<ForkTurnFoldLabel label=\{row\.label\} summary=\{row\.forkSummary\}/u,
+    );
     expect(foldRow).toContain('className="flex min-w-0 cursor-pointer');
   });
 });

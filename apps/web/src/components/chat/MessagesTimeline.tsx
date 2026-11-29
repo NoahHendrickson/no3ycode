@@ -2094,16 +2094,8 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           /* fork:end fork-turn-fold-summary */
         >
           {/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */}
-          {row.forkSummary ? (
-            <ForkTurnFoldLabel summary={row.forkSummary} error={error} />
-          ) : (
-            /* fork:end fork-turn-fold-summary */
-            <span>
-              {row.label}
-              {error ? ` · ${error}` : ""}
-            </span>
-            /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-          )}
+          {/* Upstream: <span>{row.label}{error}</span>, which ForkTurnFoldLabel keeps without a summary. */}
+          <ForkTurnFoldLabel label={row.label} summary={row.forkSummary} error={error} />
           {/* Upstream: size-3.5; a truncating label must not squeeze the chevron. */}
           {row.expanded ? (
             <ChevronDownIcon className="size-3.5 shrink-0" />

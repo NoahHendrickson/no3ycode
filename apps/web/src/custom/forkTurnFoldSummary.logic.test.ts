@@ -69,9 +69,11 @@ describe("forkTurnFoldSummary", () => {
     ).toBe("Linked 1 pull request");
   });
 
-  it("falls back when the turn only thought or its work was not sent", () => {
+  it("falls back when the turn only thought, its tools did nothing, or its work was not sent", () => {
     expect(summary(thought("I'm going to answer yes, briefly."))).toBeNull();
     expect(summary(entry({ label: "Mystery tool" }))).toBeNull();
+    // A declined or failed tool did nothing.
+    expect(summary({ ...edit("a.ts"), toolLifecycleStatus: "declined" })).toBeNull();
     const deferred = edit("a.ts");
     expect(
       summary({

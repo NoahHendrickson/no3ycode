@@ -8,6 +8,7 @@ const meta = {
   component: ForkTurnFoldLabel,
   tags: ["autodocs"],
   args: {
+    label: "Worked for 1m 12s",
     summary: { text: "Checking callback cancellation races", duration: "1m 12s" },
     error: null,
   },
@@ -44,10 +45,7 @@ export const Truncated: Story = {
   },
 };
 
-/** Deferred work that failed to load keeps its retry hint after the time. */
-export const LoadError: Story = {
-  args: {
-    summary: { text: "Changed 3 files, ran tests", duration: "4m 2s" },
-    error: "Couldn't load work. Click to retry.",
-  },
+/** Nothing to name (only plain-prose thoughts): upstream's label. */
+export const Fallback: Story = {
+  args: { label: "Worked for 23s", summary: undefined },
 };

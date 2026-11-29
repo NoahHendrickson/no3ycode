@@ -19,11 +19,7 @@ import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import { forkTrailSummary } from "~/custom/forkTrailSummary";
 /* fork:end fork-trail-summary */
 /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-import {
-  type ForkTurnFoldSummary,
-  forkTurnFoldLabel,
-  forkTurnFoldSummary,
-} from "~/custom/forkTurnFoldSummary.logic";
+import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "~/custom/forkTurnFoldSummary.logic";
 /* fork:end fork-turn-fold-summary */
 import {
   commandDisplayText,
@@ -657,7 +653,7 @@ type MessagesTimelineRowContent =
       turnDiffSummary?: TurnDiffSummary;
       /* fork:end fork-inline-turn-diff */
       /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-      /** What the turn did, shown in place of `label` (which then reads the same, joined). */
+      /** What the turn did, shown in place of `label`. */
       forkSummary?: ForkTurnFoldSummary;
       /* fork:end fork-turn-fold-summary */
     }
@@ -1356,18 +1352,36 @@ function deriveTurnFolds(input: {
       new Set(entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])));
     const firstSegment = group.entries.slice(0, group.steerSegments[0]?.startIndex);
     /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+    // A turn you stopped keeps saying so. Only the work the fold hides counts, and not a
+    // superseded attempt's, which folds on its own.
     const forkSegmentSummary = (
       entries: ReadonlyArray<TimelineEntry>,
-      segmentDuration: string | null,
-    ): Pick<TurnFold, "label" | "forkSummary"> | null => {
+      segmentMs: number | null,
+    ): Pick<TurnFold, "forkSummary"> | null => {
+      if (isLatestInterruptedTurn) return null;
       const text = forkTurnFoldSummary(
-        entries.flatMap((entry) => (entry.kind === "work" ? [entry.entry] : [])),
+        entries.flatMap((entry) =>
+          entry.kind === "work" &&
+          hiddenEntryIds.has(entry.id) &&
+          entry.attempt?.status !== "superseded"
+            ? [entry.entry]
+            : [],
+        ),
         resolve,
       );
       if (text === null) return null;
-      const forkSummary = { text, duration: segmentDuration };
-      return { label: forkTurnFoldLabel(forkSummary), forkSummary };
+      return {
+        forkSummary: {
+          text,
+          duration: segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
+        },
+      };
     };
+    // The top row's time covers steers too; its summary covers only the first segment.
+    const firstSteer = group.steerSegments[0]?.steer;
+    const firstSegmentMs = firstSteer
+      ? computeElapsedMs(group.startBoundary ?? firstEntry.createdAt, firstSteer.createdAt)
+      : elapsedMs;
     /* fork:end fork-turn-fold-summary */
     foldsByAnchorEntryId.set(group.anchorEntryId, {
       runId,
@@ -1377,8 +1391,7 @@ function deriveTurnFolds(input: {
       entryIds: new Set(firstSegment.map((entry) => entry.id)),
       label,
       /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-      // A turn you stopped keeps saying so.
-      ...(isLatestInterruptedTurn ? null : forkSegmentSummary(firstSegment, duration)),
+      ...forkSegmentSummary(firstSegment, firstSegmentMs),
       /* fork:end fork-turn-fold-summary */
     });
     for (const [index, { startIndex, steer }] of group.steerSegments.entries()) {
@@ -1405,12 +1418,7 @@ function deriveTurnFolds(input: {
               )
             : resolve(msg("Continued")),
         /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-        ...(isLatestInterruptedTurn
-          ? null
-          : forkSegmentSummary(
-              entries,
-              segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
-            )),
+        ...forkSegmentSummary(entries, segmentMs),
         /* fork:end fork-turn-fold-summary */
       });
     }
@@ -3152,6 +3160,12 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
           bf.kind !== "turn-fold" ||
           a.turnDiffSummary === bf.turnDiffSummary) &&
         /* fork:end fork-inline-turn-diff */
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        (a.kind !== "turn-fold" ||
+          bf.kind !== "turn-fold" ||
+          (a.forkSummary?.text === bf.forkSummary?.text &&
+            a.forkSummary?.duration === bf.forkSummary?.duration)) &&
+        /* fork:end fork-turn-fold-summary */
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
