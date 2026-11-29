@@ -3123,6 +3123,7 @@
   files: []
   shadows: []
   watch:
+    - apps/web/src/components/usage/UsageLimitsPooled.browser.test.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
     - apps/web/src/components/usage/UsagePage.tsx
     - apps/web/src/components/sidebar/mainAppLocation.ts

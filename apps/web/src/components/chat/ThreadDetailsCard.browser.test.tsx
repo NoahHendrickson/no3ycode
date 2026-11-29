@@ -221,6 +221,9 @@ it("stays full while expanded server rows overflow", async () => {
 
 it("stays full while expanded issue rows overflow", async () => {
   using fixture = setup();
+  // fork:begin fork-details-card-closed — the docked card starts closed; these measure it open
+  useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true);
+  // fork:end fork-details-card-closed
   await using _screen = await render(
     <Card threadRef={threadB} inline fixture={fixture} rows={2} issueListRows={6} />,
   );
@@ -231,6 +234,9 @@ it("stays full while expanded issue rows overflow", async () => {
 
 it("keeps the repository list reachable after Show more expands it", async () => {
   using fixture = setup();
+  // fork:begin fork-details-card-closed — the docked card starts closed; these measure it open
+  useRightPanelStore.getState().setThreadPanelOpen(threadB, "inline", true);
+  // fork:end fork-details-card-closed
   for (let index = 1; index <= 30; index++) {
     useThreadRepositoryPinsStore
       .getState()

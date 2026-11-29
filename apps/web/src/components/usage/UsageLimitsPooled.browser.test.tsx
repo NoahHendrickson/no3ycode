@@ -5,7 +5,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";
 
@@ -94,12 +94,16 @@ describe("UsageLimitsPooled next refill", () => {
     await using screen = await render(
       <UsageLimitsPooled presentations={presentations} now={Date.parse("2026-10-25T17:30:00Z")} />,
     );
-    await expect.element(screen.getByText("↻ +30%", { exact: true })).toBeVisible();
-    await expect.element(screen.getByText("↻ +30% in 30m")).toBeVisible();
+    // fork:begin fork-usage-page — see .fork/customizations.yaml#fork-usage-page
+    // The fork's pooled row reads "+N% <resets in>" ahead of the reset time, without the ↻ chip.
+    await vi.waitFor(() => expect(screen.container.textContent).toContain("+30% "));
+    // fork:end fork-usage-page
 
     await screen.rerender(
       <UsageLimitsPooled presentations={presentations} now={Date.parse("2026-10-25T18:00:00Z")} />,
     );
-    await expect.element(screen.getByText(/^↻ \+\d+%$/)).not.toBeInTheDocument();
+    // fork:begin fork-usage-page — see .fork/customizations.yaml#fork-usage-page
+    await vi.waitFor(() => expect(screen.container.textContent).not.toMatch(/\+\d+% /));
+    // fork:end fork-usage-page
   });
 });
