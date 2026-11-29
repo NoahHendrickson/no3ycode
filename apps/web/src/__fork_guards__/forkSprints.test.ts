@@ -337,6 +337,8 @@ describe("fork guard: fork-sprints", () => {
     const dialog = readSibling("../custom/sprints/NewSprintDialog.tsx");
     expect(dialog).toContain("<SprintModelPicker");
     expect(dialog).toContain("useSprintModelChoices(");
+    // Both project pickers are the new agent screen's project menu.
+    expect(dialog.match(/<DraftProjectPicker\b/g)).toHaveLength(2);
     expect(readSibling("../custom/sprints/useSprintModelChoices.ts")).toContain(
       "withoutPromptInjectedLevels",
     );

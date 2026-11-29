@@ -31,6 +31,7 @@ import {
 } from "./draftProjectPicker.logic";
 import {
   ArrowUpDownIcon,
+  CheckIcon,
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
@@ -60,13 +61,27 @@ function PickerFolderIcon(props: { readonly className?: string | undefined }) {
   return <FolderIcon className={cn(props.className, "dark:text-white/40")} />;
 }
 
+/** One row picked, or several checked: checked rows show a check and the list stays open. */
+export type DraftProjectPickerSelection =
+  | { readonly mode: "single"; readonly value: string; readonly onPick: (key: string) => void }
+  | {
+      readonly mode: "multiple";
+      readonly values: ReadonlyArray<string>;
+      readonly onValuesChange: (keys: ReadonlyArray<string>) => void;
+      /** The combobox otherwise anchors to chips this menu does not draw. */
+      readonly anchor: RefObject<Element | null>;
+    };
+
 export function DraftProjectPicker(props: {
   readonly choices: DraftProjectMenuChoices;
+  readonly selection: DraftProjectPickerSelection;
   /** The ComboboxTrigger the popup opens from. */
   readonly children: ReactNode;
   readonly defaultOpen?: boolean | undefined;
+  readonly side?: "top" | "bottom" | undefined;
 }) {
-  const { choices } = props;
+  const { choices, selection } = props;
+  const checkedValues = selection.mode === "multiple" ? selection.values : null;
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -103,9 +118,18 @@ export function DraftProjectPicker(props: {
       filteredItems={items}
       filter={null}
       autoHighlight
-      value={choices.value === "" ? null : choices.value}
+      multiple={selection.mode === "multiple"}
+      value={
+        selection.mode === "multiple"
+          ? [...selection.values]
+          : selection.value === ""
+            ? null
+            : selection.value
+      }
       onValueChange={(value) => {
-        if (typeof value === "string") choices.pick(value);
+        if (selection.mode === "multiple") {
+          if (Array.isArray(value)) selection.onValuesChange(value);
+        } else if (typeof value === "string") selection.onPick(value);
       }}
       onItemHighlighted={(value) => {
         highlightedRef.current = typeof value === "string" ? value : null;
@@ -116,7 +140,8 @@ export function DraftProjectPicker(props: {
       {props.children}
       <ComboboxPopup
         align="start"
-        side="top"
+        side={props.side ?? "top"}
+        anchor={selection.mode === "multiple" ? selection.anchor : undefined}
         data-fork-glass-rim
         data-fork-chip-menu=""
         className="w-72"
@@ -144,7 +169,13 @@ export function DraftProjectPicker(props: {
         <ComboboxEmpty>No projects found.</ComboboxEmpty>
         <ComboboxList className="max-h-80">
           {rows.map((row, index) => (
-            <ComboboxItem key={row.value} hideIndicator index={index} value={row.value}>
+            <ComboboxItem
+              key={row.value}
+              hideIndicator
+              index={index}
+              value={row.value}
+              selectedFill={checkedValues === null}
+            >
               {row.entry === null ? (
                 <MessageSquareDashedIcon className="size-4 shrink-0 dark:text-white/40" />
               ) : (
@@ -162,6 +193,9 @@ export function DraftProjectPicker(props: {
                   shortcutLabel={shortcutLabelForCommand(keybindings, "thread.pin")}
                   onToggle={() => row.entry && choices.togglePin(row.entry.group)}
                 />
+              ) : null}
+              {checkedValues?.includes(row.value) ? (
+                <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
               ) : null}
             </ComboboxItem>
           ))}
