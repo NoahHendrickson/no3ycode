@@ -25,7 +25,7 @@ import { useTellThread } from "../useTellThread";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
 import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { useThreadAutoMerge } from "../threadAutoMerge";
-import { threadMergeRequestText } from "./threadLaunch.logic";
+import { threadMergeRequestText } from "@t3tools/client-runtime/fork-thread-launches";
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
     does, else Merge waits as its chip shows why. The owner's click on Merge is the approval; the

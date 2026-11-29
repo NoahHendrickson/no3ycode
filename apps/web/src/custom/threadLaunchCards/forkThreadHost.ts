@@ -8,16 +8,11 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { RuntimeRequestId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
+import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import type {
   ForkWorkReport,
   forkDelegatedQuestionOf,
 } from "@t3tools/client-runtime/fork-work-reports";
-
-/** One question and what the owner answered; for an approval, what it asked and the decision. */
-export interface ForkRequestAnswer {
-  readonly question: string;
-  readonly answer: string;
-}
 
 export interface ForkThreadHost {
   /** A delegate_task child's question notice as the card the host answers it on (a coordinator's

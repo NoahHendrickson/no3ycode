@@ -425,6 +425,12 @@ describe("fork guard: fork-sprints", () => {
       expect(readSibling(file)).not.toMatch(/sprints\//);
       expect(readSibling(file)).not.toContain(sharedSprintImport);
     }
+    // The launch and request reading they use, shared with iOS; a sprint import there is relative.
+    for (const file of ["forkThreadLaunches.ts", "forkChildRequests.ts"]) {
+      expect(readSibling(`../../../../packages/client-runtime/src/${file}`)).not.toMatch(
+        /forkSprint/,
+      );
+    }
   });
 
   it("steers what the owner sends into a sprint's running turn", () => {
