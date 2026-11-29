@@ -4192,6 +4192,9 @@ export type OrchestrationV2GetThreadFamilyInput = typeof OrchestrationV2GetThrea
  * forks, and their whole subagent trees, in any run state. An unknown thread has an empty family;
  * a deleted one still names its root.
  */
+/* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+// A thread tagged `bot` also brings its active top-level `bot-work:<id>` threads.
+/* fork:end fork-panel-trimmed-children */
 export const OrchestrationV2ThreadFamily = Schema.Struct({
   snapshotSequence: NonNegativeInt,
   threads: Schema.Array(OrchestrationV2ThreadShell),

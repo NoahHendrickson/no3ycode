@@ -20,13 +20,12 @@ describe("fork guard: fork-panel-trimmed-children", () => {
 
   it("brings a bot's launched threads into its family read", () => {
     const store = read("../../../server/src/orchestration-v2/ProjectionStore.ts");
-    const hunk = store.slice(
-      store.indexOf(
-        "fork:begin fork-panel-trimmed-children",
-        store.indexOf("familyOf === undefined"),
-      ),
+    expect(store).toContain("...(yield* forkBotWorkFamilyRows(options)),");
+    expect(store).toContain("WHERE thread_id = ${familyOf} AND tag.value = ${FORK_BOT_THREAD_TAG}");
+    expect(store).toContain("WHERE value = ${forkBotWorkTag(forkBotWorkOf)}");
+    // Top-level work only: subagents inherit the tag, and the panel never lists them.
+    expect(store).toContain(
+      "AND json_extract(t.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'",
     );
-    expect(hunk).toContain("owner_tag.value = ${FORK_BOT_THREAD_TAG}");
-    expect(hunk).toContain("tag.value = ${forkBotWorkTag(familyOf)}");
   });
 });

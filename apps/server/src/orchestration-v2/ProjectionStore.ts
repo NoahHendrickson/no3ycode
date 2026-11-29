@@ -8428,10 +8428,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         threadIds,
         listedOnly = false,
         includeDeleted = false,
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        forkBotWorkOf,
+        /* fork:end fork-panel-trimmed-children */
       }: ShellSnapshotOptions & {
         readonly listedOnly?: boolean;
         // A retained fork still shows the history of a deleted source run.
         readonly includeDeleted?: boolean;
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        // Only the top-level threads this bot launched (bot-work:<id>).
+        readonly forkBotWorkOf?: ThreadId;
+        /* fork:end fork-panel-trimmed-children */
       } = {},
     ) =>
       sql<ShellThreadRow>`
@@ -8675,27 +8682,21 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             }${
               familyOf === undefined
                 ? sql``
-                : /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
-                  // A bot's family also holds the threads it launched (bot-work:<id>), which share no
-                  // root with it. The tag scan runs only when the thread is a bot (`bot` drives first).
-                  sql` AND t.thread_id IN (
-                    SELECT member.thread_id FROM orchestration_v2_projection_threads member
-                    WHERE CASE WHEN json_valid(member.payload_json)
-                      THEN json_extract(member.payload_json, '$.lineage.rootThreadId') END = (
-                      SELECT json_extract(root.payload_json, '$.lineage.rootThreadId')
-                      FROM orchestration_v2_projection_threads root
-                      WHERE root.thread_id = ${familyOf}
-                    )
-                    UNION ALL
-                    SELECT work.thread_id FROM (
-                      SELECT 1 FROM orchestration_v2_projection_threads owner,
-                        json_each(CASE WHEN json_valid(owner.payload_json) THEN owner.payload_json END, '$.tags') owner_tag
-                      WHERE owner.thread_id = ${familyOf} AND owner_tag.value = ${FORK_BOT_THREAD_TAG}
-                    ) bot
-                    CROSS JOIN orchestration_v2_projection_threads work
-                    CROSS JOIN json_each(CASE WHEN json_valid(work.payload_json) THEN work.payload_json END, '$.tags') tag
-                    WHERE tag.value = ${forkBotWorkTag(familyOf)}
+                : sql` AND CASE WHEN json_valid(t.payload_json)
+                    THEN json_extract(t.payload_json, '$.lineage.rootThreadId') END = (
+                    SELECT json_extract(member.payload_json, '$.lineage.rootThreadId')
+                    FROM orchestration_v2_projection_threads member
+                    WHERE member.thread_id = ${familyOf}
                   )`
+            }${
+              /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+              forkBotWorkOf === undefined
+                ? sql``
+                : sql` AND json_extract(t.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
+                    AND CASE WHEN json_valid(t.payload_json) THEN EXISTS (
+                      SELECT 1 FROM json_each(t.payload_json, '$.tags')
+                      WHERE value = ${forkBotWorkTag(forkBotWorkOf)}
+                    ) END`
               /* fork:end fork-panel-trimmed-children */
             }${
               worktreePath === undefined
@@ -9347,6 +9348,24 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
     const shellSnapshotReadError = (cause: unknown) =>
       new ProjectionStoreReadError({ threadId: ThreadId.make("thread:shell"), cause });
 
+    /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+    // A bot's family also holds the threads it launched, which have their own roots.
+    const forkBotWorkFamilyRows = Effect.fn("ProjectionStore.forkBotWorkFamilyRows")(function* (
+      options: ShellSnapshotOptions | undefined,
+    ) {
+      if (options?.familyOf === undefined) return [];
+      const { familyOf, ...rest } = options;
+      const bot = yield* sql<{ readonly found: number }>`
+        SELECT 1 AS found FROM orchestration_v2_projection_threads,
+          json_each(CASE WHEN json_valid(payload_json) THEN payload_json END, '$.tags') tag
+        WHERE thread_id = ${familyOf} AND tag.value = ${FORK_BOT_THREAD_TAG}
+        LIMIT 1
+      `;
+      if (bot.length === 0) return [];
+      return yield* selectShellThreadRows(undefined, { ...rest, forkBotWorkOf: familyOf });
+    });
+    /* fork:end fork-panel-trimmed-children */
+
     const readShellSnapshotRows = Effect.fn("ProjectionStore.readShellSnapshotRows")(function* (
       options: ShellSnapshotOptions | undefined,
     ) {
@@ -9354,7 +9373,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         options?.worktreePath === undefined
           ? undefined
           : normalizeProjectPathForComparison(options.worktreePath);
-      const targetThreadRows = (yield* selectShellThreadRows(undefined, options)).filter(
+      const targetThreadRows = [
+        ...(yield* selectShellThreadRows(undefined, options)),
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        ...(yield* forkBotWorkFamilyRows(options)),
+        /* fork:end fork-panel-trimmed-children */
+      ].filter(
         (row) =>
           worktreeKey === undefined ||
           (row.worktree_path !== null &&

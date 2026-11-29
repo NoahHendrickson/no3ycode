@@ -3219,8 +3219,8 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
     assert.deepEqual([...(yield* family(id("missing")))], []);
 
     /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
-    // A bot's family brings the active threads it launched, which have their own roots; a bot-work
-    // tag naming a thread that is no bot brings nothing.
+    // A bot's family brings the active top-level threads it launched, which have their own roots,
+    // not their subagents (which inherit the tag); a bot-work tag naming no bot brings nothing.
     yield* createThread({ name: "bot", tags: ["bot", "sprint"] });
     yield* createThread({ name: "bot-child", parent: "bot", root: "bot" });
     yield* createThread({ name: "bot-work", tags: [`bot-work:${id("bot")}`] });
@@ -3228,6 +3228,12 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
       name: "bot-work-archived",
       tags: [`bot-work:${id("bot")}`],
       archived: true,
+    });
+    yield* createThread({
+      name: "bot-work-subagent",
+      parent: "bot-work",
+      root: "bot-work",
+      tags: [`bot-work:${id("bot")}`],
     });
     yield* createThread({ name: "plain-work", tags: [`bot-work:${id("root")}`] });
     assert.sameMembers(
