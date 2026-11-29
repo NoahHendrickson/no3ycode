@@ -5,6 +5,10 @@ import {
   // oxlint-disable-next-line no-unused-vars -- fork:begin sidebar-v2-card-rows: only the linked-issue badge case used it; kept for the next sync fork:end sidebar-v2-card-rows
   IssueTrackerKind,
   ORCHESTRATION_V2_WS_METHODS,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  ProviderThreadId,
+  ProviderUploadFeedbackError,
   RunId,
   ThreadId,
   WS_METHODS,
@@ -12,17 +16,17 @@ import {
   type IssueDetail,
   // oxlint-disable-next-line no-unused-vars -- fork:begin sidebar-v2-card-rows: only the linked-issue badge case used it; kept for the next sync fork:end sidebar-v2-card-rows
   type IssueRef,
+  type OrchestrationV2ProviderThread,
+  type ProviderUploadFeedbackInput,
   // oxlint-disable-next-line no-unused-vars -- fork:begin sidebar-v2-card-rows: only the linked-issue badge case used it; kept for the next sync fork:end sidebar-v2-card-rows
   type ThreadIssueLink,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import {
-  compileResolvedKeybindingsConfig,
-  mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
 import type * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
@@ -114,7 +118,7 @@ function holdRpc<Input>(method: string, end: Effect.Effect<never, Error>) {
   return { calls, release, [Symbol.dispose]: () => answer[Symbol.dispose]() };
 }
 
-// The socket is the only fake layer; see test/appScenarios.renders.tsx.
+// The socket is the only fake layer.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
     importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
@@ -426,6 +430,43 @@ it.each(["new", "existing"] as const)(
     launch.release();
   },
 );
+
+it("a file picked after the phone composer collapses still attaches", async () => {
+  const thread = threadWithHistory("thread-40993", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await page.viewport(390, 844);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  using _uploads = acceptAttachmentUploads();
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await userEvent.click(editor);
+  await expect.element(page.getByRole("button", { name: "Attach files" })).toBeVisible();
+  const input = document.querySelector<HTMLInputElement>(
+    'form[data-chat-composer-form] input[type="file"]',
+  );
+  expect(input).not.toBeNull();
+
+  // Opening the native picker blurs the editor, which collapses the phone composer.
+  (editor.element() as HTMLElement).blur();
+  await expect.element(page.getByRole("button", { name: "Attach files" })).not.toBeInTheDocument();
+  const files = new DataTransfer();
+  files.items.add(new File([PNG], "picked.png", { type: "image/png" }));
+  input!.files = files.files;
+  input!.dispatchEvent(new Event("change", { bubbles: true }));
+
+  await expect.element(page.getByRole("img", { name: "picked.png" })).toBeVisible();
+});
 
 it("opens the thread actions menu for an older settled thread the shell leaves out", async () => {
   const thread = { ...threadWithHistory("older-settled", 1), olderSettled: true as const };
@@ -753,14 +794,8 @@ it("a mounted thread view lets go of the thread structures it has replaced", asy
 it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel", async () => {
   await page.viewport(1280, 800);
   const thread = threadWithHistory("thread-panel-shortcut", 1);
-  using _environment = installFakeEnvironment([thread], {
-    keybindings: mergeWithDefaultKeybindings(
-      compileResolvedKeybindingsConfig([
-        { key: "ctrl+t", command: "rightPanel.new", when: "rightPanelOpen && !terminalFocus" },
-        { key: "ctrl+t", command: "rightPanel.toggle", when: "!rightPanelOpen" },
-      ]),
-    ),
-  });
+  using _environment = installFakeEnvironment([thread]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -779,9 +814,44 @@ it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel"
   await toggle.click();
   await page.getByRole("button", { name: /^Files/ }).click();
   await composer.click();
-  await userEvent.keyboard("{Control>}t{/Control}");
+  await userEvent.keyboard("{Meta>}t{/Meta}");
   await expect.element(page.getByRole("menuitem", { name: /Files/ })).toBeVisible();
   await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+it("Cmd+W closes the selected right-panel tabs together", async () => {
+  await page.viewport(1280, 800);
+  const thread = threadWithHistory("thread-close-selected-tabs", 1);
+  using _environment = installFakeEnvironment([thread]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const panels = useRightPanelStore.getState();
+  panels.open(threadRef, "diff");
+  panels.openFile(threadRef, "notes.md");
+  panels.openFile(threadRef, "routes.ts");
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const tab = (name: string) => page.getByRole("button", { name, exact: true });
+  await userEvent.click(tab("notes.md"), { modifiers: ["Shift"] });
+  await expect.element(tab("notes.md")).toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{Meta>}w{/Meta}");
+  await expect.element(tab("notes.md")).not.toBeInTheDocument();
+  await expect.element(tab("routes.ts")).not.toBeInTheDocument();
+  await expect.element(tab("Diff")).toHaveAttribute("aria-pressed", "true");
+
+  await userEvent.keyboard("{Meta>}w{/Meta}");
+  await expect.element(tab("Diff")).not.toBeInTheDocument();
 });
 
 it("selecting a side-chat tab focuses that side chat's composer", async () => {
@@ -866,6 +936,77 @@ it("a subagent tab shows its read-only bar under no header of its own", async ()
   await expect
     .element(screen.getByRole("textbox", { name: `Message ${parent.title}`, exact: true }))
     .toBeVisible();
+});
+
+it("/feedback with a pending reply runs as feedback and keeps the reply when the upload fails", async () => {
+  const history = threadWithHistory("feedback-reply", 1);
+  const at = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
+  // Without an active provider thread, `/feedback` asks for a first message instead.
+  const providerThread: OrchestrationV2ProviderThread = {
+    id: ProviderThreadId.make("provider-thread-feedback"),
+    driver: ProviderDriverKind.make("codex"),
+    providerInstanceId: ProviderInstanceId.make("codex"),
+    providerSessionId: null,
+    appThreadId: history.id,
+    ownerNodeId: null,
+    nativeThreadRef: null,
+    nativeConversationHeadRef: null,
+    status: "idle",
+    firstRunOrdinal: 1,
+    lastRunOrdinal: 1,
+    handoffIds: [],
+    forkedFrom: null,
+    pendingBackgroundTasks: [],
+    contextUsage: null,
+    nativeMetadata: null,
+    goal: null,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const thread = { ...history, providerThreads: [providerThread] };
+  // The upload queues behind the thread's visit command, which must be answered.
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  const uploads: ProviderUploadFeedbackInput[] = [];
+  using _upload = answerRpc(
+    WS_METHODS.providerUploadFeedback,
+    (input: ProviderUploadFeedbackInput) => {
+      uploads.push(input);
+      return Effect.fail(new ProviderUploadFeedbackError({ threadId: input.threadId }));
+    },
+  );
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Reply to this response" }).first().click();
+  const replyBar = page.getByText("Replying to", { exact: true });
+  await expect.element(replyBar).toBeVisible();
+  const running = { ...thread.runs[0]!, status: "running" as const, completedAt: null };
+  await act(() => emitThreadEvent(thread.id, { type: "run.updated", payload: running }));
+  await expect.element(page.getByRole("button", { name: "Stop generation" })).toBeVisible();
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await insertText("/feedback slow");
+  // Pressing it runs feedback, so it does not offer to steer the running turn.
+  await expect.element(page.getByRole("button", { name: "Submit message" })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+
+  await vi.waitFor(() => expect(uploads).toEqual([{ threadId: thread.id, reason: "slow" }]));
+  await expect
+    .element(page.getByText("Could not send feedback to OpenAI", { exact: false }).first())
+    .toBeVisible();
+  await expect.element(replyBar).toBeVisible();
+  expect(editor.element().textContent).toBe("");
 });
 
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {
@@ -962,4 +1103,196 @@ it("/side sends the draft's attachments and context, and keeps them when it does
       "/side what is this?",
     ]),
   );
+});
+
+it("opening Settings without a page event closes the composer model picker and permissions menu", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-29219");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("thread-29219"),
+    });
+
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
+  if (!trigger) throw new Error("composer model picker trigger missing");
+  await userEvent.click(trigger);
+  const search = page.getByPlaceholder("Search models...");
+  await expect.element(search).toBeVisible();
+
+  // The desktop menu's open-settings accelerator navigates with no key or pointer event in the page.
+  await act(() => router.navigate({ to: "/settings" }));
+  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect.element(search).not.toBeInTheDocument();
+
+  await act(() => router.navigate({ to: "/draft/$draftId", params: { draftId } }));
+  await page.getByRole("button", { name: /^Permissions: / }).click();
+  // The modal Settings dialog aria-hides everything outside it, so match text, not role.
+  const permissions = page.getByText("Allow commands and edits without prompts.").last();
+  await expect.element(permissions).toBeVisible();
+  await act(() => router.navigate({ to: "/settings" }));
+  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect.element(permissions).not.toBeInTheDocument();
+});
+
+it("a new thread on a branch with changes opens them from thread details", async () => {
+  using _environment = installFakeEnvironment([]);
+  using _status = answerRpc(WS_METHODS.subscribeVcsStatus, () =>
+    Stream.concat(
+      Stream.make({
+        _tag: "snapshot" as const,
+        local: {
+          isRepo: true,
+          hasPrimaryRemote: false,
+          isDefaultRef: false,
+          refName: "feature",
+          hasWorkingTreeChanges: false,
+          workingTree: { files: [], insertions: 0, deletions: 0 },
+          branchChanges: { baseRef: "main", insertions: 150, deletions: 97 },
+        },
+        remote: null,
+      }),
+      Stream.never,
+    ),
+  );
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-43905");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("thread-43905"),
+      // Its own checkout, so the status subscription is this test's and not an earlier one's.
+      worktreePath: "/workspace/render-43905",
+    });
+
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const changesRow = page.getByRole("button", { name: /^Changes\s*vs main\s*\+150/ });
+  // The row already shows the branch's totals, so it has to open them.
+  await expect.element(changesRow).toBeEnabled();
+
+  await changesRow.click();
+  // The panel reads the draft's checkout; without one it asks for a thread instead.
+  await expect.element(page.getByText("Loading changes...")).toBeVisible();
+});
+
+async function renderRunningThread(name: string) {
+  const thread = threadWithHistory(name, 1);
+  const environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  const app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  const running = { ...thread.runs[0]!, status: "running" as const, completedAt: null };
+  await act(() => emitThreadEvent(thread.id, { type: "run.updated", payload: running }));
+  await expect.element(page.getByRole("button", { name: "Stop generation" })).toBeVisible();
+  return {
+    editor: page.getByTestId("composer-editor"),
+    [Symbol.asyncDispose]: async () => {
+      await app[Symbol.asyncDispose]();
+      environment[Symbol.dispose]();
+    },
+  };
+}
+
+it("/clear after an unresolved context reference shows plain send during a running turn", async () => {
+  await using view = await renderRunningThread("clear-dangling-reference");
+  await userEvent.click(view.editor);
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", "[Reply](t3-context://v1/response/response_gone) ");
+  view.editor
+    .element()
+    .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  await insertText("/clear ");
+
+  // Enter strips the reference and runs `/clear` locally, so it must not offer to steer.
+  await expect.element(page.getByRole("button", { name: "Submit message" })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByText("Your next message starts a fresh session")).toBeVisible();
+});
+
+it("/clear with a still-compressing image offers to steer or queue during a running turn", async () => {
+  await using view = await renderRunningThread("clear-compressing-image");
+  const compressed = Promise.withResolvers<void>();
+  compression.gate = compressed.promise;
+  using _compression = { [Symbol.dispose]: () => (compression.gate = null) };
+  using _uploads = acceptAttachmentUploads();
+  await userEvent.click(view.editor);
+  await insertText("/clear ");
+  const clipboardData = new DataTransfer();
+  clipboardData.items.add(new File([PNG], "shot.png", { type: "image/png" }));
+  view.editor
+    .element()
+    .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+
+  // Enter waits for the image and sends `/clear` with it to the agent, not as a local command.
+  await expect.element(page.getByRole("button", { name: /^(Steer|Queue) message$/ })).toBeVisible();
+  compressed.resolve();
+});
+
+it("picking /clear while editing a queued message does not arm a fresh session", async () => {
+  const name = "clear-queued-edit";
+  const history = threadWithHistory(name, 2);
+  const thread = {
+    ...history,
+    runs: [
+      { ...history.runs[0]!, status: "running" as const, completedAt: null },
+      { ...history.runs[1]!, status: "queued" as const, startedAt: null, completedAt: null },
+    ],
+    items: history.items.filter((item) => item.id !== `${name}-assistant-1`),
+  };
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await page.getByRole("button", { name: "Edit queued message" }).click();
+  await expect.element(page.getByText("Editing in the composer")).toBeVisible();
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
+  await insertText("/");
+  await expect.element(page.getByRole("option", { name: /^\/model/ })).toBeVisible();
+
+  // The queued edit owns the composer, as on mobile, so /clear must not arm the next send.
+  expect(page.getByRole("option", { name: /^\/clear/ }).query()).toBeNull();
+  await expect.element(page.getByText("Editing in the composer")).toBeVisible();
+  await expect
+    .element(page.getByText("Your next message starts a fresh session"))
+    .not.toBeInTheDocument();
 });

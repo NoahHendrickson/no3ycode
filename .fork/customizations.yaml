@@ -166,7 +166,7 @@
     # Upstream pins its closest-remote-main default; fenced to origin/custom.
     - scripts/check-changed.test.ts
     # Fenced paragraph naming the default ref.
-    - docs/operations/development.md
+    - docs/operations/00_development.md
   verify:
     - apps/web/src/__fork_guards__/ciOnCustom.test.ts
 
@@ -188,7 +188,7 @@
     - scripts/check-changed.ts
     - scripts/check-changed.test.ts
     - .github/scripts/ci-changes.cjs
-    - docs/operations/development.md
+    - docs/operations/00_development.md
   verify:
     - apps/web/src/__fork_guards__/checkChangedBudget.test.ts
     - scripts/check-changed.test.ts
@@ -4106,7 +4106,7 @@
     # fork tracks — following them commits the credential. The fenced notes
     # redirect it to .env.local, and setup-worktree links that file too.
     - AGENTS.md
-    - docs/operations/development.md
+    - docs/operations/00_development.md
     - scripts/setup-worktree.ts
   verify:
     - apps/web/src/__fork_guards__/t3ConnectOfficialConfig.test.ts

@@ -1,7 +1,7 @@
 import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages } from "gt-react";
-import { type ComponentProps, memo, useId, useRef } from "react";
+import { type ComponentProps, memo, use, useId, useRef } from "react";
 
 import {
   Menu,
@@ -23,6 +23,10 @@ import { ComposerControlIcon } from "./ComposerControl";
 import { ComposerRuntimeModeTrigger } from "../../custom/ComposerShell";
 import { ShieldOffFilledIcon } from "../../custom/icons/ShieldOffFilledIcon";
 /* fork:end fork-composer-shell */
+import {
+  RuntimeModeLimitsTargetContext,
+  useProviderRuntimeModeLimits,
+} from "../../state/runtimeModeLimits";
 
 export type RuntimeModeOption = {
   mode: RuntimeMode;
@@ -135,6 +139,8 @@ export function ComposerPermissionsSection(props: {
 }) {
   const gt = useGT();
   const descriptionId = useId();
+  // Mounted only while a picker is open, so this asks the server again each time one opens.
+  useProviderRuntimeModeLimits(use(RuntimeModeLimitsTargetContext), "picker");
   /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
      A plain menu: each mode's name over its description, the picked one checked on the right.
      Radio items keep menu arrow-key navigation and close the menu on a pick. */

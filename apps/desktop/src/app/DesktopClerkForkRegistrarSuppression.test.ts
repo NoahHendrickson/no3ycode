@@ -65,7 +65,7 @@ describe("DesktopClerk keyed-build registrar suppression", () => {
     });
 
     assert.equal(
-      DesktopClerk.createDesktopClerkBridge("/tmp/t3-state", false, "/tmp/t3-user-data"),
+      DesktopClerk.createDesktopClerkBridge("/tmp/t3-state/clerk", false),
       bridge,
     );
     assert.equal(registerSchemesAsPrivilegedSpy.mock.calls.length, 0);
@@ -81,7 +81,7 @@ describe("DesktopClerk keyed-build registrar suppression", () => {
     });
 
     assert.throws(() =>
-      DesktopClerk.createDesktopClerkBridge("/tmp/t3-state", false, "/tmp/t3-user-data"),
+      DesktopClerk.createDesktopClerkBridge("/tmp/t3-state/clerk", false),
     );
 
     Electron.protocol.registerSchemesAsPrivileged([]);

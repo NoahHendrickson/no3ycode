@@ -405,7 +405,7 @@ export class LinuxDesktopBuildPrerequisitesMissingError extends Schema.TaggedErr
         ? ["Add the requested Rust target with:", `  rustup target add ${this.rustTarget}`]
         : []),
       "",
-      "For other distributions, see docs/operations/development.md#linux-appimage-prerequisites.",
+      "For other distributions, see docs/operations/00_development.md#linux-appimage-prerequisites.",
       "Then rerun `vp run dist:desktop:linux`.",
     ].join("\n");
   }
@@ -477,7 +477,7 @@ export class WindowsDesktopBuildPrerequisitesMissingError extends Schema.TaggedE
       "Install Rust from https://rustup.rs and add the requested target:",
       `  rustup target add ${this.rustTarget}`,
       "Install Python 3 and the Visual Studio Build Tools components listed in",
-      "docs/operations/development.md#windows-installer-prerequisites.",
+      "docs/operations/00_development.md#windows-installer-prerequisites.",
       "",
       "Then rerun the desktop artifact command.",
     ].join("\n");
@@ -1453,6 +1453,8 @@ const MAC_SIGNED_ENTITLEMENT_KEYS = `    <key>com.apple.security.cs.allow-jit</k
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
     <true/>
     <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.automation.apple-events</key>
     <true/>
     <!-- The hardened runtime denies camera and microphone to the app and every
          child process, with no prompt, unless the app claims these. Terminals
@@ -2925,6 +2927,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     artifactName: "no3y-Code-${version}-${arch}.${ext}",
     // fork:end fork-app-identity
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
+    // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
+    // binary as Node, and that mode still accepts inspector flags.
+    electronFuses: {
+      enableNodeCliInspectArguments: false,
+      // Nothing signs an unsigned macOS build after the flip, which voids its ad hoc signature.
+      resetAdHocDarwinSignature: platform === "mac" && !signed,
+    },
     files: [
       ...DESKTOP_FILE_EXCLUSIONS,
       ...(platform === "mac"
@@ -2996,6 +3005,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // fork:begin fork-local-dictation — see .fork/customizations.yaml#fork-local-dictation
         NSMicrophoneUsageDescription:
           "no3y Code uses your microphone for voice input, and lets commands run by terminals and coding agents use it.",
+        NSAppleEventsUsageDescription:
+          "no3y Code lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
           "no3y Code transcribes your dictation on this Mac when you choose Apple Speech.",
         // fork:end fork-local-dictation
