@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { nextSprintFileDraft, sprintFileEditorView } from "./forkSprintFileEditor.ts";
+import {
+  nextSprintFileDraft,
+  sprintFileEditorView,
+  sprintFileSaveStep,
+} from "./forkSprintFileEditor.ts";
 
 describe("sprintFileEditorView", () => {
   it.each([
@@ -44,5 +48,37 @@ describe("nextSprintFileDraft", () => {
     const first = nextSprintFileDraft(null, "A", "AB");
     expect(first).toEqual({ text: "AB", base: "A" });
     expect(nextSprintFileDraft(first, "AB", "ABC")).toEqual({ text: "ABC", base: "A" });
+  });
+});
+
+describe("sprintFileSaveStep", () => {
+  it.each([
+    { name: "writes over the text the owner began from", fresh: "A", warned: null, step: "write" },
+    {
+      name: "writes when the file already holds the save",
+      fresh: "AB",
+      warned: null,
+      step: "write",
+    },
+    {
+      name: "stops when a thread changed the file since",
+      fresh: "AT",
+      warned: null,
+      step: "moved",
+    },
+    {
+      name: "writes over the change the editor warned of",
+      fresh: "AT",
+      warned: "AT",
+      step: "write",
+    },
+    {
+      name: "stops when it changed again after the warning",
+      fresh: "ATU",
+      warned: "AT",
+      step: "moved",
+    },
+  ] as const)("$name", ({ fresh, warned, step }) => {
+    expect(sprintFileSaveStep({ fresh, base: "A", value: "AB", warned })).toBe(step);
   });
 });
