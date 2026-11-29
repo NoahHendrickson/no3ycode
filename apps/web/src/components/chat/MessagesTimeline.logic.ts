@@ -1392,10 +1392,12 @@ function deriveTurnFolds(input: {
               )
             : resolve(msg("Continued")),
         /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-        ...forkSegmentSummary(
-          entries,
-          segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
-        ),
+        ...(isLatestInterruptedTurn
+          ? null
+          : forkSegmentSummary(
+              entries,
+              segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
+            )),
         /* fork:end fork-turn-fold-summary */
       });
     }
