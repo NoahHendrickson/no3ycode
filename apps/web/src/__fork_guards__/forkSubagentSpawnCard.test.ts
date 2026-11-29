@@ -61,7 +61,8 @@ describe("fork guard: fork-subagent-spawn-card", () => {
     // The provider's mark leads, badged with the sidebar's status mark on the start line.
     expect(group).toContain("driver={forkSubagentMarkDriver(member)}");
     expect(group).toContain("<EnvironmentSubagentAvatar");
-    expect(group).toContain("status={forkSubagentStatusMark(member.mark)}");
+    expect(group).toContain("<SidebarV2StatusBadge");
+    expect(group).toContain("{ mark: forkSubagentStatusMark(member.mark), seed: member.id }");
     // No card or well comes back.
     expect(group).not.toContain("data-fork-subagent-card");
     expect(group).not.toContain("data-fork-subagent-well");
