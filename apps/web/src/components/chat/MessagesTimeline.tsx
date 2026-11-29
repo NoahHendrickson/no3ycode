@@ -476,6 +476,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const gt = useGT();
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
   const [forkNoeyLessZen] = useNoeyLessZen();
+  // The guest page streams replies (no hold); NoeyLessZen lets the ones that close a chunk show.
+  const forkLiveReplyHold = forkStreamLiveReplies
+    ? undefined
+    : forkNoeyLessZen
+      ? ("chunks" as const)
+      : ("all" as const);
   /* fork:end fork-quiet-live-turn */
   const listIdentityKey = displayThreadKey ?? routeThreadKey;
   // Snapshot restore positions on identity changes; ongoing scroll writes must not move them.
@@ -762,8 +768,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         revealedMessageId,
         /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
            Find is closed here, so the rows hold replies unless a guest watches. */
-        forkHoldLiveReplies: !forkStreamLiveReplies,
-        forkNoeyLessZen,
+        forkLiveReplyHold,
         /* fork:end fork-quiet-live-turn */
       })
     ).get(citedEntry.id);
@@ -842,9 +847,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */
-    forkHoldLiveReplies: !findActive && !forkStreamLiveReplies,
+    forkLiveReplyHold: findActive ? undefined : forkLiveReplyHold,
     forkShowLatestHeldReply: awaitingUser !== null,
-    forkNoeyLessZen,
     /* fork:end fork-quiet-live-turn */
   });
   /* fork:begin fork-working-row-last — see .fork/customizations.yaml#fork-working-row-last */

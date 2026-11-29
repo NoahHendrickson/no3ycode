@@ -95,10 +95,10 @@ import { DEFAULT_FORK_GLASS_3D_MODE, useForkGlass3d } from "../../custom/forkGla
 /* fork:end fork-glass-3d */
 /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
 import { useForkWorkingMarkPick } from "../../custom/forkWorkingMark";
-/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-import { useNoeyLessZen } from "../../custom/noeyLessZen";
-/* fork:end fork-quiet-live-turn */
 /* fork:end fork-working-mark */
+/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+import { NoeyLessZenRow, useNoeyLessZen } from "../../custom/noeyLessZen";
+/* fork:end fork-quiet-live-turn */
 /* fork:begin fork-brand-name — see .fork/customizations.yaml#fork-brand-name */
 import { ForkUpstreamCreditRow } from "../../custom/ForkUpstreamCreditRow";
 /* fork:end fork-brand-name */
@@ -1666,30 +1666,6 @@ function ToolCallVisibilityRow() {
     />
   );
 }
-
-/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-function NoeyLessZenRow() {
-  const [enabled, setEnabled] = useNoeyLessZen();
-  return (
-    <SettingsRow
-      title="NoeyLessZen"
-      description="While an agent works, show what it says after every 10 or so steps, so a long turn reads as chunks of steps instead of one climbing row. Saved on this device."
-      devicePreference
-      resetAction={
-        enabled ? (
-          <SettingResetButton
-            ariaLabel="Reset NoeyLessZen to default"
-            onClick={() => setEnabled(false)}
-          />
-        ) : null
-      }
-      control={<Switch checked={enabled} onCheckedChange={setEnabled} aria-label="NoeyLessZen" />}
-    />
-  );
-}
-/* oxlint-enable t3code/no-untranslated-copy */
-/* fork:end fork-quiet-live-turn */
 
 const SCREEN_READER_ANNOUNCEMENTS_LABELS: Record<ScreenReaderAnnouncements, string> = {
   status: msg("Status only"),

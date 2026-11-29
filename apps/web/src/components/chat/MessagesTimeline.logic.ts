@@ -98,7 +98,11 @@ import {
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-import { noeyLessZenBreakIds } from "~/custom/noeyLessZen.logic";
+import {
+  type ForkHeldReplies,
+  type ForkLiveReplyHold,
+  noeyLessZenHeldReplies,
+} from "~/custom/noeyLessZen.logic";
 /* fork:end fork-quiet-live-turn */
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
@@ -1563,8 +1567,10 @@ export function liveAnswerPreview(entries: ReadonlyArray<TimelineEntry>): string
 
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
    The replies Zen holds back while answering, narrowed to the run still going, in order;
-   a guard (forkQuietLiveTurn) pins it to Zen's rule. NoeyLessZen lets its chunk breaks show. */
-function forkLiveReplyIds(
+   a guard (forkQuietLiveTurn) pins it to Zen's rule. "chunks" (NoeyLessZen) lets some show. */
+const FORK_NO_HELD_REPLIES: ForkHeldReplies = { held: new Set(), newest: undefined };
+
+function forkHeldReplies(
   input: Pick<
     MessagesTimelineRowsInput,
     | "timelineEntries"
@@ -1572,15 +1578,15 @@ function forkLiveReplyIds(
     | "latestRun"
     | "runningRunId"
     | "revealedMessageId"
-    | "forkNoeyLessZen"
+    | "forkLiveReplyHold"
   >,
-): ReadonlyArray<string> {
+): ForkHeldReplies {
   const replies: string[] = [];
   const answeringRunId =
-    input.isWorking && input.latestRun?.turnEnded !== true
+    input.forkLiveReplyHold !== undefined && input.isWorking && input.latestRun?.turnEnded !== true
       ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
       : null;
-  if (answeringRunId === null) return replies;
+  if (answeringRunId === null) return FORK_NO_HELD_REPLIES;
   const entries = input.timelineEntries;
   const steerAnswerIds = deriveInFlightSteerAnswerIds(entries);
   const retainedReplyIds = retainedAssistantReplyEntryIds(entries);
@@ -1598,9 +1604,9 @@ function forkLiveReplyIds(
       replies.push(entry.id);
     }
   }
-  if (input.forkNoeyLessZen !== true) return replies;
-  const breaks = noeyLessZenBreakIds(entries, from, answeringRunId, replies);
-  return breaks.size === 0 ? replies : replies.filter((id) => !breaks.has(id));
+  return input.forkLiveReplyHold === "chunks"
+    ? noeyLessZenHeldReplies(entries, from, answeringRunId, replies)
+    : { held: new Set(replies.slice(0, -1)), newest: replies.at(-1) };
 }
 /* fork:end fork-quiet-live-turn */
 
@@ -1632,14 +1638,11 @@ function timelineRowEntries(
     | "forkKeepRequestReports"
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-    | "forkHoldLiveReplies"
-    | "forkNoeyLessZen"
+    | "forkLiveReplyHold"
     /* fork:end fork-quiet-live-turn */
   >,
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-  forkLiveReplies: ReadonlyArray<string> = input.forkHoldLiveReplies === true
-    ? forkLiveReplyIds(input)
-    : [],
+  forkHeld: ForkHeldReplies = forkHeldReplies(input),
   /* fork:end fork-quiet-live-turn */
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
@@ -1697,7 +1700,7 @@ function timelineRowEntries(
   const settled = settleSupersededReasoning(shown);
   // The newest stays in the entries: deriveMessagesTimelineRows draws no row for it, but it
   // splits the turn, so the steps before it close into one summary row that grows each update.
-  const held = new Set(forkLiveReplies.slice(0, -1));
+  const { held } = forkHeld;
   return withoutSubagentDelegationRows(
     held.size > 0 ? settled.filter((entry) => !held.has(entry.id)) : settled,
   );
@@ -1709,10 +1712,10 @@ function timelineRowEntries(
    run stays open until it settles; folding then keeps its steps from flashing open between. */
 function forkFoldableActiveRunIds(
   activeRunIds: ReadonlySet<RunId>,
-  input: Pick<MessagesTimelineRowsInput, "latestRun" | "forkHoldLiveReplies">,
+  input: Pick<MessagesTimelineRowsInput, "latestRun" | "forkLiveReplyHold">,
 ): ReadonlyArray<RunId> {
   const endedRunId =
-    input.forkHoldLiveReplies === true && input.latestRun?.turnEnded === true
+    input.forkLiveReplyHold !== undefined && input.latestRun?.turnEnded === true
       ? input.latestRun.runId
       : null;
   return [...activeRunIds].filter((runId) => runId !== endedRunId);
@@ -1730,8 +1733,7 @@ function deriveTimelineTurnFolds(
     | "toolCallVisibility"
     | "revealedMessageId"
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-    | "forkHoldLiveReplies"
-    | "forkNoeyLessZen"
+    | "forkLiveReplyHold"
     /* fork:end fork-quiet-live-turn */
   >,
 ) {
@@ -1790,12 +1792,12 @@ export function deriveMessagesTimelineRows(
     forkKeepRequestReports?: boolean;
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-    /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the newest still splits its steps. */
-    forkHoldLiveReplies?: boolean;
+    /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the
+        newest still splits its steps. "chunks" (NoeyLessZen) shows a reply that closes a chunk of
+        steps (noeyLessZenHeldReplies). Absent: no hold. */
+    forkLiveReplyHold?: ForkLiveReplyHold | undefined;
     /** While the turn waits on the user, the latest held reply shows. */
     forkShowLatestHeldReply?: boolean;
-    /** The NoeyLessZen setting: a held reply after a chunk of steps shows (noeyLessZenBreakIds). */
-    forkNoeyLessZen?: boolean;
     /* fork:end fork-quiet-live-turn */
   },
   resolve: MessageResolver = m,
@@ -1803,12 +1805,11 @@ export function deriveMessagesTimelineRows(
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
      Upstream: timelineRowEntries(input). While the turn waits on the user, the newest reply
      shows, since it explains the request. */
-  const forkLiveReplies = input.forkHoldLiveReplies === true ? forkLiveReplyIds(input) : [];
-  const timelineEntries = timelineRowEntries(input, forkLiveReplies);
+  const forkHeld = forkHeldReplies(input);
+  const timelineEntries = timelineRowEntries(input, forkHeld);
   // Entries that stay, so they still split turns, but draw no row.
   const forkUnshownEntryIds = new Set<string>();
-  const forkHeldReplyId =
-    input.forkShowLatestHeldReply === true ? undefined : forkLiveReplies.at(-1);
+  const forkHeldReplyId = input.forkShowLatestHeldReply === true ? undefined : forkHeld.newest;
   if (forkHeldReplyId !== undefined) forkUnshownEntryIds.add(forkHeldReplyId);
   /* fork:end fork-quiet-live-turn */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
@@ -2004,7 +2005,7 @@ export function deriveMessagesTimelineRows(
              Upstream: workGroupId(activeWorkAnchor.id). Each newest reply moves the live
              group's first step, so the run names it and an opened status line stays open. */
           const groupId =
-            input.forkHoldLiveReplies === true && unsettledRunId !== null
+            input.forkLiveReplyHold !== undefined && unsettledRunId !== null
               ? workGroupId(`fork-live:${unsettledRunId}`)
               : workGroupId(activeWorkAnchor.id);
           /* fork:end fork-quiet-live-turn */
@@ -2644,7 +2645,7 @@ export function deriveMessagesTimelineRows(
          Upstream: workGroupId(failedGroupAnchor.id). The status line folds this row too, so it
          keeps the live group's run-named id and an opened line stays open when a tool fails. */
       const groupId =
-        input.forkHoldLiveReplies === true && unsettledRunId !== null
+        input.forkLiveReplyHold !== undefined && unsettledRunId !== null
           ? workGroupId(`fork-live:${unsettledRunId}`)
           : workGroupId(failedGroupAnchor.id);
       /* fork:end fork-quiet-live-turn */
@@ -2797,8 +2798,7 @@ export function timelineTurnFoldRunIdsByEntryId(
     | "toolCallVisibility"
     | "revealedMessageId"
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-    | "forkHoldLiveReplies"
-    | "forkNoeyLessZen"
+    | "forkLiveReplyHold"
     /* fork:end fork-quiet-live-turn */
   >,
 ): ReadonlyMap<string, RunId> {

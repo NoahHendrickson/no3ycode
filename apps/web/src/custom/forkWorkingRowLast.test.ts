@@ -394,9 +394,11 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
   const rowsFor = (
     entries: Entries,
     isWorking: boolean,
-    waitingOnUser = false,
-    expandedWorkGroupIds?: ReadonlySet<string>,
-    noeyLessZen = false,
+    options: {
+      readonly waitingOnUser?: boolean;
+      readonly expandedWorkGroupIds?: ReadonlySet<string>;
+      readonly hold?: "all" | "chunks";
+    } = {},
   ) =>
     forkLiveStatusRows(
       deriveMessagesTimelineRows({
@@ -406,10 +408,11 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
         activeTurnStartedAt: at(0),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHoldLiveReplies: true,
-        forkShowLatestHeldReply: waitingOnUser,
-        ...(expandedWorkGroupIds ? { expandedWorkGroupIds } : {}),
-        forkNoeyLessZen: noeyLessZen,
+        forkLiveReplyHold: options.hold ?? "all",
+        forkShowLatestHeldReply: options.waitingOnUser === true,
+        ...(options.expandedWorkGroupIds
+          ? { expandedWorkGroupIds: options.expandedWorkGroupIds }
+          : {}),
       }),
     );
   const turn = [
@@ -461,9 +464,13 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
       reply(2, 5),
       command("c", 6, "inProgress"),
     ];
-    expect(statusLine(rowsFor(next, true, false, new Set([opened!])))?.expanded).toBe(true);
+    expect(
+      statusLine(rowsFor(next, true, { expandedWorkGroupIds: new Set([opened!]) }))?.expanded,
+    ).toBe(true);
     const failed = [...first.slice(0, 2), command("b", 4, "failed")];
-    expect(statusLine(rowsFor(failed, true, false, new Set([opened!])))?.expanded).toBe(true);
+    expect(
+      statusLine(rowsFor(failed, true, { expandedWorkGroupIds: new Set([opened!]) }))?.expanded,
+    ).toBe(true);
   });
 
   it("settles a thought whose only follower is a held reply", () => {
@@ -479,11 +486,13 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
     const earlier = { ...commentary(2), id: "earlier-entry" };
     const shown = (rows: MessagesTimelineRow[]) =>
       rows.flatMap((row) => (row.kind === "message" ? [row.id] : []));
-    expect(shown(rowsFor([earlier, commentary(4)], true, true))).toEqual(["commentary-entry"]);
+    expect(shown(rowsFor([earlier, commentary(4)], true, { waitingOnUser: true }))).toEqual([
+      "commentary-entry",
+    ]);
     expect(shown(rowsFor([earlier, commentary(4)], true))).toEqual([]);
   });
 
-  it("with NoeyLessZen, shows a reply that closes a chunk of ten steps, never the newest", () => {
+  it("with NoeyLessZen, shows a reply that closes a chunk of ten steps once a step follows it", () => {
     const reply = (n: number, second: number) => ({
       ...commentary(second),
       id: `reply-${n}-entry`,
@@ -491,30 +500,26 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
     });
     const steps = (from: number, count: number) =>
       Array.from({ length: count }, (_, i) => command(`step-${from + i}`, from + i, "completed"));
-    const chunked = [
-      ...steps(1, 10),
-      reply(1, 11),
-      ...steps(12, 3),
-      reply(2, 15),
-      command("live", 16, "inProgress"),
-    ];
-    const shown = (rows: MessagesTimelineRow[]) =>
-      rows.flatMap((row) => (row.kind === "message" ? [row.id] : [row.kind]));
-    expect(shown(rowsFor(chunked, true, false, undefined, true))).toEqual([
+    const live = command("live", 30, "inProgress");
+    const shown = (entries: Entries, hold: "all" | "chunks" = "chunks") =>
+      rowsFor(entries, true, { hold }).flatMap((row) =>
+        row.kind === "message" ? [row.id] : [row.kind],
+      );
+    const chunked = [...steps(1, 10), reply(1, 11), ...steps(12, 3), reply(2, 15), live];
+    expect(shown(chunked)).toEqual(["work-toggle", "reply-1-entry", "work-toggle", "working"]);
+    // Off by default: one climbing row.
+    expect(shown(chunked, "all")).toEqual(["work-toggle", "working"]);
+    // A step after it is enough; no later reply is needed.
+    expect(shown([...steps(1, 10), reply(1, 11), ...steps(12, 3), live])).toEqual([
       "work-toggle",
       "reply-1-entry",
-      "work-toggle",
       "working",
     ]);
-    // Off by default: one climbing row.
-    expect(kinds(rowsFor(chunked, true))).toEqual(["work-toggle", "working"]);
-    // Nine steps make no chunk; the newest reply stays in the status line however many came before.
-    const short = [...steps(1, 9), reply(1, 11), ...steps(12, 3), reply(2, 15)];
-    expect(kinds(rowsFor(short, true, false, undefined, true))).toEqual(
-      kinds(rowsFor(short, true)),
-    );
+    // Nothing after it yet: it stays in the status line. Nine steps make no chunk.
     const newest = [...steps(1, 10), reply(1, 11)];
-    expect(kinds(rowsFor(newest, true, false, undefined, true))).not.toContain("message");
+    expect(shown(newest)).toEqual(shown(newest, "all"));
+    const short = [...steps(1, 9), reply(1, 11), live];
+    expect(shown(short)).toEqual(shown(short, "all"));
   });
 
   it("shows the replies once the turn ends", () => {
