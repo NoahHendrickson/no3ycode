@@ -88,7 +88,15 @@ type SidebarInstanceContextProps = {
   side: "left" | "right";
 };
 
-type SidebarMobileContextProps = Pick<SidebarContextProps, "isMobile" | "setOpenMobile">;
+type SidebarMobileContextProps = Pick<
+  SidebarContextProps,
+  | "isMobile"
+  | "setOpenMobile"
+  /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
+  | "setOpen"
+  | "onCollapse"
+  /* fork:end fork-collapsed-thread-tabs */
+>;
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 // Unchanged by open and close, so the thread list does not re-render every row on each toggle.
@@ -246,7 +254,15 @@ function SidebarProvider({
     toggleSidebar: store.toggle,
     onCollapse: store.onCollapse,
   };
-  const mobileContextValue = { isMobile, setOpenMobile: store.setOpenMobile };
+  const mobileContextValue = {
+    isMobile,
+    setOpenMobile: store.setOpenMobile,
+    /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
+    // Stable store functions, so the fork's Sidebar reads them without the open state.
+    setOpen: store.setOpen,
+    onCollapse: store.onCollapse,
+    /* fork:end fork-collapsed-thread-tabs */
+  };
 
   return (
     <SidebarContext value={contextValue}>

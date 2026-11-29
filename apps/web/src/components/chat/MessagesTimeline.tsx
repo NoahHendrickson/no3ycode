@@ -318,7 +318,7 @@ interface MessagesTimelineProps {
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
   /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
-  onOpenTurnDiff?: (runId: RunId, filePath?: string) => void;
+  onOpenTurnDiff?: (runId: RunId) => void;
   /* fork:end fork-inline-turn-diff */
   onOpenThread: (
     threadId: OrchestrationV2TurnItem["threadId"],

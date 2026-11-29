@@ -7741,6 +7741,7 @@
     - apps/web/src/theme.custom.glass-surfaces.css
   shadows: []
   watch:
+    - apps/web/src/components/ui/sidebar.tsx
     # Fenced registration of the thread action menu and the in-project start, its lookup of threads the list hides, and rename opening the sidebar.
     - apps/web/src/components/Sidebar.tsx
     # Fenced data-fork-header-anchored-controls on the header's thread panel toggle, which

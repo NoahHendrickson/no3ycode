@@ -48,9 +48,9 @@ describe("fork guard: fork-side-chat", () => {
     // the one function the main window uses, not a copy.
     expect(sideChatWindow).toContain("yield* desktopWindow.wireRendererWindow(window);");
     expect(desktopWindow).toMatch(
-      /const wireRendererWindow = \(window: Electron\.BrowserWindow\): void => \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
+      /const wireRendererWindow = Effect\.fn\("DesktopWindow\.wireRendererWindow"\)\(function\* \(\s*window: Electron\.BrowserWindow,\s*\) \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
     );
-    expect(desktopWindow).toMatch(/\n {4}wireRendererWindow\(window\);\n/u);
+    expect(desktopWindow).toMatch(/\n {4}yield\* wireRendererWindow\(window\);\n/u);
     // Quitting is the app's own state, not a second flag.
     expect(sideChatWindow).toContain("if (Ref.getUnsafe(state.quitting)) return;");
   });

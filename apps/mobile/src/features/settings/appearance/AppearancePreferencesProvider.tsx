@@ -48,6 +48,7 @@ import { NO3Y_IPHONE } from "../../../../fork/no3yIphone";
 /* fork:end no3y-mobile-redesign */
 /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
 import { installNo3yInterfaceFont } from "../../../../fork/no3yInterfaceFontState";
+import { currentNo3yInterfaceFontVariables } from "../../../../fork/no3yInterfaceFont";
 /* fork:end no3y-mobile-interface-font */
 import {
   createMobileThemePairPatch,
@@ -188,7 +189,13 @@ let appliedRuntimeState: MobileThemeRuntimeState | null = null;
 function applyThemeRuntime(next: MobileThemeRuntimeState) {
   for (const operation of createMobileThemeRuntimeOperations(appliedRuntimeState, next)) {
     if (operation.kind === "update-text-variables") {
-      Uniwind.updateCSSVariables(operation.themeName, operation.variables);
+      /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font
+         Upstream writes its font with the text scale; the iPhone keeps its picked interface font. */
+      const variables = NO3Y_IPHONE
+        ? { ...operation.variables, ...currentNo3yInterfaceFontVariables() }
+        : operation.variables;
+      /* fork:end no3y-mobile-interface-font */
+      Uniwind.updateCSSVariables(operation.themeName, variables);
       continue;
     }
     if (operation.kind === "set-appearance-mode") {

@@ -314,9 +314,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   };
   const addPullRequestSurfaceStable = useStableCallback(addPullRequestSurface);
   /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
-  const onOpenTurnDiffStable = useStableCallback((runId: RunId, filePath?: string) => {
+  const onOpenTurnDiffStable = useStableCallback((runId: RunId) => {
     if (!isServerThread || !activeThreadRef) return;
-    useDiffPanelStore.getState().selectTurn(activeThreadRef, runId, filePath);
+    useDiffPanelStore.getState().selectTurn(activeThreadRef, runId);
     useRightPanelStore.getState().open(activeThreadRef, "diff");
     onDiffPanelOpen?.();
   });

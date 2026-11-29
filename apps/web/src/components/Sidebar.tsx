@@ -494,7 +494,7 @@ import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { InlineButton } from "./ui/button";
-import { SidebarContent, SidebarGroup, useSidebar, useSidebarMobile } from "./ui/sidebar";
+import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuTrigger } from "./ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
@@ -2469,10 +2469,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const coordinatorsSectionCollapsed = isListSectionCollapsed("coordinators");
   /* fork:end fork-coordinator-threads */
   const router = useRouter();
-  const { isMobile, setOpenMobile } = useSidebarMobile();
   /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
-  // A stable store function, so rename keeps its identity across sidebar toggles.
-  const { setOpen: setSidebarOpen, onCollapse: onSidebarCollapse } = useSidebar();
+  // Read from the stable mobile context, so a sidebar toggle does not re-render this list.
+  const {
+    isMobile,
+    setOpenMobile,
+    setOpen: setSidebarOpen,
+    onCollapse: onSidebarCollapse,
+  } = useSidebarMobile();
   /* fork:end fork-collapsed-thread-tabs */
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);

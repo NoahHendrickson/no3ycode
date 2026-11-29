@@ -33,7 +33,8 @@ export type SidebarV2CardStatusKind =
   | "failed"
   | "woke"
   | "done"
-  | "monitoring";
+  | "monitoring"
+  | "connection";
 
 export type SidebarV2StatusBucket = "drafts" | "input" | "done" | "working" | "idle";
 
@@ -92,13 +93,13 @@ export function resolveSidebarV2CardStatusKind(input: {
   readonly hasPendingBackgroundTasks: boolean;
 }): SidebarV2CardStatusKind | null {
   if (input.status === "preparing") return "working";
-  // A thread whose machine is (re)connecting or offline has no live run to mark.
+  // Upstream reports these only for a run still active, so the card stays with live work, unmarked.
   if (
     input.status === "connecting" ||
     input.status === "reconnecting" ||
     input.status === "offline"
   )
-    return null;
+    return "connection";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -132,6 +133,7 @@ export function sidebarV2StatusBucketForKind(
       return "input";
     case "working":
     case "waiting":
+    case "connection":
       return "working";
     case "done":
     case "woke":

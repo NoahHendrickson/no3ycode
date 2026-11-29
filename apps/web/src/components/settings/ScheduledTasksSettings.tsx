@@ -1,9 +1,6 @@
 /* fork:begin fork-scheduled-task-effort — see .fork/customizations.yaml#fork-scheduled-task-effort */
+import { createModelSelection } from "@t3tools/shared/model";
 import { ScheduledTaskModelPicker } from "~/custom/scheduled/ScheduledTaskModelPicker";
-import {
-  scheduledTaskDraftSelection,
-  scheduledTaskModelSelection,
-} from "~/custom/scheduled/scheduledTaskModel.logic";
 /* fork:end fork-scheduled-task-effort */
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -25,7 +22,6 @@ import {
 import { type ReactNode, useRef, useState } from "react";
 import type {
   EnvironmentId,
-  ModelSelection,
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
   ProjectId,
   ScheduledTask,
@@ -209,10 +205,9 @@ const EMPTY_DRAFT: DraftState = {
   baseRef: "",
   startFromOrigin: true,
   existingWorktreePath: "",
-  modelKey: "",
+  modelSelection: null,
   runtimeMode: "full-access",
   interactionMode: "default",
-  baseModelSelection: null,
   signatureEnabled: false,
   ...WEBHOOK_SIGNATURE_DEFAULTS,
   signatureSecret: "",
@@ -349,15 +344,6 @@ function Field({
       {children}
     </div>
   );
-}
-
-function splitModelKey(value: string): ModelSelection | null {
-  const index = value.indexOf(":");
-  if (index <= 0 || index === value.length - 1) return null;
-  return {
-    instanceId: ProviderInstanceId.make(value.slice(0, index)),
-    model: value.slice(index + 1),
-  };
 }
 
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
@@ -1617,15 +1603,12 @@ function ScheduledTaskEditorForm({
   );
 
   const firstInstance = instanceEntries[0];
-  const draftSelection = draft.modelKey ? splitModelKey(draft.modelKey) : null;
-  /* fork:begin fork-scheduled-task-effort — see .fork/customizations.yaml#fork-scheduled-task-effort */
-  const activeSelection = scheduledTaskModelSelection(
-    scheduledTaskDraftSelection(draftSelection, instanceEntries, () =>
-      scheduledTaskDefaultModel(settings, selectedProject ?? null, instanceEntries),
-    ),
-    draft.baseModelSelection,
-  );
-  /* fork:end fork-scheduled-task-effort */
+  const draftSelection = draft.modelSelection;
+  const activeSelection =
+    draftSelection &&
+    instanceEntries.some((entry) => entry.instanceId === draftSelection.instanceId && entry.enabled)
+      ? draftSelection
+      : scheduledTaskDefaultModel(settings, selectedProject ?? null, instanceEntries);
   const activeInstanceId =
     activeSelection?.instanceId ?? firstInstance?.instanceId ?? ("" as ProviderInstanceId);
   const activeModel = activeSelection?.model ?? "";
@@ -1799,8 +1782,7 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({
                   ...unbindDraftFromThread(current),
                   projectId: defaultScheduledTaskProjectId(projectsOn(next.environmentId), scope),
-                  modelKey: "",
-                  baseModelSelection: null,
+                  modelSelection: null,
                   baseRef: "",
                   startFromOrigin: true,
                   existingWorktreePath: "",
@@ -2016,25 +1998,19 @@ function ScheduledTaskEditorForm({
                 modelOptionsByInstance={modelOptionsByInstance}
                 isComposerOwned={false}
                 triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-                onInstanceModelChange={(instanceId, model) =>
+                onInstanceModelChange={(instanceId, model) => {
+                  if (instanceId === activeSelection?.instanceId && model === activeSelection.model)
+                    return;
                   setDraft((current) => ({
                     ...current,
-                    modelKey: `${instanceId}:${model}`,
-                    baseModelSelection:
-                      instanceId === activeSelection?.instanceId && model === activeSelection.model
-                        ? activeSelection
-                        : null,
-                  }))
-                }
+                    modelSelection: createModelSelection(instanceId, model),
+                  }));
+                }}
                 selection={activeSelection}
                 prompt={draft.prompt}
                 onPromptChange={(prompt) => setDraft((current) => ({ ...current, prompt }))}
                 onSelectionChange={(selection) =>
-                  setDraft((current) => ({
-                    ...current,
-                    modelKey: `${selection.instanceId}:${selection.model}`,
-                    baseModelSelection: selection,
-                  }))
+                  setDraft((current) => ({ ...current, modelSelection: selection }))
                 }
               />
             </div>

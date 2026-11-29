@@ -612,7 +612,9 @@ export const make = Effect.gen(function* () {
       installContextMenu(popup, popup.webContents, isBrowserContents);
     });
   };
-  const wireRendererWindow = (window: Electron.BrowserWindow): void => {
+  const wireRendererWindow = Effect.fn("DesktopWindow.wireRendererWindow")(function* (
+    window: Electron.BrowserWindow,
+  ) {
     const applicationUrl = getDesktopUrl(environment.isDevelopment);
     installContextMenu(window, window.webContents);
 
@@ -632,16 +634,12 @@ export const make = Effect.gen(function* () {
     // macOS's native checker follows the system languages; elsewhere Chromium keeps en-US.
     if (environment.platform !== "darwin") {
       const session = window.webContents.session;
-      void runPromise(
-        Effect.map(electronApp.preferredSystemLanguages, (preferred) => {
-          const spellCheckerLanguages = resolveSpellCheckerLanguages(
-            session.getSpellCheckerLanguages(),
-            preferred,
-            session.availableSpellCheckerLanguages,
-          );
-          if (spellCheckerLanguages) session.setSpellCheckerLanguages(spellCheckerLanguages);
-        }),
+      const spellCheckerLanguages = resolveSpellCheckerLanguages(
+        session.getSpellCheckerLanguages(),
+        yield* electronApp.preferredSystemLanguages,
+        session.availableSpellCheckerLanguages,
       );
+      if (spellCheckerLanguages) session.setSpellCheckerLanguages(spellCheckerLanguages);
     }
     window.webContents.on("will-navigate", (event, url) => {
       if (
@@ -699,7 +697,7 @@ export const make = Effect.gen(function* () {
         event.preventDefault();
       }
     });
-  };
+  });
   /* fork:end fork-side-chat */
 
   const createWindow = Effect.fn("desktop.window.createWindow")(function* (): Effect.fn.Return<
@@ -922,7 +920,7 @@ export const make = Effect.gen(function* () {
     });
 
     /* fork:begin fork-side-chat — see .fork/customizations.yaml#fork-side-chat */
-    wireRendererWindow(window);
+    yield* wireRendererWindow(window);
     /* fork:end fork-side-chat */
     window.webContents.on("did-attach-webview", (_event, contents) => {
       installContextMenu(window, contents, true);
@@ -1385,9 +1383,7 @@ export const make = Effect.gen(function* () {
       );
     }).pipe(Effect.withSpan("desktop.window.syncAppearance")),
     /* fork:begin fork-side-chat — see .fork/customizations.yaml#fork-side-chat */
-    wireRendererWindow: Effect.fn("DesktopWindow.wireRendererWindow")(function* (window) {
-      wireRendererWindow(window);
-    }),
+    wireRendererWindow,
     /* fork:end fork-side-chat */
   });
 });

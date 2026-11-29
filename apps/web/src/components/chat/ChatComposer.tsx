@@ -3979,17 +3979,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
      Upstream builds this input inside ComposerControlsBar (with a Permissions
      section in the effort menu); the fork's runtime chip sits on the mode row,
      so the model picker carries only the traits. */
+  // A queued edit writes its traits to its own draft target, as upstream's controls bar does.
+  const traitsRouteKind = typeof composerDraftTarget === "string" ? "draft" : routeKind;
+  const traitsDraftId = typeof composerDraftTarget === "string" ? composerDraftTarget : draftId;
   const providerTraitsPickerInput = {
     provider: selectedProvider,
     instanceId: selectedInstanceId,
-    // A queued edit writes its traits to its own draft target, not the live thread (as upstream's bar).
-    ...(typeof composerDraftTarget === "string"
-      ? { draftId: composerDraftTarget }
-      : routeKind === "server"
-        ? { threadRef: routeThreadRef }
-        : routeKind === "draft" && draftId
-          ? { draftId }
-          : {}),
+    ...(traitsRouteKind === "server" ? { threadRef: routeThreadRef } : {}),
+    ...(traitsRouteKind === "draft" && traitsDraftId ? { draftId: traitsDraftId } : {}),
     model: selectedModel,
     models: selectedProviderModels,
     modelOptions: composerModelOptions?.[selectedInstanceId],
