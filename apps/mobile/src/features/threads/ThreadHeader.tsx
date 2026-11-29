@@ -14,7 +14,7 @@ import {
   type ThreadGitControlsProps,
 } from "./ThreadGitControls";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { No3yThreadHeader, useNo3yThreadBar } from "../../../fork/No3yScreenHeader";
 /* fork:end no3y-mobile-redesign */
 
@@ -32,6 +32,8 @@ export function ThreadHeader(props: {
   readonly no3yUsage?: {
     readonly environmentId: EnvironmentId;
     readonly providerInstanceId: ProviderInstanceId;
+    /** A sprint or coordinator shows its Threads button. */
+    readonly threadId?: ThreadId;
   };
   /* fork:end no3y-mobile-redesign */
 }) {

@@ -1,0 +1,418 @@
+/**
+ * A sprint's or coordinator's Threads sheet — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`
+ * (iOS kit 35:1352): its children in the Mac panel's sections, search, a filter / sort menu and
+ * the standard row swipes. A tap closes the sheet and pushes the child over the host.
+ */
+import { useAtomValue } from "@effect/atom-react";
+import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import XIcon from "@hugeicons/core-free-icons/XIcon";
+import type { MenuAction } from "@react-native-menu/menu";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { useEffect, useRef, useState } from "react";
+import { ScrollView, TextInput, View } from "react-native";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AppText as Text } from "../src/components/ui/AppText";
+import { SegmentedControl } from "../src/components/ui/SegmentedControl";
+import { useThreadListActions } from "../src/features/home/useThreadListActions";
+import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
+import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
+import { useThreadRowProviderInstanceResolver } from "../src/features/threads/thread-provider-instance";
+import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
+import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
+import { relativeTime } from "../src/lib/time";
+import { appAtomRegistry } from "../src/state/atom-registry";
+import { useProjects } from "../src/state/entities";
+import { threadListEnvironmentsAtom } from "../src/state/presentation";
+import { environmentThreadShells, threadFamilies } from "../src/state/threads";
+import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
+import { HugeIcon } from "./HugeIcon";
+import { No3yCircleButton } from "./No3yControls";
+import { No3yGlassLayer } from "./No3yGlass";
+import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
+import {
+  filterNo3yHostThreads,
+  groupNo3yHostThreads,
+  no3yHostKind,
+  NO3Y_HOST_SORTS,
+  NO3Y_HOST_STATUS_FILTERS,
+  type No3yHostGroupKey,
+  type No3yHostSort,
+  type No3yHostStatusFilter,
+} from "./no3yHostThreads";
+import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
+import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
+import { No3yThreadRow } from "./No3yThreadRow";
+
+type Segment = "threads" | "pullRequests" | "notes";
+
+const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string }> = [
+  { value: "threads", label: "Threads" },
+  { value: "pullRequests", label: "PRs" },
+  { value: "notes", label: "Notes" },
+];
+
+const noop = () => {};
+
+function menuActions(input: {
+  readonly status: No3yHostStatusFilter;
+  readonly projectId: string | null;
+  readonly projects: ReadonlyArray<{ readonly id: string; readonly title: string }>;
+  readonly sort: No3yHostSort;
+}): MenuAction[] {
+  const on = (selected: boolean) => (selected ? ({ state: "on" } as const) : {});
+  return [
+    {
+      id: "status",
+      title: "Status",
+      displayInline: true,
+      subactions: NO3Y_HOST_STATUS_FILTERS.map((option) => ({
+        id: `status:${option.id}`,
+        title: option.label,
+        ...on(input.status === option.id),
+      })),
+    },
+    ...(input.projects.length > 1
+      ? [
+          {
+            id: "project",
+            title: "Project",
+            displayInline: true,
+            subactions: [
+              { id: "project:all", title: "All projects", ...on(input.projectId === null) },
+              ...input.projects.map((project) => ({
+                id: `project:${project.id}`,
+                title: project.title,
+                ...on(input.projectId === project.id),
+              })),
+            ],
+          },
+        ]
+      : []),
+    {
+      id: "sort",
+      title: "Sort by",
+      displayInline: true,
+      subactions: NO3Y_HOST_SORTS.map((option) => ({
+        id: `sort:${option.id}`,
+        title: option.label,
+        ...on(input.sort === option.id),
+      })),
+    },
+  ];
+}
+
+export function No3yHostThreadsSheet({
+  route,
+}: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }>) {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const { themeAppearance } = useAppearancePreferences();
+  const palette = flatGlassPalette(themeAppearance);
+  const environmentId = EnvironmentId.make(route.params.environmentId);
+  const threadId = ThreadId.make(route.params.threadId);
+  const host = useAtomValue(environmentThreadShells.threadShellAtom({ environmentId, threadId }));
+  const kind = host === null ? null : no3yHostKind(host);
+  const threads = useAtomValue(environmentThreadShells.quietThreadShellsAtom);
+  const projects = useProjects();
+  const now = useThreadListNow(threads);
+  const nowMs = Date.parse(now);
+  const {
+    providersByEnvironmentId,
+    settlementEnvironmentIds,
+    snoozeEnvironmentIds,
+    snoozePresetsByEnvironmentId,
+    pinningEnvironmentIds,
+    autoSettleOptOutEnvironmentIds,
+    titleRegenerationEnvironmentIds,
+  } = useAtomValue(threadListEnvironmentsAtom);
+  const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
+  const openThreadPullRequests = useOpenThreadPullRequests();
+  const actions = useThreadListActions();
+  const openSwipeableRef = useRef<SwipeableMethods | null>(null);
+
+  const [segment, setSegment] = useState<Segment>("threads");
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<No3yHostStatusFilter>("all");
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [sort, setSort] = useState<No3yHostSort>("activity");
+  const [folded, setFolded] = useState<ReadonlySet<No3yHostGroupKey>>(() => new Set(["settled"]));
+
+  // Shell snapshots leave out idle subagents and older settled threads, so a coordinator's finished
+  // children and a sprint's settled work come from the host's family read while the sheet lists.
+  useEffect(
+    () => threadFamilies.mount(appAtomRegistry, environmentId, threadId),
+    [environmentId, threadId],
+  );
+
+  const all = groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
+  const groups = filterNo3yHostThreads(all, { query: searching ? query : "", status, projectId });
+  const childProjectIds = new Set(
+    all.flatMap((group) => group.rows.map((row) => row.thread.projectId)),
+  );
+  const childProjects = projects
+    .filter((project) => project.environmentId === environmentId && childProjectIds.has(project.id))
+    .map((project) => ({ id: project.id, title: project.title }));
+
+  const openChild = (thread: EnvironmentThreadShell) => {
+    const detail = {
+      name: "Thread",
+      params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },
+    } as const;
+    navigation.goBack();
+    startOpeningDetail(detail);
+    navigation.dispatch(StackActions.push("Thread", detail.params));
+  };
+
+  const onMenu = (id: string) => {
+    const [group, value = ""] = id.split(/:(.*)/s);
+    if (group === "status") setStatus(value as No3yHostStatusFilter);
+    else if (group === "project") setProjectId(value === "all" ? null : value);
+    else if (group === "sort") setSort(value as No3yHostSort);
+  };
+
+  const closeSearch = () => {
+    setQuery("");
+    setSearching(false);
+  };
+
+  const header = (
+    <View
+      style={{
+        height: 64,
+        paddingHorizontal: 16,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+      }}
+    >
+      {searching ? (
+        <View
+          style={{
+            flex: 1,
+            height: NO3Y_CONTROL_SIZE,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingHorizontal: 14,
+          }}
+        >
+          <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
+          <HugeIcon icon={Search01Icon} size={20} color={palette.foreground} filled />
+          <TextInput
+            accessibilityLabel="Search threads"
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search threads"
+            placeholderTextColor={palette.faintInk}
+            autoFocus
+            onFocus={() => claimNo3yKeyboard("other")}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            className="font-sans"
+            style={{
+              flex: 1,
+              ...NO3Y_FONT.regular,
+              fontSize: 14,
+              color: palette.foreground,
+              paddingVertical: 0,
+            }}
+          />
+        </View>
+      ) : (
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            paddingLeft: 4,
+            ...NO3Y_FONT.medium,
+            fontSize: 20,
+            color: palette.foreground,
+          }}
+        >
+          Threads
+        </Text>
+      )}
+      {searching ? (
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel="Close thread search"
+          icon={XIcon}
+          onPress={closeSearch}
+        />
+      ) : (
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel="Search threads"
+          icon={Search01Icon}
+          onPress={() => {
+            claimNo3yKeyboard("other");
+            setSearching(true);
+          }}
+        />
+      )}
+      <No3yGlassMenuButton
+        palette={palette}
+        accessibilityLabel="Filter and sort threads"
+        icon={ListFilterIcon}
+        filled={false}
+        actions={menuActions({ status, projectId, projects: childProjects, sort })}
+        onPressAction={onMenu}
+      />
+    </View>
+  );
+
+  const body = () => {
+    if (segment !== "threads") {
+      return <Quiet palette={palette}>Not on the phone yet. Open this sprint on your Mac.</Quiet>;
+    }
+    if (groups.length === 0) {
+      return (
+        <Quiet palette={palette}>
+          {all.length > 0
+            ? "No threads match."
+            : kind === "coordinator"
+              ? "This coordinator has not delegated any work."
+              : "This sprint has not started any threads."}
+        </Quiet>
+      );
+    }
+    return groups.map((group, index) => {
+      const collapsed = folded.has(group.key);
+      return (
+        <View key={group.key}>
+          <No3yStatusSectionHeader
+            section={group.key}
+            count={group.rows.length}
+            isFirst={index === 0}
+            collapsed={collapsed}
+            onToggle={() =>
+              setFolded((previous) => {
+                const next = new Set(previous);
+                if (!next.delete(group.key)) next.add(group.key);
+                return next;
+              })
+            }
+          />
+          {collapsed
+            ? null
+            : group.rows.map(({ thread, statusKind }) => (
+                <No3yThreadRow
+                  key={`${thread.environmentId}:${thread.id}`}
+                  thread={thread}
+                  variant="child"
+                  statusKind={statusKind}
+                  statusSection={undefined}
+                  selected={false}
+                  snoozed={
+                    snoozeEnvironmentIds.has(thread.environmentId) &&
+                    effectiveSnoozed(thread, { now })
+                  }
+                  pinned={thread.pinnedAt != null}
+                  wokeAt={null}
+                  hasQueuedMessages={false}
+                  snoozePresetMinute=""
+                  timeLabel={relativeTime(
+                    resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
+                    nowMs,
+                  )}
+                  project={null}
+                  providerInstance={resolveProviderInstance(thread)}
+                  providers={providersByEnvironmentId.get(thread.environmentId)}
+                  environmentLabel={null}
+                  settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
+                  snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
+                  snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
+                  pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
+                  autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(
+                    thread.environmentId,
+                  )}
+                  titleRegenerationSupported={titleRegenerationEnvironmentIds.has(
+                    thread.environmentId,
+                  )}
+                  onSelectThread={openChild}
+                  onOpenThreadPullRequests={openThreadPullRequests}
+                  onDeleteThread={actions.confirmDeleteThread}
+                  onArchiveThread={actions.archiveThread}
+                  onRenameThread={actions.renameThread}
+                  onRegenerateThreadTitle={actions.regenerateThreadTitle}
+                  onNewThreadOnBranch={noop}
+                  onSettleThread={actions.settleThread}
+                  onSnoozeThread={actions.snoozeThread}
+                  onUnsnoozeThread={actions.unsnoozeThread}
+                  onUnsettleThread={actions.unsettleThread}
+                  onPinThread={actions.pinThread}
+                  onUnpinThread={actions.unpinThread}
+                  onSetThreadAutoSettle={actions.setThreadAutoSettle}
+                  onSwipeableWillOpen={(methods) => {
+                    if (openSwipeableRef.current !== methods) openSwipeableRef.current?.close();
+                    openSwipeableRef.current = methods;
+                  }}
+                  onSwipeableClose={(methods) => {
+                    if (openSwipeableRef.current === methods) openSwipeableRef.current = null;
+                  }}
+                />
+              ))}
+        </View>
+      );
+    });
+  };
+
+  return (
+    // Opaque, unlike the other no3y sheets: each row's swipe actions wait under it on the page
+    // colour, and the light sheet glass is paler than that, so rows read as bands.
+    <View collapsable={false} style={{ flex: 1, backgroundColor: palette.stageBackground }}>
+      {/* Clear of the grabber, which sits in the sheet's top 12pt. */}
+      <View style={{ paddingTop: 11 }}>{header}</View>
+      {kind === "sprint" ? (
+        <View style={{ height: 40, paddingHorizontal: 16 }}>
+          <SegmentedControl
+            options={SEGMENTS}
+            selected={segment}
+            onSelect={setSegment}
+            role="tab"
+          />
+        </View>
+      ) : null}
+      <ScrollView
+        style={{ flex: 1 }}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        onScrollBeginDrag={() => openSwipeableRef.current?.close()}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
+      >
+        {body()}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Quiet(props: {
+  readonly palette: ReturnType<typeof flatGlassPalette>;
+  readonly children: string;
+}) {
+  return (
+    <Text
+      style={{
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        ...NO3Y_FONT.regular,
+        fontSize: 14,
+        lineHeight: 18,
+        color: props.palette.quietInk,
+      }}
+    >
+      {props.children}
+    </Text>
+  );
+}

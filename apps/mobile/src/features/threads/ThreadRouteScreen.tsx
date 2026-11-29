@@ -1079,6 +1079,7 @@ function ThreadRouteContent(
               // The model the composer chip shows, a switch in the sheet included.
               no3yUsage={{
                 environmentId: selectedThread.environmentId,
+                threadId: selectedThread.id,
                 providerInstanceId: (selectedThreadWithDraftSettings ?? selectedThread)
                   .modelSelection.instanceId,
               }}

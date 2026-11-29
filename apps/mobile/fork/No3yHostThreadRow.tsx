@@ -1,0 +1,256 @@
+/**
+ * A Threads sheet row's body — see `.fork/customizations.yaml#no3y-sprint-threads-sheet` (iOS kit
+ * Child row 29:309): the status mark, title and time; its pull request chips and the model with
+ * its effort; then, under an arm, its background work or thinking word. No3yThreadRow's `child`
+ * variant draws it inside its swipes and menu.
+ */
+import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
+import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { PullRequestChecksState } from "@t3tools/contracts";
+import { formatModelSlugName } from "@t3tools/shared/model";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+
+import { AppText as Text } from "../src/components/ui/AppText";
+import { useEnvironmentServerConfig } from "../src/state/entities";
+import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
+import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
+import { HugeIcon } from "./HugeIcon";
+import { no3yHostRowActivity, no3yThreadEffort } from "./no3yHostThreads";
+import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
+import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
+import { No3yStatusMark } from "./No3yStatusMark";
+
+/** The own chip and one merged one; more fold into "+N", as on the Mac's panel rows. */
+const ROW_CHIP_LIMIT = 2;
+
+interface RowChip {
+  readonly key: string;
+  readonly number: number;
+  readonly tone: No3yPullRequestTone;
+  readonly checks: PullRequestChecksState | null;
+}
+
+function toneOfChipState(state: ReturnType<typeof pullRequestChipStateOf>): No3yPullRequestTone {
+  return state === "merged" || state === "closed" || state === "draft" ? state : "open";
+}
+
+/** The thread's own pull request (its state from its link, else the summary the home row reads),
+    then its other merged ones. */
+function rowChips(
+  thread: EnvironmentThreadShell,
+  summary: ThreadPrPresentation | null,
+): ReadonlyArray<RowChip> {
+  const [own = null, ...merged] = botThreadRowPullRequests(thread);
+  if (own === null) return [];
+  const ownTone =
+    own.snapshot !== null
+      ? toneOfChipState(pullRequestChipStateOf(own.snapshot))
+      : summary !== null && summary.number === own.number
+        ? no3yPullRequestTone(summary)
+        : "open";
+  return [
+    {
+      key: own.url,
+      number: own.number,
+      tone: ownTone,
+      checks: own.snapshot?.state === "open" ? (own.snapshot.checksState ?? null) : null,
+    },
+    ...merged.map((pr) => ({
+      key: pr.url,
+      number: pr.number,
+      tone: "merged" as const,
+      checks: null,
+    })),
+  ];
+}
+
+function checksColor(checks: PullRequestChecksState, palette: FlatGlassPalette): string {
+  switch (checks) {
+    case "pending":
+      return palette.statusAttention;
+    case "failing":
+      return palette.statusFailed;
+    case "passing":
+      return palette.statusWorking;
+  }
+}
+
+/** Kit Row PR chip 28:279: 22pt, 8pt corners, the PR pill's tint and ink (a draft on the control
+    surface), and an open PR's checks in an inset pill with 5pt corners. */
+function RowPullRequestChip(props: { readonly chip: RowChip; readonly palette: FlatGlassPalette }) {
+  const { chip, palette } = props;
+  const pill = palette.prPill[chip.tone];
+  return (
+    <View
+      style={{
+        height: 22,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingLeft: 6,
+        paddingRight: chip.checks === null ? 6 : 3,
+        borderRadius: 8,
+        backgroundColor: pill.tint ?? palette.controlSurface,
+      }}
+    >
+      <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[chip.tone]} size={14} color={pill.ink} />
+      <Text style={{ ...NO3Y_FONT.regular, fontSize: 12, lineHeight: 16, color: pill.ink }}>
+        {chip.number}
+      </Text>
+      {chip.checks === null ? null : (
+        <View
+          style={{
+            height: 16,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            paddingHorizontal: 4,
+            borderRadius: 5,
+            backgroundColor: "rgba(0, 0, 0, 0.25)",
+          }}
+        >
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: checksColor(chip.checks, palette),
+            }}
+          />
+          <Text style={{ ...NO3Y_FONT.regular, fontSize: 11, lineHeight: 16, color: pill.ink }}>
+            CI
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** "Opus 5.5" in meta ink and its effort in faint ink, as the kit draws the model. */
+function useModelWords(thread: EnvironmentThreadShell) {
+  const config = useEnvironmentServerConfig(thread.environmentId);
+  const provider = config?.providers.find(
+    (candidate) =>
+      candidate.instanceId ===
+      (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),
+  );
+  return {
+    label: formatModelSlugName(thread.modelSelection.model).replace(/^Claude /, ""),
+    effort: no3yThreadEffort(thread.modelSelection, provider),
+  };
+}
+
+/** The arm into the third line, under the title (kit Child row 29:305). */
+function Arm(props: { readonly color: string }) {
+  return (
+    <Svg width={10} height={12} viewBox="0 0 10 12" fill="none">
+      <Path
+        d="M1 0V5.5C1 7.70914 2.79086 9.5 5 9.5H10"
+        stroke={props.color}
+        strokeWidth={1.25}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+const meta = { ...NO3Y_FONT.regular, fontSize: 14, lineHeight: 16 } as const;
+
+export function No3yHostThreadRowBody(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly statusKind: SidebarV2CardStatusKind | null;
+  readonly timeLabel: string;
+  /** The summary the home row reads, for a pull request known only by its branch. */
+  readonly pr: ThreadPrPresentation | null;
+  readonly palette: FlatGlassPalette;
+  readonly providerMark: ReactNode;
+}) {
+  const { thread, palette } = props;
+  const chips = rowChips(thread, props.pr);
+  const model = useModelWords(thread);
+  const activity = no3yHostRowActivity(thread, props.statusKind);
+  const hidden = chips.length - ROW_CHIP_LIMIT;
+  return (
+    <>
+      <No3yStatusMark kind={props.statusKind} palette={palette} />
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              ...NO3Y_FONT.regular,
+              fontSize: 16,
+              lineHeight: 20,
+              color: palette.titleInk,
+            }}
+          >
+            {thread.title}
+          </Text>
+          <Text
+            style={{
+              ...NO3Y_FONT.regular,
+              fontSize: 12,
+              lineHeight: 16,
+              fontVariant: ["tabular-nums"],
+              color: palette.faintInk,
+            }}
+          >
+            {props.timeLabel}
+          </Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, overflow: "hidden" }}>
+          {chips.slice(0, ROW_CHIP_LIMIT).map((chip) => (
+            <RowPullRequestChip key={chip.key} chip={chip} palette={palette} />
+          ))}
+          {hidden > 0 ? (
+            <Text
+              accessibilityLabel={`${hidden} more merged`}
+              style={{ ...meta, fontSize: 12, color: palette.faintInk }}
+            >
+              {`+${hidden}`}
+            </Text>
+          ) : null}
+          <View
+            style={{
+              flexShrink: 1,
+              minWidth: 0,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            {props.providerMark}
+            <Text numberOfLines={1} style={{ flexShrink: 1, ...meta, color: palette.metaInk }}>
+              {model.label}
+              {model.effort === null ? null : (
+                <Text style={{ color: palette.faintInk }}>{` ${model.effort}`}</Text>
+              )}
+            </Text>
+          </View>
+        </View>
+        {activity === null ? null : (
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
+            <Arm color={palette.metaInk} />
+            <Text
+              numberOfLines={1}
+              style={{
+                flexShrink: 1,
+                ...NO3Y_FONT.regular,
+                fontSize: 13,
+                lineHeight: 16,
+                color: palette.quietInk,
+              }}
+            >
+              {activity}
+            </Text>
+          </View>
+        )}
+      </View>
+    </>
+  );
+}
