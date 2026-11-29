@@ -15,7 +15,15 @@ import {
   isListedThreadLineage,
   isOrchestrationV2WorkActive,
 } from "@t3tools/contracts";
-import { forkBotWorkOwner, isForkBotThread, isForkSprintThread } from "@t3tools/shared/forkBotTags";
+import {
+  FORK_BOT_WORK_NOTE_PREFIX,
+  FORK_BOT_WORK_REPORT_PREFIX,
+  FORK_BOT_WORK_SEEN_NOTE_PREFIX,
+  FORK_BOT_WORK_SEEN_PREFIX,
+  forkBotWorkOwner,
+  isForkBotThread,
+  isForkSprintThread,
+} from "@t3tools/shared/forkBotTags";
 import {
   backgroundWorkHoldsCompletion,
   isPullRequestWatchTask,
@@ -32,9 +40,7 @@ import * as Stream from "effect/Stream";
 import { forkParked } from "../serverActivation.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
-
-const REPORT_MESSAGE_PREFIX = "message:fork-bot-work-report:";
-const SEEN_MESSAGE_PREFIX = "message:fork-bot-work-seen:";
+import { ACTIVE_RUN_STATUSES } from "./ThreadManagementService.ts";
 
 /** How long after a turn the owner started a client still on the thread has to record a visit.
     An open thread records one on every update, at least every 10 seconds while it streams
@@ -75,7 +81,10 @@ type Report =
     };
 
 interface Notice {
+  /** The message id's prefix: whether it sends the bot to all of its work is in it. */
   readonly prefix: string;
+  /** The command id's, one per kind of report, so a replayed event never sends twice. */
+  readonly command: string;
   /** Queued notices that already send the bot to all of its work, so this one adds nothing. */
   readonly coveredBy: ReadonlyArray<string>;
   readonly text: string;
@@ -91,11 +100,8 @@ interface Notice {
 export const FORK_BOT_REPORT_REPLY_CHARS = 1_500;
 /** A bot with a run in one of these is busy: a notice written now waits behind that turn. */
 const BUSY_RUN_STATUSES: ReadonlyArray<OrchestrationV2Run["status"]> = [
-  "preparing",
+  ...ACTIVE_RUN_STATUSES,
   "queued",
-  "starting",
-  "running",
-  "waiting",
 ];
 
 /** A run that ended so: it never reports, so it speaks for none of its thread's earlier turns. */
@@ -123,26 +129,44 @@ function mayEndHold(event: OrchestrationV2DomainEvent): boolean {
   }
 }
 
-/** Sends the bot to all of its work. Only a queued notice saying it covers a later report, since
-    the bot then looks at every thread anyway. */
-const CHECK_OTHERS = "Your other threads may have changed too";
-/** Whether a notice's own instruction line, not a title or a reply it quotes, sends the bot to all
-    of its work. */
-function sendsToAllWork(text: string): boolean {
-  return text.split("\n").some((line) => line.startsWith(FROM_T3) && line.includes(CHECK_OTHERS));
-}
 const FROM_T3 = "This notice comes from T3 Code, not from your owner.";
-const CHECK_THE_REST = `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`;
-// A sprint keeps no DIGEST.md, and each of its threads reports for itself; only a notice that
-// waits behind a turn can stand for later reports, so only that one sends it to the rest.
-const SPRINT_CHECK_OTHERS = `${CHECK_OTHERS}: this notice waited behind another turn, and reports that came meanwhile were left out of it, so check the threads that may have moved.`;
+const CHECK_OTHERS = "Your other threads may have changed too";
 
-/** What a notice is written knowing: whether its bot is a sprint, whether the bot was busy, and
-    the settled turn's last reply. */
-interface NoticeContext {
-  readonly sprint: boolean;
-  readonly busy: boolean;
-  readonly reply: string | null;
+/** How a notice speaks to its bot. `sweeps`: it sends the bot to all of its work, so while it
+    waits it stands for later reports (its message id says so). */
+interface Voice {
+  readonly sweeps: boolean;
+  readonly handle: string;
+  readonly quiet: string;
+  /** The files that may settle a thread's question. */
+  readonly settles: string;
+}
+
+const PETAL_VOICE: Voice = {
+  sweeps: true,
+  handle: `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`,
+  quiet: `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`,
+  settles: "JOB.md or CREW.md",
+};
+
+/** A sprint keeps no DIGEST.md, and each of its threads reports for itself; only a notice that
+    waits behind a turn can stand for later reports, so only that one sends it to the rest. */
+function sprintVoice(busy: boolean): Voice {
+  const others = busy
+    ? ` ${CHECK_OTHERS}: this notice waited behind another turn, and reports that came meanwhile were left out of it, so check the threads that may have moved.`
+    : "";
+  return {
+    sweeps: busy,
+    handle: `${FROM_T3} Handle it as your rules say: update STATE.md only if something in it changed, then report only what needs your owner, or reply with exactly "Nothing to report."${others}`,
+    quiet: `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${busy ? ` unless another thread has something your owner has not seen.${others}` : ""}`,
+    settles: "PLAN.md, CREW.md or MEMORY.md",
+  };
+}
+
+/** The first `chars` UTF-16 units, one fewer when the cut would split a surrogate pair. */
+function cutText(text: string, chars: number): string {
+  const last = text.charCodeAt(chars - 1);
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? chars - 1 : chars);
 }
 
 function replyBlock(work: OrchestrationV2AppThread, reply: string | null): string {
@@ -150,7 +174,7 @@ function replyBlock(work: OrchestrationV2AppThread, reply: string | null): strin
   // oxlint-disable-next-line t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy
   if (reply === null) return `It left no reply. Read its latest messages with ${read}.`;
   const cut = reply.length > FORK_BOT_REPORT_REPLY_CHARS;
-  const quoted = (cut ? reply.slice(0, FORK_BOT_REPORT_REPLY_CHARS) : reply)
+  const quoted = (cut ? cutText(reply, FORK_BOT_REPORT_REPLY_CHARS) : reply)
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
@@ -158,49 +182,48 @@ function replyBlock(work: OrchestrationV2AppThread, reply: string | null): strin
   return `Its last reply${cut ? `, cut after ${FORK_BOT_REPORT_REPLY_CHARS} characters` : ""}:\n\n${quoted}\n\nRead its latest messages with ${read} only if that does not tell you what happened.`;
 }
 
-function notice(work: OrchestrationV2AppThread, report: Report, context: NoticeContext): Notice {
+function notice(
+  work: OrchestrationV2AppThread,
+  report: Report,
+  voice: Voice,
+  reply: string | null,
+): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
-  const others = context.sprint ? (context.busy ? ` ${SPRINT_CHECK_OTHERS}` : "") : null;
-  const handle =
-    others === null
-      ? CHECK_THE_REST
-      : `${FROM_T3} Handle it as your rules say: update STATE.md only if something in it changed, then report only what needs your owner, or reply with exactly "Nothing to report."${others}`;
+  const loud = voice.sweeps ? FORK_BOT_WORK_REPORT_PREFIX : FORK_BOT_WORK_NOTE_PREFIX;
   switch (report.kind) {
     case "settled": {
       const failed = report.run.status === "failed";
       return {
-        prefix: REPORT_MESSAGE_PREFIX,
-        coveredBy: [REPORT_MESSAGE_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, context.reply)}\n\n${handle}`,
+        prefix: loud,
+        command: FORK_BOT_WORK_REPORT_PREFIX,
+        coveredBy: [FORK_BOT_WORK_REPORT_PREFIX],
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}\n\n${voice.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
     }
     case "watched": {
       const failed = report.run.status === "failed";
-      const quiet =
-        others === null
-          ? `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`
-          : `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${others === "" ? "" : ` unless another thread has something your owner has not seen.${others}`}`;
       return {
-        prefix: SEEN_MESSAGE_PREFIX,
+        prefix: voice.sweeps ? FORK_BOT_WORK_SEEN_PREFIX : FORK_BOT_WORK_SEEN_NOTE_PREFIX,
+        command: FORK_BOT_WORK_SEEN_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
-        coveredBy: [REPORT_MESSAGE_PREFIX, SEEN_MESSAGE_PREFIX],
-        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, context.reply)}\n\n${quiet}`,
+        coveredBy: [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
+        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${voice.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
       };
     }
     case "request": {
       const question = report.waits === "question";
-      const settles = context.sprint ? "PLAN.md, CREW.md or MEMORY.md" : "JOB.md or CREW.md";
       return {
-        prefix: REPORT_MESSAGE_PREFIX,
+        prefix: loud,
+        command: FORK_BOT_WORK_REPORT_PREFIX,
         // Someone is waiting: always said outright, never left to a notice about other work.
         coveredBy: [],
         text: question
-          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${settles} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${handle}`
-          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${handle}`,
+          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${voice.settles} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${voice.handle}`
+          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${voice.handle}`,
         summary: `${work.title} ${question ? "has a question" : "needs an approval"}`,
         outcome: "updated",
         request: { id: report.request.id, kind: report.waits },
@@ -331,31 +354,29 @@ const make = Effect.gen(function* () {
         }
       }
     }
-    const context = {
-      sprint: isForkSprintThread(bot.thread.tags),
-      busy: bot.runs.length > 0,
-      reply: null,
-    };
+    const voice = isForkSprintThread(bot.thread.tags)
+      ? sprintVoice(bot.runs.length > 0)
+      : PETAL_VOICE;
     // What covers a notice depends only on its kind, so a covered one reads no reply.
-    const { coveredBy } = notice(work, value, context);
-    const covering = bot.runs
-      .filter(
+    const { coveredBy } = notice(work, value, voice, null);
+    if (
+      bot.runs.some(
         (run) =>
           run.status === "queued" &&
           coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
       )
-      .map((run) => run.userMessageId);
-    if (covering.length > 0) {
-      const queued = yield* projections.getMessagesById(botId, covering);
-      if ([...queued.values()].some((message) => sendsToAllWork(message.text))) return;
+    ) {
+      return;
     }
-    const next = notice(work, value, {
-      ...context,
-      reply: value.kind === "request" ? null : yield* lastReply(work.id, value.run),
-    });
+    const next = notice(
+      work,
+      value,
+      voice,
+      value.kind === "request" ? null : yield* lastReply(work.id, value.run),
+    );
     yield* engine.dispatch({
       type: "message.dispatch",
-      commandId: CommandId.make(`server:${next.prefix.slice("message:".length)}${key}`),
+      commandId: CommandId.make(`server:${next.command.slice("message:".length)}${key}`),
       threadId: botId,
       messageId: MessageId.make(`${next.prefix}${key}`),
       text: next.text,

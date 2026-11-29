@@ -70,6 +70,21 @@ export function forkSubagentTags(
   );
 }
 
+/** The server's work-report message ids (fork-bot-work-reports): the prefix, then the reporting
+    thread's id and the run or request. A notice that sends the bot to all of its work (and so
+    stands for later reports while it waits) or one about its own thread only, each a report or
+    the quiet notice of a turn the owner watched. */
+export const FORK_BOT_WORK_REPORT_PREFIX = "message:fork-bot-work-report:";
+export const FORK_BOT_WORK_SEEN_PREFIX = "message:fork-bot-work-seen:";
+export const FORK_BOT_WORK_NOTE_PREFIX = "message:fork-bot-work-note:";
+export const FORK_BOT_WORK_SEEN_NOTE_PREFIX = "message:fork-bot-work-seen-note:";
+export const FORK_BOT_WORK_REPORT_PREFIXES: ReadonlyArray<string> = [
+  FORK_BOT_WORK_REPORT_PREFIX,
+  FORK_BOT_WORK_SEEN_PREFIX,
+  FORK_BOT_WORK_NOTE_PREFIX,
+  FORK_BOT_WORK_SEEN_NOTE_PREFIX,
+];
+
 /** The message id prefix of the server's notice of a delegated child's question
     (DelegatedTaskQuestionReactor): then the parent's thread id, a colon, the child's request id. */
 export const FORK_DELEGATED_QUESTION_MESSAGE_PREFIX = "message:delegated-task-question:";

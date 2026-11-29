@@ -19,6 +19,10 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
+import {
+  FORK_BOT_WORK_NOTE_PREFIX,
+  FORK_BOT_WORK_REPORT_PREFIX,
+} from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -56,6 +60,8 @@ const layerTest = Layer.mergeAll(
 );
 
 const projectId = ProjectId.make("project:bots");
+/** Reports, as against the quiet notices of turns the owner watched. */
+const LOUD_PREFIXES = [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_NOTE_PREFIX];
 
 /** Threads, messages and settled runs for the reactor to hear about. */
 const harness = Effect.fnUntraced(function* (now: DateTime.Utc) {
@@ -114,7 +120,7 @@ const harness = Effect.fnUntraced(function* (now: DateTime.Utc) {
     projections.getThreadRecords(botId, ["messages", "runs"]).pipe(
       Effect.map(({ messages, runs }) =>
         messages
-          .filter((message) => message.id.startsWith("message:fork-bot-work-report:"))
+          .filter((message) => LOUD_PREFIXES.some((prefix) => message.id.startsWith(prefix)))
           .map((message) => ({
             message,
             status: runs.find((run) => run.userMessageId === message.id)?.status,
@@ -341,6 +347,8 @@ it.effect(
         "Its last reply:\n\n> Opened PR #12. Checks are running.",
       );
       assert.include(first?.message.text, "only if that does not tell you what happened");
+      // Its id says it stands for no other thread, whatever its quoted reply says.
+      assert.isTrue(first?.message.id.startsWith(FORK_BOT_WORK_NOTE_PREFIX));
       assert.notInclude(first?.message.text, "Looking at the chip styles.");
       assert.notInclude(first?.message.text, "DIGEST.md");
       assert.notInclude(
@@ -360,6 +368,7 @@ it.effect(
       assert.include(second?.message.text, "failed its latest turn");
       assert.include(second?.message.text, "cut after 1500 characters");
       assert.include(second?.message.text, "this notice waited behind another turn");
+      assert.isTrue(second?.message.id.startsWith(FORK_BOT_WORK_REPORT_PREFIX));
 
       // Which covers a third: the sprint is already sent to look at every thread.
       const tabs = yield* runFor(work("tabs"), "launch-tabs");
@@ -387,7 +396,8 @@ it.effect(
                 const source = report.message.notification?.source;
                 return source?.kind === "system" && source.forkWorkReport?.threadId === threadId;
               })
-              .map((report) => report.message.id),
+              // The key: whether a notice sweeps (its prefix) is the coverage test's concern.
+              .map((report) => report.message.id.replace(/^message:fork-bot-work-[a-z-]+:/u, "")),
           ),
         );
       // Projected as well as heard, as the stream delivers it after commit.
@@ -419,9 +429,7 @@ it.effect(
       const watch = yield* runFor(ui, "ui-watch");
       yield* settle(watch, "completed");
       yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
-      assert.deepEqual(yield* keysOf(ui), [
-        `message:fork-bot-work-report:${ui}:${watch.id}:completed`,
-      ]);
+      assert.deepEqual(yield* keysOf(ui), [`${ui}:${watch.id}:completed`]);
 
       // A turn with a newer one still queued waits for it; that one stopping lets it go.
       const rows = ThreadId.make("thread:rows");
@@ -432,9 +440,7 @@ it.effect(
       yield* settle(first, "completed");
       assert.lengthOf(yield* keysOf(rows), 0);
       yield* settle(yield* runFor(rows, "rows-next"), "cancelled");
-      assert.deepEqual(yield* keysOf(rows), [
-        `message:fork-bot-work-report:${rows}:${first.id}:completed`,
-      ]);
+      assert.deepEqual(yield* keysOf(rows), [`${rows}:${first.id}:completed`]);
 
       // The sprint has read those, so a later report is not folded into them.
       for (const run of (yield* projections.getThreadRecords(sprintId, ["runs"], {
@@ -533,10 +539,7 @@ it.effect(
       } satisfies OrchestrationV2DomainEvent;
       yield* projections.apply(reviewDone);
       yield* reactor.handle(reviewDone);
-      assert.deepEqual(yield* keysOf(chips), [
-        ...firstChips,
-        `message:fork-bot-work-report:${chips}:${nextRun.id}:completed`,
-      ]);
+      assert.deepEqual(yield* keysOf(chips), [...firstChips, `${chips}:${nextRun.id}:completed`]);
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
