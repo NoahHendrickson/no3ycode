@@ -31,15 +31,14 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { pullRequestLookOf } from "../ComposerPullRequestChip";
 import { ListItem } from "../ListItem";
 import { SidebarV2SectionLabel } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { SidebarV2CheckoutMark } from "../SidebarV2ThreadCardMeta";
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
-import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
-import { BotPullRequestMark, useBotPullRequestState } from "./BotPullRequestMark";
+import { BotPullRequestMark } from "./BotPullRequestMark";
+import { useBotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsPanelControls } from "./BotThreadsPanelControls";
 import { type BotWorkGroupKey, type BotWorkRow, filterBotWork, groupBotWork } from "./botWork";
 import {
@@ -388,20 +387,8 @@ export function useBotThreadsRow(
   const { thread, card } = row;
   const navigate = useNavigate();
   const nowMinute = useNowMinute();
-  const [pullRequest = null, ...merged] = botThreadRowPullRequests(thread);
-  const {
-    state: pullRequestState,
-    chipState,
-    checks,
-  } = useBotPullRequestState(pullRequest, thread.environmentId);
   // The row's own pull request, then its other merged ones.
-  const pullRequests =
-    pullRequest === null
-      ? []
-      : [
-          { number: pullRequest.number, state: pullRequestState, chipState, checks },
-          ...merged.map((link) => ({ number: link.number, ...pullRequestLookOf(link.snapshot) })),
-        ];
+  const pullRequests = useBotThreadRowChips(thread, thread.environmentId);
   const time = formatRelativeTimeLabel(
     thread.latestUserMessageAt ?? thread.updatedAt,
     Date.parse(`${nowMinute}:00.000Z`),

@@ -121,17 +121,18 @@ function segmentWork(segment: string): Work | null {
   return programWork(program, args, path);
 }
 
-/** The last segment with known work: a background chain lives as its last step (`build && dev`
+/** Each segment's known work, in order. A background chain lives as its last step (`build && dev`
     runs the dev server), and a pipe's tail (`| tail -40`) names nothing. */
-function commandWork(command: string): Work | null {
-  let last: Work | null = null;
+function commandWorks(command: string): ReadonlyArray<Work> {
+  const works: Work[] = [];
   let rest: string | null = commandDisplayText(command);
   for (let segments = 0; rest !== null && segments < 32; segments++) {
     const split = shell.splitFirstShellCommand(rest);
-    last = segmentWork(split.firstCommand) ?? last;
+    const work = segmentWork(split.firstCommand);
+    if (work !== null) works.push(work);
     rest = split.remainingCommand;
   }
-  return last;
+  return works;
 }
 
 const PROSE: ReadonlyArray<readonly [RegExp, Work]> = [
@@ -155,6 +156,9 @@ interface Reading {
   readonly order: number;
   /** What the line says; for a task known only by its kind, a key that counts that kind once. */
   readonly label: string;
+  /** Left running, so it never changes the thread's pull request: a command that is only a dev
+      server (not a chain that tests or builds first) the agent did not mark awaited. */
+  readonly lingers: boolean;
 }
 
 function readTask(task: OrchestrationV2PendingBackgroundTask): Reading {
@@ -163,36 +167,43 @@ function readTask(task: OrchestrationV2PendingBackgroundTask): Reading {
   const text =
     task.kind === "subagent" ? formatSubagentDisplayTitle(raw.split("\n")[0]!).trim() : raw;
   const prose = task.kind === "subagent" || isProse(text);
+  const works = prose ? [] : commandWorks(text);
   const work = prose
     ? (PROSE.find(([pattern]) => pattern.test(text))?.[1] ?? null)
-    : commandWork(text);
+    : (works.at(-1) ?? null);
   if (work !== null) {
     // Only the agent knows a command is a wait rather than a server it left up.
     const tier = task.awaited === true ? "awaited" : WORK[work].tier;
-    return { tier, order: WORK_ORDER.indexOf(work), label: WORK[work].label };
+    const lingers =
+      tier === "lingering" && task.kind === "command" && works.every((step) => step === work);
+    return { tier, order: WORK_ORDER.indexOf(work), label: WORK[work].label, lingers };
   }
   const described = text.replace(/[.:\s]+$/u, "");
   if (isProse(described) && described.split(/\s+/u).length <= MAX_DESCRIPTION_WORDS) {
-    return { tier: "described", order: 0, label: described };
+    return { tier: "described", order: 0, label: described, lingers: false };
   }
-  return { tier: "kind", order: 0, label: `kind:${task.kind}` };
+  return { tier: "kind", order: 0, label: `kind:${task.kind}`, lingers: false };
 }
 
-/** Whether any task can still change the thread's work: anything but what it left running (a dev
-    server), which never touches its pull request. */
-export function backgroundWorkIsBusy(
-  tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
-): boolean {
-  return tasks.some((task) => readTask(task).tier !== "lingering");
-}
-
-/** The row's line: the task that leads, then "+N" for other distinct work; null with none. Tasks
-    known only by their kind read as the composer's banner counts them. */
-export function backgroundWorkActivity(
-  tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
-): string | null {
-  if (tasks.length === 0) return null;
+/** The row's line (`activity`): the task that leads, then "+N" for other distinct work; null with
+    none. Tasks known only by their kind read as the composer's banner counts them. `busy`: some
+    task can still change the thread's pull request, so it is not ready to merge. */
+export function backgroundWork(tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>): {
+  readonly activity: string | null;
+  readonly busy: boolean;
+} {
+  if (tasks.length === 0) return { activity: null, busy: false };
   const readings = tasks.map(readTask);
+  return {
+    activity: activityLine(tasks, readings),
+    busy: readings.some((reading) => !reading.lingers),
+  };
+}
+
+function activityLine(
+  tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
+  readings: ReadonlyArray<Reading>,
+): string | null {
   const lead = readings.reduce((best, next) =>
     (TIERS.indexOf(next.tier) - TIERS.indexOf(best.tier) || next.order - best.order) < 0
       ? next

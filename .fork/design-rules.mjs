@@ -199,6 +199,10 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("wrapper around CheckboxPill (Fork/Checkbox pill)", {
     "coordinator/CoordinatorDraftToggle.tsx": ["CoordinatorDraftToggle"],
   }),
+  ...b5Exempt("part of a storied row: its PR chips, also drawn in a conversation's thread row", {
+    // BotThreadsCompactRowView's chips, Fork/Petal work row; ForkThreadHookRow draws them too.
+    "bots/BotThreadRowChips.tsx": ["BotThreadRowChips"],
+  }),
   ...b5Exempt("wrapper: the frame both storied bot rows draw in (Fork/Petal work row)", {
     "bots/BotThreadsPanel.tsx": ["BotThreadsRowFrame"],
   }),

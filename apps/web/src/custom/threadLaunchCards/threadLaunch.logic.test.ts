@@ -9,7 +9,6 @@ import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
-  threadLaunchPullRequests,
   threadPullRequestStage,
   threadMergeRequestText,
   threadRowLiveState,
@@ -424,57 +423,6 @@ describe("threadPullRequestStage", () => {
   });
 });
 
-describe("threadLaunchPullRequests", () => {
-  const branch = { projectId: "p", repository: "o/r", number: 31, url: "https://h/o/r/pull/31" };
-
-  it("shows the branch's pull request when the thread has no links", () => {
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [],
-        linkedPullRequest: null,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      { number: 31, url: "https://h/o/r/pull/31", title: null, snapshot: null, stage: null },
-    ]);
-  });
-
-  it("lists each pull request once, the link's details first", () => {
-    const snapshot = { state: "merged", title: "Cinnabars page" };
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [
-          {
-            number: 31,
-            url: "https://h/o/r/pull/31",
-            source: "created",
-            snapshot,
-          } as never,
-        ],
-        linkedPullRequest: branch as never,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      {
-        number: 31,
-        url: "https://h/o/r/pull/31",
-        title: "Cinnabars page",
-        snapshot,
-        stage: "merged",
-      },
-    ]);
-    // The same pull request written another way (a deep link) is still that one.
-    const github = "https://github.com/o/r/pull/31";
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [{ number: 31, url: github, source: "created", snapshot } as never],
-        linkedPullRequest: null,
-        branchPullRequest: { ...branch, url: `${github}/files` } as never,
-      }).map((pr) => pr.url),
-    ).toEqual([github]);
-  });
-});
-
 describe("threadRowLiveState", () => {
   const link = (number: number, snapshot: object) =>
     ({
@@ -504,9 +452,15 @@ describe("threadRowLiveState", () => {
     status: Parameters<typeof threadRowLiveState>[1],
     pendingBackgroundTasks: ReadonlyArray<typeof review> = [],
     runtime = "idle",
+    archivedAt: string | null = null,
   ) => {
     const state = threadRowLiveState(
-      { pullRequests: [ready, failing], pendingBackgroundTasks, runtime: { status: runtime } },
+      {
+        pullRequests: [ready, failing],
+        pendingBackgroundTasks,
+        runtime: { status: runtime },
+        archivedAt,
+      },
       status,
     );
     return {
@@ -545,6 +499,11 @@ describe("threadRowLiveState", () => {
     expect(read("waiting", [watch as never], "running")).toEqual(busy);
     expect(read("working")).toEqual(busy);
     expect(read(null)).toEqual(busy);
+    // An archived thread takes no message: it says so and offers no merge.
+    expect(read("ready", [], "idle", "2026-11-28T00:00:00.000Z")).toEqual({
+      activity: "Archived",
+      readyUrl: null,
+    });
   });
 });
 

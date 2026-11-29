@@ -33,9 +33,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
   it("draws the panel row's pull requests with the state-coloured row PR chip and no loose stage label", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     const shellCss = readSibling("../custom/ComposerShell.css");
-    expect(cards).toContain("<PullRequestRowChip");
-    expect(cards).toContain("botThreadRowPullRequests(thread)");
-    expect(cards).toContain("pullRequests.slice(0, ROW_CHIP_LIMIT)");
+    expect(readSibling("../custom/bots/BotThreadRowChips.tsx")).toContain("<PullRequestRowChip");
+    // The panel row's chips, from the one shared hook and list, so both rows read the same.
+    expect(cards).toContain("useBotThreadRowChips(thread, threadRef.environmentId)");
+    expect(cards).toContain("<BotThreadRowChips");
+    expect(readSibling("../custom/bots/BotThreadsCompactRow.tsx")).toContain("<BotThreadRowChips");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
       /\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{\s*--fork-status-chip-edge:\s*none;\s*--fork-pr-chip-edge:\s*none;/u,
@@ -63,9 +65,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain(
-      'const ready = props.kind === "launch" && !archived ? live.ready : null;',
-    );
+    expect(cards).toContain('const ready = props.kind === "launch" ? live.ready : null;');
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
     expect(cards).toContain("FORK_THREAD_CARD_SURFACE");
     expect(cards).toContain("<ForkThreadReadyToMerge");

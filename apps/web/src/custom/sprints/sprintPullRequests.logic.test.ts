@@ -57,6 +57,39 @@ describe("sprintPullRequests", () => {
     ]);
   });
 
+  it("adds a thread's attached or branch PR, and lists one PR once however it is written", () => {
+    const attached = {
+      ...work("attached", "sprint", "2026-11-03T00:00:00.000Z", []),
+      linkedPullRequest: {
+        projectId: "p",
+        repository: "o/r",
+        number: 6,
+        url: "https://github.com/o/r/pull/6",
+      },
+    };
+    const deepLink = {
+      ...work("deep-link", "sprint", "2026-11-04T00:00:00.000Z", []),
+      branchPullRequest: {
+        projectId: "p",
+        repository: "o/r",
+        number: 3,
+        url: "https://github.com/o/r/pull/3/files",
+      },
+    };
+    const linked = work("linked", "sprint", "2026-11-02T00:00:00.000Z", [
+      { number: 3, snapshot: { ...open, checksState: "failing" } },
+    ]);
+    expect(
+      sprintPullRequests([attached, deepLink, linked] as never, sprint).map((row) => [
+        row.number,
+        row.thread.id,
+      ]),
+    ).toEqual([
+      [3, "deep-link"],
+      [6, "attached"],
+    ]);
+  });
+
   it("leaves out archived threads, as the Threads tab does", () => {
     const archived = {
       ...work("done", "sprint", "2026-11-01T00:00:00.000Z", [{ number: 5, snapshot: null }]),

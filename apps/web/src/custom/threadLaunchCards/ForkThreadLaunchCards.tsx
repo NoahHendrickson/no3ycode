@@ -4,7 +4,6 @@
  * the thread live and open it in a split beside this conversation.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
@@ -18,9 +17,7 @@ import { useEnvironmentThreadRefs, useQuietThreadShell } from "~/state/entities"
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { useBotPullRequestState } from "../bots/BotPullRequestMark";
-import { ROW_CHIP_LIMIT } from "../bots/BotThreadsCompactRow";
-import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
+import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
@@ -128,23 +125,11 @@ export function ForkThreadHookRow(props: {
   const error =
     status?.label === "Failed" ? threadLaunchActivityLine(thread?.source.lastError) : null;
   const live = threadRowLiveState(thread, cardStatus?.status ?? null);
-  // An archived thread takes no message, so it offers no merge; it says it is archived instead.
-  const archived = thread !== null && thread.archivedAt !== null;
-  const note = archived ? "Archived" : live.activity;
+  const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
-  const ready = props.kind === "launch" && !archived ? live.ready : null;
-  // The panel row's chips (its own PR, then merged ones, capped), so both rows read the same.
-  const [own = null, ...merged] = thread === null ? [] : botThreadRowPullRequests(thread);
-  const ownLook = useBotPullRequestState(own, threadRef.environmentId);
-  const pullRequests = [
-    ...(own === null || own.url === ready?.url ? [] : [{ ...own, ...ownLook }]),
-    ...merged.map((pr) => ({
-      ...pr,
-      ...pullRequestLookOf(pr.snapshot),
-      title: pr.snapshot?.title,
-    })),
-  ];
-  const hiddenMerged = pullRequests.length - ROW_CHIP_LIMIT;
+  const ready = props.kind === "launch" ? live.ready : null;
+  // The panel row's chips. A ready PR is the thread's current link, so its own, the first chip.
+  const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 
   const hasCard = ready !== null && thread !== null;
   const row = (
@@ -156,8 +141,6 @@ export function ForkThreadHookRow(props: {
       <button
         type="button"
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
-        // Not on this machine's list (deleted, or its machine not connected): nothing to open.
-        disabled={thread === null}
         onClick={openThread}
       >
         {thread === null ? null : <ThreadProviderMark thread={thread} />}
@@ -167,26 +150,12 @@ export function ForkThreadHookRow(props: {
         </span>
         {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
       </button>
-      {pullRequests.slice(0, ROW_CHIP_LIMIT).map((pr) => (
-        <PullRequestRowChip
-          key={pr.url}
-          number={pr.number}
-          prTitle={pr.title}
-          state={pr.state}
-          chipState={pr.chipState}
-          checks={pr.checks}
-          onClick={(event) => openPrLink(event, pr.url)}
-          onAuxClick={(event) => openPrLink(event, pr.url)}
-        />
-      ))}
-      {hiddenMerged > 0 ? (
-        <span className="shrink-0 text-xs tabular-nums">
-          <span aria-hidden>+{hiddenMerged}</span>
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          <span className="sr-only">{`${hiddenMerged} more merged`}</span>
-        </span>
-      ) : null}
-      {note === null ? null : <span className="min-w-0 truncate text-xs">{note}</span>}
+      <BotThreadRowChips
+        chips={ready === null ? chips : chips.slice(1)}
+        onOpen={openPrLink}
+        className="flex shrink-0 items-center gap-1.5 text-xs"
+      />
+      {activity === null ? null : <span className="min-w-0 truncate text-xs">{activity}</span>}
     </div>
   );
   if (!hasCard) return row;

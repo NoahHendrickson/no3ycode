@@ -3,7 +3,6 @@
  * `.fork/customizations.yaml#fork-thread-launch-cards`. The wire keeps only the `threadId` of
  * the tool's result (compactDynamicToolOutput), so the title comes from the call's input.
  */
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import type {
   EnvironmentId,
@@ -12,13 +11,11 @@ import type {
   PullRequestMergeMethod,
   RunId,
   ThreadId,
-  ThreadLinkedPullRequest,
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
 } from "@t3tools/contracts";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { hasThreadLinks, replaceThreadLinks } from "@t3tools/shared/threadLinks";
-import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 
@@ -28,7 +25,7 @@ import type { TimelineEntry } from "~/session-logic";
 
 import { pullRequestChipStateOf } from "../composerPullRequestChip.logic";
 import { forkWorkReportOfEntry, forkWorkReportThreadId } from "../forkWorkReports";
-import { backgroundWorkActivity, backgroundWorkIsBusy } from "../backgroundWorkActivity.logic";
+import { backgroundWork } from "../backgroundWorkActivity.logic";
 
 export interface ForkThreadLaunch {
   /** The input's title; null when an oversized input was cut down on the wire. */
@@ -140,71 +137,30 @@ export function threadPullRequestStage(
     : null;
 }
 
-export interface ThreadLaunchPullRequest {
-  readonly number: number;
-  readonly url: string;
-  readonly title: string | null;
-  readonly snapshot: ThreadPullRequestSnapshot | null;
-  readonly stage: ThreadPullRequestStage | null;
-}
-
-interface ThreadPullRequestSource {
-  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
-  readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
-  readonly branchPullRequest?: ThreadLinkedPullRequest | null;
-}
-
-/** Every pull request the thread has (the sprint's PR list): its links, then the one linked to it
-    or found on its branch (which the composer's chip shows, and the links can lack), each once
-    however its URL is written. */
-export function threadLaunchPullRequests(
-  thread: ThreadPullRequestSource,
-): ReadonlyArray<ThreadLaunchPullRequest> {
-  const out: ThreadLaunchPullRequest[] = [];
-  const add = (pr: ThreadLaunchPullRequest) => {
-    const same = (known: ThreadLaunchPullRequest) =>
-      known.url === pr.url || sourceControlClients.isSameChangeRequest(known.url, pr.url);
-    if (out.some(same)) return;
-    out.push(pr);
-  };
-  for (const link of visibleThreadPullRequests(thread.pullRequests)) {
-    add({
-      number: link.number,
-      url: link.url,
-      title: link.snapshot?.title ?? null,
-      snapshot: link.snapshot ?? null,
-      stage: threadPullRequestStage(link.snapshot),
-    });
-  }
-  for (const pr of [thread.linkedPullRequest, thread.branchPullRequest]) {
-    if (pr != null)
-      add({ number: pr.number, url: pr.url, title: null, snapshot: null, stage: null });
-  }
-  return out;
-}
-
-/** A row's live read of its thread: its background work, and its current PR as `ready` once it
-    reads "Ready to merge" and nothing that can change it runs, the one place that decides it. A
-    PR watch is not work: on a ready PR it waits on the owner's merge; a dev server it left up
-    still shows, but never holds ready back. */
+/** A row's live read of its thread: its background work, and `ready`, its current PR once that
+    reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
+    watch or a dev server left up never holds it back). An archived thread takes no message, so it
+    says so and offers no merge. */
 export function threadRowLiveState(
-  thread:
-    | (ThreadPullRequestSource & {
-        readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
-        readonly runtime: { readonly status: string } | null;
-      })
-    | null,
+  thread: {
+    readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+    readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
+    readonly runtime: { readonly status: string } | null;
+    readonly archivedAt?: string | null;
+  } | null,
   status: SidebarThreadStatus | null,
 ): {
   readonly activity: string | null;
   readonly ready: ThreadPullRequestLink | null;
 } {
   if (thread === null) return { activity: null, ready: null };
-  const work = thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task));
-  const activity = backgroundWorkActivity(work);
+  if (thread.archivedAt != null) return { activity: "Archived", ready: null };
+  const { activity, busy } = backgroundWork(
+    thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
+  );
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = status === "waiting" && thread.runtime?.status === "idle";
-  const idle = (status === "ready" || parked) && !backgroundWorkIsBusy(work);
+  const idle = (status === "ready" || parked) && !busy;
   const current = idle ? resolveThreadCurrentPullRequestLink(thread.pullRequests) : null;
   return {
     activity,
