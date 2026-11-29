@@ -725,6 +725,17 @@ describe("fork guard: fork-composer-shell", () => {
       /--fork-composer-prompt-pad-block:\s*calc\(\s*\(var\(--fork-composer-action-slot\) - var\(--fork-composer-prompt-line\)\) \/ 2 \+ var\(--spacing\)\s*\)/u,
     );
     expect(theme).not.toMatch(/:not\(\[data-draft-hero\]\)\s*\[data-fork-composer-prompt\]/u);
+    // A started thread's surface is 44px: 6px around the 32px slots, 8px around the buttons.
+    const compactBody = rules.find(
+      (rule) =>
+        rule.selector.includes('[data-chat-composer-overlay="true"]') &&
+        !rule.selector.includes("[data-draft-hero]") &&
+        rule.selector.endsWith('[data-chat-composer-body="true"]') &&
+        rule.body.includes("padding:"),
+    );
+    expect(compactBody?.body, "the compact row is 6px on every side").toMatch(
+      /padding:\s*calc\(var\(--spacing\) \* 1\.5\)/u,
+    );
     expect(chatComposer).not.toMatch(
       /data-chat-composer-actions="right"[\s\S]{0,600}?\{showComposerAttachAction \? \(/u,
     );

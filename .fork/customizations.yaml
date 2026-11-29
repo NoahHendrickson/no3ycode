@@ -3844,8 +3844,10 @@
     (the kit's icon button) with 16px glyphs, inside a 16px-cornered vessel and
     prompt (--fork-composer-radius; Inlet adds its 4px inset); send uses
     Hugeicons' CornerDownLeftIcon and flat white/black dark styling outside
-    Glass. The compact row is 8px on every side with 2px between the actions and
-    the prompt (Figma no3y-code 34:8764). The permissions chip is icon-only (the
+    Glass. A started thread's compact row is 6px on every side with 2px between
+    the actions and the prompt, so its one-line surface is 44px and the 28px
+    attach and send buttons (centred in their 32px slots) sit 8px from every
+    edge (owner, Nov 28; was 8px, from Figma no3y-code 34:8764). The permissions chip is icon-only (the
     mode's runtimeModeConfig icon, upstream's own; Full access draws the
     hand-drawn ShieldOffFilledIcon), its name in the tooltip and aria-label.
     Typed text defaults to 16px (text-base, so it still follows the interface
