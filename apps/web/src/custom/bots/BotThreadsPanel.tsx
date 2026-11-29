@@ -442,24 +442,23 @@ function BotThreadsRow(props: { readonly row: BotWorkRow; readonly current: bool
 const ROW_DENSITY = {
   // A Petal's work panel: small type, the time muted.
   petal: {
-    item: "gap-2.5 px-1.5",
-    lines: "gap-1",
+    item: "gap-x-2.5 gap-y-1 px-1.5",
     title: "text-sm",
     time: "text-xs text-muted-foreground",
   },
   // A sprint's and a coordinator's panel (Basic UI kit 551:2943): the sidebar's thread title type
   // and the second line's for the time, muted, so the rows follow Sidebar font size (owner).
   compact: {
-    item: "gap-2 px-2.5",
-    lines: "gap-1.5",
+    item: "gap-x-2 gap-y-1.5 px-2.5",
     title: "text-sidebar-title",
     time: "text-sidebar-label text-muted-foreground",
   },
 } as const;
 
 /** A bot panel's thread row: its status mark, then the title and time over `detail`, the
-    second line each panel draws its own way. Both panels' rows share it, so they keep one focus,
-    current and menu behaviour. */
+    second line each panel draws its own way, and `statusLine`, what the thread is doing, which
+    the mark's arm reaches down to. Both panels' rows share it, so they keep one focus, current
+    and menu behaviour. */
 export function BotThreadsRowFrame(
   props: Pick<
     BotThreadsRowViewProps,
@@ -467,9 +466,12 @@ export function BotThreadsRowFrame(
   > & {
     readonly density: keyof typeof ROW_DENSITY;
     readonly detail: ReactNode;
+    readonly statusLine?: string | null | undefined;
   },
 ) {
   const density = ROW_DENSITY[props.density];
+  const { detail, statusLine = null } = props;
+  const statusRow = detail == null ? "row-start-2" : "row-start-3";
   return (
     <li>
       <ListItem
@@ -477,7 +479,7 @@ export function BotThreadsRowFrame(
         onClick={props.onOpen}
         onContextMenu={props.onContextMenu}
         className={cn(
-          "items-start py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "grid grid-cols-[auto_minmax(0,1fr)] items-start py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           density.item,
           props.current && "bg-accent",
         )}
@@ -487,17 +489,52 @@ export function BotThreadsRowFrame(
         <span className={cn("flex h-lh w-3 shrink-0 items-center justify-center", density.title)}>
           <SidebarV2StatusMark status={props.status} seed={props.seed} idle="dot" />
         </span>
-        <span className={cn("flex min-w-0 flex-1 flex-col", density.lines)}>
-          <span className="flex min-w-0 items-center gap-2">
-            <span className={cn("min-w-0 flex-1 truncate text-foreground", density.title)}>
-              {props.title}
-            </span>
-            <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn("min-w-0 flex-1 truncate text-foreground", density.title)}>
+            {props.title}
           </span>
-          {props.detail}
+          <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
         </span>
+        {detail == null ? null : (
+          <>
+            {statusLine === null ? null : <BotThreadsRowArm row="row-start-2" />}
+            <span className="col-start-2 row-start-2 min-w-0">{detail}</span>
+          </>
+        )}
+        {statusLine === null ? null : (
+          <>
+            <BotThreadsRowArm end row={statusRow} />
+            <span
+              className={cn(
+                "col-start-2 min-w-0 truncate ps-2.5 text-sidebar-meta text-muted-foreground",
+                statusRow,
+              )}
+              data-fork-bot-row-status=""
+            >
+              {statusLine}
+            </span>
+          </>
+        )}
       </ListItem>
     </li>
+  );
+}
+
+/** The mark's arm, down past the second line (bridging the row gap under it) and, `end`, curving
+    into the status line's middle, short of its text. */
+function BotThreadsRowArm(props: { readonly row: string; readonly end?: boolean }) {
+  return props.end ? (
+    <span aria-hidden className={cn("col-start-1 -me-2.5 ms-1.5 self-stretch", props.row)}>
+      <span className="block h-1/2 rounded-bl-md border-b border-l border-muted-foreground/60" />
+    </span>
+  ) : (
+    <span
+      aria-hidden
+      className={cn(
+        "col-start-1 -mb-1.5 ms-1.5 self-stretch border-l border-muted-foreground/60",
+        props.row,
+      )}
+    />
   );
 }
 

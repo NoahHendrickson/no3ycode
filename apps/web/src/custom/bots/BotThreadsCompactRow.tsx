@@ -1,26 +1,38 @@
 /**
- * A bot panel's thread row on two lines (mark, title and time; then its pull requests and model) —
+ * A bot panel's thread card (mark, title and time; then its pull requests and model; then what it
+ * is doing, under the mark's arm) —
  * the sprint panel's (`fork-sprints`) and the coordinator's (`fork-coordinator-threads`); a Petal's
  * panel keeps BotThreadsPanel's row.
  */
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { PullRequestRowChip } from "../ComposerPullRequestChip";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import { threadRowLiveState } from "../threadLaunchCards/threadLaunch.logic";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
 import type { BotWorkRow } from "./botWork";
+import { useBotThreadsRowLiveLine } from "./useBotThreadsRowLiveLine";
 
 export function BotThreadsCompactRow(props: {
   readonly row: BotWorkRow;
   readonly current: boolean;
   readonly onOpenThread: ((ref: ScopedThreadRef) => void) | undefined;
 }) {
+  const { thread, card } = props.row;
+  const working = card.topStatus?.mark === "working";
+  // The thread's working line, else the background work it waits on ("Waiting on CI").
+  const liveLine = useBotThreadsRowLiveLine(
+    scopeThreadRef(thread.environmentId, thread.id),
+    working,
+  );
   return (
     <BotThreadsCompactRowView
       {...useBotThreadsRow(props.row, props.current, props.onOpenThread)}
-      model={useForkThreadModel(props.row.thread)}
+      model={useForkThreadModel(thread)}
+      statusLine={liveLine ?? threadRowLiveState(thread, card.status).activity}
     />
   );
 }
@@ -29,9 +41,9 @@ export function BotThreadsCompactRow(props: {
     panel. */
 const ROW_CHIP_LIMIT = 2;
 
-/** @public — the row as drawn, from plain props; Storybook renders it on its own. Two lines per
-    thread: mark, title and time, then its pull request as the composer's chip (its row variant),
-    its other merged ones, and the model it runs. */
+/** @public — the card as drawn, from plain props; Storybook renders it on its own: mark, title
+    and time, then its pull request as the composer's chip (its row variant), its other merged
+    ones, and the model it runs, then `statusLine` under the mark's arm. */
 export function BotThreadsCompactRowView(
   props: Omit<ComponentProps<typeof BotThreadsRowFrame>, "density" | "detail"> & {
     /** Its own pull request, then its other merged ones, newest first. */

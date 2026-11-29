@@ -225,6 +225,13 @@ describe("fork guard: fork-sprints", () => {
     expect(readSibling("../custom/bots/BotMascot.tsx")).toContain("<SprintEmptyConversation");
   });
 
+  it("says under each thread card what its working line says", () => {
+    const row = readSibling("../custom/bots/BotThreadsCompactRow.tsx");
+    expect(row).toContain("useBotThreadsRowLiveLine(");
+    expect(row).toContain("statusLine={");
+    expect(readSibling("../custom/bots/BotThreadsPanel.tsx")).toContain("data-fork-bot-row-status");
+  });
+
   it("lets the owner pick the sprint's model in the dialog", () => {
     const dialog = readSibling("../custom/sprints/NewSprintDialog.tsx");
     expect(dialog).toContain("<SprintModelPicker");

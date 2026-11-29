@@ -1,0 +1,31 @@
+/**
+ * A working panel row's live line — see `botThreadsRowStatus.logic.ts`. The row reads a string
+ * derived from its thread's detail, so streamed tokens wake it only when the line's words change,
+ * and the list above it never. The desktop app already keeps a running thread's detail open
+ * (RunningThreadKeepAlive); in a browser the row holds it open while the thread works.
+ */
+import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
+
+import { environmentThreadDetails } from "~/state/threads";
+
+import { botThreadsRowLiveLine } from "./botThreadsRowStatus.logic";
+
+const NO_LINE_ATOM = Atom.make<string | null>(null).pipe(
+  Atom.withLabel("fork-bot-row-live-line:none"),
+);
+
+const liveLineAtomFamily = Atom.family((key: string) => {
+  const ref = parseScopedThreadKey(key);
+  if (ref === null) return NO_LINE_ATOM;
+  return Atom.make((get) =>
+    botThreadsRowLiveLine(get(environmentThreadDetails.visibleTurnItemsAtom(ref))),
+  ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-bot-row-live-line:${key}`));
+});
+
+/** Null unless the thread is working. */
+export function useBotThreadsRowLiveLine(ref: ScopedThreadRef, working: boolean): string | null {
+  return useAtomValue(working ? liveLineAtomFamily(scopedThreadKey(ref)) : NO_LINE_ATOM);
+}
