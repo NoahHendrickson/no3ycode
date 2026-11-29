@@ -18,7 +18,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 8;
+export const SPRINT_RULES_VERSION = 9;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -115,8 +115,8 @@ When your owner asks for something to happen after something else ("when that PR
 
 A message that starts with \`Work report:\` is T3 Code telling you about one of your threads. It is not your owner. It mentions DIGEST.md, which a sprint does not keep: ignore that part.
 
-1. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 10\`, \`maxCharsPerItem: 1500\`).
-2. Update STATE.md, and PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
+1. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`). Read more only when those do not tell you what happened.
+2. Update STATE.md only when something in it changed: a thread finished its task, failed, opened or merged a pull request, or asked something. Update PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
 3. Follow the \`Pace\` line in PLAN.md. With \`Pace: check with me\`, stop after step 4. With \`Pace: keep going\`, start the next step's thread when one finishes.
 4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card above your reply: never restate them or their options.
 
@@ -131,18 +131,18 @@ PLAN.md is the sprint. Keep it short and current, and rewrite lines instead of a
 
 ## STATE.md
 
-STATE.md is your own working state. It is shown to you whenever your context is new. Keep it under about 100 lines:
+STATE.md is your own working state. Its start is shown to you whenever your context is new; when it says it was cut, read the rest. Keep it under about 100 lines:
 
 - **Open**: each thread you started that is not finished: its \`link\`, its id and its purpose. Take finished work off.
 - **Log**: one dated line for each decision or finished piece of work, newest first, at most 30 lines.
 
 ## MEMORY.md
 
-MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and it is shown to you whenever your context is new and whenever it changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, under about 80 lines. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
+MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and whenever your context is new it is shown to you, or you are told to read it. When it changes, your next message shows the lines that changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, under about 80 lines. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
 
 ## Library
 
-\`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder (\`${sprintFolderEntry(sprint.folderPath, SPRINT_CONTEXT_DIRECTORY)}\`) is the sprint's library: reference material your owner added (specs, notes, code, images, PDFs) and outputs your threads saved there (reports, summaries, research). Its file names are shown to you with each message. Read a file when the work touches it. Point a thread at the files it needs by their absolute path instead of pasting them into its prompt. Threads may add files there; CREW.md tells them where. Do not edit or remove files unless your owner asks.
+\`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder (\`${sprintFolderEntry(sprint.folderPath, SPRINT_CONTEXT_DIRECTORY)}\`) is the sprint's library: reference material your owner added (specs, notes, code, images, PDFs) and outputs your threads saved there (reports, summaries, research). When files are added or removed, your next message names them, and whenever your context is new you are shown the newest; list the folder for the rest. Read a file when the work touches it. Point a thread at the files it needs by their absolute path instead of pasting them into its prompt. Threads may add files there; CREW.md tells them where. Do not edit or remove files unless your owner asks.
 
 ## Your sessions
 
@@ -208,7 +208,7 @@ The owner's standing instructions for this sprint. The sprint follows them, and 
 const AGENTS_POINTER = `Your standing rules are in CLAUDE.md in this folder, your owner's instructions (which every thread you start also gets) in CREW.md, the sprint's goal and plan in PLAN.md, your working state in STATE.md, the memory you share with your threads in MEMORY.md, and the other projects the sprint touches in ${SPRINT_PROJECTS_FILE}. Read all six before anything else at the start of every session, and again whenever your context was compacted. ${SPRINT_CONTEXT_DIRECTORY}/ is the sprint's library: files your owner added and outputs your threads saved.
 `;
 
-const COMPACT_INSTRUCTIONS = `This conversation runs a sprint. Write the summary as history, not as instructions: the sprint's rules live in CLAUDE.md and CREW.md, the other projects it touches in ${SPRINT_PROJECTS_FILE}, its plan in PLAN.md, its working state in STATE.md and its shared memory in MEMORY.md, and all of them are reloaded from disk after this compaction, so do not restate them.
+const COMPACT_INSTRUCTIONS = `This conversation runs a sprint. Write the summary as history, not as instructions: the sprint's rules live in CLAUDE.md and CREW.md, the other projects it touches in ${SPRINT_PROJECTS_FILE}, its plan in PLAN.md, its working state in STATE.md and its shared memory in MEMORY.md, and after this compaction you are shown them again or told to read them, so do not restate them.
 
 End the summary with a section titled "Handoff" that lists:
 - what the owner most recently asked for and whether it is done
@@ -218,18 +218,169 @@ End the summary with a section titled "Handoff" that lists:
 Write every finished action as a dated, past-tense fact ("Started the composer thread on 2026-11-27"), never as something still to do.
 `;
 
-const CONTEXT_PATH = `"$CLAUDE_PROJECT_DIR/${SPRINT_CONTEXT_DIRECTORY}"`;
-const MEMORY_PATH = `"$CLAUDE_PROJECT_DIR/${SPRINT_MEMORY_FILE}"`;
-// The checksum of MEMORY.md as last shown, so a change by a thread or the owner is shown once.
-const MEMORY_SEEN = `"$CLAUDE_PROJECT_DIR/.claude/memory-seen"`;
-const MARK_MEMORY_SEEN = `cksum < ${MEMORY_PATH} > ${MEMORY_SEEN} 2>/dev/null`;
-const TURN_HOOK = [
-  'date "+Now: %A %Y-%m-%d %H:%M %Z"',
-  `if [ -n "$(ls -A ${CONTEXT_PATH} 2>/dev/null)" ]; then echo "Library files:"; ls -1 ${CONTEXT_PATH} | head -40; fi`,
-  // A marker per file the owner saved in the panel: show its text once, then drop the marker.
-  `if [ -f ${MEMORY_PATH} ] && [ "$(cksum < ${MEMORY_PATH})" != "$(cat ${MEMORY_SEEN} 2>/dev/null)" ]; then echo "MEMORY.md changed. It now reads:"; head -c 6000 ${MEMORY_PATH}; echo; ${MARK_MEMORY_SEEN}; fi`,
-  `for m in "$CLAUDE_PROJECT_DIR/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do [ -e "$m" ] || continue; f=$(basename "$m" | sed 's#__#/#g'); echo "Your owner changed $f. It now reads:"; head -c 6000 "$CLAUDE_PROJECT_DIR/$f"; echo; rm -f "$m"; done`,
-].join("; ");
+/** Claude Code swaps hook output past about 10,000 characters for a 2 KB preview, so each hook
+    stays under this, printing its sections against one budget and naming what it left out. */
+export const SPRINT_HOOK_OUTPUT_LIMIT = 9_500;
+const HOOK_BUDGET = 8_500;
+/** A whole file shown as is: PLAN.md, STATE.md, an owner's save, a short MEMORY.md. */
+export const SPRINT_FILE_PREVIEW_BYTES = 2_500;
+/** MEMORY.md's new lines, or the whole file when nothing was shown before. */
+export const SPRINT_CHANGE_PREVIEW_BYTES = 4_000;
+/** Lines that went away, and library file names. */
+const LIST_PREVIEW_BYTES = 1_500;
+const LIBRARY_NEWEST_COUNT = 10;
+
+const HOOKS_DIRECTORY = ".claude/hooks";
+const HOOK_LIB = `${HOOKS_DIRECTORY}/lib.sh`;
+const TURN_HOOK = `${HOOKS_DIRECTORY}/turn.sh`;
+const SESSION_START_HOOK = `${HOOKS_DIRECTORY}/session-start.sh`;
+
+const HOOK_LIB_SCRIPT = `# Shared by the sprint's hooks (T3 Code writes this file).
+D="$CLAUDE_PROJECT_DIR"
+S="$D/.claude"
+M="$D/${SPRINT_MEMORY_FILE}"
+C="$D/${SPRINT_CONTEXT_DIRECTORY}"
+# MEMORY.md and the library listing as last shown, so a change shows only what changed.
+MEMORY_SEEN="$S/memory-seen.md"
+LIBRARY_SEEN="$S/library-seen"
+left=${HOOK_BUDGET}
+
+# clip BYTES WHERE: standard input's first BYTES, then a note when it was longer.
+clip() {
+  text=$(cat)
+  printf '%s' "$text" | head -c "$1"
+  echo
+  if [ "$(printf '%s' "$text" | wc -c)" -gt "$1" ]; then
+    echo "(Cut after $1 bytes: $2 for the rest.)"
+  fi
+}
+
+# emit SECTION POINTER: the section while it fits the budget, else the one-line pointer.
+emit() {
+  if [ "\${#1}" -le "$left" ]; then
+    printf '%s\\n' "$1"
+    left=$((left - \${#1} - 1))
+  else
+    printf '%s\\n' "$2"
+    left=$((left - \${#2} - 1))
+  fi
+}
+
+# only_in A B: the non-blank lines of text A that text B lacks, in A's order.
+only_in() {
+  A="$1" B="$2" awk 'BEGIN {
+    n = split(ENVIRON["B"], b, "\\n"); for (i = 1; i <= n; i++) seen[b[i]] = 1
+    n = split(ENVIRON["A"], a, "\\n"); for (i = 1; i <= n; i++) if (a[i] != "" && !(a[i] in seen)) print a[i]
+  }'
+}
+
+library() { ls -1t "$C" 2>/dev/null; }
+snapshot_library() { library > "$LIBRARY_SEEN"; }
+snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
+`;
+
+const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writes this file).
+. "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
+
+# A resumed session keeps the date it started with.
+date "+Now: %A %Y-%m-%d %H:%M %Z"
+
+# What the owner saved in the panel comes first: one marker per file, shown once.
+for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
+  [ -e "$m" ] || continue
+  rm -f "$m"
+  f=$(basename "$m" | sed 's#__#/#g')
+  [ -f "$D/$f" ] || continue
+  emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
+    "Your owner changed $f. Read it before you act."
+done
+
+if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
+  if [ -f "$MEMORY_SEEN" ]; then
+    now=$(cat "$M")
+    seen=$(cat "$MEMORY_SEEN")
+    added=$(only_in "$now" "$seen")
+    removed=$(only_in "$seen" "$now")
+    # A reorder or a blank line changes the file but no line of it.
+    if [ -n "$added$removed" ]; then
+      emit "$(
+        echo "MEMORY.md changed."
+        if [ -n "$added" ]; then
+          echo "Its new or changed lines:"
+          printf '%s\\n' "$added" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md"
+        fi
+        if [ -n "$removed" ]; then
+          echo "Lines it no longer has:"
+          printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "read MEMORY.md"
+        fi
+      )" "MEMORY.md changed. Read it before you act."
+    fi
+  else
+    emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M")" \\
+      "MEMORY.md changed. Read it before you act."
+  fi
+  snapshot_memory
+fi
+
+now=$(library)
+seen=$(cat "$LIBRARY_SEEN" 2>/dev/null)
+if [ "$now" != "$seen" ]; then
+  added=$(only_in "$now" "$seen")
+  removed=$(only_in "$seen" "$now")
+  # A file rewritten in place moves in the listing but is neither.
+  if [ -n "$added$removed" ]; then
+    emit "$(
+      if [ -n "$added" ]; then
+        echo "Library files added, newest first:"
+        printf '%s\\n' "$added" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+      fi
+      if [ -n "$removed" ]; then
+        echo "Library files removed:"
+        printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+      fi
+    )" "Library files were added or removed. List the folder."
+  fi
+  snapshot_library
+fi
+exit 0
+`;
+
+const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: started, cleared or compacted (T3 Code writes this file).
+. "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
+
+show_file() {
+  [ -f "$D/$1" ] || return 0
+  emit "$(echo "Your $1 as it is on disk now:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $1" < "$D/$1")" \\
+    "Your $1 is too long to show here. Read it before you act."
+}
+show_file ${SPRINT_PLAN_FILE}
+show_file STATE.md
+
+# A memory cut short reads as the whole of it, so one too long is only pointed to.
+if [ -f "$M" ]; then
+  if [ "$(wc -c < "$M")" -le ${SPRINT_FILE_PREVIEW_BYTES} ]; then
+    emit "$(echo "Your MEMORY.md as it is on disk now:"; cat "$M")" \\
+      "Your MEMORY.md is too long to show here. Read the whole file before you act."
+  else
+    echo "Your MEMORY.md is too long to show here. Read the whole file before you act."
+  fi
+fi
+
+# What it showed is what the turn hook compares against.
+snapshot_memory
+snapshot_library
+count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
+if [ "$count" -gt 0 ]; then
+  emit "$(
+    echo "Library files: $count, newest first:"
+    head -n ${LIBRARY_NEWEST_COUNT} "$LIBRARY_SEEN"
+    if [ "$count" -gt ${LIBRARY_NEWEST_COUNT} ]; then echo "(List the folder for the rest.)"; fi
+  )" "Library files: $count. List the folder."
+fi
+exit 0
+`;
+
+const runHook = (path: string) => `sh "$CLAUDE_PROJECT_DIR/${path}"`;
 
 /** Claude Code applies these to sessions started in the sprint's folder. */
 const CLAUDE_SETTINGS = {
@@ -239,9 +390,7 @@ const CLAUDE_SETTINGS = {
   // Edit rules cover every file-editing tool; Claude Code ignores Write(path) rules.
   permissions: { deny: ["Edit(.claude/**)", "Edit(CLAUDE.md)"] },
   hooks: {
-    // A resumed session keeps the date it started with, so each turn is told the time; files can
-    // be added between turns, so each turn is told the library's file names.
-    UserPromptSubmit: [{ hooks: [{ type: "command", command: TURN_HOOK }] }],
+    UserPromptSubmit: [{ hooks: [{ type: "command", command: runHook(TURN_HOOK) }] }],
     PreCompact: [
       {
         hooks: [
@@ -258,8 +407,7 @@ const CLAUDE_SETTINGS = {
         hooks: [
           {
             type: "command",
-            // Capped, so files that outgrew their rules cannot flood every new session.
-            command: `for f in PLAN.md STATE.md ${SPRINT_MEMORY_FILE}; do echo "Your $f as it is on disk now:"; head -c 6000 "$CLAUDE_PROJECT_DIR/$f"; echo; done; ${MARK_MEMORY_SEEN} || true`,
+            command: runHook(SESSION_START_HOOK),
           },
         ],
       },
@@ -289,6 +437,10 @@ function sprintFolderFiles(input: SprintFolderInput): FolderRulesRefresh {
     replace: [
       { relativePath: "AGENTS.md", contents: AGENTS_POINTER },
       { relativePath: ".claude/compact-instructions.md", contents: COMPACT_INSTRUCTIONS },
+      // Before settings.json, so a refresh never points a hook at a script not yet written.
+      { relativePath: HOOK_LIB, contents: HOOK_LIB_SCRIPT },
+      { relativePath: TURN_HOOK, contents: TURN_HOOK_SCRIPT },
+      { relativePath: SESSION_START_HOOK, contents: SESSION_START_HOOK_SCRIPT },
       {
         relativePath: ".claude/settings.json",
         contents: `${JSON.stringify(CLAUDE_SETTINGS, null, 2)}\n`,

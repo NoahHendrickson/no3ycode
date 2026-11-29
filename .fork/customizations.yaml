@@ -8976,8 +8976,15 @@
     CREW.md: the server adds it to every launched thread's first message, and CLAUDE.md imports
     it with `@CREW.md`, so the sprint and its threads read one text and the generated rules stay
     ours to update. Memory is MEMORY.md: CREW.md has each thread read it first and add dated
-    lines as it learns, and the turn hook shows the sprint its text whenever its checksum
-    changed. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
+    lines as it learns, and the turn hook shows the sprint only the lines that changed since it
+    last saw the file (a copy in .claude/memory-seen.md). The hooks are scripts T3 Code writes to
+    .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
+    and the replace list writes them before settings.json). Every hook stays well under the
+    ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
+    where it cut: SessionStart shows PLAN.md and STATE.md up to 2,500 bytes each, MEMORY.md
+    whole only when it fits (otherwise it tells the sprint to read it, since a cut memory reads
+    as the whole) and the newest library names; the fork-sprints guard runs the hooks on an
+    oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
     rewrote the file under it (sprintFileEditor.logic). An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
@@ -9044,7 +9051,8 @@
     hooks and paths hold; custom/sprints/sprintContextFiles: text up to 1 MB as UTF-8, anything
     else up to 20 MB as base64, through projects.writeFile's optional `encoding`, which the
     server decodes, fenced in contracts project.ts and server WorkspaceFileSystem). A turn hook
-    lists their names with every message so files added between turns are seen. There is no
+    names the files added or removed since it last looked, newest first, so files added between
+    turns are seen without the whole list on every message. There is no
     remove button: the server has no delete call, so the owner asks the sprint.
 
     What the owner sends a sprint always steers into its running turn (ChatComposer
