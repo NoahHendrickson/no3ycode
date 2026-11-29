@@ -11,13 +11,11 @@ import type {
   PullRequestMergeMethod,
   RunId,
   ThreadId,
-  ThreadLinkedPullRequest,
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
 } from "@t3tools/contracts";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { hasThreadLinks, replaceThreadLinks } from "@t3tools/shared/threadLinks";
-import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 
@@ -27,7 +25,7 @@ import type { TimelineEntry } from "~/session-logic";
 
 import { pullRequestChipStateOf } from "../composerPullRequestChip.logic";
 import { forkWorkReportOfEntry, forkWorkReportThreadId } from "../forkWorkReports";
-import { backgroundWorkActivity } from "../backgroundWorkActivity.logic";
+import { backgroundWork } from "../backgroundWorkActivity.logic";
 
 export interface ForkThreadLaunch {
   /** The input's title; null when an oversized input was cut down on the wire. */
@@ -139,83 +137,33 @@ export function threadPullRequestStage(
     : null;
 }
 
-export interface ThreadLaunchPullRequest {
-  readonly number: number;
-  readonly url: string;
-  readonly title: string | null;
-  readonly snapshot: ThreadPullRequestSnapshot | null;
-  readonly stage: ThreadPullRequestStage | null;
-}
-
-interface ThreadPullRequestSource {
-  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
-  readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
-  readonly branchPullRequest?: ThreadLinkedPullRequest | null;
-}
-
-/** Every pull request the thread has: its links, then the one linked to it or found on its
-    branch (which the composer's chip shows, and the links can lack), each once. A thread still
-    at work (`idle` false) holds back "Ready to merge", since its work can change the PR. */
-export function threadLaunchPullRequests(
-  thread: ThreadPullRequestSource,
-  idle = true,
-): ReadonlyArray<ThreadLaunchPullRequest> {
-  const seen = new Set<string>();
-  const out: ThreadLaunchPullRequest[] = [];
-  const add = (pr: ThreadLaunchPullRequest) => {
-    if (seen.has(pr.url)) return;
-    seen.add(pr.url);
-    out.push(pr);
-  };
-  for (const link of visibleThreadPullRequests(thread.pullRequests)) {
-    add({
-      number: link.number,
-      url: link.url,
-      title: link.snapshot?.title ?? null,
-      snapshot: link.snapshot ?? null,
-      stage: idleStage(threadPullRequestStage(link.snapshot), idle),
-    });
-  }
-  for (const pr of [thread.linkedPullRequest, thread.branchPullRequest]) {
-    if (pr != null)
-      add({ number: pr.number, url: pr.url, title: null, snapshot: null, stage: null });
-  }
-  return out;
-}
-
-function idleStage(
-  stage: ThreadPullRequestStage | null,
-  idle: boolean,
-): ThreadPullRequestStage | null {
-  return stage === "ready" && !idle ? null : stage;
-}
-
-/** A row's live read of its thread: its background work, and PRs that read "Ready to merge" only
-    once nothing runs. A PR watch is not work: on a ready PR it waits on the owner's merge. `ready`
-    is the current PR when it reads ready, the one place that decides it. */
+/** A row's live read of its thread: its background work, and `ready`, its current PR once that
+    reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
+    watch or a dev server left up never holds it back). An archived thread takes no message, so it
+    says so and offers no merge. */
 export function threadRowLiveState(
-  thread:
-    | (ThreadPullRequestSource & {
-        readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
-        readonly runtime: { readonly status: string } | null;
-      })
-    | null,
+  thread: {
+    readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+    readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
+    readonly runtime: { readonly status: string } | null;
+    readonly archivedAt?: string | null;
+  } | null,
   status: SidebarThreadStatus | null,
 ): {
   readonly activity: string | null;
-  readonly pullRequests: ReadonlyArray<ThreadLaunchPullRequest>;
   readonly ready: ThreadPullRequestLink | null;
 } {
-  if (thread === null) return { activity: null, pullRequests: [], ready: null };
-  const work = thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task));
-  const activity = backgroundWorkActivity(work);
+  if (thread === null) return { activity: null, ready: null };
+  if (thread.archivedAt != null) return { activity: "Archived", ready: null };
+  const { activity, busy } = backgroundWork(
+    thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
+  );
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = status === "waiting" && thread.runtime?.status === "idle";
-  const idle = (status === "ready" || parked) && activity === null;
+  const idle = (status === "ready" || parked) && !busy;
   const current = idle ? resolveThreadCurrentPullRequestLink(thread.pullRequests) : null;
   return {
     activity,
-    pullRequests: threadLaunchPullRequests(thread, idle),
     ready:
       current !== null && threadPullRequestStage(current.snapshot) === "ready" ? current : null,
   };
