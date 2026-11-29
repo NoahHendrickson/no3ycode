@@ -17,7 +17,7 @@ import { useEnvironmentThreadRefs, useQuietThreadShell } from "~/state/entities"
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
+import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
@@ -31,27 +31,41 @@ import {
   forkWorkReportThreadId,
   forkWorkReportThreadIds,
 } from "../forkWorkReports";
-import { useForkThreadHost } from "./forkThreadHost";
+import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
   type ForkThreadLaunch,
+  readyCardLink,
   threadLaunchActivityLine,
   threadRowLiveState,
 } from "./threadLaunch.logic";
 
+/** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
+const readyCardsShown = new Set<string>();
+
+const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
+
 /** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
 function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
+  // Drawn, not bordered: Chromium rounds a 1.25px border down to 1px. The down arm hangs below the
+  // row by a transform, so it can be longer without making the row taller.
   return props.arm === "down" ? (
-    <span
+    <svg
       aria-hidden
-      className="mt-2.5 h-2.5 w-2.5 shrink-0 self-center rounded-tl-sm border-t border-l border-muted-foreground/40"
-    />
+      viewBox="0 0 10 16"
+      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center text-muted-foreground/40"
+    >
+      <path d="M0.625 16V4A3.375 3.375 0 0 1 4 0.625H10" {...HOOK_STROKE} />
+    </svg>
   ) : (
-    <span
+    <svg
       aria-hidden
-      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center rounded-bl-sm border-b border-l border-muted-foreground/40"
-    />
+      viewBox="0 0 10 10"
+      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center text-muted-foreground/40"
+    >
+      <path d="M0.625 0V6A3.375 3.375 0 0 0 4 9.375H10" {...HOOK_STROKE} />
+    </svg>
   );
 }
 
@@ -127,9 +141,9 @@ export function ForkThreadHookRow(props: {
   const live = threadRowLiveState(thread, cardStatus?.status ?? null);
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
-  const ready = props.kind === "launch" ? live.ready : null;
-  const pullRequests =
-    ready === null ? live.pullRequests : live.pullRequests.filter((pr) => pr.url !== ready.url);
+  const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;
+  // The panel row's chips. The card's PR is the thread's current link, so its own, the first chip.
+  const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 
   const hasCard = ready !== null && thread !== null;
   const row = (
@@ -150,26 +164,26 @@ export function ForkThreadHookRow(props: {
         </span>
         {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
       </button>
-      {pullRequests.map((link) => (
-        <PullRequestRowChip
-          key={link.url}
-          number={link.number}
-          prTitle={link.title}
-          {...pullRequestLookOf(link.snapshot)}
-          onClick={(event) => openPrLink(event, link.url)}
-          onAuxClick={(event) => openPrLink(event, link.url)}
-        />
-      ))}
+      <BotThreadRowChips
+        chips={ready === null ? chips : chips.slice(1)}
+        onOpen={openPrLink}
+        className="flex shrink-0 items-center gap-1.5 text-xs"
+      />
       {activity === null ? null : <span className="min-w-0 truncate text-xs">{activity}</span>}
     </div>
   );
   if (!hasCard) return row;
   return (
-    <div className="flex max-w-full flex-col gap-1">
+    <div className="flex max-w-full flex-col gap-2">
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
-        <ForkThreadReadyToMerge thread={thread} link={ready} onOpenThread={openThread} />
+        <ForkThreadReadyToMerge
+          thread={thread}
+          link={ready}
+          ready={live.ready !== null}
+          onOpenThread={openThread}
+        />
       </div>
     </div>
   );
@@ -230,6 +244,8 @@ export function ForkWorkReportRow(props: {
   const thread = useQuietThreadShell(
     threadId === null ? null : scopeThreadRef(environmentId, threadId),
   );
+  const launched = use(ForkLaunchedThreadIdsContext);
+  const launchedHere = threadId !== null && launched.has(threadId);
   if (thread === null) return props.fallback;
   const request = props.report.requestKind;
   const requestId = forkWorkReportRequestId(key, thread.id);
@@ -241,6 +257,16 @@ export function ForkWorkReportRow(props: {
         requestId={requestId}
         hostRef={ctx.threadRef}
         kind={request}
+        fallback={
+          launchedHere ? null : (
+            <ForkThreadHookRow
+              kind="report"
+              threadRef={scopeThreadRef(environmentId, thread.id)}
+              fallbackTitle={null}
+              hostRef={ctx.threadRef}
+            />
+          )
+        }
       />
     );
   // A question or approval still open is answered right here; once settled the host draws it.

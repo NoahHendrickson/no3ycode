@@ -1,17 +1,26 @@
-import { MessageId, NodeId, RunId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import {
+  MessageId,
+  NodeId,
+  type OrchestrationV2TurnItem,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
 import { deriveMessagesTimelineRows } from "~/components/chat/MessagesTimeline.logic";
-import type { TimelineEntry } from "~/session-logic";
+import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~/session-logic";
 
 import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
-  threadLaunchPullRequests,
   threadPullRequestStage,
   threadMergeRequestText,
+  readyCardLink,
   threadRowLiveState,
 } from "./threadLaunch.logic";
 import {
@@ -22,7 +31,7 @@ import {
   forkWorkReportRequestKind,
   forkWorkReportThreadId,
 } from "../forkWorkReports";
-import { pendingRequestFor } from "../childRequestControls";
+import { childRequestPendingOf, pendingRequestFor } from "../childRequestControls";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("forkThreadLaunchFromToolItem", () => {
@@ -158,13 +167,13 @@ describe("launch rows", () => {
       updatedAt: at,
     },
   });
-  const order = (timelineEntries: TimelineEntry[], forkKeepRequestReports = false) =>
+  const order = (timelineEntries: TimelineEntry[], forkHosted = false) =>
     deriveMessagesTimelineRows({
       timelineEntries,
       isWorking: false,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkKeepRequestReports,
+      forkHosted,
     }).flatMap((row) =>
       row.kind === "fork-thread-launch"
         ? [`launch:${row.launches.map((launch) => launch.id).join("+")}`]
@@ -296,6 +305,62 @@ describe("launch rows", () => {
     ).toEqual(["reply:started", "in-reply:a", "reply:other", "reply:woken"]);
   });
 
+  it("holds a sprint turn's started launches while its replies are held", () => {
+    const run2 = RunId.make("run-2");
+    const step = (id: string): TimelineEntry => ({
+      id,
+      kind: "work",
+      createdAt: at,
+      entry: { id, createdAt: at, runId: run2, label: id, tone: "tool" },
+    });
+    const rows = (flags: {
+      readonly turnEnded?: boolean;
+      readonly forkHosted?: boolean;
+      readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
+      readonly forkShowLatestHeldReply?: boolean;
+    }) =>
+      deriveMessagesTimelineRows({
+        timelineEntries: [
+          launchEntry("a", "run-1"),
+          reply("started", "run-1"),
+          step("read"),
+          launchEntry("b", "run-2"),
+          step("edit"),
+        ],
+        isWorking: true,
+        runningRunId: run2,
+        latestRun: {
+          runId: run2,
+          status: "running",
+          startedAt: at,
+          completedAt: null,
+          turnEnded: flags.turnEnded ?? false,
+        },
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHosted: flags.forkHosted ?? true,
+        forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
+        forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
+      }).flatMap((row) =>
+        row.kind === "fork-thread-launch"
+          ? row.launches.map((launch) => launch.id)
+          : row.kind === "message"
+            ? (row.forkLaunches?.map((launch) => launch.id) ?? [])
+            : row.kind === "work" || row.kind === "work-live"
+              ? ["steps"]
+              : [],
+      );
+    // An earlier turn's row stays; the running turn's waits, and its steps stay one group.
+    expect(rows({})).toEqual(["a", "steps"]);
+    expect(rows({ turnEnded: true })).toContain("b");
+    // Where its reply shows (Find open, a live stream, a turn waiting on the owner), so does it.
+    expect(rows({ forkLiveReplyHold: undefined })).toContain("b");
+    expect(rows({ forkLiveReplyHold: "chunks" })).toContain("b");
+    expect(rows({ forkShowLatestHeldReply: true })).toContain("b");
+    // A plain thread draws it at once.
+    expect(rows({ forkHosted: false })).toContain("b");
+  });
+
   it("shows a launched thread once: its later turn reports add no second row", () => {
     const read: TimelineEntry = {
       id: "read",
@@ -303,14 +368,14 @@ describe("launch rows", () => {
       createdAt: at,
       entry: { id: "read", createdAt: at, runId: RunId.make("run-1"), label: "read", tone: "tool" },
     };
-    const shown = (wakes: TimelineEntry[], runningRunId: string, forkKeepRequestReports = true) =>
+    const shown = (wakes: TimelineEntry[], runningRunId: string, forkHosted = true) =>
       deriveMessagesTimelineRows({
         timelineEntries: [read, launchEntry("a", "run-1"), reply("started", "run-1"), ...wakes],
         isWorking: true,
         runningRunId: RunId.make(runningRunId),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkKeepRequestReports,
+        forkHosted,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.flatMap((entry) =>
@@ -367,7 +432,7 @@ describe("launch rows", () => {
       turnDiffSummaries: [],
       supportsConversationRollback: false,
       forkQuietWakes: "bot",
-      forkKeepRequestReports: true,
+      forkHosted: true,
     });
     // The moved launch stays on the later reply's forkLaunches (where ForkThreadLaunchList draws
     // kind="launch" and ForkThreadReadyToMerge), never on the launch reply or as a report row.
@@ -424,48 +489,6 @@ describe("threadPullRequestStage", () => {
   });
 });
 
-describe("threadLaunchPullRequests", () => {
-  const branch = { projectId: "p", repository: "o/r", number: 31, url: "https://h/o/r/pull/31" };
-
-  it("shows the branch's pull request when the thread has no links", () => {
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [],
-        linkedPullRequest: null,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      { number: 31, url: "https://h/o/r/pull/31", title: null, snapshot: null, stage: null },
-    ]);
-  });
-
-  it("lists each pull request once, the link's details first", () => {
-    const snapshot = { state: "merged", title: "Cinnabars page" };
-    expect(
-      threadLaunchPullRequests({
-        pullRequests: [
-          {
-            number: 31,
-            url: "https://h/o/r/pull/31",
-            source: "created",
-            snapshot,
-          } as never,
-        ],
-        linkedPullRequest: branch as never,
-        branchPullRequest: branch as never,
-      }),
-    ).toEqual([
-      {
-        number: 31,
-        url: "https://h/o/r/pull/31",
-        title: "Cinnabars page",
-        snapshot,
-        stage: "merged",
-      },
-    ]);
-  });
-});
-
 describe("threadRowLiveState", () => {
   const link = (number: number, snapshot: object) =>
     ({
@@ -495,14 +518,19 @@ describe("threadRowLiveState", () => {
     status: Parameters<typeof threadRowLiveState>[1],
     pendingBackgroundTasks: ReadonlyArray<typeof review> = [],
     runtime = "idle",
+    archivedAt: string | null = null,
   ) => {
     const state = threadRowLiveState(
-      { pullRequests: [ready, failing], pendingBackgroundTasks, runtime: { status: runtime } },
+      {
+        pullRequests: [ready, failing],
+        pendingBackgroundTasks,
+        runtime: { status: runtime },
+        archivedAt,
+      },
       status,
     );
     return {
       activity: state.activity,
-      stages: state.pullRequests.map((pr) => pr.stage),
       readyUrl: state.ready?.url ?? null,
     };
   };
@@ -510,13 +538,11 @@ describe("threadRowLiveState", () => {
   it("says ready to merge only once the thread is idle with nothing in the background", () => {
     expect(read("ready")).toEqual({
       activity: null,
-      stages: ["ready", "checks-failing"],
       readyUrl: "https://h/o/r/pull/558",
     });
     // A review still running can change the PR, so it says that instead.
     expect(read("ready", [review])).toEqual({
       activity: "Running neon review",
-      stages: [null, "checks-failing"],
       readyUrl: null,
     });
     // A watch on its PR waits on the owner's merge, so it neither shows nor holds ready back.
@@ -527,11 +553,47 @@ describe("threadRowLiveState", () => {
       description: "Watching pull request #558",
     } as const;
     expect(read("waiting", [watch as never])).toEqual(read("ready"));
+    // A dev server it left up never changes the PR: it shows, and ready stands.
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+    const devServer = { taskId: "task-2", kind: "command", description: "vp run dev" } as const;
+    expect(read("ready", [devServer as never])).toEqual({
+      ...read("ready"),
+      activity: "Running dev server",
+    });
     // "waiting" is also a turn blocked on a thread wait, still at work.
-    const busy = { activity: null, stages: [null, "checks-failing"], readyUrl: null };
+    const busy = { activity: null, readyUrl: null };
     expect(read("waiting", [watch as never], "running")).toEqual(busy);
     expect(read("working")).toEqual(busy);
     expect(read(null)).toEqual(busy);
+    // An archived thread takes no message: it says so and offers no merge.
+    expect(read("ready", [], "idle", "2026-11-28T00:00:00.000Z")).toEqual({
+      activity: "Archived",
+      readyUrl: null,
+    });
+  });
+
+  it("keeps the ready-to-merge card once it showed, while its PR stays open", () => {
+    const seen = new Set<string>();
+    const card = (pr: typeof ready, status: Parameters<typeof threadRowLiveState>[1]) =>
+      readyCardLink(
+        threadRowLiveState(
+          { pullRequests: [pr], pendingBackgroundTasks: [], runtime: { status: "idle" } },
+          status,
+        ),
+        seen,
+      )?.url ?? null;
+    const rerun = link(558, {
+      state: "open",
+      isDraft: false,
+      checksState: "pending",
+      mergeability: "mergeable",
+    });
+    // Never read ready: no card.
+    expect(card(rerun, "ready")).toBeNull();
+    expect(card(ready, "ready")).toBe("https://h/o/r/pull/558");
+    // A push re-runs its checks while the thread works: the card stays, and Merge waits.
+    expect(card(rerun, "working")).toBe("https://h/o/r/pull/558");
+    expect(card(link(558, { state: "merged", isDraft: false }), "ready")).toBeNull();
   });
 });
 
@@ -638,5 +700,149 @@ describe("pendingRequestFor", () => {
     expect(pendingRequestFor([older, newer], RuntimeRequestId.make("request-3"))).toBeUndefined();
     // A caller naming none (a Petal digest) keeps the first.
     expect(pendingRequestFor([older, newer], undefined)).toBe(older);
+  });
+});
+
+describe("childRequestPendingOf", () => {
+  const asked = RuntimeRequestId.make("request-1");
+  it("trusts a detail that lists the request, and the thread list over one older than it", () => {
+    // A detail cached before the question was asked does not list it: the thread list decides.
+    expect(childRequestPendingOf(null, asked, asked)).toBe(true);
+    expect(childRequestPendingOf(undefined, asked, asked)).toBe(true);
+    // A current detail wins, even before the thread list catches up with an answer.
+    expect(childRequestPendingOf("resolved", asked, asked)).toBe(false);
+    // A second open request the thread list does not name.
+    expect(childRequestPendingOf("pending", asked, RuntimeRequestId.make("request-2"))).toBe(true);
+    expect(childRequestPendingOf(null, asked, null)).toBe(false);
+    expect(childRequestPendingOf(undefined, asked, null)).toBeNull();
+  });
+});
+
+describe("a host's launch calls in the entries", () => {
+  const runId = RunId.make("launch-run");
+  const at = (second: number) =>
+    DateTime.makeUnsafe(`2026-11-28T12:00:${String(second).padStart(2, "0")}.000Z`);
+  const item = (id: string, second: number) => ({
+    id: TurnItemId.make(id),
+    threadId: ThreadId.make("sprint"),
+    runId,
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: second,
+    status: "completed" as const,
+    title: null,
+    startedAt: at(second),
+    completedAt: at(second),
+    updatedAt: at(second),
+  });
+  const launch = (
+    id: string,
+    second: number,
+    status: OrchestrationV2TurnItem["status"],
+    output?: unknown,
+  ): OrchestrationV2TurnItem => ({
+    ...item(id, second),
+    status,
+    type: "dynamic_tool",
+    toolName: "mcp__t3-code__t3_thread_launch",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+    input: { title: "Fewer pushes", message: "Trim the push logic" },
+    ...(output === undefined ? {} : { output }),
+  });
+  const entries = (calls: ReadonlyArray<OrchestrationV2TurnItem>, forkLaunchesOnlyStarted = true) =>
+    deriveTimelineEntriesFromVisibleTurnItems({
+      forkLaunchesOnlyStarted,
+      visibleTurnItems: [
+        {
+          ...item("prompt", 0),
+          type: "user_message",
+          messageId: MessageId.make("prompt"),
+          inputIntent: "turn_start",
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+          text: "Start it",
+          createdBy: "user",
+          creationSource: "server",
+          attachments: [],
+        } satisfies OrchestrationV2TurnItem,
+        ...calls,
+        {
+          ...item("reply", 9),
+          type: "assistant_message",
+          messageId: MessageId.make("reply"),
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+          text: "Started it.",
+          streaming: false,
+        } satisfies OrchestrationV2TurnItem,
+      ].map((turnItem) => ({
+        position: turnItem.ordinal,
+        visibility: "local" as const,
+        sourceThreadId: turnItem.threadId,
+        sourceItemId: turnItem.id,
+        item: turnItem,
+      })),
+      optimisticMessages: [],
+    });
+  const rows = (timelineEntries: ReadonlyArray<TimelineEntry>, expanded: boolean) =>
+    deriveMessagesTimelineRows({
+      timelineEntries,
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(9)),
+      },
+      ...(expanded ? { expandedRunIds: new Set([runId]) } : {}),
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    }).flatMap((row) =>
+      row.kind === "work"
+        ? row.groupedEntries.map((entry) => `step:${entry.id}`)
+        : row.kind === "message"
+          ? [
+              `${row.kind}:${row.message.id}`,
+              ...(row.forkLaunches ?? []).map((l) => `in-reply:${l.id}`),
+            ]
+          : row.kind === "fork-thread-launch"
+            ? row.launches.map((l) => `launch:${l.id}`)
+            : [row.kind],
+    );
+
+  it("folds a failed attempt into the turn's work log and keeps the retry's row", () => {
+    const calls = [
+      launch("failed", 1, "failed", "InputValidationError: JSON parse failed"),
+      launch("retry", 2, "completed", { threadId: "thread-1" }),
+    ];
+    // A plain thread still draws the failed attempt under the reply.
+    expect(rows(entries(calls, false), false)).toEqual([
+      "message:prompt",
+      "message:reply",
+      "in-reply:failed",
+      "in-reply:retry",
+    ]);
+    const hosted = entries(calls);
+    expect(rows(hosted, false)).toEqual([
+      "message:prompt",
+      "turn-fold",
+      "message:reply",
+      "in-reply:retry",
+    ]);
+    expect(rows(hosted, true)).toEqual([
+      "message:prompt",
+      "turn-fold",
+      "step:failed",
+      "message:reply",
+      "in-reply:retry",
+    ]);
+  });
+
+  it("keeps a running call a step until it starts its thread", () => {
+    const kind = (status: OrchestrationV2TurnItem["status"], output?: unknown) =>
+      entries([launch("call", 1, status, output)]).find((entry) => entry.id === "call")?.kind;
+    expect(kind("running")).toBe("work");
+    expect(kind("completed", { threadId: "thread-1" })).toBe("fork-thread-launch");
   });
 });

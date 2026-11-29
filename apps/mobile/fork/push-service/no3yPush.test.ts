@@ -1,5 +1,10 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { ProviderInstanceId, RuntimeRequestId, ScheduledTaskId } from "@t3tools/contracts";
+import {
+  MessageId,
+  ProviderInstanceId,
+  RuntimeRequestId,
+  ScheduledTaskId,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -8,36 +13,36 @@ import {
   apnsPayload,
   applyShellItem,
   isAutomationRunWithoutThread,
+  makeBurstGate,
   makeTracker,
   no3yLiveActivityCard,
   observeThread,
   pairingTokenFromUrl,
   parseRegistration,
+  QUIET_FOLLOW_UP_MS,
   type ApnsNotification,
 } from "./no3yPush.mts";
 
 function tracker() {
   const sent: ApnsNotification[] = [];
+  const silenced: string[] = [];
   const changes = { count: 0 };
   const t = makeTracker(
     "env-1" as EnvironmentId,
-    (notification) => sent.push(notification),
+    // alertUnlessSilent drops a run the tracker gave a silent reason.
+    (notification, run) =>
+      run.silentReason === null
+        ? sent.push(notification)
+        : silenced.push(`${run.threadId}: ${run.silentReason}`),
     () => changes.count++,
   );
   t.projectTitles.set("project-1", "no3ycode");
-  return Object.assign(t, { sent, changes });
+  return Object.assign(t, { sent, silenced, changes });
 }
 
 type ObservedThread = Parameters<typeof observeThread>[1];
 
-const thread = (
-  overrides: Partial<
-    Pick<
-      ObservedThread,
-      "status" | "pendingRuntimeRequest" | "settledOverride" | "latestRunCompletedAt"
-    >
-  >,
-): ObservedThread => ({
+const thread = (overrides: Partial<ObservedThread>): ObservedThread => ({
   id: "thread-1" as ThreadId,
   projectId: "project-1" as ProjectId,
   lineage: {
@@ -54,8 +59,11 @@ const thread = (
   latestRunId: null,
   archivedAt: null,
   creationSource: "web",
+  latestVisibleMessage: null,
   ...overrides,
 });
+
+const at = (iso: string) => DateTime.makeUnsafe(`2026-11-28T12:${iso}.000Z`);
 
 const subagent = (pendingRuntimeRequest: ObservedThread["pendingRuntimeRequest"]) => ({
   ...thread({ pendingRuntimeRequest }),
@@ -159,6 +167,109 @@ describe("no3y push transitions", () => {
     vi.advanceTimersByTime(5_000);
     expect(t.sent.map((n) => n.body)).toEqual(["Agent finished: no3ycode"]);
   });
+});
+
+describe("completions that don't need the owner", () => {
+  const finish = (t: ReturnType<typeof tracker>, shell: ObservedThread) => {
+    observeThread(t, { ...shell, status: "running" }, false);
+    observeThread(t, { ...shell, status: "completed" }, false);
+    vi.advanceTimersByTime(5_000);
+  };
+  const sprint = (overrides: Partial<ObservedThread>) =>
+    thread({ id: "sprint-1" as ThreadId, title: "Sprint", tags: ["sprint", "bot"], ...overrides });
+  const report = (updatedAt: DateTime.Utc) => ({
+    id: MessageId.make("report"),
+    role: "assistant" as const,
+    text: "PR #580 is ready for your merge OK.",
+    updatedAt,
+  });
+
+  it("pushes a bot's wake only when it made a report", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const t = tracker();
+    // The report on the shell predates this wake, so the wake replied "Nothing to report."
+    finish(
+      t,
+      sprint({ latestRunRequestedAt: at("05:00"), latestVisibleMessage: report(at("01:00")) }),
+    );
+    finish(t, sprint({ latestRunRequestedAt: at("06:00"), latestVisibleMessage: null }));
+    expect(t.sent).toEqual([]);
+    finish(
+      t,
+      sprint({ latestRunRequestedAt: at("07:00"), latestVisibleMessage: report(at("07:30")) }),
+    );
+    expect(t.sent.map((n) => n.title)).toEqual(["Sprint"]);
+    expect(t.silenced).toEqual(["sprint-1: nothing to report", "sprint-1: nothing to report"]);
+  });
+
+  it("leaves a bot's work finishing to its bot, but still pushes the work's questions", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const t = tracker();
+    const child = (overrides: Partial<ObservedThread>) =>
+      thread({ id: "child-1" as ThreadId, tags: ["bot-work:sprint-1"], ...overrides });
+    observeThread(t, sprint({ status: "idle" }), true);
+    finish(t, child({}));
+    observeThread(t, child({ pendingRuntimeRequest: approval("a") }), false);
+    expect(t.sent.map((n) => n.body)).toEqual(["Approval needed: no3ycode"]);
+
+    // An archived bot hears nothing (forkBotWorkReports), so its work pushes for itself.
+    observeThread(t, sprint({ status: "idle", archivedAt: at("08:00") }), false);
+    finish(t, child({}));
+    expect(t.sent.map((n) => n.body)).toEqual([
+      "Approval needed: no3ycode",
+      "Agent finished: no3ycode",
+    ]);
+  });
+
+  it("skips a turn the owner started when a client had the thread open as it finished", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const t = tracker();
+    const turn = {
+      latestUserAuthoredMessageAt: at("10:00"),
+      latestRunRequestedAt: at("10:00"),
+      latestRunCompletedAt: at("11:00"),
+    };
+    observeThread(t, thread({ ...turn, status: "running" }), false);
+    observeThread(t, thread({ ...turn, status: "completed" }), false);
+    // The open thread records its visit during the hold.
+    observeThread(t, thread({ ...turn, status: "completed", lastVisitedAt: at("11:01") }), false);
+    vi.advanceTimersByTime(5_000);
+    expect(t.silenced).toEqual(["thread-1: the owner watched it"]);
+
+    // Nobody had it open, or a wake started the turn: it still pushes.
+    finish(t, thread({ ...turn, lastVisitedAt: at("09:00") }));
+    finish(t, thread({ ...turn, latestRunRequestedAt: at("10:30"), lastVisitedAt: at("11:01") }));
+    expect(t.sent.map((n) => n.body)).toEqual([
+      "Agent finished: no3ycode",
+      "Agent finished: no3ycode",
+    ]);
+  });
+});
+
+it("lets a completion right after a sounding push arrive quietly, never a wait", () => {
+  const quiet = makeBurstGate();
+  const base = {
+    title: "t",
+    body: "b",
+    environmentId: "env-1",
+    threadId: "thread-1",
+    deepLink: "/",
+    completion: false,
+  };
+  const done = { ...base, completion: true };
+  expect(quiet(done, 0)).toBe(false);
+  expect(quiet(done, 60_000)).toBe(true);
+  expect(quiet(base, 90_000)).toBe(false);
+  // The window runs from the last push that sounded, not from the quiet one.
+  expect(quiet(done, 90_000 + QUIET_FOLLOW_UP_MS - 1)).toBe(true);
+  expect(quiet(done, 90_000 + QUIET_FOLLOW_UP_MS)).toBe(false);
+
+  expect(apnsPayload(done, true).aps).toMatchObject({ "interruption-level": "passive" });
+  expect(apnsPayload(done, true).aps).not.toHaveProperty("sound");
+  expect(apnsPayload(base).aps).toMatchObject({ sound: "default" });
 });
 
 describe("live activity card", () => {
@@ -266,13 +377,19 @@ it("sends a payload the app's notification tap handler opens", () => {
     environmentId: "env-1",
     threadId: "thread-1",
     deepLink: "/threads/env-1/thread-1",
+    completion: false,
   });
   const response = { notification: { request: { content: { data: payload.body } } } };
   expect(extractAgentNotificationDeepLink(response)).toBe("/threads/env-1/thread-1");
 });
 
 describe("automation runs that make no thread stay silent", () => {
-  const run = { threadId: "thread-1", latestRunId: "run-2", launchedByAutomation: false };
+  const run = {
+    threadId: "thread-1",
+    latestRunId: "run-2",
+    launchedByAutomation: false,
+    silentReason: null,
+  };
   const user = (runId: string, scheduledTaskId?: string) => ({
     type: "user_message",
     runId,

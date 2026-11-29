@@ -7,11 +7,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { setPendingUserInputCustomAnswer } from "@t3tools/client-runtime/state/pending-user-input";
-import type {
-  ProviderApprovalDecision,
-  RuntimeRequestId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { RuntimeRequestId, ScopedThreadRef } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 
 import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
@@ -24,6 +20,7 @@ import {
 } from "../childRequestControls";
 import { CheckIcon } from "../icons/lucide-hugeicons";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
+import { DECISION_WORDS } from "./childAnswers";
 import { type ForkRequestAnswer, useForkThreadHost } from "./forkThreadHost";
 
 /** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
@@ -39,7 +36,7 @@ function RequestFrame(props: {
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex max-w-full flex-col gap-1" data-fork-thread-request-card={props.kind}>
+    <div className="flex max-w-full flex-col gap-2" data-fork-thread-request-card={props.kind}>
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">
         <ForkThreadHookRow
@@ -69,13 +66,7 @@ export function ForkThreadRequestCard(props: {
   return (
     <RequestFrame thread={props.thread} hostRef={props.hostRef} kind={props.kind}>
       {props.kind === "question" ? (
-        <div className={CARD}>
-          <ThreadQuestion
-            thread={props.thread}
-            hostRef={props.hostRef}
-            requestId={props.requestId}
-          />
-        </div>
+        <ThreadQuestion thread={props.thread} hostRef={props.hostRef} requestId={props.requestId} />
       ) : (
         <div className="max-w-xl">
           <ThreadApproval thread={props.thread} requestId={props.requestId} />
@@ -137,63 +128,58 @@ function ThreadQuestion(props: {
       ),
     props.requestId,
   );
+  // Still loading the question: the row stands alone rather than over an empty card.
   if (controls === null) return null;
   const { question, answers, canAnswer, setDraft, advance } = controls;
   return (
-    <ComposerPendingUserInputPanel
-      {...controls.panel}
-      afterOptions={
-        question === undefined || question.allowCustomAnswer === false ? null : (
-          // A third choice under the options, sent with Submit like them.
-          <div className="px-2 pt-1">
-            <input
-              type="text"
-              aria-label="Your own answer"
-              className="h-10 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring disabled:opacity-64 dark:bg-input/32"
-              placeholder="Or type your own answer"
-              disabled={!canAnswer}
-              value={answers[question.id]?.customAnswer ?? ""}
-              onChange={(event) =>
-                setDraft(
-                  question.id,
-                  setPendingUserInputCustomAnswer(
-                    question,
-                    answers[question.id],
-                    event.target.value,
-                  ),
-                )
-              }
-              onKeyDown={(event) => {
-                // Enter while an IME composes picks a candidate, not the answer.
-                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                advance();
-              }}
-              data-testid="fork-thread-request-typed-answer"
-            />
-          </div>
-        )
-      }
-      afterActions={
-        <button
-          type="button"
-          className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          onClick={openThread}
-        >
-          Open thread
-        </button>
-      }
-    />
+    <div className={CARD}>
+      <ComposerPendingUserInputPanel
+        {...controls.panel}
+        afterOptions={
+          question === undefined || question.allowCustomAnswer === false ? null : (
+            // A third choice under the options, sent with Submit like them.
+            <div className="px-2 pt-1">
+              <input
+                type="text"
+                aria-label="Your own answer"
+                className="h-10 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring disabled:opacity-64 dark:bg-input/32"
+                placeholder="Or type your own answer"
+                disabled={!canAnswer}
+                value={answers[question.id]?.customAnswer ?? ""}
+                onChange={(event) =>
+                  setDraft(
+                    question.id,
+                    setPendingUserInputCustomAnswer(
+                      question,
+                      answers[question.id],
+                      event.target.value,
+                    ),
+                  )
+                }
+                onKeyDown={(event) => {
+                  // Enter while an IME composes picks a candidate, not the answer.
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  advance();
+                }}
+                data-testid="fork-thread-request-typed-answer"
+              />
+            </div>
+          )
+        }
+        afterActions={
+          <button
+            type="button"
+            className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            onClick={openThread}
+          >
+            Open thread
+          </button>
+        }
+      />
+    </div>
   );
 }
-
-const DECISION_WORDS: Partial<Record<ProviderApprovalDecision, string>> = {
-  accept: "Approved",
-  acceptForSession: "Approved for this session",
-  acceptAlways: "Always approved",
-  decline: "Declined",
-  cancel: "Declined",
-};
 
 function ThreadApproval(props: {
   readonly thread: EnvironmentThreadShell;

@@ -2,16 +2,23 @@
  * A sprint's Pull requests tab — see `.fork/customizations.yaml#fork-sprints`. Every pull request
  * of the threads the sprint started (the ones its Threads tab lists), what needs the owner first.
  */
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
 import { threadParentOf } from "../bots/botWorkRoster";
 import {
-  type ThreadLaunchPullRequest,
   type ThreadPullRequestStage,
-  threadLaunchPullRequests,
+  threadPullRequestStage,
 } from "../threadLaunchCards/threadLaunch.logic";
 
-export interface SprintPullRequest extends ThreadLaunchPullRequest {
+export interface SprintPullRequest {
+  readonly number: number;
+  readonly url: string;
+  readonly title: string | null;
+  readonly snapshot: ThreadPullRequestSnapshot | null;
+  readonly stage: ThreadPullRequestStage | null;
   readonly thread: EnvironmentThreadShell;
 }
 
@@ -26,11 +33,33 @@ const STAGE_ORDER: ReadonlyArray<ThreadPullRequestStage | null> = [
   "closed",
 ];
 
+/** A thread's pull requests: its links, then the one attached to it or found on its branch (which
+    the composer's chip shows, and the links can lack). */
+function threadPullRequests(thread: EnvironmentThreadShell): ReadonlyArray<SprintPullRequest> {
+  const links = visibleThreadPullRequests(thread.pullRequests).map((link) => ({
+    number: link.number,
+    url: link.url,
+    title: link.snapshot?.title ?? null,
+    snapshot: link.snapshot ?? null,
+    stage: threadPullRequestStage(link.snapshot),
+    thread,
+  }));
+  const attached = [thread.linkedPullRequest, thread.branchPullRequest].flatMap((pr) =>
+    pr == null
+      ? []
+      : [{ number: pr.number, url: pr.url, title: null, snapshot: null, stage: null, thread }],
+  );
+  return [...links, ...attached];
+}
+
+/** One pull request however its URL is written; a URL no host parses matches only itself. */
+const samePullRequest = (a: string, b: string) =>
+  a === b || sourceControlClients.isSameChangeRequest(a, b);
+
 export function sprintPullRequests(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   sprint: { readonly environmentId: string; readonly threadId: string },
 ): ReadonlyArray<SprintPullRequest> {
-  const seen = new Set<string>();
   const rows: SprintPullRequest[] = [];
   const work = threads
     .filter(
@@ -41,10 +70,8 @@ export function sprintPullRequests(
     )
     .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   for (const thread of work) {
-    for (const pr of threadLaunchPullRequests(thread)) {
-      if (seen.has(pr.url)) continue;
-      seen.add(pr.url);
-      rows.push({ ...pr, thread });
+    for (const pr of threadPullRequests(thread)) {
+      if (!rows.some((known) => samePullRequest(known.url, pr.url))) rows.push(pr);
     }
   }
   // A stable sort keeps the newest thread's first within a stage.

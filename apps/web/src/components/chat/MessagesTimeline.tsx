@@ -173,6 +173,9 @@ import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThr
 import { ForkThreadLaunchList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
+/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+import { useNoeyLessZen } from "~/custom/noeyLessZen";
+/* fork:end fork-quiet-live-turn */
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -471,6 +474,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
   /* fork:end fork-quiet-live-turn */
 }: MessagesTimelineProps) {
   const gt = useGT();
+  /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+  const [forkNoeyLessZen] = useNoeyLessZen();
+  // The guest page streams replies (no hold); NoeyLessZen lets the ones that close a chunk show.
+  const forkLiveReplyHold = forkStreamLiveReplies
+    ? undefined
+    : forkNoeyLessZen
+      ? ("chunks" as const)
+      : ("all" as const);
+  /* fork:end fork-quiet-live-turn */
   const listIdentityKey = displayThreadKey ?? routeThreadKey;
   // Snapshot restore positions on identity changes; ongoing scroll writes must not move them.
   // Find open at the opening is part of the snapshot: opening find later
@@ -756,7 +768,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         revealedMessageId,
         /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
            Find is closed here, so the rows hold replies unless a guest watches. */
-        forkHoldLiveReplies: !forkStreamLiveReplies,
+        forkLiveReplyHold,
         /* fork:end fork-quiet-live-turn */
       })
     ).get(citedEntry.id);
@@ -830,12 +842,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
           : /* fork:end fork-coordinator-threads */ null,
     /* fork:end fork-bots */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-       A host that answers its threads inline keeps their question cards in a quiet wake. */
-    forkKeepRequestReports: forkThreadHost !== null,
+       A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake, and shows
+       the threads a turn started with its reply. */
+    forkHosted: forkThreadHost !== null,
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */
-    forkHoldLiveReplies: !findActive && !forkStreamLiveReplies,
+    forkLiveReplyHold: findActive ? undefined : forkLiveReplyHold,
     forkShowLatestHeldReply: awaitingUser !== null,
     /* fork:end fork-quiet-live-turn */
   });

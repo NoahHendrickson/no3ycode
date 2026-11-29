@@ -30,11 +30,29 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("draws each pull request with the state-coloured row PR chip and no loose stage label", () => {
+  it("shows a sprint or coordinator only launches that started, once their turn ends", () => {
+    expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
+      "forkLaunchesOnlyStarted: forkThreadHost !== null,",
+    );
+    expect(readSibling("../session-logic.ts")).toContain(
+      "(input.forkLaunchesOnlyStarted !== true || forkLaunch.threadId !== null)",
+    );
+    expect(readSibling("../hooks/useIncrementalTimelineEntries.ts")).toContain(
+      "left.forkLaunchesOnlyStarted === right.forkLaunchesOnlyStarted",
+    );
+    expect(readSibling("../components/chat/MessagesTimeline.logic.ts")).toContain(
+      "const timelineEntries = withoutHeldLaunches(",
+    );
+  });
+
+  it("draws the panel row's pull requests with the state-coloured row PR chip and no loose stage label", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     const shellCss = readSibling("../custom/ComposerShell.css");
-    expect(cards).toContain("<PullRequestRowChip");
-    expect(cards).toContain("pullRequestLookOf(link.snapshot)");
+    expect(readSibling("../custom/bots/BotThreadRowChips.tsx")).toContain("<PullRequestRowChip");
+    // The panel row's chips, from the one shared hook and list, so both rows read the same.
+    expect(cards).toContain("useBotThreadRowChips(thread, threadRef.environmentId)");
+    expect(cards).toContain("<BotThreadRowChips");
+    expect(readSibling("../custom/bots/BotThreadsCompactRow.tsx")).toContain("<BotThreadRowChips");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
       /\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{\s*--fork-status-chip-edge:\s*none;\s*--fork-pr-chip-edge:\s*none;/u,
@@ -49,7 +67,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("drops a launched thread's turn reports, so its row shows once", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("forkLaunchedThreads(timelineEntries, forkKeepRequestReports)");
+    expect(logic).toContain("forkLaunchedThreads(timelineEntries, forkHosted)");
     expect(logic).toContain("if (forkUnshownEntryIds.has(timelineEntry.id)) continue;");
   });
 
@@ -62,7 +80,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain('const ready = props.kind === "launch" ? live.ready : null;');
+    // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.
+    expect(cards).toContain(
+      'const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;',
+    );
+    expect(cards).toContain("ready={live.ready !== null}");
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
     expect(cards).toContain("FORK_THREAD_CARD_SURFACE");
     expect(cards).toContain("<ForkThreadReadyToMerge");
@@ -72,6 +94,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     expect(readyCard).toContain("threadMergeRequestText(");
     expect(readyCard).not.toContain("usePullRequestActionRunner");
+    expect(readyCard).toContain("disabled={!canSend || !props.ready}");
   });
 
   it("answers a thread's open question or approval inline, and only inline in a sprint", () => {
@@ -88,7 +111,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "(keepRequestReports && isForkWorkRequestReport(entry))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkKeepRequestReports: forkThreadHost !== null,",
+      "forkHosted: forkThreadHost !== null,",
     );
   });
 });

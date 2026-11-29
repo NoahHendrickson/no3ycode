@@ -21,6 +21,7 @@ import Wrench01Icon from "@hugeicons/core-free-icons/Wrench01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
 
+import { NO3Y_TOOL_LEAF } from "@t3tools/shared/forkNo3yToolLeaf";
 import type { ColorValue } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
@@ -66,23 +67,27 @@ const BY_SYMBOL: Readonly<Record<string, No3yWorkIcon>> = {
   xmark: stroke(XIcon),
 };
 
+/** no3y's own tool rows (`"t3-code"`) — see `.fork/customizations.yaml#fork-no3y-tool-leaf`. */
+export const NO3Y_TOOL_LEAF_WORK_ICON = stroke(NO3Y_TOOL_LEAF);
+
 /** The Hugeicon for a work row's icon, or undefined to keep upstream's. */
 export function no3yWorkIcon(icon: WorkRowIconName): No3yWorkIcon | undefined {
   return BY_SYMBOL[typeof icon === "string" ? icon : icon.ios];
 }
 
-/** Draws a mapped work-row icon; only the no3y layout mounts it, so only it resolves tint classes. */
+/** Draws a mapped work-row icon (and the no3y tool leaf in either layout), resolving tint classes. */
 export function No3yWorkLogIcon(props: {
   readonly icon: No3yWorkIcon;
   readonly color: ColorValue;
   readonly colorClassName?: string;
+  readonly size?: number;
 }) {
   const classColor = useResolveClassNames(props.colorClassName ?? "").accentColor;
   return (
     <HugeIcon
       icon={props.icon.icon}
       filled={props.icon.filled}
-      size={16}
+      size={props.size ?? 16}
       color={props.colorClassName === undefined ? props.color : (classColor ?? props.color)}
     />
   );

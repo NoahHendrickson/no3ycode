@@ -1,7 +1,7 @@
 import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { backgroundWorkActivity } from "./backgroundWorkActivity.logic";
+import { backgroundWork } from "./backgroundWorkActivity.logic";
 
 const task = (
   kind: OrchestrationV2PendingBackgroundTask["kind"],
@@ -13,7 +13,7 @@ const task = (
     ...(description === undefined ? {} : { description }),
   }) as OrchestrationV2PendingBackgroundTask;
 
-describe("backgroundWorkActivity", () => {
+describe("backgroundWork", () => {
   it.each([
     // A raw command with env assignments and a scratch path.
     [
@@ -76,40 +76,52 @@ describe("backgroundWorkActivity", () => {
     ],
     [task("background_task"), "Waiting on a background task"],
   ])("reads %j as %j", (input, expected) => {
-    expect(backgroundWorkActivity([input])).toBe(expected);
+    expect(backgroundWork([input]).activity).toBe(expected);
   });
 
   it("leads with what the thread waits on and counts the other things going on", () => {
-    expect(backgroundWorkActivity([])).toBeNull();
+    expect(backgroundWork([]).activity).toBeNull();
     // A dev server left up ranks under a review; the same work twice counts once.
     expect(
-      backgroundWorkActivity([
+      backgroundWork([
         task("command", "vp run dev"),
         task("subagent", "Neon review round 1"),
         task("command", "vp test run a.test.ts"),
         task("command", "vp test run b.test.ts"),
-      ]),
+      ]).activity,
     ).toBe("Running neon review +2");
     // A description outranks a dev server left up.
     expect(
-      backgroundWorkActivity([
+      backgroundWork([
         task("command", "vp run dev"),
         task("subagent", "Subagent: Explore sidebar code"),
-      ]),
+      ]).activity,
     ).toBe("Explore sidebar code +1");
     // Unless the agent said it waits on that server.
     expect(
-      backgroundWorkActivity([
+      backgroundWork([
         { ...task("command", "vp run dev"), awaited: true },
         task("subagent", "Subagent: Explore sidebar code"),
-      ]),
+      ]).activity,
     ).toBe("Running dev server +1");
     // Tasks known only by their kind read as the composer's banner counts them, waiting included.
-    expect(backgroundWorkActivity([task("command", "ls"), task("command", "pwd")])).toBe(
+    expect(backgroundWork([task("command", "ls"), task("command", "pwd")]).activity).toBe(
       "Running 2 commands",
     );
-    expect(backgroundWorkActivity([task("command", "ls"), task("subagent")])).toBe(
+    expect(backgroundWork([task("command", "ls"), task("subagent")]).activity).toBe(
       "Waiting on 1 subagent and 1 command",
     );
+  });
+
+  it("is busy unless every task is a dev server left up, which never changes the PR", () => {
+    const busy = (...tasks: OrchestrationV2PendingBackgroundTask[]) => backgroundWork(tasks).busy;
+    expect(busy()).toBe(false);
+    expect(busy(task("command", "vp run dev"), task("command", "cd apps/web && vite"))).toBe(false);
+    expect(busy({ ...task("command", "vp run dev"), awaited: true })).toBe(true);
+    // A chain that tests or builds first is still at work while those steps run.
+    expect(busy(task("command", "vp run test && vp run dev"))).toBe(true);
+    // A subagent whose title names a dev server is still at work.
+    expect(busy(task("subagent", "Start the dev server and fix the layout"))).toBe(true);
+    expect(busy(task("command", "vp run dev"), task("command", "ls"))).toBe(true);
   });
 });

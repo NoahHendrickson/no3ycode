@@ -27,6 +27,9 @@ import { sidebarV2CardKind } from "../custom/bots/SidebarV2BotCardBody";
 import { SPRINT_CONTEXT_DIRECTORY } from "../custom/sprints/sprintContextFiles";
 import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
 import {
+  SPRINT_CHANGE_PREVIEW_BYTES,
+  SPRINT_FILE_PREVIEW_BYTES,
+  SPRINT_HOOK_OUTPUT_LIMIT,
   SPRINT_PROJECTS_FILE,
   SPRINT_RULES_VERSION,
   sprintRulesRefresh,
@@ -85,23 +88,31 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
     NodeFS.writeFileSync(NodePath.join(folder, relativePath), contents);
   };
   for (const file of files) write(file.relativePath, file.contents);
-  const runTurnHook = () => {
+  const run = (event: "UserPromptSubmit" | "SessionStart") => {
     const settings = JSON.parse(
       NodeFS.readFileSync(NodePath.join(folder, ".claude/settings.json"), "utf8"),
     );
     return NodeChildProcess.execFileSync(
       "/bin/sh",
-      ["-c", settings.hooks.UserPromptSubmit[0].hooks[0].command],
-      { env: { PATH: process.env.PATH, CLAUDE_PROJECT_DIR: folder }, encoding: "utf8" },
+      ["-c", settings.hooks[event][0].hooks[0].command],
+      {
+        env: { PATH: process.env.PATH, CLAUDE_PROJECT_DIR: folder },
+        encoding: "utf8",
+      },
     );
   };
-  return { folder, write, runTurnHook };
+  return {
+    folder,
+    write,
+    runTurnHook: () => run("UserPromptSubmit"),
+    runSessionStart: () => run("SessionStart"),
+  };
 }
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 8,
-  sha256: "68a2add9f47f69c143302f60a9cb3b02b3ad9e23261be1100387b091357de705",
+  version: 9,
+  sha256: "e8180a609721170cc7cc99bfa3a41ca33d42d73fbc38f85aecd028d7f932e0fd",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -144,9 +155,10 @@ describe("fork guard: fork-sprints", () => {
   it("tells the sprint about its context files on every turn", () => {
     expect(seededFile("CLAUDE.md")).toContain(`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder`);
     const settings = JSON.parse(seededFile(".claude/settings.json"));
-    const turnHook: string = settings.hooks.UserPromptSubmit[0].hooks[0].command;
-    expect(turnHook).toContain("Now:");
-    expect(turnHook).toContain(`$CLAUDE_PROJECT_DIR/${SPRINT_CONTEXT_DIRECTORY}`);
+    expect(settings.hooks.UserPromptSubmit[0].hooks[0].command).toBe(
+      'sh "$CLAUDE_PROJECT_DIR/.claude/hooks/turn.sh"',
+    );
+    expect(seededFile(".claude/hooks/turn.sh")).toContain("Now:");
     expect(readSibling("../custom/sprints/SprintPanel.tsx")).toContain("<SprintPanelTabStrip");
   });
 
@@ -163,15 +175,103 @@ describe("fork guard: fork-sprints", () => {
       write("context/spec.md", "spec");
       write(`${SPRINT_OWNER_EDITS_DIRECTORY}/CREW.md`, "");
       const first = run();
-      expect(first).toContain("Library files:\nspec.md");
+      expect(first).toContain("Library files added, newest first:\nspec.md");
       expect(first).toContain("Your owner changed CREW.md. It now reads:\n# Instructions");
       expect(first).toContain("MEMORY.md changed. It now reads:\n# Memory");
       // Shown once: the marker goes with it, and memory is shown again only when it changes.
       const second = run();
       expect(second).not.toContain("Your owner changed");
       expect(second).not.toContain("MEMORY.md changed");
+      expect(second).not.toContain("Library files");
+      // A change shows only what changed.
       NodeFS.appendFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "- 2026-11-27: Use pnpm.\n");
-      expect(run()).toContain("- 2026-11-27: Use pnpm.");
+      const third = run();
+      expect(third).toContain(
+        "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-27: Use pnpm.",
+      );
+      expect(third).not.toContain("# Memory");
+      // A reorder changes the file but no line of it, so there is nothing to show.
+      const memory = NodeFS.readFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "utf8");
+      NodeFS.writeFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        memory.split("\n").toReversed().join("\n"),
+      );
+      expect(run()).not.toContain("MEMORY.md changed");
+    } finally {
+      NodeFS.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps every hook's output short enough to reach the sprint whole, saying where it cut", () => {
+    const limit = SPRINT_HOOK_OUTPUT_LIMIT;
+    const long = (label: string) =>
+      Array.from(
+        { length: 300 },
+        (_, line) => `- 2026-11-28: ${label} line ${line}, long enough to count.`,
+      ).join("\n");
+    const { folder, write, runTurnHook, runSessionStart } = sprintFolder(seeded);
+    try {
+      write(SPRINT_PLAN_FILE, `# Plan\n\nGoal: Ship it\n${long("plan")}\n`);
+      write("STATE.md", `# State\n\n## Open\n\n${long("state")}\n`);
+      write(SPRINT_MEMORY_FILE, `# Memory\n\n${long("memory")}\n`);
+      write("CREW.md", `# Instructions\n\n${long("crew")}\n`);
+      for (let index = 0; index < 120; index += 1) {
+        write(
+          `context/${String(index).padStart(3, "0")}-a-report-with-a-rather-long-descriptive-name.md`,
+          "x",
+        );
+      }
+      const started = runSessionStart();
+      expect(started.length).toBeLessThan(limit);
+      expect(started).toContain("Goal: Ship it");
+      expect(started).toContain(
+        `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read STATE.md for the rest.)`,
+      );
+      expect(started).toContain(
+        "Your MEMORY.md is too long to show here. Read the whole file before you act.",
+      );
+      expect(started).toContain("Library files: 120, newest first:");
+      expect(started).toContain("(List the folder for the rest.)");
+      // The session start marked what it showed, so the first turn repeats none of it.
+      expect(runTurnHook()).not.toMatch(/MEMORY\.md changed|Library files/);
+
+      // A line added at the end of a long memory still reaches the sprint.
+      NodeFS.appendFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        "- 2026-11-29: Newest fact.\n",
+      );
+      write("context/zz-new-report.md", "new");
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/CREW.md`, "");
+      const turn = runTurnHook();
+      expect(turn.length).toBeLessThan(limit);
+      expect(turn).toContain(
+        "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-29: Newest fact.",
+      );
+      expect(turn).toContain("Library files added, newest first:\nzz-new-report.md");
+      expect(turn).toContain(
+        `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read CREW.md for the rest.)`,
+      );
+
+      // With no copy of what was shown, a changed memory is shown whole, up to its cap.
+      NodeFS.rmSync(NodePath.join(folder, ".claude/memory-seen.md"));
+      const reshown = runTurnHook();
+      expect(reshown.length).toBeLessThan(limit);
+      expect(reshown).toContain(
+        `(Cut after ${SPRINT_CHANGE_PREVIEW_BYTES} bytes: read MEMORY.md for the rest.)`,
+      );
+
+      // Everything at once still fits: what no longer does is named, owner edits first.
+      NodeFS.rmSync(NodePath.join(folder, ".claude/memory-seen.md"));
+      for (const file of ["CREW.md", SPRINT_PLAN_FILE, "STATE.md"]) {
+        write(`${SPRINT_OWNER_EDITS_DIRECTORY}/${file}`, "");
+      }
+      write("context/zz-another-report.md", "new");
+      const crowded = runTurnHook();
+      expect(crowded.length).toBeLessThan(limit);
+      expect(crowded).toContain("Your owner changed PLAN.md. It now reads:");
+      expect(crowded).toContain("MEMORY.md changed. Read it before you act.");
+      expect(crowded).toContain("Library files added, newest first:\nzz-another-report.md");
+      expect(runTurnHook()).not.toMatch(/owner changed|MEMORY\.md changed|Library files/);
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }
@@ -223,6 +323,14 @@ describe("fork guard: fork-sprints", () => {
 
   it("offers starter prompts in an empty sprint", () => {
     expect(readSibling("../custom/bots/BotMascot.tsx")).toContain("<SprintEmptyConversation");
+  });
+
+  it("says under each thread card what its working line says", () => {
+    const row = readSibling("../custom/bots/BotThreadsCompactRow.tsx");
+    expect(row).toContain("useBotThreadsRowLiveLine(");
+    expect(row).toContain("statusLine={");
+    expect(row).toContain("data-fork-bot-row-status");
+    expect(row).toContain("arm={statusLine !== null}");
   });
 
   it("lets the owner pick the sprint's model in the dialog", () => {

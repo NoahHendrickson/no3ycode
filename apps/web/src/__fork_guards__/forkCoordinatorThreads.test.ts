@@ -85,9 +85,14 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(sidebar).toContain("<SidebarV2CoordinatorsRow");
     expect(sidebar).toContain("coordinatorThreads.length === 0 ? null : (");
     expect(sidebar).toContain('toggleListSectionCollapsed("coordinators")');
-    expect(read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx")).toContain(
-      'label="Coordinators"',
-    );
+    const section = read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx");
+    expect(section).toContain('label="Coordinators"');
+    // The label leads with the coordinator icon, as Sprints leads with its own.
+    expect(section).toContain("icon={WorkflowSquare10Icon}");
+    // The chat header's title leads with the same icons, the slot a Petal's mascot uses.
+    const mascot = read("../custom/bots/BotMascot.tsx");
+    expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
+    expect(mascot).toContain("return <WorkflowSquare10Icon");
   });
 
   it("starts a new thread as a coordinator from the draft's toggle, rules before the task", () => {
@@ -223,7 +228,7 @@ describe("fork guard: fork-coordinator-threads", () => {
   it("answers a delegated child's question on its card where the host answers inline", () => {
     // A settled card keeps the question and its answer, read off the child.
     const host = read("../custom/coordinator/coordinatorThreadHost.tsx");
-    expect(host).toContain("useChildQuestionAnswers(props.thread, props.requestId, props.kind)");
+    expect(host).toContain("useChildAnswers(props.thread, props.requestId, props.kind)");
     expect(host).toContain("<ForkAnsweredRequestCard");
     // The server words a coordinator's wake for the card, not for asking the owner itself, and
     // its quiet reply hides the wake's turn, keeping the card (custom/bots/quietBotWakes).

@@ -26,7 +26,7 @@ export interface BotPullRequest {
   readonly number: number;
   /** Its state from a thread's own link; null when only its branch or a line names it. */
   readonly snapshot: ThreadPullRequestSnapshot | null;
-  /** The thread's branch pull request this is, whose state the shared summaries may hold. */
+  /** The thread's attached or branch pull request this is, whose state the shared summaries hold. */
   readonly branch: ThreadLinkedPullRequest | null;
 }
 
@@ -42,7 +42,8 @@ export interface BotDigestLinks {
   >;
 }
 
-/** A thread's pull request in the sidebar badge's order: its linked one, else its branch's. */
+/** A thread's pull request in the composer chip's order: its current link, else the one attached
+    to it, else its branch's. */
 function botThreadPullRequest(shell: EnvironmentThreadShell): BotPullRequest | null {
   return ownPullRequest(shell, resolveThreadCurrentPullRequestLink(shell.pullRequests));
 }
@@ -54,10 +55,10 @@ function ownPullRequest(
   if (current !== null) {
     return { url: current.url, number: current.number, snapshot: current.snapshot, branch: null };
   }
-  const branch = shell.branchPullRequest ?? null;
-  return branch === null
+  const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
+  return attached === null
     ? null
-    : { url: branch.url, number: branch.number, snapshot: null, branch };
+    : { url: attached.url, number: attached.number, snapshot: null, branch: attached };
 }
 
 /** A thread row's pull requests: its own (botThreadPullRequest's pick), then its other merged

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProviderDriverKind } from "@t3tools/contracts";
+import { NO3Y_TOOL_LEAF } from "@t3tools/shared/forkNo3yToolLeaf";
 import type { CSSProperties } from "react";
 
 import { ComposerWorkspaceTriggerIcon } from "~/custom/ComposerWorkspaceFooter";
@@ -67,6 +68,13 @@ function Glyphs() {
       </Row>
       <Row label="Coordinator">
         <CoordinatorIcon className="size-4" />
+      </Row>
+      <Row label="no3y tool">
+        <HugeGlyph
+          data={NO3Y_TOOL_LEAF}
+          filled={false}
+          className="size-4 stroke-2 text-icon-muted"
+        />
       </Row>
       <Row label="Worktree">
         <WorktreeIcon className="size-3" />

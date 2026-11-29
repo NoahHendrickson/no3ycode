@@ -298,7 +298,9 @@ export function ViewedImagesTimelineRow({
             alt={image.alt}
             srcFragment={image.srcFragment}
             workspaceRoot={workspaceRoot}
-            maxHeightRem={10}
+            /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+            maxHeightRem={5}
+            /* fork:end fork-viewed-image-thumbnails */
             onImageExpand={onImageExpand}
           />
         ) : null;

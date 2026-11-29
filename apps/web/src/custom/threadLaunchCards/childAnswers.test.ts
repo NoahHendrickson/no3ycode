@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { childQuestionAnswers } from "./coordinatorAnswers";
+import { childApprovalAnswers, childQuestionAnswers } from "./childAnswers";
 
 // The live case: a Claude child's AskUserQuestion, answered "Red" on the coordinator's card.
 const requestId = "runtime-request:child-toolu";
@@ -40,5 +40,19 @@ describe("childQuestionAnswers", () => {
     expect(childQuestionAnswers([pending], requestId)).toBeNull();
     const blank = { ...answered, questionAnswer: { answers: { q: "" } } };
     expect(childQuestionAnswers([blank], requestId)).toBeNull();
+  });
+});
+
+describe("childApprovalAnswers", () => {
+  const approvalId = "runtime-request:child-approval";
+  const asked = { type: "approval_request", requestId: approvalId, prompt: "Run vp i?" };
+  it("reads what the approval asked and the decision it got, wherever it was given", () => {
+    const requests = [{ id: approvalId, kind: "command", decision: "accept" as const }];
+    expect(childApprovalAnswers(requests, [asked], approvalId)).toEqual([
+      { question: "Run vp i?", answer: "Approved" },
+    ]);
+    expect(
+      childApprovalAnswers([{ id: approvalId, kind: "command" }], [asked], approvalId),
+    ).toBeNull();
   });
 });

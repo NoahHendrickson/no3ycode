@@ -626,9 +626,8 @@
     text, so a rewritten string misses its catalog entry and shows in
     English in every other locale. The fork's copy is English-first; this
     keeps the name right everywhere instead of translated.
-    Upstream's "T3" letter glyph (T3Wordmark), which marks the app's own tool
-    rows in the transcript and heads the standalone auth pages, is shadowed
-    with the no3y flower as currentColor line art: the outline cells of
+    Upstream's "T3" letter glyph (T3Wordmark), which heads the standalone
+    auth pages, is shadowed with the no3y flower as currentColor line art: the outline cells of
     assets/fork/n3-favicon.svg merged into row runs, the same path in the
     web shadow, the mobile T3Wordmark and the widget T3Mark.svg (the guard
     derives it from the favicon). The auth header spells "no3y Code" beside
@@ -682,6 +681,31 @@
     - scripts/build-desktop-artifact.ts
   verify:
     - apps/web/src/__fork_guards__/forkBrandName.test.ts
+
+- id: fork-no3y-tool-leaf
+  intent: >
+    Transcript rows for no3y's own tools (upstream's "t3-code" work-row icon,
+    web and mobile) and the "Created thread" lifecycle row draw a single
+    leaf traced from the Noey Brand Figma (node 170:5336). It is one
+    Hugeicons-shaped constant in @t3tools/shared/forkNo3yToolLeaf, drawn by
+    the fork's glyph renderers (HugeGlyph on web, No3yWorkLogIcon/HugeIcon
+    on mobile), so it takes each row's ink, size and stroke like its
+    neighbours. The no3y flower (T3Wordmark) stays the brand mark on the
+    auth pages, the mobile header, the widgets and the Android notification
+    icon.
+  tier: 4
+  files:
+    - packages/shared/src/forkNo3yToolLeaf.ts
+    - apps/mobile/fork/no3yWorkIcons.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+    - apps/web/src/components/chat/V2LifecycleRow.tsx
+    - apps/mobile/src/features/threads/thread-work-log.tsx
+    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` subpath export.
+    - packages/shared/package.json
+  verify:
+    - apps/web/src/__fork_guards__/forkNo3yToolLeaf.test.ts
 
 - id: fork-marker
   intent: >
@@ -2949,7 +2973,9 @@
     one door. Pull requests opens /pull-requests under Automations. Usage is
     upstream's footer icon beside Settings, unchanged. Upstream's footer Pull requests
     icon is deleted outright: the V2 sidebar is the footer's only consumer, so
-    the labeled row is the one owner. Upstream always
+    the labeled row is the one owner. Upstream's footer Issues icon is deleted
+    too, at the owner's ask; the command palette's Open issues still opens
+    /issues. Upstream always
     shows the undo notice in the footer's utility menu (#26874). Type is literal 0.875rem so the panel's 13px text-xs remap cannot
     shrink it.
 
@@ -5762,6 +5788,19 @@
     as a bot check-in) sends nothing either. Runs from automations that list
     their runs, and pinned runs, still alert. If that read fails it alerts
     anyway, since a missed approval costs more than an extra notification.
+    Past those, a finished turn pushes only when it says something to the
+    owner (silentCompletionReason, judged on the latest shell when the hold
+    ends and dropped in alertUnlessSilent): a bot's wake only when the server's report on its shell
+    (latestVisibleMessage) is newer than the run, so "Nothing to report."
+    stays silent as on the desktop (isQuietBotCompletion); a bot's work
+    (bot-work:<bot>) never while that bot is present and unarchived, since
+    fork-bot-work-reports wakes the bot to report it; and no turn the owner
+    started that a client had open when it finished (lastVisitedAt at or
+    after completion), approximating the server's "watched" test: the shell
+    has no run origin, so an owner message at or after the run's request
+    stands in for it. Waits and failures are
+    untouched. A completion within 2 minutes of the last alert that made a
+    sound goes out passive (no sound) instead.
     No server, contract, or web
     code changes, so upstream syncs only touch it if the shell stream's wire
     shape changes.
@@ -5913,6 +5952,16 @@
     and its hover-only actions (TimelineAssistantRows), so the three hover as one; a launch stays
     where the call happened (one run's consecutive calls in one row) only when neither its launch
     turn nor any later referring turn shows a reply.
+    A host (a sprint or a coordinator) shows only launches that started, and only once their turn
+    can show its reply (owner, 2026-11-29: "I don't like how we show that you tried to start a
+    thread before the actual response comes through"): ThreadTimeline sets forkLaunchesOnlyStarted on
+    the entries input, so session-logic leaves a call still running or failed as the tool step it is
+    (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
+    incremental derive compare the flag), and deriveMessagesTimelineRows drops the launches of the
+    turn still answering from its entries (withoutHeldLaunches, under the one host flag forkHosted),
+    exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
+    shows some replies mid-turn, and not forkShowLatestHeldReply),
+    so its steps stay one group. A plain thread or Petal keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -5946,19 +5995,30 @@
     ComposerPendingUserInputPanel, bordered and ruled into sections with only the question filled, a
     typed answer as a third row under the options and Open thread at the end of the Submit row
     (the override's afterOptions / afterActions slots; Enter in the typed answer waits out IME
-    composition); an approval in forkApprovalNoticeItem. The answer goes straight to the thread,
+    composition); an approval in forkApprovalNoticeItem. A detail that lists the request decides
+    whether it is still open; one that does not (a copy cached before the request, or still loading)
+    yields to the shell, which is always live, while it names the request (childRequestPendingOf;
+    owner's report, 2026-11-29: cards vanished before they were answered), and the card body waits
+    for the question to load rather than drawing empty. The answer goes straight to the thread,
     and the host hears it (onAnswered): a sprint logs it to ANSWERS.md in its folder (fork-sprints).
     Once settled the host draws the card (AnsweredRequest): a sprint keeps it with the question and
-    the answer read back from ANSWERS.md, or the thread's row when the answer came from elsewhere.
+    the answer read back from ANSWERS.md, else, once that file has loaded without it, from the
+    thread's own record (threadLaunchCards/childAnswers: a question's answered item, an approval's
+    decision), as a coordinator reads it. With no answer it draws the thread's row only when no
+    launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
+    forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
-    but keeps the report's card (forkKeepRequestReports, set where a host is), and a sprint's
+    but keeps the report's card (forkHosted, set where a host is), and a sprint's
     composer shows no digest asks (BotDigest), so the card is the only place. A Petal has no host:
     its report is the thread's row, its quiet wake goes whole, and it answers from its digest.
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
-    the title, the sidebar's status mark, a failed thread's error, and a chip per
-    pull request (its links plus the linked and branch PR the composer chip shows), rendered as an
+    the title, the sidebar's status mark, a failed thread's error, and the bot panel row's PR chips
+    through the one hook and list both rows use (bots/BotThreadRowChips useBotThreadRowChips and
+    BotThreadRowChips: its own PR, the current link, else the one attached to it, else its branch's,
+    then merged ones, two chips then "+N"; its own read through useBotPullRequestState so an attached
+    or branch-only PR keeps its state), rendered as an
     interactive button through the shared row PR chip (ComposerPullRequestChip PullRequestRowChip
     with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
     purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
@@ -5971,8 +6031,16 @@
     banner's count by kind, waiting included; "+N" for other work. The label names the work, and the
     status mark shows whether the thread waits on it). Never the raw command, a path or an env
     assignment (owner's report, 2026-11-28: a row read "Running · S=/private/tmp/…"). Ready to merge shows only via a launch row's card below it and
-    waits until the thread is idle with nothing in the background (maintainer's report,
-    2026-11-27: a child still running a review read ready).
+    waits until the thread is idle with nothing in the background that can change the PR
+    (maintainer's report, 2026-11-27: a child still running a review read ready); a dev server
+    left up (a command that is only a dev server, not a chain that tests or builds first, and not a
+    subagent) still shows but never holds it back (backgroundWork's busy). An archived thread reads
+    "Archived" and offers no card (threadRowLiveState).
+    Once a launch row has shown that card for a PR, it keeps it while the PR stays open (readyCardLink,
+    remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
+    updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
+    "Showing something and then taking it away is just a bad UX"). It goes when the PR merges or
+    closes, or the thread is archived.
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
@@ -6005,10 +6073,12 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
+    - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/forkWorkReports.ts
   shadows: []
   watch:
     - apps/web/src/session-logic.ts
+    - apps/web/src/hooks/useIncrementalTimelineEntries.ts
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/ThreadTimeline.tsx
@@ -6019,6 +6089,7 @@
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
+    - apps/web/src/custom/threadLaunchCards/childAnswers.test.ts
     - apps/web/src/custom/backgroundWorkActivity.logic.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -6828,7 +6899,7 @@
     first step, so the live group is named for the run, and a status line
     the user opened stays open across updates, as it did when the whole turn
     was one stretch. The held replies are worked out once per derive. MessagesTimeline opts in with
-    forkHoldLiveReplies, except while Find is open, which searches reply
+    forkLiveReplyHold ("all"), except while Find is open, which searches reply
     text, and the guest share page opts out (forkStreamLiveReplies), so a
     guest still watches replies stream as upstream shows them. While the turn
     waits on the user (an approval or a question), the newest reply shows,
@@ -6841,26 +6912,37 @@
     without the flag and keep upstream's shapes. The guard runs one fixture
     through Zen and through the hold and requires the same replies, so a sync
     that adds a Zen exemption fails it. The no3y iOS app is unchanged.
+    NoeyLessZen (Settings, Chat, Activity; custom/noeyLessZen; device-local, off by default, owner
+    2026-11-28) makes the hold "chunks" (custom/noeyLessZen.logic noeyLessZenHeldReplies): a held
+    reply shows once at least ten steps came before it since the last shown one and a step follows
+    it, so a long turn reads as chunks of steps with what the agent said between them. The newest
+    held reply after the last shown one still splits the steps unshown, as without the setting; the
+    turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
+    there and says why.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
+    - apps/web/src/custom/noeyLessZen.tsx
+    - apps/web/src/custom/noeyLessZen.logic.ts
   shadows: []
   watch:
-    # Fenced: the forkHoldLiveReplies input, forkLiveReplyIds, the filter in
+    # Fenced: the forkLiveReplyHold input, forkHeldReplies, the filter in
     # timelineRowEntries after the visibility filters (and its
     # forkLiveReplies parameter), the skipped row for the newest reply in
     # deriveMessagesTimelineRows, the live group's run-named id, and
     # forkFoldableActiveRunIds, which drops the ended run from both fold
     # derivations (the rows and the citation lookup).
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    # Fenced: passes forkHoldLiveReplies (to the rows and the citation fold
-    # lookup), the forkStreamLiveReplies prop, and
+    # Fenced: works out forkLiveReplyHold once and passes it (to the rows and
+    # the citation fold lookup), the forkStreamLiveReplies prop, and
     # reads liveAnswerPreview in every mode (upstream gates it to Zen).
     - apps/web/src/components/chat/MessagesTimeline.tsx
     # Fenced: passes forkStreamLiveReplies through to MessagesTimeline.
     - apps/web/src/components/chat/ReadOnlyThreadTimeline.tsx
     # Fenced: the guest page sets forkStreamLiveReplies.
     - apps/web/src/components/guest/GuestPage.tsx
+    # Fenced: renders custom/noeyLessZen's row, and its Restore defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
   verify:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/forkWorkingRowLast.test.ts
@@ -8292,7 +8374,9 @@
     Mascot grid; BotMascotDetailsSection) or the card's context menu
     (botMascotMenu); the new tag is set before the old one is cleared. An empty
     bot conversation shows the mascot large, and the stage header shows just the
-    mascot and the bot's title, without the No project crumb (ChatHeader). The
+    mascot and the bot's title, without the No project crumb (ChatHeader). A sprint's or a
+    coordinator's title there leads with its sidebar section's icon instead (BotHeaderMascot:
+    Package04, workflow-square-10; owner, 2026-11-28). The
     mascots do not animate. A bot
     keeps the name it was given from every client: the orchestrator never
     starts a title regeneration for a thread tagged `bot`.
@@ -8303,7 +8387,8 @@
     still unsettles a bot settled by hand.
     A bot's conversation leaves out its wakes that found nothing: a run whose
     attempt completed without a failure, where the owner sent no message and
-    answered no question or approval, and whose final reply is the quiet reply
+    answered no question or approval, that started no thread (its launch row would go with it), and
+    whose final reply is the quiet reply
     (custom/bots/quietBotWakes; the reply and its predicate live in
     @t3tools/shared/forkBotTags, which the server's report reads too). The hide
     happens where MessagesTimeline.logic picks the entries it shows
@@ -8945,7 +9030,8 @@
     request, 2026-11-27: the goal tab is about the goal, not how threads run), Pull requests
     (custom/sprints/SprintPullRequests:
     every PR of the threads the Threads tab lists, failing checks and merge-ready first, each
-    with its stage and thread; a row opens the PR; sprintPullRequests.logic), Goal
+    with its stage and thread, one PR once however its URL is written (isSameChangeRequest); a row
+    opens the PR; sprintPullRequests.logic), Goal
     (custom/sprints/SprintGoal: the owner edits the goal; it and the Threads tab's model row each
     read PLAN.md fresh and rewrite only their Goal or Thread model line, withSprintGoal /
     withSprintThreadModel, and drop the PLAN.md owner-edit marker), Library, Instructions and Memory, modelled on Claude Projects' one "Project
@@ -8953,8 +9039,15 @@
     CREW.md: the server adds it to every launched thread's first message, and CLAUDE.md imports
     it with `@CREW.md`, so the sprint and its threads read one text and the generated rules stay
     ours to update. Memory is MEMORY.md: CREW.md has each thread read it first and add dated
-    lines as it learns, and the turn hook shows the sprint its text whenever its checksum
-    changed. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
+    lines as it learns, and the turn hook shows the sprint only the lines that changed since it
+    last saw the file (a copy in .claude/memory-seen.md). The hooks are scripts T3 Code writes to
+    .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
+    and the replace list writes them before settings.json). Every hook stays well under the
+    ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
+    where it cut: SessionStart shows PLAN.md and STATE.md up to 2,500 bytes each, MEMORY.md
+    whole only when it fits (otherwise it tells the sprint to read it, since a cut memory reads
+    as the whole) and the newest library names; the fork-sprints guard runs the hooks on an
+    oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
     rewrote the file under it (sprintFileEditor.logic). An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
@@ -8970,8 +9063,8 @@
     (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
-    (fork-bot-digest-links botThreadRowPullRequests; one merged chip so the line fits the 224px
-    minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
+    (bots/BotThreadRowChips over fork-bot-digest-links botThreadRowPullRequests, which a thread's
+    row in the conversation draws too; one merged chip so the line fits the 224px minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
     2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
     text-sidebar-title (14px), the second line and the muted time text-sidebar-label (13px, the
@@ -8979,7 +9072,17 @@
     status mark centred on the title's first line (owner, 2026-11-28). The model reads as said
     aloud only when its short name does not open on a version: "Opus 5.5", but "Gemini 4 Neon" and
     "GPT-6-Astra", not "4 Neon" / "6 Astra"; a thread that saved no effort shows its model's
-    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). The tab
+    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). A third line, under an arm
+    from the status mark, says what the thread is doing: while it works, what its own working line
+    says (its latest thought's first sentence or bold heading, else "Running <program>" for the
+    command it runs; bots/botThreadsRowStatus.logic), else the background work it waits on
+    (backgroundWorkActivity, "Waiting on CI"), else, while it works, the working line's
+    thinking word, so the card keeps its height through a new prompt; nothing otherwise. A parity test
+    runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
+    atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
+    row only when the line's words change and never the list; the desktop app already keeps a
+    running thread's detail open; a browser reads no detail and shows the background work or the
+    thinking word, so the panel opens no stream per working row (owner, 2026-11-28). The tab
     strip has no track behind its closed tabs (Tabs track="none"); the open tab keeps the track under
     its pick (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
     label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
@@ -9011,7 +9114,8 @@
     hooks and paths hold; custom/sprints/sprintContextFiles: text up to 1 MB as UTF-8, anything
     else up to 20 MB as base64, through projects.writeFile's optional `encoding`, which the
     server decodes, fenced in contracts project.ts and server WorkspaceFileSystem). A turn hook
-    lists their names with every message so files added between turns are seen. There is no
+    names the files added or removed since it last looked, newest first, so files added between
+    turns are seen without the whole list on every message. There is no
     remove button: the server has no delete call, so the owner asks the sprint.
 
     What the owner sends a sprint always steers into its running turn (ChatComposer
@@ -9053,6 +9157,8 @@
     - apps/web/src/custom/sprints/sprintThreadHost.tsx
     - apps/web/src/custom/sprints/sprintFiles.ts
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
+    - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
@@ -9073,6 +9179,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
     - apps/web/src/custom/sprints/sprintFileEditor.logic.test.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
   intent: >
@@ -10573,7 +10680,9 @@
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
     after the Petals in Code and after New chat in Chat, the open mode's only: listed, unarchived,
     tagged, no Petal or sprint (coordinatorThreads listSidebarCoordinators), oldest first, as
-    ordinary thread cards with their usual menu. It folds per device with the other list sections
+    ordinary thread cards with their usual menu. Its label leads with the draft toggle's
+    workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
+    folds per device with the other list sections
     (SidebarV2BotsSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
@@ -10611,8 +10720,8 @@
     forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
     while that request is open, so the owner answers the child in place, and as the child's row
     once answered as the answered card (the question, a check and the answer), read from the
-    child's own answered user_input_request item (custom/coordinator/coordinatorAnswers; only an
-    answered card subscribes to its child, through a memoized atom), else the child's row; the
+    child's own record (custom/threadLaunchCards/childAnswers; only an answered card subscribes to
+    its child, through a memoized atom), else the child's row unless a launch row draws it; the
     coordinator keeps no ANSWERS.md (sprint-only). The server's notice of a child's question
     tells a parent to ask the user when the task does not settle it; for a coordinator parent
     it says instead that the owner answers on the card and never to ask or restate it, then to
@@ -10657,8 +10766,8 @@
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
     - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
     - apps/web/src/custom/bots/BotThreadsCompactRow.tsx
+    - apps/web/src/custom/bots/BotThreadRowChips.tsx
     - apps/web/src/custom/coordinator/coordinatorDraft.ts
-    - apps/web/src/custom/coordinator/coordinatorAnswers.ts
     - apps/web/src/custom/coordinator/SidebarV2CoordinatorsSection.tsx
     - apps/web/src/custom/SidebarV2ListSection.tsx
     - apps/web/src/custom/sidebarV2SectionThreads.ts
@@ -10714,7 +10823,6 @@
   verify:
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
-    - apps/web/src/custom/coordinator/coordinatorAnswers.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
@@ -10839,3 +10947,19 @@
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts
     - apps/server/src/pullRequest/PullRequestWatchService.test.ts
     - apps/server/src/mcp/McpHttpServer.test.ts
+
+- id: fork-viewed-image-thumbnails
+  intent: >
+    Images an agent opens with its file-read tool (screenshots it checks its
+    work against) show under the work-log row as a strip of small thumbnails,
+    80px tall, side by side and wrapping when they don't fit. Upstream draws
+    them 160px tall, so a few wide screenshots stack full width down the
+    running turn. Clicking a thumbnail still opens the full-size viewer; the
+    image inside an expanded tool entry keeps its upstream size.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
