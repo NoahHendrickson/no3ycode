@@ -28,16 +28,18 @@ export type No3yFirstSendStep =
       };
     };
 
+/** The rules turn's message, the coordinator thread's first. */
+export function no3yCoordinatorRulesMessageId(message: QueuedThreadMessage): MessageId {
+  return MessageId.make(`${message.messageId}:coordinator-rules`);
+}
+
 /** The steps a queued new task sends before its own turn, and that turn; none for a plain task. */
 export function no3yFirstSend(
   message: QueuedThreadMessage,
   launch: StartTurnCommand,
 ): { readonly prelude: ReadonlyArray<No3yFirstSendStep>; readonly send: StartTurnCommand } {
   if (message.coordinator !== true) return { prelude: [], send: launch };
-  const turns = coordinatorFirstSendTurns(
-    launch,
-    MessageId.make(`${message.messageId}:coordinator-rules`),
-  );
+  const turns = coordinatorFirstSendTurns(launch, no3yCoordinatorRulesMessageId(message));
   return {
     prelude: [
       {
@@ -65,4 +67,10 @@ export function no3yFirstSend(
     ],
     send: turns.task,
   };
+}
+
+/** The message whose arrival ends a new task's "preparing": a coordinator thread starts with its
+    rules, and its task may never arrive (handed back to the thread when a later step fails). */
+export function no3yCreationMessageId(message: QueuedThreadMessage): MessageId {
+  return message.coordinator === true ? no3yCoordinatorRulesMessageId(message) : message.messageId;
 }

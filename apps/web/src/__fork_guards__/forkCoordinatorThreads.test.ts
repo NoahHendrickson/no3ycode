@@ -275,6 +275,9 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
     // Once the rules made the thread, a rejection hands the task to it, never to a new draft.
     expect(delivery).toContain("return yield* handBack(failure.message);");
+    expect(read(`${mobile}src/state/pending-thread-creation.ts`)).toContain(
+      "creationMessageId: no3yCreationMessageId(creation.message),",
+    );
     expect(read(`${mobile}fork/no3yCoordinatorDelivery.ts`)).toContain(
       "const turns = coordinatorFirstSendTurns(",
     );
