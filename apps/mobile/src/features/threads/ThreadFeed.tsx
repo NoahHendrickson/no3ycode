@@ -251,6 +251,13 @@ import {
   no3yLiveWordSeed,
 } from "../../../fork/no3yLiveStatus";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
+/* fork:end no3y-mobile-redesign */
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+import { useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
+import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
+import { createNo3yThreadRowPlacer } from "../../../fork/no3yThreadRows";
+/* fork:end no3y-sprint-transcript-rows */
+/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import {
   createNo3yTranscriptSpacing,
   type No3yRowGap,
@@ -2204,6 +2211,12 @@ function renderFeedEntry(
   }
   /* fork:end no3y-mobile-redesign */
 
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  if (entry.type === "no3y-thread-rows") {
+    return <No3yThreadRowList rows={entry.rows} standing />;
+  }
+  /* fork:end no3y-sprint-transcript-rows */
+
   if (entry.type === "guest-pending") {
     return (
       <ThreadGuestPendingMessage
@@ -2953,6 +2966,11 @@ function renderFeedEntry(
           onPressPreview={props.onPressPreview}
           onPlaybackStart={props.onPlaybackStart}
         />
+        {/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */}
+        {entry.no3yThreadRows === undefined ? null : (
+          <No3yThreadRowList rows={entry.no3yThreadRows} />
+        )}
+        {/* fork:end no3y-sprint-transcript-rows */}
         {/* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */}
         <ReplyActionsReveal
           shown={showAssistantMeta}
@@ -4208,14 +4226,25 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     { zen: props.toolCallVisibility === "zen" },
     m,
   );
+  const no3yPresentedFeed = no3yBubble
+    ? no3yLivePresentation(pendingTurnFeed, {
+        startedAt: props.activeWorkStartedAt,
+        keepLiveFold: setupRidesLiveRow,
+      })
+    : pendingTurnFeed;
+  /* fork:end no3y-mobile-redesign */
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  // A sprint's or coordinator's launches and work reports draw as its threads' rows.
+  const threadHost = useNo3yHostKind({
+    environmentId: props.environmentId,
+    threadId: props.threadId,
+  });
+  const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const presentedFeed = appendGuestPendingMessages(
-    no3yBubble
-      ? no3yLivePresentation(pendingTurnFeed, {
-          startedAt: props.activeWorkStartedAt,
-          keepLiveFold: setupRidesLiveRow,
-        })
-      : pendingTurnFeed,
-    /* fork:end no3y-mobile-redesign */
+    threadHost === null
+      ? no3yPresentedFeed
+      : placeThreadRows(no3yPresentedFeed, props.feed, props.latestRun, props.environmentId),
+    /* fork:end no3y-sprint-transcript-rows */
     guestShare,
     m,
   );
