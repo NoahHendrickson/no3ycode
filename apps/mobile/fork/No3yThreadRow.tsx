@@ -709,7 +709,12 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
           <No3yHostThreadRowBody
             thread={thread}
             statusKind={statusKind}
-            timeLabel={props.timeLabel}
+            timeLabel={
+              snoozed && props.snoozeWakeLabelText !== undefined
+                ? props.snoozeWakeLabelText
+                : props.timeLabel
+            }
+            pinned={pinned}
             pr={pr}
             palette={palette}
             providerMark={providerMark}

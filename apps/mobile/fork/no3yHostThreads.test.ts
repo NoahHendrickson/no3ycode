@@ -90,6 +90,9 @@ describe("no3yHostKind", () => {
     expect(
       no3yHostKind(makeThread("c", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["coordinator"])),
     ).toBeNull();
+    expect(
+      no3yHostKind(makeThread("s", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["sprint", "bot"])),
+    ).toBeNull();
   });
 });
 

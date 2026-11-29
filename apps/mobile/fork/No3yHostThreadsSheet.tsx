@@ -15,8 +15,8 @@ import {
   type HostChildGroupKey,
   type HostChildSort,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import { effectiveSnoozed, snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
+import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useEffect, useRef, useState } from "react";
@@ -46,13 +46,13 @@ import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import {
   filterNo3yHostThreads,
   groupNo3yHostThreads,
-  no3yHostKind,
   NO3Y_HOST_STATUS_FILTERS,
   type No3yHostStatusFilter,
 } from "./no3yHostThreads";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yThreadRow } from "./No3yThreadRow";
+import { useNo3yHostKind } from "./useNo3yThreadHost";
 
 type Segment = "threads" | "pullRequests" | "notes";
 
@@ -129,8 +129,11 @@ export function No3yHostThreadsSheet({
   const palette = flatGlassPalette(themeAppearance);
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const threadId = ThreadId.make(route.params.threadId);
-  const host = useAtomValue(environmentThreadShells.threadShellAtom({ environmentId, threadId }));
-  const kind = host === null ? null : no3yHostKind(host);
+  const kind = useNo3yHostKind({ environmentId, threadId });
+  const familyRead = useAtomValue(
+    threadFamilies.familyAtom(environmentId, threadId),
+    threadFamilyRead,
+  );
   const threads = useAtomValue(environmentThreadShells.quietThreadShellsAtom);
   const projects = useProjects();
   const now = useThreadListNow(threads);
@@ -165,13 +168,23 @@ export function No3yHostThreadsSheet({
   );
 
   const all = groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
-  const groups = filterNo3yHostThreads(all, { query: searching ? query : "", status, projectId });
   const childProjectIds = new Set(
     all.flatMap((group) => group.rows.map((row) => row.thread.projectId)),
   );
   const childProjects = projects
     .filter((project) => project.environmentId === environmentId && childProjectIds.has(project.id))
     .map((project) => ({ id: project.id, title: project.title }));
+  // A project whose threads all left no longer narrows the list, or the menu could not clear it.
+  const activeProjectId =
+    projectId !== null && childProjects.some((project) => project.id === projectId)
+      ? projectId
+      : null;
+  const groups = filterNo3yHostThreads(all, {
+    query: searching ? query : "",
+    status,
+    projectId: activeProjectId,
+  });
+  const activeSegment = kind === "sprint" ? segment : "threads";
 
   const openThread = (params: ReactNavigation.RootParamList["Thread"]) => {
     navigation.goBack();
@@ -193,7 +206,7 @@ export function No3yHostThreadsSheet({
 
   const menu = filterMenu({
     status,
-    projectId,
+    projectId: activeProjectId,
     projects: childProjects,
     sort,
     setStatus,
@@ -295,7 +308,7 @@ export function No3yHostThreadsSheet({
   );
 
   const body = () => {
-    if (segment !== "threads") {
+    if (activeSegment !== "threads") {
       return <Quiet palette={palette}>Not on the phone yet. Open this sprint on your Mac.</Quiet>;
     }
     if (groups.length === 0) {
@@ -303,9 +316,13 @@ export function No3yHostThreadsSheet({
         <Quiet palette={palette}>
           {all.length > 0
             ? "No threads match."
-            : kind === "coordinator"
-              ? "This coordinator has not delegated any work."
-              : "This sprint has not started any threads."}
+            : familyRead === "pending"
+              ? "Loading threads…"
+              : familyRead === "failed"
+                ? "Could not load these threads."
+                : kind === "coordinator"
+                  ? "This coordinator has not delegated any work."
+                  : "This sprint has not started any threads."}
         </Quiet>
       );
     }
@@ -328,63 +345,68 @@ export function No3yHostThreadsSheet({
           />
           {collapsed
             ? null
-            : group.rows.map(({ thread, statusKind }) => (
-                <No3yThreadRow
-                  key={`${thread.environmentId}:${thread.id}`}
-                  thread={thread}
-                  variant="child"
-                  statusKind={statusKind}
-                  statusSection={undefined}
-                  selected={false}
-                  snoozed={
-                    snoozeEnvironmentIds.has(thread.environmentId) &&
-                    effectiveSnoozed(thread, { now })
-                  }
-                  pinned={thread.pinnedAt != null}
-                  wokeAt={null}
-                  hasQueuedMessages={false}
-                  snoozePresetMinute={now}
-                  timeLabel={relativeTime(
-                    resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
-                    nowMs,
-                  )}
-                  project={null}
-                  providerInstance={resolveProviderInstance(thread)}
-                  providers={providersByEnvironmentId.get(thread.environmentId)}
-                  environmentLabel={null}
-                  settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
-                  snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
-                  snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
-                  pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
-                  autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(
-                    thread.environmentId,
-                  )}
-                  titleRegenerationSupported={titleRegenerationEnvironmentIds.has(
-                    thread.environmentId,
-                  )}
-                  onSelectThread={openChild}
-                  onOpenThreadPullRequests={openThreadPullRequests}
-                  onDeleteThread={actions.confirmDeleteThread}
-                  onArchiveThread={actions.archiveThread}
-                  onRenameThread={actions.renameThread}
-                  onRegenerateThreadTitle={actions.regenerateThreadTitle}
-                  onNewThreadOnBranch={newThreadOnBranch}
-                  onSettleThread={actions.settleThread}
-                  onSnoozeThread={actions.snoozeThread}
-                  onUnsnoozeThread={actions.unsnoozeThread}
-                  onUnsettleThread={actions.unsettleThread}
-                  onPinThread={actions.pinThread}
-                  onUnpinThread={actions.unpinThread}
-                  onSetThreadAutoSettle={actions.setThreadAutoSettle}
-                  onSwipeableWillOpen={(methods) => {
-                    if (openSwipeableRef.current !== methods) openSwipeableRef.current?.close();
-                    openSwipeableRef.current = methods;
-                  }}
-                  onSwipeableClose={(methods) => {
-                    if (openSwipeableRef.current === methods) openSwipeableRef.current = null;
-                  }}
-                />
-              ))}
+            : group.rows.map(({ thread, statusKind }) => {
+                const snoozed =
+                  snoozeEnvironmentIds.has(thread.environmentId) &&
+                  effectiveSnoozed(thread, { now });
+                return (
+                  <No3yThreadRow
+                    key={`${thread.environmentId}:${thread.id}`}
+                    thread={thread}
+                    variant="child"
+                    statusKind={statusKind}
+                    statusSection={undefined}
+                    selected={false}
+                    snoozed={snoozed}
+                    snoozeWakeLabelText={
+                      snoozed && thread.snoozedUntil != null
+                        ? snoozeWakeLabel(thread.snoozedUntil, { now })
+                        : undefined
+                    }
+                    pinned={thread.pinnedAt != null}
+                    wokeAt={null}
+                    hasQueuedMessages={false}
+                    snoozePresetMinute={now}
+                    // The time the "Last activity" sort orders by (shared HostChildSort).
+                    timeLabel={relativeTime(thread.latestUserMessageAt ?? thread.updatedAt, nowMs)}
+                    project={null}
+                    providerInstance={resolveProviderInstance(thread)}
+                    providers={providersByEnvironmentId.get(thread.environmentId)}
+                    environmentLabel={null}
+                    settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
+                    snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
+                    snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
+                    pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
+                    autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(
+                      thread.environmentId,
+                    )}
+                    titleRegenerationSupported={titleRegenerationEnvironmentIds.has(
+                      thread.environmentId,
+                    )}
+                    onSelectThread={openChild}
+                    onOpenThreadPullRequests={openThreadPullRequests}
+                    onDeleteThread={actions.confirmDeleteThread}
+                    onArchiveThread={actions.archiveThread}
+                    onRenameThread={actions.renameThread}
+                    onRegenerateThreadTitle={actions.regenerateThreadTitle}
+                    onNewThreadOnBranch={newThreadOnBranch}
+                    onSettleThread={actions.settleThread}
+                    onSnoozeThread={actions.snoozeThread}
+                    onUnsnoozeThread={actions.unsnoozeThread}
+                    onUnsettleThread={actions.unsettleThread}
+                    onPinThread={actions.pinThread}
+                    onUnpinThread={actions.unpinThread}
+                    onSetThreadAutoSettle={actions.setThreadAutoSettle}
+                    onSwipeableWillOpen={(methods) => {
+                      if (openSwipeableRef.current !== methods) openSwipeableRef.current?.close();
+                      openSwipeableRef.current = methods;
+                    }}
+                    onSwipeableClose={(methods) => {
+                      if (openSwipeableRef.current === methods) openSwipeableRef.current = null;
+                    }}
+                  />
+                );
+              })}
         </View>
       );
     });
@@ -400,7 +422,7 @@ export function No3yHostThreadsSheet({
         <View style={{ height: 40, paddingHorizontal: 16 }}>
           <SegmentedControl
             options={SEGMENTS}
-            selected={segment}
+            selected={activeSegment}
             onSelect={setSegment}
             role="tab"
           />

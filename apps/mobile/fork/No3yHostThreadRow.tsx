@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
@@ -164,7 +165,9 @@ const meta = { ...NO3Y_FONT.regular, fontSize: 14, lineHeight: 16 } as const;
 export function No3yHostThreadRowBody(props: {
   readonly thread: EnvironmentThreadShell;
   readonly statusKind: SidebarV2CardStatusKind | null;
+  /** Its last activity, or when a snoozed thread wakes. */
   readonly timeLabel: string;
+  readonly pinned: boolean;
   /** The summary the home row reads, for a pull request known only by its branch. */
   readonly pr: ThreadPrPresentation | null;
   readonly palette: FlatGlassPalette;
@@ -203,6 +206,9 @@ export function No3yHostThreadRowBody(props: {
           >
             {props.timeLabel}
           </Text>
+          {props.pinned ? (
+            <SymbolView name="pin" size={10} tintColor={palette.faintInk} type="monochrome" />
+          ) : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, overflow: "hidden" }}>
           {shown.map((chip) => (

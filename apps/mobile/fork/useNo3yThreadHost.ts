@@ -33,6 +33,14 @@ const needsYouAtom = Atom.family((key: string) =>
   ).pipe(Atom.withLabel(`no3y-thread-host-needs-you:${key}`)),
 );
 
+/** Whether the thread is a sprint or a coordinator, without following its live shell's ticks. */
+export function useNo3yHostKind(ref: {
+  readonly environmentId: string;
+  readonly threadId: string;
+}): No3yHostKind | null {
+  return useAtomValue(hostKindAtom(JSON.stringify([ref.environmentId, ref.threadId])));
+}
+
 /** The thread's host kind and how many of its children need the owner; null for other threads. */
 export function useNo3yThreadHost(
   ref: { readonly environmentId: string; readonly threadId: string } | undefined,

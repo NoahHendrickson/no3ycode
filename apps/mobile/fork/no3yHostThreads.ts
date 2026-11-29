@@ -32,9 +32,10 @@ export function no3yHostKind(
     readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
   },
 ): No3yHostKind | null {
+  // An archived host is put away, as the Mac's panel treats it (isListedBot).
+  if (shell.archivedAt !== null) return null;
   if (isSprintThread(shell.source)) return "sprint";
-  return shell.archivedAt === null &&
-    isForkCoordinatorThread({ tags: shell.source.tags, lineage: shell.lineage })
+  return isForkCoordinatorThread({ tags: shell.source.tags, lineage: shell.lineage })
     ? "coordinator"
     : null;
 }
