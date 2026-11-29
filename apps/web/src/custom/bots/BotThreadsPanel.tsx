@@ -362,14 +362,6 @@ export function useBotThreadsRow(
   };
 }
 
-// Basic UI kit 551:2943: the sidebar's thread title type and the second line's for the time,
-// muted, so the rows follow Sidebar font size (owner).
-const ROW_DENSITY = {
-  item: "gap-x-2 gap-y-1.5 px-2.5",
-  title: "text-sidebar-title",
-  time: "text-sidebar-label text-muted-foreground",
-} as const;
-
 /** A bot panel's thread row: its status mark, then the title and time over `detail`. With
     `arm`, an arm drops from the mark and turns into the detail's last line (a sprint card's
     status line). The sprint and coordinator panels share it, so they keep one focus, current and
@@ -393,23 +385,24 @@ export function BotThreadsRowFrame(props: {
         onClick={props.onOpen}
         onContextMenu={props.onContextMenu}
         className={cn(
-          "grid grid-cols-[auto_minmax(0,1fr)] items-start py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          ROW_DENSITY.item,
+          "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           props.current && "bg-accent",
         )}
         data-testid="bot-threads-row"
       >
-        {/* The title's type, so the mark centres on the title's first line at any size. */}
-        <span
-          className={cn("flex h-lh w-3 shrink-0 items-center justify-center", ROW_DENSITY.title)}
-        >
+        {/* The title's type, so the mark centres on the title's first line at any size. The
+            sidebar's title and second-line types (Basic UI kit 551:2943), so the rows follow
+            Sidebar font size (owner). */}
+        <span className="flex h-lh w-3 shrink-0 items-center justify-center text-sidebar-title">
           <SidebarV2StatusMark status={props.status} seed={props.seed} idle="dot" />
         </span>
         <span className="flex min-w-0 items-center gap-2">
-          <span className={cn("min-w-0 flex-1 truncate text-foreground", ROW_DENSITY.title)}>
+          <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
-          <span className={cn("shrink-0 tabular-nums", ROW_DENSITY.time)}>{props.time}</span>
+          <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
+            {props.time}
+          </span>
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.

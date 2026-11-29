@@ -7,6 +7,7 @@ import { ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_COORDINATOR_TAG,
+  FORK_SPRINT_TAG,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
@@ -68,7 +69,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     const plain = thread("plain", []);
     const coordinator = thread("coordinator", [FORK_COORDINATOR_TAG]);
     const archived = thread("archived", [FORK_COORDINATOR_TAG], "2026-11-27T00:00:00.000Z");
-    const bot = thread("bot", [FORK_BOT_THREAD_TAG, FORK_COORDINATOR_TAG]);
+    const bot = thread("bot", [FORK_BOT_THREAD_TAG, FORK_SPRINT_TAG, FORK_COORDINATOR_TAG]);
     const threads = [plain, coordinator, archived, bot];
     expect(listSidebarCoordinators(threads).map((row) => row.id)).toEqual(["coordinator"]);
     expect(filterSidebarV2VisibleThreads(threads, null, new Set()).map((row) => row.id)).toEqual([
@@ -90,7 +91,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     // The label leads with the coordinator icon, as Sprints leads with its own.
     expect(section).toContain("icon={WorkflowSquare10Icon}");
     // The chat header's title leads with the same icons.
-    const mascot = read("../custom/bots/BotMascot.tsx");
+    const mascot = read("../custom/bots/BotHeaderIcon.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
     expect(mascot).toContain("return <WorkflowSquare10Icon");
   });

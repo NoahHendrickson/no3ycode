@@ -20,7 +20,7 @@ import {
 
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
-import { isBotThread, isListedBot } from "./botThreads";
+import { isBotThread, isListedSprint } from "./botThreads";
 import {
   botWorkOwnerId,
   filterHostChildren,
@@ -35,8 +35,7 @@ import {
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 /** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
-    own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread,
-    a Petal left from before Petals were removed included. */
+    own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt"> | null,
@@ -44,7 +43,8 @@ export function botThreadsPanelBotId(
   if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
   return parent !== null &&
     parent.id === threadParentOf(thread)?.threadId &&
-    (isListedBot(parent) || (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
+    (isListedSprint(parent) ||
+      (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
     ? parent.id
     : null;
 }

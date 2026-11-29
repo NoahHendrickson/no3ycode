@@ -48,7 +48,6 @@ function readSibling(relativePath: string): string {
 }
 
 const chatView = readSibling("../components/ChatView.tsx");
-// Its controller, shared with a sprint's inline cards (fork-thread-launch-cards).
 const sidebar = readSibling("../components/Sidebar.tsx");
 const panelControls = readSibling("../components/chat/PanelLayoutControls.tsx");
 const inlineSize = readSibling("../hooks/usePreviewPanelInlineSize.ts");

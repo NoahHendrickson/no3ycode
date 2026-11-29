@@ -3,9 +3,13 @@
  * start, in the split agent's starter card; a row writes its prompt into the composer draft and
  * never sends it.
  */
+import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ReactNode } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
+import { useQuietThreadShell } from "~/state/entities";
 
 import { ActivityIcon, SearchIcon, TargetIcon } from "../icons/lucide-hugeicons";
 import { StarterCard } from "../StarterCard";
@@ -33,7 +37,7 @@ const SPRINT_STARTERS = [
   },
 ] as const;
 
-export function SprintEmptyConversation(props: { readonly sprintRef: ScopedThreadRef }) {
+function SprintEmptyConversation(props: { readonly sprintRef: ScopedThreadRef }) {
   const write = (prompt: string) => {
     const store = useComposerDraftStore.getState();
     const written = store.getComposerDraft(props.sprintRef)?.prompt ?? "";
@@ -45,4 +49,17 @@ export function SprintEmptyConversation(props: { readonly sprintRef: ScopedThrea
       <StarterCard starters={SPRINT_STARTERS} onPick={write} />
     </div>
   );
+}
+
+/** The empty conversation's slot: a sprint's starters, and `fallback` for every other thread. */
+export function SprintEmptyConversationOr(props: {
+  readonly threadKey: string;
+  readonly fallback: ReactNode;
+}) {
+  const threadRef = parseScopedThreadKey(props.threadKey);
+  const shell = useQuietThreadShell(threadRef);
+  if (shell !== null && threadRef !== null && isSprintThread(shell.source)) {
+    return <SprintEmptyConversation sprintRef={threadRef} />;
+  }
+  return props.fallback;
 }

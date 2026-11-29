@@ -371,8 +371,9 @@ import {
   useSidebarModePolicy,
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
-/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
+/* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
+/* fork:end sidebar-v2-threads-fold */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
@@ -384,7 +385,6 @@ import {
 /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
 import { useRefreshSprintRules } from "~/custom/sprints/useRefreshSprintRules";
 /* fork:end fork-sprint-rules-refresh */
-/* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import {
   coordinatorMenuItems,
@@ -1952,151 +1952,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     );
   }
 
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-     The trailing group is a value, placed at the title line's end below. */
-  const trailingGroup = (
-    <>
-      {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                  Trailing group (Figma 364:18276): the hover actions cell, the pinned glyph, then the status mark flush
-                  with the card's content edge. Status is a cell of its own,
-                  after the actions, on purpose: it used to share their
-                  crossfade cell, went to opacity-0 on hover, became a stacking
-                  context and hit-tested above settle. The PR badge moved down
-                  to the repo line (364:14308), so nothing here is a link. */}
-      <span className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}>
-        {/* fork:end sidebar-v2-card-rows */}
-        {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
-                    The repo line's facts as marks, leading the trailing group
-                    so the title truncates against them. */}
-        {props.compact === true ? (
-          <SidebarV2ThreadCardCompactMarks
-            isRemote={isRemote}
-            terminalSlot={terminalStatusIcon}
-            prSlot={prBadge}
-          />
-        ) : null}
-        {/* fork:end sidebar-v2-compact-cards */}
-        {/* Hover actions when offered, right-aligned so the title
-                    truncates against them. */}
-        {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-        {/* h-6, not the line's 18px: the hover actions need a 24px
-                    target and it cannot fit in an 18px cell. The cell
-                    is centred in the title line, so it overhangs 3px into the
-                    py-2 above and through the 4px row gap below — flush with,
-                    never over, the repo line. 0px of clearance is what the
-                    design's 54px leaves once the hit target holds its 24px
-                    WCAG floor (see custom/sidebarV2TrailingColumn — that
-                    floor is design-wide, not this cell's private call).
-                    Shrinking the cell to buy clearance would trade a visual
-                    seam for a sub-minimum target. */}
-        {/* fork:end sidebar-v2-row-action-hit-area */}
-        {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-        {hasHoverActions ? (
-          /* fork:end sidebar-v2-draft-rows */
-          <span
-            /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
-            data-fork-thread-card-actions=""
-            /* fork:end fork-cool-darker-theme */
-            className={cn(
-              // Zero-width at rest so a settled row's title still runs
-              // the full width of the card when nothing is pointing at
-              // it; the column only widens once the actions are
-              // actually showing, and the title re-truncates to match.
-              // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-              // focus-within:overflow-visible, because the clip that
-              // collapses this to zero width also cuts the focus ring:
-              // it is a box-shadow 4px outside a button the wrapper
-              // hugs exactly, so a keyboard user got no indicator at
-              // all on the one control the ring was added for. Only
-              // lifted while focus is inside, which is the same
-              // condition that widens the wrapper.
-              //
-              // The offset is derived in custom/sidebarV2TrailingColumn
-              // with the rest of the column's.
-              // fork:end sidebar-v2-row-action-hit-area
-              SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-              "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
-              snoozeMenuOpen && "w-auto opacity-100",
-              isSwept && "hidden",
-            )}
-          >
-            {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                          Pin leads the cell, ahead of snooze. A pinned card
-                          unpins from its marker (pinIndicator), not from here. */}
-            {showPinAction ? (
-              <SidebarV2IconButton aria-label="Pin thread" onClick={handlePinClick}>
-                <PinIcon weight="stroke" className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-row-action-hit-area */}
-            {showSnoozeButton ? (
-              <SnoozeMenuButton
-                open={snoozeMenuOpen}
-                onOpenChange={setSnoozeMenuOpen}
-                onSnooze={handleSnoozePreset}
-                timestampFormat={props.timestampFormat}
-                environmentId={thread.environmentId}
-              />
-            ) : null}
-            {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-            {props.settlementSupported ? (
-              <SidebarV2IconButton
-                aria-label="Settle thread"
-                onClick={handleSettleClick}
-                onPointerDown={handleActionPointerDown}
-              >
-                {/* Icon-only in v2: at 282px the "Settle" text pushed the
-                              hover actions over the title, which now shares their
-                              line. `aria-label` carries the name. */}
-                <CheckIcon className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-row-action-hit-area */}
-            {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-            {showDiscardDraft ? (
-              <SidebarV2IconButton aria-label="Discard draft" onClick={handleDiscardDraftClick}>
-                <XIcon className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-            {/* fork:end sidebar-v2-draft-rows */}
-          </span>
-        ) : null}
-        {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                    Pinned state rides the title line as a 12px glyph ahead of
-                    the docked glyph and status mark: the pinned block above the divider
-                    carries the grouping, the glyph names the state per card. */}
-        {pinIndicator}
-        {/* fork:end sidebar-v2-row-action-hit-area */}
-        {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
-        {docked ? <SidebarDockedMark /> : null}
-        {/* fork:end fork-split-threads */}
-        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                    The status box (Figma 364:17299 `Vector`, 9.75px): the
-                    design's 10px wide by the rain's 14 tall, pulled 2px past
-                    the content edge so it centres on the trailing axis. The
-                    marks inside keep their own sizes and centre in it.
-                    pointer-events-none: a mark is never a target, and it must
-                    never hit-test above the actions. */}
-        <span
-          className={cn(
-            "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-            SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-            SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
-            isSwept && "hidden",
-          )}
-        >
-          <SidebarV2StatusMark
-            status={topStatus}
-            seed={threadKey}
-            idle={showDiscardDraft ? "draft" : "dot"}
-          />
-        </span>
-        {/* fork:end sidebar-v2-card-rows */}
-        {isSwept ? sweepBadge : null}
-      </span>
-    </>
-  );
-  /* fork:end fork-bots */
   return (
     <li
       data-thread-item={threadKey}
@@ -2216,7 +2071,149 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   Regenerating title
                 </span>
               ) : null}
-              {trailingGroup}
+              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                Trailing group (Figma 364:18276): the hover actions cell, the pinned glyph, then the status mark flush
+                with the card's content edge. Status is a cell of its own,
+                after the actions, on purpose: it used to share their
+                crossfade cell, went to opacity-0 on hover, became a stacking
+                context and hit-tested above settle. The PR badge moved down
+                to the repo line (364:14308), so nothing here is a link. */}
+              <span
+                className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}
+              >
+                {/* fork:end sidebar-v2-card-rows */}
+                {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+                  The repo line's facts as marks, leading the trailing group
+                  so the title truncates against them. */}
+                {props.compact === true ? (
+                  <SidebarV2ThreadCardCompactMarks
+                    isRemote={isRemote}
+                    terminalSlot={terminalStatusIcon}
+                    prSlot={prBadge}
+                  />
+                ) : null}
+                {/* fork:end sidebar-v2-compact-cards */}
+                {/* Hover actions when offered, right-aligned so the title
+                  truncates against them. */}
+                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+                {/* h-6, not the line's 18px: the hover actions need a 24px
+                  target and it cannot fit in an 18px cell. The cell
+                  is centred in the title line, so it overhangs 3px into the
+                  py-2 above and through the 4px row gap below — flush with,
+                  never over, the repo line. 0px of clearance is what the
+                  design's 54px leaves once the hit target holds its 24px
+                  WCAG floor (see custom/sidebarV2TrailingColumn — that
+                  floor is design-wide, not this cell's private call).
+                  Shrinking the cell to buy clearance would trade a visual
+                  seam for a sub-minimum target. */}
+                {/* fork:end sidebar-v2-row-action-hit-area */}
+                {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+                {hasHoverActions ? (
+                  /* fork:end sidebar-v2-draft-rows */
+                  <span
+                    /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+                    data-fork-thread-card-actions=""
+                    /* fork:end fork-cool-darker-theme */
+                    className={cn(
+                      // Zero-width at rest so a settled row's title still runs
+                      // the full width of the card when nothing is pointing at
+                      // it; the column only widens once the actions are
+                      // actually showing, and the title re-truncates to match.
+                      // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                      // focus-within:overflow-visible, because the clip that
+                      // collapses this to zero width also cuts the focus ring:
+                      // it is a box-shadow 4px outside a button the wrapper
+                      // hugs exactly, so a keyboard user got no indicator at
+                      // all on the one control the ring was added for. Only
+                      // lifted while focus is inside, which is the same
+                      // condition that widens the wrapper.
+                      //
+                      // The offset is derived in custom/sidebarV2TrailingColumn
+                      // with the rest of the column's.
+                      // fork:end sidebar-v2-row-action-hit-area
+                      SIDEBAR_V2_TRAILING_OFFSET.cardActions,
+                      "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
+                      snoozeMenuOpen && "w-auto opacity-100",
+                      isSwept && "hidden",
+                    )}
+                  >
+                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                      Pin leads the cell, ahead of snooze. A pinned card
+                      unpins from its marker (pinIndicator), not from here. */}
+                    {showPinAction ? (
+                      <SidebarV2IconButton aria-label="Pin thread" onClick={handlePinClick}>
+                        <PinIcon weight="stroke" className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-row-action-hit-area */}
+                    {showSnoozeButton ? (
+                      <SnoozeMenuButton
+                        open={snoozeMenuOpen}
+                        onOpenChange={setSnoozeMenuOpen}
+                        onSnooze={handleSnoozePreset}
+                        timestampFormat={props.timestampFormat}
+                        environmentId={thread.environmentId}
+                      />
+                    ) : null}
+                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+                    {props.settlementSupported ? (
+                      <SidebarV2IconButton
+                        aria-label="Settle thread"
+                        onClick={handleSettleClick}
+                        onPointerDown={handleActionPointerDown}
+                      >
+                        {/* Icon-only in v2: at 282px the "Settle" text pushed the
+                          hover actions over the title, which now shares their
+                          line. `aria-label` carries the name. */}
+                        <CheckIcon className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-row-action-hit-area */}
+                    {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+                    {showDiscardDraft ? (
+                      <SidebarV2IconButton
+                        aria-label="Discard draft"
+                        onClick={handleDiscardDraftClick}
+                      >
+                        <XIcon className="size-3" />
+                      </SidebarV2IconButton>
+                    ) : null}
+                    {/* fork:end sidebar-v2-draft-rows */}
+                  </span>
+                ) : null}
+                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                  Pinned state rides the title line as a 12px glyph ahead of
+                  the docked glyph and status mark: the pinned block above the divider
+                  carries the grouping, the glyph names the state per card. */}
+                {pinIndicator}
+                {/* fork:end sidebar-v2-row-action-hit-area */}
+                {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
+                {docked ? <SidebarDockedMark /> : null}
+                {/* fork:end fork-split-threads */}
+                {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                  The status box (Figma 364:17299 `Vector`, 9.75px): the
+                  design's 10px wide by the rain's 14 tall, pulled 2px past
+                  the content edge so it centres on the trailing axis. The
+                  marks inside keep their own sizes and centre in it.
+                  pointer-events-none: a mark is never a target, and it must
+                  never hit-test above the actions. */}
+                <span
+                  className={cn(
+                    "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+                    SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+                    SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                    isSwept && "hidden",
+                  )}
+                >
+                  <SidebarV2StatusMark
+                    status={topStatus}
+                    seed={threadKey}
+                    idle={showDiscardDraft ? "draft" : "dot"}
+                  />
+                </span>
+                {/* fork:end sidebar-v2-card-rows */}
+                {isSwept ? sweepBadge : null}
+              </span>
             </div>
             {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
             {props.compact === true ? null : (
@@ -2325,7 +2322,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const moveThreadToMode = modePolicy.moveThread;
   /* fork:end fork-chat-mode */
   const delegatedUnderParent = useDelegatedUnderParent();
-  /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
   /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
   const botWorkByKey = botWorkByBot(threads);
   // Picking a bot whose work needs you opens its Threads panel, so that work is in view.
@@ -2334,8 +2330,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       openBotThreadsPanel(threadRef);
   });
   /* fork:end fork-bot-work-threads */
+  /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
   const [isListSectionCollapsed, toggleListSectionCollapsed] = useSidebarV2CollapsedListSections();
-  /* fork:end fork-bots */
+  /* fork:end sidebar-v2-threads-fold */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Sprints list in their own section above the threads, in Code only: Chat lists chats alone. */
   const sprintThreads = listSidebarSprints(threads);

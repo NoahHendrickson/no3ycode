@@ -1,8 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off
 /**
  * Fork guard — see `.fork/README.md` §4b and `.fork/customizations.yaml#fork-bots`.
- * Bots (today, sprints) stay out of the thread roster, unread follows the server's report, and a
- * Petal left from before Petals were removed lists nowhere while its work lists as threads.
+ * Sprints stay out of the thread roster, unread follows the server's report, and a thread tagged
+ * `bot` alone (a Petal from before they were removed) lists as an ordinary thread.
  */
 
 import * as NodeFS from "node:fs";
@@ -23,7 +23,7 @@ import {
   botFolderName,
   hasUnreadBotReport,
   isBotThread,
-  isListedBot,
+  isListedSprint,
   isQuietBotCompletion,
 } from "../custom/bots/botThreads";
 import { makeThreadFixture } from "../test-fixtures";
@@ -89,14 +89,14 @@ describe("fork guard: fork-bots", () => {
     expect(isBotThread(threads[0]!.source)).toBe(false);
   });
 
-  it("lists a Petal left from before Petals were removed nowhere, and its work as threads", () => {
+  it("lists a `bot`-only thread, and its work, as ordinary threads", () => {
     const petal = bot("petal");
     const work = makeThreadFixture({ id: "petal-work" as Thread["id"] });
     const petalWork = { ...work, source: { ...work.source, tags: [forkBotWorkTag("petal")] } };
     expect(
       filterSidebarV2VisibleThreads([petal, petalWork], null, new Set()).map((thread) => thread.id),
-    ).toEqual(["petal-work"]);
-    expect(isListedBot(petal)).toBe(false);
+    ).toEqual(["petal", "petal-work"]);
+    expect(isListedSprint(petal)).toBe(false);
     // It has no Threads panel, and neither does its work.
     expect(botThreadsPanelBotId(petal, null)).toBeNull();
     expect(botThreadsPanelBotId(petalWork, petal)).toBeNull();
@@ -205,8 +205,8 @@ describe("fork guard: fork-bots", () => {
   });
 
   it("gives a sprint its starters and a sprint or coordinator its header icon", () => {
-    expect(timeline).toContain("<BotEmptyConversation");
-    expect(chatHeader).toContain("<BotHeaderMascot threadRef={activeThreadRef} />");
+    expect(timeline).toContain("<SprintEmptyConversationOr");
+    expect(chatHeader).toContain("<BotHeaderIcon threadRef={activeThreadRef} />");
     expect(chatHeader).toContain("{activeProject && !isBotThread ? (");
   });
 

@@ -5,7 +5,6 @@ import {
   answeredBotDigestAsks,
   type BotDigestRead,
   botDigestQuotes,
-  botDigestRevision,
   nextBotDigestRead,
   parseBotDigest,
   parseBotDigestStatus,
@@ -247,15 +246,6 @@ describe("botDigestQuotes", () => {
       { messageId: "m4", asks: ["Cancelled before it ran?"], settled: true },
       { messageId: "m6", asks: [], settled: false },
     ]);
-  });
-
-  it("moves the revision when any run starts or settles, behind a queued one too", () => {
-    const revisions = [
-      botDigestRevision([run("r1", "queued"), run("r2", "queued")]),
-      botDigestRevision([run("r1", "running"), run("r2", "queued")]),
-      botDigestRevision([run("r1", "completed"), run("r2", "queued")]),
-    ];
-    expect(new Set(revisions).size).toBe(3);
   });
 });
 

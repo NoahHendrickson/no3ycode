@@ -51,7 +51,8 @@ import {
 } from "../custom/scheduledRunsOffSidebar";
 /* fork:end fork-scheduled-runs-off-sidebar */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { type BotShell, isBotThread } from "../custom/bots/botThreads";
+import type { BotShell } from "../custom/bots/botThreads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 /* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
@@ -651,9 +652,8 @@ export function filterSidebarV2VisibleThreads<
       !isScheduledRunOffSidebar(thread) &&
       /* fork:end fork-scheduled-runs-off-sidebar */
       /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-         A bot (a sprint) lists in its own section, never among the threads; a Petal left from
-         before Petals were removed lists nowhere. */
-      !isBotThread(thread.source) &&
+         A sprint lists in its own section, never among the threads. */
+      !isSprintThread(thread.source) &&
       /* fork:end fork-bots */
       /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
          Coordinators list in the sidebar's Coordinators section, never among the threads. */

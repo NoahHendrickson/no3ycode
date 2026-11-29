@@ -1,6 +1,6 @@
 /**
- * Bots — see `.fork/customizations.yaml#fork-bots`. A bot is a thread tagged `bot`: today every
- * one the sidebar lists is a sprint (`fork-sprints`), which runs in its own folder.
+ * Bots — see `.fork/customizations.yaml#fork-bots`. A bot is a thread tagged `bot`; the clients
+ * make one kind, a sprint (`fork-sprints`), which runs in its own folder.
  */
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
@@ -16,9 +16,8 @@ export function isBotThread(shell: Pick<BotShell, "tags">): boolean {
   return isForkBotThread(shell.tags);
 }
 
-/** A bot the sidebar lists: a live sprint. An archived one's work is ordinary threads again,
-    everywhere, and so is the work of a Petal left from before Petals were removed. */
-export function isListedBot(thread: {
+/** A sprint the sidebar lists. An archived one's work is ordinary threads again, everywhere. */
+export function isListedSprint(thread: {
   readonly archivedAt: string | null;
   readonly source: Pick<BotShell, "tags">;
 }): boolean {

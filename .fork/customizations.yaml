@@ -8263,8 +8263,8 @@
     A bot's conversation is the composer alone, as a chat's is (it sets the chat column's
     data-fork-chat-thread), and the stage header leaves out the No project crumb (ChatHeader). A
     sprint's or a coordinator's title there leads with its sidebar section's icon instead
-    (BotHeaderMascot: Package04, workflow-square-10; owner, 2026-11-28), and an empty sprint shows
-    its starters (BotEmptyConversation). A bot keeps the name it was given from every client: the
+    (BotHeaderIcon: Package04, workflow-square-10; owner, 2026-11-28), and an empty sprint shows
+    its starters (SprintEmptyConversationOr). A bot keeps the name it was given from every client: the
     orchestrator never starts a title regeneration for a thread tagged `bot`.
     A bot is never put away: automatic settlement skips it
     (ThreadSettlementService isAutoSettlementCandidate), so a merged PR it
@@ -8294,16 +8294,16 @@
     subagent is never a bot. Subagents made before that fix keep the copied tags until archived;
     there is no migration.
 
-    Bots never appear among the threads (filterSidebarV2VisibleThreads), and the sidebar lists a
-    bot only as a live sprint (custom/bots/botThreads isListedBot), in the Sprints section, folded
-    through the list sections' one store (custom/SidebarV2ListSection
+    A sprint never appears among the threads (filterSidebarV2VisibleThreads keys on
+    isSprintThread); it lists in the Sprints section (custom/bots/botThreads isListedSprint),
+    folded through the list sections' one store (custom/SidebarV2ListSection
     useSidebarV2CollapsedListSections, which still reads the removed Petals section's "bots" so a
-    saved fold never resets). A Petal left from before the removal (tagged `bot` without
-    `sprint`; this Mac had none left, another machine may) does no harm: it lists nowhere, has no
-    Threads panel (botThreadsPanelBotId), its work (bot-work:<its id>) lists as ordinary threads,
-    and its old mascot tag is ignored. The server still treats it as a bot (never settled, quiet
-    wakes hidden), and its scheduled wakes keep running until deleted under Automations. Mobile
-    still draws every bot as a Petal tile until it drops Petals too (no3y-mobile-redesign).
+    saved fold never resets). A thread tagged `bot` alone (a Petal from before they were removed;
+    none is known to exist, owner 2026-11-29) lists as an ordinary thread, so it can be found and
+    archived, and so does its work (bot-work:<its id>); it has no Threads panel
+    (botThreadsPanelBotId) and its old mascot tag is ignored. The server still treats it as a bot
+    (never settled, quiet wakes hidden). Mobile still draws every bot as a Petal tile until it
+    drops Petals too (no3y-mobile-redesign).
   tier: 4
   files:
     - packages/shared/src/forkBotTags.ts
@@ -8312,7 +8312,7 @@
     - apps/server/src/orchestration-v2/forkBotReport.ts
     - apps/server/src/mcp/forkBotWakes.ts
     - apps/server/src/scheduledTasks/forkBotTasks.ts
-    - apps/web/src/custom/bots/BotMascot.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/bots/useBotThreadCreation.ts
     - apps/web/src/custom/scheduled/ScheduledRelativeLabel.tsx
     - apps/web/src/custom/bots/useIsBotThread.ts
@@ -8370,7 +8370,7 @@
     Only bots read it: the instructions every other thread gets (provider-core
     orchestrationInstructions) still launch a thread only when asked.
 
-    While its bot lists (a live, unarchived sprint), such a thread is off the thread list
+    While its sprint lists (live, unarchived), such a thread is off the thread list
     (filterSidebarV2VisibleThreads, one set lookup per thread), unless pinned; deleting or
     archiving the bot brings its work back. Opening one lights its bot's card (Sidebar
     routeRowThreadKey via botWorkRowThreadId), never widens the project scope (routeReveal), and
@@ -8844,11 +8844,12 @@
     beside it), no terminal drawer or right panel toggle. It lists in its own Sprints
     section above the threads (custom/sprints/SidebarV2SprintsSection; folds per device, hidden
     while there are no sprints), as an ordinary thread card. An empty sprint shows
-    starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation, through BotEmptyConversation)
+    starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation SprintEmptyConversationOr, in MessagesTimeline)
     that write a prompt into the composer draft and never send it. Archiving a sprint wraps it up: its threads list again,
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.
   tier: 4
   files:
+    - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
     - apps/web/src/custom/sprints/useCreateSprint.ts
@@ -8880,6 +8881,8 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
+    # The empty conversation's slot picks a sprint's starters.
+    - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/ChatView.tsx
@@ -8887,12 +8890,13 @@
     - apps/web/src/index.css
     - apps/web/src/custom/splitThreads/SplitPaneHeaderControls.tsx
     - apps/web/src/custom/bots/botThreads.ts
-    - apps/web/src/custom/bots/BotMascot.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/hostFolderFiles.ts
     - packages/contracts/src/project.ts
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
+    - packages/client-runtime/src/forkThreadRunsRevision.test.ts
     - packages/client-runtime/src/forkSprintThreads.test.ts
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
@@ -8930,7 +8934,7 @@
     Code reloads them, and the next session has already loaded the new CLAUDE.md. A client from
     before Petals were removed never gives a sprint Petal rules: sprints are tagged `sprint`
     before `bot`, and such a client lists only `bot`-without-`sprint` threads as Petals.
-    custom/refreshFolderRules runs the refresh: it parses the `<!-- <kind>-rules: N -->` marker,
+    custom/refreshFolderRules runs the refresh: it parses the `<!-- sprint-rules: N -->` marker,
     backs up the old rules, adds what is missing, replaces, then writes CLAUDE.md;
     custom/useRefreshFolderRules holds the once-a-session and retry-a-minute-later rule, and
     custom/hostFolderFiles the quiet folder read and write that the refresh and the sprint
@@ -10588,7 +10592,7 @@
   intent: >
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
     page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
-    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderMascot) and a Threads button before
+    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button opens a native formSheet
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
     delegated children and subagents) in the Mac panel's sections: Needs input, Completed, Working,

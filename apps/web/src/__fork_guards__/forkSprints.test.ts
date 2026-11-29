@@ -20,7 +20,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
-import { isListedBot } from "../custom/bots/botThreads";
+import { isListedSprint } from "../custom/bots/botThreads";
 import { botThreadsPanelBotId } from "../custom/bots/botWork";
 import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
@@ -116,11 +116,11 @@ const PINNED_RULES = {
 };
 
 describe("fork guard: fork-sprints", () => {
-  it("lists sprints in their own section, and a leftover Petal nowhere", () => {
+  it("lists sprints in their own section, and nothing else there", () => {
     const threads = [petal, sprint, sprintSubagent];
     expect(listSidebarSprints(threads).map((thread) => thread.id)).toEqual(["sprint"]);
-    expect(isListedBot(sprint)).toBe(true);
-    expect(isListedBot(petal)).toBe(false);
+    expect(isListedSprint(sprint)).toBe(true);
+    expect(isListedSprint(petal)).toBe(false);
   });
 
   it("keeps a sprint and its work off the thread list, in its Threads panel", () => {
@@ -357,7 +357,9 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("offers starter prompts in an empty sprint", () => {
-    expect(readSibling("../custom/bots/BotMascot.tsx")).toContain("<SprintEmptyConversation");
+    expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
+      "<SprintEmptyConversationOr",
+    );
   });
 
   it("says under each thread card what its working line says", () => {

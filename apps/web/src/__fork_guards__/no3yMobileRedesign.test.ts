@@ -157,6 +157,8 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const automationPinned = withSource(threadFixture("auto-pinned", { pinnedAt: NOW }), {
       scheduledTaskId: ScheduledTaskId.make("sched-1"),
     });
+    // A sprint: web lists a `bot`-only thread and its work as ordinary threads, while mobile still
+    // files them under its Petal grid until it drops Petals, so the two agree on sprints only.
     const liveBot = withSource(threadFixture("bot-live"), { tags: ["bot", "sprint"] });
     const botWorkUnpinned = withSource(threadFixture("bot-work-unpinned"), {
       tags: ["bot-work:bot-live"],

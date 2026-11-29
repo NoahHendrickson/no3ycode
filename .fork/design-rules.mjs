@@ -157,8 +157,10 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkSubagentNotice: "ForkSubagentStartLineView",
     },
     "ForkSubagentLinkChip.tsx": { ForkSubagentLinkChip: "SubagentLinkMark" },
-    // A sprint's starters, and the Sprints and Coordinators section icons.
-    "bots/BotMascot.tsx": { BotEmptyConversation: "StarterCard", BotHeaderMascot: "Icons" },
+    // The Sprints and Coordinators section icons.
+    "bots/BotHeaderIcon.tsx": { BotHeaderIcon: "Icons" },
+    // A sprint's starters, else upstream's line.
+    "sprints/SprintEmptyConversation.tsx": { SprintEmptyConversationOr: "StarterCard" },
     "SidebarProviderUpdatesButton.tsx": {
       SidebarProviderUpdatesButton: "SidebarProviderUpdatesButtonView",
     },

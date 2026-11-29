@@ -1,7 +1,7 @@
 /**
- * Bots on the no3y iOS Threads screen — mobile copies of the Mac fork's listing, mascot and mood
- * rules (apps/web/src/custom/bots/botThreads.ts, botMascotTags.ts), parity-guarded in
- * `no3yMobileRedesign.test.ts`; see `.fork/customizations.yaml#no3y-mobile-redesign`.
+ * Bots on the no3y iOS Threads screen: their listing, mascot and mood rules — see
+ * `.fork/customizations.yaml#no3y-mobile-redesign`. Web dropped Petals, so this is the only copy
+ * and no guard compares it with the Mac until mobile drops them too.
  */
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import {
