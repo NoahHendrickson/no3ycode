@@ -626,9 +626,8 @@
     text, so a rewritten string misses its catalog entry and shows in
     English in every other locale. The fork's copy is English-first; this
     keeps the name right everywhere instead of translated.
-    Upstream's "T3" letter glyph (T3Wordmark), which marks the app's own tool
-    rows in the transcript and heads the standalone auth pages, is shadowed
-    with the no3y flower as currentColor line art: the outline cells of
+    Upstream's "T3" letter glyph (T3Wordmark), which heads the standalone
+    auth pages, is shadowed with the no3y flower as currentColor line art: the outline cells of
     assets/fork/n3-favicon.svg merged into row runs, the same path in the
     web shadow, the mobile T3Wordmark and the widget T3Mark.svg (the guard
     derives it from the favicon). The auth header spells "no3y Code" beside
@@ -682,6 +681,31 @@
     - scripts/build-desktop-artifact.ts
   verify:
     - apps/web/src/__fork_guards__/forkBrandName.test.ts
+
+- id: fork-no3y-tool-leaf
+  intent: >
+    Transcript rows for no3y's own tools (upstream's "t3-code" work-row icon,
+    web and mobile) and the "Created thread" lifecycle row draw a single
+    leaf traced from the Noey Brand Figma (node 170:5336). It is one
+    Hugeicons-shaped constant in @t3tools/shared/forkNo3yToolLeaf, drawn by
+    the fork's glyph renderers (HugeGlyph on web, No3yWorkLogIcon/HugeIcon
+    on mobile), so it takes each row's ink, size and stroke like its
+    neighbours. The no3y flower (T3Wordmark) stays the brand mark on the
+    auth pages, the mobile header, the widgets and the Android notification
+    icon.
+  tier: 4
+  files:
+    - packages/shared/src/forkNo3yToolLeaf.ts
+    - apps/mobile/fork/no3yWorkIcons.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+    - apps/web/src/components/chat/V2LifecycleRow.tsx
+    - apps/mobile/src/features/threads/thread-work-log.tsx
+    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` subpath export.
+    - packages/shared/package.json
+  verify:
+    - apps/web/src/__fork_guards__/forkNo3yToolLeaf.test.ts
 
 - id: fork-marker
   intent: >
