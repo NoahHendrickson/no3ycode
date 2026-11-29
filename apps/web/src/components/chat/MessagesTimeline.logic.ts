@@ -86,19 +86,16 @@ import {
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { type QuietWakeMode, quietBotWakeRunIds, withoutRuns } from "~/custom/bots/quietBotWakes";
+import { type QuietWakeMode, quietWakeRunIdsOf, withoutRuns } from "~/custom/bots/quietBotWakes";
 /* fork:end fork-bots */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import {
-  type ForkThreadLaunch,
   forkLaunchedThreads,
   withoutHeldLaunches,
-  forkThreadLaunchListsEqual,
   lastThreadReportIds,
-  type ForkReplyReport,
-  forkReplyReportListsEqual,
-  placeLaunchesUnderReplies,
-  placeReportsUnderReplies,
+  type ForkThreadRow,
+  forkThreadRowListsEqual,
+  placeThreadRowsUnderReplies,
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
@@ -684,11 +681,9 @@ type MessagesTimelineRowContent =
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
       /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-      /** The threads this reply's turn started, drawn under its text and above its actions. */
-      forkLaunches?: ReadonlyArray<{ readonly id: string; readonly launch: ForkThreadLaunch }>;
-      /** Rows of threads whose finished report woke this reply's turn, or a quiet one after it,
-          drawn as its launches are. */
-      forkReports?: ReadonlyArray<ForkReplyReport>;
+      /** Thread rows drawn under its text and above its actions: launches, and finished reports
+          of its turn or of a quiet one after it (placeThreadRowsUnderReplies). */
+      forkThreadRows?: ReadonlyArray<ForkThreadRow>;
       /* fork:end fork-thread-launch-cards */
     }
   | {
@@ -732,7 +727,7 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       runId: RunId | null;
-      launches: ReadonlyArray<{ readonly id: string; readonly launch: ForkThreadLaunch }>;
+      launches: ReadonlyArray<Extract<ForkThreadRow, { kind: "launch" }>>;
     }
   /* fork:end fork-thread-launch-cards */
   | {
@@ -1719,20 +1714,15 @@ function timelineRowEntries(
 }
 
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-const NO_QUIET_RUNS: ReadonlySet<RunId> = new Set();
-
-/** Runs whose quiet wake stays out of the rows; decided from every entry. */
 function forkQuietRunIds(
   input: Pick<
     MessagesTimelineRowsInput,
     "timelineEntries" | "forkQuietWakes" | "latestRun" | "runningRunId" | "revealedMessageId"
   >,
 ): ReadonlySet<RunId> {
-  if (input.forkQuietWakes == null) return NO_QUIET_RUNS;
-  const entries = input.timelineEntries;
-  return quietBotWakeRunIds(entries, input.forkQuietWakes, {
+  return quietWakeRunIdsOf(input.timelineEntries, input.forkQuietWakes, {
     unsettledRunId: deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
-    failedRunIds: failedTimelineRunIds(entries, input.latestRun ?? null),
+    failedRunIds: () => failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
     revealedMessageId: input.revealedMessageId,
   });
 }
@@ -2508,7 +2498,7 @@ export function deriveMessagesTimelineRows(
         id: timelineEntry.id,
         createdAt: timelineEntry.createdAt,
         runId: timelineEntry.runId,
-        launches: [{ id: timelineEntry.id, launch: timelineEntry.launch }],
+        launches: [{ kind: "launch", id: timelineEntry.id, launch: timelineEntry.launch }],
       });
       continue;
     }
@@ -2718,15 +2708,14 @@ export function deriveMessagesTimelineRows(
   }
 
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-     Upstream: the same rows without the two placements around them. */
-  const result = placeReportsUnderReplies(
-    placeLaunchesUnderReplies(
-      attachTrailingToolGroupsToAssistant(
-        attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
-      ),
-      forkLaunched,
+     Upstream: the same rows without placeThreadRowsUnderReplies around them. */
+  const result = placeThreadRowsUnderReplies(
+    attachTrailingToolGroupsToAssistant(
+      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
     ),
+    forkLaunched,
     forkQuietRuns,
+    deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
   );
   /* fork:end fork-thread-launch-cards */
   return result.map((row, index) => {
@@ -3163,7 +3152,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
     case "fork-thread-launch": {
       const bl = b as typeof a;
-      return a.createdAt === bl.createdAt && forkThreadLaunchListsEqual(a.launches, bl.launches);
+      return a.createdAt === bl.createdAt && forkThreadRowListsEqual(a.launches, bl.launches);
     }
     /* fork:end fork-thread-launch-cards */
 
@@ -3235,8 +3224,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.groupedWithPrevious === bm.groupedWithPrevious &&
         a.continuesSteer === bm.continuesSteer &&
         /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-        forkThreadLaunchListsEqual(a.forkLaunches, bm.forkLaunches) &&
-        forkReplyReportListsEqual(a.forkReports, bm.forkReports)
+        forkThreadRowListsEqual(a.forkThreadRows, bm.forkThreadRows)
         /* fork:end fork-thread-launch-cards */
       );
     }

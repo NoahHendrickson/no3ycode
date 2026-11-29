@@ -26,7 +26,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain('entry.kind === "fork-thread-launch" ||');
     expect(logic).toContain('case "fork-thread-launch":');
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "<ForkThreadLaunchList launches={row.launches} />",
+      "<ForkThreadRowList rows={row.launches} />",
     );
   });
 
@@ -61,7 +61,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a work report's notice as the reporting thread's row", () => {
     const row = readSibling("../components/chat/TimelineWorkEntryRow.tsx");
-    expect(row).toContain("forkWorkReportOf(item)");
+    expect(row).toContain("forkWorkReportOfWorkEntry(props.workEntry)");
     expect(row).toContain("<ForkWorkReportRow");
   });
 
@@ -73,14 +73,13 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("placeLaunchesUnderReplies(");
+    // Finished reports join their wake's reply (a quiet wake's, the reply before) in the same pass,
+    // above the reply's actions, never above its work log or under its actions.
+    expect(logic).toContain("const result = placeThreadRowsUnderReplies(");
     expect(logic).toContain("forkLaunched,");
-    // A finished report's row joins its wake's reply (a quiet wake's, the reply before), above
-    // the reply's actions, never above its work log or under its actions.
-    expect(logic).toContain("const result = placeReportsUnderReplies(");
-    const reply = readSibling("../components/chat/TimelineAssistantRows.tsx");
-    expect(reply).toContain("<ForkThreadLaunchList launches={row.forkLaunches}");
-    expect(reply).toContain("<ForkThreadReportList reports={row.forkReports}");
+    expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
+      "<ForkThreadRowList rows={row.forkThreadRows}",
+    );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.

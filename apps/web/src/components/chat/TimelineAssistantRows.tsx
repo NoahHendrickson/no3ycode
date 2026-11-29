@@ -45,10 +45,7 @@ import { vcsEnvironment } from "../../state/vcs";
 import { ForkSubagentLinkScope } from "../../custom/ForkSubagentLinkChip";
 /* fork:end no3y-subagent-link-chip */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-import {
-  ForkThreadLaunchList,
-  ForkThreadReportList,
-} from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
+import { ForkThreadRowList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
 /* fork:end fork-thread-launch-cards */
 
 const NO_VCS_STATUS = Atom.make(AsyncResult.initial());
@@ -117,11 +114,8 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           </div>
         ) : null}
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-        {row.forkLaunches === undefined ? null : (
-          <ForkThreadLaunchList launches={row.forkLaunches} className="mt-2" />
-        )}
-        {row.forkReports === undefined ? null : (
-          <ForkThreadReportList reports={row.forkReports} className="mt-2" />
+        {row.forkThreadRows === undefined ? null : (
+          <ForkThreadRowList rows={row.forkThreadRows} className="mt-2" />
         )}
         {/* fork:end fork-thread-launch-cards */}
         {row.showAssistantMeta ? (

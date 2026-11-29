@@ -17,7 +17,9 @@ import {
   FORK_DELEGATED_TASK_THREAD_PREFIX,
 } from "@t3tools/shared/forkBotTags";
 
-import type { TimelineEntry } from "~/session-logic";
+import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
+
+import type { TimelineEntry, WorkLogEntry } from "~/session-logic";
 
 // The server's work-report message ids: the prefix, then the reporting thread's id and the run or
 // request it reports on. A notification's turn item id is `turn-item:message:` and that message
@@ -176,15 +178,19 @@ export function isForkDelegatedQuestionReport(entry: TimelineEntry): boolean {
   return item?.type === "notification" && forkDelegatedQuestionOf(item) !== null;
 }
 
+/** A work log entry read as a work report: null for anything but a report's notification. A
+    delegated child's notice is its own row, never a report. */
+export function forkWorkReportOfWorkEntry(entry: WorkLogEntry): ForkWorkReport | null {
+  if (entry.itemType !== "notification") return null;
+  const item = entry.projectedItem?.item;
+  const source = item?.type === "notification" ? item.source : undefined;
+  if (source !== undefined && notificationChildThreadId(source) !== undefined) return null;
+  return forkWorkReportOf({ id: entry.id, summary: entry.label, source });
+}
+
 /** A timeline entry read as a work report: null for anything but a report's notification. */
 export function forkWorkReportOfEntry(entry: TimelineEntry): ForkWorkReport | null {
-  if (entry.kind !== "work" || entry.entry.itemType !== "notification") return null;
-  const item = entry.entry.projectedItem?.item;
-  return forkWorkReportOf({
-    id: entry.id,
-    summary: entry.entry.label,
-    source: item?.type === "notification" ? item.source : undefined,
-  });
+  return entry.kind === "work" ? forkWorkReportOfWorkEntry(entry.entry) : null;
 }
 
 /** A work report of a thread's question or approval, which carries the card the owner answers on. */

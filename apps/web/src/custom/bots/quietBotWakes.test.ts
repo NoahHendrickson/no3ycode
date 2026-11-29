@@ -125,7 +125,9 @@ describe("quiet bot wakes", () => {
       reply("wake-1", 5, FORK_BOT_QUIET_REPLY),
     ];
     expect(quietBotWakeRunIds(launched, "bot", none).size).toBe(0);
-    expect(rowsFor(launched).some((row) => row.kind === "message" && row.forkLaunches)).toBe(true);
+    expect(rowsFor(launched).some((row) => row.kind === "message" && row.forkThreadRows)).toBe(
+      true,
+    );
     const notStarted = [
       wake("wake-1", 3),
       launch("failed"),

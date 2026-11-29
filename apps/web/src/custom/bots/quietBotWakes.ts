@@ -137,6 +137,23 @@ export function quietBotWakeRunIds(
   return quiet;
 }
 
+const NO_RUNS: ReadonlySet<RunId> = new Set();
+
+/** The quiet runs a timeline hides, by its host's mode (none without one). Failed runs are read
+    only when a mode applies. */
+export function quietWakeRunIdsOf(
+  entries: ReadonlyArray<TimelineEntry>,
+  mode: QuietWakeMode | null | undefined,
+  input: {
+    readonly unsettledRunId: RunId | null;
+    readonly failedRunIds: () => ReadonlySet<RunId>;
+    readonly revealedMessageId: MessageId | null | undefined;
+  },
+): ReadonlySet<RunId> {
+  if (mode == null) return NO_RUNS;
+  return quietBotWakeRunIds(entries, mode, { ...input, failedRunIds: input.failedRunIds() });
+}
+
 const NO_REPORTS: ReadonlySet<string> = new Set();
 
 /** Drops each run from its start: its first message, or the report or notice that woke it, by the
