@@ -396,6 +396,7 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
     isWorking: boolean,
     waitingOnUser = false,
     expandedWorkGroupIds?: ReadonlySet<string>,
+    noeyLessZen = false,
   ) =>
     forkLiveStatusRows(
       deriveMessagesTimelineRows({
@@ -408,6 +409,7 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
         forkHoldLiveReplies: true,
         forkShowLatestHeldReply: waitingOnUser,
         ...(expandedWorkGroupIds ? { expandedWorkGroupIds } : {}),
+        forkNoeyLessZen: noeyLessZen,
       }),
     );
   const turn = [
@@ -479,6 +481,40 @@ describe("a running turn holds its replies (fork-quiet-live-turn)", () => {
       rows.flatMap((row) => (row.kind === "message" ? [row.id] : []));
     expect(shown(rowsFor([earlier, commentary(4)], true, true))).toEqual(["commentary-entry"]);
     expect(shown(rowsFor([earlier, commentary(4)], true))).toEqual([]);
+  });
+
+  it("with NoeyLessZen, shows a reply that closes a chunk of ten steps, never the newest", () => {
+    const reply = (n: number, second: number) => ({
+      ...commentary(second),
+      id: `reply-${n}-entry`,
+      message: { ...commentary(second).message, id: `reply-${n}` as never },
+    });
+    const steps = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => command(`step-${from + i}`, from + i, "completed"));
+    const chunked = [
+      ...steps(1, 10),
+      reply(1, 11),
+      ...steps(12, 3),
+      reply(2, 15),
+      command("live", 16, "inProgress"),
+    ];
+    const shown = (rows: MessagesTimelineRow[]) =>
+      rows.flatMap((row) => (row.kind === "message" ? [row.id] : [row.kind]));
+    expect(shown(rowsFor(chunked, true, false, undefined, true))).toEqual([
+      "work-toggle",
+      "reply-1-entry",
+      "work-toggle",
+      "working",
+    ]);
+    // Off by default: one climbing row.
+    expect(kinds(rowsFor(chunked, true))).toEqual(["work-toggle", "working"]);
+    // Nine steps make no chunk; the newest reply stays in the status line however many came before.
+    const short = [...steps(1, 9), reply(1, 11), ...steps(12, 3), reply(2, 15)];
+    expect(kinds(rowsFor(short, true, false, undefined, true))).toEqual(
+      kinds(rowsFor(short, true)),
+    );
+    const newest = [...steps(1, 10), reply(1, 11)];
+    expect(kinds(rowsFor(newest, true, false, undefined, true))).not.toContain("message");
   });
 
   it("shows the replies once the turn ends", () => {

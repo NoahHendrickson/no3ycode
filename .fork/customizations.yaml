@@ -6841,9 +6841,16 @@
     without the flag and keep upstream's shapes. The guard runs one fixture
     through Zen and through the hold and requires the same replies, so a sync
     that adds a Zen exemption fails it. The no3y iOS app is unchanged.
+    NoeyLessZen (Settings, Chat, Activity; device-local, off by default, owner 2026-11-28) lets a
+    held reply show once at least ten steps came before it since the last shown one and the agent
+    went on after it (custom/noeyLessZen.logic noeyLessZenBreakIds, forkNoeyLessZen): a long turn
+    reads as chunks of steps with what the agent said between them. The newest reply never shows,
+    so the status line still reads it; the turn still folds whole when it ends.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
+    - apps/web/src/custom/noeyLessZen.ts
+    - apps/web/src/custom/noeyLessZen.logic.ts
   shadows: []
   watch:
     # Fenced: the forkHoldLiveReplies input, forkLiveReplyIds, the filter in
@@ -6853,14 +6860,16 @@
     # forkFoldableActiveRunIds, which drops the ended run from both fold
     # derivations (the rows and the citation lookup).
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    # Fenced: passes forkHoldLiveReplies (to the rows and the citation fold
-    # lookup), the forkStreamLiveReplies prop, and
+    # Fenced: passes forkHoldLiveReplies and forkNoeyLessZen (to the rows and
+    # the citation fold lookup), the forkStreamLiveReplies prop, and
     # reads liveAnswerPreview in every mode (upstream gates it to Zen).
     - apps/web/src/components/chat/MessagesTimeline.tsx
     # Fenced: passes forkStreamLiveReplies through to MessagesTimeline.
     - apps/web/src/components/chat/ReadOnlyThreadTimeline.tsx
     # Fenced: the guest page sets forkStreamLiveReplies.
     - apps/web/src/components/guest/GuestPage.tsx
+    # Fenced: the NoeyLessZen row and its Restore defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
   verify:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/forkWorkingRowLast.test.ts

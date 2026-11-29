@@ -97,6 +97,9 @@ import {
   placeLaunchesUnderReplies,
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
+/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+import { noeyLessZenBreakIds } from "~/custom/noeyLessZen.logic";
+/* fork:end fork-quiet-live-turn */
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -1560,11 +1563,16 @@ export function liveAnswerPreview(entries: ReadonlyArray<TimelineEntry>): string
 
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
    The replies Zen holds back while answering, narrowed to the run still going, in order;
-   a guard (forkQuietLiveTurn) pins it to Zen's rule. */
+   a guard (forkQuietLiveTurn) pins it to Zen's rule. NoeyLessZen lets its chunk breaks show. */
 function forkLiveReplyIds(
   input: Pick<
     MessagesTimelineRowsInput,
-    "timelineEntries" | "isWorking" | "latestRun" | "runningRunId" | "revealedMessageId"
+    | "timelineEntries"
+    | "isWorking"
+    | "latestRun"
+    | "runningRunId"
+    | "revealedMessageId"
+    | "forkNoeyLessZen"
   >,
 ): ReadonlyArray<string> {
   const replies: string[] = [];
@@ -1576,7 +1584,8 @@ function forkLiveReplyIds(
   const entries = input.timelineEntries;
   const steerAnswerIds = deriveInFlightSteerAnswerIds(entries);
   const retainedReplyIds = retainedAssistantReplyEntryIds(entries);
-  for (let index = lastResponseBoundaryIndex(entries) + 1; index < entries.length; index += 1) {
+  const from = lastResponseBoundaryIndex(entries) + 1;
+  for (let index = from; index < entries.length; index += 1) {
     const entry = entries[index]!;
     if (
       entry.kind === "message" &&
@@ -1589,7 +1598,9 @@ function forkLiveReplyIds(
       replies.push(entry.id);
     }
   }
-  return replies;
+  if (input.forkNoeyLessZen !== true) return replies;
+  const breaks = noeyLessZenBreakIds(entries, from, answeringRunId, replies);
+  return breaks.size === 0 ? replies : replies.filter((id) => !breaks.has(id));
 }
 /* fork:end fork-quiet-live-turn */
 
@@ -1622,6 +1633,7 @@ function timelineRowEntries(
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkHoldLiveReplies"
+    | "forkNoeyLessZen"
     /* fork:end fork-quiet-live-turn */
   >,
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
@@ -1719,6 +1731,7 @@ function deriveTimelineTurnFolds(
     | "revealedMessageId"
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkHoldLiveReplies"
+    | "forkNoeyLessZen"
     /* fork:end fork-quiet-live-turn */
   >,
 ) {
@@ -1781,6 +1794,8 @@ export function deriveMessagesTimelineRows(
     forkHoldLiveReplies?: boolean;
     /** While the turn waits on the user, the latest held reply shows. */
     forkShowLatestHeldReply?: boolean;
+    /** The NoeyLessZen setting: a held reply after a chunk of steps shows (noeyLessZenBreakIds). */
+    forkNoeyLessZen?: boolean;
     /* fork:end fork-quiet-live-turn */
   },
   resolve: MessageResolver = m,
@@ -2783,6 +2798,7 @@ export function timelineTurnFoldRunIdsByEntryId(
     | "revealedMessageId"
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkHoldLiveReplies"
+    | "forkNoeyLessZen"
     /* fork:end fork-quiet-live-turn */
   >,
 ): ReadonlyMap<string, RunId> {

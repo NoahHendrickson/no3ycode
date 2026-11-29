@@ -173,6 +173,9 @@ import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThr
 import { ForkThreadLaunchList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
+/* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+import { useNoeyLessZen } from "~/custom/noeyLessZen";
+/* fork:end fork-quiet-live-turn */
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -471,6 +474,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
   /* fork:end fork-quiet-live-turn */
 }: MessagesTimelineProps) {
   const gt = useGT();
+  /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
+  const [forkNoeyLessZen] = useNoeyLessZen();
+  /* fork:end fork-quiet-live-turn */
   const listIdentityKey = displayThreadKey ?? routeThreadKey;
   // Snapshot restore positions on identity changes; ongoing scroll writes must not move them.
   // Find open at the opening is part of the snapshot: opening find later
@@ -757,6 +763,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
            Find is closed here, so the rows hold replies unless a guest watches. */
         forkHoldLiveReplies: !forkStreamLiveReplies,
+        forkNoeyLessZen,
         /* fork:end fork-quiet-live-turn */
       })
     ).get(citedEntry.id);
@@ -837,6 +844,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */
     forkHoldLiveReplies: !findActive && !forkStreamLiveReplies,
     forkShowLatestHeldReply: awaitingUser !== null,
+    forkNoeyLessZen,
     /* fork:end fork-quiet-live-turn */
   });
   /* fork:begin fork-working-row-last — see .fork/customizations.yaml#fork-working-row-last */
