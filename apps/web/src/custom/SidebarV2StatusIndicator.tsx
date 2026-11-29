@@ -536,6 +536,28 @@ export type SidebarV2TopStatusMark =
   | { readonly label: string; readonly mark: "woke"; readonly tone?: SidebarV2DotTone }
   | { readonly label: string; readonly mark: "dot"; readonly tone: SidebarV2DotTone };
 
+/** The status worn in an icon's bottom-right corner, on a disc of the surface's colour: a
+    subagent line's provider mark and a conversation's thread rows. Place it in a `relative` box
+    around the icon. Idle draws the hollow dot. */
+export function SidebarV2StatusBadge(props: {
+  readonly status: SidebarV2TopStatusMark | null;
+  readonly seed: string;
+  readonly celebrate?: boolean | undefined;
+}) {
+  return (
+    <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background">
+      <span className="flex scale-75 items-center justify-center">
+        <SidebarV2StatusMark
+          status={props.status}
+          seed={props.seed}
+          idle="dot"
+          celebrate={props.celebrate}
+        />
+      </span>
+    </span>
+  );
+}
+
 /** One mark renderer for card and slim rows so monitoring is never a second path. */
 export function SidebarV2StatusMark(props: {
   readonly status: SidebarV2TopStatusMark | null;

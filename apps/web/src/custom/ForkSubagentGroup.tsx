@@ -51,7 +51,7 @@ import {
   type ForkSubagentMark,
   type ForkSubagentTreeRow,
 } from "./forkSubagentTree";
-import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "./SidebarV2StatusIndicator";
+import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "./SidebarV2StatusIndicator";
 
 type EventRow = Extract<MessagesTimelineRow, { readonly kind: "event" }>;
 /** MessagesTimeline's opener: the click's intent opens a subagent beside the thread or in its place. */
@@ -310,15 +310,7 @@ function ForkSubagentLineMark(props: {
         }
       />
       {props.withStatus ? (
-        <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background">
-          <span className="flex scale-75 items-center justify-center">
-            <SidebarV2StatusMark
-              status={forkSubagentStatusMark(member.mark)}
-              seed={member.id}
-              idle="dot"
-            />
-          </span>
-        </span>
+        <SidebarV2StatusBadge status={forkSubagentStatusMark(member.mark)} seed={member.id} />
       ) : null}
     </span>
   );

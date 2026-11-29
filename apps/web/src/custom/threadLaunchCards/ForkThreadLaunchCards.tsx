@@ -21,7 +21,7 @@ import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChi
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
-import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
+import { SidebarV2StatusBadge } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
 import { useSplitPane } from "../splitThreads/splitPaneContext";
 import { useSplitThreadStore } from "../splitThreads/splitThreadStore";
@@ -111,7 +111,7 @@ export function useOpenThreadBeside(
   };
 }
 
-/** A thread as one hooked row: title, its status, its pull requests. */
+/** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
 export function ForkThreadHookRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
@@ -157,11 +157,13 @@ export function ForkThreadHookRow(props: {
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
         onClick={openThread}
       >
-        {thread === null ? null : <ThreadProviderMark thread={thread} />}
+        {thread === null ? null : (
+          <span className="relative flex shrink-0 items-center justify-center">
+            <ThreadProviderMark thread={thread} />
+            <SidebarV2StatusBadge status={status} seed={threadKey} celebrate={false} />
+          </span>
+        )}
         <span className="truncate">{title}</span>
-        <span className="flex size-4 shrink-0 items-center justify-center">
-          <SidebarV2StatusMark status={status} seed={threadKey} idle="dot" celebrate={false} />
-        </span>
         {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
       </button>
       <BotThreadRowChips

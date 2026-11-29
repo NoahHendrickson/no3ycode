@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ProviderDriverKind } from "@t3tools/contracts";
 
+import { ForkProviderMarkOr } from "~/custom/icons/ModelPickerProviderGlyph";
 import { type SidebarV2CardStatusKind, sidebarV2CardTopStatus } from "~/custom/sidebarV2CardStatus";
 import {
   PullRequestChecksDot,
   SIDEBAR_V2_WORKING_MARK_FORMS,
   SidebarV2DraftMark,
   SidebarV2IdleMark,
+  SidebarV2StatusBadge,
   SidebarV2StatusMark,
   SidebarV2StillMonitoringMark,
   SidebarV2StillWorkingMark,
@@ -120,6 +123,39 @@ export const Marks: Story = {
         <PullRequestChecksDot state="passing" />
         <PullRequestChecksDot state="failing" />
       </Row>
+    </Stack>
+  ),
+};
+
+const BADGED: ReadonlyArray<SidebarV2CardStatusKind | null> = [
+  "working",
+  "done",
+  null,
+  "failed",
+  "input",
+  "approval",
+];
+
+/** The status worn in a provider mark's corner, as subagent lines and a conversation's thread
+    rows draw it: working, done, idle, failed, a question and an approval. */
+export const Badges: Story = {
+  render: () => (
+    <Stack gap={3}>
+      {BADGED.map((kind) => {
+        const status = sidebarV2CardTopStatus(kind, { goalActive: false });
+        return (
+          <Row key={kind ?? "idle"} label={status?.label ?? "Idle"}>
+            <span className="relative flex shrink-0 items-center justify-center">
+              <ForkProviderMarkOr
+                driver={ProviderDriverKind.make("claudeAgent")}
+                size="0.875rem"
+                fallback={null}
+              />
+              <SidebarV2StatusBadge status={status} seed={kind ?? "idle"} celebrate={false} />
+            </span>
+          </Row>
+        );
+      })}
     </Stack>
   ),
 };
