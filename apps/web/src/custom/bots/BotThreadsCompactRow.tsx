@@ -26,8 +26,8 @@ export function BotThreadsCompactRow(props: {
 }
 
 /** The thread's own chip and one merged one; more fold into "+N", so the line fits the narrowest
-    panel. */
-const ROW_CHIP_LIMIT = 2;
+    panel. A thread's row in a conversation (ForkThreadHookRow) keeps the same cap. */
+export const ROW_CHIP_LIMIT = 2;
 
 /** @public — the row as drawn, from plain props; Storybook renders it on its own. Two lines per
     thread: mark, title and time, then its pull request as the composer's chip (its row variant),

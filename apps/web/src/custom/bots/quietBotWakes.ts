@@ -80,9 +80,9 @@ function asksOwner(entry: TimelineEntry): boolean {
 }
 
 /** Runs the owner never touched whose attempt completed on the quiet reply. A running or failed
-    run, one with an owner message, question or approval, and a cited reply's run always show.
-    A coordinator's only: a run a thread's request report or a delegated child's question or
-    completion notice started, whose card or notice is the exchange. */
+    run, one with an owner message, question or approval, a started thread, and a cited reply's
+    run always show. A coordinator's only: a run a thread's request report or a delegated
+    child's question or completion notice started, whose card or notice is the exchange. */
 export function quietBotWakeRunIds(
   entries: ReadonlyArray<TimelineEntry>,
   mode: QuietWakeMode,
@@ -100,6 +100,10 @@ export function quietBotWakeRunIds(
     const runId = entryOwningRunId(entry);
     if (runId === null) continue;
     if (asksOwner(entry)) shown.add(runId);
+    // A started thread is news, whatever the reply says: hiding the run would hide its row.
+    if (entry.kind === "fork-thread-launch" && entry.launch.callStatus === "started") {
+      shown.add(runId);
+    }
     if (
       reportedRunsOnly &&
       (isForkWorkRequestReport(entry) ||

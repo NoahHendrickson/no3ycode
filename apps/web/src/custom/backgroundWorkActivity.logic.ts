@@ -178,6 +178,14 @@ function readTask(task: OrchestrationV2PendingBackgroundTask): Reading {
   return { tier: "kind", order: 0, label: `kind:${task.kind}` };
 }
 
+/** Whether any task can still change the thread's work: anything but what it left running (a dev
+    server), which never touches its pull request. */
+export function backgroundWorkIsBusy(
+  tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
+): boolean {
+  return tasks.some((task) => readTask(task).tier !== "lingering");
+}
+
 /** The row's line: the task that leads, then "+N" for other distinct work; null with none. Tasks
     known only by their kind read as the composer's banner counts them. */
 export function backgroundWorkActivity(
