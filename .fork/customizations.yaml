@@ -10836,7 +10836,6 @@
     - apps/mobile/fork/No3yNewAgent.tsx
     - apps/mobile/fork/No3yScreenHeader.tsx
     - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
-    - apps/mobile/src/features/threads/ThreadHeader.tsx
     - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
     - apps/mobile/src/state/thread-outbox-model.ts
     - apps/mobile/src/state/threadOutboxDelivery.ts
