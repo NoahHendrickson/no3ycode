@@ -1,21 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderDriverKind, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
-import { ForkThreadHookRowView } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import {
   ForkAnsweredRequestCardView,
+  ForkThreadApprovalCardView,
+  ForkThreadHookRowView,
   ForkThreadOpenButton,
   ForkThreadQuestionCardView,
-  ForkThreadRequestCardView,
+  ForkThreadRowMark,
   ForkThreadTypedAnswer,
-} from "~/custom/threadLaunchCards/ForkThreadRequestCard";
+  HookedCard,
+} from "~/custom/threadLaunchCards/threadCardViews";
 import type { PendingApproval, PendingUserInput } from "~/session-logic";
 
-import { threadRowMark } from "../fixtures/threadRowMark.tsx";
 import { Row, Stack } from "../Specimen.tsx";
 
 const environmentId = EnvironmentId.make("story");
@@ -58,7 +59,17 @@ function ThreadRow(props: { readonly title: string; readonly waiting: boolean })
     <ForkThreadHookRowView
       kind="request"
       arm="down"
-      mark={threadRowMark("claudeAgent", status, props.title)}
+      mark={
+        <ForkThreadRowMark
+          provider={{
+            environmentId,
+            instanceId: "claudeAgent",
+            driver: ProviderDriverKind.make("claudeAgent"),
+          }}
+          status={status}
+          seed={props.title}
+        />
+      }
       title={props.title}
       statusLabel={status.label}
       error={null}
@@ -108,12 +119,31 @@ function Frame(props: { readonly children: ReactNode }) {
   return <div className="w-xl max-w-full">{props.children}</div>;
 }
 
+/** The thread's row over a request card, as a sprint conversation draws one. */
+function RequestCard(props: {
+  readonly kind: "question" | "approval";
+  readonly title: string;
+  readonly waiting: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Frame>
+      <HookedCard
+        data-fork-thread-request-card={props.kind}
+        row={<ThreadRow title={props.title} waiting={props.waiting} />}
+      >
+        {props.children}
+      </HookedCard>
+    </Frame>
+  );
+}
+
 const meta = {
   title: "Fork/Thread request card",
-  component: ForkThreadRequestCardView,
+  component: RequestCard,
   tags: ["autodocs"],
   parameters: { surface: "stage" },
-} satisfies Meta<typeof ForkThreadRequestCardView>;
+} satisfies Meta<typeof RequestCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -122,25 +152,17 @@ type Story = StoryObj<typeof meta>;
     row heads the card with its arm turned down. Once settled, the card keeps each question and
     its answer. */
 export const States: Story = {
-  args: { kind: "question", row: null, children: null },
+  args: { kind: "question", title: "Write the onboarding copy", waiting: true, children: null },
   render: () => (
     <Stack gap={8}>
       <Row label="Question">
-        <Frame>
-          <ForkThreadRequestCardView
-            kind="question"
-            row={<ThreadRow title="Write the onboarding copy" waiting />}
-          >
-            <LiveQuestion />
-          </ForkThreadRequestCardView>
-        </Frame>
+        <RequestCard kind="question" title="Write the onboarding copy" waiting>
+          <LiveQuestion />
+        </RequestCard>
       </Row>
       <Row label="Approval">
-        <Frame>
-          <ForkThreadRequestCardView
-            kind="approval"
-            row={<ThreadRow title="Bump the web dependencies" waiting />}
-          >
+        <RequestCard kind="approval" title="Bump the web dependencies" waiting>
+          <ForkThreadApprovalCardView>
             <ComposerBannerStack
               items={[
                 forkApprovalNoticeItem({
@@ -153,17 +175,15 @@ export const States: Story = {
                 }),
               ]}
             />
-          </ForkThreadRequestCardView>
-        </Frame>
+          </ForkThreadApprovalCardView>
+        </RequestCard>
       </Row>
       <Row label="Answered">
-        <Frame>
+        <RequestCard kind="question" title="Write the onboarding copy" waiting={false}>
           <ForkAnsweredRequestCardView
-            kind="question"
-            row={<ThreadRow title="Write the onboarding copy" waiting={false} />}
             answers={[{ question: "Which tone should the onboarding copy take?", answer: "Warm" }]}
           />
-        </Frame>
+        </RequestCard>
       </Row>
     </Stack>
   ),

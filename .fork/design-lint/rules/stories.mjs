@@ -2,6 +2,7 @@
 
 import * as NodePath from "node:path";
 
+import { B5_KINDS } from "../../design-rules.mjs";
 import { finding, isTestFile, read, storybookSources, walk, WEB_SRC } from "../sources.mjs";
 
 const EXPORTED_COMPONENT =
@@ -16,29 +17,43 @@ export function exportedComponents(text) {
     .filter(({ name }) => /[a-z]/u.test(name) && !/(?:Provider|Context)$/u.test(name));
 }
 
-export function storyImports(text) {
-  const names = new Set();
-  for (const match of text.matchAll(
-    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["'][^"']*custom\/[^"']*["']/gu,
-  )) {
-    for (const part of match[1].split(",")) {
-      const name = part
-        .trim()
-        .replace(/^type\s+/u, "")
-        .split(/\s+as\s+/u)[0];
-      if (name) names.add(name);
-    }
-  }
-  return names;
+/** A file's named imports: each source with the names it brings in. */
+export function namedImports(text) {
+  return [...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/gu)].map(
+    (match) => ({
+      source: match[2],
+      names: match[1]
+        .split(",")
+        .map(
+          (part) =>
+            part
+              .trim()
+              .replace(/^type\s+/u, "")
+              .split(/\s+as\s+/u)[0],
+        )
+        .filter(Boolean),
+    }),
+  );
+}
+
+/** What a story imports from custom/, by alias or relative path; B5 and B6 both read this. */
+export const customImports = (text) =>
+  namedImports(text).filter(({ source }) => /(?:^|\/)custom\//u.test(source));
+
+export const storyImports = (text) => new Set(customImports(text).flatMap(({ names }) => names));
+
+/** Every name a story imports from custom/, and every story file's name. */
+export function storiedNames(root) {
+  const stories = storybookSources(root);
+  return new Set([
+    ...stories.flatMap((path) => [...storyImports(read(root, path))]),
+    ...stories.map((path) => NodePath.basename(path).replace(/\.stories\.\w+$/u, "")),
+  ]);
 }
 
 /** A component has a story when a story imports it, or a story file is named after it. */
 export function checkStories(root) {
-  const stories = storybookSources(root);
-  const storied = new Set([
-    ...stories.flatMap((path) => [...storyImports(read(root, path))]),
-    ...stories.map((path) => NodePath.basename(path).replace(/\.stories\.\w+$/u, "")),
-  ]);
+  const storied = storiedNames(root);
   const out = [];
   for (const path of walk(
     root,
@@ -59,23 +74,40 @@ export function checkStories(root) {
 }
 
 const ATOMIC_NAME = /(?:Row|Card|Chip|Pill|Button|Toggle|Mark|Badge)$/u;
-const LAYOUT_KIND = /^(?:route page|page layout|section)\b/u;
+const LAYOUT_KINDS = new Set(["route page", "page layout", "section"]);
+const STORIED_WRAPS = new Set(["wrapper", "frame", "part"]);
 
-/** A `b5Exempt` entry may not call an atom a layout: a name that says row, card or chip under a
-    route page, page layout or section kind needs a story, a wrapper entry naming the storied view
-    it draws, or a truer name. */
-export function checkB5Exemptions(allowlist) {
-  return allowlist
-    .filter(
-      (entry) =>
-        entry.rule === "B5" && ATOMIC_NAME.test(entry.name ?? "") && LAYOUT_KIND.test(entry.reason),
-    )
-    .map((entry) =>
-      finding(
-        "B5",
-        entry.file,
-        1,
-        `${entry.name} is exempt as "${entry.reason}", but its name says it is atomic: give it a story, file it as a wrapper around the storied view it draws, or rename it`,
-      ),
-    );
+/** Each `b5Exempt` entry: a known kind; no atom under a layout kind; a wrapper, frame or part
+    names the storied component or story it draws (`wraps`); an upstream wrapper names an export
+    its file imports from outside custom/. `readFile(path)` reads a repo file. */
+export function checkB5Exemptions(allowlist, storied, readFile) {
+  const out = [];
+  for (const entry of allowlist) {
+    if (entry.rule !== "B5") continue;
+    const fail = (message) =>
+      out.push(
+        finding("B5", entry.file, 1, `${entry.name} is exempt as "${entry.kind}": ${message}`),
+      );
+    if (!B5_KINDS.includes(entry.kind)) {
+      fail(`not a B5 kind (${B5_KINDS.join(", ")})`);
+    } else if (LAYOUT_KINDS.has(entry.kind)) {
+      if (ATOMIC_NAME.test(entry.name ?? ""))
+        fail(
+          "its name says it is atomic: give it a story, file it as a wrapper of the storied view it draws, or rename it",
+        );
+    } else if (STORIED_WRAPS.has(entry.kind)) {
+      if (entry.wraps === undefined)
+        fail("name the storied component or story it draws in `wraps`");
+      else if (!storied.has(entry.wraps)) fail(`it wraps ${entry.wraps}, which has no story`);
+    } else if (entry.kind === "upstream wrapper") {
+      const upstream = namedImports(readFile(entry.file)).some(
+        ({ source, names }) =>
+          !source.startsWith(".") &&
+          !/(?:^|\/)custom\//u.test(source) &&
+          names.includes(entry.wraps),
+      );
+      if (!upstream) fail(`its file imports no ${entry.wraps ?? "`wraps`"} from outside custom/`);
+    }
+  }
+  return out;
 }

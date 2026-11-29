@@ -1,18 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderDriverKind, ThreadId } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import type { BotThreadRowChip } from "~/custom/bots/BotThreadRowChips";
 import type { SidebarV2TopStatusMark } from "~/custom/SidebarV2StatusIndicator";
 import {
+  FORK_THREAD_CARD_SURFACE,
   ForkThreadHookRowView,
+  ForkThreadRowMark,
   HookedCard,
   PendingLaunchRow,
-} from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
-import { FORK_THREAD_CARD_SURFACE } from "~/custom/threadLaunchCards/ForkThreadRequestCard";
+} from "~/custom/threadLaunchCards/threadCardViews";
 
-import { threadRowMark } from "../fixtures/threadRowMark.tsx";
 import { Stack } from "../Specimen.tsx";
 
 type RowProps = ComponentProps<typeof ForkThreadHookRowView>;
@@ -25,11 +25,30 @@ type RowSetup = Omit<RowProps, "mark" | "statusLabel"> & {
 
 const noop = () => {};
 
+/** A thread row's mark, as the app draws it: the provider wearing the thread's status. */
+function rowMark(
+  driver: "claudeAgent" | "antigravity",
+  status: SidebarV2TopStatusMark | null,
+  seed: string,
+) {
+  return (
+    <ForkThreadRowMark
+      provider={{
+        environmentId: EnvironmentId.make("story"),
+        instanceId: driver,
+        driver: ProviderDriverKind.make(driver),
+      }}
+      status={status}
+      seed={seed}
+    />
+  );
+}
+
 /** The row's props from a setup: the provider mark wearing the status, and the status's name. */
 function rowProps({ provider, status, seed, ...rest }: RowSetup): RowProps {
   return {
     ...rest,
-    mark: threadRowMark(provider, status, seed),
+    mark: rowMark(provider, status, seed),
     statusLabel: status?.label ?? null,
   };
 }

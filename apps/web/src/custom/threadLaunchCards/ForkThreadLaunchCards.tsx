@@ -7,7 +7,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
-import { type MouseEvent, type ReactNode, use } from "react";
+import { type ReactNode, use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
@@ -17,15 +17,10 @@ import { useEnvironmentThreadRefs, useQuietThreadShell } from "~/state/entities"
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
-import {
-  type BotThreadRowChip,
-  BotThreadRowChips,
-  useBotThreadRowChips,
-} from "../bots/BotThreadRowChips";
+import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
-import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
-import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
 import { useSplitPane } from "../splitThreads/splitPaneContext";
 import { useSplitThreadStore } from "../splitThreads/splitThreadStore";
@@ -43,54 +38,19 @@ import {
   threadRowLiveState,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import {
-  type ForkThreadLaunch,
   type ForkThreadRow,
   threadLaunchActivityLine,
   threadRowTurnOf,
 } from "./threadLaunch.logic";
+import {
+  ForkThreadHookRowView,
+  ForkThreadRowMark,
+  HookedCard,
+  PendingLaunchRow,
+} from "./threadCardViews";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
 const readyCardsShown = new Set<string>();
-
-const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
-
-/** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
-function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
-  // Drawn, not bordered: Chromium rounds a 1.25px border down to 1px. The down arm hangs below the
-  // row by a transform, so it can be longer without making the row taller.
-  return props.arm === "down" ? (
-    <svg
-      aria-hidden
-      viewBox="0 0 10 16"
-      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center text-muted-foreground/40"
-    >
-      <path d="M0.625 16V4A3.375 3.375 0 0 1 4 0.625H10" {...HOOK_STROKE} />
-    </svg>
-  ) : (
-    <svg
-      aria-hidden
-      viewBox="0 0 10 10"
-      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center text-muted-foreground/40"
-    >
-      <path d="M0.625 0V6A3.375 3.375 0 0 0 4 9.375H10" {...HOOK_STROKE} />
-    </svg>
-  );
-}
-
-const ROW = "flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
-
-/** A launch whose thread has no id yet: starting, or it could not start. */
-export function PendingLaunchRow(props: { readonly launch: ForkThreadLaunch }) {
-  return (
-    <div className={ROW} data-fork-thread-launch-card={props.launch.callStatus}>
-      <Hook />
-      <span className="truncate">{props.launch.title ?? "New thread"}</span>
-      <span className="shrink-0 text-xs">
-        {props.launch.callStatus === "starting" ? "Starting" : "Could not start"}
-      </span>
-    </div>
-  );
-}
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -118,69 +78,6 @@ export function useOpenThreadBeside(
       params: buildThreadRouteParams(threadRef),
     });
   };
-}
-
-/** A row over the card it heads, its down arm dropping onto the card. */
-export function HookedCard(props: {
-  readonly row: ReactNode;
-  readonly children: ReactNode;
-  readonly requestKind?: "question" | "approval" | undefined;
-}) {
-  return (
-    <div
-      className="flex max-w-full flex-col gap-2"
-      data-fork-thread-request-card={props.requestKind}
-    >
-      {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
-      <div className="ps-3">{props.row}</div>
-      {props.children}
-    </div>
-  );
-}
-
-/** @public — a thread's hooked row as drawn, from plain props; Storybook renders it on its own. */
-export function ForkThreadHookRowView(props: {
-  readonly kind: "started" | "report" | "request";
-  readonly arm?: "up" | "down" | undefined;
-  /** The provider mark wearing the thread's status (SidebarV2StatusBadge). */
-  readonly mark: ReactNode;
-  readonly title: string;
-  /** Read to screen readers; null while the thread is idle. */
-  readonly statusLabel: string | null;
-  readonly error: string | null;
-  readonly chips: ReadonlyArray<BotThreadRowChip>;
-  readonly onOpenPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
-  readonly activity: string | null;
-  readonly onOpenThread: () => void;
-}) {
-  return (
-    <div className={ROW} data-fork-thread-launch-card={props.kind}>
-      <Hook arm={props.arm} />
-      <button
-        type="button"
-        className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
-        onClick={props.onOpenThread}
-      >
-        {props.mark}
-        <span className="truncate">{props.title}</span>
-        <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          {props.statusLabel ?? "Idle"}
-        </span>
-        {props.error === null ? null : (
-          <span className="min-w-0 truncate text-xs">{props.error}</span>
-        )}
-      </button>
-      <BotThreadRowChips
-        chips={props.chips}
-        onOpen={props.onOpenPullRequest}
-        className="flex shrink-0 items-center gap-1.5 text-xs"
-      />
-      {props.activity === null ? null : (
-        <span className="min-w-0 truncate text-xs">{props.activity}</span>
-      )}
-    </div>
-  );
 }
 
 /** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
@@ -224,7 +121,7 @@ export function ForkThreadHookRow(props: {
       arm={hasCard ? "down" : props.arm}
       mark={
         thread === null ? (
-          <SidebarV2StatusBadge status={{ mark: status, seed: threadKey, celebrate: false }} />
+          <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
         ) : (
           <ThreadMark thread={thread} status={status} seed={threadKey} />
         )
@@ -258,11 +155,12 @@ function ThreadMark(props: {
   readonly status: SidebarV2TopStatusMark | null;
   readonly seed: string;
 }) {
-  const provider = useForkThreadProvider(props.thread);
   return (
-    <SidebarV2StatusBadge status={{ mark: props.status, seed: props.seed, celebrate: false }}>
-      {provider.driver === null ? null : <ForkThreadProviderMark provider={provider} size="md" />}
-    </SidebarV2StatusBadge>
+    <ForkThreadRowMark
+      provider={useForkThreadProvider(props.thread)}
+      status={props.status}
+      seed={props.seed}
+    />
   );
 }
 

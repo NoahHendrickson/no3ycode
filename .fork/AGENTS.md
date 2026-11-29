@@ -69,7 +69,8 @@ imports (or that component's same-name CSS), changed since the kit was checked. 
 component, bring it up to date, then stamp the story with the node you checked:
 `node .fork/design-lint.mjs --figma-checked <story files…> --node <kit node id>`. When the kit
 draws no such component, say why with `--not-in-kit "<why>"` instead; that is a decision the
-owner can read, not a default. A weekly scheduled check reports drift the stories don't show,
+owner can read, not a default. Stamp after the story is formatted: the pre-commit formatter can
+rewrite it, and a stamp taken before that goes stale. A weekly scheduled check reports drift the stories don't show,
 such as a restyle in a theme stylesheet.
 
 ## No `:has()` on large ancestors

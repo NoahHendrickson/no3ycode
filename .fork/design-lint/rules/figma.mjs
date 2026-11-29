@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { finding, read, STORIES, storyFiles, WEB_SRC } from "../sources.mjs";
+import { customImports } from "./stories.mjs";
 
 const FIGMA_STAMPS = ".fork/figma-kit.json";
 const KIT_NODE = /^\d+:\d+$/u;
@@ -16,11 +17,15 @@ export function storyHash(text, components = []) {
   return hash.digest("hex").slice(0, 16);
 }
 
-/** The `custom/**\/*.tsx` files a story imports directly, each with its same-name `.css`. */
-export function storyComponents(root, text) {
+/** The `custom/**\/*.tsx` files the story at `storyPath` imports directly (B5's imports, by alias
+    or relative path), each with its same-name `.css`. */
+export function storyComponents(root, storyPath, text) {
   const paths = new Set();
-  for (const match of text.matchAll(/from\s+["']~\/custom\/([^"']+)["']/gu)) {
-    const base = `${WEB_SRC}/custom/${match[1].replace(/\.tsx$/u, "")}`;
+  for (const { source } of customImports(text)) {
+    const file = source.startsWith("~/")
+      ? `${WEB_SRC}/${source.slice(2)}`
+      : NodePath.posix.join(NodePath.posix.dirname(storyPath), source);
+    const base = file.replace(/\.tsx$/u, "");
     for (const path of [`${base}.tsx`, `${base}.css`]) {
       if (NodeFS.existsSync(NodePath.join(root, path))) paths.add(path);
     }
@@ -30,7 +35,7 @@ export function storyComponents(root, text) {
 
 const hashStory = (root, path) => {
   const text = read(root, path);
-  return storyHash(text, storyComponents(root, text));
+  return storyHash(text, storyComponents(root, path, text));
 };
 
 function readStamps(root) {
@@ -38,12 +43,14 @@ function readStamps(root) {
   return NodeFS.existsSync(path) ? JSON.parse(NodeFS.readFileSync(path, "utf8")) : {};
 }
 
-/** A stamp names the kit node it was checked against, or says why the kit draws none. A plain
-    hash is a stamp from before nodes were recorded; it holds until its story changes. */
-const recordsKit = (stamp) =>
-  typeof stamp === "string" ||
-  (typeof stamp.node === "string" && KIT_NODE.test(stamp.node)) ||
-  (stamp.node === null && typeof stamp.reason === "string" && stamp.reason.trim() !== "");
+/** A stamp is `{ hash, node }`, the kit node checked, or `{ hash, node: null, reason }`, why the
+    kit draws none. Stamps from before nodes were recorded say so in their reason. */
+const isStamp = (stamp) =>
+  typeof stamp === "object" &&
+  stamp !== null &&
+  typeof stamp.hash === "string" &&
+  ((typeof stamp.node === "string" && KIT_NODE.test(stamp.node)) ||
+    (stamp.node === null && typeof stamp.reason === "string" && stamp.reason.trim() !== ""));
 
 const fix = (path) =>
   `check its Figma kit component (.fork/AGENTS.md › Figma kit ↔ code), then run \`node .fork/design-lint.mjs --figma-checked ${path} --node <kit node id>\` (or \`--not-in-kit "<why>"\`)`;
@@ -55,11 +62,11 @@ export function checkFigmaStamps(hashes, stamps) {
     const stamp = stamps[path];
     if (stamp === undefined) {
       out.push(finding("B6", path, 1, `new story: ${fix(path)}`));
-    } else if ((typeof stamp === "string" ? stamp : stamp.hash) !== hash) {
+    } else if (!isStamp(stamp)) {
+      out.push(finding("B6", path, 1, `stamp names no kit node and no reason: ${fix(path)}`));
+    } else if (stamp.hash !== hash) {
       const what = "the story or a component it imports changed since the kit was checked";
       out.push(finding("B6", path, 1, `${what}: ${fix(path)}`));
-    } else if (!recordsKit(stamp)) {
-      out.push(finding("B6", path, 1, `stamp names no kit node and no reason: ${fix(path)}`));
     }
   }
   for (const path of Object.keys(stamps)) {
@@ -94,7 +101,10 @@ export function stampFigma(root, paths, kit = {}) {
       : kit.reason !== undefined
         ? { node: null, reason: kit.reason }
         : null;
-  if (relativePaths.some((path) => stories.has(path)) && (record === null || !recordsKit(record)))
+  if (
+    relativePaths.some((path) => stories.has(path)) &&
+    (record === null || !isStamp({ hash: "", ...record }))
+  )
     throw new Error(
       `name the kit node you checked with --node <id> (like 563:10388), or say why the kit draws none with --not-in-kit "<why>"`,
     );

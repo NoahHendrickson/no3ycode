@@ -507,9 +507,13 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
   /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
-  // CI's Lint job runs the fork's design lint; it reads web and desktop source, stories and .fork.
-  const runDesignLint = files.some((file) =>
-    /^(?:apps\/web\/src|apps\/desktop\/src|apps\/fork-storybook|\.fork)\//.test(file),
+  // CI's Lint job runs the fork's design lint: it reads web source, stories, .fork, and Tailwind's
+  // theme tokens, which follow the lockfile.
+  const runDesignLint = files.some(
+    (file) =>
+      /^(?:apps\/web\/src|apps\/fork-storybook\/stories|\.fork)\//.test(file) ||
+      file === "pnpm-lock.yaml" ||
+      file === "apps/web/package.json",
   );
   /* fork:end fork-design-lint */
 

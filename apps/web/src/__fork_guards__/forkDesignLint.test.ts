@@ -257,26 +257,45 @@ function Local() {}`;
       expect([...DesignLint.storyImports(story)]).toEqual(["ForkChip", "ForkChipProps"]);
     });
 
-    it("refuses an atomic name exempted as a layout, and allows it as a wrapper", () => {
-      const exempt = (name: string, reason: string) => ({
+    it("checks each exemption's kind and what a wrapper draws", () => {
+      const exempt = (name: string, kind: string, wraps?: string) => ({
         rule: "B5",
         file: "apps/web/src/custom/ForkRow.tsx",
         name,
-        reason,
+        kind,
+        reason: kind,
+        ...(wraps === undefined ? {} : { wraps }),
       });
+      const storied = new Set(["ForkLiveRowView", "PetalDigest"]);
+      const file = `import { SettingsRow } from "~/components/settings/settingsLayout";
+import { ForkChip } from "~/custom/ForkChip";`;
       const flagged = (entries: ReadonlyArray<ReturnType<typeof exempt>>) =>
-        (DesignLint.checkB5Exemptions(entries) as readonly Finding[]).map(
+        (DesignLint.checkB5Exemptions(entries, storied, () => file) as readonly Finding[]).map(
           (finding) => finding.message.split(" ")[0],
         );
       expect(
         flagged([
-          exempt("ForkThreadRow", "section: lays out storied atoms"),
-          exempt("ForkCloseButton", "page layout: lays out one panel"),
+          exempt("ForkThreadRow", "section"),
+          exempt("ForkCloseButton", "page layout"),
           exempt("ForkMergeChip", "route page"),
-          exempt("ForkThreadList", "section: lays out storied atoms"),
-          exempt("ForkLiveRow", "wrapper: reads live state, then draws ForkLiveRowView"),
+          exempt("ForkThreadList", "section"),
+          exempt("ForkOddOne", "layout-ish"),
+          exempt("ForkLiveRow", "wrapper", "ForkLiveRowView"),
+          exempt("ForkRenamedRow", "wrapper", "ForkRenamedRowView"),
+          exempt("ForkUnnamedRow", "wrapper"),
+          exempt("ForkDigestPart", "part", "PetalDigest"),
+          exempt("ForkSettingsRow", "upstream wrapper", "SettingsRow"),
+          exempt("ForkChipRow", "upstream wrapper", "ForkChip"),
         ]),
-      ).toEqual(["ForkThreadRow", "ForkCloseButton", "ForkMergeChip"]);
+      ).toEqual([
+        "ForkThreadRow",
+        "ForkCloseButton",
+        "ForkMergeChip",
+        "ForkOddOne",
+        "ForkRenamedRow",
+        "ForkUnnamedRow",
+        "ForkChipRow",
+      ]);
     });
   });
 
@@ -289,19 +308,19 @@ function Local() {}`;
       );
     const current = new Map([[STORY, hash]]);
 
-    it("passes a stamp naming a kit node or a reason, and a legacy hash until its story changes", () => {
+    it("passes a stamp naming a kit node or a reason until its story changes", () => {
       expect(findings(current, { [STORY]: { hash, node: "563:10388" } })).toEqual([]);
-      expect(
-        findings(current, { [STORY]: { hash, node: null, reason: "a story-only specimen" } }),
-      ).toEqual([]);
-      expect(findings(current, { [STORY]: hash })).toEqual([]);
-      expect(findings(new Map([[STORY, "b"]]), { [STORY]: hash })[0]).toMatch(/changed since/);
+      const reasoned = { hash, node: null, reason: "a story-only specimen" };
+      expect(findings(current, { [STORY]: reasoned })).toEqual([]);
+      expect(findings(new Map([[STORY, "b"]]), { [STORY]: reasoned })[0]).toMatch(/changed since/);
       expect(findings(current, {})[0]).toMatch(/^new story/);
-      expect(findings(new Map(), { [STORY]: hash })[0]).toMatch(/deleted story/);
+      expect(findings(new Map(), { [STORY]: reasoned })[0]).toMatch(/deleted story/);
     });
 
     it("fails a stamp with neither a kit node nor a reason", () => {
       for (const stamp of [
+        hash,
+        null,
         { hash },
         { hash, node: null },
         { hash, node: null, reason: " " },
@@ -321,7 +340,8 @@ function Local() {}`;
         const gone = "apps/fork-storybook/stories/fork/Gone.stories.tsx";
         write(STORY, "a");
         write("README.md", "readme");
-        write(".fork/figma-kit.json", JSON.stringify({ [gone]: "0" }));
+        const goneStamp = { hash: "0", node: null, reason: "gone" };
+        write(".fork/figma-kit.json", JSON.stringify({ [gone]: goneStamp }));
         const stamped = () =>
           JSON.parse(NodeFS.readFileSync(NodePath.join(root, ".fork/figma-kit.json"), "utf8"));
 
@@ -329,7 +349,7 @@ function Local() {}`;
           /is not a story/,
         );
         expect(() => DesignLint.stampFigma(root, [STORY])).toThrow(/--node/);
-        expect(stamped()).toEqual({ [gone]: "0" });
+        expect(stamped()).toEqual({ [gone]: goneStamp });
         expect(DesignLint.stampFigma(root, [STORY, gone], { node: "563-10388" })).toEqual({
           stamped: 1,
           dropped: 1,
@@ -351,10 +371,11 @@ function Local() {}`;
           NodeFS.mkdirSync(NodePath.dirname(NodePath.join(root, path)), { recursive: true });
           NodeFS.writeFileSync(NodePath.join(root, path), text);
         };
-        const story = `import { ForkChip } from "~/custom/ForkChip";\nimport { cn } from "~/lib/utils";`;
+        const story = `import { ForkChip } from "~/custom/ForkChip";\nimport { ForkMark } from "../../../web/src/custom/ForkMark";\nimport { cn } from "~/lib/utils";`;
         write(STORY, story);
         write("apps/web/src/custom/ForkChip.tsx", "export function ForkChip() {}");
         write("apps/web/src/custom/ForkChip.css", "[data-fork-chip] {}");
+        write("apps/web/src/custom/ForkMark.tsx", "export function ForkMark() {}");
         write("apps/web/src/lib/utils.ts", "export const cn = () => '';");
         write(".fork/figma-kit.json", "{}");
         DesignLint.stampFigma(root, [STORY], { node: "1:2" });
@@ -368,6 +389,12 @@ function Local() {}`;
         );
         DesignLint.stampFigma(root, [STORY], { node: "1:2" });
         write("apps/web/src/custom/ForkChip.css", "[data-fork-chip] { color: red }");
+        expect((DesignLint.checkFigma(root) as readonly Finding[])[0]?.message).toMatch(
+          /changed since/,
+        );
+        // A component imported by a relative path counts as well as one by the alias.
+        DesignLint.stampFigma(root, [STORY], { node: "1:2" });
+        write("apps/web/src/custom/ForkMark.tsx", "export function ForkMark() { return 1; }");
         expect((DesignLint.checkFigma(root) as readonly Finding[])[0]?.message).toMatch(
           /changed since/,
         );

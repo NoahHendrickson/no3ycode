@@ -9,6 +9,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import * as NodeUtil from "node:util";
 
 import { loadStylesheet } from "./design-lint/css.mjs";
 import { checkDeadForkAttributes } from "./design-lint/rules/attributes.mjs";
@@ -23,7 +24,7 @@ import {
 } from "./design-lint/rules/contract.mjs";
 import { primitiveSlots } from "./design-lint/rules/primitives.mjs";
 import { checkDuplicatedThemeBlocks } from "./design-lint/rules/restated.mjs";
-import { checkB5Exemptions, checkStories } from "./design-lint/rules/stories.mjs";
+import { checkB5Exemptions, checkStories, storiedNames } from "./design-lint/rules/stories.mjs";
 import { checkStylesheet } from "./design-lint/rules/values.mjs";
 import {
   FENCED_CSS_FILES,
@@ -104,7 +105,7 @@ export function collectFindings(root = REPO_ROOT) {
     ...checkThemeContract([...checked.flatMap(cssConsumers), ...tsxConsumers], definitions),
     ...checkDeadForkAttributes(checked, sourceText),
     ...checkStories(root),
-    ...checkB5Exemptions(DESIGN_LINT_ALLOWLIST),
+    ...checkB5Exemptions(DESIGN_LINT_ALLOWLIST, storiedNames(root), (path) => read(root, path)),
     ...checkFigma(root),
   ];
   return applySuppressions(findings, checked).filter((entry) => !allowlisted(entry));
@@ -114,18 +115,28 @@ const USAGE =
   'usage: node .fork/design-lint.mjs --check | --figma-checked <story files…> (--node <kit node id> | --not-in-kit "<why>")';
 
 function main() {
-  const [mode, ...rest] = process.argv.slice(2);
-  if (mode === "--figma-checked") {
-    const flag = rest.findIndex((arg) => arg === "--node" || arg === "--not-in-kit");
-    const paths = flag === -1 ? rest : rest.slice(0, flag);
-    const value = flag === -1 ? undefined : rest[flag + 1];
-    const kit = flag === -1 ? {} : rest[flag] === "--node" ? { node: value } : { reason: value };
-    if (paths.length === 0 || (flag !== -1 && (value === undefined || rest.length > flag + 2))) {
-      console.error(USAGE);
-      process.exit(2);
-    }
+  let parsed;
+  try {
+    parsed = NodeUtil.parseArgs({
+      allowPositionals: true,
+      options: {
+        check: { type: "boolean" },
+        "figma-checked": { type: "boolean" },
+        node: { type: "string" },
+        "not-in-kit": { type: "string" },
+      },
+    });
+  } catch {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const { values, positionals } = parsed;
+  if (values["figma-checked"] === true && values.check !== true && positionals.length > 0) {
     try {
-      const { stamped, dropped } = stampFigma(REPO_ROOT, paths, kit);
+      const { stamped, dropped } = stampFigma(REPO_ROOT, positionals, {
+        node: values.node,
+        reason: values["not-in-kit"],
+      });
       console.log(
         `design-lint: stamped ${stamped} story file(s) as checked against Figma, dropped ${dropped} deleted story stamp(s).`,
       );
@@ -137,7 +148,7 @@ function main() {
     }
     return;
   }
-  if (mode !== "--check" || rest.length > 0) {
+  if (values.check !== true || values["figma-checked"] === true || positionals.length > 0) {
     console.error(USAGE);
     process.exit(2);
   }

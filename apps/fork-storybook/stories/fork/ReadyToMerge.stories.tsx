@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 
 import {
   prStatusIndicator,
@@ -6,15 +7,13 @@ import {
 } from "~/components/ThreadStatusIndicators";
 import { PullRequestChipControl, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
-  ForkThreadHookRowView,
-  HookedCard,
-} from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
-import {
   ForkMergeRequestChipView,
+  ForkThreadHookRowView,
   ForkThreadReadyToMergeView,
-} from "~/custom/threadLaunchCards/ForkThreadReadyToMerge";
+  ForkThreadRowMark,
+  HookedCard,
+} from "~/custom/threadLaunchCards/threadCardViews";
 
-import { threadRowMark } from "../fixtures/threadRowMark.tsx";
 import { Row, Stack } from "../Specimen.tsx";
 
 const noop = () => {};
@@ -61,11 +60,17 @@ function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" |
         <ForkThreadHookRowView
           kind="started"
           arm="down"
-          mark={threadRowMark(
-            "claudeAgent",
-            { label: "Done", tone: "done", mark: "dot" },
-            "ready-to-merge-story",
-          )}
+          mark={
+            <ForkThreadRowMark
+              provider={{
+                environmentId: EnvironmentId.make("story"),
+                instanceId: "claudeAgent",
+                driver: ProviderDriverKind.make("claudeAgent"),
+              }}
+              status={{ label: "Done", tone: "done", mark: "dot" }}
+              seed="ready-to-merge-story"
+            />
+          }
           title="Ready-to-merge card asks its thread"
           statusLabel="Done"
           error={null}

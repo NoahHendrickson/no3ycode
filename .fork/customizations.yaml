@@ -6015,8 +6015,8 @@
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
     Then a launch row hands that PR to a card below it sharing the answered-request card surface
-    (FORK_THREAD_CARD_SURFACE in ForkThreadRequestCard, with the row's connector arm turned down
-    into the card, inset ps-3 as RequestFrame does), containing ForkThreadReadyToMerge's composer
+    (FORK_THREAD_CARD_SURFACE, with the row's connector arm turned down into the card through
+    HookedCard's ps-3 inset; the rows and cards as drawn live in threadCardViews), containing ForkThreadReadyToMerge's composer
     controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
     merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
@@ -6043,6 +6043,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
+    - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/forkWorkReports.ts

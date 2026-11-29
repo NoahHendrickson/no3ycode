@@ -51,7 +51,9 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readSibling("../custom/bots/BotThreadRowChips.tsx")).toContain("<PullRequestRowChip");
     // The panel row's chips, from the one shared hook and list, so both rows read the same.
     expect(cards).toContain("useBotThreadRowChips(thread, threadRef.environmentId)");
-    expect(cards).toContain("<BotThreadRowChips");
+    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
+      "<BotThreadRowChips",
+    );
     expect(readSibling("../custom/bots/BotThreadsCompactRow.tsx")).toContain("<BotThreadRowChips");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
@@ -91,8 +93,13 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain("<HookedCard row={row}>");
     expect(cards).toContain("<ForkThreadReadyToMerge");
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
-    expect(readyCard).toContain("FORK_THREAD_CARD_SURFACE");
-    expect(readyCard).toContain('data-fork-composer-status-chip="outline"');
+    expect(readyCard).toContain("<ForkThreadReadyToMergeView");
+    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
+      "${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5",
+    );
+    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
+      'data-fork-composer-status-chip="outline"',
+    );
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     expect(readyCard).toContain("threadMergeRequestText(");
