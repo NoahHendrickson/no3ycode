@@ -1549,7 +1549,9 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/SidebarV2StatusIndicator.tsx
-    # Upstream's numbered-jumps case drives its draft block; a fenced note declines it.
+    # Upstream's numbered-jumps case drives its draft block; a fenced note declines it. Its
+    # Add project case empties the draft store: drafts are rows, and other files' saved drafts
+    # reach it through the localStorage all browser test files share.
     - apps/web/src/components/Sidebar.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2DraftRows.test.ts
@@ -6894,11 +6896,19 @@
     held reply after the last shown one still splits the steps unshown, as without the setting; the
     turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
     there and says why.
+    A sprint or coordinator (forkHosted) compacts often, and the owner doesn't want to see it
+    (2026-11-29): custom/forkQuietCompaction.logic adds its compaction items and idle `/compact`
+    prompts to forkUnshownEntryIds, except an explicit `/compact` (one with no idle reason, whoever
+    sent it), a compaction an answered "compact before continuing?" asked for, and any that
+    failed. While a quiet one runs, its run joins activeCompactionRunId, upstream's "the working
+    row speaks for the compaction", so the working row reads "Compacting…". Thread details ›
+    Usage still shows the context. Mobile has no host flag yet, so its feed keeps the divider.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/noeyLessZen.tsx
     - apps/web/src/custom/noeyLessZen.logic.ts
+    - apps/web/src/custom/forkQuietCompaction.logic.ts
   shadows: []
   watch:
     # Fenced: the forkLiveReplyHold input, forkHeldReplies, the filter in
@@ -6906,7 +6916,8 @@
     # forkLiveReplies parameter), the skipped row for the newest reply in
     # deriveMessagesTimelineRows, the live group's run-named id, and
     # forkFoldableActiveRunIds, which drops the ended run from both fold
-    # derivations (the rows and the citation lookup).
+    # derivations (the rows and the citation lookup). Also the quiet host
+    # compactions joining forkUnshownEntryIds and activeCompactionRunId.
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     # Fenced: works out forkLiveReplyHold once and passes it (to the rows and
     # the citation fold lookup), the forkStreamLiveReplies prop, and
