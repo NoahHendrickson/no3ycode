@@ -6583,7 +6583,6 @@
     - apps/mobile/src/features/threads/ThreadComposer.tsx
     - apps/mobile/src/state/threadOutboxDelivery.ts
     - apps/mobile/src/state/pending-thread-creation.ts
-    - apps/mobile/src/state/pending-thread-creation.ts
     - apps/mobile/src/state/pending-new-tasks-model.ts
     - apps/mobile/src/state/pending-new-tasks-model.test.ts
     - apps/mobile/src/state/pending-thread-creation.test.ts
@@ -10842,6 +10841,7 @@
     - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
     - apps/mobile/src/state/thread-outbox-model.ts
     - apps/mobile/src/state/threadOutboxDelivery.ts
+    - apps/mobile/src/state/pending-thread-creation.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/ComposerShell.css
     - apps/web/src/components/chat/useThreadLifecycle.tsx
