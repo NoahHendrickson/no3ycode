@@ -1,4 +1,5 @@
 import { msg, useMessages } from "gt-react";
+import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -405,9 +406,11 @@ export function ForkQueuedRunsBanner({
                   ? `${designChanges.blocks.length} design change${designChanges.blocks.length === 1 ? "" : "s"}`
                   : null;
               const previewText = assistantCitationsToPlainText(
-                replaceComposerContextReferences(
-                  designChanges.promptText,
-                  (reference) => reference.label,
+                composerFileLinksToPlainText(
+                  replaceComposerContextReferences(
+                    designChanges.promptText,
+                    (reference) => reference.label,
+                  ),
                 ),
               ).trim();
               const rowRunId = item.runId;

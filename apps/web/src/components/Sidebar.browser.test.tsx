@@ -124,6 +124,8 @@ describe("sidebar header new thread", () => {
   });
 });
 
+// Upstream's Sidebar.search.browser.test.tsx is not kept: its one case drives the boring
+// sidebar's thread search, which the fork's sidebar does not render.
 // Upstream's "sidebar project folder new thread" case is not ported: the fork renders no
 // boring-sidebar folders, and its project headers' plus already starts on the viewed machine.
 

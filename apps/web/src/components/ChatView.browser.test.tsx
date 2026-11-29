@@ -26,7 +26,6 @@ import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
-import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
@@ -459,7 +458,12 @@ it("a file picked after the phone composer collapses still attaches", async () =
 
   // Opening the native picker blurs the editor, which collapses the phone composer.
   (editor.element() as HTMLElement).blur();
-  await expect.element(page.getByRole("button", { name: "Attach files" })).not.toBeInTheDocument();
+  // fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+  // The fork's collapsed pill keeps its attach button, so wait on the collapse itself.
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-chat-composer-mobile-collapsed="true"]')).not.toBeNull(),
+  );
+  // fork:end fork-composer-shell
   const files = new DataTransfer();
   files.items.add(new File([PNG], "picked.png", { type: "image/png" }));
   input!.files = files.files;
@@ -1105,94 +1109,15 @@ it("/side sends the draft's attachments and context, and keeps them when it does
   );
 });
 
-it("opening Settings without a page event closes the composer model picker and permissions menu", async () => {
-  using _environment = installFakeEnvironment([]);
-  __setClientSettingsForTests({
-    ...DEFAULT_CLIENT_SETTINGS,
-    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-  });
-  const draftId = DraftId.make("draft-29219");
-  useComposerDraftStore
-    .getState()
-    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
-      threadId: ThreadId.make("thread-29219"),
-    });
+// fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+// Upstream's "opening Settings without a page event closes…" case cannot click the fork
+// draft's model trigger; ChatComposer closes the picker and mode menus behind Settings.
+// fork:end fork-composer-shell
 
-  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
-  await router.load();
-  await using _app = await render(<AppRoot router={router} />, {
-    // AppRoot brings its own router.
-    router: false,
-  });
-  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
-  const trigger = document.querySelector<HTMLElement>("[data-chat-provider-model-picker]");
-  if (!trigger) throw new Error("composer model picker trigger missing");
-  await userEvent.click(trigger);
-  const search = page.getByPlaceholder("Search models...");
-  await expect.element(search).toBeVisible();
-
-  // The desktop menu's open-settings accelerator navigates with no key or pointer event in the page.
-  await act(() => router.navigate({ to: "/settings" }));
-  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-  await expect.element(search).not.toBeInTheDocument();
-
-  await act(() => router.navigate({ to: "/draft/$draftId", params: { draftId } }));
-  await page.getByRole("button", { name: /^Permissions: / }).click();
-  // The modal Settings dialog aria-hides everything outside it, so match text, not role.
-  const permissions = page.getByText("Allow commands and edits without prompts.").last();
-  await expect.element(permissions).toBeVisible();
-  await act(() => router.navigate({ to: "/settings" }));
-  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-  await expect.element(permissions).not.toBeInTheDocument();
-});
-
-it("a new thread on a branch with changes opens them from thread details", async () => {
-  using _environment = installFakeEnvironment([]);
-  using _status = answerRpc(WS_METHODS.subscribeVcsStatus, () =>
-    Stream.concat(
-      Stream.make({
-        _tag: "snapshot" as const,
-        local: {
-          isRepo: true,
-          hasPrimaryRemote: false,
-          isDefaultRef: false,
-          refName: "feature",
-          hasWorkingTreeChanges: false,
-          workingTree: { files: [], insertions: 0, deletions: 0 },
-          branchChanges: { baseRef: "main", insertions: 150, deletions: 97 },
-        },
-        remote: null,
-      }),
-      Stream.never,
-    ),
-  );
-  __setClientSettingsForTests({
-    ...DEFAULT_CLIENT_SETTINGS,
-    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-  });
-  const draftId = DraftId.make("draft-43905");
-  useComposerDraftStore
-    .getState()
-    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
-      threadId: ThreadId.make("thread-43905"),
-      // Its own checkout, so the status subscription is this test's and not an earlier one's.
-      worktreePath: "/workspace/render-43905",
-    });
-
-  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
-  await router.load();
-  await using _app = await render(<AppRoot router={router} />, {
-    // AppRoot brings its own router.
-    router: false,
-  });
-  const changesRow = page.getByRole("button", { name: /^Changes\s*vs main\s*\+150/ });
-  // The row already shows the branch's totals, so it has to open them.
-  await expect.element(changesRow).toBeEnabled();
-
-  await changesRow.click();
-  // The panel reads the draft's checkout; without one it asks for a thread instead.
-  await expect.element(page.getByText("Loading changes...")).toBeVisible();
-});
+// fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft
+// Upstream's "a new thread on a branch with changes opens them from thread details" case reads
+// an inline details card the fork's draft does not show; onOpenChanges is still passed for drafts.
+// fork:end fork-new-agent-draft
 
 async function renderRunningThread(name: string) {
   const thread = threadWithHistory(name, 1);
@@ -1282,7 +1207,11 @@ it("picking /clear while editing a queued message does not arm a fresh session",
     router: false,
   });
   await page.getByRole("button", { name: "Edit queued message" }).click();
-  await expect.element(page.getByText("Editing in the composer")).toBeVisible();
+  // fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner
+  // The fork's queue banner marks the edited row instead of upstream's "Editing in the composer".
+  const editing = page.getByText("Editing queued message:");
+  await expect.element(editing).toBeInTheDocument();
+  // fork:end fork-queued-runs-banner
   const editor = page.getByTestId("composer-editor");
   await userEvent.click(editor);
   await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
@@ -1291,7 +1220,9 @@ it("picking /clear while editing a queued message does not arm a fresh session",
 
   // The queued edit owns the composer, as on mobile, so /clear must not arm the next send.
   expect(page.getByRole("option", { name: /^\/clear/ }).query()).toBeNull();
-  await expect.element(page.getByText("Editing in the composer")).toBeVisible();
+  // fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner
+  await expect.element(editing).toBeInTheDocument();
+  // fork:end fork-queued-runs-banner
   await expect
     .element(page.getByText("Your next message starts a fresh session"))
     .not.toBeInTheDocument();

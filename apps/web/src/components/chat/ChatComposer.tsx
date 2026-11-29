@@ -379,9 +379,7 @@ import {
 } from "../../state/session";
 import type { ReviewCommentContext } from "../../reviewCommentContext";
 import { useComposerRestingTransition } from "./useComposerRestingTransition";
-import {
-  DeferredComposerCommandMenuLayer,
-} from "./ComposerCommandMenuLayer";
+import { DeferredComposerCommandMenuLayer } from "./ComposerCommandMenuLayer";
 import { useRestingComposerControlsLayout } from "./useRestingComposerControlsLayout";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import {
@@ -3984,8 +3982,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const providerTraitsPickerInput = {
     provider: selectedProvider,
     instanceId: selectedInstanceId,
-    ...(routeKind === "server" ? { threadRef: routeThreadRef } : {}),
-    ...(routeKind === "draft" && draftId ? { draftId } : {}),
+    // A queued edit writes its traits to its own draft target, not the live thread (as upstream's bar).
+    ...(typeof composerDraftTarget === "string"
+      ? { draftId: composerDraftTarget }
+      : routeKind === "server"
+        ? { threadRef: routeThreadRef }
+        : routeKind === "draft" && draftId
+          ? { draftId }
+          : {}),
     model: selectedModel,
     models: selectedProviderModels,
     modelOptions: composerModelOptions?.[selectedInstanceId],
@@ -4104,6 +4108,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           runtimeMode={compatibleRuntimeMode}
           runtimeModeOptions={compatibleRuntimeModeOptions}
           showPermissions
+          hidden={hiddenThread}
           onRuntimeModeChange={handleRuntimeModeChange}
         />
       ) : (
@@ -4111,6 +4116,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           runtimeMode={compatibleRuntimeMode}
           runtimeModeOptions={compatibleRuntimeModeOptions}
           size="sm"
+          hidden={hiddenThread}
           onRuntimeModeChange={handleRuntimeModeChange}
         />
       )}

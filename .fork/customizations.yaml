@@ -3940,6 +3940,7 @@
   shadows:
     - apps/web/src/components/composerFooterLayout.ts
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # The permissions menu is a vertical list, so its keyboard test walks it with Up and Down.
     - apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
     # Carries the base row, the control row, leading attach action, and contextStrip prop.
@@ -6272,6 +6273,7 @@
     - apps/web/src/components/chat/DraftHeroHeadline.tsx
     - apps/web/src/components/chat/draftHeroTransition.ts
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # Upstream's header New thread test, fenced to the fork's New agent door.
     - apps/web/src/components/Sidebar.browser.test.tsx
     # Upstream's chat.new picker test, fenced to the same door.
@@ -6445,6 +6447,7 @@
     - apps/web/src/custom/scheduled/ScheduledTaskEditor.tsx
   shadows: []
   watch:
+    - apps/web/src/components/settings/ScheduledTasksSettings.browser.test.tsx
     - apps/web/src/components/settings/ScheduledTasksSettings.tsx
     - apps/web/src/components/settings/scheduledTasksSettings.logic.ts
   verify:
@@ -7568,6 +7571,7 @@
     - apps/mobile/fork/no3yQueuedRuns.test.ts
   shadows: []
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # Owns the queue mount, the timeline footer and the composer props.
     - apps/web/src/components/ChatView.tsx
     # Renders the banner in its dock column.

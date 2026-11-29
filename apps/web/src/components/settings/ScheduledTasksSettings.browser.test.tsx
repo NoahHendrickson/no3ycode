@@ -256,11 +256,6 @@ function setupEffortTask() {
   return selection;
 }
 
-async function fillTitleAndPrompt() {
-  await userEvent.fill(page.getByRole("textbox", { name: "Name" }), "Effort task");
-  await userEvent.fill(page.getByRole("textbox", { name: "Prompt", exact: true }), "Review issues");
-}
-
 describe("ScheduledTasksSettings", () => {
   it("only deletes a scheduled task after confirmation, including after cancelling", async () => {
     setup();
@@ -290,67 +285,10 @@ describe("ScheduledTasksSettings", () => {
     );
   });
 
-  it.each([false, true])(
-    "keeps model options when the same model is reselected (existing task: %s)",
-    async (editing) => {
-      const selection = setupEffortTask();
-      await using screen = await render(
-        <ScheduledTasksSettings {...(editing ? { taskId: task.id } : {})} />,
-      );
-      if (!editing) {
-        await screen.getByRole("button", { name: "New task" }).click();
-        await page.getByRole("combobox", { name: "Workspace" }).click();
-        await page.getByRole("option", { name: "Use the project checkout" }).click();
-      }
-      await fillTitleAndPrompt();
-      await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
-      await page.getByRole("option", { name: /GPT-5.4/ }).click();
-      await expect.element(page.getByRole("button", { name: "High", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: editing ? "Save task" : "Create task" }).click();
-      await vi.waitFor(() =>
-        expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
-          environmentId,
-          input: expect.objectContaining({ modelSelection: selection }),
-        }),
-      );
-    },
-  );
-
-  it("saves a changed effort and drops options when switching models", async () => {
-    const selection = setupEffortTask();
-    await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await fillTitleAndPrompt();
-    await page.getByRole("button", { name: "High", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: /^Low/ }).click();
-    await expect.element(page.getByRole("button", { name: "Low", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Save task" }).click();
-    await vi.waitFor(() =>
-      expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
-        environmentId,
-        input: expect.objectContaining({
-          modelSelection: {
-            ...selection,
-            options: expect.arrayContaining([{ id: "reasoningEffort", value: "low" }]),
-          },
-        }),
-      }),
-    );
-
-    await screen.rerender(<ScheduledTasksSettings />);
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-    await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
-    await page.getByRole("option", { name: /Plain model/ }).click();
-    expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
-    await page.getByRole("button", { name: "Save task" }).click();
-    await vi.waitFor(() =>
-      expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
-        environmentId,
-        input: expect.objectContaining({
-          modelSelection: { instanceId: selection.instanceId, model: "plain" },
-        }),
-      }),
-    );
-  });
+  // fork:begin fork-scheduled-task-effort — see .fork/customizations.yaml#fork-scheduled-task-effort
+  // Upstream's same-model and changed-effort cases drive its TraitsPicker; the fork's model and
+  // effort menu replaces it (forkScheduledTaskEffort guard, custom/scheduled tests).
+  // fork:end fork-scheduled-task-effort
   it("creates on a permitted secondary and reacts to permission changes", async () => {
     setup();
     state.secondary = true;
