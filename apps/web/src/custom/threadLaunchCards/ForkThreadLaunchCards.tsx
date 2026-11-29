@@ -45,7 +45,7 @@ function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
   return props.arm === "down" ? (
     <span
       aria-hidden
-      className="mt-2.5 h-2.5 w-2.5 shrink-0 self-center rounded-tl-sm border-t border-l border-muted-foreground/40"
+      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center rounded-tl-sm border-t border-l border-muted-foreground/40"
     />
   ) : (
     <span
@@ -165,7 +165,7 @@ export function ForkThreadHookRow(props: {
   );
   if (!hasCard) return row;
   return (
-    <div className="flex max-w-full flex-col gap-1">
+    <div className="flex max-w-full flex-col gap-2">
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>

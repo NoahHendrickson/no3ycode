@@ -39,7 +39,7 @@ function RequestFrame(props: {
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex max-w-full flex-col gap-1" data-fork-thread-request-card={props.kind}>
+    <div className="flex max-w-full flex-col gap-2" data-fork-thread-request-card={props.kind}>
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">
         <ForkThreadHookRow
