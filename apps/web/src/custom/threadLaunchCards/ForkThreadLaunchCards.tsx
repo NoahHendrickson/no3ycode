@@ -158,7 +158,7 @@ export function ForkThreadHookRow(props: {
         onClick={openThread}
       >
         {thread === null ? null : (
-          <span className="relative flex shrink-0 items-center justify-center">
+          <span className="relative flex size-4 shrink-0 items-center justify-center">
             <ThreadProviderMark thread={thread} />
             <SidebarV2StatusBadge status={status} seed={threadKey} celebrate={false} />
           </span>

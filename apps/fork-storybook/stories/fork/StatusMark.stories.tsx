@@ -145,7 +145,7 @@ export const Badges: Story = {
         const status = sidebarV2CardTopStatus(kind, { goalActive: false });
         return (
           <Row key={kind ?? "idle"} label={status?.label ?? "Idle"}>
-            <span className="relative flex shrink-0 items-center justify-center">
+            <span className="relative flex size-4 shrink-0 items-center justify-center">
               <ForkProviderMarkOr
                 driver={ProviderDriverKind.make("claudeAgent")}
                 size="1rem"
