@@ -10,7 +10,7 @@ import {
 import { attachmentUploadError } from "@t3tools/client-runtime/state/attachment-uploads";
 import { COORDINATOR_START_BEFORE_TASK_MESSAGE } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
-import { isNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
+import { isNo3yCoordinatorDraft, setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
 import { restoredNewTaskDraftKey } from "./new-task-draft-key";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
@@ -789,9 +789,27 @@ describe("coordinator first send", () => {
     expect(remaining()).toEqual([]);
   });
 
-  it("hands a rejected task back to its draft with the switch still on", async () => {
+  it("hands a task rejected before its thread exists back to a draft with the switch on", async () => {
     setOperateGrant("secondary", true);
+    state.cleanups.push(() => setNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"), false));
     vi.mocked(composerDrafts.waitForComposerDraftsLoaded).mockResolvedValueOnce(undefined);
+    await state.manager.enqueue(queuedCoordinator());
+    state.start.mockImplementationOnce(async ({ input }) => {
+      order.push(input.commandId);
+      return AsyncResult.failure(Cause.fail(new Error("Project not found")));
+    });
+    await runDrain();
+    expect(order).toEqual(["command:coordinator-rules"]);
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      restoredNewTaskDraftKey("message"),
+      expect.objectContaining({ text: "Fix the flaky test" }),
+    );
+    expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(true);
+    expect(remaining()).toEqual([]);
+  });
+
+  it("hands a task rejected after the rules created its thread to that thread", async () => {
+    setOperateGrant("secondary", true);
     await state.manager.enqueue(queuedCoordinator());
     state.tag.mockImplementationOnce(async ({ input }) => {
       order.push(input.commandId);
@@ -799,8 +817,12 @@ describe("coordinator first send", () => {
     });
     await runDrain();
     expect(order).toEqual(["command:coordinator-rules", "command:coordinator-tag"]);
-    expect(state.draftText).toBe("Keep this draft separate\nFix the flaky test");
-    expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(true);
+    // Never a new draft, whose send would make a second thread with the rules again.
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      "secondary:new-thread",
+      expect.objectContaining({ text: "Fix the flaky test" }),
+    );
+    expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(false);
     expect(remaining()).toEqual([]);
   });
 });

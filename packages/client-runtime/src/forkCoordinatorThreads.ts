@@ -1,4 +1,3 @@
-/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
  * Coordinator threads — see `.fork/customizations.yaml#fork-coordinator-threads`. An ordinary
  * thread switched to handing its work to delegated children, which its Threads panel lists. The
@@ -80,13 +79,25 @@ export function canStartCoordinating(shell: CoordinatorShell): boolean {
 /** The thread menu's switch item; picking it flips the thread's coordinating. */
 export const COORDINATOR_MENU_ID = "coordinator" as const;
 
+/** Which way the thread's switch goes; null where the thread cannot coordinate. */
+export function coordinatorSwitchOf(shell: CoordinatorShell): "start" | "stop" | null {
+  if (!canCoordinate(shell)) return null;
+  return isForkCoordinatorThread(shell) ? "stop" : "start";
+}
+
+export const COORDINATOR_SWITCH_LABELS = {
+  start: "Make coordinator",
+  stop: "Stop coordinating",
+} as const;
+
 /** The thread menu's switch, as a spreadable list: empty where the thread cannot coordinate. */
 export function coordinatorMenuItems(shell: CoordinatorShell, canOperate: boolean) {
-  if (!canCoordinate(shell)) return [];
+  const direction = coordinatorSwitchOf(shell);
+  if (direction === null) return [];
   return [
     {
       id: COORDINATOR_MENU_ID,
-      label: isForkCoordinatorThread(shell) ? "Stop coordinating" : "Make coordinator",
+      label: COORDINATOR_SWITCH_LABELS[direction],
       disabled: !canOperate,
     },
   ];

@@ -20,7 +20,13 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { GlassContainer } from "expo-glass-effect";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Pressable, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  View,
+  type AccessibilityState,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from "react-native";
 import { KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
@@ -69,6 +75,7 @@ import {
   type FlatGlassPalette,
 } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
+import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
 import { No3yBottomFade } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
@@ -862,11 +869,13 @@ function DraftPill(props: {
   readonly disabled: boolean;
   readonly palette: FlatGlassPalette;
   readonly onPress: () => void;
-  /** A switch (the Coordinator pill, iOS kit 33:473): a checkbox leads, and the icon stays a
-      stroke. */
-  readonly checked?: boolean;
+  /** Drawn before the icon, such as a switch's checkbox; the pill's left inset narrows for it. */
+  readonly leading?: ReactNode;
+  readonly accessibilityRole?: "button" | "checkbox";
+  readonly accessibilityState?: AccessibilityState;
+  readonly iconFilled?: boolean;
 }) {
-  const { palette, checked } = props;
+  const { palette } = props;
   return (
     <Animated.View
       layout={NO3Y_LAYOUT}
@@ -874,11 +883,9 @@ function DraftPill(props: {
       style={{ maxWidth: "100%", flexShrink: 1 }}
     >
       <Pressable
-        accessibilityRole={checked === undefined ? "button" : "checkbox"}
+        accessibilityRole={props.accessibilityRole ?? "button"}
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={
-          checked === undefined ? undefined : { checked, disabled: props.disabled }
-        }
+        accessibilityState={props.accessibilityState}
         disabled={props.disabled}
         onPress={props.onPress}
         style={({ pressed }) => ({
@@ -888,35 +895,18 @@ function DraftPill(props: {
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
-          paddingLeft: checked === undefined ? 12 : 10,
+          paddingLeft: props.leading === undefined ? 12 : 10,
           paddingRight: 12,
           opacity: props.disabled ? 0.45 : pressed ? 0.6 : 1,
         })}
       >
         <No3yGlassLayer radius={PILL_HEIGHT / 2} />
-        {checked === undefined ? null : (
-          <View
-            style={{
-              width: 16,
-              height: 16,
-              borderRadius: 4,
-              borderWidth: checked ? 0 : 1,
-              borderColor: palette.faintInk,
-              backgroundColor: checked ? palette.primaryFill : "transparent",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {checked ? (
-              <HugeIcon icon={Tick02Icon} size={12} color={palette.primaryInk} strokeWidth={3} />
-            ) : null}
-          </View>
-        )}
+        {props.leading}
         <HugeIcon
           icon={props.icon}
           size={16}
           color={palette.foreground}
-          filled={checked === undefined}
+          filled={props.iconFilled ?? true}
         />
         <Text
           numberOfLines={1}
@@ -944,6 +934,7 @@ function DraftPills(props: { readonly requirePick: boolean }) {
   const showWorkspace = flow.canChooseWorkspace && flow.isGitRepo;
   const showMachine = flow.environments.length > 1;
   const draftKey = flow.draftKey;
+  if (!showWorkspace && !showMachine && draftKey === null) return null;
 
   const availableCurrentBranchName =
     flow.availableBranches.find((branch) => branch.current)?.name ??
@@ -1024,7 +1015,10 @@ function DraftPills(props: { readonly requirePick: boolean }) {
           icon={WorkflowSquare10Icon}
           label="Coordinator"
           accessibilityLabel="Coordinator"
-          checked={coordinator}
+          leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: coordinator, disabled: locked }}
+          iconFilled={false}
           disabled={locked}
           palette={palette}
           onPress={() => setNo3yCoordinatorDraft(draftKey, !coordinator)}

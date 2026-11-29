@@ -25,12 +25,8 @@ import {
 } from "@t3tools/contracts";
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import {
-  coordinatorFirstSendTurns,
-  type StartTurnCommand,
-} from "@t3tools/client-runtime/fork-coordinator-threads";
-import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
 import { setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
+import { no3yFirstSend } from "../../fork/no3yCoordinatorDelivery";
 /* fork:end fork-coordinator-threads */
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -1200,7 +1196,9 @@ export function createThreadOutboxDelivery(): {
       };
     }
     launchedCreations.set(persistedMessage.messageId, { revision: deliveryRevision, workspace });
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
     const launch = {
+      /* fork:end fork-coordinator-threads */
       environmentId: queuedMessage.environmentId,
       input: buildProjectThreadStartTurnInput({
         projectId: creation.projectId,
@@ -1236,56 +1234,44 @@ export function createThreadOutboxDelivery(): {
           : { worktreeRepositories: workspace.repositories }),
         worktreeBranchName: buildTemporaryWorktreeBranchName(randomHex),
       }),
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
     };
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    // A coordinator's first send, as on web: the rules create the thread, the tag makes it a
-    // coordinator, then the task queues behind the rules. Each step has its own command id, so a
-    // resend after a failed step is replayed by the server for the steps it already took.
-    let send: StartTurnCommand = launch;
-    if (queuedMessage.coordinator === true) {
-      const turns = coordinatorFirstSendTurns(
-        launch,
-        MessageId.make(`${queuedMessage.messageId}:coordinator-rules`),
-      );
-      const steps: ReadonlyArray<Effect.Effect<AtomCommandResult<unknown, unknown>>> = [
-        deliveryCommand(threadEnvironment.startTurn, {
-          environmentId: turns.rules.environmentId,
-          input: {
-            ...turns.rules.input,
-            commandId: settingsCommandId(queuedMessage, "coordinator-rules"),
-          },
-        }),
-        deliveryCommand(threadEnvironment.setTag, {
-          environmentId: queuedMessage.environmentId,
-          input: {
-            commandId: settingsCommandId(queuedMessage, "coordinator-tag"),
-            threadId: queuedMessage.threadId,
-            tag: FORK_COORDINATOR_TAG,
-            tagged: true,
-          },
-        }),
-      ];
-      for (const step of steps) {
-        if (!hasAccess()) return;
-        const result = yield* step;
-        if (AsyncResult.isFailure(result) && !hasAccess()) return;
-        const stepFailure = reportCommandFailure(queuedMessage, result, "start-turn");
-        if (stepFailure?.action === "retry") return yield* retryDelivery;
-        if (stepFailure?.action === "restore") {
-          return yield* restoreQueuedMessage(persistedMessage, stepFailure.message);
-        }
-      }
-      send = turns.task;
+    // A coordinator's rules and tag go first (fork/no3yCoordinatorDelivery). Once the rules have
+    // created the thread, a rejected step hands the task to that thread, never to a new draft.
+    const { prelude, send } = no3yFirstSend(queuedMessage, launch);
+    let threadCreated = false;
+    const handBack = (reason: string) =>
+      threadCreated
+        ? Effect.sync(() =>
+            setThreadComposerError(
+              scopedThreadKey(queuedMessage.environmentId, queuedMessage.threadId),
+              reason,
+              queuedMessage.messageId,
+            ),
+          ).pipe(Effect.andThen(recoverEditedCreationAfterDelivery(persistedMessage)))
+        : restoreQueuedMessage(persistedMessage, reason);
+    for (const step of prelude) {
+      if (!hasAccess()) return;
+      const result: AtomCommandResult<unknown, unknown> = yield* step._tag === "tag"
+        ? deliveryCommand(threadEnvironment.setTag, step.command)
+        : deliveryCommand(threadEnvironment.startTurn, step.command);
+      if (AsyncResult.isFailure(result) && !hasAccess()) return;
+      const stepFailure = reportCommandFailure(queuedMessage, result, "start-turn");
+      if (stepFailure?.action === "retry") return yield* retryDelivery;
+      if (stepFailure?.action === "restore") return yield* handBack(stepFailure.message);
+      threadCreated = true;
     }
-    /* fork:end fork-coordinator-threads */
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);
+    /* fork:end fork-coordinator-threads */
     if (AsyncResult.isFailure(deliveryResult) && !hasAccess()) return;
     const failure = reportCommandFailure(queuedMessage, deliveryResult, "start-turn");
     if (failure?.action === "retry") {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      return yield* restoreQueuedMessage(persistedMessage, failure.message);
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      return yield* handBack(failure.message);
+      /* fork:end fork-coordinator-threads */
     }
     recordPendingThreadCreationOutcome({ kind: "delivered", message: persistedMessage });
     const outcome = yield* completeQueuedMessageDelivery(

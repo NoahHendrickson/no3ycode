@@ -254,7 +254,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     // The ⋯ menu runs web's switch steps (tag, then rules, the tag back if they fail).
     const coordinator = read(`${mobile}fork/no3yCoordinator.ts`);
     expect(coordinator).toContain("await switchCoordinator(on, {");
-    expect(coordinator).toContain("coordinatorMenuItems(shell.source, true)");
+    expect(coordinator).toContain("coordinatorSwitchOf(shell.source)");
     expect(read(`${mobile}fork/No3yScreenHeader.tsx`)).toContain(
       "...(coordinatorItem === null ? [] : [coordinatorItem]),",
     );
@@ -262,15 +262,22 @@ describe("fork guard: fork-coordinator-threads", () => {
       "threadId: selectedThread.id,",
     );
     // The pill marks the queued task; the outbox sends the rules, the tag, then the task.
-    expect(read(`${mobile}fork/No3yNewAgent.tsx`)).toContain("checked={coordinator}");
+    expect(read(`${mobile}fork/No3yNewAgent.tsx`)).toContain(
+      "leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}",
+    );
     expect(read(`${mobile}src/features/threads/NewTaskDraftScreen.tsx`)).toContain(
       "const task = coordinator ? { ...message, coordinator } : message;",
     );
     const delivery = read(`${mobile}src/state/threadOutboxDelivery.ts`);
-    expect(delivery).toContain("if (queuedMessage.coordinator === true) {");
-    expect(delivery).toContain("const turns = coordinatorFirstSendTurns(");
-    expect(delivery).toContain('commandId: settingsCommandId(queuedMessage, "coordinator-tag"),');
-    expect(delivery).toContain("send = turns.task;");
+    expect(delivery).toContain("const { prelude, send } = no3yFirstSend(queuedMessage, launch);");
+    expect(delivery).toContain(
+      "const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);",
+    );
+    // Once the rules made the thread, a rejection hands the task to it, never to a new draft.
+    expect(delivery).toContain("return yield* handBack(failure.message);");
+    expect(read(`${mobile}fork/no3yCoordinatorDelivery.ts`)).toContain(
+      "const turns = coordinatorFirstSendTurns(",
+    );
     expect(read(`${mobile}src/state/thread-outbox-model.ts`)).toContain(
       "coordinator: Schema.optional(Schema.Boolean),",
     );

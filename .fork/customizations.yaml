@@ -10797,16 +10797,19 @@
     thread draws the notice as before. Approvals do not wake the parent, so they wait in the
     child. Petals, sprints, subagents and side chats get no switch.
     On iOS (sprints spec step 7) the thread bar's ⋯ menu (fork/No3yScreenHeader useNo3yThreadBar)
-    offers the same switch item (fork/no3yCoordinator, a primitive label atom so the bar re-renders
-    only when it flips), running client-runtime switchCoordinator with the same messages; the New
-    agent screen's pills end with a Coordinator pill (fork/No3yNewAgent DraftPill checked, iOS kit
-    33:473: checkbox, workflow-square-10, label), held per draft key for the session
-    (fork/no3yCoordinatorDraft). A switched-on send marks the queued task `coordinator`
-    (NewTaskDraftScreen, mobile outbox schema), and outbox delivery sends it as web does through
-    coordinatorFirstSendTurns: the rules create the thread, the tag, then the task queued behind,
-    each under its own command id (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry
-    has the server replay the steps it took. A rejected step hands the task back to its draft with
-    the switch still on. Mobile has no coordinator panel or slash command yet.
+    offers the same switch item (fork/no3yCoordinator, from client-runtime coordinatorSwitchOf as a
+    primitive atom so the bar re-renders only when it flips; archived threads are refused as web's
+    useTellThread does), running client-runtime switchCoordinator with the same messages; the New
+    agent screen's pills end with a Coordinator pill (fork/No3yNewAgent DraftPill with a leading
+    fork/No3yCheckboxMark, iOS kit 33:473: checkbox, workflow-square-10, label), held per draft key
+    for the session in an atom (fork/no3yCoordinatorDraft). A switched-on send marks the queued task
+    `coordinator` (NewTaskDraftScreen, mobile outbox schema). Outbox delivery sends it as web does,
+    through fork/no3yCoordinatorDelivery no3yFirstSend (shared coordinatorFirstSendTurns): the rules
+    create the thread, then the tag, then the task queued behind, each under its own command id
+    (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
+    it took. A step rejected before the rules created the thread hands the task back to a new draft
+    with the switch on; once the thread exists, to that thread's composer with the reason (a new
+    draft would make a second thread). Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
     - packages/client-runtime/src/forkCoordinatorThreads.ts
@@ -10826,6 +10829,8 @@
     - apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx
     - apps/mobile/fork/no3yCoordinator.ts
     - apps/mobile/fork/no3yCoordinatorDraft.ts
+    - apps/mobile/fork/no3yCoordinatorDelivery.ts
+    - apps/mobile/fork/No3yCheckboxMark.tsx
   shadows: []
   watch:
     - apps/mobile/fork/No3yNewAgent.tsx

@@ -5,20 +5,25 @@
  * the task (threadOutboxDelivery `sendQueuedCreation`), as web's draft toggle does.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  parseScopedThreadKey,
+  scopeThreadRef,
+  scopedThreadKey,
+} from "@t3tools/client-runtime/environment";
 import {
   COORDINATOR_MENU_ID,
   COORDINATOR_START_MESSAGE,
   COORDINATOR_STOP_MESSAGE,
-  coordinatorMenuItems,
+  COORDINATOR_SWITCH_LABELS,
+  coordinatorSwitchOf,
   switchCoordinator,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
-  EnvironmentId,
   MessageId,
-  ThreadId,
+  type EnvironmentId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { FORK_COORDINATOR_TAG, isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import { Atom } from "effect/reactivity";
@@ -54,6 +59,8 @@ export async function toggleNo3yCoordinator(thread: CoordinatorThread): Promise<
         { label: threadEnvironment.setTag.label, reportFailure: true },
       ),
     tell: async () => {
+      // As web's useTellThread: an archived thread is never told, so its tag goes back.
+      if (shell.archivedAt !== null) return false;
       const result = await runAtomCommand(
         appAtomRegistry,
         threadEnvironment.startTurn,
@@ -81,36 +88,37 @@ export async function toggleNo3yCoordinator(thread: CoordinatorThread): Promise<
   });
 }
 
-const NO_LABEL_ATOM = Atom.make<string | null>(null).pipe(Atom.withLabel("no3y-coordinator:none"));
-
-// A primitive label, so the thread bar re-renders only when the switch flips.
-const menuLabelAtom = Atom.family((key: string) =>
-  Atom.make((get) => {
-    const [environmentId, threadId] = JSON.parse(key) as [string, string];
-    const shell = get(
-      environmentThreadShells.threadShellAtom(
-        scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId)),
-      ),
-    );
-    return shell === null ? null : (coordinatorMenuItems(shell.source, true)[0]?.label ?? null);
-  }).pipe(Atom.withLabel(`no3y-coordinator:${key}`)),
+const NO_SWITCH_ATOM = Atom.make<"start" | "stop" | null>(null).pipe(
+  Atom.withLabel("no3y-coordinator:none"),
 );
+
+// A primitive direction, so the thread bar re-renders only when the switch flips.
+const switchAtom = Atom.family((key: string) => {
+  const ref = parseScopedThreadKey(key);
+  return Atom.make((get) => {
+    const shell = ref === null ? null : get(environmentThreadShells.threadShellAtom(ref));
+    return shell === null ? null : coordinatorSwitchOf(shell.source);
+  }).pipe(Atom.withLabel(`no3y-coordinator:${key}`));
+});
 
 /** The thread ⋯ menu's switch; null where the thread cannot coordinate (a Petal, a sprint, or
     one's work). Disabled without the operate scope. */
 export function useNo3yCoordinatorMenuItem(
   thread: CoordinatorThread | undefined,
 ): AppBarMenuItem | null {
-  const key = thread === undefined ? null : JSON.stringify([thread.environmentId, thread.threadId]);
-  const label = useAtomValue(key === null ? NO_LABEL_ATOM : menuLabelAtom(key));
+  const key =
+    thread === undefined
+      ? null
+      : scopedThreadKey(scopeThreadRef(thread.environmentId, thread.threadId));
+  const direction = useAtomValue(key === null ? NO_SWITCH_ATOM : switchAtom(key));
   const canOperate = useEnvironmentScope(
     thread?.environmentId ?? null,
     AuthOrchestrationOperateScope,
   );
-  if (thread === undefined || label === null) return null;
+  if (thread === undefined || direction === null) return null;
   return {
     id: COORDINATOR_MENU_ID,
-    title: label,
+    title: COORDINATOR_SWITCH_LABELS[direction],
     icon: "point.3.connected.trianglepath.dotted",
     disabled: !canOperate,
     onPress: () => {
