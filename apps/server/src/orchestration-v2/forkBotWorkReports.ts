@@ -13,6 +13,7 @@ import {
   type OrchestrationV2RuntimeRequest,
   ThreadId,
   isListedThreadLineage,
+  isOrchestrationV2WorkActive,
 } from "@t3tools/contracts";
 import {
   FORK_BOT_WORK_NOTE_PREFIX,
@@ -23,6 +24,11 @@ import {
   isForkBotThread,
   isForkSprintThread,
 } from "@t3tools/shared/forkBotTags";
+import {
+  backgroundWorkHoldsCompletion,
+  isPullRequestWatchTask,
+  turnItemUpdateCanEndBackgroundWork,
+} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -97,6 +103,31 @@ const BUSY_RUN_STATUSES: ReadonlyArray<OrchestrationV2Run["status"]> = [
   ...ACTIVE_RUN_STATUSES,
   "queued",
 ];
+
+/** A run that ended so: it never reports, so it speaks for none of its thread's earlier turns. */
+const STOPPED_RUN_STATUSES: ReadonlyArray<OrchestrationV2Run["status"]> = [
+  "cancelled",
+  "interrupted",
+  "rolled_back",
+];
+
+/** Events after which a held report's thread may have no work left: its background work ended or
+    was cancelled, or the newer turn it waited on stopped. */
+function mayEndHold(event: OrchestrationV2DomainEvent): boolean {
+  switch (event.type) {
+    case "run.updated":
+      return STOPPED_RUN_STATUSES.includes(event.payload.status);
+    case "turn-item.updated":
+      return turnItemUpdateCanEndBackgroundWork(event.payload);
+    case "subagent.updated":
+      return !isOrchestrationV2WorkActive(event.payload.status);
+    case "provider-thread.updated":
+    case "run.background-work-cancelled":
+      return true;
+    default:
+      return false;
+  }
+}
 
 const FROM_T3 = "This notice comes from T3 Code, not from your owner.";
 const CHECK_OTHERS = "Your other threads may have changed too";
@@ -245,6 +276,42 @@ const make = Effect.gen(function* () {
     return text ?? null;
   });
 
+  /** A settled report waiting, one per thread, while that thread is not done: a newer turn or its
+      own background work (a review it started, say) is still going. The turn that ends it reports
+      instead, or the hold is let go once the work ends. Held in memory: a restart drops it. */
+  const held = new Map<
+    ThreadId,
+    {
+      readonly botId: ThreadId;
+      readonly key: string;
+      readonly value: Extract<Report, { readonly run: OrchestrationV2Run }>;
+    }
+  >();
+
+  /** What the thread's newest turn after `run` means for its report: "reported" when it settled
+      and reported, "pending" while it is still to run or settle, null when there is none (or it
+      stopped, or compacted an idle thread, and so reports nothing). */
+  const newerTurn = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+    const { runs } = yield* projections.getThreadRecords(threadId, ["runs"], {
+      latestRunLimit: 1,
+    });
+    const latest = runs.find((candidate) => candidate.ordinal > run.ordinal);
+    if (latest === undefined || STOPPED_RUN_STATUSES.includes(latest.status)) return null;
+    if ((yield* runOrigin(threadId, latest)) === "compaction") return null;
+    return latest.status === "completed" || latest.status === "failed"
+      ? ("reported" as const)
+      : ("pending" as const);
+  });
+
+  /** Whether the thread's own background work holds its turn open, PR watches aside: a watch on
+      a ready PR only waits on the owner's merge. */
+  const stillWorking = Effect.fnUntraced(function* (threadId: ThreadId) {
+    const shell = yield* projections.getThreadShell(threadId);
+    return backgroundWorkHoldsCompletion(
+      (shell?.pendingBackgroundTasks ?? []).filter((task) => !isPullRequestWatchTask(task)),
+    );
+  });
+
   /** Whether a client had the thread open at or after `since`. */
   const ownerWasThere = Effect.fnUntraced(function* (threadId: ThreadId, since: DateTime.Utc) {
     const { lastVisitedAt } = yield* projections.getThread(threadId);
@@ -266,6 +333,26 @@ const make = Effect.gen(function* () {
       bot.thread.deletedAt !== null
     ) {
       return;
+    }
+    // One report per finished stretch of work: a failure always, a settled turn once the thread
+    // has nothing newer and nothing of its own still running.
+    if (value.kind !== "request") {
+      // An older turn's report, late from its grace, never takes a newer turn's hold: that turn
+      // speaks for the thread, and only a failure still says so.
+      const hold = held.get(work.id);
+      if (hold !== undefined && hold.value.run.ordinal > value.run.ordinal) {
+        if (value.run.status !== "failed") return;
+      } else {
+        held.delete(work.id);
+      }
+      if (value.run.status !== "failed") {
+        const newer = yield* newerTurn(work.id, value.run);
+        if (newer === "reported") return;
+        if (newer === "pending" || (yield* stillWorking(work.id))) {
+          held.set(work.id, { botId, key, value });
+          return;
+        }
+      }
     }
     const voice = isForkSprintThread(bot.thread.tags)
       ? sprintVoice(bot.runs.length > 0)
@@ -331,6 +418,16 @@ const make = Effect.gen(function* () {
   // Runs for every domain event; most return before reading anything.
   const handle: ForkBotWorkReports["Service"]["handle"] = Effect.fnUntraced(
     function* (event) {
+      const hold = held.get(event.threadId);
+      if (hold !== undefined && mayEndHold(event)) {
+        held.delete(event.threadId);
+        yield* report(
+          yield* projections.getThread(event.threadId),
+          hold.botId,
+          hold.key,
+          hold.value,
+        );
+      }
       if (event.type === "run.updated") {
         const run = event.payload;
         if (run.status !== "completed" && run.status !== "failed") return;
