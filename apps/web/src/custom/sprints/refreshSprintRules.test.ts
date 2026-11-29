@@ -45,6 +45,9 @@ const GENERATED = [
   "AGENTS.md",
   ".claude/settings.json",
   ".claude/compact-instructions.md",
+  ".claude/hooks/lib.sh",
+  ".claude/hooks/turn.sh",
+  ".claude/hooks/session-start.sh",
 ];
 
 // What a version 5 sprint's owner and sprint wrote.

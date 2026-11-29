@@ -27,6 +27,9 @@ import { sidebarV2CardKind } from "../custom/bots/SidebarV2BotCardBody";
 import { SPRINT_CONTEXT_DIRECTORY } from "../custom/sprints/sprintContextFiles";
 import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
 import {
+  SPRINT_CHANGE_PREVIEW_BYTES,
+  SPRINT_FILE_PREVIEW_BYTES,
+  SPRINT_HOOK_OUTPUT_LIMIT,
   SPRINT_PROJECTS_FILE,
   SPRINT_RULES_VERSION,
   sprintRulesRefresh,
@@ -109,7 +112,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 9,
-  sha256: "4d8101077e5f97165c70cd52fd3bb3df4347e94388aeabb3e522c4ad1c9a3046",
+  sha256: "e8180a609721170cc7cc99bfa3a41ca33d42d73fbc38f85aecd028d7f932e0fd",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -152,9 +155,10 @@ describe("fork guard: fork-sprints", () => {
   it("tells the sprint about its context files on every turn", () => {
     expect(seededFile("CLAUDE.md")).toContain(`${SPRINT_CONTEXT_DIRECTORY}/\` in this folder`);
     const settings = JSON.parse(seededFile(".claude/settings.json"));
-    const turnHook: string = settings.hooks.UserPromptSubmit[0].hooks[0].command;
-    expect(turnHook).toContain("Now:");
-    expect(turnHook).toContain(`C="$D/${SPRINT_CONTEXT_DIRECTORY}"`);
+    expect(settings.hooks.UserPromptSubmit[0].hooks[0].command).toBe(
+      'sh "$CLAUDE_PROJECT_DIR/.claude/hooks/turn.sh"',
+    );
+    expect(seededFile(".claude/hooks/turn.sh")).toContain("Now:");
     expect(readSibling("../custom/sprints/SprintPanel.tsx")).toContain("<SprintPanelTabStrip");
   });
 
@@ -183,17 +187,23 @@ describe("fork guard: fork-sprints", () => {
       NodeFS.appendFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "- 2026-11-27: Use pnpm.\n");
       const third = run();
       expect(third).toContain(
-        "MEMORY.md changed. Its new or changed lines:\n- 2026-11-27: Use pnpm.",
+        "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-27: Use pnpm.",
       );
       expect(third).not.toContain("# Memory");
+      // A reorder changes the file but no line of it, so there is nothing to show.
+      const memory = NodeFS.readFileSync(NodePath.join(folder, SPRINT_MEMORY_FILE), "utf8");
+      NodeFS.writeFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        memory.split("\n").toReversed().join("\n"),
+      );
+      expect(run()).not.toContain("MEMORY.md changed");
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }
   });
 
   it("keeps every hook's output short enough to reach the sprint whole, saying where it cut", () => {
-    // Claude Code swaps hook output past about 10,000 characters for a 2 KB preview.
-    const limit = 9_500;
+    const limit = SPRINT_HOOK_OUTPUT_LIMIT;
     const long = (label: string) =>
       Array.from(
         { length: 300 },
@@ -214,7 +224,9 @@ describe("fork guard: fork-sprints", () => {
       const started = runSessionStart();
       expect(started.length).toBeLessThan(limit);
       expect(started).toContain("Goal: Ship it");
-      expect(started).toContain("(Cut after 2500 bytes: read STATE.md for the rest.)");
+      expect(started).toContain(
+        `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read STATE.md for the rest.)`,
+      );
       expect(started).toContain(
         "Your MEMORY.md is too long to show here. Read the whole file before you act.",
       );
@@ -233,16 +245,20 @@ describe("fork guard: fork-sprints", () => {
       const turn = runTurnHook();
       expect(turn.length).toBeLessThan(limit);
       expect(turn).toContain(
-        "MEMORY.md changed. Its new or changed lines:\n- 2026-11-29: Newest fact.",
+        "MEMORY.md changed.\nIts new or changed lines:\n- 2026-11-29: Newest fact.",
       );
       expect(turn).toContain("Library files added, newest first:\nzz-new-report.md");
-      expect(turn).toContain("(Cut after 2500 bytes: read CREW.md for the rest.)");
+      expect(turn).toContain(
+        `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read CREW.md for the rest.)`,
+      );
 
       // With no copy of what was shown, a changed memory is shown whole, up to its cap.
       NodeFS.rmSync(NodePath.join(folder, ".claude/memory-seen.md"));
       const reshown = runTurnHook();
       expect(reshown.length).toBeLessThan(limit);
-      expect(reshown).toContain("(Cut after 6000 bytes: read MEMORY.md for the rest.)");
+      expect(reshown).toContain(
+        `(Cut after ${SPRINT_CHANGE_PREVIEW_BYTES} bytes: read MEMORY.md for the rest.)`,
+      );
 
       // Everything at once still fits: what no longer does is named, owner edits first.
       NodeFS.rmSync(NodePath.join(folder, ".claude/memory-seen.md"));

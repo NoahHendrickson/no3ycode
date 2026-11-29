@@ -8956,7 +8956,9 @@
     it with `@CREW.md`, so the sprint and its threads read one text and the generated rules stay
     ours to update. Memory is MEMORY.md: CREW.md has each thread read it first and add dated
     lines as it learns, and the turn hook shows the sprint only the lines that changed since it
-    last saw the file (a copy in .claude/memory-seen.md). Every hook stays well under the
+    last saw the file (a copy in .claude/memory-seen.md). The hooks are scripts T3 Code writes to
+    .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
+    and the replace list writes them before settings.json). Every hook stays well under the
     ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
     where it cut: SessionStart shows PLAN.md and STATE.md up to 2,500 bytes each, MEMORY.md
     whole only when it fits (otherwise it tells the sprint to read it, since a cut memory reads

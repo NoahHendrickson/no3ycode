@@ -218,42 +218,169 @@ End the summary with a section titled "Handoff" that lists:
 Write every finished action as a dated, past-tense fact ("Started the composer thread on 2026-11-27"), never as something still to do.
 `;
 
-// Claude Code swaps hook output past about 10,000 characters for a 2 KB preview, so every hook
-// stays well under that and says where it cut instead of dropping text silently.
-const HOOK_SETUP = [
-  'D="$CLAUDE_PROJECT_DIR"',
-  'S="$D/.claude"',
-  `M="$D/${SPRINT_MEMORY_FILE}"`,
-  `C="$D/${SPRINT_CONTEXT_DIRECTORY}"`,
-  // show FILE BYTES [WHERE]: the file's first BYTES, then a note when it was longer.
-  'show() { [ -f "$1" ] || return 0; head -c "$2" "$1"; echo; if [ "$(wc -c < "$1")" -gt "$2" ]; then echo "(Cut after $2 bytes: ${3:-read $(basename "$1")} for the rest.)"; fi; }',
-  // lines ONLY_IN NOT_IN: lines of the first file the second lacks, in the first file's order.
-  'lines() { awk \'FILENAME == ARGV[1] { seen[$0] = 1; next } $0 != "" && !($0 in seen)\' "$2" "$1"; }',
-];
-// MEMORY.md and the library listing as last shown, so a change shows only what changed.
-const MEMORY_SEEN = '"$S/memory-seen.md"';
-const LIBRARY_SEEN = '"$S/library-seen"';
-const TURN_HOOK = [
-  ...HOOK_SETUP,
-  // Sections share one budget, most important first; one that no longer fits says what to read.
-  'left=8500; emit() { n=$(wc -c < "$1"); if [ "$n" -le "$left" ]; then cat "$1"; left=$((left - n)); else echo "$2"; left=$((left - 120)); fi; }',
-  'date "+Now: %A %Y-%m-%d %H:%M %Z"',
-  // A marker per file the owner saved in the panel: show its text once, then drop the marker.
-  `for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do [ -e "$m" ] || continue; f=$(basename "$m" | sed 's#__#/#g'); { echo "Your owner changed $f. It now reads:"; show "$D/$f" 2500; } > "$S/section"; emit "$S/section" "Your owner changed $f. Read it before you act."; rm -f "$m"; done`,
-  `if [ -f "$M" ] && ! cmp -s "$M" ${MEMORY_SEEN}; then if [ -f ${MEMORY_SEEN} ]; then lines "$M" ${MEMORY_SEEN} > "$S/memory-added"; lines ${MEMORY_SEEN} "$M" > "$S/memory-removed"; { echo "MEMORY.md changed. Its new or changed lines:"; show "$S/memory-added" 4000 "read MEMORY.md"; if [ -s "$S/memory-removed" ]; then echo "Lines it no longer has:"; show "$S/memory-removed" 1500 "read MEMORY.md"; fi; } > "$S/section"; else { echo "MEMORY.md changed. It now reads:"; show "$M" 6000; } > "$S/section"; fi; emit "$S/section" "MEMORY.md changed. Read it before you act."; cp "$M" ${MEMORY_SEEN}; fi`,
-  `ls -1t "$C" 2>/dev/null > "$S/library-now"; touch ${LIBRARY_SEEN}`,
-  `if ! cmp -s "$S/library-now" ${LIBRARY_SEEN}; then lines "$S/library-now" ${LIBRARY_SEEN} > "$S/library-added"; lines ${LIBRARY_SEEN} "$S/library-now" > "$S/library-removed"; { if [ -s "$S/library-added" ]; then echo "Library files added, newest first:"; show "$S/library-added" 1500 "list the folder"; fi; if [ -s "$S/library-removed" ]; then echo "Library files removed:"; show "$S/library-removed" 600 "list the folder"; fi; } > "$S/section"; emit "$S/section" "Library files were added or removed. List the folder."; mv "$S/library-now" ${LIBRARY_SEEN}; fi`,
-  "exit 0",
-].join("; ");
-const SESSION_START_HOOK = [
-  ...HOOK_SETUP,
-  'echo "Your PLAN.md as it is on disk now:"; show "$D/PLAN.md" 2500',
-  'echo "Your STATE.md as it is on disk now:"; show "$D/STATE.md" 2500',
-  // A memory cut short reads as the whole of it, so a long one is only pointed to.
-  `if [ -f "$M" ]; then if [ "$(wc -c < "$M")" -le 2500 ]; then echo "Your MEMORY.md as it is on disk now:"; cat "$M"; echo; else echo "Your MEMORY.md is too long to show here. Read the whole file before you act."; fi; cp "$M" ${MEMORY_SEEN}; fi`,
-  `ls -1t "$C" 2>/dev/null > ${LIBRARY_SEEN}; if [ -s ${LIBRARY_SEEN} ]; then echo "Library files: $(wc -l < ${LIBRARY_SEEN} | tr -d ' '), newest first:"; head -n 10 ${LIBRARY_SEEN} > "$S/library-newest"; show "$S/library-newest" 800 "list the folder"; if [ "$(wc -l < ${LIBRARY_SEEN})" -gt 10 ]; then echo "(List the folder for the rest.)"; fi; fi`,
-  "exit 0",
-].join("; ");
+/** Claude Code swaps hook output past about 10,000 characters for a 2 KB preview, so each hook
+    stays under this, printing its sections against one budget and naming what it left out. */
+export const SPRINT_HOOK_OUTPUT_LIMIT = 9_500;
+const HOOK_BUDGET = 8_500;
+/** A whole file shown as is: PLAN.md, STATE.md, an owner's save, a short MEMORY.md. */
+export const SPRINT_FILE_PREVIEW_BYTES = 2_500;
+/** MEMORY.md's new lines, or the whole file when nothing was shown before. */
+export const SPRINT_CHANGE_PREVIEW_BYTES = 4_000;
+/** Lines that went away, and library file names. */
+const LIST_PREVIEW_BYTES = 1_500;
+const LIBRARY_NEWEST_COUNT = 10;
+
+const HOOKS_DIRECTORY = ".claude/hooks";
+const HOOK_LIB = `${HOOKS_DIRECTORY}/lib.sh`;
+const TURN_HOOK = `${HOOKS_DIRECTORY}/turn.sh`;
+const SESSION_START_HOOK = `${HOOKS_DIRECTORY}/session-start.sh`;
+
+const HOOK_LIB_SCRIPT = `# Shared by the sprint's hooks (T3 Code writes this file).
+D="$CLAUDE_PROJECT_DIR"
+S="$D/.claude"
+M="$D/${SPRINT_MEMORY_FILE}"
+C="$D/${SPRINT_CONTEXT_DIRECTORY}"
+# MEMORY.md and the library listing as last shown, so a change shows only what changed.
+MEMORY_SEEN="$S/memory-seen.md"
+LIBRARY_SEEN="$S/library-seen"
+left=${HOOK_BUDGET}
+
+# clip BYTES WHERE: standard input's first BYTES, then a note when it was longer.
+clip() {
+  text=$(cat)
+  printf '%s' "$text" | head -c "$1"
+  echo
+  if [ "$(printf '%s' "$text" | wc -c)" -gt "$1" ]; then
+    echo "(Cut after $1 bytes: $2 for the rest.)"
+  fi
+}
+
+# emit SECTION POINTER: the section while it fits the budget, else the one-line pointer.
+emit() {
+  if [ "\${#1}" -le "$left" ]; then
+    printf '%s\\n' "$1"
+    left=$((left - \${#1} - 1))
+  else
+    printf '%s\\n' "$2"
+    left=$((left - \${#2} - 1))
+  fi
+}
+
+# only_in A B: the non-blank lines of text A that text B lacks, in A's order.
+only_in() {
+  A="$1" B="$2" awk 'BEGIN {
+    n = split(ENVIRON["B"], b, "\\n"); for (i = 1; i <= n; i++) seen[b[i]] = 1
+    n = split(ENVIRON["A"], a, "\\n"); for (i = 1; i <= n; i++) if (a[i] != "" && !(a[i] in seen)) print a[i]
+  }'
+}
+
+library() { ls -1t "$C" 2>/dev/null; }
+snapshot_library() { library > "$LIBRARY_SEEN"; }
+snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
+`;
+
+const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writes this file).
+. "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
+
+# A resumed session keeps the date it started with.
+date "+Now: %A %Y-%m-%d %H:%M %Z"
+
+# What the owner saved in the panel comes first: one marker per file, shown once.
+for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
+  [ -e "$m" ] || continue
+  rm -f "$m"
+  f=$(basename "$m" | sed 's#__#/#g')
+  [ -f "$D/$f" ] || continue
+  emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
+    "Your owner changed $f. Read it before you act."
+done
+
+if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
+  if [ -f "$MEMORY_SEEN" ]; then
+    now=$(cat "$M")
+    seen=$(cat "$MEMORY_SEEN")
+    added=$(only_in "$now" "$seen")
+    removed=$(only_in "$seen" "$now")
+    # A reorder or a blank line changes the file but no line of it.
+    if [ -n "$added$removed" ]; then
+      emit "$(
+        echo "MEMORY.md changed."
+        if [ -n "$added" ]; then
+          echo "Its new or changed lines:"
+          printf '%s\\n' "$added" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md"
+        fi
+        if [ -n "$removed" ]; then
+          echo "Lines it no longer has:"
+          printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "read MEMORY.md"
+        fi
+      )" "MEMORY.md changed. Read it before you act."
+    fi
+  else
+    emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M")" \\
+      "MEMORY.md changed. Read it before you act."
+  fi
+  snapshot_memory
+fi
+
+now=$(library)
+seen=$(cat "$LIBRARY_SEEN" 2>/dev/null)
+if [ "$now" != "$seen" ]; then
+  added=$(only_in "$now" "$seen")
+  removed=$(only_in "$seen" "$now")
+  # A file rewritten in place moves in the listing but is neither.
+  if [ -n "$added$removed" ]; then
+    emit "$(
+      if [ -n "$added" ]; then
+        echo "Library files added, newest first:"
+        printf '%s\\n' "$added" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+      fi
+      if [ -n "$removed" ]; then
+        echo "Library files removed:"
+        printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "list the folder"
+      fi
+    )" "Library files were added or removed. List the folder."
+  fi
+  snapshot_library
+fi
+exit 0
+`;
+
+const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: started, cleared or compacted (T3 Code writes this file).
+. "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
+
+show_file() {
+  [ -f "$D/$1" ] || return 0
+  emit "$(echo "Your $1 as it is on disk now:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $1" < "$D/$1")" \\
+    "Your $1 is too long to show here. Read it before you act."
+}
+show_file ${SPRINT_PLAN_FILE}
+show_file STATE.md
+
+# A memory cut short reads as the whole of it, so one too long is only pointed to.
+if [ -f "$M" ]; then
+  if [ "$(wc -c < "$M")" -le ${SPRINT_FILE_PREVIEW_BYTES} ]; then
+    emit "$(echo "Your MEMORY.md as it is on disk now:"; cat "$M")" \\
+      "Your MEMORY.md is too long to show here. Read the whole file before you act."
+  else
+    echo "Your MEMORY.md is too long to show here. Read the whole file before you act."
+  fi
+fi
+
+# What it showed is what the turn hook compares against.
+snapshot_memory
+snapshot_library
+count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
+if [ "$count" -gt 0 ]; then
+  emit "$(
+    echo "Library files: $count, newest first:"
+    head -n ${LIBRARY_NEWEST_COUNT} "$LIBRARY_SEEN"
+    if [ "$count" -gt ${LIBRARY_NEWEST_COUNT} ]; then echo "(List the folder for the rest.)"; fi
+  )" "Library files: $count. List the folder."
+fi
+exit 0
+`;
+
+const runHook = (path: string) => `sh "$CLAUDE_PROJECT_DIR/${path}"`;
 
 /** Claude Code applies these to sessions started in the sprint's folder. */
 const CLAUDE_SETTINGS = {
@@ -263,9 +390,7 @@ const CLAUDE_SETTINGS = {
   // Edit rules cover every file-editing tool; Claude Code ignores Write(path) rules.
   permissions: { deny: ["Edit(.claude/**)", "Edit(CLAUDE.md)"] },
   hooks: {
-    // A resumed session keeps the date it started with, so each turn is told the time; files can
-    // be added between turns, so a turn after a change is told which.
-    UserPromptSubmit: [{ hooks: [{ type: "command", command: TURN_HOOK }] }],
+    UserPromptSubmit: [{ hooks: [{ type: "command", command: runHook(TURN_HOOK) }] }],
     PreCompact: [
       {
         hooks: [
@@ -282,7 +407,7 @@ const CLAUDE_SETTINGS = {
         hooks: [
           {
             type: "command",
-            command: SESSION_START_HOOK,
+            command: runHook(SESSION_START_HOOK),
           },
         ],
       },
@@ -312,6 +437,10 @@ function sprintFolderFiles(input: SprintFolderInput): FolderRulesRefresh {
     replace: [
       { relativePath: "AGENTS.md", contents: AGENTS_POINTER },
       { relativePath: ".claude/compact-instructions.md", contents: COMPACT_INSTRUCTIONS },
+      // Before settings.json, so a refresh never points a hook at a script not yet written.
+      { relativePath: HOOK_LIB, contents: HOOK_LIB_SCRIPT },
+      { relativePath: TURN_HOOK, contents: TURN_HOOK_SCRIPT },
+      { relativePath: SESSION_START_HOOK, contents: SESSION_START_HOOK_SCRIPT },
       {
         relativePath: ".claude/settings.json",
         contents: `${JSON.stringify(CLAUDE_SETTINGS, null, 2)}\n`,
