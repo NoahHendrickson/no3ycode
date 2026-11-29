@@ -10966,3 +10966,33 @@
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
   verify:
     - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
+
+- id: fork-panel-trimmed-children
+  intent: >
+    A Petal's, sprint's or coordinator's Threads panel lists all of its work for as long as the
+    owner exists, finished and settled children included (they sit under Settled). Shell snapshots
+    leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
+    (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's
+    or Petal's settled launched threads dropped out of the panel on the next snapshot (a reload or
+    reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
+    owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
+    merges those rows behind the shell's. A coordinator's children share its root, so upstream's
+    family read already returns them. A bot's launched threads have their own roots, so for a
+    thread tagged `bot` the family read also returns the active threads tagged bot-work:<its id>
+    (ProjectionStore familyOf). That tag scan is gated on the requested thread being a bot, so other
+    family reads keep the root index alone. No contract field.
+  tier: 4
+  files:
+    - apps/web/src/custom/bots/useHeldBotWork.ts
+    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
+    - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
+  shadows: []
+  watch:
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.test.ts
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/test/fakeEnvironment.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
+    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
+    - apps/server/src/orchestration-v2/ProjectionStore.test.ts

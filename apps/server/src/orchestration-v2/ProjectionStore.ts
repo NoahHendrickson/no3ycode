@@ -143,6 +143,9 @@ import { FORK_BOT_QUIET_REPLIES, FORK_BOT_THREAD_TAG } from "@t3tools/shared/for
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
+/* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+import { forkBotWorkTag } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-panel-trimmed-children */
 
 export class ProjectionStoreApplyEventError extends Schema.TaggedError<ProjectionStoreApplyEventError>()(
   "ProjectionStoreApplyEventError",
@@ -516,6 +519,7 @@ export interface ShellSnapshotOptions {
   /**
    * Only the threads sharing this thread's `lineage.rootThreadId`: the root, its forks, and their
    * subagent trees. The thread may be deleted: forks keep a deleted source's root.
+   * A bot also brings the threads it launched (fork-panel-trimmed-children).
    */
   readonly familyOf?: ThreadId;
   readonly worktreePath?: string;
@@ -8671,12 +8675,28 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             }${
               familyOf === undefined
                 ? sql``
-                : sql` AND CASE WHEN json_valid(t.payload_json)
-                    THEN json_extract(t.payload_json, '$.lineage.rootThreadId') END = (
-                    SELECT json_extract(member.payload_json, '$.lineage.rootThreadId')
-                    FROM orchestration_v2_projection_threads member
-                    WHERE member.thread_id = ${familyOf}
+                : /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+                  // A bot's family also holds the threads it launched (bot-work:<id>), which share no
+                  // root with it. The tag scan runs only when the thread is a bot (`bot` drives first).
+                  sql` AND t.thread_id IN (
+                    SELECT member.thread_id FROM orchestration_v2_projection_threads member
+                    WHERE CASE WHEN json_valid(member.payload_json)
+                      THEN json_extract(member.payload_json, '$.lineage.rootThreadId') END = (
+                      SELECT json_extract(root.payload_json, '$.lineage.rootThreadId')
+                      FROM orchestration_v2_projection_threads root
+                      WHERE root.thread_id = ${familyOf}
+                    )
+                    UNION ALL
+                    SELECT work.thread_id FROM (
+                      SELECT 1 FROM orchestration_v2_projection_threads owner,
+                        json_each(CASE WHEN json_valid(owner.payload_json) THEN owner.payload_json END, '$.tags') owner_tag
+                      WHERE owner.thread_id = ${familyOf} AND owner_tag.value = ${FORK_BOT_THREAD_TAG}
+                    ) bot
+                    CROSS JOIN orchestration_v2_projection_threads work
+                    CROSS JOIN json_each(CASE WHEN json_valid(work.payload_json) THEN work.payload_json END, '$.tags') tag
+                    WHERE tag.value = ${forkBotWorkTag(familyOf)}
                   )`
+              /* fork:end fork-panel-trimmed-children */
             }${
               worktreePath === undefined
                 ? sql``
