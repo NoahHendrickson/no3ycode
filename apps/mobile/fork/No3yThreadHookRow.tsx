@@ -4,7 +4,7 @@
  * stream.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -17,6 +17,7 @@ import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWo
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import { environmentThreadShells } from "../src/state/threads";
+import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { useThreadPr } from "../src/state/use-thread-pr";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
@@ -192,26 +193,30 @@ export function No3yThreadRowList(props: {
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
+  // PR reads poll; a host screen left under a child thread stops asking until it shows again.
+  const focused = useIsFocused();
   return (
-    <View style={{ gap: 6, marginTop: props.standing ? 0 : 8, marginBottom: 4 }}>
-      {props.rows.map((row) =>
-        "thread" in row ? (
-          <HookRow
-            key={row.id}
-            environmentId={row.thread.environmentId}
-            threadId={row.thread.threadId}
-            fallbackTitle={row.fallbackTitle}
-            palette={palette}
-          />
-        ) : (
-          <Text
-            key={row.id}
-            style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
-          >
-            {row.label}
-          </Text>
-        ),
-      )}
-    </View>
+    <ThreadPrDemandProvider visible={focused}>
+      <View style={{ gap: 6, marginTop: props.standing ? 0 : 8, marginBottom: 4 }}>
+        {props.rows.map((row) =>
+          "thread" in row ? (
+            <HookRow
+              key={row.id}
+              environmentId={row.thread.environmentId}
+              threadId={row.thread.threadId}
+              fallbackTitle={row.fallbackTitle}
+              palette={palette}
+            />
+          ) : (
+            <Text
+              key={row.id}
+              style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
+            >
+              {row.label}
+            </Text>
+          ),
+        )}
+      </View>
+    </ThreadPrDemandProvider>
   );
 }
