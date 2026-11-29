@@ -684,7 +684,7 @@ describe("deriveMessagesTimelineRows", () => {
       ...liveUser,
       item: { ...userItem, text: "/compact", idleCompaction },
     });
-    const dividers = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
+    const rowsFor = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
       deriveMessagesTimelineRows({
         timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
           visibleTurnItems: [history0!, history1!, history2!, ...visibleTurnItems],
@@ -696,14 +696,21 @@ describe("deriveMessagesTimelineRows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
         forkHosted,
-      }).filter((row) => row.kind === "context-compaction");
+      });
+    const dividers = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
+      rowsFor(visibleTurnItems, forkHosted).filter((row) => row.kind === "context-compaction");
+    const working = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[]) =>
+      rowsFor(visibleTurnItems).filter((row) => row.kind === "working");
 
-    // Automatic, mid-turn: hidden while it runs and once it is done.
+    // Automatic, mid-turn: hidden while it runs and once it is done; the working row stays.
     expect(dividers([liveUser, running])).toEqual([]);
+    expect(working([liveUser, running])).toHaveLength(1);
     expect(dividers([liveUser, done])).toEqual([]);
     expect(dividers([liveUser, done], false)).toHaveLength(1);
-    // Idle compaction T3 Code sent: hidden too.
+    // Idle compaction T3 Code sent: hidden too, and the working row says it is compacting.
     expect(dividers([prompt("beforeCacheExpires")])).toEqual([]);
+    expect(working([prompt("beforeCacheExpires")])).toMatchObject([{ compacting: true }]);
+    expect(working([prompt("beforeCacheExpires"), running])).toMatchObject([{ compacting: true }]);
     expect(dividers([prompt("beforeCacheExpires"), done])).toEqual([]);
     // The owner's own /compact and any failure stay.
     expect(dividers([prompt(), done])).toMatchObject([{ active: false }]);

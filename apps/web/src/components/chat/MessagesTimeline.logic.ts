@@ -2209,9 +2209,17 @@ export function deriveMessagesTimelineRows(
     endedRunId !== null &&
     timelineEntries.findLastIndex((entry) => timelineEntryRunId(entry) === endedRunId) >=
       activeTurnHeaderIndex;
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+     A host hides that compaction's divider (below), so the working row carries its status. */
+  const forkHostCompacting =
+    forkHosted &&
+    runningCompactionRunId !== null &&
+    !forkOwnerCompactionRun(compactionRuns, runningCompactionRunId);
+  /* fork:end fork-thread-launch-cards */
   const appendWorkingRow = () => {
     if (compactionOnlyRunFinished || zenAnswerLanded) return;
-    if (runningCompactionRunId !== null && activeCompactionRunId === null) return;
+    if (runningCompactionRunId !== null && activeCompactionRunId === null && !forkHostCompacting)
+      return;
     nextRows.push({
       kind: "working",
       id: "working-indicator-row",
@@ -2219,7 +2227,9 @@ export function deriveMessagesTimelineRows(
         (compactsOnReturn ? undefined : resumeCompactionEntry?.entry.createdAt) ??
         input.activeTurnStartedAt ??
         null,
-      ...(activeCompactionRunId !== null ? { compacting: true as const } : {}),
+      ...(activeCompactionRunId !== null || forkHostCompacting
+        ? { compacting: true as const }
+        : {}),
     });
   };
   let hasActivityRow = false;
