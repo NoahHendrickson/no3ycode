@@ -339,6 +339,18 @@ export function No3yThreadsListView(props: {
     onSelectThread(thread);
   };
 
+  // Bots sit above the sections; search and the environment filter narrow them too.
+  const botQuery = props.searchQuery.trim().toLocaleLowerCase();
+  const bots = listNo3yBots(props.threads).filter(
+    (bot) =>
+      (props.selectedEnvironmentId === null || bot.environmentId === props.selectedEnvironmentId) &&
+      (botQuery.length === 0 ||
+        bot.title.toLocaleLowerCase().includes(botQuery) ||
+        props.searchMatchByKey.has(
+          threadSearchMatchKey({ environmentId: bot.environmentId, threadId: bot.id }),
+        )),
+  );
+
   const renderItem = ({ item }: { readonly item: No3yStatusGroupedListItem }) => {
     if (item.type === "no3y-section-header") {
       return (
@@ -357,7 +369,7 @@ export function No3yThreadsListView(props: {
         <No3yHostSectionHeader
           section={item.section}
           count={item.count}
-          isFirst={item.isFirst}
+          isFirst={item.isFirst && !(no3yBottomNav && bots.length > 0)}
           collapsed={item.collapsed}
           onToggle={toggleSection}
         />
@@ -483,17 +495,6 @@ export function No3yThreadsListView(props: {
   };
 
   const hasSearchQuery = props.searchQuery.trim().length > 0;
-  // Bots sit above the sections; search and the environment filter narrow them too.
-  const botQuery = props.searchQuery.trim().toLocaleLowerCase();
-  const bots = listNo3yBots(props.threads).filter(
-    (bot) =>
-      (props.selectedEnvironmentId === null || bot.environmentId === props.selectedEnvironmentId) &&
-      (botQuery.length === 0 ||
-        bot.title.toLocaleLowerCase().includes(botQuery) ||
-        props.searchMatchByKey.has(
-          threadSearchMatchKey({ environmentId: bot.environmentId, threadId: bot.id }),
-        )),
-  );
   const listEmpty =
     hasSearchQuery && props.searchIsPending ? (
       <EmptyState
@@ -582,6 +583,7 @@ export function No3yThreadsListView(props: {
                   selectedThreadKey: props.selectedThreadKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
+                  hasPetals: bots.length > 0,
                 }}
                 ListHeaderComponent={
                   no3yBottomNav ? (
