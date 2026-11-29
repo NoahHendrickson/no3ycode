@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { childApprovalAnswers, childQuestionAnswers } from "./childAnswers";
+import { childApprovalAnswers, childQuestionAnswers } from "./forkChildRequests.ts";
 
 // The live case: a Claude child's AskUserQuestion, answered "Red" on the coordinator's card.
 const requestId = "runtime-request:child-toolu";

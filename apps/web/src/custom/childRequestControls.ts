@@ -4,6 +4,10 @@
  * thread's detail; upstream's createChildThreadApprovalsAtom would subscribe to every waiting one.
  */
 import { useAtomValue } from "@effect/atom-react";
+import {
+  childRequestPendingOf,
+  pendingRequestFor,
+} from "@t3tools/client-runtime/fork-child-requests";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -98,30 +102,7 @@ export interface ChildQuestionControls {
   readonly panel: QuestionPanelProps;
 }
 
-/** The open request a card names, or the thread's first when it names none. */
-export function pendingRequestFor<T extends { readonly requestId: RuntimeRequestId }>(
-  pending: ReadonlyArray<T>,
-  requestId: RuntimeRequestId | undefined,
-): T | undefined {
-  return requestId === undefined
-    ? pending[0]
-    : pending.find((entry) => entry.requestId === requestId);
-}
-
 type RequestStatus = OrchestrationV2RuntimeRequest["status"];
-
-/** Whether the thread still waits on `requestId`; null while its detail loads. A detail that lists
-    the request is current about it. One that does not can be a copy cached before the request, so
-    the shell, always live, decides while it names the request. */
-export function childRequestPendingOf(
-  detailStatus: RequestStatus | null | undefined,
-  requestId: RuntimeRequestId,
-  shellRequestId: RuntimeRequestId | null,
-): boolean | null {
-  if (detailStatus != null) return detailStatus === "pending";
-  if (shellRequestId === requestId) return true;
-  return detailStatus === undefined ? null : false;
-}
 
 /** One request's status in the thread's detail: undefined while it loads, null when it lacks it. */
 const requestStatusAtomFamily = Atom.family((key: string) => {

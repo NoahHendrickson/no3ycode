@@ -40,10 +40,9 @@ import {
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import {
   type ForkThreadLaunch,
-  type ForkThreadRow,
   threadLaunchActivityLine,
-  threadRowTurnOf,
-} from "./threadLaunch.logic";
+} from "@t3tools/client-runtime/fork-thread-launches";
+import { type ForkThreadRow, threadRowTurnOf } from "./threadLaunch.logic";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
 const readyCardsShown = new Set<string>();

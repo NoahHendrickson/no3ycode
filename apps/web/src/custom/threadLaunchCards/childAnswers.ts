@@ -1,94 +1,22 @@
 /**
  * What the owner answered a thread's question or approval, read off the thread itself, for a
  * host's answered card — see `.fork/customizations.yaml#fork-thread-launch-cards`. It holds
- * wherever the owner answered: on the card or in the thread.
+ * wherever the owner answered: on the card or in the thread. Reading the answers is client-runtime
+ * forkChildRequests; this follows the child's detail until they show.
  */
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId, ProviderApprovalDecision, ThreadId } from "@t3tools/contracts";
-import { getQuestionAnswerText } from "@t3tools/client-runtime/work-log/user-input";
+import {
+  childApprovalAnswers,
+  childQuestionAnswers,
+  type ForkRequestAnswer,
+} from "@t3tools/client-runtime/fork-child-requests";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 
 import { environmentThreadDetails } from "~/state/threads";
-
-import type { ForkRequestAnswer } from "./forkThreadHost";
-
-interface AnsweredQuestionItem {
-  readonly type: "user_input_request";
-  readonly requestId: string;
-  readonly questions: ReadonlyArray<{ readonly id: string; readonly question: string }>;
-  readonly questionAnswer?:
-    | {
-        readonly questionTextById?: Readonly<Record<string, string>> | undefined;
-        readonly answers: Readonly<Record<string, unknown>>;
-      }
-    | undefined;
-}
-
-const isApprovalItem = (item: {
-  readonly type: string;
-}): item is {
-  readonly type: "approval_request";
-  readonly requestId: string;
-  readonly prompt?: string;
-} => item.type === "approval_request";
-
-const isQuestionItem = (item: { readonly type: string }): item is AnsweredQuestionItem =>
-  item.type === "user_input_request";
-
-/** Each question of the child's request `requestId` and the answer it got, or null when the
-    request carries none (an answer older than the item's record of it). */
-export function childQuestionAnswers(
-  turnItems: ReadonlyArray<{ readonly type: string }>,
-  requestId: string,
-): ForkRequestAnswer[] | null {
-  const item = turnItems
-    .filter(isQuestionItem)
-    .findLast((candidate) => candidate.requestId === requestId);
-  const record = item?.questionAnswer;
-  if (item === undefined || record === undefined) return null;
-  const answers = Object.entries(record.answers).flatMap(([id, value]) => {
-    const answer = getQuestionAnswerText(value);
-    if (answer === "") return [];
-    const question =
-      record.questionTextById?.[id] ?? item.questions.find((entry) => entry.id === id)?.question;
-    return [{ question: question ?? id, answer }];
-  });
-  return answers.length === 0 ? null : answers;
-}
-
-export const DECISION_WORDS: Partial<Record<ProviderApprovalDecision, string>> = {
-  accept: "Approved",
-  acceptForSession: "Approved for this session",
-  acceptAlways: "Always approved",
-  decline: "Declined",
-  cancel: "Declined",
-};
-
-/** What the child's approval `requestId` asked and the decision it got, or null before one. */
-export function childApprovalAnswers(
-  runtimeRequests: ReadonlyArray<{
-    readonly id: string;
-    readonly kind: string;
-    readonly decision?: ProviderApprovalDecision | undefined;
-  }>,
-  turnItems: ReadonlyArray<{ readonly type: string }>,
-  requestId: string,
-): ForkRequestAnswer[] | null {
-  const request = runtimeRequests.find((candidate) => candidate.id === requestId);
-  if (request?.decision === undefined) return null;
-  const item = turnItems
-    .filter(isApprovalItem)
-    .findLast((candidate) => candidate.requestId === requestId);
-  return [
-    {
-      question: item?.prompt ?? request.kind,
-      answer: DECISION_WORDS[request.decision] ?? request.decision,
-    },
-  ];
-}
 
 /** An answer never changes once given, so a card that has read one stops following its child. */
 const answeredByKey = new Map<string, ForkRequestAnswer[]>();

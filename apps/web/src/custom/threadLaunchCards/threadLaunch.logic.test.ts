@@ -24,8 +24,8 @@ import {
   forkThreadLaunchFromToolItem,
   threadLaunchActivityLine,
   threadMergeRequestText,
-  threadRowTurnOf,
-} from "./threadLaunch.logic";
+} from "@t3tools/client-runtime/fork-thread-launches";
+import { threadRowTurnOf } from "./threadLaunch.logic";
 import {
   forkDelegatedQuestionOf,
   forkWorkReportRequestId,
@@ -34,7 +34,10 @@ import {
   forkWorkReportRequestKind,
   forkWorkReportThreadId,
 } from "@t3tools/client-runtime/fork-work-reports";
-import { childRequestPendingOf, pendingRequestFor } from "../childRequestControls";
+import {
+  childRequestPendingOf,
+  pendingRequestFor,
+} from "@t3tools/client-runtime/fork-child-requests";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("forkThreadLaunchFromToolItem", () => {

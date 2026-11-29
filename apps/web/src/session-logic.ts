@@ -32,7 +32,7 @@ import {
 import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
-} from "./custom/threadLaunchCards/threadLaunch.logic";
+} from "@t3tools/client-runtime/fork-thread-launches";
 /* fork:end fork-thread-launch-cards */
 import {
   contextCompactionLabel,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "~/test-fixtures";
 
-import { sprintPullRequests } from "./sprintPullRequests.logic";
+import { sprintPullRequests } from "@t3tools/client-runtime/fork-sprint-pull-requests";
 
 function work(
   id: string,

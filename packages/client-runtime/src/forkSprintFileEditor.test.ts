@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { nextSprintFileDraft, sprintFileEditorView } from "./forkSprintFiles.ts";
+import { nextSprintFileDraft, sprintFileEditorView } from "./forkSprintFileEditor.ts";
 
 describe("sprintFileEditorView", () => {
   it.each([

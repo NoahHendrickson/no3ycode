@@ -20,8 +20,9 @@ import {
 } from "../childRequestControls";
 import { CheckIcon } from "../icons/lucide-hugeicons";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
-import { DECISION_WORDS } from "./childAnswers";
-import { type ForkRequestAnswer, useForkThreadHost } from "./forkThreadHost";
+import { DECISION_WORDS } from "@t3tools/client-runtime/fork-child-requests";
+import { type ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
+import { useForkThreadHost } from "./forkThreadHost";
 
 /** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
 export const FORK_THREAD_CARD_SURFACE = "overflow-hidden rounded-xl border border-border";
