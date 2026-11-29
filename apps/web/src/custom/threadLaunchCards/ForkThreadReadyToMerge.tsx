@@ -23,8 +23,8 @@ import { useUiStateStore } from "~/uiStateStore";
 import { useTellThread } from "../useTellThread";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
 import { useThreadAutoMerge } from "../threadAutoMerge";
+import { threadMergeRequestText } from "@t3tools/client-runtime/fork-thread-launches";
 import { ForkMergeRequestChipView, ForkThreadReadyToMergeView } from "./threadCardViews";
-import { threadMergeRequestText } from "./threadLaunch.logic";
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
     does, else Merge waits as its chip shows why. The owner's click on Merge is the approval; the

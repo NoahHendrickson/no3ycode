@@ -5913,7 +5913,7 @@
     shows them.
 
     Launches: session-logic lifts each `t3_thread_launch` call out of the work stream into a
-    "fork-thread-launch" entry (custom/threadLaunchCards/threadLaunch.logic: the wire keeps only
+    "fork-thread-launch" entry (client-runtime forkThreadLaunches: the wire keeps only
     the result's threadId, so the title is the input's, and the call can be starting or failed);
     MessagesTimeline.logic keeps it out of the superseded-attempt fold and draws one row per call;
     MessagesTimeline draws it. Not being a work entry, the turn's "Worked for" fold never swallows
@@ -5973,7 +5973,7 @@
     and the host hears it (onAnswered): a sprint logs it to ANSWERS.md in its folder (fork-sprints).
     Once settled the host draws the card (AnsweredRequest): a sprint keeps it with the question and
     the answer read back from ANSWERS.md, else, once that file has loaded without it, from the
-    thread's own record (threadLaunchCards/childAnswers: a question's answered item, an approval's
+    thread's own record (client-runtime forkChildRequests: a question's answered item, an approval's
     decision), as a coordinator reads it. With no answer it draws the thread's row only when no
     launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
     forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
@@ -6046,6 +6046,8 @@
     - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
+    - packages/client-runtime/src/forkThreadLaunches.ts
+    - packages/client-runtime/src/forkChildRequests.ts
     - apps/web/src/custom/forkWorkReports.ts
     - packages/client-runtime/src/forkWorkReports.ts
   shadows: []
@@ -6062,7 +6064,10 @@
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
   verify:
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
-    - apps/web/src/custom/threadLaunchCards/childAnswers.test.ts
+    - packages/client-runtime/src/forkChildRequests.test.ts
+    - packages/client-runtime/src/forkThreadLaunches.test.ts
+    - packages/client-runtime/src/forkThreadRowLiveState.test.ts
+    - packages/client-runtime/src/forkWorkReports.test.ts
     - packages/client-runtime/src/forkBackgroundWork.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -9033,7 +9038,7 @@
     (custom/sprints/SprintPullRequests:
     every PR of the threads the Threads tab lists, failing checks and merge-ready first, each
     with its stage and thread, one PR once however its URL is written (isSameChangeRequest); a row
-    opens the PR; sprintPullRequests.logic), Goal
+    opens the PR; client-runtime forkSprintPullRequests), Goal
     (custom/sprints/SprintGoal: the owner edits the goal; it and the Threads tab's model row each
     read PLAN.md fresh and rewrite only their Goal or Thread model line, withSprintGoal /
     withSprintThreadModel, and drop the PLAN.md owner-edit marker), Library, Instructions and Memory, modelled on Claude Projects' one "Project
@@ -9051,7 +9056,7 @@
     as the whole) and the newest library names; the fork-sprints guard runs the hooks on an
     oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
-    rewrote the file under it (client-runtime forkSprintFiles). An Instructions save drops a marker in
+    rewrote the file under it (client-runtime forkSprintFileEditor). An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
     message, then removes the marker. The tabs sit in the panel header in place of its title: the open
     tab shows its icon and name and names the panel, the others their icon alone with a tooltip;
@@ -9151,7 +9156,8 @@
     - apps/web/src/custom/sprints/SprintFileEditor.tsx
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - packages/client-runtime/src/forkSprintFiles.ts
-    - apps/web/src/custom/sprints/sprintPullRequests.logic.ts
+    - packages/client-runtime/src/forkSprintFileEditor.ts
+    - packages/client-runtime/src/forkSprintPullRequests.ts
     - apps/web/src/custom/sprints/SprintPullRequests.tsx
     - apps/web/src/custom/sprints/SprintEmptyConversation.tsx
     - apps/web/src/custom/StarterCard.tsx
@@ -9177,10 +9183,10 @@
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
     - packages/client-runtime/src/forkSprintThreads.test.ts
-    - apps/web/src/custom/sprints/sprintPullRequests.logic.test.ts
+    - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
-    - packages/client-runtime/src/forkSprintFiles.test.ts
+    - packages/client-runtime/src/forkSprintFileEditor.test.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
@@ -10739,7 +10745,7 @@
     forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
     while that request is open, so the owner answers the child in place, and as the child's row
     once answered as the answered card (the question, a check and the answer), read from the
-    child's own record (custom/threadLaunchCards/childAnswers; only an answered card subscribes to
+    child's own record (client-runtime forkChildRequests; only an answered card subscribes to
     its child, through a memoized atom), else the child's row unless a launch row draws it; the
     coordinator keeps no ANSWERS.md (sprint-only). The server's notice of a child's question
     tells a parent to ask the user when the task does not settle it; for a coordinator parent
@@ -10761,7 +10767,7 @@
     it when the child only did what the card answered, and the server's completion wake says so
     to a coordinator parent: Orchestrator delegatedCompletionWakeDetail, fenced). A card
     answers the request its report names, not the child's first open one (forkWorkReportRequestId,
-    childRequestControls pendingRequestFor), and falls back to the answered view once that
+    client-runtime forkChildRequests pendingRequestFor), and falls back to the answered view once that
     request settles. A coordinator's timeline end drops the "Subagent needs input" line for its
     own delegate_task child whose open request is a question (coordinatorChildInputs in
     useThreadLifecycle, forkWorkReports isForkDelegatedTaskChildOf); side chats, nested

@@ -14,8 +14,8 @@ import type { ForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
-import type { ForkRequestAnswer } from "./forkThreadHost";
-import type { ForkThreadLaunch } from "./threadLaunch.logic";
+import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
+import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 
 /** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
 export const FORK_THREAD_CARD_SURFACE = "overflow-hidden rounded-xl border border-border";

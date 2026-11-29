@@ -18,8 +18,11 @@ import {
   useChildRequestPending,
 } from "../childRequestControls";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
-import { DECISION_WORDS } from "./childAnswers";
-import { type ForkRequestAnswer, useForkThreadHost } from "./forkThreadHost";
+import {
+  DECISION_WORDS,
+  type ForkRequestAnswer,
+} from "@t3tools/client-runtime/fork-child-requests";
+import { useForkThreadHost } from "./forkThreadHost";
 import {
   ForkAnsweredRequestCardView,
   ForkThreadApprovalCardView,

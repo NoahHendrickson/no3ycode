@@ -378,7 +378,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "7f083c1396e51d19",
+    "hash": "867fbe44cbbda302",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -456,11 +456,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "7fbc01323d63fb9a",
+    "hash": "4b5eb8aa03074bfb",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "3477907a0c841d1d",
+    "hash": "2d103f3aca4e5c64",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
