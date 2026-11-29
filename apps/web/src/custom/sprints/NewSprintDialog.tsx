@@ -4,7 +4,6 @@
  */
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type { ModelSelection } from "@t3tools/contracts";
 import { type Ref, useId, useRef, useState } from "react";
 
@@ -28,75 +27,72 @@ import { Label } from "~/components/ui/label";
 import { ComboboxTrigger } from "~/components/ui/combobox";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import { cn } from "~/lib/utils";
-import { useProjects } from "~/state/entities";
+import type { SidebarProjectGroupMember, SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { useProjects, useQuietThreadShells } from "~/state/entities";
 
 import { DraftProjectPicker } from "../DraftProjectPicker";
 import { FolderIcon, XIcon } from "../icons/lucide-hugeicons";
-import { type DraftProjectMenuChoices, useSidebarProjectGroups } from "../useDraftProjectChoices";
+import type { DraftProjectMenuChoices } from "../useDraftProjectChoices";
 import { scheduledTaskDraftSelection } from "../scheduled/scheduledTaskModel.logic";
 import { sprintDefaultModel } from "./sprintModel";
 import { SprintModelPicker } from "./SprintModelPicker";
 import { type NewSprint, useCreateSprint } from "./useCreateSprint";
 import { useSprintModelChoices } from "./useSprintModelChoices";
 
-/** Projects a sprint can start in: unarchived, not the No-project workspace, on a machine with
-    a No-project workspace to keep the sprint's notes in. */
-function useSprintProjects(): ReadonlyArray<EnvironmentProject> {
-  const projects = useProjects();
+const projectKeyOf = (project: Pick<EnvironmentProject, "environmentId" | "id">) =>
+  scopedProjectKey(scopeProjectRef(project.environmentId, project.id));
+
+/** A project's row in the new agent project menu. Keyed by the project, since a sprint runs on one
+    machine; its pin and recent use are its sidebar group's, as in the draft's menu. */
+function sprintProjectRow(project: SidebarProjectGroupMember, group: SidebarProjectSnapshot) {
+  return {
+    group: {
+      projectKey: projectKeyOf(project),
+      displayName: project.title,
+      pinned: group.pinned,
+      memberProjects: group.memberProjects,
+    },
+    targetProject: project,
+  };
+}
+
+/** Projects a sprint can start in (unarchived, not the No-project workspace, on a machine with a
+    No-project workspace to keep the sprint's notes in) and their menu rows. */
+function useSprintProjectChoices(): {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly rows: DraftProjectMenuChoices;
+} {
+  const allProjects = useProjects();
   const { scratchWorkspaceRootFor } = useScratchProject();
-  return projects.filter((project) => {
+  const groups = useSidebarProjectGroups();
+  const threads = useQuietThreadShells();
+  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const projects = allProjects.filter((project) => {
     const scratchRoot = scratchWorkspaceRootFor(project.environmentId);
     return (
       project.archivedAt == null && scratchRoot !== null && project.workspaceRoot !== scratchRoot
     );
   });
-}
-
-const projectKeyOf = (project: Pick<EnvironmentProject, "environmentId" | "id">) =>
-  scopedProjectKey(scopeProjectRef(project.environmentId, project.id));
-
-/** The new agent project menu's rows for these projects. A sprint runs on one machine, so each
-    project is its own row; pins and recent use come from its sidebar group, as in the draft's. */
-function useSprintProjectRows(
-  projects: ReadonlyArray<EnvironmentProject>,
-): Omit<DraftProjectMenuChoices, "value" | "pick"> {
-  const { scratchWorkspaceRootFor } = useScratchProject();
-  const { projectGroups, threads } = useSidebarProjectGroups(
-    useProjects().filter(
-      (project) => !isScratchProject(project, scratchWorkspaceRootFor(project.environmentId)),
-    ),
-  );
-  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
-  const sprintKeys = new Set(projects.map(projectKeyOf));
-  const entries = projectGroups.flatMap((group) =>
-    group.memberProjects.flatMap((member) =>
-      sprintKeys.has(projectKeyOf(member))
-        ? [
-            {
-              group: {
-                projectKey: projectKeyOf(member),
-                displayName: member.title,
-                pinned: group.pinned,
-                memberProjects: group.memberProjects,
-              },
-              targetProject: member,
-            },
-          ]
-        : [],
-    ),
-  );
-  const recentKeys = rankRecentProjectEntries(
-    projectGroups.map((group) => ({ group })),
-    threads,
-    projectGroups.length,
-  ).flatMap(({ group }) => group.memberProjects.map(projectKeyOf));
+  const keys = new Set(projects.map(projectKeyOf));
   return {
-    entries,
-    recentKeys,
-    canPin: canPinProjectGroup,
-    togglePin: toggleProjectGroupPin,
-    noProjectEnvironmentId: null,
+    projects,
+    rows: {
+      entries: groups.flatMap((group) =>
+        group.memberProjects
+          .filter((member) => keys.has(projectKeyOf(member)))
+          .map((member) => sprintProjectRow(member, group)),
+      ),
+      recentKeys: rankRecentProjectEntries(
+        groups.map((group) => ({ group })),
+        threads,
+        groups.length,
+      ).flatMap(({ group }) => group.memberProjects.map(projectKeyOf)),
+      canPin: canPinProjectGroup,
+      togglePin: toggleProjectGroupPin,
+      noProjectEnvironmentId: null,
+    },
   };
 }
 
@@ -132,7 +128,7 @@ export function NewSprintDialog(props: {
   readonly defaultProject: { readonly environmentId: string; readonly projectId: string } | null;
   readonly onDone: () => void;
 }) {
-  const projects = useSprintProjects();
+  const { projects, rows } = useSprintProjectChoices();
   const [submitting, setSubmitting] = useState(false);
   return (
     <Dialog
@@ -159,6 +155,7 @@ export function NewSprintDialog(props: {
         ) : (
           <NewSprintForm
             projects={projects}
+            rows={rows}
             defaultProject={props.defaultProject}
             submitting={submitting}
             onSubmittingChange={setSubmitting}
@@ -184,17 +181,17 @@ function NewSprintHeader() {
 
 function NewSprintForm(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly rows: DraftProjectMenuChoices;
   readonly defaultProject: { readonly environmentId: string; readonly projectId: string } | null;
   readonly submitting: boolean;
   readonly onSubmittingChange: (submitting: boolean) => void;
   readonly onDone: () => void;
 }) {
-  const { projects, submitting } = props;
+  const { projects, rows, submitting } = props;
   const id = useId();
   const createSprint = useCreateSprint();
   const fileInput = useRef<HTMLInputElement>(null);
   const alsoTrigger = useRef<HTMLButtonElement>(null);
-  const projectRows = useSprintProjectRows(projects);
   const [projectKey, setProjectKey] = useState(() => {
     const preferred = projects.find(
       (project) =>
@@ -215,6 +212,11 @@ function NewSprintForm(props: {
     (candidate) => candidate.environmentId === project.environmentId && candidate.id !== project.id,
   );
   const otherProjects = alsoChoices.filter((candidate) => alsoKeys.has(projectKeyOf(candidate)));
+  const alsoChoiceKeys = new Set(alsoChoices.map(projectKeyOf));
+  const alsoRows = {
+    ...rows,
+    entries: rows.entries.filter((entry) => alsoChoiceKeys.has(entry.group.projectKey)),
+  };
 
   const {
     instanceEntries,
@@ -290,7 +292,8 @@ function NewSprintForm(props: {
             <div className="flex">
               <DraftProjectPicker
                 side="bottom"
-                choices={{ ...projectRows, value: projectKey, pick: setProjectKey }}
+                choices={rows}
+                selection={{ mode: "single", value: projectKey, onPick: setProjectKey }}
               >
                 <SprintProjectTrigger
                   id={`${id}-project`}
@@ -306,23 +309,21 @@ function NewSprintForm(props: {
               <div className="flex">
                 <DraftProjectPicker
                   side="bottom"
-                  anchor={alsoTrigger}
-                  choices={{
-                    ...projectRows,
-                    entries: projectRows.entries.filter((entry) =>
-                      alsoChoices.some(
-                        (candidate) => projectKeyOf(candidate) === entry.group.projectKey,
+                  choices={alsoRows}
+                  selection={{
+                    mode: "multiple",
+                    values: otherProjects.map(projectKeyOf),
+                    anchor: alsoTrigger,
+                    // Picks on another machine stay, for a switch back to it.
+                    onValuesChange: (keys) =>
+                      setAlsoKeys(
+                        (current) =>
+                          new Set([
+                            ...[...current].filter((key) => !alsoChoiceKeys.has(key)),
+                            ...keys,
+                          ]),
                       ),
-                    ),
-                    value: "",
-                    pick: (key) =>
-                      setAlsoKeys((current) => {
-                        const next = new Set(current);
-                        if (!next.delete(key)) next.add(key);
-                        return next;
-                      }),
                   }}
-                  checkedValues={otherProjects.map(projectKeyOf)}
                 >
                   <SprintProjectTrigger
                     ref={alsoTrigger}

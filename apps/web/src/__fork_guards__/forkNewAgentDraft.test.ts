@@ -236,9 +236,8 @@ describe("fork guard: fork-new-agent-draft", () => {
     expect(menu).toContain('{ value: NO_PROJECT_VALUE, label: "No project", entry: null }');
     expect(choices).toMatch(/const project = await openScratchProject\(noProjectEnvironmentId\);/u);
     // The chip and the quick picks share one menu, and every pick goes through one dispatcher.
-    expect(menu).toMatch(
-      /onValueChange=\{\(value\) => \{\s*if \(typeof value === "string"\) choices\.pick\(value\);/u,
-    );
+    expect(menu).toMatch(/else if \(typeof value === "string"\) selection\.onPick\(value\);/u);
+    expect(pill).toContain("onPick: choices.pick");
     // The menu searches, sorts (custom/draftProjectPicker.logic) and pins with upstream's
     // server-backed project pins, holding its order while open.
     expect(menu).toContain("<ComboboxSearchInput");

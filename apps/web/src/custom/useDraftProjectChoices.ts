@@ -92,15 +92,45 @@ function resolveDraftProjectSelection(input: {
 
 export const openAddProject = () => openCommandPalette({ open: "add-project" });
 
-/** The projects grouped and ordered as the sidebar draws them, with the threads that rank them by
-    recent use. The draft's picker and the new-sprint dialog's read the same order. */
-export function useSidebarProjectGroups(projects: ReadonlyArray<EnvironmentProject>) {
+export function useDraftProjectChoices(props: {
+  readonly draftId: DraftId | null;
+  readonly activeProjectRef: ScopedProjectRef | null;
+  /** The resolved project's title, or null when the ref names no project:
+      an unassigned "New agent" draft, or a project since removed. */
+  readonly activeProjectTitle: string | null;
+}) {
+  const { draftId, activeProjectRef } = props;
+  const allProjects = useProjects();
+  const { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject } = useScratchProject();
+  // The environment's scratch folder is upstream's "No project" home: it is
+  // offered as its own row, never listed as a project.
+  const projects: EnvironmentProject[] = [];
+  const scratchProjects: EnvironmentProject[] = [];
+  for (const project of allProjects) {
+    (isScratchProject(project, scratchWorkspaceRootFor(project.environmentId))
+      ? scratchProjects
+      : projects
+    ).push(project);
+  }
   const threads = useQuietThreadShells();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const projectSortOrder = useClientSettings((settings) => settings.sidebarProjectSortOrder);
   const projectOrder = useUiStateStore((store) => store.projectOrder);
+  const assignDraftProject = useAssignDraftProject();
+  const pendingProjectKey = useDraftProjectAssignmentPending(draftId);
+  const draftIsUnassigned = useComposerDraftStore((store) =>
+    draftId ? isUnassignedDraft(store.getDraftSession(draftId)) : false,
+  );
+  const noProjectEnvironmentId = resolveNoProjectEnvironmentId({
+    draftIsUnassigned,
+    draftEnvironmentId: activeProjectRef?.environmentId ?? null,
+    primaryEnvironmentId,
+    scratchWorkspaceRootFor,
+    scratchEnvironmentId,
+  });
+
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
@@ -125,43 +155,6 @@ export function useSidebarProjectGroups(projects: ReadonlyArray<EnvironmentProje
     threads,
     projectSortOrder,
   );
-  return { projectGroups, threads, projectGroupingSettings, primaryEnvironmentId };
-}
-
-export function useDraftProjectChoices(props: {
-  readonly draftId: DraftId | null;
-  readonly activeProjectRef: ScopedProjectRef | null;
-  /** The resolved project's title, or null when the ref names no project:
-      an unassigned "New agent" draft, or a project since removed. */
-  readonly activeProjectTitle: string | null;
-}) {
-  const { draftId, activeProjectRef } = props;
-  const allProjects = useProjects();
-  const { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject } = useScratchProject();
-  // The environment's scratch folder is upstream's "No project" home: it is
-  // offered as its own row, never listed as a project.
-  const projects: EnvironmentProject[] = [];
-  const scratchProjects: EnvironmentProject[] = [];
-  for (const project of allProjects) {
-    (isScratchProject(project, scratchWorkspaceRootFor(project.environmentId))
-      ? scratchProjects
-      : projects
-    ).push(project);
-  }
-  const { projectGroups, threads, projectGroupingSettings, primaryEnvironmentId } =
-    useSidebarProjectGroups(projects);
-  const assignDraftProject = useAssignDraftProject();
-  const pendingProjectKey = useDraftProjectAssignmentPending(draftId);
-  const draftIsUnassigned = useComposerDraftStore((store) =>
-    draftId ? isUnassignedDraft(store.getDraftSession(draftId)) : false,
-  );
-  const noProjectEnvironmentId = resolveNoProjectEnvironmentId({
-    draftIsUnassigned,
-    draftEnvironmentId: activeProjectRef?.environmentId ?? null,
-    primaryEnvironmentId,
-    scratchWorkspaceRootFor,
-    scratchEnvironmentId,
-  });
   const entries = buildSidebarProjectPickerEntries({
     // Upstream: an archived project is not a choice for a new thread.
     groups: pickableProjectGroups(projectGroups),
@@ -263,11 +256,10 @@ export function useDraftProjectChoices(props: {
 
 export type DraftProjectChoices = ReturnType<typeof useDraftProjectChoices>;
 
-/** What the shared menu reads: the rows (each project's key, name and favicon), the checked value
-    and the dispatcher. */
+/** The rows the shared menu draws: each project's key, name and favicon, its pin and recent use. */
 export type DraftProjectMenuChoices = Pick<
   DraftProjectChoices,
-  "value" | "pick" | "noProjectEnvironmentId" | "recentKeys" | "canPin" | "togglePin"
+  "noProjectEnvironmentId" | "recentKeys" | "canPin" | "togglePin"
 > & {
   readonly entries: ReadonlyArray<{
     readonly group: Pick<
