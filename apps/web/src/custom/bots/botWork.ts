@@ -22,7 +22,6 @@ import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import { isBotThread, isListedSprint } from "./botThreads";
 import {
-  botWorkOwnerId,
   filterHostChildren,
   groupHostChildren,
   HOST_CHILD_GROUP_ORDER,
@@ -126,8 +125,10 @@ export function botWorkByBot(
       if (previous === undefined) byBot.set(key, BOT_WORKING);
       else if (!previous.working) byBot.set(key, { ...previous, working: true });
     }
-    const owner = botWorkOwnerId(thread.source);
-    if (owner === null || thread.pinnedAt !== null) continue;
+    // A subagent inherits its parent's bot tag, but the panel files it under that parent.
+    const parent = threadParentOf(thread);
+    if (parent?.kind !== "bot" || thread.pinnedAt !== null) continue;
+    const owner = parent.threadId;
     const status = attentionStatus(resolveSidebarThreadStatus(thread));
     if (status === null) continue;
     if (status === "failed" && (thread.settledOverride === "settled" || !failureUnread(thread))) {
