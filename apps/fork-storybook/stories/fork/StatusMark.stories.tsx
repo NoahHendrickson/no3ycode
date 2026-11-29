@@ -30,6 +30,7 @@ const KINDS: Record<SidebarV2CardStatusKind, true> = {
   woke: true,
   done: true,
   monitoring: true,
+  connection: true,
 };
 
 const meta = {

@@ -612,7 +612,7 @@ describe("fork guard: fork-composer-shell", () => {
     ).toMatch(/color:\s*inherit/u);
     // #N inherits through upstream's tone wrapper; a reshaped badge regrays it.
     expect(readSibling("../components/ThreadStatusIndicators.tsx")).toMatch(
-      /presentation\.toneClassName\)\}\s*>\s*<presentation\.Icon[^>]*\/>\s*<span className="text-secondary-label">\{presentation\.text\}<\/span>/u,
+      /toneClassName\)\}>\s*<Icon[^>]*\/>\s*<span className="max-w-16 truncate">\{text\}<\/span>/u,
     );
     const grow = rules.find(
       (rule) =>
@@ -695,7 +695,7 @@ describe("fork guard: fork-composer-shell", () => {
     // Refine submit into the cluster as a direct child, and a `> button`
     // rule would squash it and steal its hover.
     expect(chatComposer).toContain('data-fork-composer-action="attach"');
-    expect(chatComposer).toContain('aria-label="Attach files"');
+    expect(chatComposer).toContain('aria-label={gt("Attach files")}');
     // Attach leads the control row's left slot, ahead of the mic and the
     // mode controls (Full access); send trails the prompt alone.
     expect(chatComposer).toMatch(/const composerAttachAction = showComposerAttachAction \? \(/u);

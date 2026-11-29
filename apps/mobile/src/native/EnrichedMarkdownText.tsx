@@ -56,9 +56,9 @@ function enrichedStyle(
   chipSizes?: No3yChipSizes,
   /* fork:end no3y-mobile-redesign */
 ): MarkdownStyle {
-  const monospace = Platform.OS === "ios" ? "Menlo" : "monospace";
-  // Android only bolds fallback glyphs when the bold family is asked for at a bold weight (app.config.ts).
-  const boldFontWeight = Platform.OS === "android" ? "bold" : undefined;
+  const monospace = style.monoFontFamily;
+  // The system family bolds only by weight, and Android bolds fallback glyphs only at a bold weight (app.config.ts).
+  const boldFontWeight = "bold";
   // Keep the radius modest: iOS clips square table-cell borders without stroking the corner arcs.
   const block = {
     marginTop: 4,
@@ -113,9 +113,9 @@ function enrichedStyle(
       color: style.strongColor,
       fontFamily: style.boldFontFamily,
       /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-      // The iOS family is the system font, so bold comes from the weight.
+      // No3y replies set bold text at medium on iOS (emphasisFontWeight).
       fontWeight:
-        Platform.OS === "ios" ? (style.emphasisFontWeight ?? "bold") : (boldFontWeight ?? "normal"),
+        Platform.OS === "ios" ? (style.emphasisFontWeight ?? boldFontWeight) : boldFontWeight,
       /* fork:end no3y-mobile-redesign */
     },
     link: { color: style.linkColor, underline: false },

@@ -246,6 +246,7 @@ export function flatGlassStatusColor(
     case "waiting":
     case "monitoring":
       return palette.statusMonitoring;
+    case "connection":
     case null:
       return palette.statusIdleBorder;
   }

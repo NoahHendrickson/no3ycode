@@ -14,7 +14,7 @@ import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { BotThreadsPanelToggle } from "../../custom/bots/BotThreadsPanelToggle";
@@ -87,25 +87,24 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </Toggle>
   );
   const threadPanelControl = (
-    <Tooltip>
-      {/* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
-          The span carries the Glass draft's menu material, like the two toggles below. */}
-      <TooltipTrigger
-        render={<span className="flex shrink-0" data-fork-panel-toggle data-thread-panel-toggle />}
-      >
-        {threadPanelPresentation === "popover" ? (
-          <PopoverTrigger handle={threadPanelPopoverHandle} render={threadPanelToggle} />
-        ) : (
-          threadPanelToggle
-        )}
-      </TooltipTrigger>
-      {/* fork:end fork-glass-new-agent-stage */}
-      <TooltipPopup side="bottom">
-        {threadPanelShortcutLabel
+    <SharedTooltipTrigger
+      /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
+         The span carries the Glass draft's menu material, like the two toggles below. */
+      render={<span className="flex shrink-0" data-fork-panel-toggle data-thread-panel-toggle />}
+      /* fork:end fork-glass-new-agent-stage */
+      label={
+        threadPanelShortcutLabel
           ? gt("Toggle thread details ({shortcut})", { shortcut: threadPanelShortcutLabel })
-          : gt("Toggle thread details")}
-      </TooltipPopup>
-    </Tooltip>
+          : gt("Toggle thread details")
+      }
+      side="bottom"
+    >
+      {threadPanelPresentation === "popover" ? (
+        <PopoverTrigger handle={threadPanelPopoverHandle} render={threadPanelToggle} />
+      ) : (
+        threadPanelToggle
+      )}
+    </SharedTooltipTrigger>
   );
 
   return (
@@ -120,59 +119,61 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       ) : null}
       {/* fork:end fork-bot-work-threads */}
       {showTerminalControl ? (
-        <Tooltip>
-          {/* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
-              The span carries the Glass draft's menu material; the Toggle inside paints its own hover above it. */}
-          <TooltipTrigger render={<span className="flex shrink-0" data-fork-panel-toggle />}>
-            {/* fork:end fork-glass-new-agent-stage */}
-            <Toggle
-              className="shrink-0 [-webkit-app-region:no-drag]"
-              pressed={terminalOpen}
-              onPressedChange={onToggleTerminal}
-              aria-label={gt("Toggle terminal drawer")}
-              variant="ghost"
-              size="sm"
-              disabled={!terminalAvailable}
-            >
-              <PanelBottomIcon className="size-4" />
-            </Toggle>
-          </TooltipTrigger>
-          <TooltipPopup side="bottom">
-            {terminalAvailable
+        <SharedTooltipTrigger
+          /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
+             The span carries the Glass draft's menu material; the Toggle inside paints its own hover above it. */
+          render={<span className="flex shrink-0" data-fork-panel-toggle />}
+          /* fork:end fork-glass-new-agent-stage */
+          label={
+            terminalAvailable
               ? terminalShortcutLabel
                 ? gt("Toggle terminal drawer ({shortcut})", { shortcut: terminalShortcutLabel })
                 : gt("Toggle terminal drawer")
-              : gt("Terminal drawer is unavailable")}
-          </TooltipPopup>
-        </Tooltip>
+              : gt("Terminal drawer is unavailable")
+          }
+          side="bottom"
+        >
+          <Toggle
+            className="shrink-0 [-webkit-app-region:no-drag]"
+            pressed={terminalOpen}
+            onPressedChange={onToggleTerminal}
+            aria-label={gt("Toggle terminal drawer")}
+            variant="ghost"
+            size="sm"
+            disabled={!terminalAvailable}
+          >
+            <PanelBottomIcon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
       ) : null}
       {showRightPanelControl ? (
-        <Tooltip>
-          {/* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
-              The span carries the Glass draft's menu material; the Toggle inside paints its own hover above it. */}
-          <TooltipTrigger render={<span className="flex shrink-0" data-fork-panel-toggle />}>
-            {/* fork:end fork-glass-new-agent-stage */}
-            <Toggle
-              className="shrink-0 [-webkit-app-region:no-drag]"
-              pressed={rightPanelOpen}
-              onPressedChange={onToggleRightPanel}
-              aria-label={gt("Toggle right panel")}
-              data-right-panel-toggle
-              variant="ghost"
-              size="sm"
-              disabled={!rightPanelAvailable}
-            >
-              <PanelRightIcon className="size-4" />
-            </Toggle>
-          </TooltipTrigger>
-          <TooltipPopup side="bottom">
-            {rightPanelAvailable
+        <SharedTooltipTrigger
+          /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage
+             The span carries the Glass draft's menu material; the Toggle inside paints its own hover above it. */
+          render={<span className="flex shrink-0" data-fork-panel-toggle />}
+          /* fork:end fork-glass-new-agent-stage */
+          label={
+            rightPanelAvailable
               ? rightPanelShortcutLabel
                 ? gt("Toggle right panel ({shortcut})", { shortcut: rightPanelShortcutLabel })
                 : gt("Toggle right panel")
-              : (rightPanelUnavailableLabel ?? gt("Right panel is unavailable"))}
-          </TooltipPopup>
-        </Tooltip>
+              : (rightPanelUnavailableLabel ?? gt("Right panel is unavailable"))
+          }
+          side="bottom"
+        >
+          <Toggle
+            className="shrink-0 [-webkit-app-region:no-drag]"
+            pressed={rightPanelOpen}
+            onPressedChange={onToggleRightPanel}
+            aria-label={gt("Toggle right panel")}
+            data-right-panel-toggle
+            variant="ghost"
+            size="sm"
+            disabled={!rightPanelAvailable}
+          >
+            <PanelRightIcon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
       ) : null}
     </div>
   );
@@ -181,34 +182,36 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
 export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl({
   maximized,
   onToggle,
+  shortcutLabel,
 }: {
   maximized: boolean;
   onToggle: () => void;
+  shortcutLabel: string | null;
 }) {
   const gt = useGT();
   const label = maximized ? gt("Restore panel size") : gt("Maximize panel");
+  const tooltipLabel = shortcutLabel
+    ? maximized
+      ? gt("Restore panel size ({shortcut})", { shortcut: shortcutLabel })
+      : gt("Maximize panel ({shortcut})", { shortcut: shortcutLabel })
+    : label;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Toggle
-            className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={maximized}
-            onPressedChange={onToggle}
-            aria-label={label}
-            variant="ghost"
-            size="sm"
-          >
-            {maximized ? (
-              <Minimize2Icon className="size-4" />
-            ) : (
-              <Maximize2Icon className="size-4" />
-            )}
-          </Toggle>
-        }
-      />
-      <TooltipPopup side="bottom">{label}</TooltipPopup>
-    </Tooltip>
+    <SharedTooltipTrigger
+      render={
+        <Toggle
+          className="shrink-0 [-webkit-app-region:no-drag]"
+          pressed={maximized}
+          onPressedChange={onToggle}
+          aria-label={label}
+          variant="ghost"
+          size="sm"
+        >
+          {maximized ? <Minimize2Icon className="size-4" /> : <Maximize2Icon className="size-4" />}
+        </Toggle>
+      }
+      label={tooltipLabel}
+      side="bottom"
+    />
   );
 });
 
@@ -239,6 +242,7 @@ export function WorkspaceTitlebarControls(props: {
   readonly animationsActive: boolean;
   readonly maximized: boolean;
   readonly onToggleMaximized: () => void;
+  readonly maximizeShortcutLabel: string | null;
   readonly children: ReactNode;
 }) {
   const { rightPanelOpen, maximized } = props;
@@ -291,6 +295,7 @@ export function WorkspaceTitlebarControls(props: {
           <RightPanelMaximizeControl
             maximized={props.maximized}
             onToggle={props.onToggleMaximized}
+            shortcutLabel={props.maximizeShortcutLabel}
           />
         </span>
       ) : null}

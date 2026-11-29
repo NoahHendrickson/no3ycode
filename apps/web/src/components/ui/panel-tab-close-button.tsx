@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 /* fork:begin fork-touch-affordances — see .fork/customizations.yaml#fork-touch-affordances */
 import { cn } from "~/lib/utils";
 /* fork:end fork-touch-affordances */
@@ -56,10 +56,5 @@ export function PanelTabCloseButton({
 
   if (!tooltip) return button;
 
-  return (
-    <Tooltip>
-      <TooltipTrigger render={button} />
-      <TooltipPopup>{tooltip}</TooltipPopup>
-    </Tooltip>
-  );
+  return <SharedTooltipTrigger render={button} label={tooltip} />;
 }

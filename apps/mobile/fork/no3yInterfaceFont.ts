@@ -66,6 +66,9 @@ function subscribe(listener: () => void) {
 
 const getFont = () => current;
 
+/** The picked font's tokens, for a runtime that rewrites the font variables with others. */
+export const currentNo3yInterfaceFontVariables = () => no3yInterfaceFontVariables(current);
+
 function usePublishedFont() {
   return useSyncExternalStore(subscribe, getFont, getFont);
 }

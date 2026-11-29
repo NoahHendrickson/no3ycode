@@ -47,7 +47,8 @@ export type SidebarV2CardStatusKind =
   | "failed"
   | "woke"
   | "done"
-  | "monitoring";
+  | "monitoring"
+  | "connection";
 
 /** The labelled mark the row hands to `SidebarV2StatusMark`. Discriminated on
     `mark` so the dot branch cannot be handed the `working` tone, which has no
@@ -85,6 +86,13 @@ export function resolveSidebarV2CardStatusKind(input: {
 }): SidebarV2CardStatusKind | null {
   // Worktree setup (upstream "Setting up") draws as working, as upstream's rollups count it.
   if (input.status === "preparing") return "working";
+  // Upstream reports these only for a run still active, so the card stays with live work, unmarked.
+  if (
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "offline"
+  )
+    return "connection";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -123,6 +131,7 @@ export function sidebarV2CardTopStatus(
       return { label: "Done", tone: "done", mark: "dot" };
     case "monitoring":
       return { label: "Monitoring", mark: "monitoring" };
+    case "connection":
     case null:
       return null;
   }

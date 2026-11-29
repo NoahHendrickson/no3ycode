@@ -24,7 +24,10 @@
       // Fork-only: mirrors the `lucide-react` alias in `vite.config.ts` so
       // TypeScript sees the same Hugeicons shim the bundler loads.
       // See `.fork/customizations.yaml#phosphor-duotone-icons`.
-      "lucide-react": ["./src/custom/icons/lucide-hugeicons.tsx"]
+      "lucide-react": ["./src/custom/icons/lucide-hugeicons.tsx"],
+      // Words' entry compiles its WebAssembly on import; these reach its parts without doing so.
+      "@pierre/words/core": ["./node_modules/@pierre/words/dist/core"],
+      "@pierre/words/wasm": ["./node_modules/@pierre/words/dist/words.wasm.mjs"]
     },
     "plugins": [
       {

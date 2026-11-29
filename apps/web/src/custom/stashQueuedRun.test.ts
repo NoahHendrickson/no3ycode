@@ -94,21 +94,31 @@ describe("moveQueuedRunToStash", () => {
 
   it.each([
     {
-      name: "restores a full stash, evicted entry included, when the run cannot be removed",
+      name: "restores the stash when the run cannot be removed",
+      stored: MAX_STASH_ENTRIES - 1,
       attachments: [],
       cancelled: false,
       expected: { _tag: "CancelFailed" },
       cancelCalls: 1,
     },
     {
+      name: "keeps a full stash and the queued run as they are",
+      stored: MAX_STASH_ENTRIES,
+      attachments: [],
+      cancelled: true,
+      expected: { _tag: "StashFull" },
+      cancelCalls: 0,
+    },
+    {
       name: "keeps the run queued when an image cannot be saved",
+      stored: MAX_STASH_ENTRIES,
       attachments: [image],
       cancelled: true,
       expected: { _tag: "ImagesFailed", imageNames: ["shot.png"] },
       cancelCalls: 0,
     },
-  ])("$name", async ({ attachments, cancelled, expected, cancelCalls }) => {
-    const entries = Array.from({ length: MAX_STASH_ENTRIES }, (_, index) => ({
+  ])("$name", async ({ stored, attachments, cancelled, expected, cancelCalls }) => {
+    const entries = Array.from({ length: stored }, (_, index) => ({
       id: `entry-${index}`,
       createdAt: "2026-11-16T00:00:00.000Z",
       prompt: `prompt ${index}`,

@@ -22,6 +22,12 @@ const theme = cssRules(readSibling("../theme.custom.css"));
 const rule = (selector: string) => theme.find((entry) => normalize(entry.selector) === selector);
 
 describe("fork guard: fork-typography-settings", () => {
+  it("keeps upstream's IME guard on the font family fields", () => {
+    const shadow = readSibling("../overrides/components/settings/TypographySettings.tsx");
+    expect(shadow).toContain("if (event.nativeEvent.isComposing || event.keyCode === 229) return;");
+    expect(shadow).toContain('if (event.key === "Escape" && draft !== value) {');
+  });
+
   it("stamps both sizes on the root before first render", () => {
     const main = readSibling("../main.tsx");
     expect(main).toContain("initializeForkSidebarFontSize();");

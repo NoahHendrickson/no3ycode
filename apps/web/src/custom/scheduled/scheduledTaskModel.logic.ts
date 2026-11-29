@@ -1,15 +1,5 @@
 import type { ModelSelection } from "@t3tools/contracts";
 
-/** Keep task-specific options only while the selected model and provider instance still match. */
-export function scheduledTaskModelSelection(
-  selected: ModelSelection | null,
-  saved: ModelSelection | null,
-): ModelSelection | null {
-  return selected && saved?.instanceId === selected.instanceId && saved.model === selected.model
-    ? saved
-    : selected;
-}
-
 /**
  * The draft's pick while its provider instance is enabled for the task's
  * project, else the project default: a task saved with a provider the project
