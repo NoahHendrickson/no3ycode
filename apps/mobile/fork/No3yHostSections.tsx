@@ -1,44 +1,46 @@
 /**
- * The Threads screen's Sprints and Coordinators sections, under the Petals — see
+ * The Threads screen's Sprints and Coordinators rows and headers — see
  * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. Each row is the thread
  * card's shape with its children's counts for a meta line. No swipe: Archive is long-press only.
  */
 import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { memo, useState } from "react";
+import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { memo } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { Menu } from "../src/components/ui/Menu";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
+import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-match";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
-import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
-import type { HugeIconData } from "./HugeIcon";
-import type { No3yHostChildCounts, No3yHostRowItem } from "./no3yHostThreads";
+import type { No3yHostListItem } from "./mobileStatusGrouping";
+import {
+  NO3Y_HOST_COUNT_BUCKETS,
+  type No3yHostChildCounts,
+  type No3yHostSectionKey,
+} from "./no3yHostThreads";
 import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3yStatusMark } from "./No3yStatusMark";
 
-interface HostActions {
-  readonly selectedThreadKey: string | null;
-  readonly onOpen: (thread: EnvironmentThreadShell) => void;
-  readonly onRename: (thread: EnvironmentThreadShell) => void;
-  readonly onArchive: (thread: EnvironmentThreadShell) => void;
-}
+const COUNT_LABELS: Record<(typeof NO3Y_HOST_COUNT_BUCKETS)[number], string> = {
+  input: "need you",
+  working: "working",
+  done: "completed",
+};
 
-const COUNT_MARKS: ReadonlyArray<{
-  readonly field: keyof No3yHostChildCounts;
-  readonly kind: SidebarV2CardStatusKind;
-  readonly label: string;
-}> = [
-  { field: "needsYou", kind: "input", label: "need you" },
-  { field: "working", kind: "working", label: "working" },
-  { field: "completed", kind: "done", label: "completed" },
-];
+const SECTIONS: Record<
+  No3yHostSectionKey,
+  { readonly label: string; readonly icon: typeof Package04Icon; readonly unit: string }
+> = {
+  sprints: { label: "Sprints", icon: Package04Icon, unit: "sprint" },
+  coordinators: { label: "Coordinators", icon: WorkflowSquare10Icon, unit: "coordinator" },
+};
 
 function countsLabel(counts: No3yHostChildCounts): string {
-  return COUNT_MARKS.filter(({ field }) => counts[field] > 0)
-    .map(({ field, label }) => `${counts[field]} ${label}`)
+  return NO3Y_HOST_COUNT_BUCKETS.filter((bucket) => counts[bucket] > 0)
+    .map((bucket) => `${counts[bucket]} ${COUNT_LABELS[bucket]}`)
     .join(", ");
 }
 
@@ -52,10 +54,10 @@ function HostCounts(props: {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {COUNT_MARKS.map(({ field, kind }) =>
-        props.counts[field] > 0 ? (
-          <View key={field} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <No3yStatusMark kind={kind} palette={props.palette} size={16} />
+      {NO3Y_HOST_COUNT_BUCKETS.map((bucket) =>
+        props.counts[bucket] > 0 ? (
+          <View key={bucket} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <No3yStatusMark kind={bucket} palette={props.palette} size={16} />
             <Text
               style={{
                 ...NO3Y_FONT.regular,
@@ -65,7 +67,7 @@ function HostCounts(props: {
                 color: props.palette.metaInk,
               }}
             >
-              {props.counts[field]}
+              {props.counts[bucket]}
             </Text>
           </View>
         ) : null,
@@ -74,9 +76,35 @@ function HostCounts(props: {
   );
 }
 
-const HostRow = memo(function HostRow(
-  props: HostActions & { readonly item: No3yHostRowItem; readonly selected: boolean },
-) {
+export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: {
+  readonly section: No3yHostSectionKey;
+  readonly count: number;
+  readonly isFirst: boolean;
+  readonly collapsed: boolean;
+  readonly onToggle: (section: No3yHostSectionKey) => void;
+}) {
+  const { label, icon, unit } = SECTIONS[props.section];
+  return (
+    <No3ySectionLabel
+      label={label}
+      icon={icon}
+      accessibilityLabel={`${label}, ${props.count} ${props.count === 1 ? unit : `${unit}s`}`}
+      isFirst={props.isFirst}
+      collapsed={props.collapsed}
+      onToggle={() => props.onToggle(props.section)}
+    />
+  );
+});
+
+export const No3yHostRow = memo(function No3yHostRow(props: {
+  readonly item: No3yHostListItem;
+  readonly selected: boolean;
+  readonly searchMatch?: EnvironmentThreadSearchMatch | undefined;
+  readonly searchQuery?: string | undefined;
+  readonly onOpen: (thread: EnvironmentThreadShell) => void;
+  readonly onRename: (thread: EnvironmentThreadShell) => void;
+  readonly onArchive: (thread: EnvironmentThreadShell) => void;
+}) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const { thread, counts } = props.item;
@@ -126,6 +154,14 @@ const HostRow = memo(function HostRow(
             >
               {thread.title}
             </Text>
+            {props.searchMatch ? (
+              <ThreadSearchMatchExcerpt
+                sidebar={false}
+                match={props.searchMatch}
+                query={props.searchQuery ?? ""}
+                selected={props.selected}
+              />
+            ) : null}
             {counted === "" ? null : <HostCounts counts={counts} palette={palette} />}
           </View>
           <No3yStatusMark kind={props.item.statusKind} palette={palette} idleMode="dot" />
@@ -134,72 +170,3 @@ const HostRow = memo(function HostRow(
     </View>
   );
 });
-
-function HostSection(
-  props: HostActions & {
-    readonly label: string;
-    readonly icon: HugeIconData;
-    readonly unit: readonly [string, string];
-    readonly isFirst: boolean;
-    readonly rows: ReadonlyArray<No3yHostRowItem>;
-  },
-) {
-  const [collapsed, setCollapsed] = useState(false);
-  if (props.rows.length === 0) return null;
-  const count = props.rows.length;
-  return (
-    <View>
-      <No3ySectionLabel
-        label={props.label}
-        icon={props.icon}
-        accessibilityLabel={`${props.label}, ${count} ${count === 1 ? props.unit[0] : props.unit[1]}`}
-        isFirst={props.isFirst}
-        collapsed={collapsed}
-        onToggle={() => setCollapsed(!collapsed)}
-      />
-      {collapsed
-        ? null
-        : props.rows.map((item) => (
-            <HostRow
-              key={item.key}
-              item={item}
-              selected={item.key === props.selectedThreadKey}
-              selectedThreadKey={props.selectedThreadKey}
-              onOpen={props.onOpen}
-              onRename={props.onRename}
-              onArchive={props.onArchive}
-            />
-          ))}
-    </View>
-  );
-}
-
-export function No3yHostSections(
-  props: HostActions & {
-    readonly sprints: ReadonlyArray<No3yHostRowItem>;
-    readonly coordinators: ReadonlyArray<No3yHostRowItem>;
-    /** Nothing sits above the sections (no Petals). */
-    readonly isFirst: boolean;
-  },
-) {
-  return (
-    <>
-      <HostSection
-        {...props}
-        label="Sprints"
-        icon={Package04Icon}
-        unit={["sprint", "sprints"]}
-        isFirst={props.isFirst}
-        rows={props.sprints}
-      />
-      <HostSection
-        {...props}
-        label="Coordinators"
-        icon={WorkflowSquare10Icon}
-        unit={["coordinator", "coordinators"]}
-        isFirst={props.isFirst && props.sprints.length === 0}
-        rows={props.coordinators}
-      />
-    </>
-  );
-}

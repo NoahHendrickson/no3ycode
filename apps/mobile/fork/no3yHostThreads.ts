@@ -1,109 +1,52 @@
 /**
  * The iOS Threads screen's Sprints and Coordinators sections — see
- * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. Each host lists oldest
- * first (the Mac sidebar's order) with counts of its children: the threads whose Threads panel it
- * is (client-runtime threadParentOf), read from shells only.
+ * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. The grouped list
+ * (mobileStatusGrouping) places them; this counts each host's children: the threads whose Threads
+ * panel it is (client-runtime threadParentOf), read from shells only.
  */
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
-import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
-import { listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import type { EnvironmentId } from "@t3tools/contracts";
 
-import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
-import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
+import { scopedThreadKey } from "../src/lib/scopedEntities";
+import type { SidebarV2StatusBucket } from "./forkStatusGrouping";
 
-export interface No3yHostChildCounts {
-  readonly needsYou: number;
-  readonly working: number;
-  readonly completed: number;
-}
+export type No3yHostSectionKey = "sprints" | "coordinators";
 
-export interface No3yHostRowItem {
-  readonly key: string;
-  readonly thread: EnvironmentThreadShell;
-  readonly statusKind: SidebarV2CardStatusKind | null;
-  readonly counts: No3yHostChildCounts;
-}
+/** The buckets a host row counts, in the order it shows them: needs you, working, completed. */
+export const NO3Y_HOST_COUNT_BUCKETS = ["input", "working", "done"] as const;
+type HostCountBucket = (typeof NO3Y_HOST_COUNT_BUCKETS)[number];
 
-const NO_CHILDREN: No3yHostChildCounts = { needsYou: 0, working: 0, completed: 0 };
+export type No3yHostChildCounts = Readonly<Record<HostCountBucket, number>>;
 
-const hostKey = (environmentId: string, threadId: string) => `${environmentId}:${threadId}`;
+export const NO3Y_NO_HOST_CHILDREN: No3yHostChildCounts = { input: 0, working: 0, done: 0 };
 
-/** Children by status bucket; settled and snoozed children are put away, so they count nowhere. */
-function childCountsByHost(
+const isCountedBucket = (bucket: SidebarV2StatusBucket): bucket is HostCountBucket =>
+  (NO3Y_HOST_COUNT_BUCKETS as ReadonlyArray<string>).includes(bucket);
+
+/** Each host's children by status bucket, keyed by scopedThreadKey. Settled and snoozed children
+    are put away, so they count nowhere. */
+export function no3yHostChildCounts(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   hostKeys: ReadonlySet<string>,
-  now: string,
+  options: {
+    readonly now: string;
+    readonly bucketOf: (thread: EnvironmentThreadShell) => SidebarV2StatusBucket;
+  },
 ): ReadonlyMap<string, No3yHostChildCounts> {
-  const counts = new Map<string, { needsYou: number; working: number; completed: number }>();
+  const counts = new Map<string, Record<HostCountBucket, number>>();
+  if (hostKeys.size === 0) return counts;
   for (const thread of threads) {
     if (thread.archivedAt !== null || thread.settledOverride === "settled") continue;
     const parent = threadParentOf(thread);
     if (parent === null) continue;
-    const key = hostKey(thread.environmentId, parent.threadId);
-    if (!hostKeys.has(key) || effectiveSnoozed(thread, { now })) continue;
-    const bucket = sidebarV2StatusBucketForKind(resolveNo3yThreadCardStatusKind(thread, { now }));
-    if (bucket !== "input" && bucket !== "working" && bucket !== "done") continue;
-    let entry = counts.get(key);
-    if (entry === undefined) {
-      entry = { needsYou: 0, working: 0, completed: 0 };
-      counts.set(key, entry);
-    }
-    if (bucket === "input") entry.needsYou += 1;
-    else if (bucket === "working") entry.working += 1;
-    else entry.completed += 1;
+    const key = scopedThreadKey(thread.environmentId, parent.threadId);
+    if (!hostKeys.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
+    const bucket = options.bucketOf(thread);
+    if (!isCountedBucket(bucket)) continue;
+    const entry = counts.get(key) ?? { ...NO3Y_NO_HOST_CHILDREN };
+    entry[bucket] += 1;
+    counts.set(key, entry);
   }
   return counts;
-}
-
-/**
- * The two sections' rows, narrowed by the list's environment, project and search as its threads
- * are. They sit outside the status groups, so a status filter hides them.
- */
-export function buildNo3yHostSections(input: {
-  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-  readonly environmentId: EnvironmentId | null;
-  readonly projectKeys: ReadonlySet<string> | null;
-  readonly searchQuery: string;
-  readonly matchedThreadKeys: Pick<ReadonlySet<string>, "has">;
-  readonly statusFilter: string;
-  readonly now: string;
-}): {
-  readonly sprints: ReadonlyArray<No3yHostRowItem>;
-  readonly coordinators: ReadonlyArray<No3yHostRowItem>;
-} {
-  if (input.statusFilter !== "all") return { sprints: [], coordinators: [] };
-  const query = input.searchQuery.trim().toLocaleLowerCase();
-  const shown = (thread: EnvironmentThreadShell) =>
-    (input.environmentId === null || thread.environmentId === input.environmentId) &&
-    (input.projectKeys === null ||
-      input.projectKeys.has(`${thread.environmentId}:${thread.projectId}`)) &&
-    (query.length === 0 ||
-      thread.title.toLocaleLowerCase().includes(query) ||
-      input.matchedThreadKeys.has(
-        threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
-      ));
-  const sprints = listSidebarSprints(input.threads).filter(shown);
-  const coordinators = listSidebarCoordinators(input.threads).filter(shown);
-  if (sprints.length === 0 && coordinators.length === 0) return { sprints: [], coordinators: [] };
-  const counts = childCountsByHost(
-    input.threads,
-    new Set(
-      [...sprints, ...coordinators].map((thread) => hostKey(thread.environmentId, thread.id)),
-    ),
-    input.now,
-  );
-  const row = (thread: EnvironmentThreadShell): No3yHostRowItem => {
-    const key = hostKey(thread.environmentId, thread.id);
-    return {
-      key,
-      thread,
-      statusKind: resolveNo3yThreadCardStatusKind(thread, { now: input.now }),
-      counts: counts.get(key) ?? NO_CHILDREN,
-    };
-  };
-  return { sprints: sprints.map(row), coordinators: coordinators.map(row) };
 }

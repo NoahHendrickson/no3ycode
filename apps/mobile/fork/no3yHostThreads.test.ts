@@ -1,13 +1,19 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  RunId,
+  ScheduledTaskId,
+  ThreadId,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadShellFixture } from "../src/test-fixtures";
 import { listNo3yBots } from "./forkBots";
 import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
-import { buildNo3yStatusGroupedList } from "./mobileStatusGrouping";
-import { buildNo3yHostSections } from "./no3yHostThreads";
+import { buildNo3yStatusGroupedList, type No3yHostListItem } from "./mobileStatusGrouping";
 
 const ENV = EnvironmentId.make("env-1");
 const OTHER_ENV = EnvironmentId.make("env-2");
@@ -68,23 +74,9 @@ function delegated(id: string, parent: string, overrides: Partial<EnvironmentThr
   });
 }
 
-function sections(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  options: Partial<Parameters<typeof buildNo3yHostSections>[0]> = {},
-) {
-  return buildNo3yHostSections({
-    threads,
-    environmentId: null,
-    projectKeys: null,
-    searchQuery: "",
-    matchedThreadKeys: new Set(),
-    statusFilter: "all",
-    now: NOW,
-    ...options,
-  });
-}
+type BuildInput = Parameters<typeof buildNo3yStatusGroupedList>[0];
 
-function groupedIds(threads: ReadonlyArray<EnvironmentThreadShell>) {
+function build(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<BuildInput> = {}) {
   return buildNo3yStatusGroupedList({
     threads,
     pendingTasks: [],
@@ -100,70 +92,118 @@ function groupedIds(threads: ReadonlyArray<EnvironmentThreadShell>) {
     now: NOW,
     openThreadKey: null,
     holds: createSidebarV2CompletedHoldTracker(),
-  }).items.flatMap((item) => (item.type === "no3y-thread" ? [item.item.thread.id] : []));
+    ...options,
+  });
+}
+
+/** Each item as one readable line: a header, a host row or a thread row. */
+function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<BuildInput> = {}) {
+  return build(threads, options).items.map((item) => {
+    switch (item.type) {
+      case "no3y-host-header":
+      case "no3y-section-header":
+        return `# ${item.section}`;
+      case "no3y-host":
+        return `host ${item.thread.id}`;
+      case "no3y-thread":
+        return item.item.thread.id;
+      case "no3y-pending":
+        return item.pendingTask.key;
+    }
+  });
+}
+
+function hostRow(threads: ReadonlyArray<EnvironmentThreadShell>, id: string) {
+  return build(threads).items.find(
+    (item): item is No3yHostListItem => item.type === "no3y-host" && item.thread.id === id,
+  );
 }
 
 describe("Sprints and Coordinators sections", () => {
   const petal = thread("petal", ["bot", "mascot:Heart"]);
   const sprint = thread("sprint", ["bot", "sprint"], { title: "no3y code" });
-  const coordinator = thread("coordinator", ["coordinator"], { title: "Push audit" });
+  const coordinator = thread("coordinator", ["coordinator"], { title: "Café rollout" });
   const plain = thread("plain");
 
-  it("lists a sprint and a coordinator in their sections and nowhere else", () => {
+  it("lists a sprint and a coordinator in their sections above the status groups, and nowhere else", () => {
     const threads = [petal, sprint, coordinator, plain];
-    const result = sections(threads);
-    expect(result.sprints.map((row) => row.thread.id)).toEqual(["sprint"]);
-    expect(result.coordinators.map((row) => row.thread.id)).toEqual(["coordinator"]);
+    expect(layout(threads)).toEqual([
+      "# sprints",
+      "host sprint",
+      "# coordinators",
+      "host coordinator",
+      "# idle",
+      "plain",
+    ]);
     // A Petal stays in the grid; the sprint leaves it.
     expect(listNo3yBots(threads).map((bot) => bot.id)).toEqual(["petal"]);
-    // The status groups keep the plain thread only.
-    expect(groupedIds(threads)).toEqual(["plain"]);
   });
 
-  it("keeps both out of search results, and narrows the sections by the search instead", () => {
-    const grouped = buildNo3yStatusGroupedList({
-      threads: [coordinator, plain],
-      pendingTasks: [],
-      environmentId: null,
-      projectRefs: null,
-      searchQuery: "push",
-      statusFilter: "all",
-      sortOrder: "status",
-      collapsedSections: new Set(),
-      snoozedShelfExpanded: true,
-      settledShelfExpanded: true,
-      settledLimit: 50,
-      now: NOW,
-      openThreadKey: null,
-      holds: createSidebarV2CompletedHoldTracker(),
-    });
-    expect(grouped.items).toEqual([]);
-    expect(sections([sprint, coordinator], { searchQuery: "push" }).coordinators).toHaveLength(1);
-    expect(sections([sprint, coordinator], { searchQuery: "push" }).sprints).toHaveLength(0);
-    const matched = new Set([threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id })]);
-    expect(
-      sections([sprint], { searchQuery: "in a message", matchedThreadKeys: matched }).sprints,
-    ).toHaveLength(1);
-  });
-
-  it("follows the environment and project filters, and hides under a status filter", () => {
-    const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
-    expect(
-      sections([sprint, elsewhere], { environmentId: OTHER_ENV }).sprints.map((r) => r.thread.id),
-    ).toEqual(["elsewhere"]);
-    expect(sections([sprint], { projectKeys: new Set(["env-1:other"]) }).sprints).toEqual([]);
-    expect(sections([sprint, coordinator], { statusFilter: "input" })).toEqual({
-      sprints: [],
-      coordinators: [],
-    });
-  });
-
-  it("lists archived hosts nowhere, and orders each section oldest first", () => {
+  it("orders each section oldest first, and folds a section", () => {
     const newer = thread("newer", ["bot", "sprint"], { createdAt: "2026-11-29T11:00:00.000Z" });
     const archived = thread("archived", ["bot", "sprint"], { archivedAt: NOW });
-    expect(sections([newer, archived, sprint]).sprints.map((row) => row.thread.id)).toEqual([
-      "sprint",
-      "newer",
+    expect(layout([newer, archived, sprint])).toEqual(["# sprints", "host sprint", "host newer"]);
+    expect(layout([newer, sprint], { collapsedSections: new Set(["sprints"]) })).toEqual([
+      "# sprints",
+    ]);
+  });
+
+  it("keeps a snoozed or settled coordinator on its shelf, where it can be woken", () => {
+    const snoozed = thread("snoozed", ["coordinator"], {
+      snoozedUntil: "2026-11-29T18:00:00.000Z",
+    });
+    const settled = thread("settled", ["coordinator"], {
+      settledOverride: "settled",
+      settledAt: "2026-11-29T11:00:00.000Z",
+    });
+    expect(layout([snoozed, settled])).toEqual(["# snoozed", "snoozed", "# settled", "settled"]);
+  });
+
+  it("searches hosts as it searches threads: folded accents, and the jump to a message", () => {
+    expect(layout([coordinator, plain], { searchQuery: "cafe" })).toEqual([
+      "# coordinators",
+      "host coordinator",
+    ]);
+    const matchKey = threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id });
+    const found = build([sprint, plain], {
+      searchQuery: "in a message",
+      matchedThreadKeys: new Set([matchKey]),
+    });
+    expect(found.items.map((item) => item.type)).toEqual(["no3y-host-header", "no3y-host"]);
+    expect(found.contentOnlyThreadKeys.has(matchKey)).toBe(true);
+  });
+
+  it("follows the environment, project, chat and automation filters", () => {
+    const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
+    expect(layout([sprint, elsewhere], { environmentId: OTHER_ENV })).toEqual([
+      "# sprints",
+      "host elsewhere",
+    ]);
+    expect(
+      layout([sprint], {
+        projectRefs: [{ environmentId: ENV, projectId: ProjectId.make("other") }],
+      }),
+    ).toEqual([]);
+    expect(layout([thread("chat", ["chat", "coordinator"])], { excludeChatThreads: true })).toEqual(
+      [],
+    );
+    const scheduled = thread("scheduled", ["bot", "sprint"]);
+    expect(
+      layout([
+        {
+          ...scheduled,
+          source: { ...scheduled.source, scheduledTaskId: ScheduledTaskId.make("task") },
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("follows the status filter by each host's own status, as Pinned does", () => {
+    const asking = thread("asking", ["coordinator"], needsYou);
+    expect(layout([coordinator, asking], { statusFilter: "input" })).toEqual([
+      "# coordinators",
+      "host asking",
+      // The asking coordinator is not also listed under Needs input.
     ]);
   });
 
@@ -187,11 +227,7 @@ describe("Sprints and Coordinators sections", () => {
       // A subagent of the sprint is its child too, as on the Mac's Threads panel.
       delegated("helper", "sprint", working),
     ];
-    expect(sections(threads).sprints[0]?.counts).toEqual({
-      needsYou: 2,
-      working: 2,
-      completed: 1,
-    });
+    expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 2, working: 2, done: 1 });
   });
 
   it("counts a coordinator's delegated children, and nothing for a host without any", () => {
@@ -202,8 +238,7 @@ describe("Sprints and Coordinators sections", () => {
       delegated("b", "coordinator", completed),
       delegated("c", "coordinator", completed),
     ];
-    const result = sections(threads);
-    expect(result.coordinators[0]?.counts).toEqual({ needsYou: 1, working: 0, completed: 2 });
-    expect(result.sprints[0]?.counts).toEqual({ needsYou: 0, working: 0, completed: 0 });
+    expect(hostRow(threads, "coordinator")?.counts).toEqual({ input: 1, working: 0, done: 2 });
+    expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
   });
 });

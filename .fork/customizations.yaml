@@ -9841,14 +9841,17 @@
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
     Under the Petals, Sprints (Package04) and Coordinators (WorkflowSquare10)
-    sections list the Mac's sprints and coordinators oldest first (fork/no3yHostThreads.ts,
+    sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
+    builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
     own status mark trailing and, for a meta line, its children's needs-you, working and
     completed counts, each with its status mark (zeros left out; children by client-runtime
     threadParentOf, from shells only, so a coordinator's idle delegated children that shells
-    omit go uncounted). Sprints leave the Petals grid and coordinators the status groups and
-    search results; the sections follow the environment, project and search filters and hide
-    under a status filter. Owner answers 2026-11-29: no swipe on these rows; a long press
+    omit go uncounted). Sprints leave the Petals grid, and active coordinators the status groups;
+    a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
+    pass the same scope, chat and automation filters and the same ranked search as threads (a
+    message match jumps to it), and follow a status filter by their own status, as Pinned does.
+    Owner answers 2026-11-29: no swipe on these rows; a long press
     offers Rename and Archive.
   tier: 4
   files:
