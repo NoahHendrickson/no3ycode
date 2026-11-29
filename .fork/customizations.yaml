@@ -10524,8 +10524,23 @@
     the draft; switching from the menu puts the tag back when the rules could not be sent. With
     no host, an ordinary
     thread draws the notice as before. Approvals do not wake the parent, so they wait in the
-    child. Bots (sprints), subagents and side chats get no switch. Web-only: mobile has no
-    switch or panel yet.
+    child. Bots (sprints), subagents and side chats get no switch.
+    On iOS (sprints spec step 7) the thread bar's ⋯ menu (fork/No3yScreenHeader useNo3yThreadBar)
+    offers the same switch item (fork/no3yCoordinator, from client-runtime coordinatorSwitchOf as a
+    primitive atom so the bar re-renders only when it flips; archived threads are refused as web's
+    useTellThread does), running client-runtime switchCoordinator with the same messages; the New
+    agent screen's pills end with a Coordinator pill (fork/No3yNewAgent DraftPill with a leading
+    fork/No3yCheckboxMark, iOS kit 33:473: checkbox, workflow-square-10, label), held per draft key
+    for the session in an atom (fork/no3yCoordinatorDraft). A switched-on send marks the queued task
+    `coordinator` (NewTaskDraftScreen, mobile outbox schema). Outbox delivery sends it as web does,
+    through fork/no3yCoordinatorDelivery no3yFirstSend (shared coordinatorFirstSendTurns): the rules
+    create the thread, then the tag, then the task queued behind, each under its own command id
+    (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
+    it took. A step rejected before the rules created the thread hands the task back to a new draft
+    with the switch on; once the thread exists, to that thread's composer with the reason (a new
+    draft would make a second thread). A coordinator creation stops "preparing" once its rules
+    message and a run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back
+    task never does. Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
     - packages/client-runtime/src/forkCoordinatorThreads.ts
@@ -10543,8 +10558,19 @@
     - apps/web/src/custom/CheckboxPill.tsx
     - apps/web/src/custom/CheckboxPill.css
     - apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx
+    - apps/mobile/fork/no3yCoordinator.ts
+    - apps/mobile/fork/no3yCoordinatorDraft.ts
+    - apps/mobile/fork/no3yCoordinatorDelivery.ts
+    - apps/mobile/fork/No3yCheckboxMark.tsx
   shadows: []
   watch:
+    - apps/mobile/fork/No3yNewAgent.tsx
+    - apps/mobile/fork/No3yScreenHeader.tsx
+    - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
+    - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
+    - apps/mobile/src/state/thread-outbox-model.ts
+    - apps/mobile/src/state/threadOutboxDelivery.ts
+    - apps/mobile/src/state/pending-thread-creation.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/ComposerShell.css
     - apps/web/src/components/chat/useThreadLifecycle.tsx
@@ -10590,6 +10616,9 @@
   verify:
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
+    - packages/client-runtime/src/forkCoordinatorThreads.test.ts
+    - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
+    - apps/mobile/src/state/pending-thread-creation.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts

@@ -1,4 +1,3 @@
-/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
  * Coordinator threads — see `.fork/customizations.yaml#fork-coordinator-threads`. An ordinary
  * thread switched to handing its work to delegated children, which its Threads panel lists. The
@@ -80,13 +79,25 @@ export function canStartCoordinating(shell: CoordinatorShell): boolean {
 /** The thread menu's switch item; picking it flips the thread's coordinating. */
 export const COORDINATOR_MENU_ID = "coordinator" as const;
 
+/** Which way the thread's switch goes; null where the thread cannot coordinate. */
+export function coordinatorSwitchOf(shell: CoordinatorShell): "start" | "stop" | null {
+  if (!canCoordinate(shell)) return null;
+  return isForkCoordinatorThread(shell) ? "stop" : "start";
+}
+
+export const COORDINATOR_SWITCH_LABELS = {
+  start: "Make coordinator",
+  stop: "Stop coordinating",
+} as const;
+
 /** The thread menu's switch, as a spreadable list: empty where the thread cannot coordinate. */
 export function coordinatorMenuItems(shell: CoordinatorShell, canOperate: boolean) {
-  if (!canCoordinate(shell)) return [];
+  const direction = coordinatorSwitchOf(shell);
+  if (direction === null) return [];
   return [
     {
       id: COORDINATOR_MENU_ID,
-      label: isForkCoordinatorThread(shell) ? "Stop coordinating" : "Make coordinator",
+      label: COORDINATOR_SWITCH_LABELS[direction],
       disabled: !canOperate,
     },
   ];
@@ -184,4 +195,18 @@ export async function sendCoordinatorFirstTurn<R extends Outcome, T extends Outc
   const task = await steps.startTurn(turns.task);
   if (task._tag === "Success") steps.sent();
   return task;
+}
+
+/** Switching a thread's coordinating on or off: tags or untags the thread, then tells it. When the
+    telling fails the tag goes back, so the thread never coordinates without its rules or keeps
+    them untagged (each command reports its own failure). */
+export async function switchCoordinator(
+  on: boolean,
+  steps: {
+    readonly setTag: (tagged: boolean) => Promise<Outcome>;
+    readonly tell: () => Promise<boolean>;
+  },
+): Promise<void> {
+  if ((await steps.setTag(on))._tag !== "Success") return;
+  if (!(await steps.tell())) await steps.setTag(!on);
 }

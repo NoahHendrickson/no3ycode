@@ -12,23 +12,10 @@ import {
   COORDINATOR_MENU_ID,
   COORDINATOR_START_MESSAGE,
   COORDINATOR_STOP_MESSAGE,
+  switchCoordinator,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
 
 type CoordinatorThread = Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">;
-
-/** Tags or untags the thread, then tells it. When the telling fails the tag goes back, so the
-    thread never coordinates without its rules or keeps them untagged (each command reports its
-    own failure). */
-export async function switchCoordinator(
-  on: boolean,
-  steps: {
-    readonly setTag: (tagged: boolean) => Promise<{ readonly _tag: string }>;
-    readonly tell: () => Promise<boolean>;
-  },
-): Promise<void> {
-  if ((await steps.setTag(on))._tag !== "Success") return;
-  if (!(await steps.tell())) await steps.setTag(!on);
-}
 
 /** Tags or untags the thread, then tells it, behind whatever it is doing. */
 export function useSetCoordinator(): (thread: CoordinatorThread, on: boolean) => Promise<void> {
