@@ -111,8 +111,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 9,
-  sha256: "e8180a609721170cc7cc99bfa3a41ca33d42d73fbc38f85aecd028d7f932e0fd",
+  version: 10,
+  sha256: "f01ebb6bf71ae443cf133b47229288e55bad7f98a9768bef26f4d3c08445c6d7",
 };
 
 describe("fork guard: fork-sprints", () => {
