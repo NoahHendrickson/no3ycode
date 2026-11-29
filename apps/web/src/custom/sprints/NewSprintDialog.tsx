@@ -4,10 +4,15 @@
  */
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
+import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type { ModelSelection } from "@t3tools/contracts";
-import { useId, useRef, useState } from "react";
+import { type Ref, useId, useRef, useState } from "react";
+
+import { ComposerControl } from "~/components/chat/ComposerControl";
 
 import { scheduledTaskDefaultModel } from "~/components/settings/scheduledTasksSettings.logic";
+import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "~/components/settings/settingsLayout";
+import { rankRecentProjectEntries } from "~/components/Sidebar.logic";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -20,18 +25,15 @@ import {
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Menu, MenuCheckboxItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "~/components/ui/select";
+import { ComboboxTrigger } from "~/components/ui/combobox";
+import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { cn } from "~/lib/utils";
 import { useProjects } from "~/state/entities";
 
-import { ChevronDownIcon, XIcon } from "../icons/lucide-hugeicons";
+import { DraftProjectPicker } from "../DraftProjectPicker";
+import { FolderIcon, XIcon } from "../icons/lucide-hugeicons";
+import { type DraftProjectMenuChoices, useSidebarProjectGroups } from "../useDraftProjectChoices";
 import { scheduledTaskDraftSelection } from "../scheduled/scheduledTaskModel.logic";
 import { sprintDefaultModel } from "./sprintModel";
 import { SprintModelPicker } from "./SprintModelPicker";
@@ -51,8 +53,79 @@ function useSprintProjects(): ReadonlyArray<EnvironmentProject> {
   });
 }
 
-const projectKeyOf = (project: EnvironmentProject) =>
+const projectKeyOf = (project: Pick<EnvironmentProject, "environmentId" | "id">) =>
   scopedProjectKey(scopeProjectRef(project.environmentId, project.id));
+
+/** The new agent project menu's rows for these projects. A sprint runs on one machine, so each
+    project is its own row; pins and recent use come from its sidebar group, as in the draft's. */
+function useSprintProjectRows(
+  projects: ReadonlyArray<EnvironmentProject>,
+): Omit<DraftProjectMenuChoices, "value" | "pick"> {
+  const { scratchWorkspaceRootFor } = useScratchProject();
+  const { projectGroups, threads } = useSidebarProjectGroups(
+    useProjects().filter(
+      (project) => !isScratchProject(project, scratchWorkspaceRootFor(project.environmentId)),
+    ),
+  );
+  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const sprintKeys = new Set(projects.map(projectKeyOf));
+  const entries = projectGroups.flatMap((group) =>
+    group.memberProjects.flatMap((member) =>
+      sprintKeys.has(projectKeyOf(member))
+        ? [
+            {
+              group: {
+                projectKey: projectKeyOf(member),
+                displayName: member.title,
+                pinned: group.pinned,
+                memberProjects: group.memberProjects,
+              },
+              targetProject: member,
+            },
+          ]
+        : [],
+    ),
+  );
+  const recentKeys = rankRecentProjectEntries(
+    projectGroups.map((group) => ({ group })),
+    threads,
+    projectGroups.length,
+  ).flatMap(({ group }) => group.memberProjects.map(projectKeyOf));
+  return {
+    entries,
+    recentKeys,
+    canPin: canPinProjectGroup,
+    togglePin: toggleProjectGroupPin,
+    noProjectEnvironmentId: null,
+  };
+}
+
+/** The menu's trigger dressed as the dialog's other pickers: the draft chip's folder and name. */
+function SprintProjectTrigger({
+  ref,
+  ...props
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
+}) {
+  return (
+    <ComboboxTrigger
+      id={props.id}
+      ref={ref}
+      disabled={props.disabled}
+      render={
+        <ComposerControl
+          className={cn("max-w-full justify-start", SETTINGS_PICKER_TRIGGER_CLASSNAME)}
+        />
+      }
+    >
+      <FolderIcon />
+      <span className="min-w-0 truncate">{props.label}</span>
+    </ComboboxTrigger>
+  );
+}
 
 export function NewSprintDialog(props: {
   /** The project a new sprint starts in, when the open thread has one. */
@@ -120,6 +193,8 @@ function NewSprintForm(props: {
   const id = useId();
   const createSprint = useCreateSprint();
   const fileInput = useRef<HTMLInputElement>(null);
+  const alsoTrigger = useRef<HTMLButtonElement>(null);
+  const projectRows = useSprintProjectRows(projects);
   const [projectKey, setProjectKey] = useState(() => {
     const preferred = projects.find(
       (project) =>
@@ -212,72 +287,55 @@ function NewSprintForm(props: {
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-project`}>Project</Label>
-            <Select
-              value={projectKey}
-              items={Object.fromEntries(
-                projects.map((candidate) => [projectKeyOf(candidate), candidate.title]),
-              )}
-              onValueChange={(value) => {
-                if (typeof value === "string") setProjectKey(value);
-              }}
-            >
-              <SelectTrigger id={`${id}-project`} className="min-w-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {projects.map((candidate) => (
-                  <SelectItem key={projectKeyOf(candidate)} value={projectKeyOf(candidate)}>
-                    {candidate.title}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
+            <div className="flex">
+              <DraftProjectPicker
+                side="bottom"
+                choices={{ ...projectRows, value: projectKey, pick: setProjectKey }}
+              >
+                <SprintProjectTrigger
+                  id={`${id}-project`}
+                  label={project.title}
+                  disabled={submitting}
+                />
+              </DraftProjectPicker>
+            </div>
           </div>
           {alsoChoices.length === 0 ? null : (
             <div className="flex flex-col gap-2" data-testid="new-sprint-also-touches">
               <Label htmlFor={`${id}-also`}>Also touches (optional)</Label>
-              <Menu>
-                <MenuTrigger
-                  render={
-                    <Button
-                      id={`${id}-also`}
-                      type="button"
-                      variant="outline"
-                      className="justify-between"
-                      disabled={submitting}
-                    />
-                  }
+              <div className="flex">
+                <DraftProjectPicker
+                  side="bottom"
+                  anchor={alsoTrigger}
+                  choices={{
+                    ...projectRows,
+                    entries: projectRows.entries.filter((entry) =>
+                      alsoChoices.some(
+                        (candidate) => projectKeyOf(candidate) === entry.group.projectKey,
+                      ),
+                    ),
+                    value: "",
+                    pick: (key) =>
+                      setAlsoKeys((current) => {
+                        const next = new Set(current);
+                        if (!next.delete(key)) next.add(key);
+                        return next;
+                      }),
+                  }}
+                  checkedValues={otherProjects.map(projectKeyOf)}
                 >
-                  <span className="min-w-0 truncate">
-                    {otherProjects.length === 0
-                      ? "No other projects"
-                      : otherProjects.map((other) => other.title).join(", ")}
-                  </span>
-                  <ChevronDownIcon />
-                </MenuTrigger>
-                <MenuPopup align="start">
-                  {alsoChoices.map((candidate) => {
-                    const key = projectKeyOf(candidate);
-                    return (
-                      <MenuCheckboxItem
-                        key={key}
-                        closeOnClick={false}
-                        checked={alsoKeys.has(key)}
-                        onCheckedChange={(checked) =>
-                          setAlsoKeys((current) => {
-                            const next = new Set(current);
-                            if (checked) next.add(key);
-                            else next.delete(key);
-                            return next;
-                          })
-                        }
-                      >
-                        {candidate.title}
-                      </MenuCheckboxItem>
-                    );
-                  })}
-                </MenuPopup>
-              </Menu>
+                  <SprintProjectTrigger
+                    ref={alsoTrigger}
+                    id={`${id}-also`}
+                    label={
+                      otherProjects.length === 0
+                        ? "No other projects"
+                        : otherProjects.map((other) => other.title).join(", ")
+                    }
+                    disabled={submitting}
+                  />
+                </DraftProjectPicker>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Other projects the work spans. The sprint plans across them from its first turn.
               </p>

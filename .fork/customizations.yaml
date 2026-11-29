@@ -9024,7 +9024,9 @@
     composer's model and effort menu (custom/sprints/SprintModelPicker; newest Sonnet at low
     effort by default, any provider allowed, Ultrathink's prompt-prefix levels left out since
     there is no prompt to carry them). Its rules reach Claude through CLAUDE.md and other
-    providers through AGENTS.md, which points at it and at the files CLAUDE.md imports. The dialog's optional "Also touches" menu
+    providers through AGENTS.md, which points at it and at the files CLAUDE.md imports. Its Project and "Also touches" fields open
+    the new agent draft's project menu (custom/DraftProjectPicker; "Also touches" in its
+    multi-select mode), one row per project. The dialog's optional "Also touches" menu
     picks other projects on the same machine; PROJECTS.md lists them (title, id, path) and
     CLAUDE.md imports it with `@PROJECTS.md`, so the sprint plans across them from its first
     turn and CLAUDE.md stays generated (fork-sprint-rules-refresh).
