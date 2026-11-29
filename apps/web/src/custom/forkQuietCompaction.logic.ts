@@ -96,17 +96,21 @@ export function forkQuietCompactions(
 }
 
 /** The run whose quiet compaction is still going, so the working row speaks for it: a quiet
-    `/compact` run, or the run of a quiet compaction item that has not finished. */
+    `/compact` run, or the run of the latest quiet compaction item `isLive` still counts (the
+    timeline's own test: in progress, in the unsettled run). */
 export function forkQuietActiveCompactionRunId(
   quiet: ForkQuietCompactions,
   runningCompactionRunId: RunId | null,
   entries: ReadonlyArray<TimelineEntry>,
+  isLive: (entry: Extract<TimelineEntry, { kind: "work" }>["entry"]) => boolean,
 ): RunId | null {
   if (runningCompactionRunId !== null) {
     return quiet.runIds.has(runningCompactionRunId) ? runningCompactionRunId : null;
   }
   const live = entries.findLast((entry): entry is Extract<TimelineEntry, { kind: "work" }> => {
-    if (!isCompactionEntry(entry) || !quiet.entryIds.has(entry.id)) return false;
+    if (!isCompactionEntry(entry) || !quiet.entryIds.has(entry.id) || !isLive(entry.entry)) {
+      return false;
+    }
     const payload = entry.entry.structuredPayload;
     return payload?.type === "compaction" && isOrchestrationV2WorkActive(payload.status);
   });

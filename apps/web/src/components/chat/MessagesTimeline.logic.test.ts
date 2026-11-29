@@ -709,6 +709,10 @@ describe("deriveMessagesTimelineRows", () => {
     expect(working([liveUser, done])[0]).not.toHaveProperty("compacting");
     expect(dividers([liveUser, done])).toEqual([]);
     expect(dividers([liveUser, done], false)).toHaveLength(1);
+    // An older run's compaction left running speaks for nothing in this turn.
+    const stale = { ...running, item: { ...running.item, runId: RunId.make("run:older") } };
+    expect(working([stale, liveUser])).toMatchObject([{ kind: "working" }]);
+    expect(working([stale, liveUser])[0]).not.toHaveProperty("compacting");
     // Idle compaction T3 Code sent: hidden too, and the working row says it is compacting.
     expect(dividers([prompt("beforeCacheExpires")])).toEqual([]);
     expect(working([prompt("beforeCacheExpires")])).toMatchObject([{ compacting: true }]);
