@@ -167,6 +167,7 @@ import { registerNo3ySheetRoutes } from "../fork/no3yDockMove";
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
+import { No3yHostThreadsSheet } from "../fork/No3yHostThreadsSheet";
 import { No3yStatusSheet } from "../fork/No3yStatusSheet";
 import { No3yPromptStashSheet } from "../fork/No3yPromptStashSheet";
 /* fork:end no3y-mobile-redesign */
@@ -645,6 +646,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
     No3yThreadStatus: createNativeStackScreen({
       screen: No3yStatusSheet,
       options: no3ySheetOptions(sheetRoute({ detent: 0.5 })),
+    }),
+    // A sprint's or coordinator's Threads sheet (fork/No3yHostThreadsSheet.tsx), from its thread bar.
+    No3yHostThreads: createNativeStackScreen({
+      screen: No3yHostThreadsSheet,
+      options: no3ySheetOptions(sheetRoute({ detent: 0.5, maxDetent: 0.9, header: "none" })),
     }),
     /* fork:end no3y-mobile-redesign */
     PullRequest: createNativeStackScreen({

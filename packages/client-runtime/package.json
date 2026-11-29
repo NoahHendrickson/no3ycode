@@ -583,6 +583,10 @@
       "types": "./src/forkSprintThreads.ts",
       "default": "./src/forkSprintThreads.ts"
     },
+    "./fork-thread-effort": {
+      "types": "./src/forkThreadEffort.ts",
+      "default": "./src/forkThreadEffort.ts"
+    },
     "./fork-thread-row-live-state": {
       "types": "./src/forkThreadRowLiveState.ts",
       "default": "./src/forkThreadRowLiveState.ts"
