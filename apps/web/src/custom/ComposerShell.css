@@ -404,7 +404,8 @@
     height: calc(var(--spacing) * 4);
     margin-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * -0.75);
     padding-inline: calc(var(--spacing) * 1);
-    border-radius: var(--spacing);
+    /* Concentric with the chip: its 8px corner less the 3px inset. */
+    border-radius: calc(var(--spacing) * 2 - var(--spacing) * 0.75);
   }
 }
 

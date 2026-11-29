@@ -8983,7 +8983,17 @@
     status mark centred on the title's first line (owner, 2026-11-28). The model reads as said
     aloud only when its short name does not open on a version: "Opus 5.5", but "Gemini 4 Neon" and
     "GPT-6-Astra", not "4 Neon" / "6 Astra"; a thread that saved no effort shows its model's
-    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). The tab
+    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). A third line, under an arm
+    from the status mark, says what the thread is doing: while it works, what its own working line
+    says (its latest thought's first sentence or bold heading, else "Running <program>" for the
+    command it runs; bots/botThreadsRowStatus.logic), else the background work it waits on
+    (backgroundWorkActivity, "Waiting on CI"), else, while it works, the working line's
+    thinking word, so the card keeps its height through a new prompt; nothing otherwise. A parity test
+    runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
+    atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
+    row only when the line's words change and never the list; the desktop app already keeps a
+    running thread's detail open; a browser reads no detail and shows the background work or the
+    thinking word, so the panel opens no stream per working row (owner, 2026-11-28). The tab
     strip has no track behind its closed tabs (Tabs track="none"); the open tab keeps the track under
     its pick (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
     label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
@@ -9057,6 +9067,8 @@
     - apps/web/src/custom/sprints/sprintThreadHost.tsx
     - apps/web/src/custom/sprints/sprintFiles.ts
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
+    - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
@@ -9077,6 +9089,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
     - apps/web/src/custom/sprints/sprintFileEditor.logic.test.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
   intent: >
