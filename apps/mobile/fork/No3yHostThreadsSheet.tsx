@@ -27,6 +27,7 @@ import { useThreadRowProviderInstanceResolver } from "../src/features/threads/th
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
 import { relativeTime } from "../src/lib/time";
+import { uuidv4 } from "../src/lib/uuid";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { useProjects } from "../src/state/entities";
 import { threadListEnvironmentsAtom } from "../src/state/presentation";
@@ -57,8 +58,6 @@ const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string 
   { value: "pullRequests", label: "PRs" },
   { value: "notes", label: "Notes" },
 ];
-
-const noop = () => {};
 
 function menuActions(input: {
   readonly status: No3yHostStatusFilter;
@@ -161,15 +160,23 @@ export function No3yHostThreadsSheet({
     .filter((project) => project.environmentId === environmentId && childProjectIds.has(project.id))
     .map((project) => ({ id: project.id, title: project.title }));
 
-  const openChild = (thread: EnvironmentThreadShell) => {
-    const detail = {
-      name: "Thread",
-      params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },
-    } as const;
+  const openThread = (params: ReactNavigation.RootParamList["Thread"]) => {
     navigation.goBack();
-    startOpeningDetail(detail);
-    navigation.dispatch(StackActions.push("Thread", detail.params));
+    startOpeningDetail({ name: "Thread", params });
+    navigation.dispatch(StackActions.push("Thread", params));
   };
+  const openChild = (thread: EnvironmentThreadShell) =>
+    openThread({ environmentId: String(thread.environmentId), threadId: String(thread.id) });
+  const newThreadOnBranch = (thread: EnvironmentThreadShell) =>
+    openThread({
+      draft: {
+        requestId: uuidv4(),
+        environmentId: String(thread.environmentId),
+        projectId: String(thread.projectId),
+        branch: thread.branch,
+        worktreePath: thread.worktreePath,
+      },
+    });
 
   const onMenu = (id: string) => {
     const [group, value = ""] = id.split(/:(.*)/s);
@@ -320,7 +327,7 @@ export function No3yHostThreadsSheet({
                   pinned={thread.pinnedAt != null}
                   wokeAt={null}
                   hasQueuedMessages={false}
-                  snoozePresetMinute=""
+                  snoozePresetMinute={now}
                   timeLabel={relativeTime(
                     resolveThreadActivityTimestamp(thread) ?? thread.createdAt,
                     nowMs,
@@ -345,7 +352,7 @@ export function No3yHostThreadsSheet({
                   onArchiveThread={actions.archiveThread}
                   onRenameThread={actions.renameThread}
                   onRegenerateThreadTitle={actions.regenerateThreadTitle}
-                  onNewThreadOnBranch={noop}
+                  onNewThreadOnBranch={newThreadOnBranch}
                   onSettleThread={actions.settleThread}
                   onSnoozeThread={actions.snoozeThread}
                   onUnsnoozeThread={actions.unsnoozeThread}
