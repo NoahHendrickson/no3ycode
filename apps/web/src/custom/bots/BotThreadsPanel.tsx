@@ -484,10 +484,11 @@ export function BotThreadsRowFrame(
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.
+          // Set in half the 12px mark column less half its 1px line, so the line centres on the mark.
           <span
             aria-hidden
-            // oxlint-disable-next-line shadcn/no-arbitrary-values -- in the status line's own lh, so the turn follows the sidebar font size
-            className="col-start-1 row-start-2 ms-1.5 -me-2.5 mb-[0.375lh] self-stretch rounded-bl-md border-b border-l border-muted-foreground/60 text-sidebar-meta"
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- 5.5px is off the spacing scale; lh keeps the turn on the sidebar font size
+            className="col-start-1 row-start-2 ms-[5.5px] -me-2.5 mb-[0.375lh] self-stretch rounded-bl-md border-b border-l border-muted-foreground/60 text-sidebar-meta"
           />
         ) : null}
         {props.detail == null ? null : (
