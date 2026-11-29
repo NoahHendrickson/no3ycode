@@ -83,7 +83,18 @@ export function sprintGoalLine(goal: string): string {
   return `Goal: ${line === "" ? NO_GOAL : line}`;
 }
 
-const GOAL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Goal:(?:\*\*|__)?\s*(.*)$/i;
+// The label's emphasis may close before or after the colon; a CRLF file's lines end in "\r".
+const GOAL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Goal(?:\*\*|__)?:(?:\*\*|__)?\s*(.*?)\r?$/i;
+
+/** `line` in place of `lines[at]`, keeping that line's ending. */
+function replacedLine(lines: ReadonlyArray<string>, at: number, line: string): string[] {
+  return spliced(lines, at, 1, lines[at]!.endsWith("\r") ? `${line}\r` : line);
+}
+
+/** What a new line in `plan` ends with before its "\n": "\r" in a CRLF file. */
+function lineEnd(plan: string): string {
+  return plan.includes("\r\n") ? "\r" : "";
+}
 
 /** The sprint's goal from PLAN.md: its first `Goal:` line, or null when it has none or it is not
     set. Markdown emphasis around the label is allowed, since the sprint rewrites the file. */
@@ -102,11 +113,12 @@ export function parseSprintGoal(plan: string): string | null {
 export function withSprintGoal(plan: string, goal: string): string {
   const lines = plan.split("\n");
   const at = lines.findIndex((line) => GOAL_LINE.test(line));
-  if (at !== -1) return spliced(lines, at, 1, sprintGoalLine(goal)).join("\n");
+  if (at !== -1) return replacedLine(lines, at, sprintGoalLine(goal)).join("\n");
+  const cr = lineEnd(plan);
   const title = lines.findIndex((line) => line.startsWith("# "));
   return title === -1
-    ? `${sprintGoalLine(goal)}\n\n${plan}`
-    : spliced(lines, title + 1, 0, "", sprintGoalLine(goal)).join("\n");
+    ? `${sprintGoalLine(goal)}${cr}\n${cr}\n${plan}`
+    : spliced(lines, title + 1, 0, cr, `${sprintGoalLine(goal)}${cr}`).join("\n");
 }
 
 const NO_THREAD_MODEL =
@@ -118,7 +130,8 @@ export function sprintThreadModelLine(selection: ModelSelection | null): string 
   return `Thread model: ${selection === null ? NO_THREAD_MODEL : `\`${JSON.stringify(selection)}\``}`;
 }
 
-const THREAD_MODEL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Thread model:(?:\*\*|__)?\s*(.*)$/i;
+const THREAD_MODEL_LINE =
+  /^\s*[-*]?\s*(?:\*\*|__)?Thread model(?:\*\*|__)?:(?:\*\*|__)?\s*(.*?)\r?$/i;
 const PACE_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Pace:/i;
 const decodeModelSelection = Schema.decodeUnknownOption(ModelSelection);
 
@@ -145,11 +158,14 @@ export function withSprintThreadModel(plan: string, selection: ModelSelection): 
   const lines = plan.split("\n");
   const line = sprintThreadModelLine(selection);
   const at = lines.findIndex((candidate) => THREAD_MODEL_LINE.test(candidate));
-  if (at !== -1) return spliced(lines, at, 1, line).join("\n");
+  if (at !== -1) return replacedLine(lines, at, line).join("\n");
+  const cr = lineEnd(plan);
   const pace = lines.findIndex((candidate) => PACE_LINE.test(candidate));
-  if (pace !== -1) return spliced(lines, pace + 1, 0, line).join("\n");
+  if (pace !== -1) return spliced(lines, pace + 1, 0, `${line}${cr}`).join("\n");
   const goal = lines.findIndex((candidate) => GOAL_LINE.test(candidate));
-  return goal === -1 ? `${line}\n\n${plan}` : spliced(lines, goal + 1, 0, "", line).join("\n");
+  return goal === -1
+    ? `${line}${cr}\n${cr}\n${plan}`
+    : spliced(lines, goal + 1, 0, cr, `${line}${cr}`).join("\n");
 }
 
 /** `folderName` comes from bots/botThreads botFolderName. Joined with the root's own separator:
@@ -193,8 +209,22 @@ function sprintAnswerEntries(log: string): ReadonlyArray<string> {
   return newestFirst ? entries : entries.reverse();
 }
 
-// A question, then its answer as a JSON string (which may hold "; "), or bare words written by hand.
+// Each question, then its answer as a JSON string (which may hold "; "), as sprintAnswerLine
+// writes them; a question may hold " → " itself. A line not all in that form was written by hand,
+// with bare words.
+const SPRINT_ANSWER_WRITTEN = /(.+?) → ("(?:[^"\\]|\\.)*")(?:; |$)/g;
 const SPRINT_ANSWER = /(.+?) → ("(?:[^"\\]|\\.)*"|[^;]*)(?:; |$)/g;
+
+/** The entries of one line, read as written when that form covers the whole line, end to end. */
+function sprintAnswerMatches(said: string): ReadonlyArray<RegExpMatchArray> {
+  const written = [...said.matchAll(SPRINT_ANSWER_WRITTEN)];
+  let end = 0;
+  for (const match of written) {
+    if (match.index !== end) break;
+    end += match[0].length;
+  }
+  return end === said.length && written.length > 0 ? written : [...said.matchAll(SPRINT_ANSWER)];
+}
 
 /** The owner's latest answers to one request in the sprint's ANSWERS.md, keyed as its work report
     is (`threadId:requestId`), or null when there are none. */
@@ -206,7 +236,7 @@ export function sprintAnswersFor(
   const line = sprintAnswerEntries(log).find((entry) => entry.includes(marker));
   if (line === undefined) return null;
   const said = line.slice(line.indexOf(marker) + marker.length);
-  const answers = [...said.matchAll(SPRINT_ANSWER)].map(([, question = "", raw = ""]) => {
+  const answers = [...sprintAnswerMatches(said)].map(([, question = "", raw = ""]) => {
     let answer = raw;
     if (raw.startsWith('"')) {
       try {
