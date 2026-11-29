@@ -63,7 +63,7 @@ export interface ApnsNotification {
   readonly threadId: string;
   readonly deepLink: string;
   /** A finished turn, which may arrive silently in a burst; waits and failures always sound. */
-  readonly completion?: boolean;
+  readonly completion: boolean;
 }
 
 function log(message: string) {
@@ -111,7 +111,7 @@ export function notificationForState(state: AgentAwarenessState): ApnsNotificati
     environmentId: state.environmentId,
     threadId: state.threadId,
     deepLink: state.deepLink,
-    ...(state.phase === "completed" ? { completion: true } : {}),
+    completion: state.phase === "completed",
   };
 }
 
@@ -158,7 +158,7 @@ function alertRequest(token: PushToken, payload: unknown): ApnsRequest {
 export function makeBurstGate() {
   let lastSoundAt = Number.NEGATIVE_INFINITY;
   return (notification: ApnsNotification, nowMs: number): boolean => {
-    if (notification.completion === true && nowMs - lastSoundAt < QUIET_FOLLOW_UP_MS) return true;
+    if (notification.completion && nowMs - lastSoundAt < QUIET_FOLLOW_UP_MS) return true;
     lastSoundAt = nowMs;
     return false;
   };
@@ -260,8 +260,6 @@ export interface Tracker {
   readonly notify: (notification: ApnsNotification, run: AlertRun) => void;
   /** Called after every applied shell item; the Live Activity card is derived from the threads. */
   readonly onChange: () => void;
-  /** A held completion the rules kept off the phone. */
-  readonly onSilent: (threadId: string, reason: string) => void;
   /** Threads the card has shown, which keep their finish even if it predates this service. */
   readonly shownOnCard: Set<string>;
   readonly projectTitles: Map<string, string>;
@@ -279,14 +277,12 @@ export function makeTracker(
   environmentId: EnvironmentId,
   notify: Tracker["notify"],
   onChange: Tracker["onChange"],
-  onSilent: Tracker["onSilent"] = () => {},
 ): Tracker {
   return {
     environmentId,
     startedAt: Date.now(),
     notify,
     onChange,
-    onSilent,
     shownOnCard: new Set(),
     projectTitles: new Map(),
     threads: new Map(),
@@ -327,6 +323,8 @@ export interface AlertRun {
   readonly threadId: string;
   readonly latestRunId: string | null;
   readonly launchedByAutomation: boolean;
+  /** Why the shell says this finish stays off the phone (silentCompletionReason), or null. */
+  readonly silentReason: string | null;
 }
 
 interface TurnItemSummary {
@@ -433,23 +431,21 @@ function isQuietBotWake(thread: ObservedThread) {
   return runAt != null && DateTime.isLessThan(report.updatedAt, runAt);
 }
 
-/** The owner started the turn and a client had the thread open when it finished, the server's
-    "watched" test for work reports (forkBotWorkReports). An open thread records a visit at once. */
+/** The owner started the turn and a client had the thread open when it finished, like the
+    server's "watched" work report. An approximation: the shell has no run origin, so an owner
+    message at or after the run's request stands in for it. Open threads record a visit at once. */
 function ownerWatchedFinish(thread: ObservedThread) {
   const { latestUserAuthoredMessageAt: sent, latestRunRequestedAt: requested } = thread;
   const { latestRunCompletedAt: completed, lastVisitedAt: visited } = thread;
+  if (sent == null || requested == null || completed == null || visited == null) return false;
   return (
-    sent != null &&
-    requested != null &&
-    completed != null &&
-    visited != null &&
-    !DateTime.isLessThan(sent, requested) &&
-    !DateTime.isLessThan(visited, completed)
+    DateTime.isGreaterThanOrEqualTo(sent, requested) &&
+    DateTime.isGreaterThanOrEqualTo(visited, completed)
   );
 }
 
 /** Why a held completion stays off the phone, or null to push it. */
-export function silentCompletionReason(tracker: Tracker, thread: ObservedThread): string | null {
+function silentCompletionReason(tracker: Tracker, thread: ObservedThread): string | null {
   if (isForkBotThread(thread.tags) && isQuietBotWake(thread)) return "nothing to report";
   // The server wakes the bot with a work report for this finish, and the bot reports it.
   const botId = forkBotWorkOwner(thread.tags);
@@ -492,6 +488,7 @@ function observeListedThread(
     threadId: thread.id,
     latestRunId: thread.latestRunId,
     launchedByAutomation: thread.scheduledTaskId !== undefined,
+    silentReason: null,
   };
   if (state.phase !== "completed") {
     tracker.notify(notificationForState(state), run);
@@ -501,11 +498,12 @@ function observeListedThread(
     thread.id,
     setTimeout(() => {
       tracker.settleTimers.delete(thread.id);
-      if (tracker.lastKeys.get(thread.id) !== key) return;
+      // forgetThread drops the shell and the key together.
+      const latest = tracker.threads.get(thread.id);
+      if (latest === undefined || tracker.lastKeys.get(thread.id) !== key) return;
       // An open thread's visit lands after the completion itself, so judge the latest shell.
-      const reason = silentCompletionReason(tracker, tracker.threads.get(thread.id) ?? thread);
-      if (reason === null) tracker.notify(notificationForState(state), run);
-      else tracker.onSilent(thread.id, reason);
+      const silentReason = silentCompletionReason(tracker, latest);
+      tracker.notify(notificationForState(state), { ...run, silentReason });
     }, COMPLETION_SETTLE_MS),
   );
 }
@@ -591,6 +589,10 @@ async function environmentId(config: Config): Promise<EnvironmentId> {
 }
 
 async function alertUnlessSilent(config: Config, notification: ApnsNotification, run: AlertRun) {
+  if (run.silentReason !== null) {
+    log(`silent "${notification.body}" for ${run.threadId}: ${run.silentReason}`);
+    return;
+  }
   try {
     const response = await fetch(
       new URL(
@@ -639,9 +641,7 @@ async function trackerFor(config: Config, previous: Tracker | null, onChange: ()
   const id = await environmentId(config);
   return previous?.environmentId === id
     ? previous
-    : makeTracker(id, alertWithCurrentConfig, onChange, (threadId, reason) =>
-        log(`silent finish for ${threadId}: ${reason}`),
-      );
+    : makeTracker(id, alertWithCurrentConfig, onChange);
 }
 
 async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivityService) {
@@ -715,6 +715,7 @@ function warnIfPairingExpires() {
     environmentId: "",
     threadId: "",
     deepLink: "/",
+    completion: false,
   });
 }
 
@@ -863,6 +864,7 @@ async function main(command: string | undefined, argument: string | undefined) {
         environmentId: "",
         threadId: "",
         deepLink: "/",
+        completion: false,
       });
     case "run":
       return run();

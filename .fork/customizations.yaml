@@ -5766,13 +5766,15 @@
     anyway, since a missed approval costs more than an extra notification.
     Past those, a finished turn pushes only when it says something to the
     owner (silentCompletionReason, judged on the latest shell when the hold
-    ends): a bot's wake only when the server's report on its shell
+    ends and dropped in alertUnlessSilent): a bot's wake only when the server's report on its shell
     (latestVisibleMessage) is newer than the run, so "Nothing to report."
     stays silent as on the desktop (isQuietBotCompletion); a bot's work
     (bot-work:<bot>) never while that bot is present and unarchived, since
     fork-bot-work-reports wakes the bot to report it; and no turn the owner
     started that a client had open when it finished (lastVisitedAt at or
-    after completion), the server's "watched" test. Waits and failures are
+    after completion), approximating the server's "watched" test: the shell
+    has no run origin, so an owner message at or after the run's request
+    stands in for it. Waits and failures are
     untouched. A completion within 2 minutes of the last alert that made a
     sound goes out passive (no sound) instead.
     No server, contract, or web

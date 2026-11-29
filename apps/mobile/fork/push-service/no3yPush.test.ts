@@ -29,9 +29,12 @@ function tracker() {
   const changes = { count: 0 };
   const t = makeTracker(
     "env-1" as EnvironmentId,
-    (notification) => sent.push(notification),
+    // alertUnlessSilent drops a run the tracker gave a silent reason.
+    (notification, run) =>
+      run.silentReason === null
+        ? sent.push(notification)
+        : silenced.push(`${run.threadId}: ${run.silentReason}`),
     () => changes.count++,
-    (threadId, reason) => silenced.push(`${threadId}: ${reason}`),
   );
   t.projectTitles.set("project-1", "no3ycode");
   return Object.assign(t, { sent, silenced, changes });
@@ -254,6 +257,7 @@ it("lets a completion right after a sounding push arrive quietly, never a wait",
     environmentId: "env-1",
     threadId: "thread-1",
     deepLink: "/",
+    completion: false,
   };
   const done = { ...base, completion: true };
   expect(quiet(done, 0)).toBe(false);
@@ -373,13 +377,19 @@ it("sends a payload the app's notification tap handler opens", () => {
     environmentId: "env-1",
     threadId: "thread-1",
     deepLink: "/threads/env-1/thread-1",
+    completion: false,
   });
   const response = { notification: { request: { content: { data: payload.body } } } };
   expect(extractAgentNotificationDeepLink(response)).toBe("/threads/env-1/thread-1");
 });
 
 describe("automation runs that make no thread stay silent", () => {
-  const run = { threadId: "thread-1", latestRunId: "run-2", launchedByAutomation: false };
+  const run = {
+    threadId: "thread-1",
+    latestRunId: "run-2",
+    launchedByAutomation: false,
+    silentReason: null,
+  };
   const user = (runId: string, scheduledTaskId?: string) => ({
     type: "user_message",
     runId,
