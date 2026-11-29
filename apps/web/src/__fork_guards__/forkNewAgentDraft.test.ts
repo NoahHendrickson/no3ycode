@@ -281,8 +281,12 @@ describe("fork guard: fork-new-agent-draft", () => {
     expect(css).toMatch(
       /\[data-draft-hero\]\s*\[data-chat-composer-inline-actions\]\s*\{[^}]*grid-area:\s*actions/u,
     );
+    // Only the top differs: attach and send keep the compact row's 8px inset.
     expect(css).toMatch(
-      /\[data-draft-hero\]\s*\[data-chat-composer-body="true"\]\s*\{[^}]*padding:\s*calc\(var\(--spacing\) \* 2\.5\) calc\(var\(--spacing\) \* 3\) calc\(var\(--spacing\) \* 3\)/u,
+      /\[data-draft-hero\]\s*\[data-chat-composer-body="true"\]\s*\{\s*padding-top:\s*calc\(var\(--spacing\) \* 2\.5\);\s*\}/u,
+    );
+    expect(css, "the prompt stays 12px in while attach and send sit 8px from the edges").toMatch(
+      /\[data-draft-hero\]\s*\[data-fork-composer-prompt\]\s*\{[^}]*margin-inline:\s*calc\(var\(--spacing\) \* 1\.5 - var\(--spacing\)\) calc\(var\(--spacing\) \* 1\.5\)/u,
     );
   });
 
