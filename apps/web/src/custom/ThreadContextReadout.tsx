@@ -38,19 +38,31 @@ export function resolveThreadContextBranch(input: {
   return resolveBranchToolbarValue(input);
 }
 
+export type ThreadContextReadoutVariant = "project-and-branch" | "branch";
+
+/**
+ * A thread in the main column names its project and branch. An embedded one (opened in a sprint's,
+ * coordinator's or workflow's panel) names only its branch, since its host shows the project; a
+ * side chat works in its parent's checkout, so it names nothing, as upstream hides its strip there.
+ */
+export function threadContextReadoutVariant(input: {
+  readonly embedded: boolean;
+  readonly sideChat: boolean;
+  readonly branch: string | null;
+}): ThreadContextReadoutVariant | null {
+  if (!input.embedded) return "project-and-branch";
+  return !input.sideChat && input.branch !== null ? "branch" : null;
+}
+
 export function ThreadContextReadout(props: {
   readonly project: Pick<EnvironmentProject, "title" | "repositoryIdentity">;
-  readonly isGitRepo: boolean;
-  readonly envMode: EnvMode;
-  readonly activeWorktreePath: string | null;
-  readonly activeThreadBranch: string | null;
-  /** The live ref from git status; null before it resolves. */
-  readonly currentGitBranch: string | null;
-  /** False in a sprint's or coordinator's panel, whose project the owner already knows. */
-  readonly showProject?: boolean;
+  /** From resolveThreadContextBranch. */
+  readonly branch: string | null;
+  readonly inWorktree: boolean;
+  readonly variant: ThreadContextReadoutVariant;
 }) {
-  const branch = resolveThreadContextBranch(props);
-  const BranchIcon = props.activeWorktreePath !== null ? WorktreeIcon : GitBranchIcon;
+  const { branch } = props;
+  const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
   const branchUrl = branch ? projectBranchUrl(props.project.repositoryIdentity, branch) : null;
   const copyBranch = () => {
     if (branch) copyBranchReference({ branch, url: branchUrl });
@@ -83,7 +95,7 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
-      {props.showProject === false ? null : (
+      {props.variant === "branch" ? null : (
         <span
           data-fork-context-chip="project"
           data-composer-context-control

@@ -377,8 +377,11 @@ import { lastOwnerPrompt } from "@t3tools/client-runtime/fork-composer-next-step
 /* fork:end fork-composer-next-step */
 import { forkQueuedItemCount } from "~/custom/forkQueuedItems";
 import { composerBackgroundWorkItems } from "~/custom/composerBackgroundWork.logic";
-import { resolveThreadContextBranch, ThreadContextReadout } from "~/custom/ThreadContextReadout";
-import { PanelChildThreadContext } from "~/custom/bots/panelChildThread";
+import {
+  resolveThreadContextBranch,
+  ThreadContextReadout,
+  threadContextReadoutVariant,
+} from "~/custom/ThreadContextReadout";
 /* fork:end fork-composer-shell */
 /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
 import { forkChatColumnRef, forkDraftHeroShownRef } from "~/custom/forkStageStamps";
@@ -1987,9 +1990,6 @@ export default function ChatView(props: ChatViewProps) {
   };
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
-  /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
-  const panelChildThread = use(PanelChildThreadContext);
-  /* fork:end fork-composer-shell */
   const scriptKeybindings =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
     DEFAULT_RESOLVED_KEYBINDINGS;
@@ -4075,25 +4075,29 @@ export default function ChatView(props: ChatViewProps) {
   // `!showProviderSubagentBar` is for the Shell's contextRow predicate below: the subagent
   // bar unmounts the whole composer, strip included.
   const currentGitBranch = gitStatusQuery.data?.refName ?? null;
-  const threadContextInput = {
+  const threadContextBranch = resolveThreadContextBranch({
     isGitRepo,
     envMode,
     activeWorktreePath,
     activeThreadBranch,
     currentGitBranch,
-  };
+  });
+  const threadContextVariant = threadContextReadoutVariant({
+    embedded,
+    sideChat: activeThread?.lineage.sideChat === true,
+    branch: threadContextBranch,
+  });
   const threadContextReadout =
     isServerThread &&
     activeProject &&
     !showComposerContextStrip &&
     !showProviderSubagentBar &&
-    // A side chat shows no context, as upstream hides its strip there. A thread in a sprint's or
-    // coordinator's panel shows only its branch, and no row at all when it has none.
-    (!embedded || (panelChildThread && resolveThreadContextBranch(threadContextInput) !== null)) ? (
+    threadContextVariant ? (
       <ThreadContextReadout
         project={activeProject}
-        {...threadContextInput}
-        showProject={!embedded}
+        branch={threadContextBranch}
+        inWorktree={activeWorktreePath !== null}
+        variant={threadContextVariant}
       />
     ) : null;
   // What leads the context row: a draft's project chooser or a server thread's

@@ -23,7 +23,11 @@ import {
   resolveComposerShellVisibility,
 } from "../custom/ComposerShell";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
-import { resolveThreadContextBranch, ThreadContextReadout } from "../custom/ThreadContextReadout";
+import {
+  resolveThreadContextBranch,
+  ThreadContextReadout,
+  threadContextReadoutVariant,
+} from "../custom/ThreadContextReadout";
 import { cssRules, ruleBodyFor } from "./cssRules";
 
 /** Form ceiling from ChatComposer's `max-w-3xl` — keep compact thresholds below it. */
@@ -294,24 +298,21 @@ describe("fork guard: fork-composer-shell", () => {
     ).toBeNull();
   });
 
-  it("names a sprint or coordinator panel thread's branch, without its project", () => {
-    // Panel children are embedded like side chats; only they (not side chats) get the readout.
-    expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toMatch(
-      /<PanelChildThreadContext value>[\s\S]*?<ChatView[\s\S]*?embedded=\{props\.parentPanel\}/u,
-    );
-    expect(chatView).toMatch(
-      /\(!embedded \|\|\s*\(panelChildThread && resolveThreadContextBranch\(threadContextInput\) !== null\)\)/u,
-    );
-    expect(chatView).toContain("showProject={!embedded}");
+  it("names an embedded thread's branch, without its project, and nothing in a side chat", () => {
+    const variant = (embedded: boolean, sideChat: boolean, branch: string | null) =>
+      threadContextReadoutVariant({ embedded, sideChat, branch });
+    expect(variant(false, false, "main")).toBe("project-and-branch");
+    expect(variant(false, false, null)).toBe("project-and-branch");
+    expect(variant(true, false, "t3/child")).toBe("branch");
+    expect(variant(true, false, null)).toBeNull();
+    expect(variant(true, true, "main")).toBeNull();
+    expect(chatView).toContain("const threadContextVariant = threadContextReadoutVariant({");
     const markup = renderToStaticMarkup(
       createElement(ThreadContextReadout, {
         project: { title: "no3ycode", repositoryIdentity: null },
-        isGitRepo: true,
-        envMode: "worktree",
-        activeWorktreePath: "/tmp/wt",
-        activeThreadBranch: "t3/child",
-        currentGitBranch: "t3/child",
-        showProject: false,
+        branch: "t3/child",
+        inWorktree: true,
+        variant: "branch",
       }),
     );
     expect(markup).not.toContain('data-testid="thread-project-readout"');
