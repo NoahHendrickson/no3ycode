@@ -8292,7 +8292,9 @@
     Mascot grid; BotMascotDetailsSection) or the card's context menu
     (botMascotMenu); the new tag is set before the old one is cleared. An empty
     bot conversation shows the mascot large, and the stage header shows just the
-    mascot and the bot's title, without the No project crumb (ChatHeader). The
+    mascot and the bot's title, without the No project crumb (ChatHeader). A sprint's or a
+    coordinator's title there leads with its sidebar section's icon instead (BotHeaderMascot:
+    Package04, workflow-square-10; owner, 2026-11-28). The
     mascots do not animate. A bot
     keeps the name it was given from every client: the orchestrator never
     starts a title regeneration for a thread tagged `bot`.
@@ -10576,7 +10578,9 @@
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
     after the Petals in Code and after New chat in Chat, the open mode's only: listed, unarchived,
     tagged, no Petal or sprint (coordinatorThreads listSidebarCoordinators), oldest first, as
-    ordinary thread cards with their usual menu. It folds per device with the other list sections
+    ordinary thread cards with their usual menu. Its label leads with the draft toggle's
+    workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
+    folds per device with the other list sections
     (SidebarV2BotsSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"

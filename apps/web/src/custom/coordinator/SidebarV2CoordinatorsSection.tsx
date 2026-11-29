@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 
+import { WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 
 export function SidebarV2CoordinatorsRow(props: {
@@ -16,6 +17,7 @@ export function SidebarV2CoordinatorsRow(props: {
     <SidebarV2ListSection
       data-fork-coordinators-row=""
       label="Coordinators"
+      icon={WorkflowSquare10Icon}
       testId="sidebar-v2-coordinators-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
