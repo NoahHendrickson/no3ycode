@@ -214,7 +214,7 @@ export const layerObserver = Layer.effect(
           /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow
              Finalize awaits this refresh for a shared-checkout thread's branch follow, which needs
              only the status; the file-index rescan runs on, like the PR lookup. */
-          yield* workspaceEntries.refresh(cwd).pipe(FiberSet.run(rescans));
+          yield* workspaceEntries.refresh(cwd, "passive").pipe(FiberSet.run(rescans));
           const local = yield* vcsStatus.refreshLocalStatus(cwd);
           /* fork:end server-local-checkout-branch-follow */
           /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow

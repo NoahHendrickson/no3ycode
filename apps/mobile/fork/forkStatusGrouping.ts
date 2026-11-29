@@ -9,6 +9,9 @@ import type { EnvironmentId } from "@t3tools/contracts";
 
 /** Every status a sidebar thread can report before folding into card marks. */
 export type SidebarThreadBaseStatus =
+  | "connecting"
+  | "reconnecting"
+  | "offline"
   | "approval"
   | "input"
   | "request"
@@ -30,7 +33,8 @@ export type SidebarV2CardStatusKind =
   | "failed"
   | "woke"
   | "done"
-  | "monitoring";
+  | "monitoring"
+  | "connection";
 
 export type SidebarV2StatusBucket = "drafts" | "input" | "done" | "working" | "idle";
 
@@ -89,6 +93,13 @@ export function resolveSidebarV2CardStatusKind(input: {
   readonly hasPendingBackgroundTasks: boolean;
 }): SidebarV2CardStatusKind | null {
   if (input.status === "preparing") return "working";
+  // Upstream reports these only for a run still active, so the card stays with live work, unmarked.
+  if (
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "offline"
+  )
+    return "connection";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -122,6 +133,7 @@ export function sidebarV2StatusBucketForKind(
       return "input";
     case "working":
     case "waiting":
+    case "connection":
       return "working";
     case "done":
     case "woke":

@@ -29,10 +29,10 @@ import {
   SelectPopup,
   SelectValue,
 } from "./ui/select";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 const PREVIOUS_WORKTREE_SELECT_VALUE = "previous-worktree";
 
@@ -87,6 +87,11 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
       <span
         className="inline-flex h-7 min-w-0 items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
         data-composer-context-control
+        /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+           Locked checkout is a span (not a button), so the chip paint keys off
+           data-fork-context-chip — same filled pill as the branch trigger. */
+        data-fork-context-chip
+        /* fork:end fork-composer-shell */
       >
         {activeWorktreePath ? (
           <FolderGitIcon className="size-3" />
@@ -104,23 +109,15 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
     );
 
     return (
-      <Tooltip>
-        <TooltipTrigger
-          render={lockedRow}
-          /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-             Locked checkout is a span (not a button), so the chip paint keys off
-             data-fork-context-chip — same filled pill as the branch trigger. Base UI
-             merges the trigger's props onto lockedRow's span. */
-          data-fork-context-chip
-          /* fork:end fork-composer-shell */
-        />
-        <TooltipPopup>
-          {forceNewWorktree
+      <SharedTooltipTrigger
+        render={lockedRow}
+        label={
+          forceNewWorktree
             ? gt("Each model starts in its own worktree.")
             : (activeWorktreePath ??
-              resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m))}
-        </TooltipPopup>
-      </Tooltip>
+              resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m))
+        }
+      />
     );
   }
 
@@ -137,37 +134,37 @@ export const BranchToolbarEnvModeSelector = memo(function BranchToolbarEnvModeSe
       }}
       items={envModeItems}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <ComposerSelectControl
-              size="xs"
-              className="min-w-0 shrink"
-              aria-label={gt("Workspace")}
-              data-composer-shortcut="composer.workspace"
-              data-composer-context-control
-              onMouseDownCapture={stopContextMenuMouseDown}
-            />
-          }
-        >
-          {effectiveEnvMode === "worktree" ? (
-            <FolderGit2Icon className="size-3" />
-          ) : activeWorktreePath ? (
-            <FolderGitIcon className="size-3" />
-          ) : (
-            <FolderIcon className="size-3" />
-          )}
-          <ComposerContextLabel>
-            <SelectValue />
-          </ComposerContextLabel>
-        </TooltipTrigger>
-        <TooltipPopup>
-          {effectiveEnvMode === "worktree"
-            ? resolveEnvModeLabel("worktree", m)
-            : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
-          {shortcutLabel ? ` · ${shortcutLabel}` : null}
-        </TooltipPopup>
-      </Tooltip>
+      <SharedTooltipTrigger
+        render={
+          <ComposerSelectControl
+            size="xs"
+            className="min-w-0 shrink"
+            aria-label={gt("Workspace")}
+            data-composer-shortcut="composer.workspace"
+            data-composer-context-control
+            onMouseDownCapture={stopContextMenuMouseDown}
+          />
+        }
+        label={
+          <>
+            {effectiveEnvMode === "worktree"
+              ? resolveEnvModeLabel("worktree", m)
+              : resolveCurrentWorkspaceLabel(activeWorktreePath, m)}
+            {shortcutLabel ? ` · ${shortcutLabel}` : null}
+          </>
+        }
+      >
+        {effectiveEnvMode === "worktree" ? (
+          <FolderGit2Icon className="size-3" />
+        ) : activeWorktreePath ? (
+          <FolderGitIcon className="size-3" />
+        ) : (
+          <FolderIcon className="size-3" />
+        )}
+        <ComposerContextLabel>
+          <SelectValue />
+        </ComposerContextLabel>
+      </SharedTooltipTrigger>
       {/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */}
       {/* Open above the chip row so glass clears the branch pill. Base UI may
           collision-flip on a short viewport; that re-overlap is accepted here. */}

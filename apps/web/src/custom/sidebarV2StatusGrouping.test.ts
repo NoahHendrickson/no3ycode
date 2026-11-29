@@ -2,7 +2,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveSidebarV2CardStatusKind } from "./sidebarV2CardStatus";
+import { resolveSidebarV2CardStatusKind, sidebarV2CardTopStatus } from "./sidebarV2CardStatus";
 import { buildSidebarDraftShell } from "./sidebarV2DraftRows";
 import { threadCardTitleRecedes } from "./sidebarV2RowPolicy";
 import {
@@ -135,6 +135,21 @@ describe("sidebarV2StatusBucketForKind", () => {
   it("files a commands-only roster under Idle, unlike its card mark", () => {
     expect(sidebarV2StatusBucketForKind("monitoring")).toBe("idle");
   });
+
+  it.each(["connecting", "reconnecting", "offline"] as const)(
+    "keeps a %s thread with live work, without a mark",
+    (status) => {
+      const kind = resolveSidebarV2CardStatusKind({
+        status,
+        isUnread: false,
+        isWoke: false,
+        hasPendingBackgroundTasks: false,
+      });
+      expect(kind).toBe("connection");
+      expect(sidebarV2StatusBucketForKind(kind)).toBe("working");
+      expect(sidebarV2CardTopStatus(kind, { goalActive: false })).toBeNull();
+    },
+  );
 });
 
 describe("groupSidebarV2StatusSections", () => {

@@ -452,9 +452,8 @@
 
 /* The compact row every started thread uses is the base, and the drawn draft box overrides it.
    The body wrapper carries the surface's px-2 py-2.5: the compact row is 6px on every side, so
-   the 28px buttons (2px into their 32px slots) sit 8px from every edge of a 44px surface; the
-   100px draft box puts the prompt 10px from the top and attach and send on a 32px row 12px in
-   from the sides and the bottom. */
+   the 28px buttons (2px into their 32px slots) sit 8px from every edge of a 44px surface. The
+   draft box shares that inset and only moves its top to 10px, where the prompt line starts. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"]
   [data-chat-composer-body="true"] {
@@ -464,7 +463,7 @@
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"][data-draft-hero]
   [data-chat-composer-body="true"] {
-  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+  padding-top: calc(var(--spacing) * 2.5);
 }
 
 /* Attach and send sit 2px either side of the prompt on the compact row. */
@@ -508,6 +507,8 @@
   --fork-composer-prompt-pad-block: calc(var(--spacing) * 1);
   grid-area: prompt;
   min-height: calc(var(--spacing) * 13.5);
+  /* 6px further in than attach and send; the start still carries the base -4px overhang. */
+  margin-inline: calc(var(--spacing) * 1.5 - var(--spacing)) calc(var(--spacing) * 1.5);
 }
 
 :root[data-fork="noahhendrickson-t3code"]
@@ -534,8 +535,9 @@
    400ms clock and curve as upstream's slide to the dock (draftHeroTransition,
    shadowed in overrides/components/chat), so the composer travels and shrinks
    as one motion instead of snapping to the compact row and then sliding. The
-   action row's flex-direction cannot animate and flips at the start; the
-   padding and the prompt's reserved height carry the visible change. Declared
+   action row's flex-direction and the prompt's inline margin cannot ride it and
+   flip at the start; the top padding and the prompt's reserved height carry
+   the visible change. Declared
    on the base elements, not under data-draft-hero, so both directions ease.
    Reduced motion drops it, the same query upstream skips its slide on. */
 :root[data-fork="noahhendrickson-t3code"] [data-chat-composer-body="true"] {
@@ -2394,7 +2396,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Dark outline tokens; the hover lift is shared with the changed-files card.
+/* Dark outline tokens; the hover lift is shared with the transcript rows.
    White-alpha only under `.dark` — Light keeps upstream outline fills. */
 :root[data-fork="noahhendrickson-t3code"].dark {
   --fork-outline-border: rgb(255 255 255 / 24%);
@@ -3038,7 +3040,7 @@
 
 /* Rows and split groups inside the card hover as the fork's 4% white lift
    (--fork-outline-hover-bg), not upstream's black/white tints — the same
-   lift every outline action and changed-files row already takes. Upstream
+   lift every outline action already takes. Upstream
    composes every panel row, split half and icon action from one hover
    surface string and the select row's halves from another
    (threadDetailsPanelStyles.ts), and the fork appends its hook to both
@@ -3379,60 +3381,9 @@
   --fork-menu-radius: 0.5rem;
 }
 
-/* ── Changed-files card in the chat column ───────────────────────────────────
-   Upstream paints `dark:bg-input/32` — a translucent wash of --input. On every
-   fork dark palette --input is the border grey, so that wash lands the card
-   on a smeared border tint over the stage instead of the palette's own card
-   step (--secondary is the chip step, not a card). Freeze the card to
-   --card so each palette's stage tokens actually show, in a subagent card's
-   shape: 12px corners on the stage border.
-
-   The header and the file tree under it share the card's fill, parted by a
-   hairline on the tree's top: the card border is the line on its other three
-   sides. Flat Glass and Basic draw one fill with no hairline. */
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-state] {
-  --fork-card-radius: var(--radius-xl);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--fork-card-radius);
-}
-
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-header] {
-  background: var(--card);
-  border-radius: calc(var(--fork-card-radius) - 1px) calc(var(--fork-card-radius) - 1px) 0 0;
-}
-
-/* Folded, the header is the card's only child: round its foot too, or its square corners poke
-   past the card's (fork-changed-files-fold). */
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-header]:last-child {
-  border-radius: calc(var(--fork-card-radius) - 1px);
-}
-
-/* Rounded at the top too, so the hairline curves down into the card's sides. */
-:root[data-fork="noahhendrickson-t3code"].dark:not(
-    [data-fork-glass-3d="off"][data-fork-theme="cool-darker"],
-    [data-fork-theme="basic"]
-  )
-  [data-changed-files-header]
-  + div {
-  box-shadow: inset 0 1px 0 var(--fork-composer-border);
-  border-top-left-radius: calc(var(--fork-card-radius) - 1px);
-  border-top-right-radius: calc(var(--fork-card-radius) - 1px);
-}
-
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-header]
-  ~ div:last-child {
-  border-bottom-left-radius: calc(var(--fork-card-radius) - 1px);
-  border-bottom-right-radius: calc(var(--fork-card-radius) - 1px);
-}
-
 /* The user's sent bubble is painted from the card's fill. Upstream paints
    `bg-message` → --message-surface → --accent; on every fork palette that is
-   the secondary/hover step, one rung brighter than the changed-files card.
+   the secondary/hover step, one rung brighter than the card.
 
    Painted on the element rather than by retargeting the surface token.
    Tailwind declares --color-message on :root, so a var(--card) inside it
@@ -3455,25 +3406,12 @@
   --fork-message-bubble-lift: 3%;
 }
 
-/* Hover fills inside the card. Upstream's `hover:bg-accent/60` is 60% of an
-   opaque --accent — cool #282d30 on the fork palettes — which lands darker
-   than the card it sits on and reads as a hole punched in it, worst under
-   glass where the card is a 5% white wash. A hover is a lift, not a fill:
-   the same 4% white the outline actions already use. Every button in the
-   card takes it (header toggle, tree rows, file chips, show-more); the
-   outline actions' own rule sets the same value. */
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-state]
-  button:hover {
-  background-color: var(--fork-outline-hover-bg);
-}
-
 /* ── Transcript row hovers (fork-transcript-hover) ───────────────────────────
    The collapsed tool-call toggles and log-entry rows hover with
    `hover:bg-accent/20`: a 20% wash of an opaque cool --accent over a stage
    that, on the fork palettes and especially under glass, is already close to
-   it in lightness — so the row turns a cool smudge rather than lifting. Same
-   answer as the changed-files card: a hover is a 4% white lift. Keyed on the
+   it in lightness — so the row turns a cool smudge rather than lifting. A hover
+   is a 4% white lift instead. Keyed on the
    utility rather than every button, because `hover:bg-accent/50` in the same
    file sits on a `bg-card/50` tile and a white-only hover there would darken
    it. Scoped to the fork-stamped transcript scroller, dark only. */
@@ -3494,17 +3432,6 @@
   [data-user-message-footer]
   > button:is(:hover, [data-pressed]) {
   background-color: var(--fork-outline-hover-bg);
-}
-
-/* File/folder path labels — not the header's deliberately-receded Show/Hide
-   hint (that span is also `.truncate`). Scope to siblings of the header.
-   A long name renders through MiddleTruncate as a truncating head plus a
-   shrink-0 tail; both halves take the ink, or the name reads in two tones. */
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-changed-files-state]
-  > :not([data-changed-files-header])
-  :is(span.truncate, span.truncate + span.shrink-0) {
-  color: var(--foreground);
 }
 
 /* Touch affordances — see `.fork/customizations.yaml#fork-touch-affordances`.

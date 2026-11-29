@@ -11,8 +11,8 @@ import * as DateTime from "effect/DateTime";
 
 /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
-import { m } from "../i18n/messages";
 /* fork:end no3y-media-attachment-no-chip */
+import { m, type MessageResolver } from "../i18n/messages";
 import { deriveThreadTitleFromPrompt } from "../lib/projectThreadStartTurn";
 import { scopedThreadKey } from "../lib/scopedEntities";
 import { appAtomRegistry } from "./atom-registry";
@@ -140,11 +140,14 @@ export function pendingThreadCreationMessage(message: QueuedThreadMessage): Loca
 }
 
 /** Launches show as preparing from Send, before the server's shell exists, until their first run. */
-export function withLaunchingThreads(input: {
-  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-  readonly launches: ReadonlyArray<QueuedThreadMessage>;
-  readonly hiddenThreadKeys: ReadonlySet<string>;
-}): ReadonlyArray<EnvironmentThreadShell> {
+export function withLaunchingThreads(
+  input: {
+    readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+    readonly launches: ReadonlyArray<QueuedThreadMessage>;
+    readonly hiddenThreadKeys: ReadonlySet<string>;
+  },
+  resolve: MessageResolver = m,
+): ReadonlyArray<EnvironmentThreadShell> {
   if (input.launches.length === 0) return input.threads;
   const launchByKey = new Map<string, QueuedThreadMessage>();
   for (const message of input.launches) {
@@ -160,7 +163,7 @@ export function withLaunchingThreads(input: {
     return asLaunchingThread(thread);
   });
   for (const launch of launchByKey.values()) {
-    const shell = pendingThreadCreationShell(launch);
+    const shell = pendingThreadCreationShell(launch, resolve);
     if (shell) threads.push(asLaunchingThread(shell));
   }
   return threads;
@@ -168,6 +171,7 @@ export function withLaunchingThreads(input: {
 
 export function pendingThreadCreationShell(
   message: QueuedThreadMessage,
+  resolve: MessageResolver = m,
 ): EnvironmentThreadShell | null {
   const creation = message.creation;
   if (!creation || !message.modelSelection) {
@@ -180,8 +184,8 @@ export function pendingThreadCreationShell(
     /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
     // Media-only messages carry no chip text, so title them from the attachments as the server will.
     title: message.text.trim()
-      ? deriveThreadTitleFromPrompt(message.text)
-      : deriveThreadTitleSeed({ text: "", attachments: message.attachments }, m),
+      ? deriveThreadTitleFromPrompt(message.text, resolve)
+      : deriveThreadTitleSeed({ text: "", attachments: message.attachments }, resolve),
     /* fork:end no3y-media-attachment-no-chip */
     providerInstanceId: message.modelSelection.instanceId,
     modelSelection: message.modelSelection,

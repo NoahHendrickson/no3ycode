@@ -22,7 +22,8 @@ export function isSidebarUtilityPage(pathname: string) {
     pathname === "/usage" ||
     /* fork:end fork-usage-page */
     pathname === "/pull-requests" ||
-    pathname === "/issues"
+    pathname === "/issues" ||
+    pathname === "/workflows"
   );
 }
 

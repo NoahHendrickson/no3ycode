@@ -90,7 +90,9 @@ function resolveDraftProjectSelection(input: {
     : { kind: "project", entry: input.activeEntry, label, pending: false };
 }
 
-export const openAddProject = () => openCommandPalette({ open: "add-project" });
+/** With a draft, the added project takes it over instead of opening a fresh one. */
+export const openAddProject = (draftId: DraftId | null) =>
+  openCommandPalette({ open: "add-project", ...(draftId ? { draftId } : {}) });
 
 export function useDraftProjectChoices(props: {
   readonly draftId: DraftId | null;

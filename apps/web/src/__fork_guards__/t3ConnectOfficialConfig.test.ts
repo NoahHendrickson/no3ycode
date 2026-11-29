@@ -90,7 +90,7 @@ describe("fork guard: t3-connect-official-config", () => {
     const agents = NodeFS.readFileSync(NodePath.join(repoRoot, "AGENTS.md"), "utf8");
     expect(agents).toContain("**In this fork, `.env` is tracked**");
     const development = NodeFS.readFileSync(
-      NodePath.join(repoRoot, "docs/operations/development.md"),
+      NodePath.join(repoRoot, "docs/operations/00_development.md"),
       "utf8",
     );
     expect(development).toContain("**This fork tracks `.env`**");

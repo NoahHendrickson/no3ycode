@@ -52,7 +52,9 @@ describe("fork guard: server-local-checkout-branch-follow", () => {
     expect(hunks).toContain("else yield* refresh.pipe(FiberSet.run(refreshes));");
     expect(hunks).toContain("return local;");
     // The inline follow waits on the status read only; the rescan runs on its own fiber.
-    expect(hunks).toContain("yield* workspaceEntries.refresh(cwd).pipe(FiberSet.run(rescans));");
+    expect(hunks).toContain(
+      'yield* workspaceEntries.refresh(cwd, "passive").pipe(FiberSet.run(rescans));',
+    );
     expect(finalization).not.toMatch(/local\.isDefaultRef\) return;/u);
   });
 

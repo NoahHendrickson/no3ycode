@@ -272,3 +272,8 @@ it("keeps the touch keyboard down while choosing a provider", async () => {
   // fork:end fork-model-picker
   await expect.element(search).not.toHaveFocus();
 });
+
+// fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+// Upstream's "opens the next provider's tooltip at once while moving down the picker sidebar"
+// case needs upstream's provider sidebar, which the fork's one model menu does not draw.
+// fork:end fork-model-picker

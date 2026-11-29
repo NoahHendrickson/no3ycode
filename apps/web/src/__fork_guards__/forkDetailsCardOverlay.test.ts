@@ -12,6 +12,7 @@ const canvasModel = (width: number) =>
       height: 900,
       padding: 48,
       maxChatWidth: 736,
+      maxHtmlPreviewWidth: 736,
       minChatWidth: 640,
       composerHeight: 120,
       timelineGutter: 0,
@@ -30,6 +31,7 @@ describe("fork guard: fork-details-card-overlay", () => {
     const withCard = resolveChatCanvasLayout({
       container,
       maxChatWidth: 736,
+      maxHtmlPreviewWidth: 736,
       detailsCard: { left: 1052, right: 1332, bottom: 339 },
       preview: null,
     });

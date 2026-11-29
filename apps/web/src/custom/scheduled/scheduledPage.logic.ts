@@ -4,6 +4,7 @@
  * filtering, and the presentation of runs and triggers live here so the
  * components stay dumb and the guard tests can exercise the decisions.
  */
+import type { ModelSelection } from "@t3tools/contracts";
 import {
   EnvironmentId,
   githubPrRunContext,
@@ -321,7 +322,7 @@ export function draftSignature(draft: {
   readonly baseRef: string;
   readonly startFromOrigin: boolean;
   readonly existingWorktreePath: string;
-  readonly modelKey: string;
+  readonly modelSelection: ModelSelection | null;
   readonly signatureEnabled: boolean;
   readonly signatureHeader: string;
   readonly signatureEncoding: string;

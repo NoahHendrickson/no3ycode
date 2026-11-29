@@ -10,8 +10,10 @@ import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 /* fork:end fork-file-link-ink */
 import type { LinkPillContent, MarkdownStyle } from "react-native-enriched-markdown";
 import type { ComposerContextRecord } from "@t3tools/contracts";
+import type { MessageResolver } from "../i18n/messages";
 import { contextChipAccent, contextChipPresentation } from "../lib/composerChipPresentation";
 import { CONTEXT_CHIP_ICON_SOURCES } from "../lib/contextChipIcons.generated";
+import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
 import { useFontFamilies } from "../lib/fontFamilies";
 /* fork:end no3y-mobile-interface-font */
@@ -53,8 +55,9 @@ function chipCustomization(
 export function enrichedContextLinkCustomization(
   href: string,
   records?: ReadonlyArray<ComposerContextRecord>,
+  resolve?: MessageResolver,
 ) {
-  return chipCustomization(enrichedContextLinkPresentation(href, records));
+  return chipCustomization(enrichedContextLinkPresentation(href, records, resolve));
 }
 
 export function enrichedThreadLinkCustomization(href: string) {
@@ -139,7 +142,7 @@ export function useEnrichedLinkVariants(
   const { linkCustomization, skills, models, textStyle, fileEmbedLabel } = props;
   const theme = useUniwindTheme();
   /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
-  const fontFamilies = useFontFamilies();
+  const fontFamilies = useFontFamilies(useAppearancePreferences().fontFamilies);
   /* fork:end no3y-mobile-interface-font */
   const links = useMemo(() => {
     const byUrl = new Map<string, MarkdownLinkCustomization>();
@@ -176,6 +179,21 @@ export function useEnrichedLinkVariants(
       ),
     [links, textStyle, theme],
   );
+  const icons = useMemo(
+    () =>
+      new Map(
+        [...links].map(([url, link]) => [
+          url,
+          {
+            iconUri: link.icon ? Image.resolveAssetSource(link.icon)?.uri : undefined,
+            iconTintColor: link.chip?.tintsIcon ? chipForegrounds.get(url) : link.iconTintColor,
+          },
+        ]),
+      ),
+    [chipForegrounds, links],
+  );
+  // A link that shows its own text wraps with its icon in front; a pill is one unbreakable box,
+  // so only links that swap in a short label become pills.
   const linkVariants = useMemo<MarkdownStyle["linkVariants"]>(
     () =>
       Object.fromEntries(
@@ -231,16 +249,22 @@ export function useEnrichedLinkVariants(
           }
           /* fork:end no3y-mobile-redesign */
           const chipForeground = chipForegrounds.get(url);
+          const icon = icons.get(url);
+          const inlineIconUri = link.label === undefined && icon?.iconUri;
           return [
             enrichedLinkVariantPattern(url),
             {
-              pill: {
-                borderColor: "transparent",
-                borderWidth: 0,
-                borderRadius: 6,
-                paddingHorizontal: 5,
-                paddingVertical: 2,
-              },
+              ...(inlineIconUri
+                ? { inlineIcon: { iconUri: inlineIconUri, iconTintColor: icon.iconTintColor } }
+                : {
+                    pill: {
+                      borderColor: "transparent",
+                      borderWidth: 0,
+                      borderRadius: 6,
+                      paddingHorizontal: 5,
+                      paddingVertical: 2,
+                    },
+                  }),
               /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
               fontFamily: chipForeground ? fontFamilies.medium : textStyle.fontFamily,
               /* fork:end no3y-mobile-interface-font */
@@ -252,22 +276,15 @@ export function useEnrichedLinkVariants(
         }),
       ),
     // fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font
-    [chipForegrounds, links, textStyle, chipSizes, fontFamilies],
+    [chipForegrounds, fontFamilies, icons, links, textStyle, chipSizes],
     // fork:end no3y-mobile-interface-font
   );
   const linkPillContent = useMemo<Record<string, LinkPillContent>>(
     () =>
       Object.fromEntries(
-        [...links].map(([url, link]) => [
-          url,
-          {
-            label: link.label,
-            iconUri: link.icon ? Image.resolveAssetSource(link.icon)?.uri : undefined,
-            iconTintColor: link.chip?.tintsIcon ? chipForegrounds.get(url) : link.iconTintColor,
-          },
-        ]),
+        [...links].map(([url, link]) => [url, { label: link.label, ...icons.get(url) }]),
       ),
-    [chipForegrounds, links],
+    [icons, links],
   );
   return { linkVariants, linkPillContent };
 }

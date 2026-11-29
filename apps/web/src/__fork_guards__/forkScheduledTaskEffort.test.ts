@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { ModelSelection, ProviderInstanceId, ScheduledTask } from "@t3tools/contracts";
+import { ModelSelection, ScheduledTask } from "@t3tools/contracts";
 import { taskToDraft } from "../components/settings/scheduledTasksSettings.logic";
-import {
-  scheduledTaskModelSelection,
-  scheduledTaskModelWithOptions,
-} from "../custom/scheduled/scheduledTaskModel.logic";
+import { scheduledTaskModelWithOptions } from "../custom/scheduled/scheduledTaskModel.logic";
 
 const decodeTask = Schema.decodeSync(ScheduledTask);
 const saved = Schema.decodeSync(ModelSelection)({
@@ -16,13 +13,9 @@ const saved = Schema.decodeSync(ModelSelection)({
     { id: "serviceTier", value: "priority" },
   ],
 });
-const selected = { instanceId: saved.instanceId, model: saved.model };
 
+// The draft holds upstream's one modelSelection; the fork's picker edits its options.
 describe("fork guard: scheduled task effort", () => {
-  it("restores saved effort instead of losing it when parsing the model picker key", () => {
-    expect(scheduledTaskModelSelection(selected, saved)).toEqual(saved);
-  });
-
   it("round-trips edited effort through the persisted task and editor draft", () => {
     const edited = scheduledTaskModelWithOptions(saved, [
       { id: "reasoningEffort", value: "low" },
@@ -50,9 +43,7 @@ describe("fork guard: scheduled task effort", () => {
       lastRunError: null,
       runCount: 0,
     });
-    const draft = taskToDraft(task);
-    expect(draft.modelKey).toBe("codex:gpt-5.4");
-    expect(scheduledTaskModelSelection(selected, draft.baseModelSelection)).toEqual({
+    expect(taskToDraft(task).modelSelection).toEqual({
       ...saved,
       options: [
         { id: "reasoningEffort", value: "low" },
@@ -61,21 +52,8 @@ describe("fork guard: scheduled task effort", () => {
     });
   });
 
-  it.each([
-    { ...selected, model: "another-model" },
-    { ...selected, instanceId: ProviderInstanceId.make("another-instance") },
-  ])("does not carry effort across a change to %s", (next) => {
-    expect(scheduledTaskModelSelection(next, saved)).toEqual(next);
-    expect(scheduledTaskModelSelection(next, saved)?.options).toBeUndefined();
-  });
-
-  it("keeps configured default effort for a new task", () => {
-    expect(scheduledTaskModelSelection(saved, null)).toEqual(saved);
-  });
-
   it("clears effort without restoring the previous saved value", () => {
-    const cleared = scheduledTaskModelWithOptions(saved, undefined);
-    expect(scheduledTaskModelSelection(selected, cleared)).toEqual({
+    expect(scheduledTaskModelWithOptions(saved, undefined)).toEqual({
       instanceId: "codex",
       model: "gpt-5.4",
     });

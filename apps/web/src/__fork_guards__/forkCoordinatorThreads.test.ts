@@ -114,7 +114,7 @@ describe("fork guard: fork-coordinator-threads", () => {
       /\[data-fork-checkbox-pill\] \{[^}]*color: var\(--basic-text-strong, var\(--foreground\)\);/u,
     );
     expect(read("../custom/ComposerShell.css")).toMatch(
-      /\[data-fork-coordinator-toggle\] \{\s*background: transparent;/u,
+      /\[data-fork-coordinator-toggle\] \{\s*background: transparent;\s*height: var\(--fork-composer-action-slot\);\s*padding-block: 0;/u,
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");
