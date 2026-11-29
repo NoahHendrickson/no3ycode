@@ -68,6 +68,9 @@ export const QueuedThreadMessageSchema = Schema.Struct({
   runtimeMode: Schema.optional(RuntimeMode),
   interactionMode: Schema.optional(ProviderInteractionMode),
   creation: Schema.optional(QueuedThreadCreationSchema),
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  coordinator: Schema.optional(Schema.Boolean),
+  /* fork:end fork-coordinator-threads */
   createdAt: IsoDateTime,
 });
 
@@ -108,6 +111,10 @@ export interface QueuedThreadMessage {
   /** Starts a new provider session (`/clear`). */
   readonly freshContext?: boolean;
   readonly creation?: QueuedThreadCreation;
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  /** A new task started as a coordinator: delivery sends the rules, the tag, then the task. */
+  readonly coordinator?: boolean;
+  /* fork:end fork-coordinator-threads */
   readonly createdAt: string;
 }
 

@@ -10,6 +10,7 @@ import FolderTreeIcon from "@hugeicons/core-free-icons/FolderTreeIcon";
 import GitBranchIcon from "@hugeicons/core-free-icons/GitBranchIcon";
 import LaptopIcon from "@hugeicons/core-free-icons/LaptopIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import { useNavigation } from "@react-navigation/native";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -60,6 +61,7 @@ import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
 import { useRemoteConnectionStatus } from "../src/state/use-remote-environment-registry";
 import { useNo3ySentChats } from "./no3yChatTagging";
+import { setNo3yCoordinatorDraft, useNo3yCoordinatorDraft } from "./no3yCoordinatorDraft";
 import {
   flatGlassPalette,
   NO3Y_FONT,
@@ -860,8 +862,11 @@ function DraftPill(props: {
   readonly disabled: boolean;
   readonly palette: FlatGlassPalette;
   readonly onPress: () => void;
+  /** A switch (the Coordinator pill, iOS kit 33:473): a checkbox leads, and the icon stays a
+      stroke. */
+  readonly checked?: boolean;
 }) {
-  const { palette } = props;
+  const { palette, checked } = props;
   return (
     <Animated.View
       layout={NO3Y_LAYOUT}
@@ -869,8 +874,11 @@ function DraftPill(props: {
       style={{ maxWidth: "100%", flexShrink: 1 }}
     >
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={checked === undefined ? "button" : "checkbox"}
         accessibilityLabel={props.accessibilityLabel}
+        accessibilityState={
+          checked === undefined ? undefined : { checked, disabled: props.disabled }
+        }
         disabled={props.disabled}
         onPress={props.onPress}
         style={({ pressed }) => ({
@@ -880,12 +888,36 @@ function DraftPill(props: {
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
-          paddingHorizontal: 12,
+          paddingLeft: checked === undefined ? 12 : 10,
+          paddingRight: 12,
           opacity: props.disabled ? 0.45 : pressed ? 0.6 : 1,
         })}
       >
         <No3yGlassLayer radius={PILL_HEIGHT / 2} />
-        <HugeIcon icon={props.icon} size={16} color={palette.foreground} filled />
+        {checked === undefined ? null : (
+          <View
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: 4,
+              borderWidth: checked ? 0 : 1,
+              borderColor: palette.faintInk,
+              backgroundColor: checked ? palette.primaryFill : "transparent",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {checked ? (
+              <HugeIcon icon={Tick02Icon} size={12} color={palette.primaryInk} strokeWidth={3} />
+            ) : null}
+          </View>
+        )}
+        <HugeIcon
+          icon={props.icon}
+          size={16}
+          color={palette.foreground}
+          filled={checked === undefined}
+        />
         <Text
           numberOfLines={1}
           style={{ flexShrink: 1, ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
@@ -897,19 +929,21 @@ function DraftPill(props: {
   );
 }
 
-/** The worktree, base branch and (with 2+ machines) machine pills; gone once the thread starts. */
+/** The worktree, base branch and (with 2+ machines) machine pills, then the Coordinator switch
+    (fork-coordinator-threads); gone once the thread starts. */
 function DraftPills(props: { readonly requirePick: boolean }) {
   const flow = useNewTaskFlow();
   const navigation = useNavigation();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
+  const coordinator = useNo3yCoordinatorDraft(flow.draftKey);
   // Nothing to set up for until a project is picked.
   if (flow.selectedProject === null || (props.requirePick && flow.selectedProjectKey === null)) {
     return null;
   }
   const showWorkspace = flow.canChooseWorkspace && flow.isGitRepo;
   const showMachine = flow.environments.length > 1;
-  if (!showWorkspace && !showMachine) return null;
+  const draftKey = flow.draftKey;
 
   const availableCurrentBranchName =
     flow.availableBranches.find((branch) => branch.current)?.name ??
@@ -985,6 +1019,17 @@ function DraftPills(props: { readonly requirePick: boolean }) {
           onPress={() => open("NewTaskEnvironment")}
         />
       ) : null}
+      {draftKey === null ? null : (
+        <DraftPill
+          icon={WorkflowSquare10Icon}
+          label="Coordinator"
+          accessibilityLabel="Coordinator"
+          checked={coordinator}
+          disabled={locked}
+          palette={palette}
+          onPress={() => setNo3yCoordinatorDraft(draftKey, !coordinator)}
+        />
+      )}
     </View>
   );
 }

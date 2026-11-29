@@ -24,6 +24,14 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
+/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+import {
+  coordinatorFirstSendTurns,
+  type StartTurnCommand,
+} from "@t3tools/client-runtime/fork-coordinator-threads";
+import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
+import { setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
+/* fork:end fork-coordinator-threads */
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -574,6 +582,9 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
       rollback = null;
       if (queuedMessage.creation) {
         clearThreadComposerError(threadKey, queuedMessage.messageId);
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        if (queuedMessage.coordinator === true) setNo3yCoordinatorDraft(draftKey, true);
+        /* fork:end fork-coordinator-threads */
         recordPendingThreadCreationOutcome({
           kind: "failed",
           message: queuedMessage,
@@ -1189,7 +1200,7 @@ export function createThreadOutboxDelivery(): {
       };
     }
     launchedCreations.set(persistedMessage.messageId, { revision: deliveryRevision, workspace });
-    const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
+    const launch = {
       environmentId: queuedMessage.environmentId,
       input: buildProjectThreadStartTurnInput({
         projectId: creation.projectId,
@@ -1225,7 +1236,49 @@ export function createThreadOutboxDelivery(): {
           : { worktreeRepositories: workspace.repositories }),
         worktreeBranchName: buildTemporaryWorktreeBranchName(randomHex),
       }),
-    });
+    };
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    // A coordinator's first send, as on web: the rules create the thread, the tag makes it a
+    // coordinator, then the task queues behind the rules. Each step has its own command id, so a
+    // resend after a failed step is replayed by the server for the steps it already took.
+    let send: StartTurnCommand = launch;
+    if (queuedMessage.coordinator === true) {
+      const turns = coordinatorFirstSendTurns(
+        launch,
+        MessageId.make(`${queuedMessage.messageId}:coordinator-rules`),
+      );
+      const steps: ReadonlyArray<Effect.Effect<AtomCommandResult<unknown, unknown>>> = [
+        deliveryCommand(threadEnvironment.startTurn, {
+          environmentId: turns.rules.environmentId,
+          input: {
+            ...turns.rules.input,
+            commandId: settingsCommandId(queuedMessage, "coordinator-rules"),
+          },
+        }),
+        deliveryCommand(threadEnvironment.setTag, {
+          environmentId: queuedMessage.environmentId,
+          input: {
+            commandId: settingsCommandId(queuedMessage, "coordinator-tag"),
+            threadId: queuedMessage.threadId,
+            tag: FORK_COORDINATOR_TAG,
+            tagged: true,
+          },
+        }),
+      ];
+      for (const step of steps) {
+        if (!hasAccess()) return;
+        const result = yield* step;
+        if (AsyncResult.isFailure(result) && !hasAccess()) return;
+        const stepFailure = reportCommandFailure(queuedMessage, result, "start-turn");
+        if (stepFailure?.action === "retry") return yield* retryDelivery;
+        if (stepFailure?.action === "restore") {
+          return yield* restoreQueuedMessage(persistedMessage, stepFailure.message);
+        }
+      }
+      send = turns.task;
+    }
+    /* fork:end fork-coordinator-threads */
+    const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);
     if (AsyncResult.isFailure(deliveryResult) && !hasAccess()) return;
     const failure = reportCommandFailure(queuedMessage, deliveryResult, "start-turn");
     if (failure?.action === "retry") {

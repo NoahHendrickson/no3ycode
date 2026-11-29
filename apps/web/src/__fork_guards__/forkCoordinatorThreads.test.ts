@@ -248,4 +248,31 @@ describe("fork guard: fork-coordinator-threads", () => {
       "delegatedQuestionOf: () => null,",
     );
   });
+
+  it("switches coordinating on the phone: the ⋯ menu, and the New agent pill through the outbox", () => {
+    const mobile = "../../../mobile/";
+    // The ⋯ menu runs web's switch steps (tag, then rules, the tag back if they fail).
+    const coordinator = read(`${mobile}fork/no3yCoordinator.ts`);
+    expect(coordinator).toContain("await switchCoordinator(on, {");
+    expect(coordinator).toContain("coordinatorMenuItems(shell.source, true)");
+    expect(read(`${mobile}fork/No3yScreenHeader.tsx`)).toContain(
+      "...(coordinatorItem === null ? [] : [coordinatorItem]),",
+    );
+    expect(read(`${mobile}src/features/threads/ThreadRouteScreen.tsx`)).toContain(
+      "threadId: selectedThread.id,",
+    );
+    // The pill marks the queued task; the outbox sends the rules, the tag, then the task.
+    expect(read(`${mobile}fork/No3yNewAgent.tsx`)).toContain("checked={coordinator}");
+    expect(read(`${mobile}src/features/threads/NewTaskDraftScreen.tsx`)).toContain(
+      "const task = coordinator ? { ...message, coordinator } : message;",
+    );
+    const delivery = read(`${mobile}src/state/threadOutboxDelivery.ts`);
+    expect(delivery).toContain("if (queuedMessage.coordinator === true) {");
+    expect(delivery).toContain("const turns = coordinatorFirstSendTurns(");
+    expect(delivery).toContain('commandId: settingsCommandId(queuedMessage, "coordinator-tag"),');
+    expect(delivery).toContain("send = turns.task;");
+    expect(read(`${mobile}src/state/thread-outbox-model.ts`)).toContain(
+      "coordinator: Schema.optional(Schema.Boolean),",
+    );
+  });
 });

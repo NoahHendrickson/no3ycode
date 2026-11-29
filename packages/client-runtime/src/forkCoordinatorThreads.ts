@@ -185,3 +185,17 @@ export async function sendCoordinatorFirstTurn<R extends Outcome, T extends Outc
   if (task._tag === "Success") steps.sent();
   return task;
 }
+
+/** Switching a thread's coordinating on or off: tags or untags the thread, then tells it. When the
+    telling fails the tag goes back, so the thread never coordinates without its rules or keeps
+    them untagged (each command reports its own failure). */
+export async function switchCoordinator(
+  on: boolean,
+  steps: {
+    readonly setTag: (tagged: boolean) => Promise<Outcome>;
+    readonly tell: () => Promise<boolean>;
+  },
+): Promise<void> {
+  if ((await steps.setTag(on))._tag !== "Success") return;
+  if (!(await steps.tell())) await steps.setTag(!on);
+}
