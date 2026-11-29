@@ -26,7 +26,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain('entry.kind === "fork-thread-launch" ||');
     expect(logic).toContain('case "fork-thread-launch":');
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "<ForkThreadLaunchList launches={row.launches} />",
+      "<ForkThreadRowList rows={row.launches} />",
     );
   });
 
@@ -61,7 +61,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a work report's notice as the reporting thread's row", () => {
     const row = readSibling("../components/chat/TimelineWorkEntryRow.tsx");
-    expect(row).toContain("forkWorkReportOf(item)");
+    expect(row).toContain("forkWorkReportOfWorkEntry(props.workEntry)");
     expect(row).toContain("<ForkWorkReportRow");
   });
 
@@ -73,10 +73,12 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("const result = placeLaunchesUnderReplies(");
+    // Finished reports join their wake's reply (a quiet wake's, the reply before) in the same pass,
+    // above the reply's actions, never above its work log or under its actions.
+    expect(logic).toContain("const result = placeThreadRowsUnderReplies(");
     expect(logic).toContain("forkLaunched,");
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
-      "<ForkThreadLaunchList launches={row.forkLaunches}",
+      "<ForkThreadRowList rows={row.forkThreadRows}",
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");

@@ -172,7 +172,7 @@ import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
 /* fork:end fork-coordinator-threads */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-import { ForkThreadLaunchList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
+import { ForkThreadRowList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
@@ -1914,7 +1914,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "html-render" ? <HtmlRenderTimelineRow row={row} /> : null}
       {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
       {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-      {row.kind === "fork-thread-launch" ? <ForkThreadLaunchList launches={row.launches} /> : null}
+      {row.kind === "fork-thread-launch" ? <ForkThreadRowList rows={row.launches} /> : null}
       {/* fork:end fork-thread-launch-cards */}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}

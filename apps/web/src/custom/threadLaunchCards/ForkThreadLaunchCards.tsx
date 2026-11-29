@@ -1,6 +1,6 @@
 /**
  * Threads in a conversation as a light tree — see `.fork/customizations.yaml#fork-thread-launch-cards`.
- * A reply's launches hang off it; a reply a report started opens with that thread's row. Rows read
+ * A reply's thread rows (its launches and finished reports) hang off it above its actions. Rows read
  * the thread live and open it in a split beside this conversation.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -38,7 +38,11 @@ import {
   readyCardLink,
   threadRowLiveState,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import { type ForkThreadLaunch, threadLaunchActivityLine } from "./threadLaunch.logic";
+import {
+  type ForkThreadLaunch,
+  type ForkThreadRow,
+  threadLaunchActivityLine,
+} from "./threadLaunch.logic";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
 const readyCardsShown = new Set<string>();
@@ -208,9 +212,9 @@ function ThreadMark(props: {
   );
 }
 
-/** The threads one reply's turn started, one hooked row each. */
-export function ForkThreadLaunchList(props: {
-  readonly launches: ReadonlyArray<{ readonly id: string; readonly launch: ForkThreadLaunch }>;
+/** A reply's thread rows (or a turn's launches with no reply), one hooked row each. */
+export function ForkThreadRowList(props: {
+  readonly rows: ReadonlyArray<ForkThreadRow>;
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
@@ -219,18 +223,20 @@ export function ForkThreadLaunchList(props: {
       className={cn("flex flex-col gap-1 ps-1", props.className)}
       data-fork-thread-launch-cards=""
     >
-      {props.launches.map(({ id, launch }) => (
-        <li key={id} className="max-w-full">
-          {launch.threadId === null ? (
-            <PendingLaunchRow launch={launch} />
+      {props.rows.map((row) => (
+        <li key={row.id} className="max-w-full">
+          {row.kind === "report" ? (
+            <ReportThreadRow report={row.report} label={row.label} />
+          ) : row.launch.threadId === null ? (
+            <PendingLaunchRow launch={row.launch} />
           ) : (
             <ForkThreadHookRow
               kind="launch"
               threadRef={scopeThreadRef(
-                launch.environmentId ?? ctx.activeThreadEnvironmentId,
-                launch.threadId,
+                row.launch.environmentId ?? ctx.activeThreadEnvironmentId,
+                row.launch.threadId,
               )}
-              fallbackTitle={launch.title}
+              fallbackTitle={row.launch.title}
               hostRef={ctx.threadRef}
             />
           )}
@@ -240,24 +246,46 @@ export function ForkThreadLaunchList(props: {
   );
 }
 
-/** A work report's notice as the row of the thread it came from, heading the reply it started.
-    The plain notice shows when its thread is not on this machine's list. */
+/** The thread a work report came from, on this conversation's machine. */
+function useForkWorkReportThread(report: ForkWorkReport) {
+  const environmentId = use(TimelineRowCtx).activeThreadEnvironmentId;
+  // A report from an older server names its thread only in the key. The machine's thread list
+  // changes only when a thread comes or goes, and its id index is built once per list, so a row
+  // neither rescans every thread nor wakes on every update.
+  const threadIds = forkWorkReportThreadIds(useEnvironmentThreadRefs(environmentId));
+  const threadId = report.threadId ?? forkWorkReportThreadId(report.key, threadIds);
+  const thread = useQuietThreadShell(
+    threadId === null ? null : scopeThreadRef(environmentId, threadId),
+  );
+  return { thread, threadId, environmentId };
+}
+
+/** A finished report's thread row inside a reply; its notice when the thread is not listed. */
+function ReportThreadRow(props: { readonly report: ForkWorkReport; readonly label: string }) {
+  const ctx = use(TimelineRowCtx);
+  const { thread, environmentId } = useForkWorkReportThread(props.report);
+  if (thread === null) return <span className="text-sm text-muted-foreground">{props.label}</span>;
+  return (
+    <ForkThreadHookRow
+      kind="report"
+      threadRef={scopeThreadRef(environmentId, thread.id)}
+      fallbackTitle={null}
+      hostRef={ctx.threadRef}
+    />
+  );
+}
+
+/** A work report's notice where its reply does not carry it: its thread's row, or the card of
+    the question or approval it waits on. The plain notice shows when its thread is not on this
+    machine's list. */
 export function ForkWorkReportRow(props: {
   readonly report: ForkWorkReport;
   readonly fallback: ReactNode;
 }) {
   const ctx = use(TimelineRowCtx);
   const host = useForkThreadHost();
-  const environmentId = ctx.activeThreadEnvironmentId;
   const { key } = props.report;
-  // A report from an older server names its thread only in the key. The machine's thread list
-  // changes only when a thread comes or goes, and its id index is built once per list, so a row
-  // neither rescans every thread nor wakes on every update.
-  const threadIds = forkWorkReportThreadIds(useEnvironmentThreadRefs(environmentId));
-  const threadId = props.report.threadId ?? forkWorkReportThreadId(key, threadIds);
-  const thread = useQuietThreadShell(
-    threadId === null ? null : scopeThreadRef(environmentId, threadId),
-  );
+  const { thread, threadId, environmentId } = useForkWorkReportThread(props.report);
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
   if (thread === null) return props.fallback;
