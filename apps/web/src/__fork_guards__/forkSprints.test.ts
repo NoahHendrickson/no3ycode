@@ -112,8 +112,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 11,
-  sha256: "9dec42585bc08d4f257e3c7746a13308a51780938bdee46178c347edfecf3bb9",
+  version: 12,
+  sha256: "0d6de32b328cbe5d531f383e21069f05ff3af7a1cf7f29e9c4fc3730fdb2ca38",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -258,15 +258,13 @@ describe("fork guard: fork-sprints", () => {
           "x",
         );
       }
+      // CLAUDE.md imports the plan, state and memory whole, so session start lists only the library.
+      for (const file of [SPRINT_PLAN_FILE, "STATE.md", SPRINT_MEMORY_FILE]) {
+        expect(seededFile("CLAUDE.md")).toContain(`\n@${file}\n`);
+      }
       const started = runSessionStart();
       expect(started.length).toBeLessThan(limit);
-      expect(started).toContain("Goal: Ship it");
-      expect(started).toContain(
-        `(Cut after ${SPRINT_FILE_PREVIEW_BYTES} bytes: read STATE.md for the rest.)`,
-      );
-      expect(started).toContain(
-        "Your MEMORY.md is too long to show here. Read the whole file before you act.",
-      );
+      expect(started).not.toMatch(/Goal: Ship it|state line|memory line/);
       expect(started).toContain("Library files: 120, newest first:");
       expect(started).toContain("(List the folder for the rest.)");
       // The session start marked what it showed, so the first turn repeats none of it.

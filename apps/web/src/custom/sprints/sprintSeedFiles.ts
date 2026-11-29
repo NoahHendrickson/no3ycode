@@ -1,7 +1,8 @@
 /**
  * The files a new sprint's folder starts with — see `.fork/customizations.yaml#fork-sprints`.
- * Claude Code reloads CLAUDE.md from disk at session start and after compaction; the hooks
- * re-show PLAN.md, STATE.md and MEMORY.md whenever context is new and shape the compaction summary.
+ * Claude Code reloads CLAUDE.md and its imports (PLAN.md, STATE.md, MEMORY.md among them) from disk
+ * at session start and after compaction, but not mid-session; the hooks show what changed between
+ * and shape the compaction summary.
  */
 import type { ModelSelection } from "@t3tools/contracts";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
@@ -18,7 +19,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 11;
+export const SPRINT_RULES_VERSION = 12;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -134,14 +135,14 @@ PLAN.md is the sprint. Keep it short and current, and rewrite lines instead of a
 
 ## STATE.md
 
-STATE.md is your own working state. Its start is shown to you whenever your context is new; when it says it was cut, read the rest. Keep it under about 100 lines and ${SPRINT_FILE_BUDGET_KB} KB:
+STATE.md is your own working state. It is imported at the end of this file, so you have all of it whenever your context is new. Keep it under about 100 lines and ${SPRINT_FILE_BUDGET_KB} KB:
 
 - **Open**: each thread you started that is not finished: its \`link\`, its id and its purpose. Take finished work off.
 - **Log**: one dated line for each decision or finished piece of work, newest first, at most 30 lines.
 
 ## MEMORY.md
 
-MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and whenever your context is new it is shown to you, or you are told to read it. When it changes, your next message shows the lines that changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, a sentence or two long, and the whole file under about ${SPRINT_FILE_BUDGET_KB} KB, since every thread reads all of it: a longer note goes in the library, with a line here pointing to it. When your next message says it is over that, move the longest lines' detail into the library. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
+MEMORY.md is the memory you share with your threads. Every thread reads it before it starts, and it is imported at the end of this file, so you have all of it whenever your context is new. When it changes, your next message shows the lines that changed. It holds what anyone working on this sprint should know: decisions, constraints, gotchas, how things are set up, your owner's preferences. One dated line each, a sentence or two long, and the whole file under about ${SPRINT_FILE_BUDGET_KB} KB, since every thread reads all of it: a longer note goes in the library, with a line here pointing to it. When your next message says it is over that, move the longest lines' detail into the library. Replace a line when the fact changes instead of adding one that contradicts it. Threads add to it as they learn; you add what your owner decides or prefers, in the same turn.
 
 ## Library
 
@@ -153,6 +154,16 @@ MEMORY.md is the memory you share with your threads. Every thread reads it befor
 - **Files win.** If a conversation summary disagrees with this file, PLAN.md, STATE.md or MEMORY.md, the files are right.
 - **This folder is your only memory.** This file is your standing instructions and you cannot edit it.
 - **The conversation is your archive.** If your owner refers to something you cannot see, read the latest messages of this conversation with \`t3_thread_read\` (thread id \`${sprint.threadId}\`, \`limit: 20\`, \`maxCharsPerItem: 1500\`) before you answer. Never page through the whole conversation.
+
+## Your plan, state and memory
+
+The lines below import ${SPRINT_PLAN_FILE}, STATE.md and ${SPRINT_MEMORY_FILE} as they were when this session started or was last compacted. What changed since then is shown in your messages or was written by you. If a file's text is not shown below, read it.
+
+@${SPRINT_PLAN_FILE}
+
+@STATE.md
+
+@${SPRINT_MEMORY_FILE}
 `;
 }
 
@@ -225,7 +236,7 @@ Write every finished action as a dated, past-tense fact ("Started the composer t
     stays under this, printing its sections against one budget and naming what it left out. */
 export const SPRINT_HOOK_OUTPUT_LIMIT = 9_500;
 const HOOK_BUDGET = 8_500;
-/** A whole file shown as is: PLAN.md, STATE.md, an owner's save, a short MEMORY.md. */
+/** A file the owner saved in the panel, shown as is. */
 export const SPRINT_FILE_PREVIEW_BYTES = 2_500;
 /** MEMORY.md's new lines, or the whole file when nothing was shown before. */
 export const SPRINT_CHANGE_PREVIEW_BYTES = 4_000;
@@ -373,25 +384,8 @@ exit 0
 const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: started, cleared or compacted (T3 Code writes this file).
 . "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
 
-show_file() {
-  [ -f "$D/$1" ] || return 0
-  emit "$(echo "Your $1 as it is on disk now:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $1" < "$D/$1")" \\
-    "Your $1 is too long to show here. Read it before you act."
-}
-show_file ${SPRINT_PLAN_FILE}
-show_file STATE.md
-
-# A memory cut short reads as the whole of it, so one too long is only pointed to.
-if [ -f "$M" ]; then
-  if [ "$(wc -c < "$M")" -le ${SPRINT_FILE_PREVIEW_BYTES} ]; then
-    emit "$(echo "Your MEMORY.md as it is on disk now:"; cat "$M")" \\
-      "Your MEMORY.md is too long to show here. Read the whole file before you act."
-  else
-    echo "Your MEMORY.md is too long to show here. Read the whole file before you act."
-  fi
-fi
-
-# What it showed is what the turn hook compares against.
+# CLAUDE.md imports PLAN.md, STATE.md and MEMORY.md in full, read from disk alongside this hook, so
+# the turn hook compares against the memory as it stands now.
 snapshot_memory
 save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
