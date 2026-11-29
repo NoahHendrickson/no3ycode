@@ -219,6 +219,12 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("wrapper around upstream's ThreadHoverCardPopup, which places it", {
     "SubagentRowHoverCardPopup.tsx": ["SubagentRowHoverCardPopup"],
   }),
+  ...b5Exempt(
+    "settings row: upstream SettingsRow and Switch over a fork setting, no look of its own",
+    {
+      "noeyLessZen.tsx": ["NoeyLessZenRow"],
+    },
+  ),
   ...b5Exempt("wrapper around an upstream control that reads live state itself", {
     "ComposerModelPicker.tsx": ["ComposerModelPicker"],
     "DraftMachineChip.tsx": ["DraftMachineChip"],

@@ -429,24 +429,23 @@ function BotThreadsRow(props: { readonly row: BotWorkRow; readonly current: bool
 const ROW_DENSITY = {
   // A Petal's work panel: small type, the time muted.
   petal: {
-    item: "gap-2.5 px-1.5",
-    lines: "gap-1",
+    item: "gap-x-2.5 gap-y-1 px-1.5",
     title: "text-sm",
     time: "text-xs text-muted-foreground",
   },
   // A sprint's and a coordinator's panel (Basic UI kit 551:2943): the sidebar's thread title type
   // and the second line's for the time, muted, so the rows follow Sidebar font size (owner).
   compact: {
-    item: "gap-2 px-2.5",
-    lines: "gap-1.5",
+    item: "gap-x-2 gap-y-1.5 px-2.5",
     title: "text-sidebar-title",
     time: "text-sidebar-label text-muted-foreground",
   },
 } as const;
 
-/** A bot panel's thread row: its status mark, then the title and time over `detail`, the
-    second line each panel draws its own way. Both panels' rows share it, so they keep one focus,
-    current and menu behaviour. */
+/** A bot panel's thread row: its status mark, then the title and time over `detail`, which
+    each panel draws its own way. With `arm`, an arm drops from the mark and turns into the
+    detail's last line (a sprint card's status line). Both panels' rows share it, so they keep one
+    focus, current and menu behaviour. */
 export function BotThreadsRowFrame(
   props: Pick<
     BotThreadsRowViewProps,
@@ -454,6 +453,7 @@ export function BotThreadsRowFrame(
   > & {
     readonly density: keyof typeof ROW_DENSITY;
     readonly detail: ReactNode;
+    readonly arm?: boolean;
   },
 ) {
   const density = ROW_DENSITY[props.density];
@@ -464,7 +464,7 @@ export function BotThreadsRowFrame(
         onClick={props.onOpen}
         onContextMenu={props.onContextMenu}
         className={cn(
-          "items-start py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "grid grid-cols-[auto_minmax(0,1fr)] items-start py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           density.item,
           props.current && "bg-accent",
         )}
@@ -474,15 +474,23 @@ export function BotThreadsRowFrame(
         <span className={cn("flex h-lh w-3 shrink-0 items-center justify-center", density.title)}>
           <SidebarV2StatusMark status={props.status} seed={props.seed} idle="dot" />
         </span>
-        <span className={cn("flex min-w-0 flex-1 flex-col", density.lines)}>
-          <span className="flex min-w-0 items-center gap-2">
-            <span className={cn("min-w-0 flex-1 truncate text-foreground", density.title)}>
-              {props.title}
-            </span>
-            <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className={cn("min-w-0 flex-1 truncate text-foreground", density.title)}>
+            {props.title}
           </span>
-          {props.detail}
+          <span className={cn("shrink-0 tabular-nums", density.time)}>{props.time}</span>
         </span>
+        {props.arm === true ? (
+          // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.
+          <span
+            aria-hidden
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- in the status line's own lh, so the turn follows the sidebar font size
+            className="col-start-1 row-start-2 ms-1.5 -me-2.5 mb-[0.375lh] self-stretch rounded-bl-md border-b border-l border-muted-foreground/60 text-sidebar-meta"
+          />
+        ) : null}
+        {props.detail == null ? null : (
+          <span className="col-start-2 row-start-2 min-w-0">{props.detail}</span>
+        )}
       </ListItem>
     </li>
   );

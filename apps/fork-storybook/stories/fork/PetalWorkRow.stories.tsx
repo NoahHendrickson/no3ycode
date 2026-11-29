@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { resolvePullRequestState } from "~/components/pullRequest/pullRequestPresentation";
-import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
-import { BotThreadsCompactRowView } from "~/custom/bots/BotThreadsCompactRow";
 import { BotThreadsRowView } from "~/custom/bots/BotThreadsPanel";
 import { BotThreadsPanelControls } from "~/custom/bots/BotThreadsPanelControls";
 import { EMPTY_BOT_THREADS_VIEW, useBotThreadsViewStore } from "~/custom/bots/botThreadsPanelStore";
@@ -113,64 +110,6 @@ export const States: Story = {
     <>
       {ROWS.map(([name, row]) => (
         <BotThreadsRowView key={name} {...row} seed={name} />
-      ))}
-    </>
-  ),
-};
-
-const CHIP_STATE = {
-  "Open PR": "open",
-  "Draft PR": "draft",
-  "Merged PR": "merged",
-  "Closed PR": "closed",
-} as const;
-const MERGED = pullRequestLookOf({ state: "merged", isDraft: false, checksState: null });
-/** What each row has already landed: one merged, then more than the row shows. */
-const MERGED_BEFORE: Partial<Record<string, ReadonlyArray<number>>> = {
-  "Open PR": [358],
-  "Draft PR": [355, 352, 349, 344],
-};
-const STORY_ENVIRONMENT = EnvironmentId.make("story");
-const OPUS = {
-  environmentId: STORY_ENVIRONMENT,
-  instanceId: "claudeAgent",
-  driver: ProviderDriverKind.make("claudeAgent"),
-  label: "Opus 5.5",
-  effort: "High",
-};
-const NEON = {
-  environmentId: STORY_ENVIRONMENT,
-  instanceId: "antigravity",
-  driver: ProviderDriverKind.make("antigravity"),
-  label: "Gemini 4 Neon",
-  effort: "High",
-};
-
-/** The same threads on two lines each, as a sprint's and a coordinator's panels list them: the
-    pull request as the composer's chip (its row variant), the thread's earlier merged ones (one,
-    then "+N"), then the model the thread runs. */
-export const Compact: Story = {
-  render: () => (
-    <>
-      {ROWS.map(([name, row]) => (
-        <BotThreadsCompactRowView
-          key={name}
-          {...row}
-          seed={name}
-          pullRequests={
-            row.pullRequest === null
-              ? []
-              : [
-                  {
-                    ...row.pullRequest,
-                    chipState: CHIP_STATE[name as keyof typeof CHIP_STATE],
-                    checks: name === "Open PR" ? "pending" : null,
-                  },
-                  ...(MERGED_BEFORE[name] ?? []).map((number) => ({ number, ...MERGED })),
-                ]
-          }
-          model={name === "Closed PR" ? NEON : OPUS}
-        />
       ))}
     </>
   ),
