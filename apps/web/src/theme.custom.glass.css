@@ -443,7 +443,7 @@
     [data-fork-composer-stack="true"]
     [data-fork-coordinator-toggle] {
     --fork-glass-frost-wash: var(--fork-composer-vessel-bg);
-    --fork-glass-frost-radius: var(--radius-lg);
+    --fork-glass-frost-radius: var(--fork-coordinator-toggle-radius);
   }
 
   :root[data-fork="noahhendrickson-t3code"]:where(

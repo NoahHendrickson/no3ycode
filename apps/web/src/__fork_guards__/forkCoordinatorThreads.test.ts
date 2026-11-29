@@ -100,7 +100,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     const toggle = read("../custom/coordinator/CoordinatorDraftToggle.tsx");
     expect(toggle).toContain("<CheckboxPill");
     expect(toggle).toContain("data-fork-coordinator-toggle");
-    expect(toggle).toContain("icon={WorkflowSquare10Icon}");
+    expect(toggle).toContain("icon={CoordinatorIcon}");
     const pill = read("../custom/CheckboxPill.tsx");
     expect(pill).toContain("<label");
     expect(pill).toContain('variant="contrast"');
@@ -110,8 +110,14 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(read("../custom/forkDraftLiquidGlass.ts")).toContain(
       '"[data-fork-coordinator-toggle]",',
     );
-    expect(read("../custom/ComposerShell.css")).toMatch(
+    const shellCss = read("../custom/ComposerShell.css");
+    expect(shellCss).toMatch(
       /\[data-fork-coordinator-toggle\] \{\s*background: var\(--fork-composer-vessel-bg\);/u,
+    );
+    // Figma 558:7712: a white wash and lit rim on their own layer, over whichever surface paints.
+    expect(shellCss).toContain("--fork-coordinator-toggle-radius: 10px;");
+    expect(shellCss).toMatch(
+      /&::after \{[^}]*background: var\(--fork-coordinator-toggle-wash\);\s*box-shadow: var\(--fork-coordinator-toggle-rim\);/u,
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");

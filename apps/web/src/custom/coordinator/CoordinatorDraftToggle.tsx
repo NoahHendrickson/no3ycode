@@ -2,7 +2,7 @@
     in the card's own surface (ComposerShell.css) — see
     `.fork/customizations.yaml#fork-coordinator-threads`. */
 import { CheckboxPill } from "../CheckboxPill";
-import { WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
+import { CoordinatorIcon } from "../icons/CoordinatorIcon";
 
 export function CoordinatorDraftToggle(props: {
   readonly on: boolean;
@@ -20,7 +20,7 @@ export function CoordinatorDraftToggle(props: {
       onCheckedChange={props.onChange}
       disabled={props.disabled}
       label="Coordinator"
-      icon={WorkflowSquare10Icon}
+      icon={CoordinatorIcon}
       tooltip="Start as a coordinator: it hands the work to delegated threads and stays free to talk"
     />
   );

@@ -291,8 +291,11 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     const overPicture = (selector: string) =>
       selector.includes('[data-fork-glass-picture="off"]') &&
       /\[data-fork-opaque-backdrop\]|\[data-fork-glass-over-picture\]/u.test(selector);
+    // A rule gated off the vibrancy material sits on an opaque stage (Liquid Glass, web).
+    const offVibrancy = (selector: string) =>
+      selector.replace(/\s+/gu, "").includes(`:not([${FORK_SIDEBAR_VIBRANCY_ATTRIBUTE}="true"])`);
     for (const rule of glassRules) {
-      if (overPicture(rule.selector)) continue;
+      if (overPicture(rule.selector) || offVibrancy(rule.selector)) continue;
       for (const [, value] of rule.body.matchAll(/(?:-webkit-)?backdrop-filter:\s*([^;]+);/gu)) {
         expect(
           value?.trim(),

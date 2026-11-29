@@ -2136,6 +2136,7 @@
       [data-fork-composer-action="dictate"],
       [data-chat-provider-model-picker-traits],
       [data-fork-composer-status-chip="stash"],
+      [data-fork-coordinator-toggle],
       [data-fork-composer-control-row] :is(button, [data-slot="button"], [data-fork-context-chip])
     ) {
     color: var(--fork-white);
@@ -2193,6 +2194,12 @@
       var(--fork-composer-control-hover),
       var(--fork-composer-control-hover)
     );
+  }
+
+  /* The Coordinator pill blurs at its Figma's 24 (558:7712), 12px in CSS. */
+  &[data-fork-coordinator-toggle] {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 }
 
