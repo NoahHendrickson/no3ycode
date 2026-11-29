@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
 import {
   MessageId,
   ProviderInstanceId,
@@ -13,6 +13,7 @@ import {
   apnsPayload,
   applyShellItem,
   isAutomationRunWithoutThread,
+  isQuietCoordinatorWake,
   makeBurstGate,
   makeTracker,
   no3yLiveActivityCard,
@@ -20,6 +21,7 @@ import {
   pairingTokenFromUrl,
   parseRegistration,
   QUIET_FOLLOW_UP_MS,
+  type AlertRun,
   type ApnsNotification,
 } from "./no3yPush.mts";
 
@@ -388,6 +390,7 @@ describe("automation runs that make no thread stay silent", () => {
     threadId: "thread-1",
     latestRunId: "run-2",
     launchedByAutomation: false,
+    coordinator: false,
     silentReason: null,
   };
   const user = (runId: string, scheduledTaskId?: string) => ({
@@ -417,6 +420,100 @@ describe("automation runs that make no thread stay silent", () => {
         { turnItems: [user("run-1"), user("run-2", "task")], hasMoreHistory: false },
       ),
     ).toBe(false);
+  });
+});
+
+describe("a coordinator's quiet wakes stay silent", () => {
+  const coordinator = (overrides: Partial<ObservedThread>) =>
+    thread({
+      id: "coord-1" as ThreadId,
+      title: "Coordinator",
+      tags: ["coordinator"],
+      ...overrides,
+    });
+  const notice = (outcome: string) => ({
+    type: "notification",
+    runId: "run-2",
+    source: { kind: "delegated_task" },
+    outcome,
+  });
+  const reply = (text: string) => ({
+    type: "assistant_message",
+    runId: "run-2",
+    text,
+    streaming: false,
+  });
+  const user = (runId: string) => ({ type: "user_message", runId, createdBy: "user" });
+  // The owner's earlier turn that started the child, then the wake's own items.
+  const window = (...turnItems: Parameters<typeof isQuietCoordinatorWake>[1]["turnItems"]) => ({
+    hasMoreHistory: false,
+    turnItems: [user("run-1"), { ...reply("Started the child."), runId: "run-1" }, ...turnItems],
+  });
+
+  it("hands the completion to the transcript check as a coordinator's", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const runs: AlertRun[] = [];
+    const t = makeTracker(
+      "env-1" as EnvironmentId,
+      (_n, run) => runs.push(run),
+      () => {},
+    );
+    for (const shell of [coordinator({}), thread({ id: "plain" as ThreadId })]) {
+      observeThread(t, { ...shell, latestRunId: "run-2" as RunId }, false);
+      observeThread(t, { ...shell, latestRunId: "run-2" as RunId, status: "completed" }, false);
+    }
+    vi.advanceTimersByTime(5_000);
+    expect(runs.map((r) => [r.threadId, r.coordinator, r.silentReason])).toEqual([
+      ["coord-1", true, null],
+      ["plain", false, null],
+    ]);
+  });
+
+  const run = {
+    threadId: "coord-1",
+    latestRunId: "run-2",
+    launchedByAutomation: false,
+    coordinator: true,
+    silentReason: null,
+  };
+
+  it.each([
+    [
+      "a finished child's wake that found nothing",
+      window(notice("completed"), reply("Nothing to report.")),
+      true,
+    ],
+    [
+      "a wake that reported the child's result",
+      window(notice("completed"), reply("PR #600 is open.")),
+      false,
+    ],
+    // The owner answers the question on its card; this push is how they hear of it.
+    ["a child's question wake", window(notice("updated"), reply("Nothing to report.")), false],
+    [
+      "a wake that also carried a question",
+      window(notice("completed"), notice("updated"), reply("Nothing to report.")),
+      false,
+    ],
+    ["a failed child's wake", window(notice("failed"), reply("Nothing to report.")), false],
+    [
+      "a turn the owner started",
+      window(user("run-2"), notice("completed"), reply("Nothing to report.")),
+      false,
+    ],
+    [
+      "a reply still streaming",
+      window(notice("completed"), { ...reply("Nothing to report."), streaming: true }),
+      false,
+    ],
+  ])("%s", (_name, snapshot, silent) => {
+    expect(isQuietCoordinatorWake(run, snapshot)).toBe(silent);
+  });
+
+  it("leaves other threads' quiet replies to their own rules", () => {
+    const snapshot = window(notice("completed"), reply("Nothing to report."));
+    expect(isQuietCoordinatorWake({ ...run, coordinator: false }, snapshot)).toBe(false);
   });
 });
 

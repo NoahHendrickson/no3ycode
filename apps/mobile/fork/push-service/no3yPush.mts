@@ -19,7 +19,12 @@ import {
   type ProjectThreadAwarenessV2Input,
   type SubagentRequestAwareness,
 } from "@t3tools/shared/agentAwareness";
-import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
+import {
+  forkBotWorkOwner,
+  isForkBotQuietReply,
+  isForkBotThread,
+  isForkCoordinatorThread,
+} from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
@@ -323,6 +328,8 @@ export interface AlertRun {
   readonly threadId: string;
   readonly latestRunId: string | null;
   readonly launchedByAutomation: boolean;
+  /** Its shell carries no report, so its quiet wakes are read off the transcript. */
+  readonly coordinator: boolean;
   /** Why the shell says this finish stays off the phone (silentCompletionReason), or null. */
   readonly silentReason: string | null;
 }
@@ -331,21 +338,49 @@ interface TurnItemSummary {
   readonly type: string;
   readonly runId?: string | null;
   readonly scheduledTaskId?: string;
+  readonly createdBy?: string;
+  readonly text?: string;
+  readonly streaming?: boolean;
+  readonly source?: { readonly kind: string };
+  readonly outcome?: string;
+}
+
+interface TranscriptWindow {
+  readonly hasMoreHistory: boolean;
+  readonly turnItems: ReadonlyArray<TurnItemSummary>;
 }
 
 /** An automation that posted into a thread with history made no thread, so it stays silent. */
-export function isAutomationRunWithoutThread(
-  run: AlertRun,
-  snapshot: {
-    readonly hasMoreHistory: boolean;
-    readonly turnItems: ReadonlyArray<TurnItemSummary>;
-  },
-): boolean {
+export function isAutomationRunWithoutThread(run: AlertRun, snapshot: TranscriptWindow): boolean {
   if (run.launchedByAutomation || run.latestRunId === null) return false;
   const messages = snapshot.turnItems.filter((item) => item.type === "user_message");
   const index = messages.findIndex((item) => item.runId === run.latestRunId);
   if (index === -1 || messages[index]?.scheduledTaskId === undefined) return false;
   return index > 0 || snapshot.hasMoreHistory;
+}
+
+/** A coordinator woken by a child finishing that replied "Nothing to report." and never touched
+    the owner. A child's question wakes it with the same reply, but that push is how the owner
+    hears of the question, so only a finished child's notice counts (isForkDelegatedCompletionReport). */
+export function isQuietCoordinatorWake(run: AlertRun, snapshot: TranscriptWindow): boolean {
+  if (!run.coordinator || run.latestRunId === null) return false;
+  const items = snapshot.turnItems.filter((item) => item.runId === run.latestRunId);
+  const notices = items.filter(
+    (item) => item.type === "notification" && item.source?.kind === "delegated_task",
+  );
+  const childFinished =
+    notices.length > 0 && notices.every((notice) => notice.outcome === "completed");
+  const touchedOwner = items.some(
+    (item) =>
+      item.type === "user_input_request" ||
+      item.type === "approval_request" ||
+      (item.type === "user_message" &&
+        (item.createdBy ?? "user") === "user" &&
+        item.scheduledTaskId === undefined),
+  );
+  if (!childFinished || touchedOwner) return false;
+  const reply = items.findLast((item) => item.type === "assistant_message");
+  return reply?.streaming === false && isForkBotQuietReply(reply.text ?? "");
 }
 
 function awareness(
@@ -488,6 +523,7 @@ function observeListedThread(
     threadId: thread.id,
     latestRunId: thread.latestRunId,
     launchedByAutomation: thread.scheduledTaskId !== undefined,
+    coordinator: isForkCoordinatorThread(thread),
     silentReason: null,
   };
   if (state.phase !== "completed") {
@@ -619,6 +655,10 @@ async function alertUnlessSilent(config: Config, notification: ApnsNotification,
         log(
           `silent "${notification.body}" for ${run.threadId}: automation run in an existing thread`,
         );
+        return;
+      }
+      if (isQuietCoordinatorWake(run, items)) {
+        log(`silent "${notification.body}" for ${run.threadId}: nothing to report`);
         return;
       }
     }
