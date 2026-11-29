@@ -7,11 +7,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { setPendingUserInputCustomAnswer } from "@t3tools/client-runtime/state/pending-user-input";
-import type {
-  ProviderApprovalDecision,
-  RuntimeRequestId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { RuntimeRequestId, ScopedThreadRef } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 
 import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
@@ -24,6 +20,7 @@ import {
 } from "../childRequestControls";
 import { CheckIcon } from "../icons/lucide-hugeicons";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
+import { DECISION_WORDS } from "./childAnswers";
 import { type ForkRequestAnswer, useForkThreadHost } from "./forkThreadHost";
 
 /** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
@@ -183,14 +180,6 @@ function ThreadQuestion(props: {
     </div>
   );
 }
-
-const DECISION_WORDS: Partial<Record<ProviderApprovalDecision, string>> = {
-  accept: "Approved",
-  acceptForSession: "Approved for this session",
-  acceptAlways: "Always approved",
-  decline: "Declined",
-  cancel: "Declined",
-};
 
 function ThreadApproval(props: {
   readonly thread: EnvironmentThreadShell;

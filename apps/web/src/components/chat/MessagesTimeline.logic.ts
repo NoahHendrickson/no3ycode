@@ -92,6 +92,7 @@ import { type QuietWakeMode, quietBotWakeRunIds, withoutRuns } from "~/custom/bo
 import {
   type ForkThreadLaunch,
   forkLaunchedThreads,
+  withoutHeldLaunches,
   forkThreadLaunchListsEqual,
   lastThreadReportIds,
   placeLaunchesUnderReplies,
@@ -1561,6 +1562,14 @@ export function liveAnswerPreview(entries: ReadonlyArray<TimelineEntry>): string
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
    The replies Zen holds back while answering, narrowed to the run still going, in order;
    a guard (forkQuietLiveTurn) pins it to Zen's rule. */
+function forkAnsweringRunId(
+  input: Pick<MessagesTimelineRowsInput, "isWorking" | "latestRun" | "runningRunId">,
+): RunId | null {
+  return input.isWorking && input.latestRun?.turnEnded !== true
+    ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
+    : null;
+}
+
 function forkLiveReplyIds(
   input: Pick<
     MessagesTimelineRowsInput,
@@ -1568,10 +1577,7 @@ function forkLiveReplyIds(
   >,
 ): ReadonlyArray<string> {
   const replies: string[] = [];
-  const answeringRunId =
-    input.isWorking && input.latestRun?.turnEnded !== true
-      ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
-      : null;
+  const answeringRunId = forkAnsweringRunId(input);
   if (answeringRunId === null) return replies;
   const entries = input.timelineEntries;
   const steerAnswerIds = deriveInFlightSteerAnswerIds(entries);
@@ -1618,7 +1624,7 @@ function timelineRowEntries(
     | "pendingApprovalRequestIds"
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
     | "forkQuietWakes"
-    | "forkKeepRequestReports"
+    | "forkHosted"
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkHoldLiveReplies"
@@ -1674,7 +1680,7 @@ function timelineRowEntries(
         revealedMessageId: input.revealedMessageId,
       }),
       input.forkQuietWakes,
-      input.forkKeepRequestReports === true,
+      input.forkHosted === true,
       lastThreadReportIds(entries),
     );
   }
@@ -1773,13 +1779,10 @@ export function deriveMessagesTimelineRows(
     /** Whose quiet wakes stay out of the shown rows, a bot's or a coordinator's (null: none);
         each mode's policy is in custom/bots/quietBotWakes. */
     forkQuietWakes?: QuietWakeMode | null;
-    /** Except a question or approval report, where the conversation answers its threads inline. */
-    forkKeepRequestReports?: boolean;
+    /** A sprint or coordinator hosts the timeline: it keeps a question or approval report, where
+        it answers its threads inline, and shows a turn's launches with the turn's reply. */
+    forkHosted?: boolean;
     /* fork:end fork-bots */
-    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-    /** A sprint or coordinator: the threads a turn started show once its reply can. */
-    forkHoldLiveLaunches?: boolean;
-    /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the newest still splits its steps. */
     forkHoldLiveReplies?: boolean;
@@ -1793,29 +1796,24 @@ export function deriveMessagesTimelineRows(
      Upstream: timelineRowEntries(input). While the turn waits on the user, the newest reply
      shows, since it explains the request. */
   const forkLiveReplies = input.forkHoldLiveReplies === true ? forkLiveReplyIds(input) : [];
-  const timelineEntries = timelineRowEntries(input, forkLiveReplies);
+  const forkRowEntries = timelineRowEntries(input, forkLiveReplies);
   // Entries that stay, so they still split turns, but draw no row.
   const forkUnshownEntryIds = new Set<string>();
   const forkHeldReplyId =
     input.forkShowLatestHeldReply === true ? undefined : forkLiveReplies.at(-1);
   if (forkHeldReplyId !== undefined) forkUnshownEntryIds.add(forkHeldReplyId);
   /* fork:end fork-quiet-live-turn */
-  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  const forkKeepRequestReports = input.forkKeepRequestReports === true;
-  const forkLaunched = forkLaunchedThreads(timelineEntries, forkKeepRequestReports);
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+     A host's launches wait while its turn's replies do, then show with them. */
+  const forkHosted = input.forkHosted === true;
+  const timelineEntries = withoutHeldLaunches(
+    forkRowEntries,
+    forkHosted && input.forkHoldLiveReplies === true && input.forkShowLatestHeldReply !== true
+      ? forkAnsweringRunId(input)
+      : null,
+  );
+  const forkLaunched = forkLaunchedThreads(timelineEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
-  // Held as the hold above holds replies: until the provider turn ends.
-  const forkAnsweringRunId =
-    input.forkHoldLiveLaunches === true && input.isWorking && input.latestRun?.turnEnded !== true
-      ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
-      : null;
-  if (forkAnsweringRunId !== null) {
-    for (const entry of timelineEntries) {
-      if (entry.kind === "fork-thread-launch" && entry.runId === forkAnsweringRunId) {
-        forkUnshownEntryIds.add(entry.id);
-      }
-    }
-  }
   /* fork:end fork-thread-launch-cards */
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {

@@ -12,10 +12,11 @@ import {
 import { MessagesTimeline } from "./MessagesTimeline";
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import {
+  ForkLaunchedThreadIdsContext,
   type ForkThreadHost,
   ForkThreadHostContext,
 } from "../../custom/threadLaunchCards/forkThreadHost";
-import { forkUnstartedLaunchesAsWork } from "../../custom/threadLaunchCards/threadLaunch.logic";
+import { forkLaunchedThreadIds } from "../../custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
 
 /**
@@ -53,6 +54,9 @@ export function ThreadTimeline({
   const serverEntries = useIncrementalTimelineEntries(activeThreadKey, {
     ...entriesInput,
     visibleTurnItems,
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    forkLaunchesOnlyStarted: forkThreadHost !== null,
+    /* fork:end fork-thread-launch-cards */
   });
   const entries = draftEntries ?? serverEntries;
   const displayedEntries = resolveThreadSwitchTimeline({
@@ -71,14 +75,11 @@ export function ThreadTimeline({
   return (
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
     <ForkThreadHostContext value={forkThreadHost}>
-      <MessagesTimeline
-        {...timelineProps}
-        syncing={syncing}
-        // Upstream: displayedEntries. A host draws only started launches; the rest are work steps.
-        timelineEntries={
-          forkThreadHost === null ? displayedEntries : forkUnstartedLaunchesAsWork(displayedEntries)
-        }
-      />
+      <ForkLaunchedThreadIdsContext value={forkLaunchedThreadIds(displayedEntries)}>
+        {/* fork:end fork-thread-launch-cards */}
+        <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+        {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
+      </ForkLaunchedThreadIdsContext>
     </ForkThreadHostContext>
     /* fork:end fork-thread-launch-cards */
   );

@@ -230,7 +230,7 @@ describe("fork guard: fork-coordinator-threads", () => {
   it("answers a delegated child's question on its card where the host answers inline", () => {
     // A settled card keeps the question and its answer, read off the child.
     const host = read("../custom/coordinator/coordinatorThreadHost.tsx");
-    expect(host).toContain("useChildQuestionAnswers(props.thread, props.requestId, props.kind)");
+    expect(host).toContain("useChildAnswers(props.thread, props.requestId, props.kind)");
     expect(host).toContain("<ForkAnsweredRequestCard");
     // The server words a coordinator's wake for the card, not for asking the owner itself, and
     // its quiet reply hides the wake's turn, keeping the card (custom/bots/quietBotWakes).

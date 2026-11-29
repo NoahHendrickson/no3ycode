@@ -13,10 +13,11 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readThreadShell, useQuietThreadShell } from "~/state/entities";
 import { projectEnvironment } from "~/state/projects";
 
-import { useChildQuestionAnswers } from "../coordinator/coordinatorAnswers";
 import type { HostFolder } from "../hostFolderFiles";
+import { useChildAnswers } from "../threadLaunchCards/childAnswers";
 import { ForkAnsweredRequestCard } from "../threadLaunchCards/ForkThreadRequestCard";
 import type { ForkThreadHost } from "../threadLaunchCards/forkThreadHost";
+import type { ReactNode } from "react";
 import { noteSprintAnswer } from "./sprintFiles";
 import { openInSprintPanel } from "./sprintPanelState";
 import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "./sprintThreads";
@@ -32,14 +33,14 @@ const NO_LOG = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false
 );
 
 /** A settled card: the question and the owner's answer, from ANSWERS.md when they gave it on the
-    sprint's card, else from the thread's own record of it; nothing without one, since the thread
-    already has its row in the conversation (owner, 2026-11-29: the row drew twice). */
+    sprint's card, else from the thread's own record of it; else `fallback`. */
 function SprintAnsweredRequest(props: {
   readonly thread: EnvironmentThreadShell;
   readonly reportKey: string;
   readonly requestId: RuntimeRequestId | null;
   readonly hostRef: ScopedThreadRef | null;
   readonly kind: "question" | "approval";
+  readonly fallback: ReactNode;
 }) {
   const folder = sprintFolderOf(useQuietThreadShell(props.hostRef));
   const result = useAtomValue(
@@ -51,18 +52,22 @@ function SprintAnsweredRequest(props: {
         }),
   );
   const file = AsyncResult.getOrElse(result, () => null);
+  const loaded = folder === null || file !== null;
   const logged =
     file === null || file.exists === false
       ? null
       : sprintAnswersFor(file.contents, props.reportKey);
   // Answered in the thread itself, the log has no line for it.
-  const recorded = useChildQuestionAnswers(
+  const recorded = useChildAnswers(
     props.thread,
-    logged === null ? props.requestId : null,
+    loaded && logged === null ? props.requestId : null,
     props.kind,
   );
   const answers = logged ?? recorded;
-  return answers === null ? null : (
+  if (!loaded) return null;
+  return answers === null ? (
+    props.fallback
+  ) : (
     <ForkAnsweredRequestCard
       thread={props.thread}
       hostRef={props.hostRef}

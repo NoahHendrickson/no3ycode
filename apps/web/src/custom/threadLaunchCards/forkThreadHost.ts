@@ -5,8 +5,8 @@
  * opens beside the conversation and a report row is the thread's row alone.
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { RuntimeRequestId, ScopedThreadRef } from "@t3tools/contracts";
-import { type ComponentType, createContext, use } from "react";
+import type { RuntimeRequestId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 import type { ForkWorkReport, forkDelegatedQuestionOf } from "../forkWorkReports";
 
@@ -32,7 +32,7 @@ export interface ForkThreadHost {
     requestId: RuntimeRequestId,
     answers: ReadonlyArray<ForkRequestAnswer>,
   ) => void;
-  /** A settled question or approval: the host draws what was answered, or the thread's row. */
+  /** A settled question or approval: the host draws what was answered, else `fallback`. */
   readonly AnsweredRequest: ComponentType<{
     readonly thread: EnvironmentThreadShell;
     /** The work report's `threadId:requestId`. */
@@ -42,6 +42,8 @@ export interface ForkThreadHost {
     /** The conversation the card sits in. */
     readonly hostRef: ScopedThreadRef | null;
     readonly kind: "question" | "approval";
+    /** The thread's row, or null when a launch row here already draws the thread. */
+    readonly fallback: ReactNode;
   }>;
 }
 
@@ -51,3 +53,6 @@ export const ForkThreadHostContext = createContext<ForkThreadHost | null>(null);
 export function useForkThreadHost(): ForkThreadHost | null {
   return use(ForkThreadHostContext);
 }
+
+/** The threads a launch row in this conversation draws (forkLaunchedThreadIds). */
+export const ForkLaunchedThreadIdsContext = createContext<ReadonlySet<ThreadId>>(new Set());

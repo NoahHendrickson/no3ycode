@@ -17,7 +17,6 @@ import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~
 import {
   type ForkThreadLaunch,
   forkThreadLaunchFromToolItem,
-  forkUnstartedLaunchesAsWork,
   threadLaunchActivityLine,
   threadLaunchPullRequests,
   threadPullRequestStage,
@@ -169,13 +168,13 @@ describe("launch rows", () => {
       updatedAt: at,
     },
   });
-  const order = (timelineEntries: TimelineEntry[], forkKeepRequestReports = false) =>
+  const order = (timelineEntries: TimelineEntry[], forkHosted = false) =>
     deriveMessagesTimelineRows({
       timelineEntries,
       isWorking: false,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkKeepRequestReports,
+      forkHosted,
     }).flatMap((row) =>
       row.kind === "fork-thread-launch"
         ? [`launch:${row.launches.map((launch) => launch.id).join("+")}`]
@@ -307,33 +306,59 @@ describe("launch rows", () => {
     ).toEqual(["reply:started", "in-reply:a", "reply:other", "reply:woken"]);
   });
 
-  it("holds a sprint turn's started launches until its provider turn ends", () => {
+  it("holds a sprint turn's started launches while its replies are held", () => {
     const run2 = RunId.make("run-2");
-    const rows = (turnEnded: boolean, forkHoldLiveLaunches: boolean) =>
+    const step = (id: string): TimelineEntry => ({
+      id,
+      kind: "work",
+      createdAt: at,
+      entry: { id, createdAt: at, runId: run2, label: id, tone: "tool" },
+    });
+    const rows = (flags: {
+      readonly turnEnded?: boolean;
+      readonly forkHosted?: boolean;
+      readonly forkHoldLiveReplies?: boolean;
+      readonly forkShowLatestHeldReply?: boolean;
+    }) =>
       deriveMessagesTimelineRows({
         timelineEntries: [
           launchEntry("a", "run-1"),
           reply("started", "run-1"),
+          step("read"),
           launchEntry("b", "run-2"),
+          step("edit"),
         ],
         isWorking: true,
         runningRunId: run2,
-        latestRun: { runId: run2, status: "running", startedAt: at, completedAt: null, turnEnded },
+        latestRun: {
+          runId: run2,
+          status: "running",
+          startedAt: at,
+          completedAt: null,
+          turnEnded: flags.turnEnded ?? false,
+        },
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHoldLiveLaunches,
+        forkHosted: flags.forkHosted ?? true,
+        forkHoldLiveReplies: flags.forkHoldLiveReplies ?? true,
+        forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
       }).flatMap((row) =>
         row.kind === "fork-thread-launch"
           ? row.launches.map((launch) => launch.id)
           : row.kind === "message"
             ? (row.forkLaunches?.map((launch) => launch.id) ?? [])
-            : [],
+            : row.kind === "work" || row.kind === "work-live"
+              ? ["steps"]
+              : [],
       );
-    // An earlier turn's row stays; the running turn's waits, as its reply does.
-    expect(rows(false, true)).toEqual(["a"]);
-    expect(rows(true, true)).toEqual(["a", "b"]);
+    // An earlier turn's row stays; the running turn's waits, and its steps stay one group.
+    expect(rows({})).toEqual(["a", "steps"]);
+    expect(rows({ turnEnded: true })).toContain("b");
+    // Where its reply shows (Find open, a live stream, a turn waiting on the owner), so does it.
+    expect(rows({ forkHoldLiveReplies: false })).toContain("b");
+    expect(rows({ forkShowLatestHeldReply: true })).toContain("b");
     // A plain thread draws it at once.
-    expect(rows(false, false)).toEqual(["a", "b"]);
+    expect(rows({ forkHosted: false })).toContain("b");
   });
 
   it("shows a launched thread once: its later turn reports add no second row", () => {
@@ -343,14 +368,14 @@ describe("launch rows", () => {
       createdAt: at,
       entry: { id: "read", createdAt: at, runId: RunId.make("run-1"), label: "read", tone: "tool" },
     };
-    const shown = (wakes: TimelineEntry[], runningRunId: string, forkKeepRequestReports = true) =>
+    const shown = (wakes: TimelineEntry[], runningRunId: string, forkHosted = true) =>
       deriveMessagesTimelineRows({
         timelineEntries: [read, launchEntry("a", "run-1"), reply("started", "run-1"), ...wakes],
         isWorking: true,
         runningRunId: RunId.make(runningRunId),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkKeepRequestReports,
+        forkHosted,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.flatMap((entry) =>
@@ -407,7 +432,7 @@ describe("launch rows", () => {
       turnDiffSummaries: [],
       supportsConversationRollback: false,
       forkQuietWakes: "bot",
-      forkKeepRequestReports: true,
+      forkHosted: true,
     });
     // The moved launch stays on the later reply's forkLaunches (where ForkThreadLaunchList draws
     // kind="launch" and ForkThreadReadyToMerge), never on the launch reply or as a report row.
@@ -707,28 +732,20 @@ describe("pendingRequestFor", () => {
 
 describe("childRequestPendingOf", () => {
   const asked = RuntimeRequestId.make("request-1");
-  const question = {
-    requestId: asked,
-    createdAt: "2026-11-29T04:59:58.996Z",
-    questions: [],
-    responseCapability: "live" as const,
-    dismissible: false,
-  };
-  it("keeps a question open while the thread list still names it, over an older detail copy", () => {
-    // A detail cached before the question was asked lists nothing open.
-    const before = { approvals: [], userInputs: [] };
-    expect(childRequestPendingOf(before, asked, asked)).toBe(true);
+  it("trusts a detail that lists the request, and the thread list over one older than it", () => {
+    // A detail cached before the question was asked does not list it: the thread list decides.
     expect(childRequestPendingOf(null, asked, asked)).toBe(true);
-    // Answered: neither names it.
-    expect(childRequestPendingOf(before, asked, null)).toBe(false);
-    // A second open request the thread list does not name: the detail decides.
-    const both = { approvals: [], userInputs: [question] };
-    expect(childRequestPendingOf(both, asked, RuntimeRequestId.make("request-2"))).toBe(true);
-    expect(childRequestPendingOf(null, asked, null)).toBeNull();
+    expect(childRequestPendingOf(undefined, asked, asked)).toBe(true);
+    // A current detail wins, even before the thread list catches up with an answer.
+    expect(childRequestPendingOf("resolved", asked, asked)).toBe(false);
+    // A second open request the thread list does not name.
+    expect(childRequestPendingOf("pending", asked, RuntimeRequestId.make("request-2"))).toBe(true);
+    expect(childRequestPendingOf(null, asked, null)).toBe(false);
+    expect(childRequestPendingOf(undefined, asked, null)).toBeNull();
   });
 });
 
-describe("forkUnstartedLaunchesAsWork", () => {
+describe("a host's launch calls in the entries", () => {
   const runId = RunId.make("launch-run");
   const at = (second: number) =>
     DateTime.makeUnsafe(`2026-11-28T12:00:${String(second).padStart(2, "0")}.000Z`);
@@ -762,8 +779,9 @@ describe("forkUnstartedLaunchesAsWork", () => {
     input: { title: "Fewer pushes", message: "Trim the push logic" },
     ...(output === undefined ? {} : { output }),
   });
-  const entries = (calls: ReadonlyArray<OrchestrationV2TurnItem>) =>
+  const entries = (calls: ReadonlyArray<OrchestrationV2TurnItem>, forkLaunchesOnlyStarted = true) =>
     deriveTimelineEntriesFromVisibleTurnItems({
+      forkLaunchesOnlyStarted,
       visibleTurnItems: [
         {
           ...item("prompt", 0),
@@ -821,18 +839,18 @@ describe("forkUnstartedLaunchesAsWork", () => {
     );
 
   it("folds a failed attempt into the turn's work log and keeps the retry's row", () => {
-    const turn = entries([
+    const calls = [
       launch("failed", 1, "failed", "InputValidationError: JSON parse failed"),
       launch("retry", 2, "completed", { threadId: "thread-1" }),
-    ]);
+    ];
     // A plain thread still draws the failed attempt under the reply.
-    expect(rows(turn, false)).toEqual([
+    expect(rows(entries(calls, false), false)).toEqual([
       "message:prompt",
       "message:reply",
       "in-reply:failed",
       "in-reply:retry",
     ]);
-    const hosted = forkUnstartedLaunchesAsWork(turn);
+    const hosted = entries(calls);
     expect(rows(hosted, false)).toEqual([
       "message:prompt",
       "turn-fold",
@@ -846,14 +864,12 @@ describe("forkUnstartedLaunchesAsWork", () => {
       "message:reply",
       "in-reply:retry",
     ]);
-    expect(forkUnstartedLaunchesAsWork(turn)).toEqual(hosted);
-    expect(forkUnstartedLaunchesAsWork(turn)[1]).toBe(hosted[1]);
   });
 
-  it("shows a running call as its step, and leaves a timeline without one as it is", () => {
-    const running = forkUnstartedLaunchesAsWork(entries([launch("call", 1, "running")]));
-    expect(running.find((entry) => entry.id === "call")?.kind).toBe("work");
-    const started = entries([launch("call", 1, "completed", { threadId: "thread-1" })]);
-    expect(forkUnstartedLaunchesAsWork(started)).toBe(started);
+  it("keeps a running call a step until it starts its thread", () => {
+    const kind = (status: OrchestrationV2TurnItem["status"], output?: unknown) =>
+      entries([launch("call", 1, status, output)]).find((entry) => entry.id === "call")?.kind;
+    expect(kind("running")).toBe("work");
+    expect(kind("completed", { threadId: "thread-1" })).toBe("fork-thread-launch");
   });
 });

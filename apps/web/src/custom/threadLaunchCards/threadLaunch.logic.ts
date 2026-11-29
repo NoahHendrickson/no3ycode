@@ -69,32 +69,36 @@ export function forkThreadLaunchFromToolItem(item: {
   };
 }
 
-const unstartedLaunchWork = new WeakMap<TimelineEntry, TimelineEntry>();
+const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
 
-/** A host that draws only started launches (a sprint, a coordinator) gets a call still running or
-    failed back as the tool step it is, so it sits in the turn's "Worked for" log. Same array when
-    there is none; each swapped entry keeps its identity across derives. */
-export function forkUnstartedLaunchesAsWork(
+/** The threads a launch row in these entries started, once per entries array. */
+export function forkLaunchedThreadIds(
   entries: ReadonlyArray<TimelineEntry>,
-): ReadonlyArray<TimelineEntry> {
-  let out: TimelineEntry[] | null = null;
-  entries.forEach((entry, index) => {
-    if (entry.kind !== "fork-thread-launch" || entry.work === undefined) return;
-    let work = unstartedLaunchWork.get(entry);
-    if (work === undefined) {
-      work = {
-        id: entry.id,
-        kind: "work",
-        createdAt: entry.createdAt,
-        entry: entry.work,
-        ...(entry.attempt === undefined ? {} : { attempt: entry.attempt }),
-      };
-      unstartedLaunchWork.set(entry, work);
+): ReadonlySet<ThreadId> {
+  let ids = launchedIdsByEntries.get(entries);
+  if (ids === undefined) {
+    const found = new Set<ThreadId>();
+    for (const entry of entries) {
+      if (entry.kind === "fork-thread-launch" && entry.launch.threadId !== null) {
+        found.add(entry.launch.threadId);
+      }
     }
-    out ??= [...entries];
-    out[index] = work;
-  });
-  return out ?? entries;
+    ids = found;
+    launchedIdsByEntries.set(entries, ids);
+  }
+  return ids;
+}
+
+/** Drops the launches of the run still answering, so its steps stay one group and its rows show
+    with its reply; the same array when there are none. */
+export function withoutHeldLaunches(
+  entries: ReadonlyArray<TimelineEntry>,
+  answeringRunId: RunId | null,
+): ReadonlyArray<TimelineEntry> {
+  if (answeringRunId === null) return entries;
+  const held = (entry: TimelineEntry) =>
+    entry.kind === "fork-thread-launch" && entry.runId === answeringRunId;
+  return entries.some(held) ? entries.filter((entry) => !held(entry)) : entries;
 }
 
 /** Launches in one row: consecutive in the same run, as the transcript groups subagents. */
@@ -258,8 +262,8 @@ export function threadRowLiveState(
 }
 
 /** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
-    then on for as long as it stays open, so the card never shows and then goes (owner, 2026-11-29:
-    it vanished when checks re-ran). `seen` keeps the PRs that have read ready across remounts. */
+    then on for as long as it stays open, so the card never shows and then goes. `seen` keeps the
+    PRs that have read ready across remounts. */
 export function readyCardLink(
   live: {
     readonly ready: ThreadPullRequestLink | null;

@@ -146,9 +146,6 @@ export type TimelineEntry = (
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly launch: ForkThreadLaunch;
-      /** The call as a work-log step until it starts a thread, for a host that draws only
-          started launches (forkUnstartedLaunchesAsWork). */
-      readonly work?: WorkLogEntry;
     }
   /* fork:end fork-thread-launch-cards */
   | {
@@ -565,6 +562,10 @@ export interface TimelineEntriesInput {
   readonly nodes?: ReadonlyArray<OrchestrationV2ExecutionNode>;
   readonly plans?: ReadonlyArray<OrchestrationV2PlanArtifact>;
   readonly resolve?: MessageResolver;
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+  /** A sprint or coordinator: a launch call is its own entry only once it started a thread. */
+  readonly forkLaunchesOnlyStarted?: boolean;
+  /* fork:end fork-thread-launch-cards */
 }
 
 export interface TimelineEntriesProjection {
@@ -744,16 +745,17 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
     const forkLaunch =
       item.type === "dynamic_tool" ? forkThreadLaunchFromToolItem(item) : undefined;
-    if (forkLaunch !== undefined) {
+    // A host draws only started launches; a running or failed call stays a work step.
+    if (
+      forkLaunch !== undefined &&
+      (input.forkLaunchesOnlyStarted !== true || forkLaunch.threadId !== null)
+    ) {
       entries.push({
         id: item.id,
         kind: "fork-thread-launch",
         createdAt,
         runId: item.runId,
         launch: forkLaunch,
-        ...(forkLaunch.threadId === null
-          ? { work: projectedWorkEntry(row, input.resolve ?? m) }
-          : {}),
         ...attemptMetadata,
       });
       continue;
@@ -1113,6 +1115,10 @@ export function deriveTimelineEntriesFromVisibleTurnItemsWithState(
   input: TimelineEntriesInput,
   previous: TimelineEntriesProjection | null = null,
 ): TimelineEntriesProjection {
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+     Upstream: reuses `previous` as given. Entries made under the other launch policy never carry over. */
+  if (previous?.input.forkLaunchesOnlyStarted !== input.forkLaunchesOnlyStarted) previous = null;
+  /* fork:end fork-thread-launch-cards */
   const reused = previous === null ? null : reuseTimelineEntries(input, previous);
   if (reused !== null) return { input, entries: reused };
   const entries = deriveTimelineEntriesFromVisibleTurnItems(input);

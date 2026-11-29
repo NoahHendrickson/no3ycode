@@ -31,7 +31,7 @@ import {
   forkWorkReportThreadId,
   forkWorkReportThreadIds,
 } from "../forkWorkReports";
-import { useForkThreadHost } from "./forkThreadHost";
+import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { FORK_THREAD_CARD_SURFACE, ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
@@ -249,6 +249,8 @@ export function ForkWorkReportRow(props: {
   const thread = useQuietThreadShell(
     threadId === null ? null : scopeThreadRef(environmentId, threadId),
   );
+  const launched = use(ForkLaunchedThreadIdsContext);
+  const launchedHere = threadId !== null && launched.has(threadId);
   if (thread === null) return props.fallback;
   const request = props.report.requestKind;
   const requestId = forkWorkReportRequestId(key, thread.id);
@@ -260,6 +262,16 @@ export function ForkWorkReportRow(props: {
         requestId={requestId}
         hostRef={ctx.threadRef}
         kind={request}
+        fallback={
+          launchedHere ? null : (
+            <ForkThreadHookRow
+              kind="report"
+              threadRef={scopeThreadRef(environmentId, thread.id)}
+              fallbackTitle={null}
+              hostRef={ctx.threadRef}
+            />
+          )
+        }
       />
     );
   // A question or approval still open is answered right here; once settled the host draws it.

@@ -18,15 +18,19 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
-  type PendingThreadRequests,
   seedUserInputDraftAnswers,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
+  type EnvironmentId,
+  type OrchestrationV2RuntimeRequest,
   type ProviderApprovalDecision,
   type RuntimeRequestId,
+  type ThreadId,
 } from "@t3tools/contracts";
+import * as Option from "effect/Option";
+import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
@@ -104,28 +108,45 @@ export function pendingRequestFor<T extends { readonly requestId: RuntimeRequest
     : pending.find((entry) => entry.requestId === requestId);
 }
 
-/** Whether the thread still waits on `requestId`; null while its requests load. The shell, always
-    live, wins when it names the request: the detail can start from a copy cached before it. */
+type RequestStatus = OrchestrationV2RuntimeRequest["status"];
+
+/** Whether the thread still waits on `requestId`; null while its detail loads. A detail that lists
+    the request is current about it. One that does not can be a copy cached before the request, so
+    the shell, always live, decides while it names the request. */
 export function childRequestPendingOf(
-  requests: PendingThreadRequests | null,
+  detailStatus: RequestStatus | null | undefined,
   requestId: RuntimeRequestId,
-  shellRequestId: RuntimeRequestId | null | undefined,
+  shellRequestId: RuntimeRequestId | null,
 ): boolean | null {
+  if (detailStatus != null) return detailStatus === "pending";
   if (shellRequestId === requestId) return true;
-  if (requests === null) return null;
-  return [...requests.userInputs, ...requests.approvals].some(
-    (entry) => entry.requestId === requestId,
-  );
+  return detailStatus === undefined ? null : false;
 }
+
+/** One request's status in the thread's detail: undefined while it loads, null when it lacks it. */
+const requestStatusAtomFamily = Atom.family((key: string) => {
+  const [environmentId, threadId, requestId] = JSON.parse(key) as [
+    EnvironmentId,
+    ThreadId,
+    RuntimeRequestId,
+  ];
+  return Atom.make((get): RequestStatus | null | undefined => {
+    const projection = Option.getOrNull(
+      get(environmentThreadDetails.stateAtom(scopeThreadRef(environmentId, threadId))).data,
+    );
+    if (projection === null) return undefined;
+    return projection.runtimeRequests.find((request) => request.id === requestId)?.status ?? null;
+  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-request-status:${key}`));
+});
 
 export function useChildRequestPending(
   child: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">,
   requestId: RuntimeRequestId,
 ): boolean | null {
-  const requests = useAtomValue(
-    environmentThreadDetails.pendingRequestsAtom(scopeThreadRef(child.environmentId, child.id)),
+  const status = useAtomValue(
+    requestStatusAtomFamily(JSON.stringify([child.environmentId, child.id, requestId])),
   );
-  return childRequestPendingOf(requests, requestId, child.source.pendingRuntimeRequest?.id);
+  return childRequestPendingOf(status, requestId, child.source.pendingRuntimeRequest?.id ?? null);
 }
 
 /** The thread's open question `requestId`, or its first, answered from here; null while it has
