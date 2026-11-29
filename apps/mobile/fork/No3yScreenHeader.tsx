@@ -46,6 +46,7 @@ import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
+import { useNo3yCoordinatorMenuItem } from "./no3yCoordinator";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
 import type { No3yHostKind } from "./no3yHostSheet";
@@ -319,6 +320,7 @@ export function useNo3yThreadBar(
   const openUsageSheet = useOpenUsage();
   const navigation = useNavigation();
   const host = useNo3yThreadHost(enabled ? input : undefined);
+  const coordinatorItem = useNo3yCoordinatorMenuItem(enabled ? input : undefined);
   if (!enabled || input === undefined) return undefined;
   const hostRef = { environmentId: String(input.environmentId), threadId: String(input.threadId) };
   const info = [
@@ -353,6 +355,7 @@ export function useNo3yThreadBar(
       ...(input.openFiles
         ? [{ id: "files", title: "Files", icon: "folder", onPress: input.openFiles }]
         : []),
+      ...(coordinatorItem === null ? [] : [coordinatorItem]),
     ],
   };
   return {

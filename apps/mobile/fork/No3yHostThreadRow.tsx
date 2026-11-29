@@ -29,7 +29,7 @@ import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
 import { No3yStatusMark } from "./No3yStatusMark";
 
-interface RowChip {
+export interface RowChip {
   readonly key: string;
   readonly number: number;
   readonly tone: No3yPullRequestTone;
@@ -42,7 +42,7 @@ function toneOfChipState(state: ReturnType<typeof pullRequestChipStateOf>): No3y
 
 /** The thread's own pull request (its state from its link, else the summary the home row reads),
     then its other merged ones. */
-function rowChips(
+export function rowChips(
   thread: EnvironmentThreadShell,
   summary: ThreadPrPresentation | null,
 ): ReadonlyArray<RowChip> {
@@ -83,7 +83,10 @@ function checksColor(checks: PullRequestChecksState, palette: FlatGlassPalette):
 
 /** Kit Row PR chip 28:279: 22pt, 8pt corners, the PR pill's tint and ink (a draft on the control
     surface), and an open PR's checks in an inset pill with 5pt corners. */
-function RowPullRequestChip(props: { readonly chip: RowChip; readonly palette: FlatGlassPalette }) {
+export function RowPullRequestChip(props: {
+  readonly chip: RowChip;
+  readonly palette: FlatGlassPalette;
+}) {
   const { chip, palette } = props;
   const pill = palette.prPill[chip.tone];
   return (

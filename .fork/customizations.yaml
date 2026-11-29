@@ -10527,8 +10527,23 @@
     the draft; switching from the menu puts the tag back when the rules could not be sent. With
     no host, an ordinary
     thread draws the notice as before. Approvals do not wake the parent, so they wait in the
-    child. Bots (sprints), subagents and side chats get no switch. Web-only: mobile has no
-    switch or panel yet.
+    child. Bots (sprints), subagents and side chats get no switch.
+    On iOS (sprints spec step 7) the thread bar's ⋯ menu (fork/No3yScreenHeader useNo3yThreadBar)
+    offers the same switch item (fork/no3yCoordinator, from client-runtime coordinatorSwitchOf as a
+    primitive atom so the bar re-renders only when it flips; archived threads are refused as web's
+    useTellThread does), running client-runtime switchCoordinator with the same messages; the New
+    agent screen's pills end with a Coordinator pill (fork/No3yNewAgent DraftPill with a leading
+    fork/No3yCheckboxMark, iOS kit 33:473: checkbox, workflow-square-10, label), held per draft key
+    for the session in an atom (fork/no3yCoordinatorDraft). A switched-on send marks the queued task
+    `coordinator` (NewTaskDraftScreen, mobile outbox schema). Outbox delivery sends it as web does,
+    through fork/no3yCoordinatorDelivery no3yFirstSend (shared coordinatorFirstSendTurns): the rules
+    create the thread, then the tag, then the task queued behind, each under its own command id
+    (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
+    it took. A step rejected before the rules created the thread hands the task back to a new draft
+    with the switch on; once the thread exists, to that thread's composer with the reason (a new
+    draft would make a second thread). A coordinator creation stops "preparing" once its rules
+    message and a run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back
+    task never does. Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
     - packages/client-runtime/src/forkCoordinatorThreads.ts
@@ -10546,8 +10561,19 @@
     - apps/web/src/custom/CheckboxPill.tsx
     - apps/web/src/custom/CheckboxPill.css
     - apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx
+    - apps/mobile/fork/no3yCoordinator.ts
+    - apps/mobile/fork/no3yCoordinatorDraft.ts
+    - apps/mobile/fork/no3yCoordinatorDelivery.ts
+    - apps/mobile/fork/No3yCheckboxMark.tsx
   shadows: []
   watch:
+    - apps/mobile/fork/No3yNewAgent.tsx
+    - apps/mobile/fork/No3yScreenHeader.tsx
+    - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
+    - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
+    - apps/mobile/src/state/thread-outbox-model.ts
+    - apps/mobile/src/state/threadOutboxDelivery.ts
+    - apps/mobile/src/state/pending-thread-creation.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/ComposerShell.css
     - apps/web/src/components/chat/useThreadLifecycle.tsx
@@ -10593,6 +10619,9 @@
   verify:
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
+    - packages/client-runtime/src/forkCoordinatorThreads.test.ts
+    - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
+    - apps/mobile/src/state/pending-thread-creation.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
@@ -10647,6 +10676,44 @@
   verify:
     - apps/mobile/fork/no3yHostSheet.test.ts
     - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
+
+- id: no3y-sprint-transcript-rows
+  intent: >
+    On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 4, iOS kit Hook
+    row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
+    (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
+    as a corner badge, the title, its PR chip and a short activity line (background work, the
+    thinking word, the error of a failed thread, "Archived"), from the shell only. A tap pushes the
+    thread's full screen. A thread shows once, under the latest settled reply about it: a launch
+    under its turn's last reply once that settles (the live turn's launches wait), or under a later
+    reply that links it or answers one of its reports; a finished report of a thread not launched
+    here under its wake's settled reply. A question or approval report, a report whose wake has
+    not replied yet, and a launch whose settled turn never replied stand on their own in the feed.
+    Report notices leave the work rows in a host, so they no longer fold into "Worked for"; plain
+    threads keep no3y-notification-in-fold. Placement is web's placeThreadRowsUnderReplies ported
+    onto the mobile feed on the shared client-runtime readings; mobile shows quiet wakes, so a
+    report joins its own wake's reply.
+  tier: 4
+  files:
+    - apps/mobile/fork/no3yThreadRows.ts
+    - apps/mobile/fork/no3yThreadRows.test.ts
+    - apps/mobile/fork/No3yThreadHookRow.tsx
+    - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
+  shadows: []
+  watch:
+    # Places the rows in a host's presented feed and draws them under replies and standing.
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    # The reply's rows field and the standing entry in the feed's row union.
+    - apps/mobile/src/features/threads/pending-thread-feed.ts
+    # Standing rows space as a tool row.
+    - apps/mobile/fork/no3yTranscriptSpacing.ts
+    # The Row PR chip the rows reuse.
+    - apps/mobile/fork/No3yHostThreadRow.tsx
+    # Stubs the row list and host hook, since it renders the feed with mocked state.
+    - apps/mobile/src/lib/filePreview.test.ts
+  verify:
+    - apps/mobile/fork/no3yThreadRows.test.ts
+    - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
 
 - id: fork-own-checkout-child-settlement
   intent: >
