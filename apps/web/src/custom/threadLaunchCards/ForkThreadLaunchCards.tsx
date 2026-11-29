@@ -21,7 +21,7 @@ import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChi
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
-import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
+import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
 import { useSplitPane } from "../splitThreads/splitPaneContext";
 import { useSplitThreadStore } from "../splitThreads/splitThreadStore";
@@ -111,7 +111,7 @@ export function useOpenThreadBeside(
   };
 }
 
-/** A thread as one hooked row: title, its status, its pull requests. */
+/** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
 export function ForkThreadHookRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
@@ -157,10 +157,15 @@ export function ForkThreadHookRow(props: {
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
         onClick={openThread}
       >
-        {thread === null ? null : <ThreadProviderMark thread={thread} />}
+        {thread === null ? (
+          <SidebarV2StatusBadge status={{ mark: status, seed: threadKey, celebrate: false }} />
+        ) : (
+          <ThreadMark thread={thread} status={status} seed={threadKey} />
+        )}
         <span className="truncate">{title}</span>
-        <span className="flex size-4 shrink-0 items-center justify-center">
-          <SidebarV2StatusMark status={status} seed={threadKey} idle="dot" celebrate={false} />
+        <span role={status === null ? undefined : "status"} className="sr-only">
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          {status?.label ?? "Idle"}
         </span>
         {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
       </button>
@@ -189,9 +194,19 @@ export function ForkThreadHookRow(props: {
   );
 }
 
-/** The provider the thread runs on, ahead of its name. */
-function ThreadProviderMark(props: { readonly thread: EnvironmentThreadShell }) {
-  return <ForkThreadProviderMark provider={useForkThreadProvider(props.thread)} />;
+/** The provider the thread runs on, ahead of its name, wearing the thread's status; the status
+    alone until the provider is known. */
+function ThreadMark(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly status: SidebarV2TopStatusMark | null;
+  readonly seed: string;
+}) {
+  const provider = useForkThreadProvider(props.thread);
+  return (
+    <SidebarV2StatusBadge status={{ mark: props.status, seed: props.seed, celebrate: false }}>
+      {provider.driver === null ? null : <ForkThreadProviderMark provider={provider} size="md" />}
+    </SidebarV2StatusBadge>
+  );
 }
 
 /** The threads one reply's turn started, one hooked row each. */

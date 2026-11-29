@@ -205,14 +205,16 @@
     timeout to fail deterministically on the slower hosted runners; those get
     a fenced per-test timeout raise rather than a product change, because the
     underlying cost is upstream's to fix and diverging in hot upstream logic
-    buys a conflict on every sync. Current carrier: imageCompression.test.ts's
+    buys a conflict on every sync. Current carriers: imageCompression.test.ts's
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
-    deterministic work, not flake). session-logic.test.ts's 20,000-entry
-    work-log benchmark carried one until upstream #8585 dropped its timing
-    assertion, and client-runtime's persistence.test.ts snapshot-encoding
-    property carried one until the orchestrator-V2 sync (2026-10-05) deleted
-    the file. No guard asserts these hunks; losing one turns CI red by
-    itself, which is the enforcement.
+    deterministic work, not flake), and client-runtime threadRequests.test.ts's
+    megabyte approval-text split (upstream #43049; ~0.7 s on an M-series Mac,
+    2.4–7.9 s on hosted runners, 2026-11-29).
+    session-logic.test.ts's 20,000-entry work-log benchmark carried one until
+    upstream #8585 dropped its timing assertion, and client-runtime's
+    persistence.test.ts snapshot-encoding property carried one until the
+    orchestrator-V2 sync (2026-10-05) deleted the file. No guard asserts these
+    hunks; losing one turns CI red by itself, which is the enforcement.
 
     The required Release Smoke check installs without the lockfile, so a
     dependency reached only through a range moves the day a new release ships.
@@ -225,6 +227,7 @@
     - .github/workflows/ci.yml
     - .github/workflows/mobile-fingerprint-check.yml
     - apps/web/src/lib/imageCompression.test.ts
+    - packages/client-runtime/src/state/threadRequests.test.ts
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
 
@@ -6203,9 +6206,10 @@
     on screen while offscreen renders blurred. Found by reparenting the
     vessel up the ancestor chain in headful Chrome; neutralising the name
     alone restored the blur. That geometry is the drawn box (Figma no3y-code
-    34:8009): a 100px prompt surface, the prompt line 10px from the top and
-    the 32px attach and send on their own row 12px in from the sides and the
-    bottom — which folds back to the compact base row the moment the thread starts. The draft composer is also capped at 42rem (the drawn
+    34:8009), since tightened: the prompt line 10px from the top and 12px in,
+    and the 32px attach and send slots on their own row 6px in from the sides
+    and the bottom, so the 28px buttons sit 8px from the edges as on the
+    started thread's composer — which folds back to the compact base row the moment the thread starts. The draft composer is also capped at 42rem (the drawn
     663px) instead of upstream's 48rem, keyed on a data-fork-composer-stack
     stamp on ChatView's composer stack plus the overlay's data-draft-hero.
 
