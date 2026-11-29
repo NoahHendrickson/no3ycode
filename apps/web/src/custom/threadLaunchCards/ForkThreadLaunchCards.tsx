@@ -17,7 +17,7 @@ import { useEnvironmentThreadRefs, useQuietThreadShell } from "~/state/entities"
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
+import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
@@ -142,8 +142,8 @@ export function ForkThreadHookRow(props: {
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
   const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;
-  const pullRequests =
-    ready === null ? live.pullRequests : live.pullRequests.filter((pr) => pr.url !== ready.url);
+  // The panel row's chips. The card's PR is the thread's current link, so its own, the first chip.
+  const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 
   const hasCard = ready !== null && thread !== null;
   const row = (
@@ -164,16 +164,11 @@ export function ForkThreadHookRow(props: {
         </span>
         {error === null ? null : <span className="min-w-0 truncate text-xs">{error}</span>}
       </button>
-      {pullRequests.map((link) => (
-        <PullRequestRowChip
-          key={link.url}
-          number={link.number}
-          prTitle={link.title}
-          {...pullRequestLookOf(link.snapshot)}
-          onClick={(event) => openPrLink(event, link.url)}
-          onAuxClick={(event) => openPrLink(event, link.url)}
-        />
-      ))}
+      <BotThreadRowChips
+        chips={ready === null ? chips : chips.slice(1)}
+        onOpen={openPrLink}
+        className="flex shrink-0 items-center gap-1.5 text-xs"
+      />
       {activity === null ? null : <span className="min-w-0 truncate text-xs">{activity}</span>}
     </div>
   );

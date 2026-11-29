@@ -104,7 +104,35 @@ describe("quiet bot wakes", () => {
     expect(messageTexts(rowsFor(entries, { forkQuietWakes: null }))).toHaveLength(6);
   });
 
-  it("keeps a wake that is still running, failed, or that the owner typed into", () => {
+  it("keeps a wake that is still running, failed, started a thread, or that the owner typed into", () => {
+    const launch = (callStatus: "started" | "failed"): TimelineEntry => ({
+      id: `wake-1:launch:${callStatus}`,
+      kind: "fork-thread-launch",
+      createdAt: at(4),
+      runId: "wake-1" as RunId,
+      launch: {
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- a fixture, not copy
+        title: "Next step",
+        threadId: callStatus === "started" ? ("thread-next" as ThreadId) : null,
+        environmentId: null,
+        callStatus,
+      },
+    });
+    // The rules ask for a reply after starting a thread; the row shows even when it was quiet.
+    const launched = [
+      workReportEntry("thread-done", "wake-1"),
+      launch("started"),
+      reply("wake-1", 5, FORK_BOT_QUIET_REPLY),
+    ];
+    expect(quietBotWakeRunIds(launched, "bot", none).size).toBe(0);
+    expect(rowsFor(launched).some((row) => row.kind === "message" && row.forkLaunches)).toBe(true);
+    const notStarted = [
+      wake("wake-1", 3),
+      launch("failed"),
+      reply("wake-1", 5, FORK_BOT_QUIET_REPLY),
+    ];
+    expect(quietBotWakeRunIds(notStarted, "bot", none)).toEqual(new Set(["wake-1"]));
+
     const running = [wake("wake-1", 3), reply("wake-1", 4, "Nothing to report.", "running")];
     expect(messageTexts(rowsFor(running, { runningRunId: "wake-1" }))).toHaveLength(2);
     // Paged-in history without attempts: only the live run counts as unfinished.

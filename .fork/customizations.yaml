@@ -5977,8 +5977,11 @@
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
-    the title, the sidebar's status mark, a failed thread's error, and a chip per
-    pull request (its links plus the linked and branch PR the composer chip shows), rendered as an
+    the title, the sidebar's status mark, a failed thread's error, and the bot panel row's PR chips
+    through the one hook and list both rows use (bots/BotThreadRowChips useBotThreadRowChips and
+    BotThreadRowChips: its own PR, the current link, else the one attached to it, else its branch's,
+    then merged ones, two chips then "+N"; its own read through useBotPullRequestState so an attached
+    or branch-only PR keeps its state), rendered as an
     interactive button through the shared row PR chip (ComposerPullRequestChip PullRequestRowChip
     with pullRequestLookOf, owner's Basic UI kit 552:1425: flat state fill — open green, merged
     purple, closed red, draft/unsynced neutral — with no border or inset glow on any row chip (the
@@ -5991,12 +5994,16 @@
     banner's count by kind, waiting included; "+N" for other work. The label names the work, and the
     status mark shows whether the thread waits on it). Never the raw command, a path or an env
     assignment (owner's report, 2026-11-28: a row read "Running · S=/private/tmp/…"). Ready to merge shows only via a launch row's card below it and
-    waits until the thread is idle with nothing in the background (maintainer's report,
-    2026-11-27: a child still running a review read ready).
+    waits until the thread is idle with nothing in the background that can change the PR
+    (maintainer's report, 2026-11-27: a child still running a review read ready); a dev server
+    left up (a command that is only a dev server, not a chain that tests or builds first, and not a
+    subagent) still shows but never holds it back (backgroundWork's busy). An archived thread reads
+    "Archived" and offers no card (threadRowLiveState).
     Once a launch row has shown that card for a PR, it keeps it while the PR stays open (readyCardLink,
     remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
     updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
-    "Showing something and then taking it away is just a bad UX"). It goes when the PR merges or closes.
+    "Showing something and then taking it away is just a bad UX"). It goes when the PR merges or
+    closes, or the thread is archived.
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
@@ -8343,7 +8350,8 @@
     still unsettles a bot settled by hand.
     A bot's conversation leaves out its wakes that found nothing: a run whose
     attempt completed without a failure, where the owner sent no message and
-    answered no question or approval, and whose final reply is the quiet reply
+    answered no question or approval, that started no thread (its launch row would go with it), and
+    whose final reply is the quiet reply
     (custom/bots/quietBotWakes; the reply and its predicate live in
     @t3tools/shared/forkBotTags, which the server's report reads too). The hide
     happens where MessagesTimeline.logic picks the entries it shows
@@ -8985,7 +8993,8 @@
     request, 2026-11-27: the goal tab is about the goal, not how threads run), Pull requests
     (custom/sprints/SprintPullRequests:
     every PR of the threads the Threads tab lists, failing checks and merge-ready first, each
-    with its stage and thread; a row opens the PR; sprintPullRequests.logic), Goal
+    with its stage and thread, one PR once however its URL is written (isSameChangeRequest); a row
+    opens the PR; sprintPullRequests.logic), Goal
     (custom/sprints/SprintGoal: the owner edits the goal; it and the Threads tab's model row each
     read PLAN.md fresh and rewrite only their Goal or Thread model line, withSprintGoal /
     withSprintThreadModel, and drop the PLAN.md owner-edit marker), Library, Instructions and Memory, modelled on Claude Projects' one "Project
@@ -9010,8 +9019,8 @@
     (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
-    (fork-bot-digest-links botThreadRowPullRequests; one merged chip so the line fits the 224px
-    minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
+    (bots/BotThreadRowChips over fork-bot-digest-links botThreadRowPullRequests, which a thread's
+    row in the conversation draws too; one merged chip so the line fits the 224px minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
     2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
     text-sidebar-title (14px), the second line and the muted time text-sidebar-label (13px, the
@@ -10715,6 +10724,7 @@
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
     - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
     - apps/web/src/custom/bots/BotThreadsCompactRow.tsx
+    - apps/web/src/custom/bots/BotThreadRowChips.tsx
     - apps/web/src/custom/coordinator/coordinatorDraft.ts
     - apps/web/src/custom/coordinator/SidebarV2CoordinatorsSection.tsx
     - apps/web/src/custom/SidebarV2ListSection.tsx

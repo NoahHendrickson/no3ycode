@@ -10,10 +10,10 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ComponentProps } from "react";
 
-import { backgroundWorkActivity } from "../backgroundWorkActivity.logic";
-import { PullRequestRowChip } from "../ComposerPullRequestChip";
+import { backgroundWork } from "../backgroundWorkActivity.logic";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
 import type { BotWorkRow } from "./botWork";
 import { useBotThreadsRowLiveLine } from "./useBotThreadsRowLiveLine";
@@ -29,9 +29,8 @@ export function BotThreadsCompactRow(props: {
   const liveLine = useBotThreadsRowLiveLine(ref, working);
   const statusLine =
     liveLine ??
-    backgroundWorkActivity(
-      thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
-    ) ??
+    backgroundWork(thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)))
+      .activity ??
     // What the working line says before a thought or tool arrives; it also holds the card's
     // height through a new prompt.
     (working ? forkThinkingWord(`${scopedThreadKey(ref)}:${thread.latestUserMessageAt}`) : null);
@@ -44,24 +43,19 @@ export function BotThreadsCompactRow(props: {
   );
 }
 
-/** The thread's own chip and one merged one; more fold into "+N", so the line fits the narrowest
-    panel. */
-const ROW_CHIP_LIMIT = 2;
-
 /** @public — the card as drawn, from plain props; Storybook renders it on its own: mark, title
     and time, then its pull request as the composer's chip (its row variant), its other merged
     ones, and the model it runs, then `statusLine` under the mark's arm. */
 export function BotThreadsCompactRowView(
   props: Omit<ComponentProps<typeof BotThreadsRowFrame>, "density" | "detail" | "arm"> & {
     /** Its own pull request, then its other merged ones, newest first. */
-    readonly pullRequests: ReadonlyArray<ComponentProps<typeof PullRequestRowChip>>;
+    readonly pullRequests: ReadonlyArray<BotThreadRowChip>;
     readonly model: ForkThreadModel | null;
     /** What the thread is doing, under the mark's arm; null draws no third line. */
     readonly statusLine: string | null;
   },
 ) {
   const { pullRequests, model, statusLine } = props;
-  const hiddenMerged = pullRequests.length - ROW_CHIP_LIMIT;
   const second =
     pullRequests.length === 0 && model === null ? null : (
       // One px under the title, as the sidebar's second lines are (ComposerShell.css).
@@ -69,21 +63,7 @@ export function BotThreadsCompactRowView(
         className="flex min-w-0 items-center gap-4 text-sidebar-label"
         data-fork-bot-row-detail=""
       >
-        {pullRequests.length === 0 ? null : (
-          <span className="flex shrink-0 items-center gap-1">
-            {pullRequests.slice(0, ROW_CHIP_LIMIT).map((pullRequest, index) => (
-              // oxlint-disable-next-line react/no-array-index-key -- positional: own chip, then newest merged
-              <PullRequestRowChip key={index} {...pullRequest} render={<span />} />
-            ))}
-            {hiddenMerged > 0 ? (
-              <span className="text-muted-foreground tabular-nums">
-                <span aria-hidden>+{hiddenMerged}</span>
-                {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-                <span className="sr-only">{`${hiddenMerged} more merged`}</span>
-              </span>
-            ) : null}
-          </span>
-        )}
+        <BotThreadRowChips chips={pullRequests} className="flex shrink-0 items-center gap-1" />
         {model === null ? null : (
           <span className="flex min-w-0 items-center gap-1 overflow-hidden">
             <ForkThreadProviderMark provider={model} />
