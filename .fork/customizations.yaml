@@ -10574,7 +10574,9 @@
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
     after the Petals in Code and after New chat in Chat, the open mode's only: listed, unarchived,
     tagged, no Petal or sprint (coordinatorThreads listSidebarCoordinators), oldest first, as
-    ordinary thread cards with their usual menu. It folds per device with the other list sections
+    ordinary thread cards with their usual menu. Its label leads with the draft toggle's
+    workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
+    folds per device with the other list sections
     (SidebarV2BotsSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"

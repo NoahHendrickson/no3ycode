@@ -85,9 +85,10 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(sidebar).toContain("<SidebarV2CoordinatorsRow");
     expect(sidebar).toContain("coordinatorThreads.length === 0 ? null : (");
     expect(sidebar).toContain('toggleListSectionCollapsed("coordinators")');
-    expect(read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx")).toContain(
-      'label="Coordinators"',
-    );
+    const section = read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx");
+    expect(section).toContain('label="Coordinators"');
+    // The label leads with the coordinator icon, as Sprints leads with its own.
+    expect(section).toContain("icon={WorkflowSquare10Icon}");
   });
 
   it("starts a new thread as a coordinator from the draft's toggle, rules before the task", () => {
