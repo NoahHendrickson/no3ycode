@@ -10,7 +10,11 @@ import {
   UNKNOWN_SOURCE_CONTROL_CLIENT,
 } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { AuthOrchestrationOperateScope, type ThreadPullRequestLink } from "@t3tools/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type RunId,
+  type ThreadPullRequestLink,
+} from "@t3tools/contracts";
 import { useState } from "react";
 
 import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
@@ -75,6 +79,8 @@ export function ForkThreadReadyToMerge(props: {
             // Merge PR again once the PR reads ready.
             key={`${link.url}:${props.ready}`}
             disabled={!canSend || !props.ready}
+            sentKey={`${environmentId}:${thread.id}:${link.url}`}
+            latestRunId={thread.latestRun?.runId ?? null}
             onSend={() =>
               tellThread(
                 scopeThreadRef(environmentId, thread.id),
@@ -93,16 +99,28 @@ export function ForkThreadReadyToMerge(props: {
   );
 }
 
-/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (the PR
-    stops reading ready while it runs, which resets the chip), and only a failed send offers it again. */
+/** Merges sent, by `environmentId:threadId:url`, with the thread's latest run when each was sent:
+    outside the chip, since the conversation list remounts its rows. */
+const sentMerges = new Map<string, RunId | null>();
+
+/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (a new
+    latest run; the PR stops reading ready while it runs, which resets the chip), a remounted row
+    too, and only a failed send offers it again. */
 export function ForkMergeRequestChip(props: {
   readonly disabled: boolean;
+  readonly sentKey: string;
+  readonly latestRunId: RunId | null;
   readonly onSend: () => Promise<boolean>;
 }) {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(
+    () => sentMerges.has(props.sentKey) && sentMerges.get(props.sentKey) === props.latestRunId,
+  );
   const send = async () => {
     setSent(true);
-    if (await props.onSend()) return;
+    if (await props.onSend()) {
+      sentMerges.set(props.sentKey, props.latestRunId);
+      return;
+    }
     setSent(false);
     toastManager.add({
       type: "error",
