@@ -2205,7 +2205,7 @@ export function deriveMessagesTimelineRows(
     : (resumeCompactionEntry?.entry.runId ??
       /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
          A host's quiet compaction draws no divider, so the working row speaks for it. */
-      forkQuietActiveCompactionRunId(forkQuiet, runningCompactionRunId, activeCompactionEntry) ??
+      forkQuietActiveCompactionRunId(forkQuiet, runningCompactionRunId, timelineEntries) ??
       /* fork:end fork-quiet-live-turn */
       null);
   const endedRunId = input.latestRun?.turnEnded === true ? input.latestRun.runId : null;

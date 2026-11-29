@@ -714,6 +714,25 @@ describe("deriveMessagesTimelineRows", () => {
     expect(working([prompt("beforeCacheExpires")])).toMatchObject([{ compacting: true }]);
     expect(working([prompt("beforeCacheExpires"), running])).toMatchObject([{ compacting: true }]);
     expect(dividers([prompt("beforeCacheExpires"), done])).toEqual([]);
+    // One with no run can't say why it ran, nor a working row speak for it, so it stays.
+    const runlessEntries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [history0!, history1!, history2!, liveUser, running],
+      optimisticMessages: [],
+    }).map((entry) =>
+      entry.kind === "work" ? { ...entry, entry: { ...entry.entry, runId: null } } : entry,
+    );
+    expect(
+      deriveMessagesTimelineRows({
+        timelineEntries: runlessEntries,
+        isWorking: true,
+        runningRunId: null,
+        runlessWorkActive: true,
+        activeTurnStartedAt: fixture.time(5),
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHosted: true,
+      }).filter((row) => row.kind === "context-compaction"),
+    ).toMatchObject([{ active: true }]);
     // The owner's own /compact and any failure stay.
     expect(dividers([prompt(), done])).toMatchObject([{ active: false }]);
     expect(dividers([liveUser, failed])).toMatchObject([{ failed: true }]);
@@ -1037,6 +1056,15 @@ describe("deriveMessagesTimelineRows", () => {
     ]);
     // The owner chose it, so a sprint or coordinator keeps it too (forkQuietCompactions).
     expect(liveRows("completed", true)).toEqual(liveRows("completed"));
+    // Only the compaction the answer asked for: a later one in that run is quiet, so the working
+    // row speaks for it.
+    const hostedLater = rowsFor("running", true, true);
+    expect(hostedLater.filter((row) => row.kind === "context-compaction")).toMatchObject([
+      { title: "Context compacted after 1h 5m idle", active: false },
+    ]);
+    expect(hostedLater.filter((row) => row.kind === "working")).toMatchObject([
+      { compacting: true },
+    ]);
     const laterRows = rowsFor("running", true);
     const dividers = laterRows.filter((row) => row.kind === "context-compaction");
     expect(dividers).toHaveLength(2);

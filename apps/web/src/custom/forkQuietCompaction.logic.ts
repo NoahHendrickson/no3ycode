@@ -25,23 +25,20 @@ function isCompactionEntry(
   return entry.kind === "work" && entry.entry.sourceActivityKind === "context-compaction";
 }
 
-/** Each run's compaction source, from its `/compact` prompt or answered resume question. */
-function compactionSources(
-  entries: ReadonlyArray<TimelineEntry>,
-): Map<RunId, ForkCompactionSource> {
-  const sources = new Map<RunId, ForkCompactionSource>();
+/** Runs whose `/compact` prompt says why: sent without an idle reason, or by T3 Code for an
+    idle thread. */
+function commandSources(entries: ReadonlyArray<TimelineEntry>): Map<RunId, "explicit" | "idle"> {
+  const sources = new Map<RunId, "explicit" | "idle">();
   for (const entry of entries) {
-    if (entry.kind === "message" && entry.message.runId !== null) {
-      if (isCompactionCommandMessage(entry.message)) {
-        sources.set(
-          entry.message.runId,
-          idleCompactionOf(entry.message) === undefined ? "explicit" : "idle",
-        );
-      }
-    } else if (entry.kind === "work" && entry.entry.runId && entry.entry.questionAnswer) {
-      if (claudeResumeCompactionAge(entry.entry.questionAnswer) !== null) {
-        sources.set(entry.entry.runId, "resume");
-      }
+    if (
+      entry.kind === "message" &&
+      entry.message.runId !== null &&
+      isCompactionCommandMessage(entry.message)
+    ) {
+      sources.set(
+        entry.message.runId,
+        idleCompactionOf(entry.message) === undefined ? "explicit" : "idle",
+      );
     }
   }
   return sources;
@@ -56,16 +53,16 @@ export interface ForkQuietCompactions {
 
 const NONE: ForkQuietCompactions = { entryIds: new Set(), runIds: new Set() };
 
-/** In a host, every compaction but an explicit `/compact`, an answered resume question's, or one
-    that failed (owner, 2026-11-29: parent threads compact often and they don't want to see it). */
+/** In a host, every compaction but an explicit `/compact`, the one an answered resume question
+    asked for (its run's next compaction, as upstream folds it), and any that failed. One without
+    a run stays shown: nothing can say why it ran, and no working row could stand in for it. */
 export function forkQuietCompactions(
   entries: ReadonlyArray<TimelineEntry>,
   forkHosted: boolean,
 ): ForkQuietCompactions {
   if (!forkHosted) return NONE;
-  const sources = compactionSources(entries);
-  const sourceOf = (runId: RunId | null | undefined) =>
-    (runId == null ? undefined : sources.get(runId)) ?? "automatic";
+  const commands = commandSources(entries);
+  const askedFor = new Set<RunId>();
   const entryIds = new Set<string>();
   const runIds = new Set<RunId>();
   for (const entry of entries) {
@@ -73,19 +70,27 @@ export function forkQuietCompactions(
       const runId = entry.message.runId;
       if (
         runId !== null &&
-        isCompactionCommandMessage(entry.message) &&
-        !shown.has(sourceOf(runId))
+        commands.get(runId) === "idle" &&
+        isCompactionCommandMessage(entry.message)
       ) {
         entryIds.add(entry.id);
         runIds.add(runId);
       }
       continue;
     }
-    if (!isCompactionEntry(entry) || shown.has(sourceOf(entry.entry.runId))) continue;
+    if (entry.kind !== "work" || !entry.entry.runId) continue;
+    const runId = entry.entry.runId;
+    const answer = entry.entry.questionAnswer;
+    if (answer !== undefined && claudeResumeCompactionAge(answer) !== null) askedFor.add(runId);
+    if (!isCompactionEntry(entry)) continue;
+    const source: ForkCompactionSource =
+      commands.get(runId) ?? (askedFor.delete(runId) ? "resume" : "automatic");
     const payload = entry.entry.structuredPayload;
-    if (payload?.type === "compaction" && payload.status === "failed") continue;
+    if (shown.has(source) || (payload?.type === "compaction" && payload.status === "failed")) {
+      continue;
+    }
     entryIds.add(entry.id);
-    if (entry.entry.runId) runIds.add(entry.entry.runId);
+    runIds.add(runId);
   }
   return { entryIds, runIds };
 }
@@ -95,16 +100,15 @@ export function forkQuietCompactions(
 export function forkQuietActiveCompactionRunId(
   quiet: ForkQuietCompactions,
   runningCompactionRunId: RunId | null,
-  activeCompaction: TimelineEntry | undefined,
+  entries: ReadonlyArray<TimelineEntry>,
 ): RunId | null {
   if (runningCompactionRunId !== null) {
     return quiet.runIds.has(runningCompactionRunId) ? runningCompactionRunId : null;
   }
-  if (activeCompaction === undefined || !isCompactionEntry(activeCompaction)) return null;
-  const payload = activeCompaction.entry.structuredPayload;
-  return quiet.entryIds.has(activeCompaction.id) &&
-    payload?.type === "compaction" &&
-    isOrchestrationV2WorkActive(payload.status)
-    ? (activeCompaction.entry.runId ?? null)
-    : null;
+  const live = entries.findLast((entry): entry is Extract<TimelineEntry, { kind: "work" }> => {
+    if (!isCompactionEntry(entry) || !quiet.entryIds.has(entry.id)) return false;
+    const payload = entry.entry.structuredPayload;
+    return payload?.type === "compaction" && isOrchestrationV2WorkActive(payload.status);
+  });
+  return live?.entry.runId ?? null;
 }
