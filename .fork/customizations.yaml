@@ -209,7 +209,7 @@
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
     deterministic work, not flake), and client-runtime threadRequests.test.ts's
     megabyte approval-text split (upstream #43049; ~0.7 s on an M-series Mac,
-    past 5 s on hosted runners in three of three CI runs, 2026-11-29).
+    2.4–7.9 s on hosted runners, 2026-11-29).
     session-logic.test.ts's 20,000-entry work-log benchmark carried one until
     upstream #8585 dropped its timing assertion, and client-runtime's
     persistence.test.ts snapshot-encoding property carried one until the
