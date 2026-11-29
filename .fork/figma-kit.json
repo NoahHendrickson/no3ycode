@@ -254,13 +254,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "d2639750cdd12498",
+    "hash": "442a456fecd4fe97",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "b3c7be082be6c829",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "395edd8ed90f2649",
+    "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
     "hash": "1c476101c5c97717",
@@ -308,9 +307,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "fb09e6064e87cf96",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "91ff113c101bad33",
+    "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
     "hash": "84b3c18a5ebf6ab3",
@@ -323,14 +321,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "198010680f668c0b",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "2587fd367fca5568",
+    "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "391d5aca68272825",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "c1daacf4990c1ffa",
+    "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
     "hash": "5a0abdda715569fc",
@@ -353,9 +349,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/PetalCard.stories.tsx": {
-    "hash": "9d0004d41f8433ae",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "93aa30838836b74f",
+    "node": "72:651"
   },
   "apps/fork-storybook/stories/fork/PetalDigest.stories.tsx": {
     "hash": "499f284c7812a198",
@@ -368,9 +363,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/PetalLayoutPicker.stories.tsx": {
-    "hash": "acb7bab7051ae593",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "d305e24d406d09af",
+    "node": "245:569"
   },
   "apps/fork-storybook/stories/fork/PetalWorkRow.stories.tsx": {
     "hash": "192209da0faf6f2a",
@@ -392,9 +386,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "ebab011d103dec4a",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "b801f3a27a57fba5",
+    "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
     "hash": "657c5efdd84848d9",
@@ -402,9 +395,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "cfc2fa795d29fed6",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "634c8cfb3e919566",
+    "node": "159:1307"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
     "hash": "ee366ec7a55c46b2",
@@ -417,18 +409,16 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "b5cbaf1a4617515e",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "d48c8d5219c34f52",
+    "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "bab448d9e37fd45d",
+    "hash": "698707512b0d6e64",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "6d1a720fcaf57368",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "f73cd3106f9eee85",
+    "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
     "hash": "93c9ac5996e7f110",
@@ -451,12 +441,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "2b21545afde2095c",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "554f27d8b12cafb4",
+    "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "4b5eb8aa03074bfb",
+    "hash": "eaeef5a0a4e84bb3",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
@@ -489,9 +478,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "3fcaa04a29c188a6",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "f4c540c506ac87fd",
+    "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {
     "hash": "244714c7cef1bba2",
