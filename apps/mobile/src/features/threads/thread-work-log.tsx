@@ -73,7 +73,7 @@ import {
 
 import { AppText as Text } from "../../components/ui/AppText";
 /* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
-import { No3yToolLeafIcon } from "../../../fork/No3yToolLeafIcon";
+import { NO3Y_TOOL_LEAF_WORK_ICON } from "../../../fork/no3yWorkIcons";
 /* fork:end fork-no3y-tool-leaf */
 import { BrowserAppIcon } from "./BrowserAppIcon";
 import { useAppActive, useReduceMotionEnabled } from "../../lib/appState";
@@ -148,9 +148,11 @@ function WorkLogIcon(props: {
   if (props.icon === "t3-code") {
     /* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
     return (
-      <No3yToolLeafIcon
-        size={14}
-        {...(colorClassName ? { colorClassName } : { color: props.color })}
+      <No3yWorkLogIcon
+        icon={NO3Y_TOOL_LEAF_WORK_ICON}
+        size={no3y ? 16 : 14}
+        color={props.color}
+        colorClassName={colorClassName}
       />
     );
     /* fork:end fork-no3y-tool-leaf */

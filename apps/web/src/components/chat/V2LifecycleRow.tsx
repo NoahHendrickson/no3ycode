@@ -69,7 +69,8 @@ import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
 /* fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf */
-import { No3yToolLeafIcon } from "~/custom/icons/No3yToolLeafIcon";
+import { NO3Y_TOOL_LEAF } from "@t3tools/shared/forkNo3yToolLeaf";
+import { HugeGlyph } from "~/custom/icons/lucide-hugeicons";
 /* fork:end fork-no3y-tool-leaf */
 
 export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
@@ -152,7 +153,12 @@ export function V2LifecycleRow(props: {
         data-v2-item-type={item.type}
         icon={
           // fork:begin fork-no3y-tool-leaf — see .fork/customizations.yaml#fork-no3y-tool-leaf
-          <No3yToolLeafIcon className="size-4 text-icon-muted" aria-hidden />
+          <HugeGlyph
+            data={NO3Y_TOOL_LEAF}
+            filled={false}
+            className="size-4 text-icon-muted"
+            aria-hidden
+          />
           // fork:end fork-no3y-tool-leaf
         }
         label={

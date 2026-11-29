@@ -2,8 +2,8 @@ import type { SVGProps } from "react";
 
 /**
  * Fork brand glyph — see `.fork/customizations.yaml#fork-brand-name`. The no3y flower as
- * currentColor line art where upstream draws its "T3" letters (its own tool rows, the auth pages):
- * the outline cells of assets/fork/n3-favicon.svg merged into row runs, one cell per pixel at 16px.
+ * currentColor line art where upstream draws its "T3" letters on the auth pages: the outline
+ * cells of assets/fork/n3-favicon.svg merged into row runs, one cell per pixel at 16px.
  */
 export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
   return (

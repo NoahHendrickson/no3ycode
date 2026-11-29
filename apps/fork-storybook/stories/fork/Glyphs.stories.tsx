@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProviderDriverKind } from "@t3tools/contracts";
+import { NO3Y_TOOL_LEAF } from "@t3tools/shared/forkNo3yToolLeaf";
 import type { CSSProperties } from "react";
 
 import { ComposerWorkspaceTriggerIcon } from "~/custom/ComposerWorkspaceFooter";
@@ -14,7 +15,6 @@ import {
   ForkProviderMarkOr,
   ModelPickerProviderGlyph,
 } from "~/custom/icons/ModelPickerProviderGlyph";
-import { No3yToolLeafIcon } from "~/custom/icons/No3yToolLeafIcon";
 import { ShieldOffFilledIcon } from "~/custom/icons/ShieldOffFilledIcon";
 import { WorktreeIcon } from "~/custom/icons/WorktreeIcon";
 import { SidebarStageDitherArt } from "~/custom/SidebarStageDitherArt";
@@ -67,7 +67,11 @@ function Glyphs() {
         <ShieldOffFilledIcon className="size-4" />
       </Row>
       <Row label="no3y tool">
-        <No3yToolLeafIcon className="size-4 stroke-2 text-icon-muted" />
+        <HugeGlyph
+          data={NO3Y_TOOL_LEAF}
+          filled={false}
+          className="size-4 stroke-2 text-icon-muted"
+        />
       </Row>
       <Row label="Worktree">
         <WorktreeIcon className="size-3" />
