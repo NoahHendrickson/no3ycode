@@ -528,5 +528,13 @@ describe("resolveNo3yThreadCardStatusKind", () => {
     expect(resolveNo3yThreadCardStatusKind(news, { now: NOW, wokeAt: null })).toBe(
       resolveNo3yThreadCardStatusKind(woke, { now: NOW, wokeAt: null }),
     );
+    // A sprint keeps the ordinary rule: its finished turn reads as Completed whatever its report.
+    const sprint = withSourcePatch(woke, {
+      tags: ["bot", "sprint"],
+      latestVisibleMessage: report("2026-11-22T09:00:00.000Z"),
+    });
+    expect(resolveNo3yThreadCardStatusKind(sprint, { now: NOW, wokeAt: null })).toBe(
+      resolveNo3yThreadCardStatusKind(woke, { now: NOW, wokeAt: null }),
+    );
   });
 });

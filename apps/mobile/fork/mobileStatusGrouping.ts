@@ -82,8 +82,9 @@ export const NO3Y_THREAD_SORT_OPTIONS: ReadonlyArray<{
   { id: "created_at", label: "Newest created" },
 ];
 
-/** A thread tagged `bot` is unread while the server's latest report (which skips quiet wakes) is
-    newer than the last visit, as the Mac's hasUnreadBotReport; never opened reads as read. */
+/** A thread tagged `bot` alone is unread while the server's latest report (which skips quiet
+    wakes) is newer than the last visit, as the Mac's hasUnreadBotReport; never opened reads as
+    read. Sprints keep the ordinary rule their host section has always used. */
 function hasUnreadBotReport(thread: EnvironmentThreadShell): boolean {
   const report = thread.source.latestVisibleMessage;
   if (report == null || thread.lastVisitedAt == null) return false;
@@ -98,7 +99,7 @@ export function resolveNo3yThreadCardStatusKind(
   const status = resolveThreadListV2Status(thread);
   const isUnread =
     status === "ready" &&
-    (isForkBotThread(thread.source.tags)
+    (isForkBotThread(thread.source.tags) && !isSprintThread(thread.source)
       ? hasUnreadBotReport(thread)
       : threadHasUnseenCompletion(thread));
   const wokeAt =
