@@ -314,9 +314,14 @@ const make = Effect.gen(function* () {
     // One report per finished stretch of work: a failure always, a settled turn once the thread
     // has nothing newer and nothing of its own still running.
     if (value.kind !== "request") {
-      // An older turn's report, late from its grace, never takes a newer turn's hold.
+      // An older turn's report, late from its grace, never takes a newer turn's hold: that turn
+      // speaks for the thread, and only a failure still says so.
       const hold = held.get(work.id);
-      if (hold === undefined || hold.value.run.ordinal <= value.run.ordinal) held.delete(work.id);
+      if (hold !== undefined && hold.value.run.ordinal > value.run.ordinal) {
+        if (value.run.status !== "failed") return;
+      } else {
+        held.delete(work.id);
+      }
       if (value.run.status !== "failed") {
         const newer = yield* newerTurn(work.id, value.run);
         if (newer === "reported") return;

@@ -514,7 +514,12 @@ it.effect(
         payload: { ...review, runId: nextRun.id, nodeId: nextRun.rootNodeId },
       });
       yield* settle(nextRun, "completed");
+      // A later turn queues before the grace ends, so the owner's turn still has one pending.
+      yield* send(chips, "chips-later", "agent");
       yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
+      assert.deepEqual(yield* keysOf(chips), firstChips);
+      // That one stopping lets the hold go, and the review still running keeps it.
+      yield* settle(yield* runFor(chips, "chips-later"), "cancelled");
       assert.deepEqual(yield* keysOf(chips), firstChips);
       const reviewDone = {
         ...reviewUpdate("completed"),
