@@ -388,13 +388,13 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(marks).toContain("const SLOT = 14");
     expect(marks).not.toContain("overflow-visible");
     // The settled forms: a filled dot for Done, the same circle hollow for
-    // Idle, the half-filled circle for the two blocked-on-you states, and the
+    // Idle, one inset half circle for both blocked-on-you states, and the
     // same dot in red for Failed — so form separates waiting from settled.
     expect(marks).toContain(
       'const MARK_SLOT_CLASS = "flex h-3.5 w-3 shrink-0 items-center justify-center"',
     );
     expect(marks).toMatch(
-      /tone === "approval" \? \([\s\S]*?<CircleHalfInsetIcon className="size-2\.75" \/>\s*\) : tone === "input" \? \(\s*<CircleHalfIcon className="size-3" \/>/u,
+      /tone === "approval" \|\| tone === "input" \? \([\s\S]*?<CircleHalfInsetIcon className="size-2\.75" \/>/u,
     );
     expect(marks).not.toContain("CircleAlertIcon");
     expect(marks).toContain('<span ref={dotRef} className="size-2.5 rounded-full bg-current" />');

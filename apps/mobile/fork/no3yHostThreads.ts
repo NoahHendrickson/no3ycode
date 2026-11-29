@@ -1,132 +1,52 @@
 /**
- * A sprint's or coordinator's threads on the phone — see
- * `.fork/customizations.yaml#no3y-sprint-threads-sheet`: which thread is a host, its children in
- * the Mac panel's sections (client-runtime groupHostChildren, with mobile's status marks), the
- * header badge, and the row's third line. Shell data only: no row reads a detail.
+ * The iOS Threads screen's Sprints and Coordinators sections — see
+ * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. The grouped list
+ * (mobileStatusGrouping) places them; this counts each host's children: the threads whose Threads
+ * panel it is (client-runtime threadParentOf), read from shells only.
  */
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
-import {
-  filterHostChildren,
-  groupHostChildren,
-  hostChildGroupKey,
-  isHostChild,
-  type HostChildGroup,
-  type HostChildGroupKey,
-  type HostChildSort,
-} from "@t3tools/client-runtime/fork-bot-work-roster";
-import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
-import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
-import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 
-import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
-import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
+import { scopedThreadKey } from "../src/lib/scopedEntities";
+import type { SidebarV2StatusBucket } from "./forkStatusGrouping";
 
-export type No3yHostKind = "sprint" | "coordinator";
+export type No3yHostSectionKey = "sprints" | "coordinators";
 
-/** A thread whose conversation owns a Threads sheet: a sprint, or a coordinator. */
-export function no3yHostKind(
-  shell: Pick<EnvironmentThreadShell, "lineage" | "archivedAt"> & {
-    readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
-  },
-): No3yHostKind | null {
-  // An archived host is put away, as the Mac's panel treats it (isListedBot).
-  if (shell.archivedAt !== null) return null;
-  if (isSprintThread(shell.source)) return "sprint";
-  return isForkCoordinatorThread({ tags: shell.source.tags, lineage: shell.lineage })
-    ? "coordinator"
-    : null;
-}
+/** The buckets a host row counts, in the order it shows them: needs you, working, completed. */
+export const NO3Y_HOST_COUNT_BUCKETS = ["input", "working", "done"] as const;
+type HostCountBucket = (typeof NO3Y_HOST_COUNT_BUCKETS)[number];
 
-export interface No3yHostThreadRow {
-  readonly thread: EnvironmentThreadShell;
-  readonly statusKind: SidebarV2CardStatusKind | null;
-}
+export type No3yHostChildCounts = Readonly<Record<HostCountBucket, number>>;
 
-export type No3yHostThreadGroup = HostChildGroup<No3yHostThreadRow>;
+export const NO3Y_NO_HOST_CHILDREN: No3yHostChildCounts = { input: 0, working: 0, done: 0 };
 
-/** The filter menu's Status choices; Settled stays its own folded section. */
-export const NO3Y_HOST_STATUS_FILTERS: ReadonlyArray<{
-  readonly id: "all" | Exclude<HostChildGroupKey, "settled">;
-  readonly label: string;
-}> = [
-  { id: "all", label: "All threads" },
-  { id: "input", label: "Needs input" },
-  { id: "working", label: "Working" },
-  { id: "done", label: "Completed" },
-  { id: "idle", label: "Idle" },
-];
+const isCountedBucket = (bucket: SidebarV2StatusBucket): bucket is HostCountBucket =>
+  (NO3Y_HOST_COUNT_BUCKETS as ReadonlyArray<string>).includes(bucket);
 
-export type No3yHostStatusFilter = (typeof NO3Y_HOST_STATUS_FILTERS)[number]["id"];
-
-type Host = { readonly environmentId: string; readonly threadId: string };
-
-/** The host's children in the Mac panel's sections, read with mobile's status marks. */
-export function groupNo3yHostThreads(
+/** Each host's children by status bucket, keyed by scopedThreadKey. Settled and snoozed children
+    are put away, so they count nowhere. */
+export function no3yHostChildCounts(
   threads: ReadonlyArray<EnvironmentThreadShell>,
-  host: Host,
-  options: { readonly now: string; readonly sort: HostChildSort },
-): ReadonlyArray<No3yHostThreadGroup> {
-  return groupHostChildren(threads, host, {
-    sort: options.sort,
-    classify: (thread) => {
-      const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now });
-      return {
-        row: { thread, statusKind },
-        kind: statusKind,
-        bucket: sidebarV2StatusBucketForKind(statusKind),
-      };
-    },
-  });
-}
-
-/** The sheet's one status and one project choice, as the shared filter's sets. */
-export function filterNo3yHostThreads(
-  groups: ReadonlyArray<No3yHostThreadGroup>,
-  filter: {
-    readonly query: string;
-    readonly status: No3yHostStatusFilter;
-    readonly projectId: string | null;
+  hostKeys: ReadonlySet<string>,
+  options: {
+    readonly now: string;
+    readonly bucketOf: (thread: EnvironmentThreadShell) => SidebarV2StatusBucket;
   },
-): ReadonlyArray<No3yHostThreadGroup> {
-  return filterHostChildren(groups, {
-    query: filter.query,
-    groups: new Set(filter.status === "all" ? [] : [filter.status]),
-    projectIds: new Set(filter.projectId === null ? [] : [filter.projectId]),
-  });
-}
-
-/** The header badge: the host's children in its Needs input section. */
-export function countNo3yHostNeedsYou(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  host: Host,
-): number {
-  let count = 0;
+): ReadonlyMap<string, No3yHostChildCounts> {
+  const counts = new Map<string, Record<HostCountBucket, number>>();
+  if (hostKeys.size === 0) return counts;
   for (const thread of threads) {
-    if (!isHostChild(thread, host)) continue;
-    // Woke only moves a thread between Completed and Idle, so the clock never changes the count.
-    const kind = resolveNo3yThreadCardStatusKind(thread, { now: "", wokeAt: null });
-    if (hostChildGroupKey(thread, kind, sidebarV2StatusBucketForKind(kind)) === "input") count += 1;
+    if (thread.archivedAt !== null || thread.settledOverride === "settled") continue;
+    const parent = threadParentOf(thread);
+    if (parent === null) continue;
+    const key = scopedThreadKey(thread.environmentId, parent.threadId);
+    if (!hostKeys.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
+    const bucket = options.bucketOf(thread);
+    if (!isCountedBucket(bucket)) continue;
+    const entry = counts.get(key) ?? { ...NO3Y_NO_HOST_CHILDREN };
+    entry[bucket] += 1;
+    counts.set(key, entry);
   }
-  return count;
-}
-
-/** The row's third line from the shell alone: its background work in a few words, else, while it
-    works, the thinking word the Mac's working line opens on (the live thought is desktop-only). */
-export function no3yHostRowActivity(
-  thread: Pick<
-    EnvironmentThreadShell,
-    "environmentId" | "id" | "latestUserMessageAt" | "pendingBackgroundTasks"
-  >,
-  statusKind: SidebarV2CardStatusKind | null,
-): string | null {
-  const { activity } = backgroundWork(
-    thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
-  );
-  if (activity !== null) return activity;
-  if (statusKind !== "working") return null;
-  const key = scopedThreadKey({ environmentId: thread.environmentId, threadId: thread.id });
-  return forkThinkingWord(`${key}:${thread.latestUserMessageAt}`);
+  return counts;
 }

@@ -769,8 +769,8 @@
     every themed and fill row can actually fill, so the table, not the
     heuristic, says which glyphs fill. The shared stroke attributes sit on the
     <svg>, so a caller's stroke props reach the glyph. The blocked-on-you
-    statuses draw hand-built marks at the design's 9.75px: a half circle for
-    Input, Progress03 with its half pulled in to r=6.5 for Approval. Where the
+    statuses share one hand-built mark at the design's 9.75px: Progress03
+    with its half pulled in to r=6.5. Where the
     derivation cannot reach Hugeicons' solid look (a straight divider the
     outline lacks, back panels and handles that are open strokes, parts that
     should stand apart), the derivation hands back a hand-drawn filled
@@ -859,14 +859,12 @@
     state, per the component set — falling pixels (or the DNA helix, see
     fork-working-mark) while the agent runs, a
     10px filled dot for Done and the same circle hollow for Idle, a ring
-    with an inset filled half for Approval (and Usage limit) and a
-    half-filled circle for Input (one amber for both: each means
-    "waiting on you"), the same dot in red for Failed, a slow white
+    with an inset filled half for Approval, Input and Usage limit (one
+    amber and one glyph: each means "waiting on you"), the same dot in red for Failed, a slow white
     opacity breath (50% → 20%) while monitoring, a clock for woke — and the
     hue reinforces it: Done is blue,
-    so an unread result reads apart from a live agent. The half circle is
-    12px and the approval ring 11px, so both ink the design's 9.75px beside
-    the 10px dot. The monitoring breath is duty-cycled and stepped (same
+    so an unread result reads apart from a live agent. The shared inset ring
+    is 11px, so it inks the design's 9.75px beside the 10px dot. The monitoring breath is duty-cycled and stepped (same
     compositor contract as upstream ghost-pulse / status-pulse): long holds
     with a short steps(4) ramp, opacity-only, contain:paint, no will-change —
     so it does not repaint every vsync on high-refresh displays. Working is
@@ -9538,8 +9536,8 @@
     becomes its own glass bubble beside the usage one for it, and the
     Automations filter and the model sheet's Favorites/provider and Access
     menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
-    ThreadListFilters.tsx stays untouched). Live, unarchived bots (the Mac's
-    listing rule, fork/forkBots.ts) sit above the status sections under
+    ThreadListFilters.tsx stays untouched). Live, unarchived Petals (the Mac's
+    listing rule, fork/forkBots.ts: sprints list in their own section) sit above the status sections under
     "Petals" (a collapse chevron, as the Mac's header), as the Mac's Petal
     tiles, five to a row and wrapping (fewer still span the row): 12pt-radius
     liquid-glass tiles (fork/No3yGlass.tsx, a wash over it while pressed; rows rise in and
@@ -9846,6 +9844,19 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
+    Under the Petals, Sprints (Package04) and Coordinators (WorkflowSquare10)
+    sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
+    builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
+    fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
+    own status mark trailing and, for a meta line, its children's needs-you, working and
+    completed counts, each with its status mark (zeros left out; children by client-runtime
+    threadParentOf, from shells only, so a coordinator's idle delegated children that shells
+    omit go uncounted). Sprints leave the Petals grid, and active coordinators the status groups;
+    a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
+    pass the same scope, chat and automation filters and the same ranked search as threads (a
+    message match jumps to it), and follow a status filter by their own status, as Pinned does.
+    Owner answers 2026-11-29: no swipe on these rows; a long press
+    offers Rename and Archive.
   tier: 4
   files:
     - apps/mobile/fork/forkStatusGrouping.ts
@@ -9919,6 +9930,9 @@
     - apps/mobile/fork/forkBots.test.ts
     - apps/mobile/fork/botMascotArt.ts
     - apps/mobile/fork/No3yBotsGrid.tsx
+    - apps/mobile/fork/No3yHostSections.tsx
+    - apps/mobile/fork/no3yHostThreads.ts
+    - apps/mobile/fork/no3yHostThreads.test.ts
     - apps/mobile/fork/No3yStatusPill.tsx
     - apps/mobile/fork/No3yStatusSheet.tsx
     - apps/mobile/fork/no3yStatusSheetStore.ts
@@ -10875,8 +10889,8 @@
   tier: 4
   files:
     - packages/client-runtime/src/forkThreadEffort.ts
-    - apps/mobile/fork/no3yHostThreads.ts
-    - apps/mobile/fork/no3yHostThreads.test.ts
+    - apps/mobile/fork/no3yHostSheet.ts
+    - apps/mobile/fork/no3yHostSheet.test.ts
     - apps/mobile/fork/No3yHostThreadRow.tsx
     - apps/mobile/fork/No3yHostThreadsSheet.tsx
     - apps/mobile/fork/useNo3yThreadHost.ts
@@ -10896,7 +10910,7 @@
     - apps/mobile/src/features/threads/ThreadHeader.tsx
     - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
   verify:
-    - apps/mobile/fork/no3yHostThreads.test.ts
+    - apps/mobile/fork/no3yHostSheet.test.ts
     - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
 
 - id: fork-own-checkout-child-settlement

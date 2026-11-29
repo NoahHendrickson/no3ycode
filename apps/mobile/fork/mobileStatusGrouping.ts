@@ -1,4 +1,6 @@
 /** Mobile status-grouped thread list, search/filter/sort pipeline, nav state, and peek selectors. */
+import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
+import { isSprintThread, listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   threadSearchMatchKey,
@@ -20,7 +22,15 @@ import { isListedThreadLineage, type EnvironmentId, type ProjectId } from "@t3to
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 
 import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
+import { isScheduledRunOffSidebar } from "./forkRosterVisibility";
 import { isNo3yChatThread } from "./no3yChatRule";
+import {
+  NO3Y_HOST_COUNT_BUCKETS,
+  NO3Y_NO_HOST_CHILDREN,
+  no3yHostChildCounts,
+  type No3yHostChildCounts,
+  type No3yHostSectionKey,
+} from "./no3yHostThreads";
 import {
   groupSidebarV2StatusSections,
   partitionForkStatusShelves,
@@ -33,6 +43,7 @@ import {
   type SidebarV2StatusSectionKey,
 } from "./forkStatusGrouping";
 
+import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { relativeTime } from "../src/lib/time";
 import type { PendingNewTask } from "../src/state/use-pending-new-tasks";
 import type { ThreadMoveAvailability } from "../src/features/threads/threadOrder";
@@ -117,8 +128,31 @@ export interface No3yThreadListItem {
   readonly canMoveDown: boolean;
 }
 
+/** A Sprints or Coordinators header (no3yHostThreads), above the status sections. */
+export interface No3yHostSectionHeaderItem {
+  readonly type: "no3y-host-header";
+  readonly key: string;
+  readonly section: No3yHostSectionKey;
+  readonly count: number;
+  readonly collapsed: boolean;
+  readonly isFirst: boolean;
+}
+
+export interface No3yHostListItem {
+  readonly type: "no3y-host";
+  readonly key: string;
+  readonly thread: EnvironmentThreadShell;
+  readonly statusKind: SidebarV2CardStatusKind | null;
+  readonly counts: No3yHostChildCounts;
+}
+
+/** The sections the home folds: the status sections, Pinned, and the two host sections. */
+export type No3yListSectionKey = SidebarV2StatusSectionKey | No3yHostSectionKey;
+
 export type No3yStatusGroupedListItem =
   | No3yStatusSectionHeaderItem
+  | No3yHostSectionHeaderItem
+  | No3yHostListItem
   | No3yPendingListItem
   | No3yThreadListItem;
 
@@ -176,6 +210,20 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.isFirst === next.isFirst &&
         previous.disabled === next.disabled
       );
+    case "no3y-host-header":
+      return (
+        previous.type === "no3y-host-header" &&
+        previous.count === next.count &&
+        previous.collapsed === next.collapsed &&
+        previous.isFirst === next.isFirst
+      );
+    case "no3y-host":
+      return (
+        previous.type === "no3y-host" &&
+        previous.thread === next.thread &&
+        previous.statusKind === next.statusKind &&
+        NO3Y_HOST_COUNT_BUCKETS.every((bucket) => previous.counts[bucket] === next.counts[bucket])
+      );
     case "no3y-pending":
       return previous.type === "no3y-pending" && previous.pendingTask === next.pendingTask;
     case "no3y-thread":
@@ -210,7 +258,7 @@ export function buildNo3yStatusGroupedList(input: {
   readonly matchedThreadKeys?: ReadonlySet<string>;
   readonly statusFilter: No3yStatusFilter;
   readonly sortOrder: No3yThreadSortOrder;
-  readonly collapsedSections: ReadonlySet<SidebarV2StatusSectionKey>;
+  readonly collapsedSections: ReadonlySet<No3yListSectionKey>;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
   readonly shelfPreferencesLoading?: boolean;
@@ -239,8 +287,7 @@ export function buildNo3yStatusGroupedList(input: {
     : null;
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
 
-  const rosterThreads = filterForkRosterVisibleThreads(input.threads);
-  const listedThreads = rosterThreads.filter((thread) => {
+  const inScope = (thread: EnvironmentThreadShell) => {
     if (input.environmentId !== null && thread.environmentId !== input.environmentId) return false;
     if (projectKeys !== null && !projectKeys.has(`${thread.environmentId}:${thread.projectId}`)) {
       return false;
@@ -249,7 +296,68 @@ export function buildNo3yStatusGroupedList(input: {
       return false;
     }
     return true;
-  });
+  };
+  const listedThreads = filterForkRosterVisibleThreads(input.threads).filter(inScope);
+  // Sprints are bots, which the roster leaves out; they list in their own section.
+  const sprintThreads = listSidebarSprints(input.threads).filter(
+    (thread) => !isScheduledRunOffSidebar(thread) && inScope(thread),
+  );
+
+  // Sprints and active coordinators list in their own sections (no3yHostThreads), never among
+  // the threads; a snoozed or settled coordinator stays on its shelf, where it can be woken.
+  const hostBucketMatches = (thread: EnvironmentThreadShell) =>
+    input.statusFilter === "all" ||
+    sidebarV2StatusBucketForKind(resolveNo3yThreadCardStatusKind(thread, { now })) ===
+      input.statusFilter;
+  const pushHostSections = (
+    items: No3yStatusGroupedListItem[],
+    hosts: {
+      readonly sprints: ReadonlyArray<EnvironmentThreadShell>;
+      readonly coordinators: ReadonlyArray<EnvironmentThreadShell>;
+    },
+    collapsedSections: ReadonlySet<No3yListSectionKey>,
+  ) => {
+    const sections = [
+      ["sprints", hosts.sprints.filter(hostBucketMatches)],
+      ["coordinators", hosts.coordinators.filter(hostBucketMatches)],
+    ] as const;
+    const counts = no3yHostChildCounts(
+      input.threads,
+      new Set(
+        sections.flatMap(([, threads]) =>
+          threads.map((thread) => scopedThreadKey(thread.environmentId, thread.id)),
+        ),
+      ),
+      {
+        now,
+        bucketOf: (thread) =>
+          sidebarV2StatusBucketForKind(resolveNo3yThreadCardStatusKind(thread, { now })),
+      },
+    );
+    for (const [section, threads] of sections) {
+      if (threads.length === 0) continue;
+      const collapsed = collapsedSections.has(section);
+      items.push({
+        type: "no3y-host-header",
+        key: `no3y-host-section:${section}`,
+        section,
+        count: threads.length,
+        collapsed,
+        isFirst: items.length === 0,
+      });
+      if (collapsed) continue;
+      for (const thread of threads) {
+        const key = scopedThreadKey(thread.environmentId, thread.id);
+        items.push({
+          type: "no3y-host",
+          key: `no3y-host:${key}`,
+          thread,
+          statusKind: resolveNo3yThreadCardStatusKind(thread, { now }),
+          counts: counts.get(key) ?? NO3Y_NO_HOST_CHILDREN,
+        });
+      }
+    }
+  };
 
   const scopedPendingTasks = input.pendingTasks.filter((pendingTask) => {
     if (input.environmentId !== null && pendingTask.environmentId !== input.environmentId) {
@@ -317,7 +425,8 @@ export function buildNo3yStatusGroupedList(input: {
   // Search mode: ranked flat matches across shelves, matching Mac & upstream mobile.
   const contentOnlyThreadKeys = new Set<string>();
   if (query.length > 0) {
-    const rankedMatches = rankSearchItems(listedThreads, (thread, options) =>
+    const searchable = [...listedThreads, ...sprintThreads];
+    const rankedMatches = rankSearchItems(searchable, (thread, options) =>
       scoreThreadSearch(query, threadSearchSubject(thread, null), nowMs, {
         ...options,
         picks: false,
@@ -325,7 +434,7 @@ export function buildNo3yStatusGroupedList(input: {
     ).map(({ item }) => item);
     const matchingSet = new Set(rankedMatches);
     const threadByKey = new Map(
-      listedThreads.map((thread) => [
+      searchable.map((thread) => [
         threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
         thread,
       ]),
@@ -339,6 +448,8 @@ export function buildNo3yStatusGroupedList(input: {
       }
     }
     const results: No3yStatusGroupedListItem[] = [];
+    const hostSprints: EnvironmentThreadShell[] = [];
+    const hostCoordinators: EnvironmentThreadShell[] = [];
     if (input.statusFilter === "all" || input.statusFilter === "drafts") {
       for (const pendingTask of scopedPendingTasks) {
         results.push({ type: "no3y-pending", key: `no3y-${pendingTask.key}`, pendingTask });
@@ -350,6 +461,14 @@ export function buildNo3yStatusGroupedList(input: {
       const snoozed = supportsSnooze && effectiveSnoozed(thread, { now });
       const hasQueued = queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) === true;
       const settled = supportsSettlement && thread.settledOverride === "settled" && !hasQueued;
+      if (isSprintThread(thread.source)) {
+        hostSprints.push(thread);
+        continue;
+      }
+      if (isListedCoordinator(thread) && !snoozed && !settled) {
+        hostCoordinators.push(thread);
+        continue;
+      }
       const statusKind = resolveNo3yThreadCardStatusKind(thread, { now });
       const bucket = sidebarV2StatusBucketForKind(statusKind);
       if (input.statusFilter !== "all" && input.statusFilter !== bucket) continue;
@@ -363,8 +482,14 @@ export function buildNo3yStatusGroupedList(input: {
         }),
       );
     }
+    const hostItems: No3yStatusGroupedListItem[] = [];
+    pushHostSections(
+      hostItems,
+      { sprints: hostSprints, coordinators: hostCoordinators },
+      input.collapsedSections,
+    );
     return {
-      items: results,
+      items: [...hostItems, ...results],
       listedSettledThreads: [],
       hiddenSettledCount: 0,
       settledCount: 0,
@@ -373,13 +498,23 @@ export function buildNo3yStatusGroupedList(input: {
   }
 
   // Partition into pinned, active, snoozed, settled.
-  const { pinned, active, snoozed, settled } = partitionForkStatusShelves({
+  const {
+    pinned: shelfPinned,
+    active: shelfActive,
+    snoozed,
+    settled,
+  } = partitionForkStatusShelves({
     threads: listedThreads,
     now,
     settlementEnvironmentIds: input.settlementEnvironmentIds,
     snoozeEnvironmentIds: input.snoozeEnvironmentIds,
     queuedThreadKeys,
   });
+  const coordinators = [...shelfPinned, ...shelfActive]
+    .filter(isListedCoordinator)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  const pinned = shelfPinned.filter((thread) => !isListedCoordinator(thread));
+  const active = shelfActive.filter((thread) => !isListedCoordinator(thread));
 
   // Derive card status kind & apply the Completed 5-minute hold tracker.
   const statusKindByKey = new Map<string, SidebarV2CardStatusKind | null>();
@@ -420,6 +555,9 @@ export function buildNo3yStatusGroupedList(input: {
       disabled,
     });
   };
+
+  // 0. Sprints and Coordinators, under the Petals as in the iOS kit.
+  pushHostSections(items, { sprints: sprintThreads, coordinators }, input.collapsedSections);
 
   // 1. Drafts (painted above Pinned, matching Mac sidebar).
   if (

@@ -8,7 +8,7 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentThreadShells } from "../src/state/threads";
-import { countNo3yHostNeedsYou, no3yHostKind, type No3yHostKind } from "./no3yHostThreads";
+import { countNo3yHostNeedsYou, no3yHostKind, type No3yHostKind } from "./no3yHostSheet";
 
 const NO_HOST_ATOM = Atom.make<No3yHostKind | null>(null).pipe(
   Atom.withLabel("no3y-thread-host:none"),

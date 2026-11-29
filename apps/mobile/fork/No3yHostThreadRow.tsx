@@ -24,7 +24,7 @@ import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
 import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon } from "./HugeIcon";
-import { no3yHostRowActivity } from "./no3yHostThreads";
+import { no3yHostRowActivity } from "./no3yHostSheet";
 import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
 import { No3yStatusMark } from "./No3yStatusMark";

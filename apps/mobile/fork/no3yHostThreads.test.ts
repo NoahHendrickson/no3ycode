@@ -1,33 +1,34 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  RunId,
+  ScheduledTaskId,
+  ThreadId,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadShellFixture } from "../src/test-fixtures";
-import {
-  countNo3yHostNeedsYou,
-  filterNo3yHostThreads,
-  groupNo3yHostThreads,
-  no3yHostKind,
-  no3yHostRowActivity,
-} from "./no3yHostThreads";
+import { listNo3yBots } from "./forkBots";
+import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
+import { buildNo3yStatusGroupedList, type No3yHostListItem } from "./mobileStatusGrouping";
 
-const ENV_ID = EnvironmentId.make("env-1");
+const ENV = EnvironmentId.make("env-1");
 const OTHER_ENV = EnvironmentId.make("env-2");
-const PROJECT_A = ProjectId.make("project-a");
-const PROJECT_B = ProjectId.make("project-b");
+const PROJECT = ProjectId.make("project-a");
 const NOW = "2026-11-29T12:00:00.000Z";
-const SPRINT = { environmentId: ENV_ID, threadId: "sprint" };
-const COORDINATOR = { environmentId: ENV_ID, threadId: "coordinator" };
 
-function makeThread(
+function thread(
   id: string,
-  overrides: Partial<EnvironmentThreadShell> = {},
   tags: ReadonlyArray<string> = [],
+  overrides: Partial<EnvironmentThreadShell> = {},
 ): EnvironmentThreadShell {
-  const thread = makeThreadShellFixture({
-    environmentId: ENV_ID,
+  const shell = makeThreadShellFixture({
+    environmentId: ENV,
     id: ThreadId.make(id),
-    projectId: PROJECT_A,
+    projectId: PROJECT,
     title: `Thread ${id}`,
     createdAt: "2026-11-29T10:00:00.000Z",
     updatedAt: "2026-11-29T10:00:00.000Z",
@@ -36,194 +37,212 @@ function makeThread(
     latestUserAuthoredMessageAt: "2026-11-29T10:00:00.000Z",
     ...overrides,
   });
-  return { ...thread, source: { ...thread.source, tags } as EnvironmentThreadShell["source"] };
+  return { ...shell, source: { ...shell.source, tags } as EnvironmentThreadShell["source"] };
 }
 
-const sprintWork = (id: string, overrides: Partial<EnvironmentThreadShell> = {}) =>
-  makeThread(id, overrides, ["bot-work:sprint"]);
-
-const delegated = (id: string, overrides: Partial<EnvironmentThreadShell> = {}) =>
-  makeThread(id, {
-    lineage: {
-      rootThreadId: ThreadId.make("coordinator"),
-      parentThreadId: ThreadId.make("coordinator"),
-      relationshipToParent: "subagent",
-    },
-    ...overrides,
-  } as Partial<EnvironmentThreadShell>);
-
-const running = {
+const needsYou = { hasPendingApprovals: true };
+const working = {
   runtime: {
-    status: "running" as const,
+    status: "running",
     activeRunId: RunId.make("run"),
-    providerInstanceId: ProviderInstanceId.make("claude"),
+    providerInstanceId: ProviderInstanceId.make("codex"),
     providerName: null,
     lastError: null,
     updatedAt: NOW,
   },
-};
-
-const finishedUnread = {
+} satisfies Partial<EnvironmentThreadShell>;
+const completed = {
   lastVisitedAt: "2026-11-29T10:00:00.000Z",
   latestRun: {
     runId: RunId.make("done"),
-    status: "completed" as const,
+    status: "completed",
     requestedAt: "2026-11-29T10:00:00.000Z",
     startedAt: "2026-11-29T10:01:00.000Z",
     completedAt: "2026-11-29T10:10:00.000Z",
     assistantMessageId: null,
   },
-};
+} satisfies Partial<EnvironmentThreadShell>;
 
-const groupKeys = (threads: ReadonlyArray<EnvironmentThreadShell>, host = SPRINT) =>
-  groupNo3yHostThreads(threads, host, { now: NOW, sort: "activity" }).map((group) => [
-    group.key,
-    group.rows.map((row) => row.thread.id),
-  ]);
-
-describe("no3yHostKind", () => {
-  it("reads a sprint, a coordinator, and nothing for a Petal or a plain thread", () => {
-    expect(no3yHostKind(makeThread("s", {}, ["sprint", "bot"]))).toBe("sprint");
-    expect(no3yHostKind(makeThread("c", {}, ["coordinator"]))).toBe("coordinator");
-    expect(no3yHostKind(makeThread("p", {}, ["bot"]))).toBeNull();
-    expect(no3yHostKind(makeThread("t"))).toBeNull();
-    expect(
-      no3yHostKind(makeThread("c", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["coordinator"])),
-    ).toBeNull();
-    expect(
-      no3yHostKind(makeThread("s", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["sprint", "bot"])),
-    ).toBeNull();
+function delegated(id: string, parent: string, overrides: Partial<EnvironmentThreadShell> = {}) {
+  return thread(`thread:delegated-task:${id}`, [], {
+    lineage: {
+      rootThreadId: ThreadId.make(parent),
+      parentThreadId: ThreadId.make(parent),
+      relationshipToParent: "subagent",
+    },
+    ...overrides,
   });
-});
+}
 
-describe("groupNo3yHostThreads", () => {
-  it("puts an asking, a finished and a settled sprint child in their sections", () => {
-    const asking = sprintWork("asking", { hasPendingUserInput: true });
-    const ready = sprintWork("ready", finishedUnread);
-    const settled = sprintWork("settled", {
+type BuildInput = Parameters<typeof buildNo3yStatusGroupedList>[0];
+
+function build(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<BuildInput> = {}) {
+  return buildNo3yStatusGroupedList({
+    threads,
+    pendingTasks: [],
+    environmentId: null,
+    projectRefs: null,
+    searchQuery: "",
+    statusFilter: "all",
+    sortOrder: "status",
+    collapsedSections: new Set(),
+    snoozedShelfExpanded: true,
+    settledShelfExpanded: true,
+    settledLimit: 50,
+    now: NOW,
+    openThreadKey: null,
+    holds: createSidebarV2CompletedHoldTracker(),
+    ...options,
+  });
+}
+
+/** Each item as one readable line: a header, a host row or a thread row. */
+function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<BuildInput> = {}) {
+  return build(threads, options).items.map((item) => {
+    switch (item.type) {
+      case "no3y-host-header":
+      case "no3y-section-header":
+        return `# ${item.section}`;
+      case "no3y-host":
+        return `host ${item.thread.id}`;
+      case "no3y-thread":
+        return item.item.thread.id;
+      case "no3y-pending":
+        return item.pendingTask.key;
+    }
+  });
+}
+
+function hostRow(threads: ReadonlyArray<EnvironmentThreadShell>, id: string) {
+  return build(threads).items.find(
+    (item): item is No3yHostListItem => item.type === "no3y-host" && item.thread.id === id,
+  );
+}
+
+describe("Sprints and Coordinators sections", () => {
+  const petal = thread("petal", ["bot", "mascot:Heart"]);
+  const sprint = thread("sprint", ["bot", "sprint"], { title: "no3y code" });
+  const coordinator = thread("coordinator", ["coordinator"], { title: "Café rollout" });
+  const plain = thread("plain");
+
+  it("lists a sprint and a coordinator in their sections above the status groups, and nowhere else", () => {
+    const threads = [petal, sprint, coordinator, plain];
+    expect(layout(threads)).toEqual([
+      "# sprints",
+      "host sprint",
+      "# coordinators",
+      "host coordinator",
+      "# idle",
+      "plain",
+    ]);
+    // A Petal stays in the grid; the sprint leaves it.
+    expect(listNo3yBots(threads).map((bot) => bot.id)).toEqual(["petal"]);
+  });
+
+  it("orders each section oldest first, and folds a section", () => {
+    const newer = thread("newer", ["bot", "sprint"], { createdAt: "2026-11-29T11:00:00.000Z" });
+    const archived = thread("archived", ["bot", "sprint"], { archivedAt: NOW });
+    expect(layout([newer, archived, sprint])).toEqual(["# sprints", "host sprint", "host newer"]);
+    expect(layout([newer, sprint], { collapsedSections: new Set(["sprints"]) })).toEqual([
+      "# sprints",
+    ]);
+  });
+
+  it("keeps a snoozed or settled coordinator on its shelf, where it can be woken", () => {
+    const snoozed = thread("snoozed", ["coordinator"], {
+      snoozedUntil: "2026-11-29T18:00:00.000Z",
+    });
+    const settled = thread("settled", ["coordinator"], {
       settledOverride: "settled",
       settledAt: "2026-11-29T11:00:00.000Z",
     });
-    const working = sprintWork("working", running);
-    const idle = sprintWork("idle");
-    expect(groupKeys([settled, idle, working, ready, asking])).toEqual([
-      ["input", ["asking"]],
-      ["done", ["ready"]],
-      ["working", ["working"]],
-      ["idle", ["idle"]],
-      ["settled", ["settled"]],
+    expect(layout([snoozed, settled])).toEqual(["# snoozed", "snoozed", "# settled", "settled"]);
+  });
+
+  it("searches hosts as it searches threads: folded accents, and the jump to a message", () => {
+    expect(layout([coordinator, plain], { searchQuery: "cafe" })).toEqual([
+      "# coordinators",
+      "host coordinator",
     ]);
-  });
-
-  it("keeps a settled child that asks again in Needs input", () => {
-    const asking = sprintWork("asking", {
-      settledOverride: "settled",
-      hasPendingApprovals: true,
+    const matchKey = threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id });
+    const found = build([sprint, plain], {
+      searchQuery: "in a message",
+      matchedThreadKeys: new Set([matchKey]),
     });
-    expect(groupKeys([asking])).toEqual([["input", ["asking"]]]);
+    expect(found.items.map((item) => item.type)).toEqual(["no3y-host-header", "no3y-host"]);
+    expect(found.contentOnlyThreadKeys.has(matchKey)).toBe(true);
+    // A folded section stays folded while searching, so its chevron still works.
+    expect(
+      layout([coordinator], { searchQuery: "cafe", collapsedSections: new Set(["coordinators"]) }),
+    ).toEqual(["# coordinators"]);
   });
 
-  it("lists only the host's own children, unarchived, in its environment", () => {
-    const own = sprintWork("own");
-    const otherBot = makeThread("other", {}, ["bot-work:someone-else"]);
-    const archived = sprintWork("archived", { archivedAt: "2026-11-29T11:00:00.000Z" });
-    const elsewhere = { ...sprintWork("elsewhere"), environmentId: OTHER_ENV };
-    const plain = makeThread("plain");
-    expect(groupKeys([own, otherBot, archived, elsewhere, plain])).toEqual([["idle", ["own"]]]);
-  });
-
-  it("lists a coordinator's live and idle delegated children", () => {
-    const live = delegated("live", running);
-    const idle = delegated("idle");
-    expect(groupKeys([idle, live], COORDINATOR)).toEqual([
-      ["working", ["live"]],
-      ["idle", ["idle"]],
+  it("follows the environment, project, chat and automation filters", () => {
+    const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
+    expect(layout([sprint, elsewhere], { environmentId: OTHER_ENV })).toEqual([
+      "# sprints",
+      "host elsewhere",
     ]);
-  });
-
-  it("orders rows by the chosen sort", () => {
-    const older = sprintWork("b-older", {
-      title: "Beta",
-      createdAt: "2026-11-29T08:00:00.000Z",
-      latestUserMessageAt: "2026-11-29T11:00:00.000Z",
-    });
-    const newer = sprintWork("a-newer", {
-      title: "alpha",
-      createdAt: "2026-11-29T09:00:00.000Z",
-      latestUserMessageAt: "2026-11-29T10:00:00.000Z",
-    });
-    const order = (sort: "activity" | "newest" | "oldest" | "title") =>
-      groupNo3yHostThreads([older, newer], SPRINT, { now: NOW, sort })[0]!.rows.map(
-        (row) => row.thread.id,
-      );
-    expect(order("activity")).toEqual(["b-older", "a-newer"]);
-    expect(order("newest")).toEqual(["a-newer", "b-older"]);
-    expect(order("oldest")).toEqual(["b-older", "a-newer"]);
-    expect(order("title")).toEqual(["a-newer", "b-older"]);
-  });
-});
-
-describe("filterNo3yHostThreads", () => {
-  const groups = groupNo3yHostThreads(
-    [
-      sprintWork("asking", { hasPendingUserInput: true, title: "Fix cart" }),
-      sprintWork("idle", { title: "Docs", branch: "t3/cart-docs", projectId: PROJECT_B }),
-      sprintWork("other", { title: "Release" }),
-    ],
-    SPRINT,
-    { now: NOW, sort: "activity" },
-  );
-
-  it("keeps every section when nothing narrows it", () => {
-    expect(filterNo3yHostThreads(groups, { query: "", status: "all", projectId: null })).toBe(
-      groups,
+    expect(
+      layout([sprint], {
+        projectRefs: [{ environmentId: ENV, projectId: ProjectId.make("other") }],
+      }),
+    ).toEqual([]);
+    expect(layout([thread("chat", ["chat", "coordinator"])], { excludeChatThreads: true })).toEqual(
+      [],
     );
+    const scheduled = thread("scheduled", ["bot", "sprint"]);
+    expect(
+      layout([
+        {
+          ...scheduled,
+          source: { ...scheduled.source, scheduledTaskId: ScheduledTaskId.make("task") },
+        },
+      ]),
+    ).toEqual([]);
   });
 
-  it("matches a title or a branch and drops sections left empty", () => {
-    const found = filterNo3yHostThreads(groups, { query: "CART", status: "all", projectId: null });
-    expect(found.map((group) => group.rows.map((row) => row.thread.id))).toEqual([
-      ["asking"],
-      ["idle"],
+  it("follows the status filter by each host's own status, as Pinned does", () => {
+    const asking = thread("asking", ["coordinator"], needsYou);
+    expect(layout([coordinator, asking], { statusFilter: "input" })).toEqual([
+      "# coordinators",
+      "host asking",
+      // The asking coordinator is not also listed under Needs input.
     ]);
   });
 
-  it("narrows to one status and one project", () => {
-    expect(
-      filterNo3yHostThreads(groups, { query: "", status: "input", projectId: null }).map(
-        (group) => group.key,
-      ),
-    ).toEqual(["input"]);
-    expect(
-      filterNo3yHostThreads(groups, { query: "", status: "all", projectId: PROJECT_B }).flatMap(
-        (group) => group.rows.map((row) => row.thread.id),
-      ),
-    ).toEqual(["idle"]);
-  });
-});
-
-describe("countNo3yHostNeedsYou", () => {
-  it("counts the children in Needs input, a settled asker included", () => {
+  it("counts a sprint's children that need you, work and completed", () => {
+    const work = (id: string, overrides: Partial<EnvironmentThreadShell> = {}) =>
+      thread(id, ["bot-work:sprint"], overrides);
     const threads = [
-      sprintWork("question", { hasPendingUserInput: true }),
-      sprintWork("approval", { hasPendingApprovals: true, settledOverride: "settled" }),
-      sprintWork("working", running),
-      sprintWork("done", finishedUnread),
-      makeThread("plain", { hasPendingUserInput: true }),
+      sprint,
+      work("asks", needsYou),
+      work("asks-too", needsYou),
+      work("runs", working),
+      work("finished", completed),
+      // Read and idle, settled, snoozed or archived children count nowhere.
+      work("idle"),
+      work("settled", { ...completed, settledOverride: "settled" }),
+      work("snoozed", { ...completed, snoozedUntil: "2026-11-29T18:00:00.000Z" }),
+      work("archived", { ...working, archivedAt: NOW }),
+      // Another sprint's work, and the same id on another machine, are not this sprint's.
+      thread("other", ["bot-work:another"], needsYou),
+      thread("far", ["bot-work:sprint"], { ...needsYou, environmentId: OTHER_ENV }),
+      // A subagent of the sprint is its child too, as on the Mac's Threads panel.
+      delegated("helper", "sprint", working),
     ];
-    expect(countNo3yHostNeedsYou(threads, SPRINT)).toBe(2);
-  });
-});
-
-describe("no3yHostRowActivity", () => {
-  it("names nothing for a thread at rest with no background work", () => {
-    expect(no3yHostRowActivity(sprintWork("idle"), null)).toBeNull();
+    expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 2, working: 2, done: 1 });
   });
 
-  it("names the same thinking word for a working thread until its next prompt", () => {
-    const thread = sprintWork("working", running);
-    const word = no3yHostRowActivity(thread, "working");
-    expect(word).toEqual(expect.any(String));
-    expect(no3yHostRowActivity(thread, "working")).toBe(word);
+  it("counts a coordinator's delegated children, and nothing for a host without any", () => {
+    const threads = [
+      coordinator,
+      sprint,
+      delegated("a", "coordinator", needsYou),
+      delegated("b", "coordinator", completed),
+      delegated("c", "coordinator", completed),
+    ];
+    expect(hostRow(threads, "coordinator")?.counts).toEqual({ input: 1, working: 0, done: 2 });
+    expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
   });
 });

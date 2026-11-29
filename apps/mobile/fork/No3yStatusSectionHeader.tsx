@@ -15,20 +15,22 @@ import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
   type SidebarV2StatusHeaderKey,
 } from "./forkStatusGrouping";
-import { HugeIcon } from "./HugeIcon";
+import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { useNo3yToggleProgress } from "./no3yMotion";
 
-export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(props: {
-  readonly section: SidebarV2StatusHeaderKey;
-  readonly count: number;
+/** A home section's folding label: an optional 14pt glyph (Sprints, Coordinators), its name and
+    the chevron. */
+export function No3ySectionLabel(props: {
+  readonly label: string;
+  readonly icon?: HugeIconData | undefined;
+  readonly accessibilityLabel: string;
   readonly isFirst: boolean;
   readonly collapsed: boolean;
-  readonly disabled?: boolean;
-  readonly onToggle: (section: SidebarV2StatusHeaderKey) => void;
+  readonly disabled?: boolean | undefined;
+  readonly onToggle: () => void;
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const label = SIDEBAR_V2_STATUS_SECTION_LABELS[props.section];
   const open = useNo3yToggleProgress(!props.collapsed);
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${(open.get() - 1) * 90}deg` }],
@@ -38,11 +40,11 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
     <View style={{ paddingTop: props.isFirst ? 10 : 20, paddingHorizontal: 18 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${props.count} ${props.count === 1 ? "thread" : "threads"}`}
+        accessibilityLabel={props.accessibilityLabel}
         accessibilityState={{ expanded: !props.collapsed, disabled: props.disabled }}
         disabled={props.disabled}
         hitSlop={{ top: 8, bottom: 8, right: 24 }}
-        onPress={() => props.onToggle(props.section)}
+        onPress={props.onToggle}
         style={({ pressed }) => ({
           alignSelf: "flex-start",
           flexDirection: "row",
@@ -52,6 +54,7 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
           opacity: pressed ? 0.65 : 1,
         })}
       >
+        {props.icon ? <HugeIcon icon={props.icon} size={14} color={palette.sectionInk} /> : null}
         <Text
           numberOfLines={1}
           style={{
@@ -61,7 +64,7 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
             color: palette.sectionInk,
           }}
         >
-          {label}
+          {props.label}
         </Text>
         <Animated.View
           style={[
@@ -73,5 +76,26 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
         </Animated.View>
       </Pressable>
     </View>
+  );
+}
+
+export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(props: {
+  readonly section: SidebarV2StatusHeaderKey;
+  readonly count: number;
+  readonly isFirst: boolean;
+  readonly collapsed: boolean;
+  readonly disabled?: boolean;
+  readonly onToggle: (section: SidebarV2StatusHeaderKey) => void;
+}) {
+  const label = SIDEBAR_V2_STATUS_SECTION_LABELS[props.section];
+  return (
+    <No3ySectionLabel
+      label={label}
+      accessibilityLabel={`${label}, ${props.count} ${props.count === 1 ? "thread" : "threads"}`}
+      isFirst={props.isFirst}
+      collapsed={props.collapsed}
+      disabled={props.disabled}
+      onToggle={() => props.onToggle(props.section)}
+    />
   );
 });

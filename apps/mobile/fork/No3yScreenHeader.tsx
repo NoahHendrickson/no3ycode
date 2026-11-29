@@ -48,7 +48,7 @@ import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
-import type { No3yHostKind } from "./no3yHostThreads";
+import type { No3yHostKind } from "./no3yHostSheet";
 import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
 /** Opens the half-height usage sheet (fork/No3yUsageSheet.tsx), a thread's provider first. */
