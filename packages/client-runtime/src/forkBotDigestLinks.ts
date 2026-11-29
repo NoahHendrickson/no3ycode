@@ -8,42 +8,32 @@ import {
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
 } from "./threadPullRequests.ts";
-import type {
-  ThreadLinkedPullRequest,
-  ThreadPullRequestLink,
-  ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+import type { ThreadLinkedPullRequest, ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { threadPullRequestUpdatedAtMs } from "@t3tools/shared/threadPullRequests";
 
 export interface BotPullRequest {
   readonly url: string;
   readonly number: number;
-  /** Its state from a thread's own link; null when only its branch or a line names it. */
+  /** Its state from a thread's own link; null when only its branch names it. */
   readonly snapshot: ThreadPullRequestSnapshot | null;
   /** The thread's attached or branch pull request this is, whose state the shared summaries hold. */
   readonly branch: ThreadLinkedPullRequest | null;
 }
 
-function ownPullRequest(
-  shell: EnvironmentThreadShell,
-  current: ThreadPullRequestLink | null,
-): BotPullRequest | null {
-  if (current !== null) {
-    return { url: current.url, number: current.number, snapshot: current.snapshot, branch: null };
-  }
-  const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
-  return attached === null
-    ? null
-    : { url: attached.url, number: attached.number, snapshot: null, branch: attached };
-}
-
-/** A thread row's pull requests: its own (botThreadPullRequest's pick), then its other merged
-    ones, newest merge first, so the row keeps showing what the thread already landed. */
+/** A thread row's pull requests: its own, in the composer chip's order (its current link, else
+    the one attached to it, else its branch's), then its other merged ones, newest merge first,
+    so the row keeps showing what the thread already landed. */
 export function botThreadRowPullRequests(
   shell: EnvironmentThreadShell,
 ): ReadonlyArray<BotPullRequest> {
   const current = resolveThreadCurrentPullRequestLink(shell.pullRequests);
-  const own = ownPullRequest(shell, current);
+  const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
+  const own: BotPullRequest | null =
+    current !== null
+      ? { url: current.url, number: current.number, snapshot: current.snapshot, branch: null }
+      : attached === null
+        ? null
+        : { url: attached.url, number: attached.number, snapshot: null, branch: attached };
   if (own === null) return [];
   const mergedAt = (link: (typeof shell.pullRequests)[number]) => {
     const ms = Date.parse(link.snapshot?.mergedAt ?? "");

@@ -56,11 +56,9 @@ export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
   threads: readonly T[],
   options?: {
     readonly delegatedUnderParent?: ReadonlySet<string>;
-    readonly excludeBots?: boolean;
   },
 ): T[] {
   const delegatedUnderParent = options?.delegatedUnderParent ?? new Set<string>();
-  const excludeBots = options?.excludeBots ?? true;
   const listedBots = listedBotKeys(threads);
   return threads.filter(
     (thread) =>
@@ -74,7 +72,7 @@ export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
         delegatedUnderParent,
       ) &&
       !isScheduledRunOffSidebar(thread) &&
-      (!excludeBots || !isForkSprintThread(thread.source?.tags)) &&
+      !listedBots.has(`${thread.environmentId}:${thread.id}`) &&
       !isBotWorkOffSidebar(thread, listedBots),
   );
 }

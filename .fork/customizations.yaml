@@ -8873,6 +8873,8 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
+    # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
+    - packages/client-runtime/package.json
     # The empty conversation's slot picks a sprint's starters.
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/Sidebar.tsx
@@ -9252,9 +9254,10 @@
     becomes its own glass bubble beside the usage one for it, and the
     Automations filter and the model sheet's Favorites/provider and Access
     menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
-    ThreadListFilters.tsx stays untouched). Petals were removed (owner, 2026-11-29): no grid sits
-    above the sections, and a thread tagged `bot` alone lists as an ordinary thread, as on the Mac;
-    a sprint's work stays off the list. Thread titles are pure white on every surface whatever
+    ThreadListFilters.tsx stays untouched). No grid sits above the sections: a thread tagged `bot`
+    alone lists as an ordinary thread, as on the Mac, and reads unread only when the server's report
+    is newer than the last visit (resolveNo3yThreadCardStatusKind); its transcript still shows its
+    quiet wakes, which the Mac hides. A sprint's work stays off the list. Thread titles are pure white on every surface whatever
     their status, read state or shelf (the shared recede rule stays
     parity-guarded but never colours a mobile title). Thread cards show the
     title, then project icon and name, PR mark, provider mark and model (a

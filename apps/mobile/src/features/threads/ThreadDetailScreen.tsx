@@ -1846,8 +1846,6 @@ function ThreadDetailBody(
                   className="w-full self-center"
                   style={[{ maxWidth: contentMaxWidth }, no3yBottomNav ? no3yPanelsLayer : null]}
                 >
-                  {/* fork:end no3y-mobile-redesign */}
-                  {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
                   <No3yStatusPillSwap
                     enabled={no3yBottomNav}
                     environmentId={props.environmentId}

@@ -19,7 +19,9 @@ import {
   sortSettledThreads,
 } from "@t3tools/client-runtime/state/thread-sort";
 import { isListedThreadLineage, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
+import * as DateTime from "effect/DateTime";
 
 import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
 import { isScheduledRunOffSidebar } from "./forkRosterVisibility";
@@ -80,12 +82,25 @@ export const NO3Y_THREAD_SORT_OPTIONS: ReadonlyArray<{
   { id: "created_at", label: "Newest created" },
 ];
 
+/** A thread tagged `bot` is unread while the server's latest report (which skips quiet wakes) is
+    newer than the last visit, as the Mac's hasUnreadBotReport; never opened reads as read. */
+function hasUnreadBotReport(thread: EnvironmentThreadShell): boolean {
+  const report = thread.source.latestVisibleMessage;
+  if (report == null || thread.lastVisitedAt == null) return false;
+  const visitedAt = Date.parse(thread.lastVisitedAt);
+  return Number.isNaN(visitedAt) || DateTime.toEpochMillis(report.updatedAt) > visitedAt;
+}
+
 export function resolveNo3yThreadCardStatusKind(
   thread: EnvironmentThreadShell,
   options: { readonly now: string; readonly wokeAt?: string | null },
 ): SidebarV2CardStatusKind | null {
   const status = resolveThreadListV2Status(thread);
-  const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
+  const isUnread =
+    status === "ready" &&
+    (isForkBotThread(thread.source.tags)
+      ? hasUnreadBotReport(thread)
+      : threadHasUnseenCompletion(thread));
   const wokeAt =
     options.wokeAt !== undefined
       ? options.wokeAt

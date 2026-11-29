@@ -6,18 +6,21 @@ import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   EnvironmentId,
+  MessageId,
   ProjectId,
   ProviderInstanceId,
   RunId,
   ScheduledTaskId,
   ThreadId,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PendingNewTask } from "../src/state/use-pending-new-tasks";
 import { makeThreadShellFixture } from "../src/test-fixtures";
 import {
   buildNo3yStatusGroupedList,
+  resolveNo3yThreadCardStatusKind,
   listNo3yAutomationRunThreads,
   resolveActiveNo3yNavItem,
   selectNo3yNavPeekItems,
@@ -489,5 +492,41 @@ describe("bottom nav route resolution", () => {
     expect(show({ name: "Thread", params: { draft: { draftId: "d1" } } })).toBe(true);
     expect(show({ name: "ThreadDevicePreview" })).toBe(false);
     expect(show({ name: "GitOverview" }, true)).toBe(false);
+  });
+});
+
+describe("resolveNo3yThreadCardStatusKind", () => {
+  it("reads a `bot`-tagged thread's unread off the server's report, so a quiet wake stays read", () => {
+    const woke = makeThread("bot-only", {
+      lastVisitedAt: "2026-11-22T10:00:00.000Z",
+      latestRun: {
+        runId: RunId.make("wake"),
+        status: "completed",
+        requestedAt: "2026-11-22T11:00:00.000Z",
+        startedAt: "2026-11-22T11:00:00.000Z",
+        completedAt: "2026-11-22T11:01:00.000Z",
+        assistantMessageId: null,
+      },
+    });
+    const report = (at: string) => ({
+      id: MessageId.make("message:report"),
+      role: "assistant",
+      text: "Rent is due Friday.",
+      updatedAt: DateTime.makeUnsafe(at),
+    });
+    const quiet = withSourcePatch(woke, {
+      tags: ["bot"],
+      latestVisibleMessage: report("2026-11-22T09:00:00.000Z"),
+    });
+    const news = withSourcePatch(woke, {
+      tags: ["bot"],
+      latestVisibleMessage: report("2026-11-22T11:01:00.000Z"),
+    });
+    expect(resolveNo3yThreadCardStatusKind(quiet, { now: NOW, wokeAt: null })).toBe(
+      resolveNo3yThreadCardStatusKind(makeThread("plain"), { now: NOW, wokeAt: null }),
+    );
+    expect(resolveNo3yThreadCardStatusKind(news, { now: NOW, wokeAt: null })).toBe(
+      resolveNo3yThreadCardStatusKind(woke, { now: NOW, wokeAt: null }),
+    );
   });
 });

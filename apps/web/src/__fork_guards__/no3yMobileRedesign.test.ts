@@ -52,7 +52,6 @@ interface MobileRosterModule {
     threads: readonly T[],
     options?: {
       readonly delegatedUnderParent?: ReadonlySet<string>;
-      readonly excludeBots?: boolean;
     },
   ) => T[];
   readonly isScheduledRunOffSidebar: typeof webIsScheduledRunOffSidebar;
