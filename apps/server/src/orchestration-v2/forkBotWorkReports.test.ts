@@ -544,6 +544,104 @@ it.effect(
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
+it.effect(
+  "keeps a thread's own wakes quiet until they stop, but a merge or a failure reports at once",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
+      const now = yield* DateTime.now;
+      const { create, runFor, settled, reportsOf } = yield* harness(now);
+      const sprintId = ThreadId.make("thread:sprint");
+      yield* create(sprintId, "Composer sprint", "sprint");
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        commandId: CommandId.make("tag:sprint-bot"),
+        threadId: sprintId,
+        tag: "bot",
+        tagged: true,
+      });
+      const ci = ThreadId.make("thread:ci");
+      yield* create(ci, "Babysit the PR", `bot-work:${sprintId}`);
+      // Which of the thread's turns reported, by the key each notice's id ends with.
+      const reported = (keys: ReadonlyArray<string>) =>
+        Effect.gen(function* () {
+          const ids = (yield* reportsOf(sprintId)).map((report) => String(report.message.id));
+          const runs = yield* Effect.forEach(keys, (key) => runFor(ci, key));
+          return keys.filter((_, index) => ids.some((id) => id.includes(`:${runs[index]!.id}:`)));
+        });
+      const all = ["check-1", "check-2", "check-3", "merged"];
+      // A PR-watch wake, as PullRequestWatchService queues it.
+      const wake = (key: string, watchEnded = false) =>
+        orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make(`send:${key}`),
+          threadId: ci,
+          messageId: MessageId.make(`message:${key}`),
+          text: key,
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+          createdBy: "agent",
+          creationSource: "server",
+          notification: {
+            source: {
+              kind: "monitor",
+              pullRequest: {
+                host: "github.com",
+                repository: "owner/repo",
+                number: 7,
+                watchStartedAt: DateTime.formatIso(now),
+                headSha: null,
+                ...(watchEnded ? { watchEnded } : {}),
+              },
+            },
+            outcome: "completed",
+            summary: watchEnded ? "#7: merged, stopped watching" : "#7: checks failed",
+          },
+        });
+      const settle = (run: OrchestrationV2Run, status: "completed" | "failed") =>
+        Effect.gen(function* () {
+          const event = settled(run, status);
+          yield* projections.apply(event);
+          yield* reactor.handle(event);
+        });
+
+      // A fix-and-recheck loop: each wake turn waits; the newer one speaks for the older.
+      yield* wake("check-1");
+      yield* settle(yield* runFor(ci, "check-1"), "completed");
+      yield* TestClock.adjust("10 minutes");
+      assert.lengthOf(yield* reportsOf(sprintId), 0);
+      yield* wake("check-2");
+      yield* settle(yield* runFor(ci, "check-2"), "completed");
+      yield* TestClock.adjust("10 minutes");
+      assert.lengthOf(yield* reportsOf(sprintId), 0);
+      yield* TestClock.adjust("10 minutes");
+      assert.deepEqual(yield* reported(["check-1", "check-2"]), ["check-2"]);
+
+      // A failed wake turn is news at once.
+      yield* wake("check-3");
+      yield* settle(yield* runFor(ci, "check-3"), "failed");
+      assert.deepEqual(yield* reported(["check-1", "check-2", "check-3"]), ["check-2", "check-3"]);
+
+      // So is the wake that ends the watch: the PR merged or closed. The sprint has read the
+      // queued notices, so this one is not folded into them.
+      for (const run of (yield* projections.getThreadRecords(sprintId, ["runs"], {
+        runStatuses: ["queued"],
+      })).runs) {
+        yield* orchestrator.dispatch({
+          type: "queued-run.cancel",
+          commandId: CommandId.make(`cancel:${run.id}`),
+          threadId: sprintId,
+          runId: run.id,
+        });
+      }
+      yield* wake("merged", true);
+      yield* settle(yield* runFor(ci, "merged"), "completed");
+      assert.deepEqual(yield* reported(all), ["check-2", "check-3", "merged"]);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
 it("names the bot a listed thread works for, never a subagent's or side chat's", () => {
   const botId = ThreadId.make("thread:bot");
   const lineage = { parentThreadId: null, relationshipToParent: null, rootThreadId: botId };
