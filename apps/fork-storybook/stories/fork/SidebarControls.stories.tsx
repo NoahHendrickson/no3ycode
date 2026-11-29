@@ -172,7 +172,7 @@ export const SectionLabels: Story = {
         </Row>
         <Row label="Folded">
           <SidebarV2SectionLabel testId="story-label-folded" collapsed onToggle={noop}>
-            Petals
+            Sprints
           </SidebarV2SectionLabel>
         </Row>
       </Stack>

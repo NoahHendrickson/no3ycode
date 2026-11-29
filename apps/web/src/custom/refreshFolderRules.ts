@@ -1,6 +1,5 @@
 /**
- * Bringing a Petal's or a sprint's rules up to date — see `.fork/customizations.yaml`
- * `#fork-bot-rules-refresh` and `#fork-sprint-rules-refresh`. CLAUDE.md is written when the folder
+ * Bringing a sprint's rules up to date — see `.fork/customizations.yaml#fork-sprint-rules-refresh`. CLAUDE.md is written when the folder
  * is made and its agent cannot edit it, so rules added later reach folders made earlier only here.
  */
 import type { FolderFiles } from "./hostFolderFiles";
@@ -38,7 +37,7 @@ export function previousRulesFile(version: number): string {
 export async function refreshFolderRules(
   files: FolderFiles,
   options: {
-    readonly kind: "petal" | "sprint";
+    readonly kind: "sprint";
     readonly version: number;
     /** `leave` skips a folder with no CLAUDE.md; `write` gives it the current rules. */
     readonly withoutRules: "leave" | "write";

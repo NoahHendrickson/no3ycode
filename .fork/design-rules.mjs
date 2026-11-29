@@ -85,7 +85,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sideChat/SideChatShell.tsx": ["SideChatShell"],
     "splitThreads/SplitThreadPanes.tsx": ["SplitThreadPanes"],
     "bots/BotThreadsPanel.tsx": [
-      "BotThreadsPanel",
       "BotThreadsPanelFrame",
       "BotThreadsHeader",
       "BotThreadsSearchInput",
@@ -102,9 +101,6 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("section", "lays out storied atoms for one region of one screen", {
     "SidebarV2ChromeRows.tsx": ["SidebarV2ChromeActionRows", "SidebarV2ChatActionRows"],
     "CollapsedThreadTabs.tsx": ["CollapsedThreadTabs"],
-    "bots/CollapsedPetalTabs.tsx": ["CollapsedPetalTabs"],
-    "bots/SidebarV2BotsSection.tsx": ["SidebarV2BotsSection"],
-    "bots/BotMascotDetailsSection.tsx": ["BotMascotDetailsSection"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
@@ -121,7 +117,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     ],
     "sprints/SprintPullRequests.tsx": ["SprintPullRequests"],
     "sprints/SprintEmptyConversation.tsx": ["SprintEmptyConversation"],
-    "bots/BotDigest.tsx": ["BotDigestAsks"],
     "scheduled/ScheduledRunsTable.tsx": ["ScheduledRunsHeader"],
     "designMode/panel/SentPreviewResolution.tsx": ["SentPreviewResolution"],
     "designMode/panel/sections/AppearanceSection.tsx": ["AppearanceSection"],
@@ -162,7 +157,8 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkSubagentNotice: "ForkSubagentStartLineView",
     },
     "ForkSubagentLinkChip.tsx": { ForkSubagentLinkChip: "SubagentLinkMark" },
-    "bots/BotMascot.tsx": { BotEmptyConversation: "BotMascot", BotHeaderMascot: "BotMascot" },
+    // A sprint's starters, and the Sprints and Coordinators section icons.
+    "bots/BotMascot.tsx": { BotEmptyConversation: "StarterCard", BotHeaderMascot: "Icons" },
     "SidebarProviderUpdatesButton.tsx": {
       SidebarProviderUpdatesButton: "SidebarProviderUpdatesButtonView",
     },
@@ -199,10 +195,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {
-    "bots/BotChildRequests.tsx": {
-      BotChildQuestion: "ComposerPendingUserInputPanel",
-      BotChildApproval: "ComposerBannerStack",
-    },
     "scheduled/ScheduledRunsTable.tsx": { ScheduledRunRows: "TableRow" },
     "SubagentRowHoverCardPopup.tsx": { SubagentRowHoverCardPopup: "ThreadHoverCardPopup" },
     "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },
@@ -214,13 +206,11 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("frame", "draws only the slots its storied callers fill", {
     "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
-    "bots/BotDigestBottom.tsx": { BotDigestBanner: "PetalDigest" },
-    // The frame both storied bot rows draw in.
-    "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsRowView" },
+    // The frame the storied sprint thread card draws in.
+    "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsCompactRowView" },
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
-    "bots/BotDigestBottom.tsx": { BotDigestShowDismissed: "PetalDigest" },
     // Also drawn in a conversation's thread row.
     "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCompactRowView" },
   }),

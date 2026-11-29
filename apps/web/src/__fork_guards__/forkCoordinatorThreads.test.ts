@@ -29,7 +29,7 @@ const read = (path: string) =>
 const root = { rootThreadId: ThreadId.make("t"), parentThreadId: null, relationshipToParent: null };
 
 describe("fork guard: fork-coordinator-threads", () => {
-  it("switches a listed thread on and off, and never a Petal or a subagent", () => {
+  it("switches a listed thread on and off, and never a bot or a subagent", () => {
     // One item; picking it flips the thread (useCoordinatorMenuPick), so only the label differs.
     const [on] = coordinatorMenuItems({ tags: [], lineage: root }, true);
     expect(on?.id).toBe(COORDINATOR_MENU_ID);
@@ -68,8 +68,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     const plain = thread("plain", []);
     const coordinator = thread("coordinator", [FORK_COORDINATOR_TAG]);
     const archived = thread("archived", [FORK_COORDINATOR_TAG], "2026-11-27T00:00:00.000Z");
-    const petal = thread("petal", [FORK_BOT_THREAD_TAG, FORK_COORDINATOR_TAG]);
-    const threads = [plain, coordinator, archived, petal];
+    const bot = thread("bot", [FORK_BOT_THREAD_TAG, FORK_COORDINATOR_TAG]);
+    const threads = [plain, coordinator, archived, bot];
     expect(listSidebarCoordinators(threads).map((row) => row.id)).toEqual(["coordinator"]);
     expect(filterSidebarV2VisibleThreads(threads, null, new Set()).map((row) => row.id)).toEqual([
       "plain",
@@ -89,7 +89,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(section).toContain('label="Coordinators"');
     // The label leads with the coordinator icon, as Sprints leads with its own.
     expect(section).toContain("icon={WorkflowSquare10Icon}");
-    // The chat header's title leads with the same icons, the slot a Petal's mascot uses.
+    // The chat header's title leads with the same icons.
     const mascot = read("../custom/bots/BotMascot.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
     expect(mascot).toContain("return <WorkflowSquare10Icon");

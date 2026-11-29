@@ -1,6 +1,6 @@
 /**
  * A coordinator's Threads panel — see `.fork/customizations.yaml#fork-coordinator-threads`. The
- * Petal panel's frame, list, search and controls (bots/BotThreadsPanel) in the body it shares with
+ * shared frame, list, search and controls (bots/BotThreadsPanel) in the body it shares with
  * a sprint's (bots/BotThreadsChild), with no tabs: the coordinator's children by status, and on
  * its own page a child opened here, with a way back.
  */

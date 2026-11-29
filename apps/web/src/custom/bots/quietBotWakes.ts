@@ -16,7 +16,7 @@ import {
   isForkWorkRequestReport,
 } from "../forkWorkReports";
 
-/** Whose quiet wakes a timeline hides: a bot's (a Petal or a sprint) or a coordinator's. */
+/** Whose quiet wakes a timeline hides: a bot's (a sprint) or a coordinator's. */
 export type QuietWakeMode = "bot" | "coordinator";
 
 interface QuietWakePolicy {

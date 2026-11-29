@@ -1,5 +1,5 @@
-/** Runs a rules refresh once a session for each listed Petal or sprint — see
-    `.fork/customizations.yaml#fork-bot-rules-refresh` and `#fork-sprint-rules-refresh`. */
+/** Runs a rules refresh once a session for each listed sprint — see
+    `.fork/customizations.yaml#fork-sprint-rules-refresh`. */
 import { RegistryContext } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { AtomRegistry } from "effect/reactivity";

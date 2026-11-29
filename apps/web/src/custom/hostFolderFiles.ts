@@ -1,6 +1,6 @@
 /**
- * Reading and writing files in a Petal's or a sprint's folder on its host — see
- * `.fork/customizations.yaml#fork-bot-rules-refresh`. Failures are never toasted.
+ * Reading and writing files in a sprint's folder on its host — see
+ * `.fork/customizations.yaml#fork-sprint-rules-refresh`. Failures are never toasted.
  */
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";

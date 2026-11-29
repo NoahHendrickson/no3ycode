@@ -1,5 +1,5 @@
 /**
- * What a sidebar list section (Sprints, Petals, Coordinators) shows of its threads.
+ * What a sidebar list section (Sprints, Coordinators) shows of its threads.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";

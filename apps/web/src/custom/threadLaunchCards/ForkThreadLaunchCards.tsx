@@ -261,8 +261,8 @@ export function ForkWorkReportRow(props: {
       />
     );
   // A question or approval still open is answered right here; once settled the host draws it.
-  // Only a host that answers inline does: a Petal asks above its composer, so its report is the
-  // thread's row alone. Inset as a reply's text is, so its hook lines up with the launch rows.
+  // Only a host that answers inline does; elsewhere its report is the thread's row alone. Inset
+  // as a reply's text is, so its hook lines up with the launch rows.
   return (
     <div className="ps-2">
       {request === null || host === null ? (

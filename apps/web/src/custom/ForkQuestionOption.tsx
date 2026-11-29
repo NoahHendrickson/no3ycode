@@ -1,6 +1,5 @@
 /**
  * One answer row of the fork Questions card — see `.fork/customizations.yaml#fork-pending-user-input`.
- * A Petal's digest asks (fork-bot-digest) draw their answers with it too, so both read as one card.
  */
 import { CheckIcon } from "./icons/lucide-hugeicons";
 

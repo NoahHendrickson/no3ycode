@@ -651,7 +651,8 @@ export function filterSidebarV2VisibleThreads<
       !isScheduledRunOffSidebar(thread) &&
       /* fork:end fork-scheduled-runs-off-sidebar */
       /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-         Bots list in the sidebar's Bots section, never among the threads. */
+         A bot (a sprint) lists in its own section, never among the threads; a Petal left from
+         before Petals were removed lists nowhere. */
       !isBotThread(thread.source) &&
       /* fork:end fork-bots */
       /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads

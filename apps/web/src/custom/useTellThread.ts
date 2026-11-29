@@ -1,4 +1,5 @@
-/** Telling a thread something as its owner — see `.fork/customizations.yaml#fork-bot-crew`. */
+/** Telling a thread something as its owner — see `.fork/customizations.yaml#fork-thread-launch-cards`
+    and `#fork-coordinator-threads`. */
 import type { MessageId, ScopedThreadRef } from "@t3tools/contracts";
 
 import { newMessageId } from "~/lib/utils";

@@ -25,11 +25,6 @@ export function resolveComposerShellVisibility({
   };
 }
 
-/** Focus in the aside (a Petal's digest) is not composer focus: it never expands the phone composer. */
-export function isInsideComposerAside(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-fork-composer-aside]") !== null;
-}
-
 type ComposerShellProps = ComposerShellVisibilityInput & {
   children?: ReactNode;
   context?: ReactNode;
