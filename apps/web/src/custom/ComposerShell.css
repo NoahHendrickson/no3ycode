@@ -53,9 +53,12 @@
 }
 
 /* The new-thread Coordinator toggle (fork-coordinator-threads): a CheckboxPill beside attach in the
-   prompt row, with no surface of its own (owner). */
+   prompt row, with no surface of its own (owner). It takes the action slot's height: the pill's
+   33px would stretch the row and set attach and send off the even 8px inset. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-toggle] {
   background: transparent;
+  height: var(--fork-composer-action-slot);
+  padding-block: 0;
 
   &[data-fork-coordinator-on="false"] > span {
     color: var(--fork-coordinator-toggle-off-ink, var(--muted-foreground));

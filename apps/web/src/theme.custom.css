@@ -452,9 +452,9 @@
 
 /* The compact row every started thread uses is the base, and the drawn draft box overrides it.
    The body wrapper carries the surface's px-2 py-2.5: the compact row is 6px on every side, so
-   the 28px buttons (2px into their 32px slots) sit 8px from every edge of a 44px surface; the
-   100px draft box puts the prompt 10px from the top and attach and send on a 32px row 12px in
-   from the sides and the bottom. */
+   the 28px buttons (2px into their 32px slots) sit 8px from every edge of a 44px surface. The
+   draft box puts the prompt 10px from the top and its 32px attach and send row 6px in from the
+   sides and the bottom, so those buttons also sit 8px from the edges; the prompt keeps 12px. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"]
   [data-chat-composer-body="true"] {
@@ -464,7 +464,7 @@
 :root[data-fork="noahhendrickson-t3code"]
   [data-chat-composer-overlay="true"][data-draft-hero]
   [data-chat-composer-body="true"] {
-  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 1.5) calc(var(--spacing) * 1.5);
 }
 
 /* Attach and send sit 2px either side of the prompt on the compact row. */
@@ -508,6 +508,8 @@
   --fork-composer-prompt-pad-block: calc(var(--spacing) * 1);
   grid-area: prompt;
   min-height: calc(var(--spacing) * 13.5);
+  /* Back in to 12px from the body's 6px; the start keeps the base -4px overhang. */
+  margin-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
 }
 
 :root[data-fork="noahhendrickson-t3code"]

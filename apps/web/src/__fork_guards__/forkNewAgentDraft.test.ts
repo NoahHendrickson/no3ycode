@@ -282,7 +282,10 @@ describe("fork guard: fork-new-agent-draft", () => {
       /\[data-draft-hero\]\s*\[data-chat-composer-inline-actions\]\s*\{[^}]*grid-area:\s*actions/u,
     );
     expect(css).toMatch(
-      /\[data-draft-hero\]\s*\[data-chat-composer-body="true"\]\s*\{[^}]*padding:\s*calc\(var\(--spacing\) \* 2\.5\) calc\(var\(--spacing\) \* 3\) calc\(var\(--spacing\) \* 3\)/u,
+      /\[data-draft-hero\]\s*\[data-chat-composer-body="true"\]\s*\{[^}]*padding:\s*calc\(var\(--spacing\) \* 2\.5\) calc\(var\(--spacing\) \* 1\.5\) calc\(var\(--spacing\) \* 1\.5\)/u,
+    );
+    expect(css, "the prompt stays 12px in while attach and send sit 8px from the edges").toMatch(
+      /\[data-draft-hero\]\s*\[data-fork-composer-prompt\]\s*\{[^}]*margin-inline:\s*calc\(var\(--spacing\) \* 0\.5\) calc\(var\(--spacing\) \* 1\.5\)/u,
     );
   });
 
