@@ -173,7 +173,8 @@ it.effect(
       );
       assert.lengthOf(seen, 1);
       assert.include(seen[0]?.text, 'reply with exactly "Nothing to report."');
-      // A quiet notice can stand for several watched threads, so it sends the bot to all of them.
+      // The owner's chat keeps the bot busy, so this quiet notice waits behind it and sweeps: it
+      // stands for later reports too, so it sends the bot to all of its threads.
       assert.include(seen[0]?.text, "Your other threads may have changed too");
       assert.equal(seen[0]?.notification?.summary, "Fix the flaky test finished while you watched");
 
