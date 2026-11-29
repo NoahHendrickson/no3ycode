@@ -61,6 +61,8 @@ export function statusAccessibilityLabel(
       return "Completed";
     case "monitoring":
       return "Monitoring";
+    case "connection":
+      return "Reconnecting";
     case null:
       return idleMode === "draft" ? "Draft" : "Idle";
   }

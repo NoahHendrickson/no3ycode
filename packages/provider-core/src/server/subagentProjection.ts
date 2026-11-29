@@ -248,18 +248,18 @@ type MonitorNotice = Pick<OrchestrationV2ConversationMessage, "runId" | "notific
 /** A background monitor's notice. A PR watch wake shares the monitor source but is work an agent acts on. */
 export const isBackgroundMonitorNotice = (notification: MonitorNotice["notification"]) =>
   notification?.source.kind === "monitor" && notification.source.pullRequest === undefined;
-
-export const backgroundMonitorRunIds = (messages: ReadonlyArray<MonitorNotice>) =>
-  new Set(
-    messages
-      .filter((message) => isBackgroundMonitorNotice(message.notification))
-      .map((message) => message.runId),
-  );
 /* fork:end fork-delegated-children-watch-prs */
 
-/** Runs that only acknowledge a monitor update are never a task's work. */
-export function monitorUpdateRunIds(messages: ReadonlyArray<MonitorNotice>) {
-  return new Set(
+/**
+ * Monitor-update runs that are never a task's work: queued ones, which can wait on a usage limit
+ * without a hold, and completed ones, which only acknowledged the update. One executing, or one
+ * that ended without completing, may have stopped or lost the work the task waits on.
+ */
+export function monitorUpdateRunIds(
+  messages: ReadonlyArray<MonitorNotice>,
+  runs: ReadonlyArray<Pick<OrchestrationV2Run, "id" | "status">>,
+) {
+  const updateRunIds = new Set(
     messages
       .filter(
         (message) =>
@@ -267,6 +267,13 @@ export function monitorUpdateRunIds(messages: ReadonlyArray<MonitorNotice>) {
           message.notification?.outcome === "updated",
       )
       .map((message) => message.runId),
+  );
+  return new Set(
+    runs.flatMap((run) =>
+      (run.status === "completed" || run.status === "queued") && updateRunIds.has(run.id)
+        ? [run.id]
+        : [],
+    ),
   );
 }
 
@@ -282,7 +289,7 @@ export function delegatedTaskReportRuns(
   run: OrchestrationV2Run,
 ): ReadonlyArray<OrchestrationV2Run> {
   if (run.status !== "completed") return [];
-  const monitorRuns = monitorUpdateRunIds(projection.messages);
+  const monitorRuns = monitorUpdateRunIds(projection.messages, projection.runs);
   const earlier = projection.runs
     .filter(
       (candidate) =>
@@ -414,27 +421,48 @@ export function subagentHoldsCompletion(
   );
 }
 
-export function delegatedTaskProgress(projection: {
-  readonly runs: OrchestrationV2ThreadProjection["runs"];
-  readonly messages: ReadonlyArray<
-    Pick<OrchestrationV2ConversationMessage, "runId" | "notification">
-  >;
-  readonly subagents: ReadonlyArray<
-    Pick<OrchestrationV2ThreadProjection["subagents"][number], "status" | "completionDelivery">
-  >;
-  readonly providerThreads: ReadonlyArray<
-    Pick<OrchestrationV2ThreadProjection["providerThreads"][number], "pendingBackgroundTasks">
-  >;
-}) {
+/**
+ * `unsettled`: the task has no result and no cancel, so a Monitor-woken run that completed
+ * continued its wait and is its work, not an acknowledgement after its report. A cancel keeps
+ * the run it stopped as the result.
+ */
+export function delegatedTaskProgress(
+  projection: {
+    readonly runs: OrchestrationV2ThreadProjection["runs"];
+    readonly messages: ReadonlyArray<
+      Pick<OrchestrationV2ConversationMessage, "runId" | "notification" | "createdBy">
+    >;
+    readonly subagents: ReadonlyArray<
+      Pick<OrchestrationV2ThreadProjection["subagents"][number], "status" | "completionDelivery">
+    >;
+    readonly providerThreads: ReadonlyArray<
+      Pick<OrchestrationV2ThreadProjection["providerThreads"][number], "pendingBackgroundTasks">
+    >;
+  },
+  options?: { readonly unsettled?: boolean },
+) {
   const terminal = (status: string) =>
     ["completed", "failed", "cancelled", "interrupted", "rolled_back"].includes(status);
-  const monitorRuns = monitorUpdateRunIds(projection.messages);
+  const monitorRuns = monitorUpdateRunIds(
+    projection.messages,
+    options?.unsettled === true
+      ? projection.runs.filter((run) => run.status === "queued")
+      : projection.runs,
+  );
   const workRuns = projection.runs.filter(
     (run) => !monitorRuns.has(run.id) && run.status !== "rolled_back",
   );
-  const active = workRuns.some(
-    (run) => !terminal(run.status) && !(run.status === "queued" && run.queueHeld === true),
+  const held = (run: OrchestrationV2Run) => run.status === "queued" && run.queueHeld === true;
+  const active = workRuns.some((run) => !terminal(run.status) && !held(run));
+  // Held wakes wait on nobody, but a held message the user wrote is the child's next work.
+  const userRunIds = new Set(
+    projection.messages.flatMap((message) =>
+      message.createdBy === "user" && message.notification === undefined && message.runId !== null
+        ? [message.runId]
+        : [],
+    ),
   );
+  const awaitsUserRun = workRuns.some((run) => held(run) && userRunIds.has(run.id));
   const children =
     projection.subagents.some(subagentHoldsCompletion) ||
     projection.providerThreads.some((thread) =>
@@ -445,12 +473,14 @@ export function delegatedTaskProgress(projection: {
     .toSorted((a, b) => (runRanAfter(a, b) ? -1 : runRanAfter(b, a) ? 1 : 0))[0];
   return {
     state:
-      active || resultRun === undefined
+      active || awaitsUserRun || resultRun === undefined
         ? ("working" as const)
         : children
           ? ("waiting_for_children" as const)
           : ("result_available" as const),
     resultRun,
+    /** Working only because of a held message the user wrote, which a cancel does not wait for. */
+    onlyAwaitsUserRun: awaitsUserRun && !active && resultRun !== undefined,
   };
 }
 

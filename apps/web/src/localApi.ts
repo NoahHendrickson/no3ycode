@@ -60,12 +60,12 @@ export function createLocalApi(): LocalApi {
         /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
            Inlet hangs a tab's thread menu from its button, in the page even on desktop. */
         const anchor = contextMenuAnchorFor(position);
-        if (anchor) return showContextMenuFallback(items, position, anchor);
+        if (anchor) return showContextMenuFallback(items, position, source, anchor);
         /* fork:end fork-inlet-theme */
         if (window.desktopBridge) {
           return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
         }
-        return showContextMenuFallback(items, position);
+        return showContextMenuFallback(items, position, source);
       },
       // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
       close: async () => {

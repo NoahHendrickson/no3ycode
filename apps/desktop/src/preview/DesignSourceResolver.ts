@@ -4,9 +4,8 @@
  * Installs a narrow, read-only React source resolver on the preview guest page's
  * `globalThis` so the fork's Design-mode engine (injected via `executeJavaScript`)
  * can map clicked elements to source without the previewed project running
- * forge-mode's JSX tagger. The preview webview runs with `contextIsolation=false`
- * (see WebviewPreferences.ts), so this preload shares the page's global object —
- * the same property react-grab already depends on for the element picker.
+ * forge-mode's JSX tagger. The preview webview isolates its preload, so this runs in the
+ * page's own world from PageWorld.ts, where React's fibers are, beside upstream's picker.
  *
  * The surface is deliberately tiny: one frozen object with one async `resolve`
  * method returning validated scalars (`file`/`line`/`column`/`componentName`, plus the
@@ -134,7 +133,8 @@ function resolve(element: unknown): Promise<ResolvedDesignSource | null> {
   return resolution;
 }
 
-if (typeof document !== "undefined" && !(DESIGN_SOURCE_RESOLVER_GLOBAL in globalThis)) {
+export function installDesignSourceResolver(): void {
+  if (typeof document === "undefined" || DESIGN_SOURCE_RESOLVER_GLOBAL in globalThis) return;
   // Non-writable, non-configurable, frozen: the page can call it but never replace it.
   Object.defineProperty(globalThis, DESIGN_SOURCE_RESOLVER_GLOBAL, {
     value: Object.freeze({ resolve }),

@@ -166,7 +166,7 @@
     # Upstream pins its closest-remote-main default; fenced to origin/custom.
     - scripts/check-changed.test.ts
     # Fenced paragraph naming the default ref.
-    - docs/operations/development.md
+    - docs/operations/00_development.md
   verify:
     - apps/web/src/__fork_guards__/ciOnCustom.test.ts
 
@@ -188,7 +188,7 @@
     - scripts/check-changed.ts
     - scripts/check-changed.test.ts
     - .github/scripts/ci-changes.cjs
-    - docs/operations/development.md
+    - docs/operations/00_development.md
   verify:
     - apps/web/src/__fork_guards__/checkChangedBudget.test.ts
     - scripts/check-changed.test.ts
@@ -659,6 +659,7 @@
   shadows:
     - apps/web/src/components/T3Wordmark.tsx
   watch:
+    - apps/web/src/components/chat/McpAppFrame.browser.test.tsx
     - apps/web/vite.config.ts
     - apps/web/src/components/ui/standalone-page.tsx
     - apps/mobile/metro.config.js
@@ -2207,10 +2208,10 @@
     `.bg-card` gets the same class treatment but a wash rather than a clear:
     --card is an opaque #1c1f22 and about thirty components paint it inside the
     inset, the right panel's "Open a surface" tiles most visibly, each reading as
-    a rectangle of missing wallpaper. 5% white, matching the changed-files card
-    so the two read as one kind of surface, and scoped to the inset because the
+    a rectangle of missing wallpaper. 5% white, so the glass cards read as one
+    kind of surface, and scoped to the inset because the
     sidebar block redefines --card to the panel tint. The user's sent bubble
-    (`.bg-message`, painted from --card by fork-changed-files-card) takes the
+    (`.bg-message`, painted from --card by fork-message-bubble-shape) takes the
     same 5% wash under glass, unlayered since it carries no hover/focus fill.
 
     That one rule is deliberately the ONLY glass rule that does not outrank what
@@ -3122,6 +3123,7 @@
   files: []
   shadows: []
   watch:
+    - apps/web/src/components/usage/UsageLimitsPooled.browser.test.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
     - apps/web/src/components/usage/UsagePage.tsx
     - apps/web/src/components/sidebar/mainAppLocation.ts
@@ -3940,6 +3942,7 @@
   shadows:
     - apps/web/src/components/composerFooterLayout.ts
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # The permissions menu is a vertical list, so its keyboard test walks it with Up and Down.
     - apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
     # Carries the base row, the control row, leading attach action, and contextStrip prop.
@@ -4106,7 +4109,7 @@
     # fork tracks — following them commits the credential. The fenced notes
     # redirect it to .env.local, and setup-worktree links that file too.
     - AGENTS.md
-    - docs/operations/development.md
+    - docs/operations/00_development.md
     - scripts/setup-worktree.ts
   verify:
     - apps/web/src/__fork_guards__/t3ConnectOfficialConfig.test.ts
@@ -4352,8 +4355,8 @@
     remain the most precise source and always win per element, but on
     untagged React pages the desktop preload's react-grab-backed resolver
     (a frozen __T3_DESIGN_SOURCE_RESOLVER_V1__ page global installed by
-    src/preview/DesignSourceResolver.ts beside the element picker, reached
-    through the fenced import in preview-pick-preload.ts) recovers
+    src/preview/DesignSourceResolver.ts in the page's own world, through a
+    fenced call in upstream's PageWorld.ts beside the element picker) recovers
     file:line:col lazily — on hover dwell, selection, and send — and the
     engine synthesizes a canonical data-dc-source (marked
     data-t3-native-source so it is never mistaken for a project tag).
@@ -4646,6 +4649,7 @@
   shadows:
     - apps/web/src/components/preview/PreviewPanel.tsx
   watch:
+    - apps/desktop/scripts/preview-preload-bundle.test.mjs
     # A multi-model send detaches and restores the pills with its cleared draft.
     - apps/web/src/components/chat/useMultipleModelSend.ts
     # Fenced minWidth option: design mode's floor for the right panel width.
@@ -4655,10 +4659,10 @@
     # Fenced queued-run edit: upstream moved queued-message editing out of
     # ChatView (#20304); the design-change run split/re-append followed it.
     - apps/web/src/components/chat/useQueuedRunEdit.ts
-    # Fenced import of the DesignSourceResolver preload module beside the
-    # upstream PickPreload entry — the whole desktop half of native source
-    # recovery hangs off this one line.
-    - apps/desktop/src/preview-pick-preload.ts
+    # Fenced installDesignSourceResolver call in the page-world function: the
+    # preview preload is isolated, so the resolver (and its fiber reads) must
+    # run in the page's world. The whole desktop half hangs off this call.
+    - apps/desktop/src/preview/PageWorld.ts
     # alwaysBundle for the preview-pick-preload entry must keep listing every
     # package the resolver imports (react-grab AND bippy). The webview is
     # sandboxed, so anything left external becomes a require() that throws
@@ -5511,46 +5515,6 @@
     - apps/web/src/custom/composerModelTraits.test.ts
     - packages/provider-core/src/modelShortName.test.ts
 
-- id: fork-changed-files-card
-  intent: >
-    The chat-column changed-files card uses the fork dark surface ladder
-    instead of upstream's translucent dark:bg-input/32 wash. On every fork
-    dark palette --input is the border grey (Westworld's is #33343a), so
-    that wash smears a border tint over the stage instead of landing on the
-    opaque card fill; under the fork marker the card and sticky header
-    paint var(--card) in a subagent card's shape: --fork-card-radius set to
-    12px and a 1px var(--border) line. The
-    header and the file tree and "N more files" footer under it (the header's
-    following sibling divs) share the card's fill, parted by a hairline on the
-    tree's top only (the card border is the line elsewhere). The corner rules
-    read --fork-card-radius; the tree rounds its top corners too, so its hairline curves into the
-    card's sides. On Flat Glass the card is one solid fill: the hairline rule
-    skips it. Folded, the header is the card's last child and rounds all
-    four corners.
-    Basic fills the tree with --basic-raised (Figma kit, theme.custom.basic.css). Path
-    labels outside the header lift to --foreground (not the Show/Hide hint).
-    Nothing in the header takes the --fork-outline-border recipe. Every button in the card hovers as the same 4% white
-    lift (--fork-outline-hover-bg) instead of upstream's accent/60 fill,
-    which lands darker than the card. The user's sent chat bubble
-    (bg-message → --message-surface, upstream's --accent) is painted from
-    var(--card) on the element under the dark marker, lifted by
-    fork-message-bubble-shape's --fork-message-bubble-lift — on the element, not via the token, because
-    --color-message is declared on :root and would compute --card there
-    rather than under the v2 shell's rescoped value. Keys off
-    data-changed-files-state / -header and the bg-message class.
-  tier: 1
-  files:
-    - apps/web/src/theme.custom.css
-    - apps/web/src/theme.custom.basic.css
-  shadows: []
-  watch:
-    # Owns data-changed-files-state and data-changed-files-header.
-    - apps/web/src/components/chat/ChangedFilesTree.tsx
-    # Carries the bg-message bubble the card rule also paints.
-    - apps/web/src/components/chat/MessagesTimeline.tsx
-  verify:
-    - apps/web/src/__fork_guards__/forkChangedFilesCard.test.ts
-
 - id: fork-transcript-hover
   intent: >
     Transparent transcript rows — collapsed tool-call group toggles, log
@@ -6312,6 +6276,7 @@
     - apps/web/src/components/chat/DraftHeroHeadline.tsx
     - apps/web/src/components/chat/draftHeroTransition.ts
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # Upstream's header New thread test, fenced to the fork's New agent door.
     - apps/web/src/components/Sidebar.browser.test.tsx
     # Upstream's chat.new picker test, fenced to the same door.
@@ -6485,6 +6450,7 @@
     - apps/web/src/custom/scheduled/ScheduledTaskEditor.tsx
   shadows: []
   watch:
+    - apps/web/src/components/settings/ScheduledTasksSettings.browser.test.tsx
     - apps/web/src/components/settings/ScheduledTasksSettings.tsx
     - apps/web/src/components/settings/scheduledTasksSettings.logic.ts
   verify:
@@ -6605,6 +6571,8 @@
     - apps/mobile/src/state/threadOutboxDelivery.ts
     - apps/mobile/src/state/pending-thread-creation.ts
     - apps/mobile/src/state/pending-new-tasks-model.ts
+    - apps/mobile/src/state/pending-new-tasks-model.test.ts
+    - apps/mobile/src/state/pending-thread-creation.test.ts
   verify:
     - apps/mobile/src/state/use-composer-drafts.test.ts
     - apps/mobile/src/state/threadOutboxDelivery.test.ts
@@ -7606,6 +7574,7 @@
     - apps/mobile/fork/no3yQueuedRuns.test.ts
   shadows: []
   watch:
+    - apps/web/src/components/ChatView.browser.test.tsx
     # Owns the queue mount, the timeline footer and the composer props.
     - apps/web/src/components/ChatView.tsx
     # Renders the banner in its dock column.
@@ -7772,6 +7741,7 @@
     - apps/web/src/theme.custom.glass-surfaces.css
   shadows: []
   watch:
+    - apps/web/src/components/ui/sidebar.tsx
     # Fenced registration of the thread action menu and the in-project start, its lookup of threads the list hides, and rename opening the sidebar.
     - apps/web/src/components/Sidebar.tsx
     # Fenced data-fork-header-anchored-controls on the header's thread panel toggle, which
@@ -9594,8 +9564,8 @@
     the back swipe stays native. Hiding the bar disables UIKit's back swipe,
     so apps/mobile/deps carries a react-native-screens build whose pop
     gesture delegate stops forwarding the UIKit hook that drops it: branch
-    no3y/hidden-bar-back-swipe of NoahHendrickson/react-native-screens
-    (commit af5cf075), on Julius's t3.61. When upstream bumps the tarball,
+    no3y/hidden-bar-back-swipe-t3.63 of NoahHendrickson/react-native-screens
+    (commit 65619e99), on Julius's t3.63. When upstream bumps the tarball,
     rebuild this change on top of theirs rather than taking theirs, or the
     thread loses its back swipe. Because the bubbles are not in a UIKit
     navigation bar, iOS 27's scroll-to-top-on-bar-tap never fires from them.
@@ -9718,8 +9688,8 @@
     code's font instead of filling the line), pill.fontScale, and a numeric
     strong.fontWeight, which lets replies set bold text and headings at
     medium (emphasisFontWeight "500"). Its source is branch
-    no3y/inline-code-chip of NoahHendrickson/enriched-markdown (commit
-    be8dc327). When upstream bumps the tarball, rebuild this change on top of
+    no3y/inline-code-chip-t3.19 of NoahHendrickson/enriched-markdown (commit
+    4134b518, on 1.2.0-t3.19). When upstream bumps the tarball, rebuild this change on top of
     theirs (deps/README.md) rather than taking theirs, or the chip loses its
     shape.
     While a turn runs, the status line carries the timer: no3yLivePresentation
@@ -9965,7 +9935,6 @@
     - apps/mobile/src/features/threads/CopyTextButton.tsx
     - apps/mobile/src/native/useEnrichedLinkVariants.ts
     - apps/mobile/deps/README.md
-    - docs/operations/mobile-screens-fork.md
     - pnpm-workspace.yaml
     - apps/mobile/global.css
     - apps/mobile/src/lib/fontFamilies.ts
@@ -10096,6 +10065,7 @@
   shadows:
     - apps/web/src/components/settings/TypographySettings.tsx
   watch:
+    - apps/web/src/components/settings/TypographySettings.browser.test.tsx
     - apps/web/src/main.tsx
     # The selectors key on this DOM hook and on the text scale staying non-inline @theme.
     - apps/web/src/components/chat/MessagesTimeline.tsx
@@ -10549,9 +10519,14 @@
     grouped corners keep rounded-md, and an unfolded text bubble pads px-4 py-2
     instead of p-3: fenced class edits in TimelineUserMessageRow (the sent
     bubble and the automation bubble). On Flat Glass and dark Basic the fill
-    is a 3% white lift over the card: --fork-message-bubble-lift, read by
-    fork-changed-files-card's single bg-message rule, so the glass vibrancy
-    wash still outranks it. Basic light keeps its shade.
+    is a 3% white lift over the card: --fork-message-bubble-lift, read by the
+    single bg-message rule, so the glass vibrancy wash still outranks it.
+    Basic light keeps its shade. That rule paints the bubble (bg-message →
+    --message-surface, upstream's --accent) from var(--card) on the element
+    under the dark marker, not via the token, because --color-message is
+    declared on :root and would compute --card there rather than under the v2
+    shell's rescoped value. (Upstream #41317 removed the changed-files card
+    these rules once shared, and fork-changed-files-card / -fold with it.)
   tier: 4
   files:
     - apps/web/src/theme.custom.css
@@ -10559,33 +10534,7 @@
   watch:
     - apps/web/src/components/chat/TimelineUserMessageRow.tsx
   verify:
-    - apps/web/src/__fork_guards__/forkMessageBubbleAndChangedFiles.test.ts
-    - apps/web/src/__fork_guards__/forkChangedFilesCard.test.ts
-
-- id: fork-changed-files-fold
-  intent: >
-    The chat-column changed-files card folds to one strip: "N changed files"
-    and the diff stats at the interface text size (text-base), with the
-    expand chevron at the far right, and the whole strip is the fold button.
-    Its open state is upstream's persisted per-run all-folders flag
-    (threadChangedFilesExpandedById via allDirectoriesExpanded and
-    onToggleAllDirectories), so a card starts folded and stays as left across
-    scrolling and reloads. Folders inside always start collapsed
-    (allDirectoriesExpanded={false} to the trees) and open one at a time. Upstream's
-    header actions (collapse all folders, Open diff) are removed with their
-    Tooltip, T and icon imports and the hasDirectories helper. The header's
-    padding moves onto the button. The tree and the "N more files" footer
-    unmount while folded; file rows still open the diff at a file and the
-    footer opens the full diff.
-  tier: 4
-  files: []
-  shadows: []
-  watch:
-    - apps/web/src/components/chat/ChangedFilesTree.tsx
-    # Fenced: the all-folders case is gone; a separate test folds and reopens the card.
-    - apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-  verify:
-    - apps/web/src/__fork_guards__/forkMessageBubbleAndChangedFiles.test.ts
+    - apps/web/src/__fork_guards__/forkMessageBubble.test.ts
 
 - id: no3y-mobile-interface-font
   intent: >
@@ -10638,9 +10587,10 @@
   intent: >
     Desktop and web follow the mobile pattern for a turn's diff: a finished
     turn's "Worked for" row carries the turn's `+N −M ›` stat at its far
-    right, and the stat opens the turn's diff. The reply below then drops its
-    changed-files card. A turn with no "Worked for" row (no folded work) keeps
-    the card on its reply. The hover timestamp shows beside the stat.
+    right, and the stat opens the turn's diff. The hover timestamp shows beside
+    the stat. Upstream #41317 removed the changed-files card and the
+    onOpenTurnDiff plumbing with it; the fork keeps that plumbing, fenced, for
+    the stat (timelineRowContext, MessagesTimeline, useRightPanelActions, ChatView).
   tier: 4
   files:
     - apps/web/src/custom/ForkTurnDiffStat.tsx
@@ -10648,6 +10598,9 @@
   watch:
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
+    - apps/web/src/components/chat/timelineRowContext.ts
+    - apps/web/src/components/chat/useRightPanelActions.ts
+    - apps/web/src/components/ChatView.tsx
   verify:
     - apps/web/src/__fork_guards__/forkInlineTurnDiff.test.ts
 

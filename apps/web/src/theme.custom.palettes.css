@@ -1119,31 +1119,10 @@
   --accent: rgb(255 255 255 / 8%);
 }
 
-/* The changed-files card (theme.custom.css, [data-changed-files-state]) freezes
-   itself to `var(--card)` so each palette's stage tokens show through it. Under
-   glass that is an opaque slab sitting in the middle of a translucent column —
-   same failure as the composer, same fix: a white wash lifts the card off the
-   stage while keeping the wallpaper cast, instead of replacing it with a flat
-   fill.
-
-   The header is cleared rather than washed. It nests inside the card, so
-   painting both would compound (5% over 5% reads as ~10%) and the header would
-   separate from the surface it is meant to sit flush with — the opaque version
-   keeps them the same colour for exactly that reason. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
-  [data-changed-files-state] {
-  background: var(--fork-white-5);
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
-  [data-changed-files-header] {
-  background: none;
-}
-
 /* The Scheduled page's cards (custom/scheduled/scheduledPageChrome.tsx) paint
    `bg-card/30`, an alpha of the opaque cool #1c1f22 that the exact-class wash
    below cannot see, so each read as a cooler, darker patch of missing
-   wallpaper. Same 5% wash as the changed-files card; nothing nests in them. */
+   wallpaper. A 5% white wash instead; nothing nests in them. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-scheduled-card] {
   background-color: var(--fork-white-5);
@@ -1165,8 +1144,7 @@
    paint `--card` (an opaque #1c1f22) and each one reads as a rectangle of
    missing wallpaper. Washed rather than cleared — a card is meant to sit a step
    above the stage, and clearing it would erase that step along with the slab.
-   Same 5% as the changed-files card above, so the two read as one kind of
-   surface.
+   The same 5% wash as the other glass cards, so they read as one kind of surface.
 
    Scoped to the inset: the sidebar's own block redefines --card to the panel
    tint, and a wash there would paint a second layer over a surface that is

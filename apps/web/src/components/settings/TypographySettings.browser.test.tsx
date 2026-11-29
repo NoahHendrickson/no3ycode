@@ -40,4 +40,9 @@ describe("TypographySection", () => {
     await expect.element(screen.getByRole("heading", { name: "Terminal font" })).toBeVisible();
     expect(getLocalStorageItem(TYPOGRAPHY_ADVANCED_STORAGE_KEY, Schema.Boolean)).toBe(true);
   });
+
+  // fork:begin fork-typography-settings — see .fork/customizations.yaml#fork-typography-settings
+  // Upstream's IME Escape cases type into the interface family field, which the fork's preset
+  // picker replaces; the shadow keeps upstream's IME guard (forkTypographySettings guard).
+  // fork:end fork-typography-settings
 });

@@ -201,6 +201,7 @@ export function ComposerSurface(props: {
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   readonly no3yCard?: { readonly runtimeMode: RuntimeMode };
   /* fork:end no3y-mobile-redesign */
+  readonly tone?: "warning";
 }) {
   const colors = useUniwindTheme();
   const targetBorderRadius =
@@ -262,6 +263,7 @@ export function ComposerSurface(props: {
       </AnimatedGlassSurface>
       <Animated.View
         collapsable={false}
+        className={props.tone === "warning" ? "bg-warning" : undefined}
         layout={layoutTransition}
         style={[props.style, animatedShapeStyle]}
       >

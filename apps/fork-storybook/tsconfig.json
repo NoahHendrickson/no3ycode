@@ -14,7 +14,9 @@
     "paths": {
       "~/*": ["../web/src/overrides/*", "../web/src/*"],
       "~upstream/*": ["../web/src/*"],
-      "lucide-react": ["../web/src/custom/icons/lucide-hugeicons.tsx"]
+      "lucide-react": ["../web/src/custom/icons/lucide-hugeicons.tsx"],
+      "@pierre/words/core": ["../web/node_modules/@pierre/words/dist/core"],
+      "@pierre/words/wasm": ["../web/node_modules/@pierre/words/dist/words.wasm.mjs"]
     },
     "plugins": [
       {

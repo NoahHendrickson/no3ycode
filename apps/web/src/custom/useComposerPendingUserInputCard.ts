@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";
 import { derivePendingUserInputProgress } from "~/pendingUserInput";
 import { isInSideChatPane } from "~/lib/sideChatPane";
+import { isEditableFocused } from "~/lib/editableFocus";
 import { type PendingUserInput } from "~/session-logic";
 import { useOwnsGlobalInput } from "./splitThreads/splitPaneContext";
 
@@ -72,15 +73,13 @@ export function useComposerPendingUserInputCard({
     const handler = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
-      if (isInSideChatPane(target)) return;
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-        return;
-      }
+      // Editable focus includes shadow-root inputs and role="textbox", as in upstream's panel.
+      if (isInSideChatPane(target) || isEditableFocused(target)) return;
       // A digit typed into a menu, dialog or popup stays there, as upstream's panel does.
       if (
         target instanceof HTMLElement &&
         target.closest(
-          'select, [contenteditable]:not([contenteditable="false"]), [role="dialog"], [aria-modal="true"], [role="menu"], [role="combobox"], [data-slot$="popup"]',
+          '[role="dialog"], [aria-modal="true"], [role="menu"], [role="combobox"], [data-slot$="popup"]',
         )
       ) {
         return;
