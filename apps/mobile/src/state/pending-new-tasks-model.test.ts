@@ -144,7 +144,9 @@ describe("buildPendingNewTasks", () => {
     );
   });
 
-  it("titles an offline attachment-only creation by its attachment count", () => {
+  // fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip
+  // The fork titles an unsent attachment-only task as the server will, not by its count.
+  it("titles an offline attachment-only creation as the server will", () => {
     const file = (id: string): DraftComposerFileAttachment => ({
       id,
       type: "file",
@@ -176,10 +178,11 @@ describe("buildPendingNewTasks", () => {
 
     expect(new Map(tasks.map((task) => [task.key, task.title]))).toEqual(
       new Map([
-        ["pending-task:one", "1 attachment"],
-        ["pending-task:two", "2 attachments"],
+        ["pending-task:one", "File: a.txt"],
+        ["pending-task:two", "File: a.txt"],
         ["pending-task:text", "Fix the build"],
       ]),
     );
   });
+  // fork:end no3y-media-attachment-no-chip
 });
