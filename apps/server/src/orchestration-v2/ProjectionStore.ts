@@ -143,6 +143,9 @@ import { FORK_BOT_QUIET_REPLIES, FORK_BOT_THREAD_TAG } from "@t3tools/shared/for
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
+/* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+import { forkBotWorkTag } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-panel-trimmed-children */
 
 export class ProjectionStoreApplyEventError extends Schema.TaggedError<ProjectionStoreApplyEventError>()(
   "ProjectionStoreApplyEventError",
@@ -516,6 +519,7 @@ export interface ShellSnapshotOptions {
   /**
    * Only the threads sharing this thread's `lineage.rootThreadId`: the root, its forks, and their
    * subagent trees. The thread may be deleted: forks keep a deleted source's root.
+   * A bot also brings the threads it launched (fork-panel-trimmed-children).
    */
   readonly familyOf?: ThreadId;
   readonly worktreePath?: string;
@@ -8424,10 +8428,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         threadIds,
         listedOnly = false,
         includeDeleted = false,
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        forkBotWorkOf,
+        /* fork:end fork-panel-trimmed-children */
       }: ShellSnapshotOptions & {
         readonly listedOnly?: boolean;
         // A retained fork still shows the history of a deleted source run.
         readonly includeDeleted?: boolean;
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        // Only the top-level threads this bot launched (bot-work:<id>).
+        readonly forkBotWorkOf?: ThreadId;
+        /* fork:end fork-panel-trimmed-children */
       } = {},
     ) =>
       sql<ShellThreadRow>`
@@ -8677,6 +8688,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                     FROM orchestration_v2_projection_threads member
                     WHERE member.thread_id = ${familyOf}
                   )`
+            }${
+              /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+              forkBotWorkOf === undefined
+                ? sql``
+                : sql` AND json_extract(t.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
+                    AND CASE WHEN json_valid(t.payload_json) THEN EXISTS (
+                      SELECT 1 FROM json_each(t.payload_json, '$.tags')
+                      WHERE value = ${forkBotWorkTag(forkBotWorkOf)}
+                    ) END`
+              /* fork:end fork-panel-trimmed-children */
             }${
               worktreePath === undefined
                 ? sql``
@@ -9327,6 +9348,24 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
     const shellSnapshotReadError = (cause: unknown) =>
       new ProjectionStoreReadError({ threadId: ThreadId.make("thread:shell"), cause });
 
+    /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+    // A bot's family also holds the threads it launched, which have their own roots.
+    const forkBotWorkFamilyRows = Effect.fn("ProjectionStore.forkBotWorkFamilyRows")(function* (
+      options: ShellSnapshotOptions | undefined,
+    ) {
+      if (options?.familyOf === undefined) return [];
+      const { familyOf, ...rest } = options;
+      const bot = yield* sql<{ readonly found: number }>`
+        SELECT 1 AS found FROM orchestration_v2_projection_threads,
+          json_each(CASE WHEN json_valid(payload_json) THEN payload_json END, '$.tags') tag
+        WHERE thread_id = ${familyOf} AND tag.value = ${FORK_BOT_THREAD_TAG}
+        LIMIT 1
+      `;
+      if (bot.length === 0) return [];
+      return yield* selectShellThreadRows(undefined, { ...rest, forkBotWorkOf: familyOf });
+    });
+    /* fork:end fork-panel-trimmed-children */
+
     const readShellSnapshotRows = Effect.fn("ProjectionStore.readShellSnapshotRows")(function* (
       options: ShellSnapshotOptions | undefined,
     ) {
@@ -9334,7 +9373,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
         options?.worktreePath === undefined
           ? undefined
           : normalizeProjectPathForComparison(options.worktreePath);
-      const targetThreadRows = (yield* selectShellThreadRows(undefined, options)).filter(
+      const targetThreadRows = [
+        ...(yield* selectShellThreadRows(undefined, options)),
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        ...(yield* forkBotWorkFamilyRows(options)),
+        /* fork:end fork-panel-trimmed-children */
+      ].filter(
         (row) =>
           worktreeKey === undefined ||
           (row.worktree_path !== null &&

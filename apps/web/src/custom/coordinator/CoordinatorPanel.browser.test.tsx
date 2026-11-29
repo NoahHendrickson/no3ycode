@@ -1,0 +1,69 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
+import type * as Context from "effect/Context";
+import { expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+
+import { AppRoot } from "~/AppRoot";
+// The thread route loads ChatView lazily; importing it here keeps its first transform out of the test's timeout.
+import "~/components/ChatView";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { getRouter } from "~/router";
+import {
+  ENVIRONMENT_ID,
+  installFakeEnvironment,
+  threadWithHistory,
+  type FakeDriver,
+} from "../../../test/fakeEnvironment";
+import { render } from "../../../test/render";
+import { closeBotThreadsPanel, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
+
+// The socket is the only fake layer; see test/appScenarios.renders.tsx.
+vi.mock(
+  "../../../../../packages/client-runtime/src/connection/driver.ts",
+  async (importOriginal) => {
+    const [actual, { fakeDriver }, Layer] = await Promise.all([
+      importOriginal<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+      import("../../../test/fakeEnvironment"),
+      import("effect/Layer"),
+    ]);
+    return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+  },
+);
+
+vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
+  ...(await original()),
+  trackRpcRequestSent: () => {},
+}));
+
+it("lists a finished child the shell snapshot leaves out", async () => {
+  const coordinator = { ...threadWithHistory("coordinator", 1), tags: [FORK_COORDINATOR_TAG] };
+  // Settled and idle, so the shell leaves it out and only the coordinator's family read has it.
+  const finished = {
+    ...threadWithHistory("finished-child", 1),
+    providerSubagentOf: coordinator.id,
+    olderSettled: true as const,
+  };
+  await page.viewport(1400, 900);
+  using _environment = installFakeEnvironment([coordinator, finished]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const coordinatorRef = scopeThreadRef(ENVIRONMENT_ID, coordinator.id);
+  openBotThreadsPanel(coordinatorRef);
+  using _panel = { [Symbol.dispose]: () => closeBotThreadsPanel(coordinatorRef) };
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${coordinator.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const row = screen.getByTestId("bot-threads-row").filter({ hasText: finished.title });
+  await expect.element(row).toBeVisible();
+  await expect.element(screen.getByTestId("bot-threads-group-settled")).toBeVisible();
+});

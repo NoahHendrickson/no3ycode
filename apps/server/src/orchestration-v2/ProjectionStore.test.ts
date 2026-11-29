@@ -3155,6 +3155,7 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
       readonly root?: string;
       readonly worktreePath?: string;
       readonly archived?: boolean;
+      readonly tags?: ReadonlyArray<string>;
     }) =>
       ({
         createdBy: "user",
@@ -3182,6 +3183,7 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
         settledAt: null,
         lastVisitedAt: null,
         deletedAt: null,
+        ...(input.tags === undefined ? {} : { tags: input.tags }),
       }) as const;
     const createThread = (input: Parameters<typeof payloadOf>[0]) =>
       store.apply({
@@ -3215,6 +3217,31 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
     assert.sameMembers([...(yield* family(id("root")))], tree);
     assert.sameMembers([...(yield* family(id("grandchild")))], tree);
     assert.deepEqual([...(yield* family(id("missing")))], []);
+
+    /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+    // A bot's family brings the active top-level threads it launched, which have their own roots,
+    // not their subagents (which inherit the tag); a bot-work tag naming no bot brings nothing.
+    yield* createThread({ name: "bot", tags: ["bot", "sprint"] });
+    yield* createThread({ name: "bot-child", parent: "bot", root: "bot" });
+    yield* createThread({ name: "bot-work", tags: [`bot-work:${id("bot")}`] });
+    yield* createThread({
+      name: "bot-work-archived",
+      tags: [`bot-work:${id("bot")}`],
+      archived: true,
+    });
+    yield* createThread({
+      name: "bot-work-subagent",
+      parent: "bot-work",
+      root: "bot-work",
+      tags: [`bot-work:${id("bot")}`],
+    });
+    yield* createThread({ name: "plain-work", tags: [`bot-work:${id("root")}`] });
+    assert.sameMembers(
+      [...(yield* family(id("bot")))],
+      [id("bot"), id("bot-child"), id("bot-work")],
+    );
+    assert.sameMembers([...(yield* family(id("root")))], tree);
+    /* fork:end fork-panel-trimmed-children */
 
     // Includes another root's idle child on the same path, which a shell may leave out, under any
     // spelling of that path. POSIX paths keep their case.

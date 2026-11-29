@@ -10984,3 +10984,37 @@
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
   verify:
     - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
+
+- id: fork-panel-trimmed-children
+  intent: >
+    A Petal's, sprint's or coordinator's Threads panel lists all of its work for as long as the
+    owner exists, finished and settled children included (they sit under Settled). Shell snapshots
+    leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
+    (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's
+    or Petal's settled launched threads dropped out of the panel on the next snapshot (a reload or
+    reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
+    owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
+    merges those rows behind the shell's. A coordinator's children share its root, so upstream's
+    family read already returns them. A bot's launched threads have their own roots, so for a
+    thread tagged `bot` the family read also returns its active top-level threads tagged
+    bot-work:<its id>, not their subagents, which inherit the tag and which the panel never lists
+    (ProjectionStore forkBotWorkFamilyRows: a primary-key check of the requested thread's tags, then
+    a second read with the forkBotWorkOf filter). Every other family read runs upstream's query
+    unchanged. No contract field; the family docs in contracts and client-runtime note the bot case.
+  tier: 4
+  files:
+    - apps/web/src/custom/bots/useHeldBotWork.ts
+    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
+    - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
+  shadows: []
+  watch:
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.test.ts
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/client-runtime/src/state/threadFamilies.ts
+    - apps/web/test/fakeEnvironment.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
+    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
+    - apps/server/src/orchestration-v2/ProjectionStore.test.ts
