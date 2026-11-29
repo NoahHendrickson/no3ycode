@@ -317,7 +317,7 @@ describe("launch rows", () => {
     const rows = (flags: {
       readonly turnEnded?: boolean;
       readonly forkHosted?: boolean;
-      readonly forkHoldLiveReplies?: boolean;
+      readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
       readonly forkShowLatestHeldReply?: boolean;
     }) =>
       deriveMessagesTimelineRows({
@@ -340,7 +340,7 @@ describe("launch rows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
         forkHosted: flags.forkHosted ?? true,
-        forkHoldLiveReplies: flags.forkHoldLiveReplies ?? true,
+        forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
         forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
       }).flatMap((row) =>
         row.kind === "fork-thread-launch"
@@ -355,7 +355,8 @@ describe("launch rows", () => {
     expect(rows({})).toEqual(["a", "steps"]);
     expect(rows({ turnEnded: true })).toContain("b");
     // Where its reply shows (Find open, a live stream, a turn waiting on the owner), so does it.
-    expect(rows({ forkHoldLiveReplies: false })).toContain("b");
+    expect(rows({ forkLiveReplyHold: undefined })).toContain("b");
+    expect(rows({ forkLiveReplyHold: "chunks" })).toContain("b");
     expect(rows({ forkShowLatestHeldReply: true })).toContain("b");
     // A plain thread draws it at once.
     expect(rows({ forkHosted: false })).toContain("b");

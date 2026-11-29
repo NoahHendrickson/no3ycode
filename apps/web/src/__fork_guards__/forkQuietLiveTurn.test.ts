@@ -73,7 +73,7 @@ describe("fork guard: fork-quiet-live-turn", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
         revealedMessageId: "revealed" as never,
-        ...(zen ? { toolCallVisibility: "zen" as const } : { forkHoldLiveReplies: true }),
+        ...(zen ? { toolCallVisibility: "zen" as const } : { forkLiveReplyHold: "all" as const }),
       }).flatMap((row) =>
         row.kind === "message" && row.message.role === "assistant" ? [row.message.id] : [],
       );
@@ -117,7 +117,7 @@ describe("fork guard: fork-quiet-live-turn", () => {
       activeTurnStartedAt: at(0),
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkHoldLiveReplies: true,
+      forkLiveReplyHold: "all" as const,
     };
     const rows = deriveMessagesTimelineRows(input).flatMap((row) =>
       row.kind === "working" ? [] : [row.id],
@@ -129,7 +129,10 @@ describe("fork guard: fork-quiet-live-turn", () => {
 
   it("asks from the transcript, except while Find is open or a guest watches", () => {
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkHoldLiveReplies: !findActive && !forkStreamLiveReplies,",
+      "forkLiveReplyHold: findActive ? undefined : forkLiveReplyHold,",
+    );
+    expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
+      "const forkLiveReplyHold = forkStreamLiveReplies",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
       "forkShowLatestHeldReply: awaitingUser !== null,",

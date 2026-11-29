@@ -5922,7 +5922,8 @@
     (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
     incremental derive compare the flag), and deriveMessagesTimelineRows drops the launches of the
     turn still answering from its entries (withoutHeldLaunches, under the one host flag forkHosted),
-    exactly while that turn's replies are held (forkHoldLiveReplies, not forkShowLatestHeldReply),
+    exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
+    shows some replies mid-turn, and not forkShowLatestHeldReply),
     so its steps stay one group. A plain thread or Petal keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
@@ -6854,7 +6855,7 @@
     first step, so the live group is named for the run, and a status line
     the user opened stays open across updates, as it did when the whole turn
     was one stretch. The held replies are worked out once per derive. MessagesTimeline opts in with
-    forkHoldLiveReplies, except while Find is open, which searches reply
+    forkLiveReplyHold ("all"), except while Find is open, which searches reply
     text, and the guest share page opts out (forkStreamLiveReplies), so a
     guest still watches replies stream as upstream shows them. While the turn
     waits on the user (an approval or a question), the newest reply shows,
@@ -6867,26 +6868,37 @@
     without the flag and keep upstream's shapes. The guard runs one fixture
     through Zen and through the hold and requires the same replies, so a sync
     that adds a Zen exemption fails it. The no3y iOS app is unchanged.
+    NoeyLessZen (Settings, Chat, Activity; custom/noeyLessZen; device-local, off by default, owner
+    2026-11-28) makes the hold "chunks" (custom/noeyLessZen.logic noeyLessZenHeldReplies): a held
+    reply shows once at least ten steps came before it since the last shown one and a step follows
+    it, so a long turn reads as chunks of steps with what the agent said between them. The newest
+    held reply after the last shown one still splits the steps unshown, as without the setting; the
+    turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
+    there and says why.
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
+    - apps/web/src/custom/noeyLessZen.tsx
+    - apps/web/src/custom/noeyLessZen.logic.ts
   shadows: []
   watch:
-    # Fenced: the forkHoldLiveReplies input, forkLiveReplyIds, the filter in
+    # Fenced: the forkLiveReplyHold input, forkHeldReplies, the filter in
     # timelineRowEntries after the visibility filters (and its
     # forkLiveReplies parameter), the skipped row for the newest reply in
     # deriveMessagesTimelineRows, the live group's run-named id, and
     # forkFoldableActiveRunIds, which drops the ended run from both fold
     # derivations (the rows and the citation lookup).
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    # Fenced: passes forkHoldLiveReplies (to the rows and the citation fold
-    # lookup), the forkStreamLiveReplies prop, and
+    # Fenced: works out forkLiveReplyHold once and passes it (to the rows and
+    # the citation fold lookup), the forkStreamLiveReplies prop, and
     # reads liveAnswerPreview in every mode (upstream gates it to Zen).
     - apps/web/src/components/chat/MessagesTimeline.tsx
     # Fenced: passes forkStreamLiveReplies through to MessagesTimeline.
     - apps/web/src/components/chat/ReadOnlyThreadTimeline.tsx
     # Fenced: the guest page sets forkStreamLiveReplies.
     - apps/web/src/components/guest/GuestPage.tsx
+    # Fenced: renders custom/noeyLessZen's row, and its Restore defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
   verify:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
     - apps/web/src/custom/forkWorkingRowLast.test.ts
@@ -9007,7 +9019,17 @@
     status mark centred on the title's first line (owner, 2026-11-28). The model reads as said
     aloud only when its short name does not open on a version: "Opus 5.5", but "Gemini 4 Neon" and
     "GPT-6-Astra", not "4 Neon" / "6 Astra"; a thread that saved no effort shows its model's
-    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). The tab
+    default effort, which is what it runs at (custom/forkThreadModel.logic; owner, 2026-11-28). A third line, under an arm
+    from the status mark, says what the thread is doing: while it works, what its own working line
+    says (its latest thought's first sentence or bold heading, else "Running <program>" for the
+    command it runs; bots/botThreadsRowStatus.logic), else the background work it waits on
+    (backgroundWorkActivity, "Waiting on CI"), else, while it works, the working line's
+    thinking word, so the card keeps its height through a new prompt; nothing otherwise. A parity test
+    runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
+    atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
+    row only when the line's words change and never the list; the desktop app already keeps a
+    running thread's detail open; a browser reads no detail and shows the background work or the
+    thinking word, so the panel opens no stream per working row (owner, 2026-11-28). The tab
     strip has no track behind its closed tabs (Tabs track="none"); the open tab keeps the track under
     its pick (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
     label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
@@ -9081,6 +9103,8 @@
     - apps/web/src/custom/sprints/sprintThreadHost.tsx
     - apps/web/src/custom/sprints/sprintFiles.ts
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
+    - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
@@ -9101,6 +9125,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
     - apps/web/src/custom/sprints/sprintFileEditor.logic.test.ts
+    - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
   intent: >

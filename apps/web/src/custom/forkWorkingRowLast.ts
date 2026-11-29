@@ -149,9 +149,13 @@ export function forkStatusLineVoices(
             key: runningTool.id,
             label: liveWorkEntryLabel(runningTool, workspaceRoot, true, resolve),
           },
-    // A status, not a sentence: drop one closing period, keep an ellipsis, ? and !.
-    thought: activity.liveAnswerPreview?.replace(/(?<![.])[.。]$/u, "") || null,
+    thought: forkStatusThought(activity.liveAnswerPreview),
   };
+}
+
+/** A status, not a sentence: drops one closing period, keeps an ellipsis, ? and !. */
+export function forkStatusThought(preview: string | null): string | null {
+  return preview?.replace(/(?<![.])[.。]$/u, "") || null;
 }
 
 const VOICE_ORDER: ReadonlyArray<ForkStatusVoice> = ["thought", "tool", "word"];
