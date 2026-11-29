@@ -1854,7 +1854,7 @@ it.effect.each([false, true])(
         wake.text,
         `Read it with t3_pending_request action read, threadId ${task.childThreadId}, and requestId ${question.payload.id}.`,
       );
-      // The web reads these ids by the shared prefixes (custom/forkWorkReports).
+      // Clients read these ids by the shared prefixes (client-runtime forkWorkReports).
       assert.equal(
         wake.id,
         `${FORK_DELEGATED_QUESTION_MESSAGE_PREFIX}${parentThreadId}:${question.payload.id}`,

@@ -412,7 +412,10 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("keeps sprint code out of the Petal panel, the thread cards and thread links", () => {
-    expect(readSibling("../custom/bots/BotThreadsPanel.tsx")).not.toContain("../sprints/");
+    const sharedSprintImport = "@t3tools/client-runtime/fork-sprint-";
+    const panel = readSibling("../custom/bots/BotThreadsPanel.tsx");
+    expect(panel).not.toContain("../sprints/");
+    expect(panel).not.toContain(sharedSprintImport);
     for (const file of [
       "../custom/threadLaunchCards/ForkThreadLaunchCards.tsx",
       "../custom/threadLaunchCards/ForkThreadRequestCard.tsx",
@@ -420,6 +423,7 @@ describe("fork guard: fork-sprints", () => {
       "../components/ThreadContextChip.tsx",
     ]) {
       expect(readSibling(file)).not.toMatch(/sprints\//);
+      expect(readSibling(file)).not.toContain(sharedSprintImport);
     }
   });
 

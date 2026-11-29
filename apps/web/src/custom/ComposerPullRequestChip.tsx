@@ -195,7 +195,7 @@ export type PullRequestRowChipProps = Omit<
 > & {
   readonly number: number;
   readonly state: PullRequestStatePresentation | null;
-  /** What the chip fills by (composerPullRequestChip.logic pullRequestChipStateOf). */
+  /** What the chip fills by (client-runtime forkThreadRowLiveState pullRequestChipStateOf). */
   readonly chipState: PullRequestChipState | undefined;
   readonly checks: PullRequestChecksState | null;
   /** Optional PR title read for screen readers alongside the chip's state and number. */
