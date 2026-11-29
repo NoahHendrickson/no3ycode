@@ -555,6 +555,22 @@
       "types": "./src/forkBotWorkRoster.ts",
       "default": "./src/forkBotWorkRoster.ts"
     },
+    "./fork-child-requests": {
+      "types": "./src/forkChildRequests.ts",
+      "default": "./src/forkChildRequests.ts"
+    },
+    "./fork-sprint-file-editor": {
+      "types": "./src/forkSprintFileEditor.ts",
+      "default": "./src/forkSprintFileEditor.ts"
+    },
+    "./fork-sprint-pull-requests": {
+      "types": "./src/forkSprintPullRequests.ts",
+      "default": "./src/forkSprintPullRequests.ts"
+    },
+    "./fork-thread-launches": {
+      "types": "./src/forkThreadLaunches.ts",
+      "default": "./src/forkThreadLaunches.ts"
+    },
     "./fork-coordinator-threads": {
       "types": "./src/forkCoordinatorThreads.ts",
       "default": "./src/forkCoordinatorThreads.ts"

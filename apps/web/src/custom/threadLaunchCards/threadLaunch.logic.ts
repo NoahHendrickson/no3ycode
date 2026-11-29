@@ -1,24 +1,21 @@
 /**
- * A thread an agent started with `t3_thread_launch`, read from its tool call — see
- * `.fork/customizations.yaml#fork-thread-launch-cards`. The wire keeps only the `threadId` of
- * the tool's result (compactDynamicToolOutput), so the title comes from the call's input. A row's
- * live read of its thread (PR stage, ready to merge) is client-runtime forkThreadRowLiveState.
+ * Where `t3_thread_launch` rows and finished work reports sit in the web timeline — see
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. Reading a launch from its tool call is
+ * client-runtime forkThreadLaunches; a row's live read of its thread (PR stage, ready to merge) is
+ * client-runtime forkThreadRowLiveState. Both are shared with iOS.
  */
+import {
+  type ForkThreadLaunch,
+  forkThreadLaunchesEqual,
+  linkedThreadIds,
+  type MessageText,
+} from "@t3tools/client-runtime/fork-thread-launches";
 import {
   type ForkWorkReport,
   forkWorkReportThreadId,
 } from "@t3tools/client-runtime/fork-work-reports";
 import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import type {
-  EnvironmentId,
-  OrchestrationV2TurnItemStatus,
-  PullRequestMergeMethod,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
-import { hasThreadLinks, replaceThreadLinks } from "@t3tools/shared/threadLinks";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import type { RunId, ThreadId } from "@t3tools/contracts";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
@@ -29,46 +26,6 @@ import { forkWorkReportOfEntry, forkWorkReportOfWorkEntry } from "../forkWorkRep
 /** A sidebar status as the shared row read (threadRowLiveState) takes it. */
 export function threadRowTurnOf(status: SidebarThreadStatus | null): ThreadRowTurn {
   return { settled: status === "ready", waiting: status === "waiting" };
-}
-
-export interface ForkThreadLaunch {
-  /** The input's title; null when an oversized input was cut down on the wire. */
-  readonly title: string | null;
-  /** Null until the call returns, or when it failed. */
-  readonly threadId: ThreadId | null;
-  /** Another machine the thread was started on; null for this one. */
-  readonly environmentId: EnvironmentId | null;
-  readonly callStatus: "starting" | "started" | "failed";
-}
-
-const IN_FLIGHT = new Set<OrchestrationV2TurnItemStatus>(["idle", "pending", "running", "waiting"]);
-
-function stringField(input: unknown, key: string): string | null {
-  if (typeof input !== "object" || input === null) return null;
-  const value = (input as Record<string, unknown>)[key];
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
-
-export function forkThreadLaunchFromToolItem(item: {
-  readonly toolName: string | null | undefined;
-  readonly input: unknown;
-  readonly output?: unknown;
-  readonly status: OrchestrationV2TurnItemStatus;
-}): ForkThreadLaunch | undefined {
-  if (resolveT3McpToolId(item.toolName) !== "t3_thread_launch") return undefined;
-  const output = compactDynamicToolOutput(item.output);
-  const threadId = output?.isError ? null : ((output?.threadId as ThreadId | undefined) ?? null);
-  const callStatus = IN_FLIGHT.has(item.status)
-    ? "starting"
-    : item.status === "completed" && threadId !== null
-      ? "started"
-      : "failed";
-  return {
-    title: stringField(item.input, "title"),
-    threadId: callStatus === "started" ? threadId : null,
-    environmentId: stringField(item.input, "environmentId") as EnvironmentId | null,
-    callStatus,
-  };
 }
 
 const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
@@ -111,33 +68,6 @@ function sameLaunchGroup(
   return previous !== undefined && previous.runId !== null && previous.runId === next.runId;
 }
 
-function forkThreadLaunchesEqual(a: ForkThreadLaunch, b: ForkThreadLaunch | undefined): boolean {
-  return (
-    b !== undefined &&
-    a.title === b.title &&
-    a.threadId === b.threadId &&
-    a.environmentId === b.environmentId &&
-    a.callStatus === b.callStatus
-  );
-}
-
-/** The card's "what it is doing" line: the first line of the thread's latest message, as plain
-    text (markdown marks dropped), or null when it has nothing to say. */
-export function threadLaunchActivityLine(text: string | null | undefined): string | null {
-  if (text == null) return null;
-  const line = text
-    .split("\n")
-    .map((candidate) => candidate.trim())
-    .find((candidate) => candidate !== "" && !candidate.startsWith("```"));
-  if (line === undefined) return null;
-  const plain = line
-    .replace(/^(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`~]+/g, "")
-    .trim();
-  return plain === "" ? null : plain;
-}
-
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
 
 /** Each work report in the entries, with the thread it names and the launched thread id when that
@@ -155,34 +85,6 @@ function* threadReports(entries: ReadonlyArray<TimelineEntry>) {
     const launchedThreadId = threadId !== null && launched.has(threadId) ? threadId : null;
     yield { entry, report, threadId, launchedThreadId };
   }
-}
-
-type MessageText = { readonly text: string };
-const linkedThreadIdsByMessage = new WeakMap<MessageText, ReadonlySet<ThreadId>>();
-
-/** The thread ids a reply's chips name, parsed once per message object. Uses `replaceThreadLinks`
-    as a visitor to read `ThreadLink`s without an environment, collecting both written and
-    percent-decoded ids as `threadLinkCandidates` does (matched by thread id across environments). */
-function linkedThreadIds(message: MessageText): ReadonlySet<ThreadId> {
-  let ids = linkedThreadIdsByMessage.get(message);
-  if (ids === undefined) {
-    const found = new Set<ThreadId>();
-    if (hasThreadLinks(message.text)) {
-      replaceThreadLinks(message.text, (link) => {
-        found.add(link.threadId);
-        try {
-          const decoded = decodeURIComponent(link.threadId);
-          if (decoded !== link.threadId && decoded !== "") found.add(decoded as ThreadId);
-        } catch {
-          // Malformed escapes keep only the written id.
-        }
-        return undefined;
-      });
-    }
-    ids = found;
-    linkedThreadIdsByMessage.set(message, ids);
-  }
-  return ids;
 }
 
 export interface ForkLaunchedThreads {
@@ -459,18 +361,4 @@ export function forkThreadRowListsEqual(
       row.report.threadId === other.report.threadId
     );
   });
-}
-
-/** What the ready-to-merge card's Merge PR sends the thread that owns the PR: the owner's approval,
-    with the thread's own last check before it merges, by the method the PR list would use. */
-export function threadMergeRequestText(
-  link: { readonly number: number; readonly url: string },
-  method: PullRequestMergeMethod,
-): string {
-  return (
-    `Merge PR #${link.number} (${link.url}). The owner approved it. Do one last check first: ` +
-    "checks green, review comments answered, mergeable and up to date with its base. If all is " +
-    `good, merge it (merge method: ${method}); if not, fix what you can or report back instead ` +
-    "of merging."
-  );
 }

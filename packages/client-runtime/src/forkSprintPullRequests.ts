@@ -1,17 +1,15 @@
 /**
  * A sprint's Pull requests tab — see `.fork/customizations.yaml#fork-sprints`. Every pull request
  * of the threads the sprint started (the ones its Threads tab lists), what needs the owner first.
+ * Shared by the Mac (custom/sprints/SprintPullRequests) and iOS.
  */
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
-import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
-import {
-  type ThreadPullRequestStage,
-  threadPullRequestStage,
-} from "@t3tools/client-runtime/fork-thread-row-live-state";
+import { threadParentOf } from "./forkBotWorkRoster.ts";
+import { type ThreadPullRequestStage, threadPullRequestStage } from "./forkThreadRowLiveState.ts";
+import { sourceControlClients } from "./sourceControlClients.ts";
+import type { EnvironmentThreadShell } from "./state/models.ts";
 
 export interface SprintPullRequest {
   readonly number: number;
@@ -68,14 +66,14 @@ export function sprintPullRequests(
         thread.archivedAt === null &&
         threadParentOf(thread)?.threadId === sprint.threadId,
     )
-    .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   for (const thread of work) {
     for (const pr of threadPullRequests(thread)) {
       if (!rows.some((known) => samePullRequest(known.url, pr.url))) rows.push(pr);
     }
   }
   // A stable sort keeps the newest thread's first within a stage.
-  return rows.toSorted(
+  return rows.sort(
     (left, right) => STAGE_ORDER.indexOf(left.stage) - STAGE_ORDER.indexOf(right.stage),
   );
 }
