@@ -51,8 +51,25 @@ describe("resolveTimelineMinimapHitStrip", () => {
     { gutter: 0, left: 0, width: 0 },
     { gutter: -4, left: 0, width: 0 },
   ])("keeps the minimap inside a $gutter px gutter", ({ gutter, left, width }) => {
-    expect(resolveTimelineMinimapHitStrip(gutter)).toEqual({ left, width });
+    /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+    // These cases are a pane at the window's left edge, beside the restore handle.
+    expect(resolveTimelineMinimapHitStrip(gutter, 0)).toEqual({ left, width });
+    /* fork:end fork-minimap-left-edge */
   });
+
+  /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+  it.each([
+    { gutter: 256, viewportLeft: 280, left: 12, width: 40 },
+    { gutter: 40, viewportLeft: 280, left: 12, width: 28 },
+    { gutter: 256, viewportLeft: 8, left: 24, width: 40 },
+    { gutter: 256, viewportLeft: 20, left: 12, width: 40 },
+  ])(
+    "keeps the rail near the edge of a pane $viewportLeft px from the window edge",
+    ({ gutter, viewportLeft, left, width }) => {
+      expect(resolveTimelineMinimapHitStrip(gutter, viewportLeft)).toEqual({ left, width });
+    },
+  );
+  /* fork:end fork-minimap-left-edge */
 });
 
 describe("resolveAssistantMessageCopyState", () => {
