@@ -17,6 +17,7 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
+  RunId,
   RuntimeRequestId,
   ThreadId,
   TurnItemId,
@@ -726,3 +727,241 @@ it("names the bot a listed thread works for, never a subagent's or side chat's",
     ForkBotWorkReports.forkBotWorkOwnerId({ tags, lineage: { ...lineage, sideChat: true } }),
   );
 });
+
+/** A sprint per child, so no queued notice covers another child's report. */
+const restartHarness = Effect.fnUntraced(function* () {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
+  const { create, send, runFor, settled, reportsOf } = yield* harness(yield* DateTime.now);
+  /** A PR-watch wake, as PullRequestWatchService queues it. */
+  const wake = (threadId: ThreadId, key: string) =>
+    Effect.gen(function* () {
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make(`send:${key}`),
+        threadId,
+        messageId: MessageId.make(`message:${key}`),
+        text: "#7: checks failed",
+        attachments: [],
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "agent",
+        creationSource: "server",
+        notification: {
+          source: {
+            kind: "monitor",
+            pullRequest: {
+              host: "github.com",
+              repository: "owner/repo",
+              number: 7,
+              watchStartedAt: DateTime.formatIso(yield* DateTime.now),
+              headSha: null,
+            },
+          },
+          outcome: "completed",
+          summary: "#7: checks failed",
+        },
+      });
+    });
+  /** A sprint with one child whose turn `key` (an agent's, a wake's or the owner's) is queued,
+      and its run. */
+  const child = (key: string, by: "agent" | "wake" | "owner" = "agent") =>
+    Effect.gen(function* () {
+      const sprintId = ThreadId.make(`thread:sprint-${key}`);
+      const workId = ThreadId.make(`thread:${key}`);
+      yield* create(sprintId, `Sprint ${key}`, "bot");
+      yield* create(workId, `Work ${key}`, `bot-work:${sprintId}`);
+      yield* by === "wake"
+        ? wake(workId, key)
+        : send(workId, key, by === "owner" ? "user" : "agent");
+      return { sprintId, workId, run: yield* runFor(workId, key) };
+    });
+  /** Settled as the projection records it, but never heard: the server stopped first. */
+  const settleUnheard = (run: OrchestrationV2Run, status: "completed" | "failed" = "completed") =>
+    Effect.gen(function* () {
+      const event = settled(run, status, yield* DateTime.now);
+      yield* projections.apply(event);
+      return event;
+    });
+  const keysOf = (sprintId: ThreadId) =>
+    reportsOf(sprintId).pipe(Effect.map((all) => all.map((report) => String(report.message.id))));
+  return { orchestrator, reactor, child, settleUnheard, keysOf };
+});
+
+it.effect(
+  "sends a sprint the report a restart lost, once, and never one it already has or an archived sprint's",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+      const lost = yield* child("lost");
+      const heard = yield* child("heard");
+      const asleep = yield* child("asleep");
+      const lostEvent = yield* settleUnheard(lost.run);
+      const heardEvent = yield* settleUnheard(heard.run);
+      yield* reactor.handle(heardEvent);
+      const heardKeys = yield* keysOf(heard.sprintId);
+      assert.lengthOf(heardKeys, 1);
+      yield* settleUnheard(asleep.run);
+      yield* orchestrator.dispatch({
+        type: "thread.archive",
+        commandId: CommandId.make("archive-asleep"),
+        threadId: asleep.sprintId,
+      });
+
+      // The archived sprint's child never qualifies; the heard one is skipped before any send.
+      assert.deepEqual(yield* reactor.resendMissed(), {
+        qualified: 2,
+        alreadyReported: 1,
+        resent: 1,
+      });
+      // The id the live path gives a report to an idle sprint.
+      const lostKeys = [`${FORK_BOT_WORK_NOTE_PREFIX}${lost.workId}:${lost.run.id}:completed`];
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+      assert.deepEqual(yield* keysOf(heard.sprintId), heardKeys);
+      assert.lengthOf(yield* keysOf(asleep.sprintId), 0);
+
+      assert.deepEqual(yield* reactor.resendMissed(), {
+        qualified: 2,
+        alreadyReported: 2,
+        resent: 0,
+      });
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+      // The live path hears the same turn afterwards: it already has its notice, so none is sent.
+      yield* reactor.handle(lostEvent);
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect(
+  "resends only turns that finished within a day, and waits out what is left of a wake's quiet spell",
+  () =>
+    Effect.gen(function* () {
+      const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+      const old = yield* child("old");
+      yield* settleUnheard(old.run);
+      yield* TestClock.adjust("25 hours");
+
+      const ci = yield* child("ci", "wake");
+      yield* settleUnheard(ci.run);
+      yield* TestClock.adjust("5 minutes");
+
+      yield* reactor.resendMissed();
+      assert.lengthOf(yield* keysOf(old.sprintId), 0);
+      assert.lengthOf(yield* keysOf(ci.sprintId), 0);
+      yield* TestClock.adjust("15 minutes");
+      assert.lengthOf(yield* keysOf(ci.sprintId), 1);
+      assert.lengthOf(yield* keysOf(old.sprintId), 0);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect("resends for a sprint that itself sat untouched for longer than the window", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    // Only recently updated threads are read, and a sprint whose report was lost was not updated.
+    const idle = yield* child("idle-sprint");
+    yield* TestClock.adjust("25 hours");
+    yield* settleUnheard(idle.run);
+
+    yield* reactor.resendMissed();
+    assert.lengthOf(yield* keysOf(idle.sprintId), 1);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect(
+  "sends one notice for an owner's turn the pass and the live path both judge, whatever each saw",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, reactor, child, settleUnheard } = yield* restartHarness();
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const turn = yield* child("both", "owner");
+      // Finished just before the restart, and its event still reached the new stream: the live
+      // path starts a whole grace late, the pass waits only what is left of it.
+      const event = yield* settleUnheard(turn.run);
+      yield* TestClock.adjust("5 seconds");
+      yield* reactor.handle(event);
+      yield* TestClock.adjust("5 seconds");
+      yield* reactor.resendMissed();
+      // The pass decides first and finds no visit; the owner opens the thread before the live
+      // path decides, which would otherwise add a "watched" notice under its own command id.
+      yield* TestClock.adjust("20 seconds");
+      yield* orchestrator.dispatch({
+        type: "thread.visit",
+        commandId: CommandId.make("visit-both"),
+        threadId: turn.workId,
+        visitedAt: DateTime.formatIso(yield* DateTime.now),
+      });
+      yield* TestClock.adjust("5 seconds");
+      const notices = (yield* projections.getThreadRecords(turn.sprintId, ["messages"])).messages
+        .map((message) => String(message.id))
+        .filter((id) => id.startsWith("message:fork-bot-work-"));
+      assert.deepEqual(notices, [
+        `message:fork-bot-work-note:${turn.workId}:${turn.run.id}:completed`,
+      ]);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it("picks each live bot's work threads whose latest turn settled in the window, the newest few", () => {
+  const start = DateTime.makeUnsafe("2026-11-29T12:00:00.000Z");
+  const at = (minutes: number) => DateTime.add(start, { minutes });
+  const botId = ThreadId.make("thread:sprint");
+  const work = (
+    id: string,
+    status: "completed" | "failed" | "running" | "interrupted",
+    finishedAt: DateTime.Utc | null,
+    bot = botId,
+  ) => ({
+    shell: {
+      id: ThreadId.make(id),
+      status,
+      latestRunId: RunId.make(`run:${id}`),
+      latestRunCompletedAt: finishedAt,
+    },
+    botId: bot,
+  });
+  const picked = ForkBotWorkReports.latestSettledTurns(
+    [
+      work("thread:late", "completed", at(30)),
+      work("thread:too-old", "completed", at(-1)),
+      work("thread:failed", "failed", at(10)),
+      work("thread:running", "running", null),
+      work("thread:stopped", "interrupted", at(20)),
+      work("thread:asleep", "completed", at(25), ThreadId.make("thread:archived-sprint")),
+      work("thread:first", "completed", at(0)),
+      work("thread:mid", "completed", at(20)),
+    ],
+    new Set([botId]),
+    start,
+  );
+  assert.deepEqual(
+    picked.map((turn) => String(turn.threadId)),
+    ["thread:first", "thread:failed", "thread:mid", "thread:late"],
+  );
+});
+
+it.effect("sends at most the cap, counting only turns whose report is still missing", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const limit = ForkBotWorkReports.FORK_BOT_RESEND_LIMIT;
+    const sprints: Array<ThreadId> = [];
+    // One more unreported turn than the cap, then a newer one that already has its notice.
+    for (let index = 0; index <= limit; index++) {
+      const { sprintId, run } = yield* child(`turn-${index}`);
+      yield* settleUnheard(run);
+      sprints.push(sprintId);
+      yield* TestClock.adjust("1 minute");
+    }
+    const heard = yield* child("heard-last");
+    yield* reactor.handle(yield* settleUnheard(heard.run));
+
+    assert.deepEqual(yield* reactor.resendMissed(), {
+      qualified: limit + 2,
+      alreadyReported: 1,
+      resent: limit,
+    });
+    const counts = yield* Effect.forEach(sprints, (sprintId) =>
+      keysOf(sprintId).pipe(Effect.map((keys) => keys.length)),
+    );
+    // The reported turn took none of the cap: only the oldest missing one is left out.
+    assert.deepEqual(counts, [0, ...Array(limit).fill(1)]);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
