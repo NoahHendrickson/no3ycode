@@ -6,7 +6,7 @@
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import ComputerTerminal01Icon from "@hugeicons/core-free-icons/ComputerTerminal01Icon";
 import Globe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
-import LeftToRightListNumberIcon from "@hugeicons/core-free-icons/LeftToRightListNumberIcon";
+import Queue01Icon from "@hugeicons/core-free-icons/Queue01Icon";
 import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import Radar01Icon from "@hugeicons/core-free-icons/Radar01Icon";
 import Robot01Icon from "@hugeicons/core-free-icons/Robot01Icon";
@@ -272,7 +272,7 @@ function statusSection(model: No3yStatusSheetModel, palette: FlatGlassPalette) {
 }
 
 const OPENERS = [
-  ["queue", LeftToRightListNumberIcon, "queued"],
+  ["queue", Queue01Icon, "queued"],
   ["devicePreview", SmartPhone01Icon, "device preview"],
   ["browserPreview", Globe02Icon, "browser tab"],
 ] as const satisfies ReadonlyArray<readonly [keyof No3yStatusSheetModel, HugeIconData, string]>;
