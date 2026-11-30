@@ -116,8 +116,8 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
       "<ForkThreadHostProvider host={forkThreadHost}>",
     );
-    expect(readSibling("../custom/bots/quietBotWakes.ts")).toContain(
-      "(keepRequestReports && isForkWorkRequestReport(entry))",
+    expect(readSibling("../../../../packages/client-runtime/src/forkQuietTranscript.ts")).toContain(
+      "(options.keepRequestReports && isRequestReport(fact))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
       "forkHosted: forkThreadHost !== null,",

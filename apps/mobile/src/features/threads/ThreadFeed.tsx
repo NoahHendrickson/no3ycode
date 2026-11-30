@@ -257,6 +257,9 @@ import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadH
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
 import { createNo3yThreadRowPlacer } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
+/* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript */
+import { no3yQuietFeed } from "../../../fork/no3yQuietTranscript";
+/* fork:end fork-quiet-transcript */
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import {
   createNo3yTranscriptSpacing,
@@ -4215,6 +4218,35 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     setInteractionState((current) => ({ ...current, revealedMessageId: jumpToMessageId }));
   }
   const [appendPendingTurn] = useState(createPendingTurnAppender);
+  /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript
+     A sprint or coordinator leaves out its quiet wakes and automatic compactions, as on the Mac;
+     keyed on what the rules read, so a new latestRun object alone recomputes nothing. */
+  const threadHost = useNo3yHostKind({
+    environmentId: props.environmentId,
+    threadId: props.threadId,
+  });
+  const sourceFeed = props.feed;
+  const no3yUnsettledRunId = threadFeedRunIsUnsettled(props.latestRun)
+    ? props.latestRun.runId
+    : null;
+  const no3yFailedRunId = props.latestRun?.status === "failed" ? props.latestRun.runId : null;
+  const no3yQuiet = useMemo(
+    () =>
+      threadHost === null
+        ? null
+        : no3yQuietFeed(
+            sourceFeed,
+            threadHost,
+            { unsettledRunId: no3yUnsettledRunId, failedRunId: no3yFailedRunId },
+            revealedMessageId,
+          ),
+    [sourceFeed, threadHost, no3yUnsettledRunId, no3yFailedRunId, revealedMessageId],
+  );
+  const no3yFeedProps =
+    no3yQuiet === null || no3yQuiet.feed === sourceFeed
+      ? props
+      : { ...props, feed: no3yQuiet.feed };
+  /* fork:end fork-quiet-transcript */
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   // As on web, setup still running after the agent took the turn rides on the live Working row.
   const setupRidesLiveRow = props.worktreeSetup
@@ -4222,7 +4254,12 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       props.worktreeSetup.snapshot.phase === "running"
     : false;
   const pendingTurnFeed = appendPendingTurn(
-    useThreadFeedPresentation(props, expandedTurnIds, expandedWorkGroups, revealedMessageId),
+    useThreadFeedPresentation(
+      no3yFeedProps,
+      expandedTurnIds,
+      expandedWorkGroups,
+      revealedMessageId,
+    ),
     { zen: props.toolCallVisibility === "zen" },
     m,
   );
@@ -4235,16 +4272,18 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   /* fork:end no3y-mobile-redesign */
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   // A sprint's or coordinator's launches and work reports draw as its threads' rows.
-  const threadHost = useNo3yHostKind({
-    environmentId: props.environmentId,
-    threadId: props.threadId,
-  });
   useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);
   const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const presentedFeed = appendGuestPendingMessages(
     threadHost === null
       ? no3yPresentedFeed
-      : placeThreadRows(no3yPresentedFeed, props.feed, props.latestRun, props.environmentId),
+      : placeThreadRows(
+          no3yPresentedFeed,
+          no3yFeedProps.feed,
+          props.latestRun,
+          props.environmentId,
+          no3yQuiet?.quietRunIds,
+        ),
     /* fork:end no3y-sprint-transcript-rows */
     guestShare,
     m,
