@@ -21,8 +21,7 @@
   },
   "apps/fork-storybook/stories/components/Button.stories.tsx": {
     "hash": "55e3fcd7dfb840d9",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "15:3730"
   },
   "apps/fork-storybook/stories/components/ButtonGroup.stories.tsx": {
     "hash": "1b38c6133ab9f3bd",
@@ -36,8 +35,7 @@
   },
   "apps/fork-storybook/stories/components/Checkbox.stories.tsx": {
     "hash": "9d137eb0c123650d",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "27:2078"
   },
   "apps/fork-storybook/stories/components/Collapsible.stories.tsx": {
     "hash": "a8a4dae7a42123ae",
@@ -56,8 +54,7 @@
   },
   "apps/fork-storybook/stories/components/Combobox.stories.tsx": {
     "hash": "25f451cc4013bccb",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "62:32"
   },
   "apps/fork-storybook/stories/components/Command.stories.tsx": {
     "hash": "9f8d1b9dffacbad9",
@@ -91,8 +88,7 @@
   },
   "apps/fork-storybook/stories/components/Input.stories.tsx": {
     "hash": "0758416e0afaf4e2",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "21:80"
   },
   "apps/fork-storybook/stories/components/InputGroup.stories.tsx": {
     "hash": "9df1cc3b948bbe78",
@@ -146,8 +142,7 @@
   },
   "apps/fork-storybook/stories/components/RadioGroup.stories.tsx": {
     "hash": "b408a07fa10d1af8",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "28:30"
   },
   "apps/fork-storybook/stories/components/RefreshIcon.stories.tsx": {
     "hash": "6f9ed337af269044",
@@ -161,8 +156,7 @@
   },
   "apps/fork-storybook/stories/components/Select.stories.tsx": {
     "hash": "62de1a0ab56c31e1",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "45:171"
   },
   "apps/fork-storybook/stories/components/Separator.stories.tsx": {
     "hash": "5279d430baf48c30",
@@ -196,8 +190,7 @@
   },
   "apps/fork-storybook/stories/components/Switch.stories.tsx": {
     "hash": "91957c1252211f72",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "30:72"
   },
   "apps/fork-storybook/stories/components/Table.stories.tsx": {
     "hash": "15d01cc8c177cbe5",
@@ -210,8 +203,7 @@
   },
   "apps/fork-storybook/stories/components/Textarea.stories.tsx": {
     "hash": "19a872fecbe8ab95",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "26:76"
   },
   "apps/fork-storybook/stories/components/Toast.stories.tsx": {
     "hash": "95b70da9237c88e8",
@@ -220,8 +212,7 @@
   },
   "apps/fork-storybook/stories/components/Toggle.stories.tsx": {
     "hash": "d1f75d73c69a2a9f",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "39:122"
   },
   "apps/fork-storybook/stories/components/ToggleGroup.stories.tsx": {
     "hash": "cfdc1c68f03dad66",
@@ -286,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "36783db924a689b1",
+    "hash": "6c6f942330058337",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
