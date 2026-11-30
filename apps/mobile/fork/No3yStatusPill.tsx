@@ -17,7 +17,7 @@ import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
 import Globe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
 import Layers01Icon from "@hugeicons/core-free-icons/Layers01Icon";
-import LeftToRightListNumberIcon from "@hugeicons/core-free-icons/LeftToRightListNumberIcon";
+import Queue01Icon from "@hugeicons/core-free-icons/Queue01Icon";
 import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import Robot01Icon from "@hugeicons/core-free-icons/Robot01Icon";
 import Rocket01Icon from "@hugeicons/core-free-icons/Rocket01Icon";
@@ -590,7 +590,7 @@ function pillSpec(
         { filled: true, chevron: true },
       );
     case "queue":
-      return spec(LeftToRightListNumberIcon, `${segment.count} queued`, targets.sheet);
+      return spec(Queue01Icon, `${segment.count} queued`, targets.sheet);
     case "devices":
       return spec(
         SmartPhone01Icon,
