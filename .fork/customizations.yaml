@@ -8784,7 +8784,9 @@
     SessionStart lists only the newest library names; the fork-sprints guard runs the hooks on an
     oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
-    rewrote the file under it (client-runtime forkSprintFileEditor). An Instructions save drops a marker in
+    rewrote the file under it (client-runtime forkSprintFileEditor). A save reads the file fresh
+    first, and when the sprint or a thread changed it since the owner began, it writes nothing and
+    shows that instead (sprintFileSaveStep); a Save there writes knowingly. An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
     message, then removes the marker. The tabs sit in the panel header in place of its title: the open
     tab shows its icon and name and names the panel, the others their icon alone with a tooltip;
