@@ -533,24 +533,40 @@ export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): b
   return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
-const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 32;
+/* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+// The hidden sidebar's restore handle is fixed 8–24px from the window's left
+// edge, so only a pane that starts near that edge pushes the rail past it.
+const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 12;
+const TIMELINE_MINIMAP_RESTORE_HANDLE_CLEARANCE = 32;
+/* fork:end fork-minimap-left-edge */
 const TIMELINE_MINIMAP_HIT_STRIP_MAX_WIDTH = 40;
 const TIMELINE_MINIMAP_NAVIGATION_REACH = 14;
 
-export function resolveTimelineMinimapHitStrip(measuredSideGutter: number) {
+export function resolveTimelineMinimapHitStrip(
+  measuredSideGutter: number,
+  /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+  measuredViewportLeft: number,
+  /* fork:end fork-minimap-left-edge */
+) {
   const sideGutter = Number.isFinite(measuredSideGutter)
     ? Math.max(0, Math.floor(measuredSideGutter))
     : 0;
-  if (sideGutter < TIMELINE_MINIMAP_HIT_STRIP_LEFT + TIMELINE_MINIMAP_NAVIGATION_REACH) {
+  /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+  const viewportLeft = Number.isFinite(measuredViewportLeft)
+    ? Math.max(0, Math.floor(measuredViewportLeft))
+    : 0;
+  const stripLeft = Math.max(
+    TIMELINE_MINIMAP_HIT_STRIP_LEFT,
+    TIMELINE_MINIMAP_RESTORE_HANDLE_CLEARANCE - viewportLeft,
+  );
+  /* fork:end fork-minimap-left-edge */
+  if (sideGutter < stripLeft + TIMELINE_MINIMAP_NAVIGATION_REACH) {
     // Keep a hover target in the gutter, to the left of the sidebar restore handle.
     return { left: 0, width: Math.min(8, sideGutter) };
   }
   return {
-    left: TIMELINE_MINIMAP_HIT_STRIP_LEFT,
-    width: Math.min(
-      TIMELINE_MINIMAP_HIT_STRIP_MAX_WIDTH,
-      sideGutter - TIMELINE_MINIMAP_HIT_STRIP_LEFT,
-    ),
+    left: stripLeft,
+    width: Math.min(TIMELINE_MINIMAP_HIT_STRIP_MAX_WIDTH, sideGutter - stripLeft),
   };
 }
 

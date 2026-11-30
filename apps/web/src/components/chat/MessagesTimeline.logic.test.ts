@@ -51,7 +51,10 @@ describe("resolveTimelineMinimapHitStrip", () => {
     { gutter: 0, left: 0, width: 0 },
     { gutter: -4, left: 0, width: 0 },
   ])("keeps the minimap inside a $gutter px gutter", ({ gutter, left, width }) => {
-    expect(resolveTimelineMinimapHitStrip(gutter)).toEqual({ left, width });
+    /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+    // These cases are a pane at the window's left edge, beside the restore handle.
+    expect(resolveTimelineMinimapHitStrip(gutter, 0)).toEqual({ left, width });
+    /* fork:end fork-minimap-left-edge */
   });
 });
 

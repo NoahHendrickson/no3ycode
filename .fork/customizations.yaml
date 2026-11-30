@@ -10969,3 +10969,25 @@
     - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
     - apps/server/src/orchestration-v2/ProjectionStore.test.ts
+
+- id: fork-minimap-left-edge
+  intent: >
+    The transcript's turn rail (TimelineMinimap's dashes) sits 12px into the
+    chat pane, near its left edge, as it did before upstream #29546. That
+    change moved it to 32px for every pane so it clears the hidden sidebar's
+    restore handle, which is fixed 8–24px from the window's left edge and only
+    renders while the sidebar is hidden. The fork keeps that clearance but
+    measures it from the window: resolveTimelineMinimapHitStrip takes the
+    pane's left edge in window coordinates and places the rail at
+    max(12, 32 − paneLeft), so only a pane starting near the window edge moves
+    it right. MessagesTimeline passes the timeline viewport's left edge.
+  tier: 4
+  files:
+    - apps/web/src/__fork_guards__/forkMinimapLeftEdge.test.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/MessagesTimeline.logic.ts
+    - apps/web/src/components/chat/MessagesTimeline.logic.test.ts
+    - apps/web/src/components/chat/MessagesTimeline.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkMinimapLeftEdge.test.ts
