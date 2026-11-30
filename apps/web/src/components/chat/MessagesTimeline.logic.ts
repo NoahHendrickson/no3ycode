@@ -96,13 +96,16 @@ import {
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { type QuietWakeMode, quietWakeRunIdsOf, withoutRuns } from "~/custom/bots/quietBotWakes";
+import type {
+  ForkQuietWakeMode,
+  ForkQuietWakes,
+} from "@t3tools/client-runtime/fork-quiet-transcript";
+import { quietWakesOf } from "~/custom/bots/quietBotWakes";
 /* fork:end fork-bots */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import {
   forkLaunchedThreads,
   withoutHeldLaunches,
-  lastThreadReportIds,
   type ForkThreadRow,
   forkThreadRowListsEqual,
   placeThreadRowsUnderReplies,
@@ -1728,7 +1731,7 @@ function timelineRowEntries(
   forkHeld: ForkHeldReplies = forkHeldReplies(input),
   /* fork:end fork-quiet-live-turn */
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-  forkQuietRuns: ReadonlySet<RunId> = forkQuietRunIds(input),
+  forkQuiet: ForkQuietWakes<TimelineEntry> = forkQuietWakesOf(input),
   /* fork:end fork-bots */
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
@@ -1766,14 +1769,8 @@ function timelineRowEntries(
   }
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
      Decided from every entry, so the visibility filters above never change which runs hide. */
-  if (input.forkQuietWakes != null) {
-    shown = withoutRuns(
-      shown,
-      forkQuietRuns,
-      input.forkQuietWakes,
-      input.forkHosted === true,
-      lastThreadReportIds(entries),
-    );
+  if (forkQuiet.hidden.size > 0) {
+    shown = shown.filter((entry) => !forkQuiet.hidden.has(entry));
   }
   /* fork:end fork-bots */
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
@@ -1790,16 +1787,22 @@ function timelineRowEntries(
 }
 
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-function forkQuietRunIds(
+function forkQuietWakesOf(
   input: Pick<
     MessagesTimelineRowsInput,
-    "timelineEntries" | "forkQuietWakes" | "latestRun" | "runningRunId" | "revealedMessageId"
+    | "timelineEntries"
+    | "forkQuietWakes"
+    | "forkHosted"
+    | "latestRun"
+    | "runningRunId"
+    | "revealedMessageId"
   >,
-): ReadonlySet<RunId> {
-  return quietWakeRunIdsOf(input.timelineEntries, input.forkQuietWakes, {
+): ForkQuietWakes<TimelineEntry> {
+  return quietWakesOf(input.timelineEntries, input.forkQuietWakes, {
     unsettledRunId: deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
     failedRunIds: () => failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
     revealedMessageId: input.revealedMessageId,
+    keepRequestReports: input.forkHosted === true,
   });
 }
 /* fork:end fork-bots */
@@ -1885,8 +1888,8 @@ export function deriveMessagesTimelineRows(
     revealedMessageId?: MessageId | null;
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
     /** Whose quiet wakes stay out of the shown rows, a bot's or a coordinator's (null: none);
-        each mode's policy is in custom/bots/quietBotWakes. */
-    forkQuietWakes?: QuietWakeMode | null;
+        each mode's policy is in client-runtime forkQuietTranscript. */
+    forkQuietWakes?: ForkQuietWakeMode | null;
     /** A sprint or coordinator hosts the timeline: it keeps a question or approval report, where
         it answers its threads inline, and shows a turn's launches with the turn's reply. */
     forkHosted?: boolean;
@@ -1906,8 +1909,8 @@ export function deriveMessagesTimelineRows(
      Upstream: timelineRowEntries(input). While the turn waits on the user, the newest reply
      shows, since it explains the request. */
   const forkHeld = forkHeldReplies(input);
-  const forkQuietRuns = forkQuietRunIds(input);
-  const forkRowEntries = timelineRowEntries(input, forkHeld, forkQuietRuns);
+  const forkQuietWakes = forkQuietWakesOf(input);
+  const forkRowEntries = timelineRowEntries(input, forkHeld, forkQuietWakes);
   // Entries that stay, so they still split turns, but draw no row.
   const forkUnshownEntryIds = new Set<string>();
   const forkHeldReplyId = input.forkShowLatestHeldReply === true ? undefined : forkHeld.newest;
@@ -2801,7 +2804,7 @@ export function deriveMessagesTimelineRows(
       attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
     ),
     forkLaunched,
-    forkQuietRuns,
+    forkQuietWakes.quietRunIds,
     deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
   );
   /* fork:end fork-thread-launch-cards */

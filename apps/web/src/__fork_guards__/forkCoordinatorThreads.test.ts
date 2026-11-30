@@ -232,13 +232,13 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(host).toContain("useChildAnswers(props.thread, props.requestId, props.kind)");
     expect(host).toContain("<ForkAnsweredRequestCard");
     // The server words a coordinator's wake for the card, not for asking the owner itself, and
-    // its quiet reply hides the wake's turn, keeping the card (custom/bots/quietBotWakes).
+    // its quiet reply hides the wake's turn, keeping the card (client-runtime forkQuietTranscript).
     const reactor = read("../../../server/src/orchestration-v2/DelegatedTaskQuestionReactor.ts");
     expect(reactor).toContain("isForkCoordinatorThread(");
     expect(reactor).toContain('otherwise reply exactly "${FORK_BOT_QUIET_REPLY}"');
     const timeline = read("../components/chat/MessagesTimeline.tsx");
     expect(timeline).toMatch(/forkIsCoordinator\s*\?\s*"coordinator"/u);
-    expect(read("../custom/bots/quietBotWakes.ts")).toMatch(
+    expect(read("../../../../packages/client-runtime/src/forkQuietTranscript.ts")).toMatch(
       /coordinator: \{\s*reportedRunsOnly: true,\s*noticeStartsRun: true,\s*keepsDelegatedQuestions: true,/u,
     );
     const row = read("../components/chat/TimelineWorkEntryRow.tsx");
