@@ -388,7 +388,7 @@ export function ForkQueuedRunsBanner({
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => props.onExpandedChange(false)}
         >
-          <ComposerBanner.Icon>
+          <ComposerBanner.Icon className="[&>svg]:size-4">
             <QueueIcon />
           </ComposerBanner.Icon>
           <ComposerCardTitle count={items.length}>Queued</ComposerCardTitle>
