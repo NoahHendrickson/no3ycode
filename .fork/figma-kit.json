@@ -286,7 +286,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "e6d11bf4c1a4eb66",
+    "hash": "36783db924a689b1",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -347,7 +347,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "5bf9269016d5a4e0",
+    "hash": "6350a615721f5830",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -419,11 +419,11 @@
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "0236feb0281d9b97",
+    "hash": "2301faafdf954b8e",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "222897f0b96fc75e",
+    "hash": "4e08d5205ccc4926",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

@@ -372,6 +372,14 @@
   }
 }
 
+:root[data-fork="noahhendrickson-t3code"] {
+  /* A conversation's thread row (threadCardViews.tsx) is at least its row chip's height. */
+  --fork-thread-row-height: calc(var(--spacing) * 5.5);
+  /* The row's line box. Tight leading (1.25, not text-sm's ~1.43) keeps the timeline's 16px title
+     inside the 22px row, so stacked rows' chips stay 1px apart; larger text grows the row. */
+  --fork-thread-row-leading: max(var(--fork-thread-row-height), calc(1em * var(--leading-tight)));
+}
+
 /* The row variant: a bot panel's or inline transcript's thread row wears the chip smaller and
    deeper (Basic UI kit 551:2943 / 552:1425): 22px tall, 6px in, 8px corners, the row's --text-xs
    number, and a darker flat fill with no border or inset glow (owner). The CI pill is 16px, so it
@@ -382,7 +390,7 @@
   [data-fork-composer-status-chip="pull-request"][data-fork-pr-chip-variant="row"] {
   --fork-status-chip-edge: none;
   --fork-pr-chip-edge: none;
-  --fork-status-chip-height: calc(var(--spacing) * 5.5);
+  --fork-status-chip-height: var(--fork-thread-row-height);
   gap: calc(var(--spacing) * 1);
   padding-inline: calc(var(--spacing) * 1.5);
   border-radius: calc(var(--spacing) * 2);
