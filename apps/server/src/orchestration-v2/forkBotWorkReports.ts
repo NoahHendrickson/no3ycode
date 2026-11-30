@@ -21,6 +21,7 @@ import {
 import {
   FORK_BOT_WORK_NOTE_PREFIX,
   FORK_BOT_WORK_REPORT_PREFIX,
+  FORK_BOT_WORK_REPORT_PREFIXES,
   FORK_BOT_WORK_SEEN_NOTE_PREFIX,
   FORK_BOT_WORK_SEEN_PREFIX,
   forkBotWorkOwner,
@@ -33,7 +34,7 @@ import {
 } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
@@ -72,6 +73,14 @@ function isOwnWorkWake(source: OrchestrationV2Notification["source"]): boolean {
     }
   }
 }
+
+/** How long after the server starts it sends the reports a restart lost, so the event stream is
+    already heard and startup is not slowed. */
+const FORK_BOT_RESEND_DELAY = "15 seconds";
+/** How recently a thread's latest turn must have finished for that pass to send its report. */
+const FORK_BOT_RESEND_WINDOW = "24 hours";
+/** The most reports that pass sends: the turns that finished last. */
+export const FORK_BOT_RESEND_LIMIT = 20;
 
 /** Who started a turn: T3 Code compacting an idle thread, the owner, the thread's own work (a
     PR watch, a review or command it started finishing), or anyone else (the bot, an agent, a
@@ -282,6 +291,8 @@ export class ForkBotWorkReports extends Context.Service<
   {
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
+    /** Sends what a restart lost: each recent latest turn of a bot's work with no notice yet. */
+    readonly resendMissed: () => Effect.Effect<void, ProjectionStore.ProjectionStoreV2Error>;
   }
 >()("t3/orchestration-v2/forkBotWorkReports") {}
 
@@ -459,6 +470,31 @@ const make = Effect.gen(function* () {
       Effect.asVoid,
     );
 
+  /** A settled turn's report: at once, or once its wait (settledReportWait) is up, less the
+      `waited` milliseconds already gone since it finished at `since`. */
+  const reportSettled = Effect.fnUntraced(function* (
+    work: OrchestrationV2AppThread,
+    botId: ThreadId,
+    run: OrchestrationV2Run,
+    start: ReturnType<typeof forkBotTurnStart>,
+    since: DateTime.Utc,
+    waited = 0,
+  ) {
+    const key = `${work.id}:${run.id}:${run.status}`;
+    const wait = settledReportWait(start, run);
+    if (wait === null) return yield* report(work, botId, key, { kind: "settled", run });
+    // After a quiet spell, a newer turn that settled meanwhile speaks for this one.
+    const decide =
+      start.by === "owner"
+        ? ownerWasThere(work.id, since).pipe(
+            Effect.map((seen) => ({ kind: seen ? "watched" : "settled", run }) as const),
+          )
+        : Effect.succeed({ kind: "settled", run } as const);
+    const left = Duration.toMillis(wait) - waited;
+    if (left <= 0) return yield* report(work, botId, key, yield* decide);
+    yield* afterWait(Duration.millis(left), work, botId, key, decide);
+  });
+
   // Runs for every domain event; most return before reading anything.
   const handle: ForkBotWorkReports["Service"]["handle"] = Effect.fnUntraced(
     function* (event) {
@@ -480,22 +516,7 @@ const make = Effect.gen(function* () {
         if (botId === null) return;
         const start = yield* turnStart(work.id, run);
         if (start.by === "compaction") return;
-        const key = `${work.id}:${run.id}:${run.status}`;
-        const wait = settledReportWait(start, run);
-        if (wait === null) return yield* report(work, botId, key, { kind: "settled", run });
-        // After a quiet spell, a newer turn that settled meanwhile speaks for this one.
-        yield* afterWait(
-          wait,
-          work,
-          botId,
-          key,
-          start.by === "owner"
-            ? ownerWasThere(work.id, run.completedAt ?? event.occurredAt).pipe(
-                Effect.map((seen) => ({ kind: seen ? "watched" : "settled", run }) as const),
-              )
-            : Effect.succeed({ kind: "settled", run } as const),
-        );
-        return;
+        return yield* reportSettled(work, botId, run, start, run.completedAt ?? event.occurredAt);
       }
       if (event.type === "runtime-request.updated") {
         const request = event.payload;
@@ -534,16 +555,90 @@ const make = Effect.gen(function* () {
     (effect, event) => effect.pipe(Effect.catchCause(logFailure(event.threadId))),
   );
 
-  const start: ForkBotWorkReports["Service"]["start"] = () =>
-    forkParked(
-      Stream.runForEach(engine.streamDomainEvents, handle).pipe(
-        Effect.catchCause((cause) =>
-          Effect.logWarning("fork-bot-work-report.stream-failed", { cause }),
-        ),
-      ),
-    );
+  /** The stream starts at the latest event, and graces, quiet spells and holds live in memory, so
+      a turn that settled just before a restart never reported. Holds no state of its own: a
+      turn's notice in the bot's conversation says it was sent. */
+  const resendMissed = Effect.fn("ForkBotWorkReports.resendMissed")(function* () {
+    const now = yield* DateTime.now;
+    const after = DateTime.subtractDuration(now, FORK_BOT_RESEND_WINDOW);
+    const { threads } = yield* projections.getShellSnapshot({ location: "active" });
+    const bots = new Set(threads.filter((shell) => isForkBotThread(shell.tags)).map((s) => s.id));
+    const missed = threads
+      .flatMap((shell) => {
+        const botId = forkBotWorkOwnerId(shell);
+        const finishedAt = shell.latestRunCompletedAt;
+        return botId !== null &&
+          bots.has(botId) &&
+          shell.latestRunId !== null &&
+          (shell.status === "completed" || shell.status === "failed") &&
+          finishedAt != null &&
+          DateTime.isGreaterThanOrEqualTo(finishedAt, after)
+          ? [{ threadId: shell.id, botId, runId: shell.latestRunId, finishedAt }]
+          : [];
+      })
+      .toSorted((left, right) => DateTime.Order(left.finishedAt, right.finishedAt))
+      .slice(-FORK_BOT_RESEND_LIMIT);
+    let reported = 0;
+    let resent = 0;
+    for (const turn of missed) {
+      yield* Effect.gen(function* () {
+        const { runs } = yield* projections.getThreadRecords(turn.threadId, ["runs"], {
+          runIds: [turn.runId],
+        });
+        const run = runs[0];
+        if (run === undefined || (run.status !== "completed" && run.status !== "failed")) return;
+        const key = `${turn.threadId}:${run.id}:${run.status}`;
+        const { messages } = yield* projections.getThreadRecords(turn.botId, ["messages"], {
+          messageIds: FORK_BOT_WORK_REPORT_PREFIXES.map((prefix) =>
+            MessageId.make(`${prefix}${key}`),
+          ),
+        });
+        if (messages.length > 0) {
+          reported += 1;
+          return;
+        }
+        const start = yield* turnStart(turn.threadId, run);
+        if (start.by === "compaction") return;
+        const since = run.completedAt ?? turn.finishedAt;
+        resent += 1;
+        yield* reportSettled(
+          yield* projections.getThread(turn.threadId),
+          turn.botId,
+          run,
+          start,
+          since,
+          DateTime.toEpochMillis(now) - DateTime.toEpochMillis(since),
+        );
+      }).pipe(Effect.catchCause(logFailure(turn.threadId)));
+    }
+    yield* Effect.logInfo("fork-bot-work-report.resend-missed", {
+      qualified: missed.length,
+      alreadyReported: reported,
+      resent,
+    });
+  });
 
-  return { start, handle } satisfies ForkBotWorkReports["Service"];
+  const start: ForkBotWorkReports["Service"]["start"] = Effect.fn("ForkBotWorkReports.start")(
+    function* () {
+      yield* forkParked(
+        Stream.runForEach(engine.streamDomainEvents, handle).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("fork-bot-work-report.stream-failed", { cause }),
+          ),
+        ),
+      );
+      yield* forkParked(
+        Effect.sleep(FORK_BOT_RESEND_DELAY).pipe(
+          Effect.andThen(resendMissed()),
+          Effect.catchCause((cause) =>
+            Effect.logWarning("fork-bot-work-report.resend-failed", { cause }),
+          ),
+        ),
+      );
+    },
+  );
+
+  return { start, handle, resendMissed } satisfies ForkBotWorkReports["Service"];
 });
 
 export const layer = Layer.effect(ForkBotWorkReports, make);

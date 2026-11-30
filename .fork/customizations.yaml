@@ -8612,7 +8612,7 @@
     (message:fork-bot-work-seen:…, telling it the owner saw it, to update STATE.md only if
     something in it changed and reply "Nothing to report.", which keeps the wake silent). A question or approval on such a
     run sends nothing if the owner was there or it is no longer pending. The wait runs off the
-    event stream and is lost if the server stops during it. Runs anyone else started report at
+    event stream; a settled turn's is picked up again after a restart (below). Runs anyone else started report at
     once. A notice is one of three kinds (settled, watched, request), each with its message
     prefix, text and the queued notices that cover it, in one place (forkBotWorkReports notice).
     Cost: every notice is a bot turn, so none goes out for an idle compaction or for an archived
@@ -8642,7 +8642,13 @@
     command notice, or a `delegatedCompletion` (forkBotTurnStart names each notice kind); a
     delegated task's question and a restart resuming the turn (`system`) are news and report at
     once. So do a failure, a wake that ends a PR watch (merged or closed) and requests, which are
-    never held (settledReportWait). Holds and quiet waits live in memory, so a restart drops them. Reports
+    never held (settledReportWait). Holds and quiet waits live in memory, so a restart drops them,
+    and the event stream starts at the latest event; so 15 seconds after the server starts, one
+    pass (resendMissed) reports each bot work thread whose latest turn completed or failed within
+    the last 24 hours (FORK_BOT_RESEND_WINDOW; at most the 20 that finished last,
+    FORK_BOT_RESEND_LIMIT) and has no notice in the bot's conversation yet, through the same report
+    path, waiting only what is left of its grace or quiet spell. It holds no persisted state: the
+    notice's message id is the record, and its command id keeps a live event from sending twice. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's
     conversation (no fresh session) and are not held by fork-scheduled-wake-hold. Work-thread
