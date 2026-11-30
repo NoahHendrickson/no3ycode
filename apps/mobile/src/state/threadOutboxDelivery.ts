@@ -811,6 +811,10 @@ export function createThreadOutboxDelivery(): {
     MessageId,
     { readonly revision: number; readonly workspace: QueuedThreadCreation }
   >();
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  // Each queued message's revision when delivery first saw it, to tell an edit made since.
+  const firstSeenRevisions = new Map<MessageId, number>();
+  /* fork:end fork-coordinator-threads */
   // Targets the shell may have left out hold their thread family until they leave the queue, so
   // the row stays readable through dispatch.
   const familyMounts = new Map<MessageId, () => void>();
@@ -1073,6 +1077,10 @@ export function createThreadOutboxDelivery(): {
     queuedMessage: QueuedThreadMessage,
     creation: QueuedThreadCreation,
     projectCwd: string,
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    // The task's thread, when the pass that decided to send found it: a coordinator's rules made it.
+    existingThread: EnvironmentThreadShell | undefined,
+    /* fork:end fork-coordinator-threads */
   ) {
     const hasAccess = () =>
       readEnvironmentScope(queuedMessage.environmentId, AuthOrchestrationOperateScope);
@@ -1154,20 +1162,14 @@ export function createThreadOutboxDelivery(): {
       currentConfig.providers,
     );
     if (!hasAccess()) return;
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    // A coordinator's thread that exists was made by its rules, the one step that takes a workspace.
-    const coordinatorThread =
-      queuedMessage.coordinator === true
-        ? findThread(appAtomRegistry.get(environmentThreadShells.threadShellsAtom), queuedMessage)
-        : undefined;
-    /* fork:end fork-coordinator-threads */
     let workspace = creation;
     const launched = launchedCreations.get(persistedMessage.messageId);
     if (launched?.revision === deliveryRevision) {
       workspace = launched.workspace;
     } else if (
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      coordinatorThread === undefined &&
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+         A thread that exists has its workspace: only the step that creates it takes one. */
+      existingThread === undefined &&
       /* fork:end fork-coordinator-threads */
       creation.pullRequestReference
     ) {
@@ -1250,8 +1252,9 @@ export function createThreadOutboxDelivery(): {
     };
     // A coordinator's rules and tag go first (fork/no3yCoordinatorDelivery). Once the rules have
     // created the thread, a rejected step hands the task to that thread, never to a new draft.
-    const { prelude, send } = no3yFirstSend(queuedMessage, launch, coordinatorThread);
-    let threadCreated = coordinatorThread !== undefined;
+    const resumes = queuedMessage.coordinator === true && existingThread !== undefined;
+    const { prelude, send } = no3yFirstSend(queuedMessage, launch, resumes);
+    let threadCreated = resumes;
     const handBack = (reason: string) =>
       threadCreated
         ? Effect.sync(() =>
@@ -1397,13 +1400,18 @@ export function createThreadOutboxDelivery(): {
         );
       }
     }
-    const resendLaunch =
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+       Upstream: `resendLaunch` is the recorded launch alone. A coordinator whose rules made its
+       thread resumes too (fork/no3yCoordinatorDelivery), judged on the thread as each pass finds it. */
+    const resendsLaunch = (found: EnvironmentThreadShell | undefined): boolean =>
       creation !== undefined &&
       (launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId) ||
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        // Its rules made the thread before the tag and task went, perhaps before a restart that
-        // lost the launch record, so it resumes from there (fork/no3yCoordinatorDelivery).
-        no3yCoordinatorResumes(nextQueuedMessage, thread, launchedCreations.has(messageId)));
+        (found !== undefined &&
+          no3yCoordinatorResumes(nextQueuedMessage, found, {
+            launchRecorded: launchedCreations.has(messageId),
+            edited: firstSeenRevisions.get(messageId) !== threadOutboxRevision(messageId),
+          })));
+    const resendLaunch = resendsLaunch(thread);
     /* fork:end fork-coordinator-threads */
     const deliveryAction = resolveThreadOutboxDeliveryAction({
       isCreation: creation !== undefined,
@@ -1497,7 +1505,10 @@ export function createThreadOutboxDelivery(): {
         );
         const liveDeliveryAction = resolveThreadOutboxDeliveryAction({
           isCreation: creation !== undefined,
-          threadExists: liveThread !== undefined && !resendLaunch,
+          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+             Upstream: `!resendLaunch`. */
+          threadExists: liveThread !== undefined && !resendsLaunch(liveThread),
+          /* fork:end fork-coordinator-threads */
           shellStatus,
           environmentConnected: environment?.connectionState === "connected",
         });
@@ -1511,7 +1522,18 @@ export function createThreadOutboxDelivery(): {
       }
       if (creation !== undefined) {
         return yield* creationProjectCwd !== null
-          ? sendQueuedCreation(nextQueuedMessage, creation, creationProjectCwd)
+          ? sendQueuedCreation(
+              nextQueuedMessage,
+              creation,
+              creationProjectCwd,
+              /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+                 Read with the check above, no yield between, so both act on one fact. */
+              findThread(
+                appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
+                nextQueuedMessage,
+              ),
+              /* fork:end fork-coordinator-threads */
+            )
           : removeQueuedMessage("[thread-outbox] dropped pending task for a missing project");
       }
       return yield* thread !== undefined
@@ -1606,6 +1628,16 @@ export function createThreadOutboxDelivery(): {
     for (const messageId of launchedCreations.keys()) {
       if (!queuedMessageIds.has(messageId)) launchedCreations.delete(messageId);
     }
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    for (const messageId of firstSeenRevisions.keys()) {
+      if (!queuedMessageIds.has(messageId)) firstSeenRevisions.delete(messageId);
+    }
+    for (const messageId of queuedMessageIds) {
+      if (!firstSeenRevisions.has(messageId)) {
+        firstSeenRevisions.set(messageId, threadOutboxRevision(messageId));
+      }
+    }
+    /* fork:end fork-coordinator-threads */
     for (const [messageId, release] of familyMounts) {
       if (!queuedMessageIds.has(messageId)) {
         release();

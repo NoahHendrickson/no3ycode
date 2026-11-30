@@ -10552,13 +10552,13 @@
     it took. A step rejected before the rules created the thread hands the task back to a new draft
     with the switch on; once the thread exists, to that thread's composer with the reason (a new
     draft would make a second thread). A queued coordinator whose thread exists (its rules made it,
-    perhaps before a restart lost the in-memory launch record) is resent, not handed back: from
-    the tag (skipped once the thread carries it), then the task as it stands, with no PR checkout.
-    Once the thread carries the tag, a task edited after a launch this session is handed back as a
-    plain task's is (no3yCoordinatorResumes).
-    A coordinator creation stops "preparing" once its rules
-    message and a run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back
-    task never does. Mobile has no coordinator panel or slash command yet.
+    perhaps before a restart lost the in-memory launch record) is resent, not handed back: the tag
+    again (it changes nothing once set), then the task as it stands, with no PR checkout. Until the
+    thread carries the tag that always holds; once it does, only for an unedited send a restart cut
+    off, since the task may have landed and the server would answer an edited one with the old turn
+    (no3yCoordinatorResumes). A coordinator creation stops "preparing" once its rules message and a
+    run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back task never does.
+    Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
     - packages/client-runtime/src/forkCoordinatorThreads.ts
@@ -10699,17 +10699,17 @@
     (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
     thinking word, the error of a failed thread, "Archived"), from the shell only. While the screen
-    is in view the feed holds the host's thread family (no3yHeldHostFamily, useNo3yHostFamily, as
-    the Threads sheet does), since the shell leaves out older settled children and idle subagents
-    and their rows would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the latest settled reply about it: a launch
-    under its turn's last reply once that settles (the live turn's launches wait), or under a later
-    reply that links it or answers one of its reports; a finished report of a thread not launched
-    here under its wake's settled reply. A question or approval report, a report whose wake has
-    not replied yet, and a launch whose settled turn never replied stand on their own in the feed.
-    Report notices leave the work rows in a host, so they no longer fold into "Worked for"; plain
-    threads keep no3y-notification-in-fold. Placement is web's placeThreadRowsUnderReplies ported
-    onto the mobile feed on the shared client-runtime readings; mobile shows quiet wakes, so a
-    report joins its own wake's reply.
+    is in view the feed holds the host's thread family (useNo3yHostFamily, shared with the Threads
+    sheet), since the shell leaves out older settled children and idle subagents and their rows
+    would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the
+    latest settled reply about it: a launch under its turn's last reply once that settles (the live
+    turn's launches wait), or under a later reply that links it or answers one of its reports; a
+    finished report of a thread not launched here under its wake's settled reply. A question or
+    approval report, a report whose wake has not replied yet, and a launch whose settled turn never
+    replied stand on their own in the feed. Report notices leave the work rows in a host, so they no
+    longer fold into "Worked for"; plain threads keep no3y-notification-in-fold. Placement is web's
+    placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings;
+    mobile shows quiet wakes, so a report joins its own wake's reply.
   tier: 4
   files:
     - apps/mobile/fork/no3yThreadRows.ts

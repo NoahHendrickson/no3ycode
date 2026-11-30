@@ -271,11 +271,15 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
     const delivery = read(`${mobile}src/state/threadOutboxDelivery.ts`);
     expect(delivery).toContain(
-      "const { prelude, send } = no3yFirstSend(queuedMessage, launch, coordinatorThread);",
+      "const { prelude, send } = no3yFirstSend(queuedMessage, launch, resumes);",
     );
-    // A coordinator whose thread exists resumes after a restart instead of being handed back.
+    // A coordinator whose thread exists resumes after a restart instead of being handed back,
+    // judged again on the thread the sending pass finds.
     expect(delivery).toMatch(
-      /threadOutboxRevision\(messageId\) \|\|[\s\S]{0,400}no3yCoordinatorResumes\(nextQueuedMessage, thread, launchedCreations\.has\(messageId\)\)\);/u,
+      /const resendsLaunch = [\s\S]{0,400}no3yCoordinatorResumes\(nextQueuedMessage, found, \{/u,
+    );
+    expect(delivery).toContain(
+      "threadExists: liveThread !== undefined && !resendsLaunch(liveThread),",
     );
     expect(delivery).toContain(
       "const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);",

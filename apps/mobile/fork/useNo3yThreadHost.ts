@@ -53,14 +53,15 @@ export function useNo3yThreadHost(
   return kind === null ? null : { kind, needsYou };
 }
 
-/** Keeps a thread's family in the shell rows while `ref` is set, as the Threads sheet does. */
+/** Keeps a host's thread family in the shell rows while `held`: the shell leaves out its older
+    settled children and idle subagents, which the Threads sheet lists and the transcript's rows read. */
 export function useNo3yHostFamily(
-  ref: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId } | null,
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  held: boolean,
 ): void {
-  const environmentId = ref?.environmentId ?? null;
-  const threadId = ref?.threadId ?? null;
   useEffect(() => {
-    if (environmentId === null || threadId === null) return;
+    if (!held) return;
     return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
-  }, [environmentId, threadId]);
+  }, [environmentId, threadId, held]);
 }

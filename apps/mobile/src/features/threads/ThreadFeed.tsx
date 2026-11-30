@@ -255,7 +255,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
 import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
-import { createNo3yThreadRowPlacer, no3yHeldHostFamily } from "../../../fork/no3yThreadRows";
+import { createNo3yThreadRowPlacer } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import {
@@ -4239,12 +4239,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     environmentId: props.environmentId,
     threadId: props.threadId,
   });
-  useNo3yHostFamily(
-    no3yHeldHostFamily(
-      { environmentId: props.environmentId, threadId: props.threadId },
-      { host: threadHost !== null, focused },
-    ),
-  );
+  useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);
   const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const presentedFeed = appendGuestPendingMessages(
     threadHost === null

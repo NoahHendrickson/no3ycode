@@ -1,8 +1,8 @@
 /**
  * A coordinator's first send from the outbox — see `.fork/customizations.yaml#fork-coordinator-threads`.
  * Rules (they create the thread), tag, then the owner's task, each under its own command id so the
- * server replays the steps it took. A resend whose thread exists starts after the rules, and after
- * the tag once the thread carries it (web's sendCoordinatorFirstTurn rulesSent).
+ * server replays the steps it took. A resend whose thread exists starts after the rules (web's
+ * sendCoordinatorFirstTurn rulesSent); the tag is sent again, which changes nothing once it is set.
  */
 import {
   coordinatorFirstSendTurns,
@@ -34,11 +34,11 @@ export function no3yCoordinatorRulesMessageId(message: QueuedThreadMessage): Mes
 }
 
 /** The steps a queued new task sends before its own turn, and that turn; none for a plain task.
-    `thread` is the task's thread when it already exists. */
+    `threadExists`: the rules already made the task's thread. */
 export function no3yFirstSend(
   message: QueuedThreadMessage,
   launch: StartTurnCommand,
-  thread?: { readonly source: { readonly tags?: ReadonlyArray<string> | undefined } },
+  threadExists: boolean,
 ): { readonly prelude: ReadonlyArray<No3yFirstSendStep>; readonly send: StartTurnCommand } {
   if (message.coordinator !== true) return { prelude: [], send: launch };
   const turns = coordinatorFirstSendTurns(launch, no3yCoordinatorRulesMessageId(message));
@@ -64,25 +64,21 @@ export function no3yFirstSend(
       },
     },
   };
-  const prelude =
-    thread === undefined
-      ? [rules, tag]
-      : thread.source.tags?.includes(FORK_COORDINATOR_TAG) === true
-        ? []
-        : [tag];
-  return { prelude, send: turns.task };
+  return { prelude: threadExists ? [tag] : [rules, tag], send: turns.task };
 }
 
-/** Whether a queued coordinator whose thread exists resumes its steps instead of being handed back:
-    until the thread carries the tag, and after that only when the launch record is gone (the app
-    restarted). An edit made after a recorded launch is handed back, as a plain task's is. */
+/** Whether a queued coordinator whose thread exists resumes its steps instead of being handed
+    back. Until the thread carries the tag, always: the task goes last, so it cannot have landed.
+    Once it does, only a send a restart cut off (no launch record) that has not been edited since:
+    the task may have landed, and the server would answer an edited one with the old turn. */
 export function no3yCoordinatorResumes(
   message: QueuedThreadMessage,
-  thread: { readonly source: { readonly tags?: ReadonlyArray<string> | undefined } } | undefined,
-  launchRecorded: boolean,
+  thread: { readonly source: { readonly tags?: ReadonlyArray<string> | undefined } },
+  state: { readonly launchRecorded: boolean; readonly edited: boolean },
 ): boolean {
   if (message.coordinator !== true) return false;
-  return !launchRecorded || thread?.source.tags?.includes(FORK_COORDINATOR_TAG) !== true;
+  if (thread.source.tags?.includes(FORK_COORDINATOR_TAG) !== true) return true;
+  return !state.launchRecorded && !state.edited;
 }
 
 /** The message whose arrival ends a new task's "preparing": a coordinator thread starts with its

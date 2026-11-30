@@ -17,7 +17,7 @@ import {
   deriveThreadFeedPresentation,
   type ThreadFeedLatestRun,
 } from "../src/lib/threadActivity";
-import { createNo3yThreadRowPlacer, no3yHeldHostFamily } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -253,18 +253,5 @@ describe("placeNo3yThreadRows", () => {
     const feed = feedOf([prompt("run-1", 1), reply("run-1", 2)]);
     const presented = deriveThreadFeedPresentation(feed, null, new Set());
     expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId)).toBe(presented);
-  });
-});
-
-describe("no3yHeldHostFamily", () => {
-  const host = { environmentId, threadId: hostId };
-
-  it("holds a host's family while its transcript is in view", () => {
-    expect(no3yHeldHostFamily(host, { host: true, focused: true })).toBe(host);
-  });
-
-  it("holds nothing for a thread that hosts no children, or a host under another screen", () => {
-    expect(no3yHeldHostFamily(host, { host: false, focused: true })).toBeNull();
-    expect(no3yHeldHostFamily(host, { host: true, focused: false })).toBeNull();
   });
 });

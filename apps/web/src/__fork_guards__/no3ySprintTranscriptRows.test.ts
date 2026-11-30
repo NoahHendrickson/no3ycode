@@ -24,8 +24,8 @@ describe("no3y-sprint-transcript-rows", () => {
   });
 
   it("holds a host's thread family while its transcript is in view", () => {
-    expect(feed).toMatch(
-      /useNo3yHostFamily\(\s*no3yHeldHostFamily\([\s\S]{0,200}host: threadHost !== null, focused/u,
+    expect(feed).toContain(
+      "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);",
     );
   });
 
