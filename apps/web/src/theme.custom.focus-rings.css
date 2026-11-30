@@ -2,9 +2,9 @@
  * Fork-owned focus rings — see `.fork/customizations.yaml#fork-outset-focus-rings`.
  *
  * Upstream paints focus rings inside the control (ring-inset, and a global
- * outline-offset of -2px), which reads as a thick border. Here focus is a thin
- * outline with a see-through gap outside the control's edge; a box-shadow ring
- * can only fake the gap in the page colour. Unlayered and loaded after
+ * outline-offset of -2px), which reads as a thick border. Here focus is a 1px
+ * outline in the Questions card's blue with a see-through gap outside the
+ * control's edge; a box-shadow ring can only fake the gap in the page colour. Unlayered and loaded after
  * `index.css`, so it beats Tailwind's layered utilities. Every rule is scoped
  * under the fork marker.
  *
@@ -14,16 +14,23 @@
  */
 
 :root[data-fork="noahhendrickson-t3code"] {
-  --fork-focus-ring-width: 1.5px;
+  --fork-focus-ring-width: 1px;
   --fork-focus-ring-gap: 2px;
+  --fork-focus-ring-color: var(--fork-question-accent);
 }
 
-/* Upstream's ring colours are often faint (a field's ring/24 halo, a warning
-   badge's /25) and a thin outline would vanish, so the alpha is dropped. A
+/* Every focus ring is the same blue, whatever colour a control asks for. This
+   also reaches controls that lean on the browser's own ring. */
+:root[data-fork="noahhendrickson-t3code"] :where(:focus-visible) {
+  outline-color: var(--fork-focus-ring-color);
+  outline-width: var(--fork-focus-ring-width);
+}
+
+/* A focus ring drawn as a box-shadow, inset or not, becomes the outline. A
    focus variant that sets ring-0 means upstream wants no ring there. */
 :root[data-fork="noahhendrickson-t3code"]
   :where(
-    [class*="focus-visible:ring-inset"]:focus-visible,
+    [class*="focus-visible:ring-"]:focus-visible,
     [class*="focus-within:ring-inset"]:focus-within,
     [class*="has-focus-visible:ring-inset"]:has(:focus-visible),
     [class*="has-[:focus-visible]:ring-inset"]:has(:focus-visible),
@@ -41,7 +48,7 @@
   ) {
   --tw-ring-shadow: 0 0 #0000;
   --tw-ring-offset-shadow: 0 0 #0000;
-  outline: var(--fork-focus-ring-width) solid rgb(from var(--tw-ring-color, var(--ring)) r g b / 1);
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
   outline-offset: var(--fork-focus-ring-gap);
 }
 
@@ -78,6 +85,11 @@
   outline-offset: var(--fork-focus-ring-gap);
 }
 
+:root[data-fork="noahhendrickson-t3code"] [class*="focus-within:outline-"]:focus-within {
+  outline-color: var(--fork-focus-ring-color);
+  outline-width: var(--fork-focus-ring-width);
+}
+
 /* A checked box's fill sits over the root; its inner gap and outline existed
    only to keep the inward ring visible against that fill. */
 /* design-lint-disable-next-line C2 -- the outset ring replaces the indicator's inward ring gap; Checkbox has no outset-ring variant */
@@ -92,12 +104,23 @@
    shadow upstream's inset ring replaced comes back (index.css). */
 :root[data-fork="noahhendrickson-t3code"] .settings-slider:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
-  outline: var(--fork-focus-ring-width) solid var(--ring);
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
   outline-offset: var(--fork-focus-ring-gap);
 }
 
 :root[data-fork="noahhendrickson-t3code"] .settings-slider:focus-visible::-moz-range-thumb {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
-  outline: var(--fork-focus-ring-width) solid var(--ring);
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
   outline-offset: var(--fork-focus-ring-gap);
+}
+
+/* F6 workspace areas keep upstream's inward ring (index.css), in the same
+   colour and weight. */
+:root[data-fork="noahhendrickson-t3code"] [data-workspace-keyboard-focus]:focus,
+:root[data-fork="noahhendrickson-t3code"]
+  [data-workspace-area="conversation"]:has(
+    .messages-timeline-scroll[data-workspace-keyboard-focus]:focus
+  ) {
+  outline-color: var(--fork-focus-ring-color);
+  outline-width: var(--fork-focus-ring-width);
 }

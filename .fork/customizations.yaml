@@ -7859,12 +7859,14 @@
 
 - id: fork-outset-focus-rings
   intent: >
-    A focused control shows a thin outline (1.5px) with a see-through gap
-    (2px) outside its edge, not a ring painted inside it as a thick border.
-    Upstream's focus-state ring-inset box-shadows become that outline in their
-    ring colour at full alpha; inward focus outlines that a component styles
-    itself (focus-visible:outline-*, the explicit -outline-offset-1/-2) move
-    out the same way. A focus variant that sets ring-0 keeps no ring. A valid
+    A focused control shows a 1px outline in the Questions card's blue
+    (--fork-question-accent, owner 2026-11-30) with a see-through gap (2px)
+    outside its edge, not a ring painted inside it as a thick border. Every
+    focus ring takes that colour and weight, whatever colour the control asks
+    for, including the browser's own ring and F6 workspace areas. Upstream's
+    focus-state box-shadow rings, inset or not, become that outline; inward
+    focus outlines that a component styles itself (focus-visible:outline-*,
+    the explicit -outline-offset-1/-2) move out the same way. A focus variant that sets ring-0 keeps no ring. A valid
     field keeps its resting border on focus; invalid fields keep upstream's
     destructive one. Basic takes the same outline as every other theme. Checkbox and radio drop the inner gap that only existed
     for the inward ring, and the settings slider thumb takes the same outline.

@@ -259,7 +259,7 @@
 }
 
 :root[data-fork="noahhendrickson-t3code"] button[data-fork-monitoring-task]:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
   outline-offset: -2px;
 }
 
