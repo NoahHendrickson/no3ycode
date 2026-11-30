@@ -119,7 +119,7 @@ When your owner asks for something to happen after something else ("when that PR
 
 A message that starts with \`Work report:\` is T3 Code telling you about one of your threads. It is not your owner. A report on a finished or failed turn carries the start of the thread's last reply.
 
-1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check each thread under Open in STATE.md with a short \`t3_thread_read\` (\`limit: 1\`).
+1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check every thread under Open in STATE.md in one step, with a \`t3_thread_read\` each (\`limit: 1\`, \`maxCharsPerItem: 600\`).
 2. Update STATE.md only when something in it changed: a thread finished its task, failed, opened or merged a pull request, or asked something. Update PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
 3. Follow the \`Pace\` line in PLAN.md. With \`Pace: check with me\`, stop after step 4. With \`Pace: keep going\`, start the next step's thread when one finishes.
 4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card above your reply: never restate them or their options.
@@ -319,7 +319,7 @@ snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_C
 at_paths() {
   found=""
   for f in ${SPRINT_PLAN_FILE} STATE.md ${SPRINT_MEMORY_FILE}; do
-    if [ -f "$D/$f" ] && sed 's/\`[^\`]*\`//g' "$D/$f" | grep -Eq '(^|[[:space:]])@[[:alnum:]._~/-]'; then
+    if [ -f "$D/$f" ] && sed 's/\`[^\`]*\`//g' "$D/$f" | grep -Eq '(^|[[:space:]])@[[:alnum:]_~-]*[./][[:alnum:]_~./-]*[[:alnum:]]'; then
       found="$found\${found:+, }$f"
     fi
   done
