@@ -10815,7 +10815,10 @@
     finishing, with no pull request and even with auto-settle off. A coordinator's delegate (parent
     passes isForkCoordinatorThread, in SQL) now never settles with its parent in any checkout; it
     settles on its own pull request or the auto-settle days, and the per-thread opt-out and
-    Settings apply. Storage cleanup is unchanged: a shared worktree is judged by its owner.
+    Settings apply. A delegate in the coordinator's checkout shares its branch, so the coordinator's
+    own pull request merging or closing settles it. The rule reads the parent's current tags, so
+    "Stop coordinating" returns its delegates to settling with it. Storage cleanup is unchanged: a
+    shared worktree is judged by its owner.
   tier: 4
   files:
     - apps/web/src/__fork_guards__/forkOwnCheckoutChildSettlement.test.ts
