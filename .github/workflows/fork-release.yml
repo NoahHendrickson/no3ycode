@@ -23,7 +23,8 @@ name: Fork Release
 #
 # Both platforms publish into one release because each updater reads only the
 # repository's latest release: a release missing latest.yml or latest-mac.yml
-# would break updates for that platform.
+# would break updates for that platform. `skip_windows` is the deliberate
+# exception, for when the Windows build is broken and macOS must still ship.
 
 on:
   workflow_dispatch:
@@ -41,6 +42,13 @@ on:
         type: boolean
       dry_run:
         description: "Build and run the launch isolation gate without publishing"
+        required: false
+        default: false
+        type: boolean
+      skip_windows:
+        # The release then has no latest.yml, so Windows installs find no
+        # update until a later release ships Windows again.
+        description: "Publish macOS only (Windows installs will not see this release)"
         required: false
         default: false
         type: boolean
@@ -227,6 +235,7 @@ jobs:
   windows:
     name: Build Windows x64
     needs: preflight
+    if: ${{ !inputs.skip_windows }}
     # Built natively rather than cross-built on Linux the way upstream does:
     # a Windows host runs the build script's packaged-native load probes
     # in-process, and the launch isolation gate needs Windows anyway.
@@ -294,7 +303,9 @@ jobs:
     # A dry run exercises both builds and both launch isolation gates without
     # publishing anything — the gates can only be tested by running them, and
     # iterating on them must not cost a version number per attempt.
-    if: ${{ !inputs.dry_run }}
+    # `!cancelled()` lets publish run when Windows was skipped on purpose; a
+    # needed job that skips otherwise skips publish with it.
+    if: ${{ !inputs.dry_run && !cancelled() && needs.mac.result == 'success' && (needs.windows.result == 'success' || (inputs.skip_windows && needs.windows.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -323,18 +334,18 @@ jobs:
             release-publish/*.exe
             release-publish/*.blockmap
             release-publish/*.yml
-          fail_on_unmatched_files: true
+          # A macOS-only release has no .exe; the mac job already fails when
+          # its own assets are missing.
+          fail_on_unmatched_files: ${{ !inputs.skip_windows }}
           # The upgrade warnings below are durable: they ride every release
           # body because the hazards they describe fire on any version jump,
           # not just the release that introduced them. Drop the prompt-stash
           # stanza only when installs at v0.1.5 or earlier no longer matter.
           body: |
-            no3y Code for macOS (Apple silicon) and Windows (x64), built from `${{ github.sha }}`.
+            no3y Code for macOS (Apple silicon)${{ !inputs.skip_windows && ' and Windows (x64)' || '' }}, built from `${{ github.sha }}`.
 
             - **macOS:** download the `.dmg`. Signed and notarized.
-            - **Windows:** download the `.exe` installer. It is not code-signed,
-              so Windows SmartScreen warns on first install: choose
-              **More info → Run anyway**.
+            ${{ inputs.skip_windows && '- **Windows:** this release has no Windows build. Windows installs stay on their current version until a later release includes one.' || '- **Windows:** download the `.exe` installer. It is not code-signed, so Windows SmartScreen warns on first install: choose **More info → Run anyway**.' }}
 
             Installs update themselves: an update notice appears in the
             sidebar, or check from Settings → General → About. If your
