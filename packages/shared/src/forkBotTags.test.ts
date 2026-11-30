@@ -28,7 +28,7 @@ describe("isForkCoordinatorThread", () => {
     };
     expect(isForkCoordinatorThread({ tags, lineage: child })).toBe(false);
     expect(isForkCoordinatorThread({ tags, lineage: { ...root, sideChat: true } })).toBe(false);
-    // A Petal or sprint, or a bot's work, keeps its own rules even if tagged.
+    // A bot (a sprint), or a bot's work, keeps its own rules even if tagged.
     expect(isForkCoordinatorThread({ tags: [...tags, "bot"], lineage: root })).toBe(false);
     expect(isForkCoordinatorThread({ tags: [...tags, "bot-work:b1"], lineage: root })).toBe(false);
   });

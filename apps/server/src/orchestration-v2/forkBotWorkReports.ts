@@ -25,7 +25,6 @@ import {
   FORK_BOT_WORK_SEEN_PREFIX,
   forkBotWorkOwner,
   isForkBotThread,
-  isForkSprintThread,
 } from "@t3tools/shared/forkBotTags";
 import {
   backgroundWorkHoldsCompletion,
@@ -192,34 +191,19 @@ function mayEndHold(event: OrchestrationV2DomainEvent): boolean {
 const FROM_T3 = "This notice comes from T3 Code, not from your owner.";
 const CHECK_OTHERS = "Your other threads may have changed too";
 
-/** How a notice speaks to its bot. `sweeps`: it sends the bot to all of its work, so while it
-    waits it stands for later reports (its message id says so). */
-interface Voice {
-  readonly sweeps: boolean;
-  readonly handle: string;
-  readonly quiet: string;
-  /** The files that may settle a thread's question. */
-  readonly settles: string;
-}
+/** The files that may settle a thread's question. */
+const SETTLES = "PLAN.md, CREW.md or MEMORY.md";
 
-const PETAL_VOICE: Voice = {
-  sweeps: true,
-  handle: `${FROM_T3} Handle it like a scheduled wake: update STATE.md (and DIGEST.md), then report only what needs your owner, or reply with exactly "Nothing to report." ${CHECK_OTHERS}, so check them while you are at it.`,
-  quiet: `${FROM_T3} They have already seen it, so do not report it. ${CHECK_OTHERS}, so check them as well. Update STATE.md and DIGEST.md to match all of them, then reply with exactly "Nothing to report." unless another thread has something your owner has not seen.`,
-  settles: "JOB.md or CREW.md",
-};
-
-/** A sprint keeps no DIGEST.md, and each of its threads reports for itself; only a notice that
-    waits behind a turn can stand for later reports, so only that one sends it to the rest. */
-function sprintVoice(busy: boolean): Voice {
-  const others = busy
+/** Each of a bot's threads reports for itself; only a notice that waits behind a turn (`sweeps`,
+    the bot was busy) stands for later reports, so only that one sends it to the rest of its work,
+    and its message id says so. */
+function noticeWords(sweeps: boolean): { readonly handle: string; readonly quiet: string } {
+  const others = sweeps
     ? ` ${CHECK_OTHERS}: this notice waited behind another turn, and reports that came meanwhile were left out of it, so check the threads that may have moved.`
     : "";
   return {
-    sweeps: busy,
     handle: `${FROM_T3} Handle it as your rules say: update STATE.md only if something in it changed, then report only what needs your owner, or reply with exactly "Nothing to report."${others}`,
-    quiet: `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${busy ? ` unless another thread has something your owner has not seen.${others}` : ""}`,
-    settles: "PLAN.md, CREW.md or MEMORY.md",
+    quiet: `${FROM_T3} They have already seen it, so do not report it. Update STATE.md only if something in it changed, then reply with exactly "Nothing to report."${sweeps ? ` unless another thread has something your owner has not seen.${others}` : ""}`,
   };
 }
 
@@ -245,11 +229,12 @@ function replyBlock(work: OrchestrationV2AppThread, reply: string | null): strin
 function notice(
   work: OrchestrationV2AppThread,
   report: Report,
-  voice: Voice,
+  sweeps: boolean,
   reply: string | null,
 ): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
-  const loud = voice.sweeps ? FORK_BOT_WORK_REPORT_PREFIX : FORK_BOT_WORK_NOTE_PREFIX;
+  const words = noticeWords(sweeps);
+  const loud = sweeps ? FORK_BOT_WORK_REPORT_PREFIX : FORK_BOT_WORK_NOTE_PREFIX;
   switch (report.kind) {
     case "settled": {
       const failed = report.run.status === "failed";
@@ -257,7 +242,7 @@ function notice(
         prefix: loud,
         command: FORK_BOT_WORK_REPORT_PREFIX,
         coveredBy: [FORK_BOT_WORK_REPORT_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}\n\n${voice.handle}`,
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
@@ -265,11 +250,11 @@ function notice(
     case "watched": {
       const failed = report.run.status === "failed";
       return {
-        prefix: voice.sweeps ? FORK_BOT_WORK_SEEN_PREFIX : FORK_BOT_WORK_SEEN_NOTE_PREFIX,
+        prefix: sweeps ? FORK_BOT_WORK_SEEN_PREFIX : FORK_BOT_WORK_SEEN_NOTE_PREFIX,
         command: FORK_BOT_WORK_SEEN_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy: [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
-        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${voice.quiet}`,
+        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${words.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
       };
@@ -282,8 +267,8 @@ function notice(
         // Someone is waiting: always said outright, never left to a notice about other work.
         coveredBy: [],
         text: question
-          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${voice.settles} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${voice.handle}`
-          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${voice.handle}`,
+          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${SETTLES} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${words.handle}`
+          : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${words.handle}`,
         summary: `${work.title} ${question ? "has a question" : "needs an approval"}`,
         outcome: "updated",
         request: { id: report.request.id, kind: report.waits },
@@ -414,11 +399,9 @@ const make = Effect.gen(function* () {
         }
       }
     }
-    const voice = isForkSprintThread(bot.thread.tags)
-      ? sprintVoice(bot.runs.length > 0)
-      : PETAL_VOICE;
+    const sweeps = bot.runs.length > 0;
     // What covers a notice depends only on its kind, so a covered one reads no reply.
-    const { coveredBy } = notice(work, value, voice, null);
+    const { coveredBy } = notice(work, value, sweeps, null);
     if (
       bot.runs.some(
         (run) =>
@@ -431,7 +414,7 @@ const make = Effect.gen(function* () {
     const next = notice(
       work,
       value,
-      voice,
+      sweeps,
       value.kind === "request" ? null : yield* lastReply(work.id, value.run),
     );
     yield* engine.dispatch({

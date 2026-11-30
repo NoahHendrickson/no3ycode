@@ -10,7 +10,6 @@ import {
   forkBotWorkOwner,
   forkBotWorkTag,
   isForkBotThread,
-  isForkSprintThread,
 } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
@@ -105,7 +104,7 @@ export const withForkBotCrewRules = Effect.fn("ThreadLaunchService.withForkBotCr
 
 ---
 
-Standing rules from ${bot.title}, the ${isForkSprintThread(bot.tags) ? "sprint" : "Petal"} that started this thread. They are its CREW.md, at ${path}. Follow them on every turn. If ${bot.title} tells you they changed, read that file again.
+Standing rules from ${bot.title}, the sprint that started this thread. They are its CREW.md, at ${path}. Follow them on every turn. If ${bot.title} tells you they changed, read that file again.
 
 ${kept}`;
   },

@@ -1533,7 +1533,7 @@ export const OrchestrationV2NotificationSource = kindUnionWithFallback(
     Schema.Struct({
       kind: Schema.Literal("system"),
       /* fork:begin fork-bot-work-reports — see .fork/customizations.yaml#fork-bot-work-reports
-         A Petal's or sprint's work report names its thread, and the request it waits on.
+         A sprint's work report names its thread, and the request it waits on.
          Optional and on the existing kind: older clients decode it as a plain system notice. */
       forkWorkReport: Schema.optional(
         Schema.Struct({
