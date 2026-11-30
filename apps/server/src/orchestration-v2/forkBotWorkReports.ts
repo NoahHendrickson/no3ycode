@@ -368,6 +368,14 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /** Whether the bot already has a notice for a settled turn's `key`, under any of its prefixes. */
+  const noticed = Effect.fnUntraced(function* (botId: ThreadId, key: string) {
+    const { messages } = yield* projections.getThreadRecords(botId, ["messages"], {
+      messageIds: FORK_BOT_WORK_REPORT_PREFIXES.map((prefix) => MessageId.make(`${prefix}${key}`)),
+    });
+    return messages.length > 0;
+  });
+
   /** Whether a client had the thread open at or after `since`. */
   const ownerWasThere = Effect.fnUntraced(function* (threadId: ThreadId, since: DateTime.Utc) {
     const { lastVisitedAt } = yield* projections.getThread(threadId);
@@ -410,6 +418,9 @@ const make = Effect.gen(function* () {
         }
       }
     }
+    // One notice per turn, whoever judged it first. An owner's turn has two (watched or not, under
+    // different command ids), and the restart pass and the live handler can decide differently.
+    if (value.kind !== "request" && (yield* noticed(botId, key))) return;
     const sweeps = bot.runs.length > 0;
     // What covers a notice depends only on its kind, so a covered one reads no reply.
     const { coveredBy } = notice(work, value, sweeps, null);
@@ -555,18 +566,12 @@ const make = Effect.gen(function* () {
     (effect, event) => effect.pipe(Effect.catchCause(logFailure(event.threadId))),
   );
 
-  /** When this process began hearing the event stream, null until it does. The pass below leaves
-      every turn that finished after it to the live path, so no turn is judged by both: an owner's
-      turn has two notices (watched or not), and the two could decide differently. */
-  let heardFrom: DateTime.Utc | null = null;
-
   /** The stream starts at the latest event, and graces, quiet spells and holds live in memory, so
       a turn that settled just before a restart never reported. Holds no state of its own: a
       turn's notice in the bot's conversation says it was sent. */
   const resendMissed = Effect.fn("ForkBotWorkReports.resendMissed")(function* () {
     const now = yield* DateTime.now;
     const after = DateTime.subtractDuration(now, FORK_BOT_RESEND_WINDOW);
-    const before = heardFrom ?? now;
     // Every projected run event bumps its thread's updatedAt, so a thread whose turn finished in
     // the window was updated in it: only those shells are built, never the whole active list.
     const recent = (yield* projections.listActiveThreads())
@@ -604,8 +609,7 @@ const make = Effect.gen(function* () {
           shell.latestRunId !== null &&
           (shell.status === "completed" || shell.status === "failed") &&
           finishedAt != null &&
-          DateTime.isGreaterThanOrEqualTo(finishedAt, after) &&
-          !DateTime.isGreaterThan(finishedAt, before)
+          DateTime.isGreaterThanOrEqualTo(finishedAt, after)
           ? [{ threadId: shell.id, botId, runId: shell.latestRunId, finishedAt }]
           : [];
       })
@@ -621,12 +625,7 @@ const make = Effect.gen(function* () {
         const run = runs[0];
         if (run === undefined || (run.status !== "completed" && run.status !== "failed")) return;
         const key = `${turn.threadId}:${run.id}:${run.status}`;
-        const { messages } = yield* projections.getThreadRecords(turn.botId, ["messages"], {
-          messageIds: FORK_BOT_WORK_REPORT_PREFIXES.map((prefix) =>
-            MessageId.make(`${prefix}${key}`),
-          ),
-        });
-        if (messages.length > 0) {
+        if (yield* noticed(turn.botId, key)) {
           reported += 1;
           return;
         }
@@ -654,13 +653,7 @@ const make = Effect.gen(function* () {
   const start: ForkBotWorkReports["Service"]["start"] = Effect.fn("ForkBotWorkReports.start")(
     function* () {
       yield* forkParked(
-        DateTime.now.pipe(
-          Effect.tap((at) =>
-            Effect.sync(() => {
-              heardFrom = at;
-            }),
-          ),
-          Effect.andThen(Stream.runForEach(engine.streamDomainEvents, handle)),
+        Stream.runForEach(engine.streamDomainEvents, handle).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("fork-bot-work-report.stream-failed", { cause }),
           ),

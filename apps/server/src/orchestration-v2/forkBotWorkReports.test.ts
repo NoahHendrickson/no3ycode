@@ -746,14 +746,17 @@ const restartHarness = Effect.fnUntraced(function* () {
         },
       });
     });
-  /** A sprint with one child whose turn `key` (an agent's, or a wake's) is queued, and its run. */
-  const child = (key: string, by: "agent" | "wake" = "agent") =>
+  /** A sprint with one child whose turn `key` (an agent's, a wake's or the owner's) is queued,
+      and its run. */
+  const child = (key: string, by: "agent" | "wake" | "owner" = "agent") =>
     Effect.gen(function* () {
       const sprintId = ThreadId.make(`thread:sprint-${key}`);
       const workId = ThreadId.make(`thread:${key}`);
       yield* create(sprintId, `Sprint ${key}`, "bot");
       yield* create(workId, `Work ${key}`, `bot-work:${sprintId}`);
-      yield* by === "wake" ? wake(workId, key) : send(workId, key, "agent");
+      yield* by === "wake"
+        ? wake(workId, key)
+        : send(workId, key, by === "owner" ? "user" : "agent");
       return { sprintId, workId, run: yield* runFor(workId, key) };
     });
   /** Settled as the projection records it, but never heard: the server stopped first. */
@@ -853,24 +856,37 @@ it.effect("resends for a sprint that itself sat untouched for longer than the wi
   }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
-it.effect("leaves a turn that finished after the stream began to the live path", () =>
-  Effect.gen(function* () {
-    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
-    const lost = yield* child("before-start");
-    yield* settleUnheard(lost.run);
-    yield* TestClock.adjust("1 minute");
-
-    // The stream hears every later turn itself, so the pass that follows must not judge it too:
-    // an owner's turn would get a notice from each, and the two can disagree on whether they saw it.
-    yield* reactor.start();
-    yield* TestClock.adjust("1 second");
-    const heard = yield* child("after-start");
-    yield* settleUnheard(heard.run);
-
-    yield* TestClock.adjust("15 seconds");
-    assert.lengthOf(yield* keysOf(lost.sprintId), 1);
-    assert.lengthOf(yield* keysOf(heard.sprintId), 0);
-  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+it.effect(
+  "sends one notice for an owner's turn the pass and the live path both judge, whatever each saw",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, reactor, child, settleUnheard } = yield* restartHarness();
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const turn = yield* child("both", "owner");
+      // Finished just before the restart, and its event still reached the new stream: the live
+      // path starts a whole grace late, the pass waits only what is left of it.
+      const event = yield* settleUnheard(turn.run);
+      yield* TestClock.adjust("5 seconds");
+      yield* reactor.handle(event);
+      yield* TestClock.adjust("5 seconds");
+      yield* reactor.resendMissed();
+      // The pass decides first and finds no visit; the owner opens the thread before the live
+      // path decides, which would otherwise add a "watched" notice under its own command id.
+      yield* TestClock.adjust("20 seconds");
+      yield* orchestrator.dispatch({
+        type: "thread.visit",
+        commandId: CommandId.make("visit-both"),
+        threadId: turn.workId,
+        visitedAt: DateTime.formatIso(yield* DateTime.now),
+      });
+      yield* TestClock.adjust("5 seconds");
+      const notices = (yield* projections.getThreadRecords(turn.sprintId, ["messages"])).messages
+        .map((message) => String(message.id))
+        .filter((id) => id.startsWith("message:fork-bot-work-"));
+      assert.deepEqual(notices, [
+        `message:fork-bot-work-note:${turn.workId}:${turn.run.id}:completed`,
+      ]);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
 it.effect("resends at most the turns that finished last", () =>

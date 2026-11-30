@@ -8649,10 +8649,10 @@
     FORK_BOT_RESEND_LIMIT) and has no notice in the bot's conversation yet, through the same report
     path, waiting only what is left of its grace or quiet spell. It builds shells only for threads
     updated in the window (every run event bumps a thread's updatedAt) and for the bots they name,
-    never the whole active list. It takes only turns that finished before this process began
-    hearing the event stream, so no turn is judged by both it and the live path (an owner's turn
-    has two notices, watched or not, and the two could decide differently). It holds no persisted
-    state: the
+    never the whole active list. A turn that finishes around the restart can be judged by both the
+    pass and the live handler, and an owner's turn has two notices (watched or not, under different
+    command ids), so report() sends none for a turn that already has one under any prefix: one
+    notice per turn, whoever judged it first. It holds no persisted state: the
     notice's message id is the record, and its command id keeps a live event from sending twice. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's
