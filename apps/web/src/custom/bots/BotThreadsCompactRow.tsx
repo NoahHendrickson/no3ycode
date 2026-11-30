@@ -12,6 +12,7 @@ import type { ComponentProps } from "react";
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import { BotThreadRowTrailing } from "./BotThreadRowActions";
 import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
 import type { BotWorkRow } from "./botWork";
@@ -26,6 +27,7 @@ export function BotThreadsCompactRow(props: {
   const working = card.topStatus?.mark === "working";
   const ref = scopeThreadRef(thread.environmentId, thread.id);
   const liveLine = useBotThreadsRowLiveLine(ref, working);
+  const rowProps = useBotThreadsRow(props.row, props.current, props.onOpenThread);
   const statusLine =
     liveLine ??
     backgroundWork(thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)))
@@ -35,9 +37,10 @@ export function BotThreadsCompactRow(props: {
     (working ? forkThinkingWord(`${scopedThreadKey(ref)}:${thread.latestUserMessageAt}`) : null);
   return (
     <BotThreadsCompactRowView
-      {...useBotThreadsRow(props.row, props.current, props.onOpenThread)}
+      {...rowProps}
       model={useForkThreadModel(thread)}
       statusLine={statusLine}
+      trailing={<BotThreadRowTrailing thread={thread} time={rowProps.time} />}
     />
   );
 }

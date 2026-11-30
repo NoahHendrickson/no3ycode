@@ -39,8 +39,6 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   canSnooze,
   effectiveSnoozed,
-  hasQueuedTurnStart,
-  QUEUED_TURN_START_GRACE_MS,
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -87,9 +85,7 @@ import {
   ArrowRightLeftIcon,
   CheckIcon,
   CircleAlertIcon,
-  ClockIcon,
   GitBranchIcon,
-  PinIcon,
   PlusIcon,
   SquarePenIcon,
   TerminalIcon,
@@ -214,6 +210,9 @@ import { registerSettleAndAdvance } from "../settleAndAdvance";
 /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
 import {
   registerSidebarStartThreadInProject,
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  registerSidebarThreadActions,
+  /* fork:end fork-sprints */
   registerSidebarThreadMenu,
 } from "../custom/sidebarActionsBridge";
 import { collapsedTabProjectForScope } from "../custom/collapsedThreadTabsModel";
@@ -239,7 +238,6 @@ import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { useDeadlinePassed } from "~/hooks/useDeadline";
 import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
@@ -399,10 +397,7 @@ import { botWorkRowThreadId } from "~/custom/bots/botWorkRoster";
 import { openBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 /* fork:end fork-bot-work-threads */
 /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-import {
-  SIDEBAR_V2_TITLE_GLYPH_CLASS,
-  SIDEBAR_V2_TRAILING_OFFSET,
-} from "~/custom/sidebarV2TrailingColumn";
+import { SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
 import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2IconButton";
 /* fork:end sidebar-v2-row-action-hit-area */
 /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
@@ -467,7 +462,19 @@ import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { InlineButton } from "./ui/button";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuTrigger } from "./ui/menu";
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+   Moved out of this file so a sprint's thread cards share them: upstream's SnoozeMenuButton (now
+   custom/SidebarSnoozeMenuButton, drawn by ThreadRowActionCell; its lucide ClockIcon import went
+   with it), the row's snooze gate clock (custom/useSnoozeGateNow) and its action rules
+   (custom/threadRowActions). An upstream change to any of them lands there by hand. */
+import { ThreadRowActionCell, ThreadRowPinnedMark } from "~/custom/ThreadRowActionCell";
+import {
+  hasThreadRowHoverActions,
+  resolveThreadRowActions,
+  threadRowVariantAction,
+} from "~/custom/threadRowActions";
+import { useSnoozeGateNow } from "~/custom/useSnoozeGateNow";
+/* fork:end fork-sprints */
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import {
@@ -907,69 +914,6 @@ function SidebarThreadTooltip({
         ) : null}
       </ThreadHoverCard>
     </ThreadHoverCardPopup>
-  );
-}
-
-function SnoozeMenuButton(props: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
-  timestampFormat: TimestampFormat;
-  environmentId: EnvironmentId;
-}) {
-  const { open, onOpenChange, onSnooze, timestampFormat, environmentId } = props;
-  const presets = open
-    ? // oxlint-disable-next-line react/purity -- Presets are resolved only while the menu is open, so each opening reads a fresh time.
-      resolveSnoozePresets(new Date(), timestampFormat, environmentId)
-    : [];
-  return (
-    <Menu open={open} onOpenChange={onOpenChange}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <MenuTrigger
-              render={
-                /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-                <SidebarV2IconButton
-                  aria-label="Snooze thread"
-                  onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={(event) => event.stopPropagation()}
-                />
-                /* fork:end sidebar-v2-row-action-hit-area */
-              }
-            />
-          }
-        >
-          <ClockIcon className="size-3" />
-        </TooltipTrigger>
-        <TooltipPopup>Snooze thread</TooltipPopup>
-      </Tooltip>
-      <MenuPopup side="bottom" align="end">
-        {presets.map((preset) => (
-          <MenuItem
-            key={preset.id}
-            onClick={(event) => {
-              event.stopPropagation();
-              const picked = pickSnoozePreset(presets, preset.id, timestampFormat, environmentId);
-              if (picked) onSnooze(picked);
-            }}
-          >
-            {preset.label}
-            <MenuShortcut>{preset.whenLabel}</MenuShortcut>
-          </MenuItem>
-        ))}
-        {presets.length > 0 ? <MenuSeparator /> : null}
-        <MenuItem
-          onClick={async (event) => {
-            event.stopPropagation();
-            const choice = await requestCustomSnooze();
-            if (choice) onSnooze(choice);
-          }}
-        >
-          <T>Custom…</T>
-        </MenuItem>
-      </MenuPopup>
-    </Menu>
   );
 }
 
@@ -1527,46 +1471,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     onSnooze(threadRef, preset);
   };
   const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);
-  // The React Compiler caches render results on their inputs, so a clock read
-  // here would stay frozen until `thread` changes and a queued-turn gate would
-  // never reopen. The gate's clock is state, reset with the thread.
-  const [snoozeGateClock, setSnoozeGateClock] = useState(() => ({
-    thread,
-    now: new Date().toISOString(),
-  }));
-  if (snoozeGateClock.thread !== thread) {
-    // oxlint-disable-next-line react/purity -- Reseeds the snooze gate clock only in the render-phase adjustment that runs when the thread changes.
-    setSnoozeGateClock({ thread, now: new Date().toISOString() });
-  }
-  const snoozeGateNow = snoozeGateClock.now;
-  const snoozeGateExpiryMs = hasQueuedTurnStart(thread, { now: snoozeGateNow })
-    ? Date.parse(thread.latestUserMessageAt ?? "") + QUEUED_TURN_START_GRACE_MS
-    : Number.NaN;
-  // A gate still closed past its expiry is held by runtime status, not time,
-  // so no clock tick can open it.
-  const snoozeGateOpensAt =
-    Number.isFinite(snoozeGateExpiryMs) && snoozeGateExpiryMs > Date.parse(snoozeGateNow)
-      ? snoozeGateExpiryMs + 50
-      : null;
-  const snoozeGateOpened = useDeadlinePassed(snoozeGateOpensAt);
-  if (snoozeGateOpened && snoozeGateOpensAt !== null) {
-    setSnoozeGateClock({ thread, now: new Date(snoozeGateOpensAt).toISOString() });
-  }
-  const showSnoozeButton =
-    canOperateThread && props.snoozeSupported && canSnooze(thread, { now: snoozeGateNow });
-  /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-  const canPin = canOperateThread && props.pinningSupported;
-  const showPinAction = canPin && !props.isPinned;
-  /* fork:end sidebar-v2-row-action-hit-area */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+     The snooze gate's clock (useSnoozeGateNow) and which actions the row offers
+     (resolveThreadRowActions) moved to custom/, shared with a sprint's thread cards. */
+  const snoozeGateNow = useSnoozeGateNow(thread);
+  const rowActions = resolveThreadRowActions({
+    variantAction,
+    canOperate: canOperateThread,
+    settlementSupported: props.settlementSupported,
+    snoozeSupported: props.snoozeSupported,
+    pinningSupported: props.pinningSupported,
+    isPinned: props.isPinned,
+    canSnoozeNow: canSnooze(thread, { now: snoozeGateNow }),
+  });
+  const showSnoozeButton = rowActions.snooze;
+  /* fork:end fork-sprints */
   /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
-  // After showSnoozeButton — using it above its declaration fails typecheck.
-  // Settle and pin write to the thread, so a read-only connection loses them
-  // (upstream #9787); discarding a client-only draft never reaches the server.
-  const hasHoverActions =
-    (canOperateThread && props.settlementSupported) ||
-    showPinAction ||
-    showSnoozeButton ||
-    showDiscardDraft;
+  // Discarding a client-only draft never reaches the server, so it needs no rights.
+  const hasHoverActions = hasThreadRowHoverActions(rowActions) || showDiscardDraft;
   /* fork:end sidebar-v2-draft-rows */
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
@@ -1757,26 +1679,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
   /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
      A pinned thread's marker is its unpin button, on the card's title line and
-     the slim shelves alike; the hover cell only offers Pin. -m-1.5 keeps the
-     24px target at the glyph's 12px footprint. Without pinning rights it stays
-     a passive mark. With no hovering pointer it takes no taps: its 44px coarse
-     hit area would cover the title and repo line, so a tap meant to open the
-     thread unpinned it. Touch unpins from the row menu. */
-  const pinGlyph = <PinIcon weight="fill" className={SIDEBAR_V2_TITLE_GLYPH_CLASS} />;
+     the slim shelves alike (custom/ThreadRowActionCell); the hover cell only
+     offers Pin. Touch unpins from the row menu. */
   const pinIndicator = props.isPinned ? (
-    canPin ? (
-      <SidebarV2IconButton
-        aria-label="Unpin thread"
-        onClick={handleUnpinClick}
-        className="-m-1.5 [@media(any-hover:none)]:pointer-events-none"
-      >
-        {pinGlyph}
-      </SidebarV2IconButton>
-    ) : (
-      <span role="img" aria-label="Pinned" className="inline-flex shrink-0">
-        {pinGlyph}
-      </span>
-    )
+    <ThreadRowPinnedMark onUnpin={rowActions.unpin ? handleUnpinClick : null} />
   ) : null;
   /* fork:end sidebar-v2-row-action-hit-area */
   // A sweep shows the action it will apply on release where the status and
@@ -1916,16 +1822,18 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 )}
               </span>
               {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-              {variantAction === "unsnooze" ? (
-                !props.snoozeSupported ? null : (
-                  <SidebarV2SlimRowAction
-                    label="Wake thread now"
-                    icon={<AlarmClockOffIcon className="mb-px size-3" />}
-                    onClick={handleUnsnoozeClick}
-                    onPointerDown={handleActionPointerDown}
-                  />
-                )
-              ) : !props.settlementSupported ? null : variantAction === "unsettle" ? (
+              {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
+              {rowActions.wake ? (
+                /* fork:end fork-sprints */
+                <SidebarV2SlimRowAction
+                  label="Wake thread now"
+                  icon={<AlarmClockOffIcon className="mb-px size-3" />}
+                  onClick={handleUnsnoozeClick}
+                  onPointerDown={handleActionPointerDown}
+                />
+              ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+              rowActions.unsettle ? (
+                /* fork:end fork-sprints */
                 <SidebarV2SlimRowAction
                   label="Un-settle thread"
                   icon={<Undo2Icon className="mb-px size-3.5" />}
@@ -1933,14 +1841,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   onPointerDown={handleActionPointerDown}
                   tooltip
                 />
-              ) : (
+              ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+              rowActions.settle ? (
+                /* fork:end fork-sprints */
                 <SidebarV2SlimRowAction
                   label="Settle thread"
                   icon={<CheckIcon className="size-3" />}
                   onClick={handleSettleClick}
                   onPointerDown={handleActionPointerDown}
                 />
-              )}
+              ) : null}
               {/* fork:end sidebar-v2-row-action-hit-area */}
             </span>
             {isSwept ? sweepBadge : null}
@@ -2110,65 +2020,32 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
                 {hasHoverActions ? (
                   /* fork:end sidebar-v2-draft-rows */
-                  <span
+                  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+                     The cell is custom/ThreadRowActionCell, shared with a sprint's thread cards. */
+                  <ThreadRowActionCell
                     /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
                     data-fork-thread-card-actions=""
                     /* fork:end fork-cool-darker-theme */
-                    className={cn(
-                      // Zero-width at rest so a settled row's title still runs
-                      // the full width of the card when nothing is pointing at
-                      // it; the column only widens once the actions are
-                      // actually showing, and the title re-truncates to match.
-                      // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                      // focus-within:overflow-visible, because the clip that
-                      // collapses this to zero width also cuts the focus ring:
-                      // it is a box-shadow 4px outside a button the wrapper
-                      // hugs exactly, so a keyboard user got no indicator at
-                      // all on the one control the ring was added for. Only
-                      // lifted while focus is inside, which is the same
-                      // condition that widens the wrapper.
-                      //
-                      // The offset is derived in custom/sidebarV2TrailingColumn
-                      // with the rest of the column's.
-                      // fork:end sidebar-v2-row-action-hit-area
-                      SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-                      "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
-                      snoozeMenuOpen && "w-auto opacity-100",
-                      isSwept && "hidden",
-                    )}
+                    reveal="v2-row"
+                    open={snoozeMenuOpen}
+                    // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
+                    className={cn(SIDEBAR_V2_TRAILING_OFFSET.cardActions, isSwept && "hidden")}
+                    onPin={rowActions.pin ? handlePinClick : null}
+                    snooze={
+                      showSnoozeButton
+                        ? {
+                            open: snoozeMenuOpen,
+                            onOpenChange: setSnoozeMenuOpen,
+                            onSnooze: handleSnoozePreset,
+                            timestampFormat: props.timestampFormat,
+                            environmentId: thread.environmentId,
+                          }
+                        : null
+                    }
+                    onSettle={rowActions.settle ? handleSettleClick : null}
+                    onSettlePointerDown={handleActionPointerDown}
                   >
-                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                      Pin leads the cell, ahead of snooze. A pinned card
-                      unpins from its marker (pinIndicator), not from here. */}
-                    {showPinAction ? (
-                      <SidebarV2IconButton aria-label="Pin thread" onClick={handlePinClick}>
-                        <PinIcon weight="stroke" className="size-3" />
-                      </SidebarV2IconButton>
-                    ) : null}
-                    {/* fork:end sidebar-v2-row-action-hit-area */}
-                    {showSnoozeButton ? (
-                      <SnoozeMenuButton
-                        open={snoozeMenuOpen}
-                        onOpenChange={setSnoozeMenuOpen}
-                        onSnooze={handleSnoozePreset}
-                        timestampFormat={props.timestampFormat}
-                        environmentId={thread.environmentId}
-                      />
-                    ) : null}
-                    {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-                    {props.settlementSupported ? (
-                      <SidebarV2IconButton
-                        aria-label="Settle thread"
-                        onClick={handleSettleClick}
-                        onPointerDown={handleActionPointerDown}
-                      >
-                        {/* Icon-only in v2: at 282px the "Settle" text pushed the
-                          hover actions over the title, which now shares their
-                          line. `aria-label` carries the name. */}
-                        <CheckIcon className="size-3" />
-                      </SidebarV2IconButton>
-                    ) : null}
-                    {/* fork:end sidebar-v2-row-action-hit-area */}
+                    {/* fork:end fork-sprints */}
                     {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
                     {showDiscardDraft ? (
                       <SidebarV2IconButton
@@ -2179,7 +2056,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                       </SidebarV2IconButton>
                     ) : null}
                     {/* fork:end sidebar-v2-draft-rows */}
-                  </span>
+                  </ThreadRowActionCell>
                 ) : null}
                 {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
                   Pinned state rides the title line as a 12px glyph ahead of
@@ -3574,7 +3451,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end sidebar-v2-draft-rows */
 
   const attemptSettle = useCallback(
-    (threadRef: ScopedThreadRef, opts: { coSettlingKeys?: ReadonlySet<string> } = {}) => {
+    (
+      threadRef: ScopedThreadRef,
+      opts: {
+        coSettlingKeys?: ReadonlySet<string>;
+        /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+        stayOnThread?: boolean;
+        /* fork:end fork-sprints */
+      } = {},
+    ) => {
       void (async () => {
         const threadKey = scopedThreadKey(threadRef);
         /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
@@ -3583,7 +3468,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         if (settlingThreadKeysRef.current.has(threadKey)) return;
         settlingThreadKeysRef.current.add(threadKey);
         try {
-          const navigateAfterSettle = planForwardNavigation(threadKey, opts.coSettlingKeys);
+          const navigateAfterSettle =
+            /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+            opts.stayOnThread === true
+              ? null
+              : /* fork:end fork-sprints */
+                planForwardNavigation(threadKey, opts.coSettlingKeys);
           if (navigateAfterSettle) departRouteThread(threadKey);
           const result = await settleThread(threadRef);
           if (result._tag === "Failure") {
@@ -3970,7 +3860,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     async (
       threadRef: ScopedThreadRef,
       preset: Pick<SnoozePreset, "snoozedUntil">,
-      opts: { coSnoozingKeys?: ReadonlySet<string> } = {},
+      opts: {
+        coSnoozingKeys?: ReadonlySet<string>;
+        /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+        stayOnThread?: boolean;
+        /* fork:end fork-sprints */
+      } = {},
     ) => {
       const threadKey = scopedThreadKey(threadRef);
       /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
@@ -3985,7 +3880,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       try {
         // Snoozing the open thread moves you forward, same as settle —
         // both park the thread you're done with for now.
-        const navigateAfterSnooze = planForwardNavigation(threadKey, opts.coSnoozingKeys);
+        const navigateAfterSnooze =
+          /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+          opts.stayOnThread === true
+            ? null
+            : /* fork:end fork-sprints */
+              planForwardNavigation(threadKey, opts.coSnoozingKeys);
         if (navigateAfterSnooze) departRouteThread(threadKey);
         const result = await snoozeThread(threadRef, preset.snoozedUntil);
         if (result._tag === "Failure") {
@@ -4021,7 +3921,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (
       threadRef: ScopedThreadRef,
       preset: Pick<SnoozePreset, "snoozedUntil">,
-      opts: { coSnoozingKeys?: ReadonlySet<string> } = {},
+      opts: {
+        coSnoozingKeys?: ReadonlySet<string>;
+        /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+        stayOnThread?: boolean;
+        /* fork:end fork-sprints */
+      } = {},
     ) => {
       void (async () => {
         const outcome = await performSnooze(threadRef, preset, opts);
@@ -4789,6 +4694,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this menu in the module-level registry the collapsed tabs open it through
   useEffect(() => registerSidebarThreadMenu(handleThreadContextMenu), [handleThreadContextMenu]);
   /* fork:end fork-collapsed-thread-tabs */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the row actions in the module-level registry a bot panel's thread cards run them through
+  useEffect(
+    () =>
+      registerSidebarThreadActions({
+        pin: attemptPin,
+        unpin: attemptUnpin,
+        // A card's thread is off this list, so there is no next card to move on to: stay on it.
+        snooze: (threadRef, preset) => attemptSnooze(threadRef, preset, { stayOnThread: true }),
+        wake: attemptUnsnooze,
+        settle: (threadRef) => attemptSettle(threadRef, { stayOnThread: true }),
+        unsettle: attemptUnsettle,
+      }),
+    [attemptPin, attemptUnpin, attemptSnooze, attemptUnsnooze, attemptSettle, attemptUnsettle],
+  );
+  /* fork:end fork-sprints */
 
   // Thread jump (cmd+1..9) and prev/next traversal reuse the same commands as
   // v1 — the keybinding layer is shared, only the ordered list differs.
@@ -5101,7 +5022,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         variant={rowVariant}
         // Snoozed rows wake, settled rows un-settle, and cards settle.
         variantAction={
-          section === "snoozed" ? "unsnooze" : section === "settled" ? "unsettle" : "settle"
+          /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+          threadRowVariantAction(section)
+          /* fork:end fork-sprints */
         }
         settlementSupported={
           /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */

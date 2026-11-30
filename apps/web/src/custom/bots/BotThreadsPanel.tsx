@@ -355,7 +355,7 @@ export function useBotThreadsRow(
       void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
     },
     // The thread's own menu.
-    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
       event.preventDefault();
       openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
     },
@@ -374,18 +374,33 @@ export function BotThreadsRowFrame(props: {
   readonly time: string;
   readonly current: boolean;
   readonly onOpen: () => void;
-  readonly onContextMenu?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+  readonly onContextMenu?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   readonly detail: ReactNode;
   readonly arm?: boolean;
+  /** The time's slot, when something more than the time fills it (a card's row actions). */
+  readonly trailing?: ReactNode;
 }) {
+  const { onContextMenu } = props;
   return (
     <li>
       <ListItem
+        // A div, as the sidebar's rows are, so the row actions can sit inside it.
+        nativeButton={false}
+        render={<div />}
         aria-current={props.current ? "page" : undefined}
-        onClick={props.onOpen}
-        onContextMenu={props.onContextMenu}
+        // A menu the row holds is portaled out of it, but React still bubbles its events here.
+        onClick={(event) => {
+          if (event.currentTarget.contains(event.target as Node)) props.onOpen();
+        }}
+        onContextMenu={
+          onContextMenu === undefined
+            ? undefined
+            : (event) => {
+                if (event.currentTarget.contains(event.target as Node)) onContextMenu(event);
+              }
+        }
         className={cn(
-          "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "group/bot-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           props.current && "bg-accent",
         )}
         data-testid="bot-threads-row"
@@ -400,9 +415,11 @@ export function BotThreadsRowFrame(props: {
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
-          <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
-            {props.time}
-          </span>
+          {props.trailing ?? (
+            <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
+              {props.time}
+            </span>
+          )}
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.
