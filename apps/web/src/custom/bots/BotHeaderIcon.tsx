@@ -7,7 +7,7 @@ import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import { useQuietThreadShell } from "~/state/entities";
 
-import { Package04Icon, WorkflowSquare10Icon } from "../icons/lucide-hugeicons";
+import { CoordinatorIcon, Package04Icon } from "../icons/lucide-hugeicons";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 /** Its sidebar section's icon, at the sidebar labels' size and gap (SidebarV2SectionLabel). Other
@@ -17,7 +17,7 @@ export function BotHeaderIcon(props: { readonly threadRef: ScopedThreadRef }) {
   if (shell === null) return null;
   if (isSprintThread(shell.source)) return <Package04Icon className="mr-1.5 size-4 shrink-0" />;
   if (isForkCoordinatorThread(shell.source)) {
-    return <WorkflowSquare10Icon className="mr-1.5 size-4 shrink-0" />;
+    return <CoordinatorIcon className="mr-1.5 size-4 shrink-0" />;
   }
   return null;
 }

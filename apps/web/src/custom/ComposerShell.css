@@ -259,8 +259,8 @@
 }
 
 :root[data-fork="noahhendrickson-t3code"] button[data-fork-monitoring-task]:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
+  outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
 /* The PR chip wears its state: a deep fill, the state's ink on the glyph and number, and an

@@ -21,8 +21,7 @@
   },
   "apps/fork-storybook/stories/components/Button.stories.tsx": {
     "hash": "55e3fcd7dfb840d9",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "15:3730"
   },
   "apps/fork-storybook/stories/components/ButtonGroup.stories.tsx": {
     "hash": "1b38c6133ab9f3bd",
@@ -36,8 +35,7 @@
   },
   "apps/fork-storybook/stories/components/Checkbox.stories.tsx": {
     "hash": "9d137eb0c123650d",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "27:2078"
   },
   "apps/fork-storybook/stories/components/Collapsible.stories.tsx": {
     "hash": "a8a4dae7a42123ae",
@@ -56,8 +54,7 @@
   },
   "apps/fork-storybook/stories/components/Combobox.stories.tsx": {
     "hash": "25f451cc4013bccb",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "62:32"
   },
   "apps/fork-storybook/stories/components/Command.stories.tsx": {
     "hash": "9f8d1b9dffacbad9",
@@ -91,8 +88,7 @@
   },
   "apps/fork-storybook/stories/components/Input.stories.tsx": {
     "hash": "0758416e0afaf4e2",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "21:80"
   },
   "apps/fork-storybook/stories/components/InputGroup.stories.tsx": {
     "hash": "9df1cc3b948bbe78",
@@ -146,8 +142,7 @@
   },
   "apps/fork-storybook/stories/components/RadioGroup.stories.tsx": {
     "hash": "b408a07fa10d1af8",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "28:30"
   },
   "apps/fork-storybook/stories/components/RefreshIcon.stories.tsx": {
     "hash": "6f9ed337af269044",
@@ -161,8 +156,7 @@
   },
   "apps/fork-storybook/stories/components/Select.stories.tsx": {
     "hash": "62de1a0ab56c31e1",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "45:171"
   },
   "apps/fork-storybook/stories/components/Separator.stories.tsx": {
     "hash": "5279d430baf48c30",
@@ -196,8 +190,7 @@
   },
   "apps/fork-storybook/stories/components/Switch.stories.tsx": {
     "hash": "91957c1252211f72",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "30:72"
   },
   "apps/fork-storybook/stories/components/Table.stories.tsx": {
     "hash": "15d01cc8c177cbe5",
@@ -210,8 +203,7 @@
   },
   "apps/fork-storybook/stories/components/Textarea.stories.tsx": {
     "hash": "19a872fecbe8ab95",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "26:76"
   },
   "apps/fork-storybook/stories/components/Toast.stories.tsx": {
     "hash": "95b70da9237c88e8",
@@ -220,8 +212,7 @@
   },
   "apps/fork-storybook/stories/components/Toggle.stories.tsx": {
     "hash": "d1f75d73c69a2a9f",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "39:122"
   },
   "apps/fork-storybook/stories/components/ToggleGroup.stories.tsx": {
     "hash": "cfdc1c68f03dad66",
@@ -254,11 +245,11 @@
     "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "36f7b04c78a62a76",
+    "hash": "9af95ddbc32c269b",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "5702e912ddccd3dd",
+    "hash": "76b6e905f3073e32",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
@@ -286,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "36783db924a689b1",
+    "hash": "6c6f942330058337",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -305,7 +296,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "5f74a75c0eaa2ce6",
+    "hash": "79b5edd2c0075260",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -319,11 +310,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "3cb565c52038d9dd",
+    "hash": "c9defc26106635df",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "c158910e95d77da5",
+    "hash": "56162a86b30f15ac",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -361,7 +352,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "9bf84f31544c6bd6",
+    "hash": "9612b64bcc3f87a0",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -370,7 +361,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "c84d105f149c0a01",
+    "hash": "54edd986ee56ed10",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -383,11 +374,11 @@
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "da0323452ce39503",
+    "hash": "50ded11f4baaf06d",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "1062c5006b19c10b",
+    "hash": "2fcb3f12907b892d",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -415,7 +406,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "b4c3b3830b47f8f1",
+    "hash": "fa7c31f0525d93e9",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
@@ -457,7 +448,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "c2d74316c85c6aef",
+    "hash": "00f3910320f9bd07",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {

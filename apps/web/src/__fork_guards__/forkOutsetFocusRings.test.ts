@@ -60,6 +60,15 @@ describe("fork-outset-focus-rings", () => {
     );
   });
 
+  it("draws every focus ring 1px in the Questions card's blue", () => {
+    const root = rules.find(
+      (rule) => rule.selector.trim() === `:root[${FORK_MARKER_ATTRIBUTE}="${FORK_MARKER_VALUE}"]`,
+    );
+    expect(root?.body).toContain("--fork-focus-ring-width: 1px");
+    expect(root?.body).toContain("--fork-focus-ring-color: var(--fork-question-accent)");
+    expect(rules.some((rule) => rule.selector.includes(":where(:focus-visible)"))).toBe(true);
+  });
+
   it("rings Basic's focused text fields with the outline, as on Flat Glass", () => {
     expect(rules.some((rule) => rule.selector.includes('[data-fork-theme="basic"]'))).toBe(false);
   });
