@@ -1,14 +1,17 @@
 /**
  * A bot hears from its work — see `.fork/customizations.yaml#fork-bot-work-reports`: a queued
  * notice in its conversation when a top-level `bot-work:<bot>` thread settles a turn or waits on
- * someone. A turn the owner watched still reaches it, but tells it to stay quiet.
+ * someone. A turn the owner watched still reaches it, but tells it to stay quiet; one its own wake
+ * started waits out a quiet spell first.
  */
 import {
   CommandId,
   type ForkWorkRequestKind,
   MessageId,
   type OrchestrationV2AppThread,
+  type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
+  type OrchestrationV2Notification,
   type OrchestrationV2Run,
   type OrchestrationV2RuntimeRequest,
   ThreadId,
@@ -31,6 +34,7 @@ import {
 } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
@@ -46,6 +50,62 @@ import { ACTIVE_RUN_STATUSES } from "./ThreadManagementService.ts";
     An open thread records one on every update, at least every 10 seconds while it streams
     (client-runtime threadVisits). */
 export const FORK_BOT_OWNER_WATCH_GRACE = "30 seconds";
+
+/** How long a turn the thread's own work started (a PR check, a review finishing) stays quiet
+    before it reports: longer than a CI run, so a fix-and-recheck loop reports once, at its end. */
+const FORK_BOT_WAKE_QUIET = "20 minutes";
+
+/** Whether a notice is the thread's own work checking in. A question it must answer or ask
+    about, and T3 Code's own notices (a restart resuming the turn), are news instead. */
+function isOwnWorkWake(source: OrchestrationV2Notification["source"]): boolean {
+  switch (source.kind) {
+    case "monitor":
+    case "subagent":
+    case "command":
+    case "background_task":
+      return true;
+    case "delegated_task":
+    case "system":
+      return false;
+    default: {
+      const unhandled: never = source;
+      return unhandled;
+    }
+  }
+}
+
+/** Who started a turn: T3 Code compacting an idle thread, the owner, the thread's own work (a
+    PR watch, a review or command it started finishing), or anyone else (the bot, an agent, a
+    restart). `endsWatch`: the wake says a watched PR merged or closed. */
+export function forkBotTurnStart(
+  message: Pick<
+    OrchestrationV2ConversationMessage,
+    "createdBy" | "idleCompaction" | "notification" | "delegatedCompletion"
+  >,
+): { readonly by: "compaction" | "owner" | "wake" | "other"; readonly endsWatch: boolean } {
+  const endsWatch = Orchestrator.monitorPullRequestStamps(message.notification?.source).some(
+    (stamp) => stamp.watchEnded === true,
+  );
+  if (message.idleCompaction !== undefined) return { by: "compaction", endsWatch };
+  if (message.createdBy === "user") return { by: "owner", endsWatch };
+  const wake =
+    message.delegatedCompletion !== undefined ||
+    (message.notification !== undefined && isOwnWorkWake(message.notification.source));
+  return { by: wake ? "wake" : "other", endsWatch };
+}
+
+/** How long a settled turn's report waits: the owner's grace, a quiet spell for the thread's
+    own check-in, or nothing for a failure, a merged or closed PR, or anyone else's turn. */
+function settledReportWait(
+  start: ReturnType<typeof forkBotTurnStart>,
+  run: OrchestrationV2Run,
+): Duration.Input | null {
+  if (start.by === "owner") return FORK_BOT_OWNER_WATCH_GRACE;
+  if (start.by === "wake" && !start.endsWatch && run.status === "completed") {
+    return FORK_BOT_WAKE_QUIET;
+  }
+  return null;
+}
 
 /** Requests that wait on a person, and what each waits on: a bot can answer a question, never an
     approval. A kind left out never reports. */
@@ -243,23 +303,23 @@ export class ForkBotWorkReports extends Context.Service<
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  // Owner turns wait out the grace off the event stream, for as long as the server runs.
-  const graceScope = yield* Effect.scope;
-  // Grace fibers and the stream report at once; one at a time, each sees the others' notices.
+  // Owner graces and quiet spells wait off the event stream, for as long as the server runs.
+  const waitScope = yield* Effect.scope;
+  // Waiting fibers and the stream report at once; one at a time, each sees the others' notices.
   const reportLock = yield* Semaphore.make(1);
 
   const logFailure = (threadId: ThreadId) => (cause: unknown) =>
     Effect.logWarning("fork-bot-work-report.failed", { threadId, cause });
 
-  /** Who started `run`: T3 Code compacting an idle thread (never reported), the owner from the
-      work thread, or anyone else (the bot, an agent, a wake). */
-  const runOrigin = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+  /** Who started `run` (forkBotTurnStart); a run whose message is gone counts as anyone's. */
+  const turnStart = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
     const { messages } = yield* projections.getThreadRecords(threadId, ["messages"], {
       messageIds: [run.userMessageId],
     });
     const message = messages[0];
-    if (message?.idleCompaction !== undefined) return "compaction" as const;
-    return message?.createdBy === "user" ? ("owner" as const) : ("other" as const);
+    return message === undefined
+      ? ({ by: "other", endsWatch: false } as const)
+      : forkBotTurnStart(message);
   });
 
   /** The text of `run`'s last assistant reply, or null when it left none. */
@@ -297,7 +357,7 @@ const make = Effect.gen(function* () {
     });
     const latest = runs.find((candidate) => candidate.ordinal > run.ordinal);
     if (latest === undefined || STOPPED_RUN_STATUSES.includes(latest.status)) return null;
-    if ((yield* runOrigin(threadId, latest)) === "compaction") return null;
+    if ((yield* turnStart(threadId, latest)).by === "compaction") return null;
     return latest.status === "completed" || latest.status === "failed"
       ? ("reported" as const)
       : ("pending" as const);
@@ -399,19 +459,20 @@ const make = Effect.gen(function* () {
     });
   }, reportLock.withPermits(1));
 
-  /** For a turn the owner started: waits out the grace off the event stream, then sends what
-      `decide` makes of what the owner saw, if anything. */
-  const afterOwnerGrace = (
+  /** Waits `wait` off the event stream, then sends what `decide` makes of it, if anything: the
+      owner's grace (what they saw) or a wake's quiet spell (report sees what came since). */
+  const afterWait = (
+    wait: Duration.Input,
     work: OrchestrationV2AppThread,
     botId: ThreadId,
     key: string,
     decide: Effect.Effect<Report | null, ProjectionStore.ProjectionStoreV2Error>,
   ) =>
-    Effect.sleep(FORK_BOT_OWNER_WATCH_GRACE).pipe(
+    Effect.sleep(wait).pipe(
       Effect.andThen(decide),
       Effect.flatMap((value) => (value === null ? Effect.void : report(work, botId, key, value))),
       Effect.catchCause(logFailure(work.id)),
-      Effect.forkIn(graceScope),
+      Effect.forkIn(waitScope),
       Effect.asVoid,
     );
 
@@ -434,17 +495,22 @@ const make = Effect.gen(function* () {
         const work = yield* projections.getThread(event.threadId);
         const botId = forkBotWorkOwnerId(work);
         if (botId === null) return;
-        const origin = yield* runOrigin(work.id, run);
-        if (origin === "compaction") return;
+        const start = yield* turnStart(work.id, run);
+        if (start.by === "compaction") return;
         const key = `${work.id}:${run.id}:${run.status}`;
-        if (origin === "other") return yield* report(work, botId, key, { kind: "settled", run });
-        yield* afterOwnerGrace(
+        const wait = settledReportWait(start, run);
+        if (wait === null) return yield* report(work, botId, key, { kind: "settled", run });
+        // After a quiet spell, a newer turn that settled meanwhile speaks for this one.
+        yield* afterWait(
+          wait,
           work,
           botId,
           key,
-          ownerWasThere(work.id, run.completedAt ?? event.occurredAt).pipe(
-            Effect.map((seen) => ({ kind: seen ? "watched" : "settled", run }) as const),
-          ),
+          start.by === "owner"
+            ? ownerWasThere(work.id, run.completedAt ?? event.occurredAt).pipe(
+                Effect.map((seen) => ({ kind: seen ? "watched" : "settled", run }) as const),
+              )
+            : Effect.succeed({ kind: "settled", run } as const),
         );
         return;
       }
@@ -460,13 +526,14 @@ const make = Effect.gen(function* () {
             ? undefined
             : (yield* projections.getThreadRecords(work.id, ["runs"], { runIds: [event.runId] }))
                 .runs[0];
-        const origin = run === undefined ? "other" : yield* runOrigin(work.id, run);
-        if (origin === "compaction") return;
+        const by = run === undefined ? "other" : (yield* turnStart(work.id, run)).by;
+        if (by === "compaction") return;
         const key = `${work.id}:${request.id}`;
         const value: Report = { kind: "request", request, waits };
-        if (origin === "other") return yield* report(work, botId, key, value);
+        if (by !== "owner") return yield* report(work, botId, key, value);
         // The owner answers it there if they saw it ask, and nothing is sent once it is answered.
-        yield* afterOwnerGrace(
+        yield* afterWait(
+          FORK_BOT_OWNER_WATCH_GRACE,
           work,
           botId,
           key,
