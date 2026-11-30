@@ -80,8 +80,9 @@ function isOwnWorkWake(source: OrchestrationV2Notification["source"]): boolean {
 const FORK_BOT_RESEND_DELAY = "15 seconds";
 /** How recently a thread's latest turn must have finished for that pass to send its report. */
 const FORK_BOT_RESEND_WINDOW = "24 hours";
-/** The most reports that pass sends: the turns that finished last. */
-const FORK_BOT_RESEND_LIMIT = 20;
+/** The most reports that pass sends: those of the turns that finished last. Turns that already have
+    their notice take none of it. */
+export const FORK_BOT_RESEND_LIMIT = 20;
 
 /** A settled turn's key in its notice's message and command ids. */
 const settledKey = (threadId: ThreadId, run: OrchestrationV2Run) =>
@@ -89,7 +90,7 @@ const settledKey = (threadId: ThreadId, run: OrchestrationV2Run) =>
 
 /** The turns the restart pass considers: the latest turn of each bot work thread (`works`, each
     with the bot it works for) when it completed or failed at or after `after` and its bot is
-    live; the `limit` that finished last, oldest first. */
+    live; oldest first. */
 export function latestSettledTurns(
   works: ReadonlyArray<{
     readonly shell: Pick<
@@ -100,7 +101,6 @@ export function latestSettledTurns(
   }>,
   liveBots: ReadonlySet<ThreadId>,
   after: DateTime.Utc,
-  limit: number,
 ) {
   return works
     .flatMap(({ shell, botId }) => {
@@ -113,8 +113,7 @@ export function latestSettledTurns(
         ? [{ threadId: shell.id, botId, runId: shell.latestRunId, finishedAt }]
         : [];
     })
-    .toSorted((left, right) => DateTime.Order(left.finishedAt, right.finishedAt))
-    .slice(-limit);
+    .toSorted((left, right) => DateTime.Order(left.finishedAt, right.finishedAt));
 }
 
 /** Who started a turn: T3 Code compacting an idle thread, the owner, the thread's own work (a
@@ -610,28 +609,19 @@ const make = Effect.gen(function* () {
     (effect, event) => effect.pipe(Effect.catchCause(logFailure(event.threadId))),
   );
 
-  /** Re-sends the report of one turn the pass picked, when it has none: what became of it. */
-  const resendTurn = Effect.fnUntraced(function* (
+  /** A turn the pass picked, with its run when its report is still missing: "reported" when the
+      bot already has its notice, null when the run is gone or no longer settled. */
+  const missingReport = Effect.fnUntraced(function* (
     turn: ReturnType<typeof latestSettledTurns>[number],
-    now: DateTime.Utc,
   ) {
     const { runs } = yield* projections.getThreadRecords(turn.threadId, ["runs"], {
       runIds: [turn.runId],
     });
     const run = runs[0];
-    if (run === undefined || (run.status !== "completed" && run.status !== "failed")) {
-      return "skipped" as const;
-    }
-    if (yield* noticed(turn.botId, settledKey(turn.threadId, run))) return "reported" as const;
-    const since = run.completedAt ?? turn.finishedAt;
-    const sent = yield* reportSettled(
-      yield* projections.getThread(turn.threadId),
-      turn.botId,
-      run,
-      since,
-      DateTime.toEpochMillis(now) - DateTime.toEpochMillis(since),
-    );
-    return sent ? ("resent" as const) : ("skipped" as const);
+    if (run === undefined || (run.status !== "completed" && run.status !== "failed")) return null;
+    return (yield* noticed(turn.botId, settledKey(turn.threadId, run)))
+      ? ("reported" as const)
+      : { turn, run };
   });
 
   /** The stream starts at the latest event, and graces, quiet spells and holds live in memory, so
@@ -666,18 +656,34 @@ const make = Effect.gen(function* () {
         .filter((shell) => isForkBotThread(shell.tags))
         .map((shell) => shell.id),
     );
-    const missed = latestSettledTurns(works, liveBots, after, FORK_BOT_RESEND_LIMIT);
-    const outcomes = yield* Effect.forEach(missed, (turn) =>
-      resendTurn(turn, now).pipe(
-        Effect.catchCause((cause) =>
-          logFailure(turn.threadId)(cause).pipe(Effect.as("skipped" as const)),
-        ),
+    const turns = latestSettledTurns(works, liveBots, after);
+    const checked = yield* Effect.forEach(turns, (turn) =>
+      missingReport(turn).pipe(
+        Effect.catchCause((cause) => logFailure(turn.threadId)(cause).pipe(Effect.as(null))),
+      ),
+    );
+    // The cap counts reports to send, so a turn that already has its notice takes none of it.
+    const missing = checked
+      .flatMap((entry) => (entry === null || entry === "reported" ? [] : [entry]))
+      .slice(-FORK_BOT_RESEND_LIMIT);
+    const sent = yield* Effect.forEach(missing, ({ turn, run }) =>
+      Effect.gen(function* () {
+        const since = run.completedAt ?? turn.finishedAt;
+        return yield* reportSettled(
+          yield* projections.getThread(turn.threadId),
+          turn.botId,
+          run,
+          since,
+          DateTime.toEpochMillis(now) - DateTime.toEpochMillis(since),
+        );
+      }).pipe(
+        Effect.catchCause((cause) => logFailure(turn.threadId)(cause).pipe(Effect.as(false))),
       ),
     );
     return {
-      qualified: missed.length,
-      alreadyReported: outcomes.filter((outcome) => outcome === "reported").length,
-      resent: outcomes.filter((outcome) => outcome === "resent").length,
+      qualified: turns.length,
+      alreadyReported: checked.filter((entry) => entry === "reported").length,
+      resent: sent.filter(Boolean).length,
     };
   });
 

@@ -914,11 +914,37 @@ it("picks each live bot's work threads whose latest turn settled in the window, 
     ],
     new Set([botId]),
     start,
-    3,
   );
-  // Oldest first, and the cap drops the ones that finished earliest.
   assert.deepEqual(
     picked.map((turn) => String(turn.threadId)),
-    ["thread:failed", "thread:mid", "thread:late"],
+    ["thread:first", "thread:failed", "thread:mid", "thread:late"],
   );
 });
+
+it.effect("sends at most the cap, counting only turns whose report is still missing", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const limit = ForkBotWorkReports.FORK_BOT_RESEND_LIMIT;
+    const sprints: Array<ThreadId> = [];
+    // One more unreported turn than the cap, then a newer one that already has its notice.
+    for (let index = 0; index <= limit; index++) {
+      const { sprintId, run } = yield* child(`turn-${index}`);
+      yield* settleUnheard(run);
+      sprints.push(sprintId);
+      yield* TestClock.adjust("1 minute");
+    }
+    const heard = yield* child("heard-last");
+    yield* reactor.handle(yield* settleUnheard(heard.run));
+
+    assert.deepEqual(yield* reactor.resendMissed(), {
+      qualified: limit + 2,
+      alreadyReported: 1,
+      resent: limit,
+    });
+    const counts = yield* Effect.forEach(sprints, (sprintId) =>
+      keysOf(sprintId).pipe(Effect.map((keys) => keys.length)),
+    );
+    // The reported turn took none of the cap: only the oldest missing one is left out.
+    assert.deepEqual(counts, [0, ...Array(limit).fill(1)]);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
