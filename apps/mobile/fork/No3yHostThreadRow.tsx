@@ -14,7 +14,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { PullRequestChecksState } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -148,23 +148,26 @@ function useModelWords(thread: EnvironmentThreadShell) {
   };
 }
 
+const COLUMN_GAP = 8;
+const LINE_GAP = 6;
+const ACTIVITY_LINE_HEIGHT = 16;
 const ARM_STROKE = 1.25;
-/** The third line's text sits this far in; the arm stops 8pt short of it, as on web. */
-const ARM_TEXT_INSET = 10;
+/** The arm runs this far into the text column; the activity text starts 8pt past its end. */
+const ARM_OVERHANG = 2;
+const ARM_TEXT_INSET = ARM_OVERHANG + 8;
 
 /** The arm that drops from the mark past the second line and turns into the third, as web's
-    sprint thread card draws it (BotThreadsRowFrame): it starts a row gap under the mark, is
-    centred on it, and turns 3/8 of the third line above its end. */
-function Arm(props: { readonly color: string }) {
+    sprint thread card draws it (BotThreadsRowFrame): centred on the mark, turning 3/8 of the
+    third line above its end. That line grows with the system text size, so the turn does too. */
+function Arm(props: { readonly color: string; readonly fontScale: number }) {
   return (
     <View
       style={{
         flex: 1,
-        marginTop: 6,
-        marginBottom: 16 * 0.375,
+        marginTop: LINE_GAP,
+        marginBottom: ACTIVITY_LINE_HEIGHT * props.fontScale * 0.375,
         marginLeft: (NO3Y_STATUS_MARK_SIZE - ARM_STROKE) / 2,
-        // Across the 8pt gap and 2pt into the text column, as on web.
-        marginRight: -(8 + 2),
+        marginRight: -(COLUMN_GAP + ARM_OVERHANG),
         borderLeftWidth: ARM_STROKE,
         borderBottomWidth: ARM_STROKE,
         borderBottomLeftRadius: 6,
@@ -191,15 +194,16 @@ export function No3yHostThreadRowBody(props: {
   const { shown, hidden } = botThreadRowChipsShown(rowChips(thread, props.pr));
   const model = useModelWords(thread);
   const activity = no3yHostRowActivity(thread, props.statusKind);
+  const { fontScale } = useWindowDimensions();
   // The mark's column stretches to the row's height and the mark sits at its top, on the title's
   // line however many lines follow; the arm fills the rest.
   return (
-    <View style={{ flex: 1, flexDirection: "row", gap: 8 }}>
+    <View style={{ flex: 1, flexDirection: "row", gap: COLUMN_GAP }}>
       <View style={{ width: NO3Y_STATUS_MARK_SIZE }}>
         <No3yStatusMark kind={props.statusKind} palette={palette} />
-        {activity === null ? null : <Arm color={palette.metaInk} />}
+        {activity === null ? null : <Arm color={palette.metaInk} fontScale={fontScale} />}
       </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text
             numberOfLines={1}
@@ -265,7 +269,7 @@ export function No3yHostThreadRowBody(props: {
               paddingLeft: ARM_TEXT_INSET,
               ...NO3Y_FONT.regular,
               fontSize: 13,
-              lineHeight: 16,
+              lineHeight: ACTIVITY_LINE_HEIGHT,
               color: palette.quietInk,
             }}
           >
