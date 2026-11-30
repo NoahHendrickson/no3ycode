@@ -124,3 +124,16 @@
   outline-color: var(--fork-focus-ring-color);
   outline-width: var(--fork-focus-ring-width);
 }
+
+/* A scroll viewport's outside is a clipping edge, so its ring stays inside it. */
+:root[data-fork="noahhendrickson-t3code"] [data-slot="scroll-area-viewport"]:focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  outline: var(--fork-focus-ring-width) solid var(--fork-focus-ring-color);
+  outline-offset: calc(-1 * var(--fork-focus-ring-width));
+}
+
+/* The thread rename fields already draw a 1px ring; focus only recolours it. */
+:root[data-fork="noahhendrickson-t3code"] :where([class*="focus:ring-"]:focus) {
+  --tw-ring-color: var(--fork-focus-ring-color);
+}
