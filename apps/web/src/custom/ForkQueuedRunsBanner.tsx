@@ -38,7 +38,7 @@ import {
   ComposerCardRemoveButton,
   ComposerCardTitle,
 } from "./ComposerCardParts";
-import { InboxDownloadIcon, ListNumberIcon, PencilEditIcon } from "./icons/lucide-hugeicons";
+import { InboxDownloadIcon, PencilEditIcon, QueueIcon } from "./icons/lucide-hugeicons";
 
 import { useAssetUrls } from "~/assets/assetUrls";
 import { m } from "~/i18n/messages";
@@ -388,8 +388,8 @@ export function ForkQueuedRunsBanner({
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => props.onExpandedChange(false)}
         >
-          <ComposerBanner.Icon>
-            <ListNumberIcon />
+          <ComposerBanner.Icon className="[&>svg]:size-4">
+            <QueueIcon />
           </ComposerBanner.Icon>
           <ComposerCardTitle count={items.length}>Queued</ComposerCardTitle>
           <ComposerBanner.Actions>
