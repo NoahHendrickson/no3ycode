@@ -29,11 +29,11 @@ const around = (front: Element, gap = GAP, edge?: string): Element[] => {
     [tag, { ...attrs, fill: "white", stroke: "none", key: `${key}-front` }],
   ];
 };
-const solid = (bodies: Element[], knockouts: Element[]): GlyphDrawing => ({
+const solid = (bodies: Element[], knockouts: Element[], plain: Element[] = []): GlyphDrawing => ({
   bodies,
   knockouts,
   holes: [],
-  plain: [],
+  plain,
 });
 
 const FolderClosed = solid(
@@ -185,17 +185,19 @@ const ArchiveArrowUp = solid(
   ],
 );
 
-// Only the box is solid (owner, 2026-11-30): the lid and its split stay stroked, and the box's
-// outline is stroked over its fill so the solid keeps the outline's silhouette. The label lines
-// are cut at the outline's stroke width.
-const PACKAGE04_BOX =
-  "M2.49219 7.5V13.5C2.49219 17.2712 2.49219 19.1569 3.66376 20.3284C4.83533 21.5 6.72095 21.5 10.4922 21.5H13.4922C17.2634 21.5 19.149 21.5 20.3206 20.3284C21.4922 19.1569 21.4922 17.2712 21.4922 13.5V7.5Z";
-const Package04: GlyphDrawing = {
-  bodies: [body("box", PACKAGE04_BOX)],
-  knockouts: [cut("label", "M5.99219 18H10.9922M5.99219 15H8.99219", 1.5)],
-  holes: [],
-  plain: [
-    ["path", { d: PACKAGE04_BOX, key: "box-edge" }],
+// Only the box is solid: the outline's own strokes (box sides, lid, split) draw over it, so the
+// solid keeps the outline's silhouette. The fill is cut out under those strokes so translucent
+// ink paints each pixel once instead of stacking where a stroke crosses the fill.
+const PACKAGE04_SIDES =
+  "M2.49219 7.5V13.5C2.49219 17.2712 2.49219 19.1569 3.66376 20.3284C4.83533 21.5 6.72095 21.5 10.4922 21.5H13.4922C17.2634 21.5 19.149 21.5 20.3206 20.3284C21.4922 19.1569 21.4922 17.2712 21.4922 13.5V7.5";
+const Package04 = solid(
+  [body("box", `${PACKAGE04_SIDES}Z`)],
+  [
+    cut("edge", `${PACKAGE04_SIDES}Z`, SEAM_WIDTH),
+    cut("label", "M5.99219 18H10.9922M5.99219 15H8.99219", SEAM_WIDTH),
+  ],
+  [
+    ["path", { d: PACKAGE04_SIDES, key: "sides" }],
     [
       "path",
       {
@@ -205,7 +207,7 @@ const Package04: GlyphDrawing = {
     ],
     ["path", { d: "M11.9922 7.5V2.5", key: "split" }],
   ],
-};
+);
 
 const pipetteCollar = body(
   "collar",
