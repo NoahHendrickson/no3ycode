@@ -6002,7 +6002,10 @@
     (maintainer's report, 2026-11-27: a child still running a review read ready); a dev server
     left up (a command that is only a dev server, not a chain that tests or builds first, and not a
     subagent) still shows but never holds it back (backgroundWork's busy). An archived thread reads
-    "Archived" and offers no card (threadRowLiveState).
+    "Archived" and offers no card (threadRowLiveState). The card and the row's chips read only the
+    PRs the thread owns (threadOwnedPullRequests: created, owner-linked, on its branch, or in a
+    stack it owns); one it only watches is another thread's (owner's report, 2026-11-29: a review
+    thread offered Merge PR for #613, which it only watched).
     Once a launch row has shown that card for a PR, it keeps it while the PR stays open (readyCardLink,
     remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
     updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
