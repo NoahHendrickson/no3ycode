@@ -114,7 +114,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     >
       {showThreadPanelControl ? threadPanelControl : null}
       {/* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */}
-      {showRightPanelControl && botThreadsThreadRef !== undefined ? (
+      {botThreadsThreadRef !== undefined ? (
         <BotThreadsPanelToggle threadRef={botThreadsThreadRef} />
       ) : null}
       {/* fork:end fork-bot-work-threads */}
