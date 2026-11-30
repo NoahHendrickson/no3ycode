@@ -12,10 +12,11 @@ import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
 import { ComposerHandleContext } from "~/composerHandleContext";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
+import { cn } from "~/lib/utils";
 import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
-import { ChevronLeftIcon } from "../icons/lucide-hugeicons";
+import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
 import { BotThreadsCompactRow } from "./BotThreadsCompactRow";
 import {
   BotThreadsCloseButton,
@@ -45,7 +46,7 @@ function BotThreadsChildHeading(props: {
         onClick={() => closeBotThreadsChild(props.botKey)}
         data-testid="bot-threads-child-back"
       >
-        <ChevronLeftIcon />
+        <ArrowLeftIcon />
       </Button>
       <h2 className="min-w-0 flex-1 truncate text-sm font-normal text-foreground">
         {child?.title ?? "Thread"}
@@ -92,7 +93,7 @@ export function BotThreadsChildPanelBody(props: {
   readonly currentThreadRef: ScopedThreadRef;
   readonly rightmost: boolean;
   readonly parentPanel: SideChatParentPanel;
-  /** The header's gap and side insets, with a thread opened or not. */
+  /** The header's gap and left inset, with a thread opened or not. */
   readonly headerClassName: (childOpen: boolean) => string;
   readonly backLabel: string;
   /** The header's title, unless the list is searched. */
@@ -118,7 +119,8 @@ export function BotThreadsChildPanelBody(props: {
         botKey={botKey}
         currentThreadRef={props.currentThreadRef}
         rightmost={props.rightmost}
-        className={props.headerClassName(child !== null)}
+        // pr-3 here and mr-px on the controls: the right panel's 13px to its close button.
+        className={cn("pr-3", props.headerClassName(child !== null))}
       >
         {child !== null ? (
           <BotThreadsChildHeading botKey={botKey} childRef={child} backLabel={props.backLabel} />
@@ -127,7 +129,7 @@ export function BotThreadsChildPanelBody(props: {
         ) : (
           props.title
         )}
-        <span className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
+        <span className="mr-px flex shrink-0 items-center [-webkit-app-region:no-drag]">
           {listShown && child === null ? (
             <>
               {props.controls}
