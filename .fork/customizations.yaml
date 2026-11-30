@@ -8649,21 +8649,18 @@
     delegated task's question and a restart resuming the turn (`system`) are news and report at
     once. So do a failure, a wake that ends a PR watch (merged or closed) and requests, which are
     never held (settledReportWait). Holds and quiet waits live in memory, so a restart drops them,
-    and the event stream starts at the latest event; so 15 seconds after the server starts, one
-    pass (resendMissed) reports each bot work thread whose latest turn completed or failed within
-    the last 24 hours (FORK_BOT_RESEND_WINDOW; at most the 20 that finished last,
-    FORK_BOT_RESEND_LIMIT) and has no notice in the bot's conversation yet, through the same report
-    path, waiting only what is left of its grace or quiet spell. It builds shells only for threads
-    updated in the window (every run event bumps a thread's updatedAt) and for the bots they name,
-    never the whole active list. A turn that finishes around the restart can be judged by both the
-    pass and the live handler, and an owner's turn has two notices (watched or not, under different
-    command ids), so report() sends none for a turn that already has one under any prefix: one
-    notice per turn, whoever judged it first. It holds no persisted state: the
-    notice's message id is the record, and its command id keeps a live event from sending twice. Reports
-    are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
-    queued notice. Notices resume the bot's
-    conversation (no fresh session) and are not held by fork-scheduled-wake-hold. Work-thread
-    notifications are unchanged.
+    and the event stream starts at the latest event; so shortly after the server starts, one pass
+    (resendMissed) re-sends, through the same report path, the report of each bot work thread whose
+    latest turn settled recently and has no notice in the bot's conversation yet, waiting only what
+    is left of its grace or quiet spell. It builds shells only for recently updated threads (every
+    run event bumps a thread's updatedAt) and the bots they name, never the whole active list. The
+    pass and the live handler can both judge a turn that finishes around the restart, and an owner's
+    turn has two notices (watched or not, under different command ids), so report() sends none for a
+    turn that already has one: one notice per turn, whoever judged it first. The pass holds no
+    persisted state: the notice's message id is the record. Reports are sent one at a time (a
+    semaphore), so concurrent grace waits cannot both miss the other's queued notice. Notices resume
+    the bot's conversation (no fresh session) and are not held by fork-scheduled-wake-hold.
+    Work-thread notifications are unchanged.
     The notification's system source carries forkWorkReport: the work thread and, for a
     question or approval, the request (id and ForkWorkRequestKind, classified once in
     WAITING_REQUEST_KINDS), so a client reads the

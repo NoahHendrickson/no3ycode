@@ -17,6 +17,7 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
+  RunId,
   RuntimeRequestId,
   ThreadId,
   TurnItemId,
@@ -28,7 +29,6 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as TestClock from "effect/testing/TestClock";
 
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -768,27 +768,14 @@ const restartHarness = Effect.fnUntraced(function* () {
     });
   const keysOf = (sprintId: ThreadId) =>
     reportsOf(sprintId).pipe(Effect.map((all) => all.map((report) => String(report.message.id))));
-  /** Runs the pass and returns the counts it logs. */
-  const resend = Effect.fnUntraced(function* () {
-    const logged: Array<unknown> = [];
-    const logger = Logger.make(({ message }) => {
-      const [name, counts] = Array.isArray(message) ? message : [message];
-      if (name === "fork-bot-work-report.resend-missed") logged.push(counts);
-    });
-    yield* reactor
-      .resendMissed()
-      .pipe(Effect.provide(Logger.layer([logger], { mergeWithExisting: false })));
-    return logged;
-  });
-  return { orchestrator, reactor, child, settleUnheard, keysOf, resend };
+  return { orchestrator, reactor, child, settleUnheard, keysOf };
 });
 
 it.effect(
   "sends a sprint the report a restart lost, once, and never one it already has or an archived sprint's",
   () =>
     Effect.gen(function* () {
-      const { orchestrator, reactor, child, settleUnheard, keysOf, resend } =
-        yield* restartHarness();
+      const { orchestrator, reactor, child, settleUnheard, keysOf } = yield* restartHarness();
       const lost = yield* child("lost");
       const heard = yield* child("heard");
       const asleep = yield* child("asleep");
@@ -805,17 +792,24 @@ it.effect(
       });
 
       // The archived sprint's child never qualifies; the heard one is skipped before any send.
-      assert.deepEqual(yield* resend(), [{ qualified: 2, alreadyReported: 1, resent: 1 }]);
+      assert.deepEqual(yield* reactor.resendMissed(), {
+        qualified: 2,
+        alreadyReported: 1,
+        resent: 1,
+      });
       // The id the live path gives a report to an idle sprint.
       const lostKeys = [`${FORK_BOT_WORK_NOTE_PREFIX}${lost.workId}:${lost.run.id}:completed`];
       assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
       assert.deepEqual(yield* keysOf(heard.sprintId), heardKeys);
       assert.lengthOf(yield* keysOf(asleep.sprintId), 0);
 
-      assert.deepEqual(yield* resend(), [{ qualified: 2, alreadyReported: 2, resent: 0 }]);
+      assert.deepEqual(yield* reactor.resendMissed(), {
+        qualified: 2,
+        alreadyReported: 2,
+        resent: 0,
+      });
       assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
-      // The live path now writes a sweeping id (the sprint is busy) under the same command id, so
-      // the dispatch replays instead of sending a second notice.
+      // The live path hears the same turn afterwards: it already has its notice, so none is sent.
       yield* reactor.handle(lostEvent);
       assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
@@ -889,21 +883,42 @@ it.effect(
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
-it.effect("resends at most the turns that finished last", () =>
-  Effect.gen(function* () {
-    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
-    const sprints: Array<ThreadId> = [];
-    for (let index = 0; index <= ForkBotWorkReports.FORK_BOT_RESEND_LIMIT; index++) {
-      const { sprintId, run } = yield* child(`turn-${index}`);
-      yield* settleUnheard(run);
-      sprints.push(sprintId);
-      yield* TestClock.adjust("1 minute");
-    }
-
-    yield* reactor.resendMissed();
-    const counts = yield* Effect.forEach(sprints, (sprintId) =>
-      keysOf(sprintId).pipe(Effect.map((keys) => keys.length)),
-    );
-    assert.deepEqual(counts, [0, ...Array(ForkBotWorkReports.FORK_BOT_RESEND_LIMIT).fill(1)]);
-  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
-);
+it("picks each live bot's work threads whose latest turn settled in the window, the newest few", () => {
+  const start = DateTime.makeUnsafe("2026-11-29T12:00:00.000Z");
+  const at = (minutes: number) => DateTime.add(start, { minutes });
+  const botId = ThreadId.make("thread:sprint");
+  const work = (
+    id: string,
+    status: "completed" | "failed" | "running" | "interrupted",
+    finishedAt: DateTime.Utc | null,
+    bot = botId,
+  ) => ({
+    shell: {
+      id: ThreadId.make(id),
+      status,
+      latestRunId: RunId.make(`run:${id}`),
+      latestRunCompletedAt: finishedAt,
+    },
+    botId: bot,
+  });
+  const picked = ForkBotWorkReports.latestSettledTurns(
+    [
+      work("thread:late", "completed", at(30)),
+      work("thread:too-old", "completed", at(-1)),
+      work("thread:failed", "failed", at(10)),
+      work("thread:running", "running", null),
+      work("thread:stopped", "interrupted", at(20)),
+      work("thread:asleep", "completed", at(25), ThreadId.make("thread:archived-sprint")),
+      work("thread:first", "completed", at(0)),
+      work("thread:mid", "completed", at(20)),
+    ],
+    new Set([botId]),
+    start,
+    3,
+  );
+  // Oldest first, and the cap drops the ones that finished earliest.
+  assert.deepEqual(
+    picked.map((turn) => String(turn.threadId)),
+    ["thread:failed", "thread:mid", "thread:late"],
+  );
+});
