@@ -174,7 +174,7 @@ export function BotThreadsHeader(props: {
   readonly botKey: string;
   readonly currentThreadRef: ScopedThreadRef;
   readonly rightmost: boolean;
-  /** Its gap and side insets. */
+  /** Its gap and left inset; the right inset comes from the panel body. */
   readonly className: string;
   readonly children: ReactNode;
 }) {

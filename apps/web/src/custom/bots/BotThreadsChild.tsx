@@ -12,6 +12,7 @@ import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
 import { ComposerHandleContext } from "~/composerHandleContext";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
+import { cn } from "~/lib/utils";
 import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
@@ -92,7 +93,7 @@ export function BotThreadsChildPanelBody(props: {
   readonly currentThreadRef: ScopedThreadRef;
   readonly rightmost: boolean;
   readonly parentPanel: SideChatParentPanel;
-  /** The header's gap and side insets, with a thread opened or not. */
+  /** The header's gap and left inset, with a thread opened or not. */
   readonly headerClassName: (childOpen: boolean) => string;
   readonly backLabel: string;
   /** The header's title, unless the list is searched. */
@@ -118,7 +119,8 @@ export function BotThreadsChildPanelBody(props: {
         botKey={botKey}
         currentThreadRef={props.currentThreadRef}
         rightmost={props.rightmost}
-        className={props.headerClassName(child !== null)}
+        // pr-3 here and mr-px on the controls: the right panel's 13px to its close button.
+        className={cn("pr-3", props.headerClassName(child !== null))}
       >
         {child !== null ? (
           <BotThreadsChildHeading botKey={botKey} childRef={child} backLabel={props.backLabel} />
@@ -127,7 +129,6 @@ export function BotThreadsChildPanelBody(props: {
         ) : (
           props.title
         )}
-        {/* mr-px: the right panel's close button sits 13px in, past its 12px padding. */}
         <span className="mr-px flex shrink-0 items-center [-webkit-app-region:no-drag]">
           {listShown && child === null ? (
             <>

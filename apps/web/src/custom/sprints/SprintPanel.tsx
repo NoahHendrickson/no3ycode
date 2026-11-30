@@ -54,8 +54,8 @@ function SprintPanelBody(props: {
       currentThreadRef={props.currentThreadRef}
       rightmost={props.rightmost}
       parentPanel={props.parentPanel}
-      // The tabs' track fill stands in for the left inset; the right matches the right panel's.
-      headerClassName={() => "gap-1 pr-3 pl-1.5"}
+      // The tabs' track fill stands in for the left inset.
+      headerClassName={() => "gap-1 pl-1.5"}
       backLabel="Back to the sprint's threads"
       // The tabs stand in for the title; the open one names the panel.
       title={<SprintPanelTabStrip sprintKey={sprintKey} tab={tab} />}

@@ -28,7 +28,7 @@ export function CoordinatorPanel(
         currentThreadRef={props.threadRef}
         rightmost={botThreadsPanelRightmost(props)}
         parentPanel={props.parentPanel}
-        headerClassName={(childOpen) => (childOpen ? "gap-1 pr-3 pl-1.5" : "gap-2 pr-3 pl-3.5")}
+        headerClassName={(childOpen) => (childOpen ? "gap-1 pl-1.5" : "gap-2 pl-3.5")}
         backLabel="Back to the coordinator's threads"
         title={
           <h2 className="min-w-0 flex-1 truncate text-sm font-normal text-foreground">Threads</h2>
