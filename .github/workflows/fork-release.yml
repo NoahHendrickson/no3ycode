@@ -46,9 +46,9 @@ on:
         default: false
         type: boolean
       skip_windows:
-        # The release then has no latest.yml, so Windows installs find no
-        # update until a later release ships Windows again.
-        description: "Publish macOS only (Windows installs will not see this release)"
+        # The release then has no latest.yml, so Windows update checks fail
+        # (Settings → About shows the error) until a release ships Windows.
+        description: "Publish macOS only (Windows update checks fail until a release includes Windows)"
         required: false
         default: false
         type: boolean
@@ -305,7 +305,7 @@ jobs:
     # iterating on them must not cost a version number per attempt.
     # `!cancelled()` lets publish run when Windows was skipped on purpose; a
     # needed job that skips otherwise skips publish with it.
-    if: ${{ !inputs.dry_run && !cancelled() && needs.mac.result == 'success' && (needs.windows.result == 'success' || (inputs.skip_windows && needs.windows.result == 'skipped')) }}
+    if: ${{ !inputs.dry_run && !cancelled() && needs.mac.result == 'success' && needs.windows.result == (inputs.skip_windows && 'skipped' || 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -342,10 +342,10 @@ jobs:
           # not just the release that introduced them. Drop the prompt-stash
           # stanza only when installs at v0.1.5 or earlier no longer matter.
           body: |
-            no3y Code for macOS (Apple silicon)${{ !inputs.skip_windows && ' and Windows (x64)' || '' }}, built from `${{ github.sha }}`.
+            no3y Code built from `${{ github.sha }}`.
 
-            - **macOS:** download the `.dmg`. Signed and notarized.
-            ${{ inputs.skip_windows && '- **Windows:** this release has no Windows build. Windows installs stay on their current version until a later release includes one.' || '- **Windows:** download the `.exe` installer. It is not code-signed, so Windows SmartScreen warns on first install: choose **More info → Run anyway**.' }}
+            - **macOS (Apple silicon):** download the `.dmg`. Signed and notarized.
+            ${{ inputs.skip_windows && '- **Windows (x64):** this release has no Windows build. Windows installs stay on their current version until a later release includes one.' || '- **Windows (x64):** download the `.exe` installer. It is not code-signed, so Windows SmartScreen warns on first install: choose **More info → Run anyway**.' }}
 
             Installs update themselves: an update notice appears in the
             sidebar, or check from Settings → General → About. If your
