@@ -3728,7 +3728,7 @@
     The app's default interface face is Cinnabar Interface, a fork-owned typeface:
     Geist reshaped with Anthropic Sans as a visual reference, nothing traced (rounder bowls, a
     shorter-reading lowercase, lighter horizontals, a tailless u, a straight-tailed
-    y, flat-cut S/s/a terminals, Inter's R and a), licensed OFL as a Modified
+    y, short S/s tails cut square, a flat-cut a terminal, Inter's R and a), licensed OFL as a Modified
     Version of Geist and Inter (custom/fonts/cinnabar-interface/OFL.txt). It ships as
     two variable woff2 files — upright and italic, each weight 100..900 — declared
     with @font-face in theme.custom.css, so every weight and the italic are real
