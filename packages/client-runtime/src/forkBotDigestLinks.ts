@@ -2,12 +2,12 @@
  * A thread row's pull request chips — see `.fork/customizations.yaml#fork-sprints`: its own pull
  * request, then its other merged ones, for sprint and coordinator rows on web and iOS.
  */
-import type { EnvironmentThreadShell } from "./state/models.ts";
 import {
-  resolveThreadCurrentPullRequestLink,
-  threadPullRequestKeysEqual,
-  visibleThreadPullRequests,
-} from "./threadPullRequests.ts";
+  resolveThreadOwnedCurrentPullRequestLink,
+  threadOwnedPullRequests,
+} from "./forkOwnedPullRequests.ts";
+import type { EnvironmentThreadShell } from "./state/models.ts";
+import { threadPullRequestKeysEqual, visibleThreadPullRequests } from "./threadPullRequests.ts";
 import type { ThreadLinkedPullRequest, ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { threadPullRequestUpdatedAtMs } from "@t3tools/shared/threadPullRequests";
 
@@ -22,11 +22,14 @@ export interface BotPullRequest {
 
 /** A thread row's pull requests: its own, in the composer chip's order (its current link, else
     the one attached to it, else its branch's), then its other merged ones, newest merge first,
-    so the row keeps showing what the thread already landed. */
+    so the row keeps showing what the thread already landed. Only PRs the thread owns: one it
+    only watches is another thread's. */
 export function botThreadRowPullRequests(
   shell: EnvironmentThreadShell,
 ): ReadonlyArray<BotPullRequest> {
-  const current = resolveThreadCurrentPullRequestLink(shell.pullRequests);
+  const current = resolveThreadOwnedCurrentPullRequestLink(shell);
+  // Both are the thread's own: the owner's legacy attachment and its branch's PR; a watch or
+  // link_pull_request never sets them.
   const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
   const own: BotPullRequest | null =
     current !== null
@@ -39,7 +42,7 @@ export function botThreadRowPullRequests(
     const ms = Date.parse(link.snapshot?.mergedAt ?? "");
     return Number.isNaN(ms) ? threadPullRequestUpdatedAtMs(link) : ms;
   };
-  const merged = visibleThreadPullRequests(shell.pullRequests)
+  const merged = visibleThreadPullRequests(threadOwnedPullRequests(shell))
     .filter(
       (link) =>
         link.snapshot?.state === "merged" &&
