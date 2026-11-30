@@ -535,6 +535,7 @@ describe("threadRowLiveState", () => {
     const state = threadRowLiveState(
       {
         pullRequests: [ready, failing],
+        branch: null,
         pendingBackgroundTasks,
         runtime: { status: runtime },
         archivedAt,
@@ -589,7 +590,12 @@ describe("threadRowLiveState", () => {
     const card = (pr: typeof ready, status: Parameters<typeof threadRowTurnOf>[0]) =>
       readyCardLink(
         threadRowLiveState(
-          { pullRequests: [pr], pendingBackgroundTasks: [], runtime: { status: "idle" } },
+          {
+            pullRequests: [pr],
+            branch: null,
+            pendingBackgroundTasks: [],
+            runtime: { status: "idle" },
+          },
           threadRowTurnOf(status),
         ),
         seen,
@@ -606,6 +612,30 @@ describe("threadRowLiveState", () => {
     // A push re-runs its checks while the thread works: the card stays, and Merge waits.
     expect(card(rerun, "working")).toBe("https://h/o/r/pull/558");
     expect(card(link(558, { state: "merged", isDraft: false }), "ready")).toBeNull();
+  });
+
+  it("offers no merge for a ready PR the thread only watches", () => {
+    const watched = {
+      ...(ready as object),
+      source: "agent",
+      snapshot: { ...(ready as { snapshot: object }).snapshot, headBranch: "t3/other-thread" },
+    } as never;
+    const card = (branch: string | null) =>
+      readyCardLink(
+        threadRowLiveState(
+          {
+            pullRequests: [watched],
+            branch,
+            pendingBackgroundTasks: [],
+            runtime: { status: "idle" },
+          },
+          threadRowTurnOf("ready"),
+        ),
+        new Set(),
+      )?.url ?? null;
+    expect(card("t3/fable-review")).toBeNull();
+    // Opened from a shell and then linked, it is on the thread's own branch: the thread's to merge.
+    expect(card("t3/other-thread")).toBe("https://h/o/r/pull/558");
   });
 });
 

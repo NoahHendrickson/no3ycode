@@ -20,7 +20,7 @@ import {
   type PickedComposerNextStep,
 } from "@t3tools/client-runtime/fork-composer-next-step";
 import { forgetComposerHabit, useComposerHabitSuggestion } from "./composerHabits";
-import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
+import { resolveThreadOwnedCurrentPullRequestLink } from "@t3tools/client-runtime/fork-owned-pull-requests";
 import { useThreadAutoMerge } from "./threadAutoMerge";
 import {
   GitMergeIcon,
@@ -68,7 +68,10 @@ export const ComposerNextStepPill = memo(function ComposerNextStepPill(props: {
   const autoMerge = useThreadAutoMerge(
     props.environmentId,
     props.projectId,
-    resolveThreadCurrentPullRequestLink(props.pullRequests),
+    resolveThreadOwnedCurrentPullRequestLink({
+      pullRequests: props.pullRequests,
+      branch: props.branch,
+    }),
   );
   if (!props.settled || draftHasContent || props.messages === null) return null;
   const step = pickComposerNextStep({

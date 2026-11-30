@@ -12,10 +12,8 @@ import type {
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import { backgroundWork } from "./forkBackgroundWork.ts";
-import {
-  resolveThreadCurrentPullRequestLink,
-  type ThreadPullRequestBadge,
-} from "./threadPullRequests.ts";
+import { resolveThreadOwnedCurrentPullRequestLink } from "./forkOwnedPullRequests.ts";
+import type { ThreadPullRequestBadge } from "./threadPullRequests.ts";
 
 export type PullRequestChipState = ThreadPullRequestBadge["state"];
 
@@ -71,11 +69,12 @@ export interface ThreadRowTurn {
 
 /** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
-    watch or a dev server left up never holds it back), and `open`, its current PR while open,
-    ready or not. An archived thread takes no message, so it says so and offers no merge. */
+    watch or a dev server left up never holds it back), and `open`, its current PR while open;
+    both among the PRs it owns. An archived thread says so and offers no merge. */
 export function threadRowLiveState(
   thread: {
     readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+    readonly branch: string | null;
     readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
     readonly runtime: { readonly status: string } | null;
     readonly archivedAt?: string | null;
@@ -94,7 +93,7 @@ export function threadRowLiveState(
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = turn.waiting && thread.runtime?.status === "idle";
   const idle = (turn.settled || parked) && !busy;
-  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
+  const current = resolveThreadOwnedCurrentPullRequestLink(thread);
   return {
     activity,
     ready:

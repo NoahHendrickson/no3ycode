@@ -7,6 +7,7 @@
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
 
 import type { HabitSuggestion } from "./forkComposerHabits.ts";
+import { threadOwnedPullRequests } from "./forkOwnedPullRequests.ts";
 import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
 
 export type ComposerNextStepKind = "open-pr" | "babysit" | "merge" | "release";
@@ -190,13 +191,17 @@ export function pickComposerNextStep(input: {
     status === null || !status.isRepo || (input.branch !== null && status.refName !== input.branch)
       ? null
       : status;
+  // Only PRs the thread owns, so it never offers to merge one it only watches, nor takes that one
+  // back as unlinked work.
+  const owned = threadOwnedPullRequests({ pullRequests: input.links, branch: input.branch });
+  const notOwned = new Set(input.links.filter((link) => !owned.includes(link)).map((l) => l.url));
   const unlinked = [input.branchPullRequest, input.branch === null ? null : git?.pr].find(
-    (pr) => pr?.state === "open",
+    (pr) => pr?.state === "open" && !notOwned.has(pr.url),
   );
   const step = resolveComposerNextStep({
     lastOwnerPrompt: input.lastOwnerPrompt,
     pullRequest:
-      nextStepPullRequestFromLinks(input.links, input.autoMergeEnabled) ??
+      nextStepPullRequestFromLinks(owned, input.autoMergeEnabled) ??
       (unlinked == null ? null : unlinkedPullRequest(unlinked.url)),
     git:
       git === null

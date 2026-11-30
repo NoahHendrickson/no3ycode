@@ -266,9 +266,9 @@
     "node": "321:626"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
-    "hash": "181e8bdbb984905b",
+    "hash": "e867fdbc9b006d16",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "kit search (2026-11-29) finds no next-step pill component; #623 only changed which PR its auto-merge read uses, nothing visual"
   },
   "apps/fork-storybook/stories/fork/ComposerPermissions.stories.tsx": {
     "hash": "54a0980506432061",

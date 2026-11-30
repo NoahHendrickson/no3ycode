@@ -587,6 +587,10 @@
       "types": "./src/forkThreadEffort.ts",
       "default": "./src/forkThreadEffort.ts"
     },
+    "./fork-owned-pull-requests": {
+      "types": "./src/forkOwnedPullRequests.ts",
+      "default": "./src/forkOwnedPullRequests.ts"
+    },
     "./fork-thread-row-live-state": {
       "types": "./src/forkThreadRowLiveState.ts",
       "default": "./src/forkThreadRowLiveState.ts"
