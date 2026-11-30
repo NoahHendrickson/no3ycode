@@ -12,6 +12,7 @@ function shell(id: string, fields: Partial<EnvironmentThreadShell>): Environment
     id,
     environmentId,
     pullRequests: [],
+    branch: null,
     branchPullRequest: null,
     ...fields,
   } as unknown as EnvironmentThreadShell;
@@ -66,5 +67,22 @@ describe("botThreadRowPullRequests", () => {
       ],
     } as unknown as Partial<EnvironmentThreadShell>);
     expect(botThreadRowPullRequests(thread).map((link) => link.number)).toEqual([562, 560]);
+  });
+
+  it("leaves out the PRs it only watches, open or merged", () => {
+    const watched = (number: number, state: string, mergedAt: string | null = null) => ({
+      ...pr(number, state, mergedAt),
+      source: "agent",
+      snapshot: { ...pr(number, state, mergedAt).snapshot, headBranch: "t3/petal-removal" },
+    });
+    const thread = shell("thread-1", {
+      branch: "t3/fable-review",
+      pullRequests: [
+        pr(621, "merged", "2026-11-29T10:00:00.000Z"),
+        watched(613, "open"),
+        watched(600, "merged", "2026-11-29T11:00:00.000Z"),
+      ],
+    } as unknown as Partial<EnvironmentThreadShell>);
+    expect(botThreadRowPullRequests(thread).map((link) => link.number)).toEqual([621]);
   });
 });

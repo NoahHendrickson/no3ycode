@@ -2,6 +2,7 @@
  * A thread row's pull request chips — see `.fork/customizations.yaml#fork-sprints`: its own pull
  * request, then its other merged ones, for sprint and coordinator rows on web and iOS.
  */
+import { threadOwnedPullRequests } from "./forkThreadRowLiveState.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import {
   resolveThreadCurrentPullRequestLink,
@@ -22,11 +23,13 @@ export interface BotPullRequest {
 
 /** A thread row's pull requests: its own, in the composer chip's order (its current link, else
     the one attached to it, else its branch's), then its other merged ones, newest merge first,
-    so the row keeps showing what the thread already landed. */
+    so the row keeps showing what the thread already landed. Only PRs the thread owns: one it
+    only watches is another thread's. */
 export function botThreadRowPullRequests(
   shell: EnvironmentThreadShell,
 ): ReadonlyArray<BotPullRequest> {
-  const current = resolveThreadCurrentPullRequestLink(shell.pullRequests);
+  const owned = threadOwnedPullRequests(shell);
+  const current = resolveThreadCurrentPullRequestLink(owned);
   const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
   const own: BotPullRequest | null =
     current !== null
@@ -39,7 +42,7 @@ export function botThreadRowPullRequests(
     const ms = Date.parse(link.snapshot?.mergedAt ?? "");
     return Number.isNaN(ms) ? threadPullRequestUpdatedAtMs(link) : ms;
   };
-  const merged = visibleThreadPullRequests(shell.pullRequests)
+  const merged = visibleThreadPullRequests(owned)
     .filter(
       (link) =>
         link.snapshot?.state === "merged" &&

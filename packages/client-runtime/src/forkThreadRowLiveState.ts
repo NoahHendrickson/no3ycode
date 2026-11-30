@@ -62,6 +62,26 @@ export function threadPullRequestStage(
     : null;
 }
 
+/** The PRs a thread owns, the only ones its row shows and offers to merge: one it opened
+    (`created`), one the owner linked to it (`manual`), one on its own branch (opened from a shell,
+    then linked with link_pull_request), and the rest of a stack it owns a layer of. A PR it only
+    watches or linked for reference (`agent`) belongs to another thread. */
+export function threadOwnedPullRequests(thread: {
+  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+  readonly branch: string | null;
+}): ReadonlyArray<ThreadPullRequestLink> {
+  const own = (link: ThreadPullRequestLink) =>
+    link.source === "created" ||
+    link.source === "manual" ||
+    (thread.branch !== null && link.snapshot?.headBranch === thread.branch);
+  const stacks = new Set(
+    thread.pullRequests.flatMap((link) => (own(link) && link.stack ? [link.stack.id] : [])),
+  );
+  return thread.pullRequests.filter(
+    (link) => own(link) || (link.stack !== null && stacks.has(link.stack.id)),
+  );
+}
+
 /** What a row's status says about its thread's turn, mapped by each client from its own status:
     `settled`, the turn finished; `waiting`, it waits (on its PR, or on a thread wait). */
 export interface ThreadRowTurn {
@@ -71,11 +91,12 @@ export interface ThreadRowTurn {
 
 /** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
-    watch or a dev server left up never holds it back), and `open`, its current PR while open,
-    ready or not. An archived thread takes no message, so it says so and offers no merge. */
+    watch or a dev server left up never holds it back), and `open`, its current PR while open;
+    both among the PRs it owns. An archived thread says so and offers no merge. */
 export function threadRowLiveState(
   thread: {
     readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+    readonly branch: string | null;
     readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
     readonly runtime: { readonly status: string } | null;
     readonly archivedAt?: string | null;
@@ -94,7 +115,7 @@ export function threadRowLiveState(
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = turn.waiting && thread.runtime?.status === "idle";
   const idle = (turn.settled || parked) && !busy;
-  const current = resolveThreadCurrentPullRequestLink(thread.pullRequests);
+  const current = resolveThreadCurrentPullRequestLink(threadOwnedPullRequests(thread));
   return {
     activity,
     ready:
