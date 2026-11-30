@@ -111,8 +111,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 12,
-  sha256: "9ad89e9967583bc474254ef67e80b8376cd918a96bb4612abf5403ad22796824",
+  version: 13,
+  sha256: "0b4a789c0641fdbb54f66d5742ffe5d05f1494dda4379e18a71f4161ac676295",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -206,6 +206,60 @@ describe("fork guard: fork-sprints", () => {
         memory.split("\n").toReversed().join("\n"),
       );
       expect(run()).not.toContain("MEMORY.md changed");
+    } finally {
+      NodeFS.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("shows what changed in a long CREW.md, library files in subfolders, and @paths in imports", () => {
+    const { folder, write, runTurnHook: run, runSessionStart } = sprintFolder(seeded);
+    try {
+      const rules = Array.from(
+        { length: 50 },
+        (_, line) => `- Rule ${line}: keep the owner's standing instructions in mind.`,
+      ).join("\n");
+      write("CREW.md", `# Instructions\n\n${rules}\n`);
+      expect(NodeFS.statSync(NodePath.join(folder, "CREW.md")).size).toBeGreaterThan(
+        SPRINT_FILE_PREVIEW_BYTES,
+      );
+      runSessionStart();
+      NodeFS.appendFileSync(
+        NodePath.join(folder, "CREW.md"),
+        "- Run a sol loop after big chunks.\n",
+      );
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/CREW.md`, "");
+      const crew = run();
+      expect(crew).toContain(
+        "Your owner changed CREW.md.\nIts new or changed lines:\n- Run a sol loop after big chunks.",
+      );
+      expect(crew).not.toContain("Rule 0:");
+
+      write("context/shots/report.md", "report");
+      write("context/shots/.DS_Store", "");
+      const added = run();
+      expect(added).toContain("Library files added, newest first:\nshots/report.md\n");
+      expect(added).not.toContain(".DS_Store");
+      write("context/shots/report.md", "report, revised");
+      const at = (time: string) => new Date(`2020-01-01T00:00:00.${time}Z`);
+      NodeFS.utimesSync(NodePath.join(folder, ".claude/library-seen"), at("100"), at("100"));
+      NodeFS.utimesSync(NodePath.join(folder, "context/shots/report.md"), at("900"), at("900"));
+      expect(run()).toContain(
+        "Library files changed (read one when the work touches it):\nshots/report.md",
+      );
+      expect(runSessionStart()).toContain("Library files: 1, newest first:\nshots/report.md");
+
+      const warning = "an @path outside backticks loads that file into your context as well";
+      NodeFS.appendFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        "- 2026-11-29: Shared code is in `@t3tools/shared`.\n",
+      );
+      expect(run()).not.toContain(warning);
+      NodeFS.appendFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        "- 2026-11-29: see @context/big-spec.md\n",
+      );
+      expect(run()).toContain(`MEMORY.md: ${warning}. Rewrite it without the @.`);
+      expect(runSessionStart()).toContain(`MEMORY.md: ${warning}.`);
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }
