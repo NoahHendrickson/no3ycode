@@ -72,7 +72,10 @@ export function BotThreadsCompactRowView(
   },
 ) {
   const { pullRequests, model, statusLine, actions } = props;
-  const [snoozeMenuOpen, setSnoozeMenuOpen] = useState(false);
+  const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);
+  // Closing here, not just masking, keeps the menu from reopening when snooze returns (as the sidebar row does).
+  if (snoozeMenuOpenRaw && actions?.snooze == null) setSnoozeMenuOpen(false);
+  const snoozeMenuOpen = snoozeMenuOpenRaw && actions?.snooze != null;
   const second =
     pullRequests.length === 0 && model === null ? null : (
       // One px under the title, as the sidebar's second lines are (ComposerShell.css).
@@ -100,12 +103,12 @@ export function BotThreadsCompactRowView(
         actions === undefined || !botThreadRowHasHoverActions(actions) ? null : (
           <BotThreadRowActionButtons
             actions={actions}
-            snoozeMenuOpen={snoozeMenuOpen && actions.snooze !== null}
+            snoozeMenuOpen={snoozeMenuOpen}
             onSnoozeMenuOpenChange={setSnoozeMenuOpen}
           />
         )
       }
-      actionsOpen={snoozeMenuOpen && actions?.snooze != null}
+      actionsOpen={snoozeMenuOpen}
       arm={statusLine !== null}
       detail={
         statusLine === null ? (
