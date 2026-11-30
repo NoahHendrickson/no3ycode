@@ -13,7 +13,8 @@
  *      package names, so an `npm publish` here would push fork artifacts to
  *      upstream's namespace.
  *   3. Every macOS build is signed and notarized, so installs can update in place.
- *   4. Windows publishes into the same release, behind its own isolation gate.
+ *   4. Windows publishes into the same release, behind its own isolation gate,
+ *      unless a dispatch opts out with `skip_windows`.
  */
 
 import * as NodeFS from "node:fs";
@@ -140,14 +141,15 @@ describe("fork guard: fork-desktop-release", () => {
     expect(buildScript).toContain("export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 96;");
   });
 
-  it("publishes only after both platforms pass their gates", () => {
+  it("publishes only after both platforms pass their gates, unless a dispatch skips Windows", () => {
     // The gates are the only executable proof of the fork's data isolation —
     // v0.1.1 passed every static check while its server child opened the
     // real ~/.t3/userdata database. A failed step fails its job, so what
     // protects publishing is: each gate runs unconditionally (no `if:` — a
     // dry run exists to exercise them) in a build job that publish needs.
     // Each platform's updater reads only the latest release, so publish must
-    // also wait on both builds or one platform's feed goes missing.
+    // also wait on both builds or one platform's feed goes missing; only an
+    // explicit skip_windows dispatch may publish without the Windows build.
     const workflow = readForkRelease();
     const macGate = readStepBlock(readJobBlock(workflow, "mac"), "Launch isolation check");
     expect(macGate).toContain("bash .github/scripts/launch-isolation-check.sh release");
@@ -162,7 +164,12 @@ describe("fork guard: fork-desktop-release", () => {
     expect(windowsGate).not.toMatch(/^\s+if:/mu);
     const publish = readJobBlock(workflow, "publish");
     expect(publish).toContain("needs: [preflight, mac, windows]");
-    expect(publish).toMatch(/^ {4}if: \$\{\{ !inputs\.dry_run \}\}$/mu);
+    expect(publish).toContain(
+      "if: ${{ !inputs.dry_run && !cancelled() && needs.mac.result == 'success' && needs.windows.result == (inputs.skip_windows && 'skipped' || 'success') }}",
+    );
+    // Skipping Windows strands Windows installs for that release, so it stays opt-in.
+    expect(workflow).toMatch(/^ {6}skip_windows:\n(?: {8}.*\n)*? {8}default: false$/mu);
+    expect(windows).toContain("if: ${{ !inputs.skip_windows }}");
     expect(readStepBlock(publish, "Publish GitHub Release")).toContain("release-publish/*.exe");
     // The lint lives in CI (release_smoke), where a defect in a script costs a
     // PR check, not a release build. The first dry run burned a full build
