@@ -29,6 +29,16 @@ const OPEN_CI_PENDING = {
 };
 const MERGED = pullRequestLookOf({ state: "merged", isDraft: false, checksState: null });
 
+/** The sidebar row's hover actions: pin, snooze and settle, in the time's place on hover. */
+const ACTIONS: NonNullable<CardProps["actions"]> = {
+  pinned: null,
+  onPin: noop,
+  snooze: { onSnooze: noop, environmentId: STORY_ENVIRONMENT, timestampFormat: "locale" },
+  onSettle: noop,
+  onUnsettle: null,
+  onWake: null,
+};
+
 const WORKING: CardProps = {
   status: { label: "Working", tone: "working", mark: "working" },
   seed: "sprint-card-story",
@@ -39,6 +49,7 @@ const WORKING: CardProps = {
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
   current: false,
   onOpen: noop,
+  actions: ACTIONS,
 };
 
 const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
@@ -96,6 +107,26 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
     },
   ],
   ["Current", { ...WORKING, current: true }],
+  [
+    "Pinned",
+    {
+      ...WORKING,
+      title: "Pin the sprint's flaky test",
+      actions: { ...ACTIONS, pinned: { onUnpin: noop }, onPin: null },
+    },
+  ],
+  [
+    "Settled",
+    {
+      ...WORKING,
+      status: null,
+      title: "Retire the old usage meter",
+      time: "2d",
+      pullRequests: [],
+      statusLine: null,
+      actions: { ...ACTIONS, onPin: null, snooze: null, onSettle: null, onUnsettle: noop },
+    },
+  ],
 ];
 
 const meta = {
@@ -113,9 +144,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /** A sprint's (and a coordinator's) threads as their panel lists them: status, title and age;
-    the pull request chip and the model; then, under the mark's arm, what the thread's working
-    line says (its latest thought, else the command it runs), or the background work it waits on.
-    A thread with nothing going on has no third line. */
+    its PR chip and model; under the mark's arm, what the thread is doing. Hovered, the age gives
+    way to the sidebar row's actions; a pinned thread keeps the sidebar's filled pin. */
 export const States: Story = {
   render: () => (
     <>

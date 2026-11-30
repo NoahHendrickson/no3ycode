@@ -31,6 +31,9 @@ const groupHeader = readSibling("../custom/SidebarV2ProjectGroupHeader.tsx");
 const theme = readSibling("../theme.custom.css");
 const button = readSibling("../components/ui/button.tsx");
 const iconButton = readSibling("../custom/SidebarV2IconButton.tsx");
+// The row's snooze button, moved out of Sidebar.tsx so a sprint card draws the same one.
+const snoozeMenu = readSibling("../custom/SidebarSnoozeMenuButton.tsx");
+const rowActionSources = `${sidebarV2}\n${snoozeMenu}`;
 
 /** Every row action, and how many times each is rendered: "Settle thread" twice
  * because the card and the slim row both offer it. A label that stops appearing
@@ -54,8 +57,12 @@ const TAG_WINDOW = 400;
 /** Each place a label is rendered (an icon button's `aria-label`, a slim action's `label`),
     as the opening tag that carries it. */
 function openingTags(label: string): string[] {
-  return [...sidebarV2.matchAll(new RegExp(`(?:aria-)?label="${label}"`, "gu"))].map((match) =>
-    sidebarV2.slice(sidebarV2.lastIndexOf("<", match.index), match.index + TAG_WINDOW),
+  return [...rowActionSources.matchAll(new RegExp(`(?:aria-)?label="${label}"`, "gu"))].map(
+    (match) =>
+      rowActionSources.slice(
+        rowActionSources.lastIndexOf("<", match.index),
+        match.index + TAG_WINDOW,
+      ),
   );
 }
 

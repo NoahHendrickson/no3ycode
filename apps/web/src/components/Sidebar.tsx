@@ -87,7 +87,6 @@ import {
   ArrowRightLeftIcon,
   CheckIcon,
   CircleAlertIcon,
-  ClockIcon,
   GitBranchIcon,
   PinIcon,
   PlusIcon,
@@ -214,6 +213,9 @@ import { registerSettleAndAdvance } from "../settleAndAdvance";
 /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
 import {
   registerSidebarStartThreadInProject,
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  registerSidebarThreadActions,
+  /* fork:end fork-sprints */
   registerSidebarThreadMenu,
 } from "../custom/sidebarActionsBridge";
 import { collapsedTabProjectForScope } from "../custom/collapsedThreadTabsModel";
@@ -467,7 +469,10 @@ import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { InlineButton } from "./ui/button";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuShortcut, MenuTrigger } from "./ui/menu";
+/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+   Upstream's SnoozeMenuButton moved to custom/, so a bot panel's thread card draws the same one. */
+import { SnoozeMenuButton } from "~/custom/SidebarSnoozeMenuButton";
+/* fork:end sidebar-v2-row-action-hit-area */
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import {
@@ -907,69 +912,6 @@ function SidebarThreadTooltip({
         ) : null}
       </ThreadHoverCard>
     </ThreadHoverCardPopup>
-  );
-}
-
-function SnoozeMenuButton(props: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
-  timestampFormat: TimestampFormat;
-  environmentId: EnvironmentId;
-}) {
-  const { open, onOpenChange, onSnooze, timestampFormat, environmentId } = props;
-  const presets = open
-    ? // oxlint-disable-next-line react/purity -- Presets are resolved only while the menu is open, so each opening reads a fresh time.
-      resolveSnoozePresets(new Date(), timestampFormat, environmentId)
-    : [];
-  return (
-    <Menu open={open} onOpenChange={onOpenChange}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <MenuTrigger
-              render={
-                /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-                <SidebarV2IconButton
-                  aria-label="Snooze thread"
-                  onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={(event) => event.stopPropagation()}
-                />
-                /* fork:end sidebar-v2-row-action-hit-area */
-              }
-            />
-          }
-        >
-          <ClockIcon className="size-3" />
-        </TooltipTrigger>
-        <TooltipPopup>Snooze thread</TooltipPopup>
-      </Tooltip>
-      <MenuPopup side="bottom" align="end">
-        {presets.map((preset) => (
-          <MenuItem
-            key={preset.id}
-            onClick={(event) => {
-              event.stopPropagation();
-              const picked = pickSnoozePreset(presets, preset.id, timestampFormat, environmentId);
-              if (picked) onSnooze(picked);
-            }}
-          >
-            {preset.label}
-            <MenuShortcut>{preset.whenLabel}</MenuShortcut>
-          </MenuItem>
-        ))}
-        {presets.length > 0 ? <MenuSeparator /> : null}
-        <MenuItem
-          onClick={async (event) => {
-            event.stopPropagation();
-            const choice = await requestCustomSnooze();
-            if (choice) onSnooze(choice);
-          }}
-        >
-          <T>Custom…</T>
-        </MenuItem>
-      </MenuPopup>
-    </Menu>
   );
 }
 
@@ -4789,6 +4731,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this menu in the module-level registry the collapsed tabs open it through
   useEffect(() => registerSidebarThreadMenu(handleThreadContextMenu), [handleThreadContextMenu]);
   /* fork:end fork-collapsed-thread-tabs */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the row actions in the module-level registry a bot panel's thread cards run them through
+  useEffect(
+    () =>
+      registerSidebarThreadActions({
+        pin: attemptPin,
+        unpin: attemptUnpin,
+        snooze: attemptSnooze,
+        unsnooze: attemptUnsnooze,
+        settle: attemptSettle,
+        unsettle: attemptUnsettle,
+      }),
+    [attemptPin, attemptUnpin, attemptSnooze, attemptUnsnooze, attemptSettle, attemptUnsettle],
+  );
+  /* fork:end fork-sprints */
 
   // Thread jump (cmd+1..9) and prev/next traversal reuse the same commands as
   // v1 — the keybinding layer is shared, only the ordered list differs.

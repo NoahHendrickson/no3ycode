@@ -377,15 +377,25 @@ export function BotThreadsRowFrame(props: {
   readonly onContextMenu?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
   readonly detail: ReactNode;
   readonly arm?: boolean;
+  /** The pinned glyph, before the time. */
+  readonly pin?: ReactNode;
+  /** The sidebar's row actions, in the time's place while the card is hovered (BotThreadRowActions). */
+  readonly actions?: ReactNode;
+  /** Holds the actions out, and the time away, while one of them has its menu open. */
+  readonly actionsOpen?: boolean;
 }) {
+  const hasActions = props.actions != null;
   return (
     <li>
       <ListItem
+        // A div, as the sidebar's rows are, so the row actions can sit inside it.
+        nativeButton={false}
+        render={<div />}
         aria-current={props.current ? "page" : undefined}
         onClick={props.onOpen}
         onContextMenu={props.onContextMenu}
         className={cn(
-          "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "group/bot-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           props.current && "bg-accent",
         )}
         data-testid="bot-threads-row"
@@ -400,8 +410,33 @@ export function BotThreadsRowFrame(props: {
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
-          <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
-            {props.time}
+          {props.pin}
+          {/* One slot: the time at rest, the actions on hover. */}
+          <span className="group/bot-row-trailing flex shrink-0 items-center">
+            <span
+              className={cn(
+                "shrink-0 text-sidebar-label text-muted-foreground tabular-nums",
+                hasActions &&
+                  "group-any-hover/bot-row:hidden group-focus-within/bot-row-trailing:hidden",
+                hasActions && props.actionsOpen === true && "hidden",
+              )}
+            >
+              {props.time}
+            </span>
+            {hasActions ? (
+              <span
+                data-fork-bot-row-actions=""
+                className={cn(
+                  // Zero-wide at rest, as the sidebar card's cell is, so the title runs to the time.
+                  // -my-1 keeps the 24px targets from growing the title line; open, -me-1.5 puts
+                  // the last glyph's edge where the time's ends.
+                  "-my-1 flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:-me-1.5 focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/bot-row:-me-1.5 group-any-hover/bot-row:w-auto group-any-hover/bot-row:opacity-100",
+                  props.actionsOpen === true && "-me-1.5 w-auto opacity-100",
+                )}
+              >
+                {props.actions}
+              </span>
+            ) : null}
           </span>
         </span>
         {props.arm === true ? (

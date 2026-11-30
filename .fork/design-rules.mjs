@@ -215,6 +215,12 @@ export const DESIGN_LINT_ALLOWLIST = [
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
     // Also drawn in a conversation's thread row.
     "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCompactRowView" },
+    // The sidebar row's actions and pinned glyph, on a sprint card; the snooze menu is the sidebar's own.
+    "bots/BotThreadRowActions.tsx": {
+      BotThreadRowPin: "BotThreadsCompactRowView",
+      BotThreadRowActionButtons: "BotThreadsCompactRowView",
+    },
+    "SidebarSnoozeMenuButton.tsx": { SnoozeMenuButton: "BotThreadsCompactRowView" },
   }),
 ];
 

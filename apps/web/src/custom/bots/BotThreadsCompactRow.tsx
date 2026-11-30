@@ -7,11 +7,20 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
+
+import { useNowMinute } from "~/hooks/useNowMinute";
 
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import {
+  BotThreadRowActionButtons,
+  type BotThreadRowActions,
+  BotThreadRowPin,
+  botThreadRowHasHoverActions,
+  useBotThreadRowActions,
+} from "./BotThreadRowActions";
 import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
 import type { BotWorkRow } from "./botWork";
@@ -26,6 +35,8 @@ export function BotThreadsCompactRow(props: {
   const working = card.topStatus?.mark === "working";
   const ref = scopeThreadRef(thread.environmentId, thread.id);
   const liveLine = useBotThreadsRowLiveLine(ref, working);
+  const nowMinute = useNowMinute();
+  const actions = useBotThreadRowActions(thread, `${nowMinute}:00.000Z`);
   const statusLine =
     liveLine ??
     backgroundWork(thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)))
@@ -38,6 +49,7 @@ export function BotThreadsCompactRow(props: {
       {...useBotThreadsRow(props.row, props.current, props.onOpenThread)}
       model={useForkThreadModel(thread)}
       statusLine={statusLine}
+      actions={actions}
     />
   );
 }
@@ -46,15 +58,21 @@ export function BotThreadsCompactRow(props: {
     and time, then its pull request as the composer's chip (its row variant), its other merged
     ones, and the model it runs, then `statusLine` under the mark's arm. */
 export function BotThreadsCompactRowView(
-  props: Omit<ComponentProps<typeof BotThreadsRowFrame>, "detail" | "arm"> & {
+  props: Omit<
+    ComponentProps<typeof BotThreadsRowFrame>,
+    "detail" | "arm" | "pin" | "actions" | "actionsOpen"
+  > & {
     /** Its own pull request, then its other merged ones, newest first. */
     readonly pullRequests: ReadonlyArray<BotThreadRowChip>;
     readonly model: ForkThreadModel | null;
     /** What the thread is doing, under the mark's arm; null draws no third line. */
     readonly statusLine: string | null;
+    /** The sidebar row's actions: on hover, in the time's place; a pinned thread's pin at rest. */
+    readonly actions?: BotThreadRowActions;
   },
 ) {
-  const { pullRequests, model, statusLine } = props;
+  const { pullRequests, model, statusLine, actions } = props;
+  const [snoozeMenuOpen, setSnoozeMenuOpen] = useState(false);
   const second =
     pullRequests.length === 0 && model === null ? null : (
       // One px under the title, as the sidebar's second lines are (ComposerShell.css).
@@ -77,6 +95,17 @@ export function BotThreadsCompactRowView(
   return (
     <BotThreadsRowFrame
       {...props}
+      pin={actions === undefined ? null : <BotThreadRowPin pinned={actions.pinned} />}
+      actions={
+        actions === undefined || !botThreadRowHasHoverActions(actions) ? null : (
+          <BotThreadRowActionButtons
+            actions={actions}
+            snoozeMenuOpen={snoozeMenuOpen && actions.snooze !== null}
+            onSnoozeMenuOpenChange={setSnoozeMenuOpen}
+          />
+        )
+      }
+      actionsOpen={snoozeMenuOpen && actions?.snooze != null}
       arm={statusLine !== null}
       detail={
         statusLine === null ? (
