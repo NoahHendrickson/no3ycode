@@ -249,7 +249,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "67f45e11fd1245c4",
+    "hash": "1d89ed7be0d84e30",
     "node": null,
     "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
   },
