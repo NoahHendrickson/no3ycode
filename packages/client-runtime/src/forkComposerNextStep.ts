@@ -7,7 +7,8 @@
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
 
 import type { HabitSuggestion } from "./forkComposerHabits.ts";
-import { resolveThreadOwnedCurrentPullRequestLink } from "./forkOwnedPullRequests.ts";
+import { threadOwnedPullRequests } from "./forkOwnedPullRequests.ts";
+import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
 
 export type ComposerNextStepKind = "open-pr" | "babysit" | "merge" | "release";
 
@@ -103,14 +104,12 @@ function resolveComposerNextStep(input: ComposerNextStepInput): ComposerNextStep
     : null;
 }
 
-/** The thread's current PR, as the PR chip resolves it (a stack's top layer), for the next step:
-    one it owns, so it never offers to merge a PR it only watches. */
+/** The thread's current PR, as the PR chip resolves it (a stack's top layer), for the next step. */
 function nextStepPullRequestFromLinks(
   links: ReadonlyArray<ThreadPullRequestLink>,
-  branch: string | null,
   autoMergeEnabled: boolean | null,
 ): NextStepPullRequest | null {
-  const link = resolveThreadOwnedCurrentPullRequestLink({ pullRequests: links, branch });
+  const link = resolveThreadCurrentPullRequestLink(links);
   if (!link) return null;
   // A watch can start before the link's first snapshot syncs; it is the owner's call either way.
   if (link.watch !== undefined && !link.snapshot) {
@@ -192,13 +191,17 @@ export function pickComposerNextStep(input: {
     status === null || !status.isRepo || (input.branch !== null && status.refName !== input.branch)
       ? null
       : status;
+  // Only PRs the thread owns, so it never offers to merge one it only watches, nor takes that one
+  // back as unlinked work.
+  const owned = threadOwnedPullRequests({ pullRequests: input.links, branch: input.branch });
+  const notOwned = new Set(input.links.filter((link) => !owned.includes(link)).map((l) => l.url));
   const unlinked = [input.branchPullRequest, input.branch === null ? null : git?.pr].find(
-    (pr) => pr?.state === "open",
+    (pr) => pr?.state === "open" && !notOwned.has(pr.url),
   );
   const step = resolveComposerNextStep({
     lastOwnerPrompt: input.lastOwnerPrompt,
     pullRequest:
-      nextStepPullRequestFromLinks(input.links, input.branch, input.autoMergeEnabled) ??
+      nextStepPullRequestFromLinks(owned, input.autoMergeEnabled) ??
       (unlinked == null ? null : unlinkedPullRequest(unlinked.url)),
     git:
       git === null

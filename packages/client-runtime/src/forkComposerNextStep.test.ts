@@ -98,6 +98,11 @@ describe("pickComposerNextStep", () => {
     expect(step({ links: [watched] })).toBe(null);
     // Opened from a shell and then linked, it is on the thread's branch: the thread's own.
     expect(step({ links: [watched], branch: "feature-613" })).toBe("merge");
+    // iOS passes the PR pill's PR as the branch one; a watched PR is not unlinked work either.
+    const watching = link(613, { source: "agent", watch: "active" });
+    expect(
+      step({ links: [watching], branchPullRequest: { state: "open", url: watching.url } }),
+    ).toBe(null);
   });
 
   it("holds while the PR is the owner's call, so nothing learned shows either", () => {
