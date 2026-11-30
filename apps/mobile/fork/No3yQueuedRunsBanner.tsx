@@ -8,7 +8,7 @@ import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import ArrowUp02Icon from "@hugeicons/core-free-icons/ArrowUp02Icon";
 import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
-import LeftToRightListNumberIcon from "@hugeicons/core-free-icons/LeftToRightListNumberIcon";
+import Queue01Icon from "@hugeicons/core-free-icons/Queue01Icon";
 import PencilEdit02Icon from "@hugeicons/core-free-icons/PencilEdit02Icon";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -210,7 +210,7 @@ export function No3yQueuedRunsBanner(props: {
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <HugeIcon icon={LeftToRightListNumberIcon} size={16} color={palette.quietInk} />
+          <HugeIcon icon={Queue01Icon} size={16} color={palette.quietInk} />
           <Text style={{ flex: 1, fontSize: 14, ...NO3Y_FONT.medium, color: palette.quietInk }}>
             {workflow?.isHeld ? "Queue paused" : "Queued"}
             <Text style={{ color: palette.metaInk, fontVariant: ["tabular-nums"] }}>
