@@ -1180,12 +1180,15 @@ type MonitorPullRequestStamp = NonNullable<
   Extract<OrchestrationV2Notification["source"], { readonly kind: "monitor" }>["pullRequest"]
 >;
 
-function monitorPullRequestStamps(
+/* fork:begin fork-bot-work-reports — see .fork/customizations.yaml#fork-bot-work-reports
+   Exported: a wake that ends a watch reports at once. Upstream: not exported. */
+export function monitorPullRequestStamps(
   source: OrchestrationV2Notification["source"] | undefined,
 ): ReadonlyArray<MonitorPullRequestStamp> {
   if (source?.kind !== "monitor" || source.pullRequest === undefined) return [];
   return [source.pullRequest, ...(source.otherPullRequests ?? [])];
 }
+/* fork:end fork-bot-work-reports */
 
 function isStalePullRequestWatchStamp(
   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "messages">,
