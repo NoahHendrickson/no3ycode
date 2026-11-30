@@ -14,6 +14,7 @@ import {
   type ForkWorkReport,
   forkWorkReportThreadId,
 } from "@t3tools/client-runtime/fork-work-reports";
+import { forkLastThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
 import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { RunId, ThreadId } from "@t3tools/contracts";
 
@@ -21,6 +22,7 @@ import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.log
 import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
+import { quietWakeReadOf } from "../bots/quietBotWakes";
 import { forkWorkReportOfEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
 
 /** A sidebar status as the shared row read (threadRowLiveState) takes it. */
@@ -144,15 +146,10 @@ export function forkLaunchedThreads(
 }
 
 /** The finished report that stays when a quiet wake hides it: each thread's latest, as its one
-    row, unless the thread shows under its launch here. An older server names the thread only in
-    the key, so each of its reports stays. */
+    row, unless the thread shows under its launch here (client-runtime forkLastThreadReports). */
 export function lastThreadReportIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
-  const lastByThread = new Map<string, string>();
-  for (const { entry, report, threadId, launchedThreadId } of threadReports(entries)) {
-    if (launchedThreadId === null && report.requestKind === null)
-      lastByThread.set(threadId ?? report.key, entry.id);
-  }
-  return new Set(lastByThread.values());
+  const kept = forkLastThreadReports(entries, quietWakeReadOf);
+  return new Set([...kept].map((entry) => entry.id));
 }
 
 /** Before grouping, every launch row carries the single `t3_thread_launch` call it came from. */

@@ -6912,7 +6912,8 @@
     sent it), a compaction an answered "compact before continuing?" asked for, and any that
     failed. While a quiet one runs, its run joins activeCompactionRunId, upstream's "the working
     row speaks for the compaction", so the working row reads "Compacting…". Thread details ›
-    Usage still shows the context. Mobile has no host flag yet, so its feed keeps the divider.
+    Usage still shows the context. The rule itself is client-runtime forkQuietTranscript, which the
+    iPhone applies too (fork-quiet-transcript).
   tier: 3
   files:
     - apps/web/src/__fork_guards__/forkQuietLiveTurn.test.ts
@@ -8297,7 +8298,8 @@
     attempt completed without a failure, where the owner sent no message and
     answered no question or approval, that started no thread (its launch row would go with it), and
     whose final reply is the quiet reply
-    (custom/bots/quietBotWakes; the reply and its predicate live in
+    (client-runtime forkQuietTranscript through custom/bots/quietBotWakes, shared with the iPhone:
+    fork-quiet-transcript; the reply and its predicate live in
     @t3tools/shared/forkBotTags, which the server's report reads too). The hide
     happens where MessagesTimeline.logic picks the entries it shows
     (timelineRowEntries), so rewind targets, which read every entry, still count
@@ -10496,7 +10498,7 @@
     it says instead that the owner answers on the card and never to ask or restate it, then to
     reply exactly the quiet reply (FORK_BOT_QUIET_REPLY) unless it answered it; the timeline hides
     that quiet run as a bot's quiet wake (MessagesTimeline forkQuietWakes "coordinator", whose
-    policy is in custom/bots/quietBotWakes: only a run a child's question or completion notice, or
+    policy is in client-runtime forkQuietTranscript: only a run a child's question or completion notice, or
     a request report, started hides, from that notice on), keeping the notice that draws the card
     (DelegatedTaskQuestionReactor, fenced; the tag is @t3tools/shared/forkBotTags
     FORK_COORDINATOR_TAG, one spelling for server and web; live test 2026-11-27: a Codex
@@ -10696,8 +10698,9 @@
     approval report, a report whose wake has not replied yet, and a launch whose settled turn never
     replied stand on their own in the feed. Report notices leave the work rows in a host, so they no
     longer fold into "Worked for"; plain threads keep no3y-notification-in-fold. Placement is web's
-    placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings;
-    mobile shows quiet wakes, so a report joins its own wake's reply.
+    placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings.
+    The feed arrives without its quiet wakes (fork-quiet-transcript), so a report a quiet wake kept
+    joins the reply before it, as web's replyBeforeQuietReport does.
   tier: 4
   files:
     - apps/mobile/fork/no3yThreadRows.ts
@@ -10719,6 +10722,43 @@
   verify:
     - apps/mobile/fork/no3yThreadRows.test.ts
     - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
+
+- id: fork-quiet-transcript
+  intent: >
+    A sprint's or coordinator's transcript leaves out the same noise on the Mac and the iPhone (owner,
+    2026-11-29: a phone coordinator chat stacked a column of bare "Nothing to report." replies, each
+    with its own action row). The rules live once in client-runtime forkQuietTranscript: a quiet
+    wake by its host's mode (fork-bots, fork-coordinator-threads: which runs hide, from which entry,
+    and which reports stay as their thread's row) and a host's quiet compactions
+    (fork-quiet-live-turn: all but an explicit /compact, an answered resume question's and a failed
+    one). Each client reads its own entries into them: web's timeline entries
+    (custom/bots/quietBotWakes, custom/forkQuietCompaction.logic, and threadLaunch.logic's
+    lastThreadReportIds), and the iPhone's feed (apps/mobile/fork/no3yQuietTranscript, one
+    reading per activity, since a work group can hold several launches). ThreadDetailScreen hands
+    ThreadFeed the quieted feed for a sprint or coordinator, so the folds, rows and thread-row
+    placement below never see the hidden runs; a jump's target keeps its run. Mobile messages
+    carry no attempt, so as web does for paged-in history only the unsettled run counts as
+    unfinished there, and a run with an error or a stop always shows. A launch that did not start
+    a thread is already only a work step on the iPhone, as on the Mac (fork-thread-launch-cards).
+  tier: 3
+  files:
+    - packages/client-runtime/src/forkQuietTranscript.ts
+    - packages/client-runtime/src/forkQuietTranscript.test.ts
+    - apps/mobile/fork/no3yQuietTranscript.ts
+    - apps/mobile/fork/no3yQuietTranscript.test.ts
+    - apps/web/src/__fork_guards__/forkQuietTranscript.test.ts
+  shadows: []
+  watch:
+    # Fenced: the host kind and the quieted feed handed to ThreadFeed.
+    - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+    # The feed shapes the iPhone reading walks (message, activity-group, activity).
+    - apps/mobile/src/lib/threadActivity.ts
+    - packages/client-runtime/package.json
+  verify:
+    - packages/client-runtime/src/forkQuietTranscript.test.ts
+    - apps/mobile/fork/no3yQuietTranscript.test.ts
+    - apps/web/src/custom/bots/quietBotWakes.test.ts
+    - apps/web/src/__fork_guards__/forkQuietTranscript.test.ts
 
 - id: fork-own-checkout-child-settlement
   intent: >

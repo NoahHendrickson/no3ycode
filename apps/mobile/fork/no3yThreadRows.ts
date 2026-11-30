@@ -1,7 +1,8 @@
 /**
  * Where a host's thread rows sit in its phone transcript — see
  * `.fork/customizations.yaml#no3y-sprint-transcript-rows`. Web's placeThreadRowsUnderReplies runs
- * on web timeline rows, so this ports it onto the mobile feed; mobile shows quiet wakes.
+ * on web timeline rows, so this ports it onto the mobile feed (no3yQuietTranscript has already
+ * left out the quiet wakes).
  */
 import {
   forkThreadLaunchFromToolItem,
@@ -23,6 +24,7 @@ import {
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
 } from "../src/lib/threadActivity";
+import { no3yQuietRunIds } from "./no3yQuietTranscript";
 
 /** A thread's hooked row: the thread to show, or a report's words when its thread is unknown. */
 export type No3yThreadRow =
@@ -142,6 +144,29 @@ function rowRunId(row: PresentedRow): RunId | null {
   }
 }
 
+/** The reply a quiet wake's kept report joins: the latest one before the report's run, when only
+    that reply's own rows and other quiet wakes lie between; -1 when another turn does. */
+function replyBeforeQuietReport(
+  presented: ReadonlyArray<PresentedRow>,
+  index: number,
+  quietRunIds: ReadonlySet<RunId>,
+): number {
+  let between: RunId | undefined;
+  for (let at = index - 1; at >= 0; at -= 1) {
+    const row = presented[at]!;
+    const runId = rowRunId(row);
+    if (row.type === "message") {
+      const own = runId !== null && (between === undefined || between === runId);
+      return row.message.role === "assistant" && own ? at : -1;
+    }
+    if (runId === null) return -1;
+    if (quietRunIds.has(runId)) continue;
+    if (between !== undefined && between !== runId) return -1;
+    between = runId;
+  }
+  return -1;
+}
+
 /** Where a row with no turn of its own in view goes: before the first row after it in time. */
 function indexAfter(presented: ReadonlyArray<PresentedRow>, createdAt: string): number {
   const index = presented.findIndex((row) => row.createdAt > createdAt);
@@ -191,6 +216,7 @@ export function createNo3yThreadRowPlacer() {
     environmentId: EnvironmentId,
   ): ReadonlyArray<PresentedRow | No3yThreadRowsFeedEntry> => {
     const { launches, reports, launched, reportOnlyRuns } = readFeed(feed, environmentId);
+    const quietRunIds = no3yQuietRunIds(feed);
     if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =
@@ -278,6 +304,23 @@ export function createNo3yThreadRowPlacer() {
         continue;
       }
       const first = read.runId === null ? undefined : firstIndexByRun.get(read.runId);
+      // A quiet wake left only its report, which joins the reply before it, as on the Mac.
+      if (
+        !read.request &&
+        own === undefined &&
+        read.runId !== null &&
+        quietRunIds.has(read.runId)
+      ) {
+        const reply = replyBeforeQuietReport(
+          presented,
+          first ?? indexAfter(presented, read.createdAt),
+          quietRunIds,
+        );
+        if (reply >= 0) {
+          addTo(underReply, reply, read.row);
+          continue;
+        }
+      }
       addTo(before, first ?? indexAfter(presented, read.createdAt), read);
     }
     const reportIdsKey = [...reportIds].join("\n");

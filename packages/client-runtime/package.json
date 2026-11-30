@@ -587,6 +587,10 @@
       "types": "./src/forkThreadEffort.ts",
       "default": "./src/forkThreadEffort.ts"
     },
+    "./fork-quiet-transcript": {
+      "types": "./src/forkQuietTranscript.ts",
+      "default": "./src/forkQuietTranscript.ts"
+    },
     "./fork-owned-pull-requests": {
       "types": "./src/forkOwnedPullRequests.ts",
       "default": "./src/forkOwnedPullRequests.ts"

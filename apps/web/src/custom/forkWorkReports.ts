@@ -46,8 +46,3 @@ export function forkWorkReportOfWorkEntry(entry: WorkLogEntry): ForkWorkReport |
 export function forkWorkReportOfEntry(entry: TimelineEntry): ForkWorkReport | null {
   return entry.kind === "work" ? forkWorkReportOfWorkEntry(entry.entry) : null;
 }
-
-/** A work report of a thread's question or approval, which carries the card the owner answers on. */
-export function isForkWorkRequestReport(entry: TimelineEntry): boolean {
-  return forkWorkReportOfEntry(entry)?.requestKind != null;
-}

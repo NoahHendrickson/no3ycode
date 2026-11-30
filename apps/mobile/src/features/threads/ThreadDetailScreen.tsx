@@ -28,6 +28,10 @@ import {
 } from "../../../fork/no3yKeyboardOwner";
 import { NO3Y_PICK_PROJECT_REASON } from "../../../fork/no3yInPlaceProject";
 /* fork:end no3y-mobile-redesign */
+/* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript */
+import { createNo3yQuietFeed } from "../../../fork/no3yQuietTranscript";
+import { useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
+/* fork:end fork-quiet-transcript */
 /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
 import { No3yQueuedRunsBanner } from "../../../fork/No3yQueuedRunsBanner";
 /* fork:end fork-queued-runs-banner */
@@ -1049,6 +1053,21 @@ function ThreadDetailBody(
   const jumpMessageLoaded =
     jumpMessageId !== null &&
     selectedThreadFeed.some((entry) => entry.type === "message" && entry.id === jumpMessageId);
+  /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript
+     A sprint or coordinator leaves out its quiet wakes and automatic compactions, as on the Mac;
+     a jump's target keeps its run. */
+  const no3yHostKind = useNo3yHostKind({
+    environmentId: props.environmentId,
+    threadId: props.selectedThread.id,
+  });
+  const [no3yQuietFeed] = useState(createNo3yQuietFeed);
+  const no3yShownFeed = no3yQuietFeed(
+    selectedThreadFeed,
+    no3yHostKind,
+    props.activityRun,
+    jumpMessageId,
+  );
+  /* fork:end fork-quiet-transcript */
   const historyForJump = props.historyControls;
   // History down to the message in one request; another page if it is not
   // there yet.
@@ -1709,7 +1728,9 @@ function ThreadDetailBody(
                   threadId={props.selectedThread.id}
                   detailRef={props.selectedThreadDetailRef}
                   workspaceRoot={props.threadCwd}
-                  feed={props.selectedThreadFeed}
+                  /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript */
+                  feed={no3yShownFeed}
+                  /* fork:end fork-quiet-transcript */
                   pendingHandoff={props.pendingHandoff}
                   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
                   // The no3y pill carries background work and snooze/settle, as on the Mac.

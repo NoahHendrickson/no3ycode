@@ -1,11 +1,15 @@
 /**
- * A bot's wakes that found nothing stay out of its conversation — see
- * `.fork/customizations.yaml#fork-bots`, and a coordinator's (`#fork-coordinator-threads`), by
- * the policy of its mode. Applied where the timeline picks the entries it shows, so rewind
- * targets, which read every entry, still count the hidden runs.
+ * Timeline entries read into client-runtime forkQuietTranscript's quiet wake rules — see
+ * `.fork/customizations.yaml#fork-quiet-transcript`. Applied where the timeline picks the entries
+ * it shows, so rewind targets, which read every entry, still count the hidden runs.
  */
+import {
+  type ForkQuietWakeMode,
+  type ForkQuietWakeRead,
+  forkQuietWakeRunIds,
+  forkWithoutQuietRuns,
+} from "@t3tools/client-runtime/fork-quiet-transcript";
 import type { MessageId, RunId } from "@t3tools/contracts";
-import { isForkBotQuietReply } from "@t3tools/shared/forkBotTags";
 
 import type { TimelineEntry } from "~/session-logic";
 
@@ -13,41 +17,10 @@ import {
   forkWorkReportOfEntry,
   isForkDelegatedCompletionReport,
   isForkDelegatedQuestionReport,
-  isForkWorkRequestReport,
 } from "../forkWorkReports";
 
 /** Whose quiet wakes a timeline hides: a bot's (a sprint) or a coordinator's. */
-export type QuietWakeMode = "bot" | "coordinator";
-
-interface QuietWakePolicy {
-  /** Only a run a thread's request report or a delegated child's notice started can hide. */
-  readonly reportedRunsOnly: boolean;
-  /** A delegated child's notice, which is no message entry, starts its run, so the reads before
-      the quiet reply ("Worked for") go too. */
-  readonly noticeStartsRun: boolean;
-  /** A delegated child's question notice survives its hidden run: it draws the owner's card. */
-  readonly keepsDelegatedQuestions: boolean;
-  /** A thread's work report, which is no message entry, starts the run it wakes, so the reads
-      before the quiet reply go too. */
-  readonly reportStartsRun: boolean;
-}
-
-const QUIET_WAKE_POLICIES: Readonly<Record<QuietWakeMode, QuietWakePolicy>> = {
-  // Any quiet run, from its first message or the work report that woke it.
-  bot: {
-    reportedRunsOnly: false,
-    noticeStartsRun: false,
-    keepsDelegatedQuestions: false,
-    reportStartsRun: true,
-  },
-  // Only a child's question or completion wake (or a request report) ends on the quiet reply.
-  coordinator: {
-    reportedRunsOnly: true,
-    noticeStartsRun: true,
-    keepsDelegatedQuestions: true,
-    reportStartsRun: false,
-  },
-};
+export type QuietWakeMode = ForkQuietWakeMode;
 
 /** The run an entry belongs to, user messages and events included (unlike the fold helpers). */
 function entryOwningRunId(entry: TimelineEntry): RunId | null {
@@ -79,10 +52,56 @@ function asksOwner(entry: TimelineEntry): boolean {
   return type === "user_input_request" || type === "approval_request";
 }
 
-/** Runs the owner never touched whose attempt completed on the quiet reply. A running or failed
-    run, one with an owner message, question or approval, a started thread, and a cited reply's
-    run always show. A coordinator's only: a run a thread's request report or a delegated
-    child's question or completion notice started, whose card or notice is the exchange. */
+function readEntry(entry: TimelineEntry): ForkQuietWakeRead {
+  const runId = entryOwningRunId(entry);
+  if (entry.kind === "message") {
+    const { message } = entry;
+    if (message.role === "assistant") {
+      return {
+        kind: "reply",
+        runId,
+        messageId: message.id,
+        text: message.text,
+        ...(entry.attempt === undefined ? {} : { attemptStatus: entry.attempt.status }),
+      };
+    }
+    return {
+      kind: "prompt",
+      runId,
+      messageId: message.id,
+      owner:
+        message.role === "user" &&
+        (message.createdBy ?? "user") === "user" &&
+        message.scheduledTaskId === undefined,
+    };
+  }
+  if (entry.kind === "fork-thread-launch") {
+    const { threadId, callStatus } = entry.launch;
+    return callStatus === "started"
+      ? { kind: "started-launch", runId, threadId }
+      : { kind: "other", runId };
+  }
+  if (asksOwner(entry)) return { kind: "asks-owner", runId };
+  if (isForkDelegatedQuestionReport(entry)) return { kind: "delegated-question", runId };
+  if (isForkDelegatedCompletionReport(entry)) return { kind: "delegated-completion", runId };
+  const report = forkWorkReportOfEntry(entry);
+  return report === null ? { kind: "other", runId } : { kind: "work-report", runId, report };
+}
+
+const reads = new WeakMap<TimelineEntry, ForkQuietWakeRead>();
+
+/** A timeline entry as the shared quiet wake rules read it, once per entry. */
+export function quietWakeReadOf(entry: TimelineEntry): ForkQuietWakeRead {
+  let fact = reads.get(entry);
+  if (fact === undefined) {
+    fact = readEntry(entry);
+    reads.set(entry, fact);
+  }
+  return fact;
+}
+
+/** Runs the owner never touched whose attempt completed on the quiet reply
+    (forkQuietWakeRunIds). */
 export function quietBotWakeRunIds(
   entries: ReadonlyArray<TimelineEntry>,
   mode: QuietWakeMode,
@@ -92,49 +111,7 @@ export function quietBotWakeRunIds(
     readonly revealedMessageId: MessageId | null | undefined;
   },
 ): ReadonlySet<RunId> {
-  const { reportedRunsOnly } = QUIET_WAKE_POLICIES[mode];
-  const finalReply = new Map<RunId, Extract<TimelineEntry, { kind: "message" }>>();
-  const shown = new Set<RunId>();
-  const reported = new Set<RunId>();
-  for (const entry of entries) {
-    const runId = entryOwningRunId(entry);
-    if (runId === null) continue;
-    if (asksOwner(entry)) shown.add(runId);
-    // A started thread is news, whatever the reply says: hiding the run would hide its row.
-    if (entry.kind === "fork-thread-launch" && entry.launch.callStatus === "started") {
-      shown.add(runId);
-    }
-    if (
-      reportedRunsOnly &&
-      (isForkWorkRequestReport(entry) ||
-        isForkDelegatedQuestionReport(entry) ||
-        isForkDelegatedCompletionReport(entry))
-    ) {
-      reported.add(runId);
-    }
-    if (entry.kind !== "message") continue;
-    const { message } = entry;
-    if (message.id === input.revealedMessageId) shown.add(runId);
-    if (message.role === "assistant") finalReply.set(runId, entry);
-    if (
-      message.role === "user" &&
-      (message.createdBy ?? "user") === "user" &&
-      message.scheduledTaskId === undefined
-    ) {
-      shown.add(runId);
-    }
-  }
-  const quiet = new Set<RunId>();
-  for (const [runId, reply] of finalReply) {
-    if (shown.has(runId) || input.failedRunIds.has(runId)) continue;
-    if (reportedRunsOnly && !reported.has(runId)) continue;
-    // Paged-in history can lack attempts; then only the live run is unfinished.
-    const finished = reply.attempt
-      ? reply.attempt.status === "completed"
-      : runId !== input.unsettledRunId;
-    if (finished && isForkBotQuietReply(reply.message.text)) quiet.add(runId);
-  }
-  return quiet;
+  return forkQuietWakeRunIds(entries, quietWakeReadOf, mode, input);
 }
 
 const NO_RUNS: ReadonlySet<RunId> = new Set();
@@ -156,10 +133,8 @@ export function quietWakeRunIdsOf(
 
 const NO_REPORTS: ReadonlySet<string> = new Set();
 
-/** Drops each run from its start: its first message, or the report or notice that woke it, by the
-    mode's policy. A resumed subagent card listed earlier keeps its turn. With `keepRequestReports`
-    (a host answers inline) a question or approval report stays, as does a coordinator's delegated
-    question: each carries a card. `keepReportIds` are reports that stay as their thread's row. */
+/** Drops each run from its start (forkWithoutQuietRuns). A resumed subagent card listed earlier
+    keeps its turn. `keepReportIds` are reports that stay as their thread's row. */
 export function withoutRuns(
   entries: ReadonlyArray<TimelineEntry>,
   runIds: ReadonlySet<RunId>,
@@ -168,30 +143,8 @@ export function withoutRuns(
   keepReportIds = NO_REPORTS,
 ): ReadonlyArray<TimelineEntry> {
   if (runIds.size === 0) return entries;
-  const { noticeStartsRun, keepsDelegatedQuestions, reportStartsRun } = QUIET_WAKE_POLICIES[mode];
-  const startIndex = new Map<RunId, number>();
-  entries.forEach((entry, index) => {
-    const runId =
-      entry.kind === "message"
-        ? entry.message.runId
-        : (reportStartsRun && forkWorkReportOfEntry(entry) !== null) ||
-            (noticeStartsRun &&
-              (isForkDelegatedQuestionReport(entry) || isForkDelegatedCompletionReport(entry)))
-          ? entryOwningRunId(entry)
-          : null;
-    if (runId !== null && runIds.has(runId) && !startIndex.has(runId)) {
-      startIndex.set(runId, index);
-    }
-  });
-  return entries.filter((entry, index) => {
-    const runId = entryOwningRunId(entry);
-    const start = runId === null ? undefined : startIndex.get(runId);
-    return (
-      start === undefined ||
-      index < start ||
-      keepReportIds.has(entry.id) ||
-      (keepRequestReports && isForkWorkRequestReport(entry)) ||
-      (keepsDelegatedQuestions && isForkDelegatedQuestionReport(entry))
-    );
+  return forkWithoutQuietRuns(entries, quietWakeReadOf, runIds, mode, {
+    keepRequestReports,
+    keep: new Set(entries.filter((entry) => keepReportIds.has(entry.id))),
   });
 }
