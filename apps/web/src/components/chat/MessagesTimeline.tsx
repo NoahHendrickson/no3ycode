@@ -1203,7 +1203,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setMinimapHasPersistentGutter((current) =>
       current === nextHasPersistentGutter ? current : nextHasPersistentGutter,
     );
-    const nextHitStrip = resolveTimelineMinimapHitStrip(sideGutter);
+    const nextHitStrip = resolveTimelineMinimapHitStrip(
+      sideGutter,
+      /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
+      viewportElement.getBoundingClientRect().left,
+      /* fork:end fork-minimap-left-edge */
+    );
     setMinimapHitStrip((current) =>
       current.left === nextHitStrip.left && current.width === nextHitStrip.width
         ? current
