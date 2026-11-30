@@ -9,8 +9,9 @@
  * under the fork marker.
  *
  * Kept inward: scroll viewports and F6 workspace areas (their outside is a
- * clipping edge), and controls with no focus styling of their own, which lean
- * on upstream's -2px default because many fill a clipped frame.
+ * clipping edge), the two thread rename fields (an inset ring-1 in a clipped
+ * row, only recoloured), and controls with no focus styling of their own, which
+ * lean on upstream's -2px default because many fill a clipped frame.
  */
 
 :root[data-fork="noahhendrickson-t3code"] {
@@ -19,9 +20,16 @@
   --fork-focus-ring-color: var(--fork-question-accent);
 }
 
-/* Every focus ring is the same blue, whatever colour a control asks for. This
-   also reaches controls that lean on the browser's own ring. */
-:root[data-fork="noahhendrickson-t3code"] :where(:focus-visible) {
+/* Every focus ring is the same blue and weight, whatever colour a control asks
+   for, the browser's own ring included. The rules below only decide where a
+   ring sits. */
+:root[data-fork="noahhendrickson-t3code"] :where(:focus-visible),
+:root[data-fork="noahhendrickson-t3code"] [class*="focus-within:outline-"]:focus-within,
+:root[data-fork="noahhendrickson-t3code"] [data-workspace-keyboard-focus]:focus,
+:root[data-fork="noahhendrickson-t3code"]
+  [data-workspace-area="conversation"]:has(
+    .messages-timeline-scroll[data-workspace-keyboard-focus]:focus
+  ) {
   outline-color: var(--fork-focus-ring-color);
   outline-width: var(--fork-focus-ring-width);
 }
@@ -81,13 +89,7 @@
   ),
 :root[data-fork="noahhendrickson-t3code"] [class*="focus-visible:-outline-offset-2"]:focus-visible,
 :root[data-fork="noahhendrickson-t3code"] [class*="focus-within:-outline-offset-2"]:focus-within {
-  outline-width: var(--fork-focus-ring-width);
   outline-offset: var(--fork-focus-ring-gap);
-}
-
-:root[data-fork="noahhendrickson-t3code"] [class*="focus-within:outline-"]:focus-within {
-  outline-color: var(--fork-focus-ring-color);
-  outline-width: var(--fork-focus-ring-width);
 }
 
 /* A checked box's fill sits over the root; its inner gap and outline existed
@@ -114,15 +116,13 @@
   outline-offset: var(--fork-focus-ring-gap);
 }
 
-/* F6 workspace areas keep upstream's inward ring (index.css), in the same
-   colour and weight. */
+/* Inward rings sit flush with the edge. */
 :root[data-fork="noahhendrickson-t3code"] [data-workspace-keyboard-focus]:focus,
 :root[data-fork="noahhendrickson-t3code"]
   [data-workspace-area="conversation"]:has(
     .messages-timeline-scroll[data-workspace-keyboard-focus]:focus
   ) {
-  outline-color: var(--fork-focus-ring-color);
-  outline-width: var(--fork-focus-ring-width);
+  outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
 /* A scroll viewport's outside is a clipping edge, so its ring stays inside it. */
@@ -133,7 +133,7 @@
   outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
-/* The thread rename fields already draw a 1px ring; focus only recolours it. */
-:root[data-fork="noahhendrickson-t3code"] :where([class*="focus:ring-"]:focus) {
+:root[data-fork="noahhendrickson-t3code"]
+  :where([class*="ring-inset"][class*="focus:ring-"]:focus) {
   --tw-ring-color: var(--fork-focus-ring-color);
 }
