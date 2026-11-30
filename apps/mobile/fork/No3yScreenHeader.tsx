@@ -8,10 +8,8 @@ import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
 import GitPullRequestIcon from "@hugeicons/core-free-icons/GitPullRequestIcon";
 import MessagesSquareIcon from "@hugeicons/core-free-icons/MessagesSquareIcon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
-import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
-import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import { useAtomMount } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
@@ -49,7 +47,7 @@ import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { useNo3yCoordinatorMenuItem } from "./no3yCoordinator";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
-import type { No3yHostKind } from "./no3yHostSheet";
+import { NO3Y_HOST_ICONS, type No3yHostKind } from "./no3yHostSheet";
 import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
 /** Opens the half-height usage sheet (fork/No3yUsageSheet.tsx), a thread's provider first. */
@@ -510,11 +508,7 @@ export function No3yThreadHeader(props: {
             >
               <No3yGlassLayer radius={BUBBLE / 2} />
               {host === null ? null : (
-                <HugeIcon
-                  icon={host.kind === "sprint" ? Package04Icon : WorkflowSquare10Icon}
-                  size={18}
-                  color={palette.foreground}
-                />
+                <HugeIcon icon={NO3Y_HOST_ICONS[host.kind]} size={18} color={palette.foreground} />
               )}
               <Text
                 accessibilityRole="header"

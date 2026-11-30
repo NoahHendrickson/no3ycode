@@ -10,6 +10,7 @@ import {
   FORK_SPRINT_TAG,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
+import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
@@ -88,12 +89,38 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(sidebar).toContain('toggleListSectionCollapsed("coordinators")');
     const section = read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx");
     expect(section).toContain('label="Coordinators"');
-    // The label leads with the coordinator icon, as Sprints leads with its own.
-    expect(section).toContain("icon={WorkflowSquare10Icon}");
+    // The label leads with the coordinator glyph (kit icon/coordinator), as Sprints leads with its own.
+    expect(section).toContain("icon={CoordinatorIcon}");
     // The chat header's title leads with the same icons.
     const mascot = read("../custom/bots/BotHeaderIcon.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
-    expect(mascot).toContain("return <WorkflowSquare10Icon");
+    expect(mascot).toContain("return <CoordinatorIcon");
+    // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with
+    // only its top node filled, drawn by web's CoordinatorIcon and the phone's host-kind map.
+    expect(FORK_COORDINATOR_GLYPH.map(([, attrs]) => "fill" in attrs)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(read("../custom/icons/lucide-hugeicons.tsx")).toContain(
+      'icon("coordinator", FORK_COORDINATOR_GLYPH, "stroke")',
+    );
+    expect(read("../../../mobile/fork/no3yHostSheet.ts")).toContain(
+      "coordinator: FORK_COORDINATOR_GLYPH",
+    );
+    expect(read("../../../mobile/fork/No3yHostSections.tsx")).toContain(
+      "icon: NO3Y_HOST_ICONS.coordinator",
+    );
+    expect(read("../../../mobile/fork/No3yScreenHeader.tsx")).toContain(
+      "icon={NO3Y_HOST_ICONS[host.kind]}",
+    );
+    expect(read("../../../mobile/fork/No3yNewAgent.tsx")).toContain(
+      "icon={NO3Y_HOST_ICONS.coordinator}",
+    );
   });
 
   it("starts a new thread as a coordinator from the draft's toggle, rules before the task", () => {
