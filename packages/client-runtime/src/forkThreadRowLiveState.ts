@@ -12,10 +12,8 @@ import type {
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import { backgroundWork } from "./forkBackgroundWork.ts";
-import {
-  resolveThreadCurrentPullRequestLink,
-  type ThreadPullRequestBadge,
-} from "./threadPullRequests.ts";
+import { resolveThreadOwnedCurrentPullRequestLink } from "./forkOwnedPullRequests.ts";
+import type { ThreadPullRequestBadge } from "./threadPullRequests.ts";
 
 export type PullRequestChipState = ThreadPullRequestBadge["state"];
 
@@ -62,24 +60,6 @@ export function threadPullRequestStage(
     : null;
 }
 
-/** The PRs a thread owns, the only ones its row shows and offers to merge: one it opened
-    (`created`), one the owner linked to it (`manual`), one on its own branch (opened from a shell,
-    then linked with link_pull_request), and the rest of a stack it owns a layer of. A PR it only
-    watches or linked for reference (`agent`) belongs to another thread. */
-export function threadOwnedPullRequests(thread: {
-  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
-  readonly branch: string | null;
-}): ReadonlyArray<ThreadPullRequestLink> {
-  const own = (link: ThreadPullRequestLink) =>
-    link.source === "created" ||
-    link.source === "manual" ||
-    (thread.branch !== null && link.snapshot?.headBranch === thread.branch);
-  const stackOf = (link: ThreadPullRequestLink) =>
-    link.stack === null ? null : `${link.host}/${link.repository}#${link.stack.id}`;
-  const stacks = new Set(thread.pullRequests.filter(own).map(stackOf));
-  return thread.pullRequests.filter((link) => own(link) || stacks.has(stackOf(link) ?? ""));
-}
-
 /** What a row's status says about its thread's turn, mapped by each client from its own status:
     `settled`, the turn finished; `waiting`, it waits (on its PR, or on a thread wait). */
 export interface ThreadRowTurn {
@@ -113,7 +93,7 @@ export function threadRowLiveState(
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = turn.waiting && thread.runtime?.status === "idle";
   const idle = (turn.settled || parked) && !busy;
-  const current = resolveThreadCurrentPullRequestLink(threadOwnedPullRequests(thread));
+  const current = resolveThreadOwnedCurrentPullRequestLink(thread);
   return {
     activity,
     ready:

@@ -7,7 +7,7 @@
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
 
 import type { HabitSuggestion } from "./forkComposerHabits.ts";
-import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
+import { resolveThreadOwnedCurrentPullRequestLink } from "./forkOwnedPullRequests.ts";
 
 export type ComposerNextStepKind = "open-pr" | "babysit" | "merge" | "release";
 
@@ -103,12 +103,14 @@ function resolveComposerNextStep(input: ComposerNextStepInput): ComposerNextStep
     : null;
 }
 
-/** The thread's current PR, as the PR chip resolves it (a stack's top layer), for the next step. */
+/** The thread's current PR, as the PR chip resolves it (a stack's top layer), for the next step:
+    one it owns, so it never offers to merge a PR it only watches. */
 function nextStepPullRequestFromLinks(
   links: ReadonlyArray<ThreadPullRequestLink>,
+  branch: string | null,
   autoMergeEnabled: boolean | null,
 ): NextStepPullRequest | null {
-  const link = resolveThreadCurrentPullRequestLink(links);
+  const link = resolveThreadOwnedCurrentPullRequestLink({ pullRequests: links, branch });
   if (!link) return null;
   // A watch can start before the link's first snapshot syncs; it is the owner's call either way.
   if (link.watch !== undefined && !link.snapshot) {
@@ -196,7 +198,7 @@ export function pickComposerNextStep(input: {
   const step = resolveComposerNextStep({
     lastOwnerPrompt: input.lastOwnerPrompt,
     pullRequest:
-      nextStepPullRequestFromLinks(input.links, input.autoMergeEnabled) ??
+      nextStepPullRequestFromLinks(input.links, input.branch, input.autoMergeEnabled) ??
       (unlinked == null ? null : unlinkedPullRequest(unlinked.url)),
     git:
       git === null

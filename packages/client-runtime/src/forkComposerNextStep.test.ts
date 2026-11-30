@@ -25,7 +25,7 @@ const link = (
     readonly state?: "open" | "closed" | "merged";
     readonly checksState?: "passing" | "failing" | "pending";
     readonly watch?: "active" | "ended";
-    readonly source?: "agent" | "stack-dismissed";
+    readonly source?: "created" | "agent" | "stack-dismissed";
     readonly synced?: boolean;
   } = {},
 ) =>
@@ -34,7 +34,7 @@ const link = (
     repository: options.repository ?? "acme/app",
     number,
     url: `https://github.com/${options.repository ?? "acme/app"}/pull/${number}`,
-    source: options.source ?? "agent",
+    source: options.source ?? "created",
     linkedAt: options.linkedAt ?? "2026-11-23T12:00:00.000Z",
     snapshot:
       options.synced === false
@@ -91,6 +91,13 @@ describe("pickComposerNextStep", () => {
         links: [link(1, { state: "merged", repository: "NoahHendrickson/no3ycode" })],
       }),
     ).toBe("release");
+  });
+
+  it("never offers to merge a PR the thread only watched", () => {
+    const watched = link(613, { source: "agent", watch: "ended", checksState: "passing" });
+    expect(step({ links: [watched] })).toBe(null);
+    // Opened from a shell and then linked, it is on the thread's branch: the thread's own.
+    expect(step({ links: [watched], branch: "feature-613" })).toBe("merge");
   });
 
   it("holds while the PR is the owner's call, so nothing learned shows either", () => {
