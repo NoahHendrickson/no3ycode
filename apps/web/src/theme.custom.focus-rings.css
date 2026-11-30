@@ -15,7 +15,7 @@
 
 :root[data-fork="noahhendrickson-t3code"] {
   --fork-focus-ring-width: 1px;
-  --fork-focus-ring-gap: 2px;
+  --fork-focus-ring-gap: 1px;
   --fork-focus-ring-color: var(--fork-question-accent);
 }
 
