@@ -93,7 +93,8 @@ export const FORK_DELEGATED_TASK_THREAD_PREFIX = "thread:delegated-task:";
 
 /** A delegate_task child in a checkout other than its parent's: its work is its own, so it never
     settles with its parent, even after the parent moves (a native subagent always does). The
-    settlement store's getSettlementCandidates asks the same question in SQL. */
+    settlement store's getSettlementCandidates asks the same question in SQL, and there also frees a
+    coordinator's delegate in its parent's checkout. */
 export function isForkOwnCheckoutDelegate(
   thread: { readonly id: string; readonly worktreePath: string | null },
   parent: { readonly worktreePath: string | null },

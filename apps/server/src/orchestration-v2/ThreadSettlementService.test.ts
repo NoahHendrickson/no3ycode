@@ -42,7 +42,10 @@ import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
 
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
-import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
+import {
+  FORK_COORDINATOR_TAG,
+  FORK_DELEGATED_TASK_THREAD_PREFIX,
+} from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
 import * as GitManager from "../git/GitManager.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -1304,6 +1307,98 @@ describe("ThreadSettlementServiceV2 worker", () => {
       }).pipe(Effect.provide(fixture.layer));
     }).pipe(Effect.provide(projectionStoreSql)),
   );
+
+  /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
+  it.effect.each([
+    ["on", 2, [`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-stale`, "native-child"]],
+    ["off", null, ["native-child"]],
+  ] as const)(
+    "a coordinator's delegate in its checkout settles like a sidebar thread (settings %s)",
+    ([, autoSettleAfterDays, expected]) =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse(NOW));
+        const store = yield* ProjectionStore.ProjectionStoreV2;
+        const stale = DateTime.makeUnsafe(Date.parse(NOW) - 3 * DAY_MS);
+        const parent = { ...appThread("coordinator", "settled"), tags: [FORK_COORDINATOR_TAG] };
+        const child = (id: string, endedAt: DateTime.Utc, overrides = {}) => ({
+          ...appThread(id, null),
+          createdAt: endedAt,
+          updatedAt: endedAt,
+          lineage: {
+            rootThreadId: parent.id,
+            parentThreadId: parent.id,
+            relationshipToParent: "subagent" as const,
+          },
+          ...overrides,
+        });
+        const children = [
+          child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-fresh`, DateTime.makeUnsafe(NOW)),
+          child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-stale`, stale),
+          child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}opted-out`, stale, {
+            autoSettleDisabledAt: DateTime.makeUnsafe(NOW),
+          }),
+          // A native subagent keeps upstream's rule: it settles with its parent.
+          child("native-child", DateTime.makeUnsafe(NOW)),
+        ];
+        for (const thread of [parent, ...children]) {
+          yield* store.apply({
+            type: "thread.created",
+            id: EventId.make(`created:${thread.id}`),
+            threadId: thread.id,
+            occurredAt: thread.createdAt,
+            payload: thread,
+          });
+        }
+        for (const thread of children) {
+          const run: OrchestrationV2Run = {
+            id: RunId.make(`run:${thread.id}`),
+            threadId: thread.id,
+            ordinal: 1,
+            providerInstanceId: parent.providerInstanceId,
+            modelSelection: parent.modelSelection,
+            providerThreadId: null,
+            userMessageId: MessageId.make(`message:${thread.id}`),
+            rootNodeId: null,
+            activeAttemptId: null,
+            status: "completed",
+            requestedAt: thread.createdAt,
+            startedAt: thread.createdAt,
+            completedAt: thread.createdAt,
+            checkpointId: null,
+            contextHandoffId: null,
+          };
+          yield* store.apply({
+            type: "run.created",
+            id: EventId.make(`created:${run.id}`),
+            threadId: thread.id,
+            occurredAt: thread.createdAt,
+            payload: run,
+          });
+        }
+        const fixture = yield* makeHarness({
+          snapshot: makeSnapshot([]),
+          projections: store,
+          settings: {
+            ...DEFAULT_SERVER_SETTINGS,
+            sidebarAutoSettleAfterDays: autoSettleAfterDays,
+            sidebarAutoSettleOnMerge: autoSettleAfterDays !== null,
+          },
+        });
+        yield* Effect.gen(function* () {
+          const service = yield* ThreadSettlementService.ThreadSettlementServiceV2;
+          yield* startHarness(service, fixture.activation, fixture.snapshotReads);
+          yield* service.drain;
+          const commands = yield* Ref.get(fixture.commands);
+          expect(commands.map((command) => command.threadId).toSorted()).toEqual(
+            [...expected].toSorted(),
+          );
+          // The delegate settles from its own inactivity, not at once with its parent.
+          const delegate = commands.find((command) => command.threadId !== "native-child");
+          if (delegate !== undefined) expect(delegate.settledAt).toEqual(stale);
+        }).pipe(Effect.provide(fixture.layer));
+      }).pipe(Effect.provide(projectionStoreSql)),
+  );
+  /* fork:end fork-own-checkout-child-settlement */
 
   it.effect(
     "manual parent settlement drains hidden children with automatic settlement disabled",
