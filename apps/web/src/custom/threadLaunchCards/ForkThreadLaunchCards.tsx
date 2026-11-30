@@ -169,11 +169,12 @@ export function ForkThreadRowList(props: {
   const ctx = use(TimelineRowCtx);
   return (
     <ul
-      className={cn("flex flex-col gap-1 ps-1", props.className)}
+      className={cn("flex flex-col gap-px ps-1", props.className)}
       data-fork-thread-launch-cards=""
     >
       {props.rows.map((row) => (
-        <li key={row.id} className="max-w-full">
+        // Rows sit 1px apart; a card keeps the 4px it had above the next row.
+        <li key={row.id} className="max-w-full not-last:has-data-fork-hooked-card:pb-0.75">
           {row.kind === "report" ? (
             <ReportThreadRow report={row.report} label={row.label} />
           ) : row.launch.threadId === null ? (
