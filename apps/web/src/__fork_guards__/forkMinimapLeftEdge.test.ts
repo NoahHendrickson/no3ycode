@@ -11,11 +11,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { resolveTimelineMinimapHitStrip } from "../components/chat/MessagesTimeline.logic";
 
 describe("fork-minimap-left-edge", () => {
-  it("keeps the rail 12px into a pane that starts right of the sidebar", () => {
-    expect(resolveTimelineMinimapHitStrip(256, 280).left).toBe(12);
-  });
-
-  it("still clears the restore handle when the pane starts at the window edge", () => {
-    expect(resolveTimelineMinimapHitStrip(256, 0).left).toBe(32);
-  });
+  it.each([
+    { gutter: 256, viewportLeft: 280, left: 12, width: 40 },
+    { gutter: 40, viewportLeft: 280, left: 12, width: 28 },
+    { gutter: 256, viewportLeft: 20, left: 12, width: 40 },
+    { gutter: 256, viewportLeft: 8, left: 24, width: 40 },
+    { gutter: 256, viewportLeft: 0, left: 32, width: 40 },
+  ])(
+    "places the rail in a pane $viewportLeft px from the window edge",
+    ({ gutter, viewportLeft, left, width }) => {
+      expect(resolveTimelineMinimapHitStrip(gutter, viewportLeft)).toEqual({ left, width });
+    },
+  );
 });
