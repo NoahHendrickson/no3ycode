@@ -491,7 +491,6 @@ import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/useBotWorkOwner";
 /* fork:end fork-bot-work-threads */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-import { BotThreadsPanelToggle } from "~/custom/bots/BotThreadsPanelToggle";
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
 import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
@@ -3993,21 +3992,15 @@ export default function ChatView(props: ChatViewProps) {
      One cluster, details toggle included, at the conversation header's end: not pinned to the
      window, and never split between the header and a panel. A maximized right panel hides the
      conversation, so the cluster moves into that panel's header. */
-  const panelToggleControls =
-    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-    forkSprintRef ? (
-      <div className="flex h-full items-center gap-1">
-        <PanelLayoutControls
-          {...panelToggleControlProps}
-          showTerminalControl={false}
-          showRightPanelControl={false}
-        />
-        <BotThreadsPanelToggle threadRef={forkSprintRef} />
-      </div>
-    ) : (
+  const panelToggleControls = (
+    <PanelLayoutControls
+      {...panelToggleControlProps}
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      showTerminalControl={forkSprintRef === null}
+      showRightPanelControl={forkSprintRef === null}
       /* fork:end fork-sprints */
-      <PanelLayoutControls {...panelToggleControlProps} />
-    );
+    />
+  );
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
      Split alone, pressed (Unsplit) in a split, just before the details toggle. The draft
      hero has no split to offer. */
