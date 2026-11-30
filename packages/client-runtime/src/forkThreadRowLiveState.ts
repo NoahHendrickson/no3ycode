@@ -74,12 +74,10 @@ export function threadOwnedPullRequests(thread: {
     link.source === "created" ||
     link.source === "manual" ||
     (thread.branch !== null && link.snapshot?.headBranch === thread.branch);
-  const stacks = new Set(
-    thread.pullRequests.flatMap((link) => (own(link) && link.stack ? [link.stack.id] : [])),
-  );
-  return thread.pullRequests.filter(
-    (link) => own(link) || (link.stack !== null && stacks.has(link.stack.id)),
-  );
+  const stackOf = (link: ThreadPullRequestLink) =>
+    link.stack === null ? null : `${link.host}/${link.repository}#${link.stack.id}`;
+  const stacks = new Set(thread.pullRequests.filter(own).map(stackOf));
+  return thread.pullRequests.filter((link) => own(link) || stacks.has(stackOf(link) ?? ""));
 }
 
 /** What a row's status says about its thread's turn, mapped by each client from its own status:
