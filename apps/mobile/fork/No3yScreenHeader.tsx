@@ -11,7 +11,6 @@ import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
 import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
-import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import { useAtomMount } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
@@ -49,6 +48,7 @@ import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { useNo3yCoordinatorMenuItem } from "./no3yCoordinator";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
+import { No3yCoordinatorIcon } from "./no3yCoordinatorIcon";
 import type { No3yHostKind } from "./no3yHostSheet";
 import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
@@ -511,7 +511,7 @@ export function No3yThreadHeader(props: {
               <No3yGlassLayer radius={BUBBLE / 2} />
               {host === null ? null : (
                 <HugeIcon
-                  icon={host.kind === "sprint" ? Package04Icon : WorkflowSquare10Icon}
+                  icon={host.kind === "sprint" ? Package04Icon : No3yCoordinatorIcon}
                   size={18}
                   color={palette.foreground}
                 />

@@ -10,7 +10,6 @@ import FolderTreeIcon from "@hugeicons/core-free-icons/FolderTreeIcon";
 import GitBranchIcon from "@hugeicons/core-free-icons/GitBranchIcon";
 import LaptopIcon from "@hugeicons/core-free-icons/LaptopIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import WorkflowSquare10Icon from "@hugeicons/core-free-icons/WorkflowSquare10Icon";
 import { useNavigation } from "@react-navigation/native";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -79,6 +78,7 @@ import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
 import { No3yBottomFade } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
+import { No3yCoordinatorIcon } from "./no3yCoordinatorIcon";
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT, useNo3yToggleProgress } from "./no3yMotion";
 import { No3yNewAgentHeader } from "./No3yScreenHeader";
 import {
@@ -1012,7 +1012,7 @@ function DraftPills(props: { readonly requirePick: boolean }) {
       ) : null}
       {draftKey === null ? null : (
         <DraftPill
-          icon={WorkflowSquare10Icon}
+          icon={No3yCoordinatorIcon}
           label="Coordinator"
           accessibilityLabel="Coordinator"
           leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}

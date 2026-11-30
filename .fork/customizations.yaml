@@ -9603,6 +9603,7 @@
     - apps/mobile/fork/forkRosterVisibility.ts
     - apps/mobile/fork/flatGlassTheme.ts
     - apps/mobile/fork/HugeIcon.tsx
+    - apps/mobile/fork/no3yCoordinatorIcon.ts
     - apps/mobile/fork/No3yStatusMark.tsx
     - apps/mobile/fork/mobileStatusGrouping.ts
     - apps/mobile/fork/mobileStatusGrouping.test.ts

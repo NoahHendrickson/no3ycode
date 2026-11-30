@@ -88,12 +88,12 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(sidebar).toContain('toggleListSectionCollapsed("coordinators")');
     const section = read("../custom/coordinator/SidebarV2CoordinatorsSection.tsx");
     expect(section).toContain('label="Coordinators"');
-    // The label leads with the coordinator icon, as Sprints leads with its own.
-    expect(section).toContain("icon={WorkflowSquare10Icon}");
+    // The label leads with the coordinator glyph (kit icon/coordinator), as Sprints leads with its own.
+    expect(section).toContain("icon={CoordinatorIcon}");
     // The chat header's title leads with the same icons.
     const mascot = read("../custom/bots/BotHeaderIcon.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
-    expect(mascot).toContain("return <WorkflowSquare10Icon");
+    expect(mascot).toContain("return <CoordinatorIcon");
   });
 
   it("starts a new thread as a coordinator from the draft's toggle, rules before the task", () => {
