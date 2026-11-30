@@ -114,7 +114,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Only a host answers inline (a sprint's or a coordinator's timeline).
     expect(rows).toContain("request === null || host === null ? (");
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
-      "<ForkThreadHostContext value={forkThreadHost}>",
+      "<ForkThreadHostProvider host={forkThreadHost}>",
     );
     expect(readSibling("../custom/bots/quietBotWakes.ts")).toContain(
       "(keepRequestReports && isForkWorkRequestReport(entry))",

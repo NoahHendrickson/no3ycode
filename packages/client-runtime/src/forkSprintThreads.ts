@@ -83,12 +83,19 @@ export function sprintGoalLine(goal: string): string {
   return `Goal: ${line === "" ? NO_GOAL : line}`;
 }
 
-const GOAL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Goal:(?:\*\*|__)?\s*(.*)$/i;
+// A label's emphasis may close before or after the colon.
+const GOAL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Goal(?:\*\*|__)?:(?:\*\*|__)?\s*(.*)$/i;
+const LINE_BREAK = /\r?\n/;
+
+/** PLAN.md's lines without their endings, and the ending the file uses, to join them back with. */
+function planLines(plan: string): { readonly lines: string[]; readonly eol: string } {
+  return { lines: plan.split(LINE_BREAK), eol: plan.includes("\r\n") ? "\r\n" : "\n" };
+}
 
 /** The sprint's goal from PLAN.md: its first `Goal:` line, or null when it has none or it is not
     set. Markdown emphasis around the label is allowed, since the sprint rewrites the file. */
 export function parseSprintGoal(plan: string): string | null {
-  for (const raw of plan.split("\n")) {
+  for (const raw of plan.split(LINE_BREAK)) {
     const match = GOAL_LINE.exec(raw);
     if (match === null) continue;
     const goal = (match[1] ?? "").trim();
@@ -100,13 +107,15 @@ export function parseSprintGoal(plan: string): string | null {
 /** PLAN.md with its goal set: the first `Goal:` line rewritten, or, when the sprint dropped it, a
     new one under the title. The rest of the file is the sprint's and stays as it is. */
 export function withSprintGoal(plan: string, goal: string): string {
-  const lines = plan.split("\n");
+  const { lines, eol } = planLines(plan);
   const at = lines.findIndex((line) => GOAL_LINE.test(line));
-  if (at !== -1) return spliced(lines, at, 1, sprintGoalLine(goal)).join("\n");
+  if (at !== -1) return spliced(lines, at, 1, sprintGoalLine(goal)).join(eol);
   const title = lines.findIndex((line) => line.startsWith("# "));
-  return title === -1
-    ? `${sprintGoalLine(goal)}\n\n${plan}`
-    : spliced(lines, title + 1, 0, "", sprintGoalLine(goal)).join("\n");
+  return (
+    title === -1
+      ? [sprintGoalLine(goal), "", ...lines]
+      : spliced(lines, title + 1, 0, "", sprintGoalLine(goal))
+  ).join(eol);
 }
 
 const NO_THREAD_MODEL =
@@ -118,14 +127,14 @@ export function sprintThreadModelLine(selection: ModelSelection | null): string 
   return `Thread model: ${selection === null ? NO_THREAD_MODEL : `\`${JSON.stringify(selection)}\``}`;
 }
 
-const THREAD_MODEL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Thread model:(?:\*\*|__)?\s*(.*)$/i;
-const PACE_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Pace:/i;
+const THREAD_MODEL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Thread model(?:\*\*|__)?:(?:\*\*|__)?\s*(.*)$/i;
+const PACE_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Pace(?:\*\*|__)?:/i;
 const decodeModelSelection = Schema.decodeUnknownOption(ModelSelection);
 
 /** The model PLAN.md's first `Thread model:` line holds, or null when it has none, is not set or
     does not parse. */
 export function parseSprintThreadModel(plan: string): ModelSelection | null {
-  for (const raw of plan.split("\n")) {
+  for (const raw of plan.split(LINE_BREAK)) {
     const match = THREAD_MODEL_LINE.exec(raw);
     if (match === null) continue;
     const json = /\{.*\}/.exec(match[1] ?? "")?.[0];
@@ -142,14 +151,14 @@ export function parseSprintThreadModel(plan: string): ModelSelection | null {
 /** PLAN.md with its thread model set: the first `Thread model:` line rewritten, or, when the sprint
     dropped it, a new one after the Pace line (else the Goal line, else on top). */
 export function withSprintThreadModel(plan: string, selection: ModelSelection): string {
-  const lines = plan.split("\n");
+  const { lines, eol } = planLines(plan);
   const line = sprintThreadModelLine(selection);
   const at = lines.findIndex((candidate) => THREAD_MODEL_LINE.test(candidate));
-  if (at !== -1) return spliced(lines, at, 1, line).join("\n");
+  if (at !== -1) return spliced(lines, at, 1, line).join(eol);
   const pace = lines.findIndex((candidate) => PACE_LINE.test(candidate));
-  if (pace !== -1) return spliced(lines, pace + 1, 0, line).join("\n");
+  if (pace !== -1) return spliced(lines, pace + 1, 0, line).join(eol);
   const goal = lines.findIndex((candidate) => GOAL_LINE.test(candidate));
-  return goal === -1 ? `${line}\n\n${plan}` : spliced(lines, goal + 1, 0, "", line).join("\n");
+  return (goal === -1 ? [line, "", ...lines] : spliced(lines, goal + 1, 0, "", line)).join(eol);
 }
 
 /** `folderName` comes from bots/botThreads botFolderName. Joined with the root's own separator:
@@ -193,8 +202,19 @@ function sprintAnswerEntries(log: string): ReadonlyArray<string> {
   return newestFirst ? entries : entries.reverse();
 }
 
-// A question, then its answer as a JSON string (which may hold "; "), or bare words written by hand.
+// Each question, then its answer as a JSON string (which may hold "; "), as sprintAnswerLine
+// writes them; a question may hold " → " itself. A line not all in that form was written by hand,
+// with bare words.
+const SPRINT_ANSWER_WRITTEN = /(.+?) → ("(?:[^"\\]|\\.)*")(?:; |$)/g;
 const SPRINT_ANSWER = /(.+?) → ("(?:[^"\\]|\\.)*"|[^;]*)(?:; |$)/g;
+
+/** The entries of one line, read as written when that form covers the whole line, end to end. */
+function sprintAnswerMatches(said: string): ReadonlyArray<RegExpMatchArray> {
+  const written = [...said.matchAll(SPRINT_ANSWER_WRITTEN)];
+  return written.length > 0 && written.map((match) => match[0]).join("") === said
+    ? written
+    : [...said.matchAll(SPRINT_ANSWER)];
+}
 
 /** The owner's latest answers to one request in the sprint's ANSWERS.md, keyed as its work report
     is (`threadId:requestId`), or null when there are none. */
@@ -206,7 +226,7 @@ export function sprintAnswersFor(
   const line = sprintAnswerEntries(log).find((entry) => entry.includes(marker));
   if (line === undefined) return null;
   const said = line.slice(line.indexOf(marker) + marker.length);
-  const answers = [...said.matchAll(SPRINT_ANSWER)].map(([, question = "", raw = ""]) => {
+  const answers = [...sprintAnswerMatches(said)].map(([, question = "", raw = ""]) => {
     let answer = raw;
     if (raw.startsWith('"')) {
       try {

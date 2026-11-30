@@ -17,7 +17,7 @@ import {
   threadRowLiveState,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
-import { threadRowTurnOf } from "./threadLaunch.logic";
+import { forkLaunchedThreads, threadRowTurnOf } from "./threadLaunch.logic";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("launch rows", () => {
@@ -407,6 +407,42 @@ describe("launch rows", () => {
       "thread-elsewhere finished",
       "working-indicator-row",
     ]);
+  });
+
+  it("draws a thread once, under its latest report's reply, whether or not its launch is loaded", () => {
+    const reports = [
+      reply("start", "run-1"),
+      workReportEntry("thread-a", "run-2"),
+      reply("r2", "run-2"),
+      workReportEntry("thread-a", "run-3"),
+      reply("r3", "run-3"),
+      workReportEntry("thread-a", "run-4"),
+      reply("r4", "run-4"),
+    ];
+    expect(order(reports, true)).toEqual([
+      "reply:start",
+      "reply:r2",
+      "reply:r3",
+      "reply:r4",
+      "in-reply:thread-a finished",
+    ]);
+    expect(order([launchEntry("a", "run-1"), ...reports], true)).toEqual([
+      "reply:start",
+      "reply:r2",
+      "reply:r3",
+      "reply:r4",
+      "in-reply:a",
+    ]);
+    // A question or approval keeps its card where it was, and hides no finished report.
+    const asked = workReportEntry("thread-a", "run-5", "question");
+    const approval = workReportEntry("thread-a", "run-6", "approval");
+    for (const keepRequestReports of [true, false]) {
+      const { hiddenReportIds } = forkLaunchedThreads(
+        [...reports, asked, approval],
+        keepRequestReports,
+      );
+      expect([...hiddenReportIds]).toEqual([reports[1]!.id, reports[3]!.id]);
+    }
   });
 
   it("moves the launch row across visible wakes while quiet wakes drop launched reports and keep unlaunched latest", () => {

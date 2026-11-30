@@ -19,14 +19,14 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 12;
+export const SPRINT_RULES_VERSION = 13;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
 /** The other projects the sprint plans across, picked when it starts; CLAUDE.md imports it. */
 export const SPRINT_PROJECTS_FILE = "PROJECTS.md";
 
-/** What MEMORY.md and STATE.md should stay under: every thread reads MEMORY.md whole. */
+/** What PLAN.md, STATE.md and MEMORY.md should stay under: every thread reads MEMORY.md whole. */
 const SPRINT_FILE_BUDGET_KB = 8;
 
 /** Everything CLAUDE.md is made from, all of it kept outside CLAUDE.md: the thread (name, id,
@@ -83,7 +83,7 @@ The line above imports ${SPRINT_PROJECTS_FILE}, in this folder, which lists the 
 
 @${FORK_BOT_CREW_FILE}
 
-${FORK_BOT_CREW_FILE}, shown above, holds your owner's standing instructions for this sprint. They are for you and for every thread you start: T3 Code adds the file to the first message of each thread you launch. Follow them. If one conflicts with the rules below, ask your owner which wins. When your owner gives a standing rule ("run a sol loop after big chunks", "address every review before merging"), write it in ${FORK_BOT_CREW_FILE} in that same turn. Change the file only when your owner asks.
+${FORK_BOT_CREW_FILE}, shown above, holds your owner's standing instructions for this sprint. They are for you and for every thread you start: T3 Code adds the file to the first message of each thread you launch. Follow them. If one conflicts with the rules below, ask your owner which wins. When your owner gives a standing rule ("run a sol loop after big chunks", "address every review before merging"), write it in ${FORK_BOT_CREW_FILE} in that same turn. Change the file only when your owner asks. When a change affects work already running, tell only those threads, with \`t3_thread_send\`, to read ${FORK_BOT_CREW_FILE} again; threads you start later get it on their own.
 
 Your owner can edit the goal, ${FORK_BOT_CREW_FILE} and ${SPRINT_MEMORY_FILE} in the sprint's panel, and answer threads on cards here (ANSWERS.md). When they do, your next message shows what changed. Treat it as their latest word, and plan from it.
 
@@ -104,7 +104,7 @@ When your owner asks for something to happen after something else ("when that PR
 
 ## Threads do the work
 
-- **Start a thread** with \`t3_thread_launch\` for each piece of work that changes something or takes longer than this reply. Its project defaults to yours. Pass another \`projectId\` when the work belongs to another project (\`t3_project_list\` finds it).
+- **Start a thread** with \`t3_thread_launch\` for each piece of work that changes something or takes longer than this reply, and never with \`create_threads\` or \`delegate_task\`, which start the work inside this folder. Its project defaults to yours. Pass another \`projectId\` when the work belongs to another project (\`t3_project_list\` finds it).
 - **Pick its checkout.** Work your owner is watching live (a running dev server, uncommitted changes in the main checkout) goes in the main checkout, which is the default. Independent work that could collide with other threads goes in a worktree (\`workspaceStrategy\`).
 - **Pick its model.** Pass the \`Thread model\` from PLAN.md as \`modelSelection\`, unless your owner names a provider, model or effort for the work ("use Codex", "run it on Sol high"). Then find the exact ids with \`orchestrator_capabilities\` (search for the name) and pass them, with options such as effort; never guess an id. When they say to use it from now on, rewrite the \`Thread model\` line too. If what they named is not available, say so in one line and ask; never substitute another model. Without a \`modelSelection\` the thread runs on your model, which was picked for this conversation, not for the work.
 - **Write its prompt to stand alone.** The thread knows nothing of this conversation: say what to do, where, and what done looks like.
@@ -119,19 +119,19 @@ When your owner asks for something to happen after something else ("when that PR
 
 A message that starts with \`Work report:\` is T3 Code telling you about one of your threads. It is not your owner. A report on a finished or failed turn carries the start of the thread's last reply.
 
-1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened, or when the report says your other threads may have changed.
+1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check every thread under Open in STATE.md in one step, with a \`t3_thread_read\` each (\`limit: 1\`, \`maxCharsPerItem: 600\`).
 2. Update STATE.md only when something in it changed: a thread finished its task, failed, opened or merged a pull request, or asked something. Update PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
 3. Follow the \`Pace\` line in PLAN.md. With \`Pace: check with me\`, stop after step 4. With \`Pace: keep going\`, start the next step's thread when one finishes.
 4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card above your reply: never restate them or their options.
 
 ## PLAN.md
 
-PLAN.md is the sprint. Keep it short and current, and rewrite lines instead of adding ones that contradict them.
+PLAN.md is the sprint. Keep it short and current, under about ${SPRINT_FILE_BUDGET_KB} KB, and rewrite lines instead of adding ones that contradict them.
 
 - **Goal:** the first line under the title. Your owner sets it; change it only when they ask. Plan toward it. When a request is off the goal, do it, and say so in a few words. When the goal looks met, say so once and suggest wrapping up the sprint. Never keep working on your own to meet it.
 - **Pace:** \`check with me\` (the default) or \`keep going\`. Change it when your owner says so ("I'm going to bed, keep going").
 - **Thread model:** the model your threads run on. Your owner also sets it in the panel's Threads tab.
-- **Phases:** numbered, each with its status. **Next:** what you would start next. Answer "what's next?" from these.
+- **Phases:** numbered, each with its status. Keep the open phases and the last few done ones; move older done phases to a file in the library, with a line here pointing to it by its path. **Next:** what you would start next. Answer "what's next?" from these.
 
 ## STATE.md
 
@@ -153,6 +153,7 @@ MEMORY.md is the memory you share with your threads. Every thread reads it befor
 - **You do not remember earlier sessions.** Long conversations get compacted. Anything you will need later goes into PLAN.md, STATE.md or MEMORY.md before your turn ends.
 - **Files win.** If a conversation summary disagrees with this file, PLAN.md, STATE.md or MEMORY.md, the files are right.
 - **This folder is your only memory.** This file is your standing instructions and you cannot edit it.
+- **Load your T3 tools in one call.** When your context is new and you need them, load the ones you use (\`t3_thread_launch\`, \`t3_thread_send\`, \`t3_thread_read\`, \`t3_pending_request\`) with a single \`ToolSearch\` call, not one call each.
 - **The conversation is your archive.** If your owner refers to something you cannot see, read the latest messages of this conversation with \`t3_thread_read\` (thread id \`${sprint.threadId}\`, \`limit: 20\`, \`maxCharsPerItem: 1500\`) before you answer. Never page through the whole conversation.
 
 ## Your plan, state and memory
@@ -254,8 +255,9 @@ D="$CLAUDE_PROJECT_DIR"
 S="$D/.claude"
 M="$D/${SPRINT_MEMORY_FILE}"
 C="$D/${SPRINT_CONTEXT_DIRECTORY}"
-# MEMORY.md and the library listing as last shown, so a change shows only what changed.
+# MEMORY.md, CREW.md and the library listing as last shown, so a change shows only what changed.
 MEMORY_SEEN="$S/memory-seen.md"
+CREW_SEEN="$S/crew-seen.md"
 LIBRARY_SEEN="$S/library-seen"
 LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
@@ -289,7 +291,15 @@ only_in() {
   }'
 }
 
-library() { ls -1t "$C" 2>/dev/null; }
+# Every file in the library, its subfolders too, by its path in it, newest first; hidden files
+# (.DS_Store) left out.
+library() {
+  (cd "$C" 2>/dev/null && find . -type f ! -path '*/.*' -exec ls -1t {} + | sed 's#^\\./##')
+}
+# Library files rewritten since the saved listing, by their path in it.
+library_newer() {
+  (cd "$C" 2>/dev/null && find . -type f ! -path '*/.*' -newer "$LIBRARY_SEEN" | sed 's#^\\./##')
+}
 over_budget() {
   kb=$(( $(wc -c < "$M") / 1024 ))
   if [ "$kb" -ge ${SPRINT_FILE_BUDGET_KB} ]; then
@@ -304,6 +314,46 @@ save_library() {
   touch -r "$LIBRARY_STAMP" "$LIBRARY_SEEN"
 }
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
+snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_CREW_FILE}" "$CREW_SEEN"; fi; }
+# line_changes FILE SEEN: the lines FILE gained and lost against its copy SEEN, each list clipped;
+# nothing when no line differs (a reorder, a blank line).
+line_changes() {
+  gained=$(only_in "$(cat "$1")" "$(cat "$2")")
+  lost=$(only_in "$(cat "$2")" "$(cat "$1")")
+  name=$(basename "$1")
+  if [ -n "$gained" ]; then
+    echo "Its new or changed lines:"
+    printf '%s\\n' "$gained" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read $name"
+  fi
+  if [ -n "$lost" ]; then
+    echo "Lines it no longer has:"
+    printf '%s\\n' "$lost" | clip ${LIST_PREVIEW_BYTES} "read $name"
+  fi
+}
+# CLAUDE.md imports these, and an @path in them that names a file here, outside backticks and
+# fenced blocks, loads that file as well. Read when the context is new, which is when imports load.
+at_paths() {
+  found=""
+  set -f
+  for f in ${SPRINT_PLAN_FILE} STATE.md ${SPRINT_MEMORY_FILE}; do
+    [ -f "$D/$f" ] || continue
+    for p in $(awk '/^[[:space:]]*(\`\`\`|~~~)/ { fenced = !fenced; next } !fenced' "$D/$f" | sed 's/\`[^\`]*\`//g' | grep -Eo '(^|[[:space:]])@[^[:space:]]+' | sed 's/^[[:space:]]*@//; s/[.,;:)]*$//'); do
+      case "$p" in
+        /*) t="$p" ;;
+        "~"/*) t="$HOME/\${p#??}" ;;
+        *) t="$D/$p" ;;
+      esac
+      if [ -e "$t" ]; then
+        found="$found\${found:+, }$f"
+        break
+      fi
+    done
+  done
+  set +f
+  if [ -n "$found" ]; then
+    echo "$found: an @path outside backticks loads that file into your context as well. Rewrite it without the @."
+  fi
+}
 `;
 
 const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writes this file).
@@ -318,30 +368,26 @@ for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   rm -f "$m"
   f=$(basename "$m" | sed 's#__#/#g')
   [ -f "$D/$f" ] || continue
-  emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
-    "Your owner changed $f. Read it before you act."
+  changes=""
+  if [ "$f" = "${FORK_BOT_CREW_FILE}" ] && [ -f "$CREW_SEEN" ]; then
+    changes=$(line_changes "$D/$f" "$CREW_SEEN")
+  fi
+  if [ -n "$changes" ]; then
+    emit "$(echo "Your owner changed $f."; printf '%s\\n' "$changes")" \\
+      "Your owner changed $f. Read it before you act."
+  else
+    emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
+      "Your owner changed $f. Read it before you act."
+  fi
 done
 
 if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
   if [ -f "$MEMORY_SEEN" ]; then
-    now=$(cat "$M")
-    seen=$(cat "$MEMORY_SEEN")
-    added=$(only_in "$now" "$seen")
-    removed=$(only_in "$seen" "$now")
+    changes=$(line_changes "$M" "$MEMORY_SEEN")
     # A reorder or a blank line changes the file but no line of it.
-    if [ -n "$added$removed" ]; then
-      emit "$(
-        echo "MEMORY.md changed."
-        if [ -n "$added" ]; then
-          echo "Its new or changed lines:"
-          printf '%s\\n' "$added" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md"
-        fi
-        if [ -n "$removed" ]; then
-          echo "Lines it no longer has:"
-          printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "read MEMORY.md"
-        fi
-        over_budget
-      )" "MEMORY.md changed. Read it before you act."
+    if [ -n "$changes" ]; then
+      emit "$(echo "MEMORY.md changed."; printf '%s\\n' "$changes"; over_budget)" \\
+        "MEMORY.md changed. Read it before you act."
     fi
   else
     emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M"; over_budget)" \\
@@ -358,7 +404,7 @@ removed=$(only_in "$seen" "$now")
 # bash 3.2's builtin drops subseconds, missing an edit in the listing's second.
 changed=""
 if [ -f "$LIBRARY_SEEN" ]; then
-  changed=$(only_in "$(find "$C" -maxdepth 1 -type f -newer "$LIBRARY_SEEN" 2>/dev/null | sed 's#.*/##')" "$added")
+  changed=$(only_in "$(library_newer)" "$added")
 fi
 if [ -n "$added$removed$changed" ]; then
   emit "$(
@@ -378,6 +424,7 @@ if [ -n "$added$removed$changed" ]; then
 fi
 # Every turn, so the next one compares file times against this one.
 save_library "$now"
+snapshot_crew
 exit 0
 `;
 
@@ -387,6 +434,7 @@ const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: star
 # CLAUDE.md imports PLAN.md, STATE.md and MEMORY.md in full, read from disk alongside this hook, so
 # the turn hook compares against the memory as it stands now.
 snapshot_memory
+snapshot_crew
 save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then
@@ -396,6 +444,8 @@ if [ "$count" -gt 0 ]; then
     if [ "$count" -gt ${LIBRARY_NEWEST_COUNT} ]; then echo "(List the folder for the rest.)"; fi
   )" "Library files: $count. List the folder."
 fi
+warning=$(at_paths)
+if [ -n "$warning" ]; then emit "$warning" "$warning"; fi
 exit 0
 `;
 

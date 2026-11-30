@@ -18,6 +18,21 @@ describe("fork guard: fork-panel-trimmed-children", () => {
     );
   });
 
+  it("holds a host's family wherever its conversation shows, and only a host's", () => {
+    const provider = read("../custom/threadLaunchCards/ForkThreadHostProvider.tsx");
+    expect(provider).toContain("useHeldBotWork(props.hostRef);");
+    expect(provider).toContain(
+      "{props.host === null ? null : <HeldHostFamily hostRef={props.host.hostRef} />}",
+    );
+    expect(read("../components/chat/ThreadTimeline.tsx")).toContain(
+      "<ForkThreadHostProvider host={forkThreadHost}>",
+    );
+    // An embedded panel child is never a coordinator host, so it gets no host and holds nothing.
+    expect(read("../components/ChatView.tsx")).toContain(
+      "useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;",
+    );
+  });
+
   it("brings a bot's launched threads into its family read", () => {
     const store = read("../../../server/src/orchestration-v2/ProjectionStore.ts");
     expect(store).toContain("...(yield* forkBotWorkFamilyRows(options)),");
