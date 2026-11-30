@@ -230,12 +230,27 @@ it.effect(
           resolvedAt: null,
         },
       } satisfies OrchestrationV2DomainEvent;
-      // The queued notice already sends the bot to look at all of its work, so a later turn adds
-      // nothing; someone waiting on an answer is always said outright.
-      yield* reactor.handle(settled(botRun, "failed"));
+      // The queued notice already sends the bot to look at all of its work, so a later finished
+      // turn adds nothing; a failure and someone waiting on an answer are always said outright.
+      const otherId = ThreadId.make("thread:other-work");
+      yield* create(otherId, "Tidy the docs", `bot-work:${botId}`);
+      yield* send(otherId, "other-launch", "agent");
+      yield* reactor.handle(settled(yield* runFor(otherId, "other-launch"), "completed"));
       assert.lengthOf(yield* reports, 1);
+      yield* reactor.handle(settled(botRun, "failed"));
+      assert.lengthOf(yield* reports, 2);
+      const failure = (yield* reports).find((report) => report.message.id !== first!.message.id);
+      assert.equal(failure?.status, "queued");
+      assert.include(
+        failure?.message.text,
+        `Work report: your thread "Fix the flaky test" (${workId}) failed its latest turn`,
+      );
+      assert.equal(failure?.message.notification?.outcome, "failed");
       yield* reactor.handle(question);
-      const second = (yield* reports).find((report) => report.message.id !== first!.message.id);
+      const second = (yield* reports).find(
+        (report) =>
+          report.message.id !== first!.message.id && report.message.id !== failure!.message.id,
+      );
       assert.equal(second?.status, "queued");
       assert.include(second?.message.text, "requestId request:question");
       assert.equal(second?.message.notification?.summary, "Fix the flaky test has a question");
@@ -268,7 +283,7 @@ it.effect(
 
       // An owner turn that settles after they left the thread reports once the grace is up.
       const { runs: botRuns } = yield* projections.getThreadRecords(botId, ["runs"]);
-      for (const notice of [first!, second!, approval!]) {
+      for (const notice of [first!, failure!, second!, approval!]) {
         yield* orchestrator.dispatch({
           type: "queued-run.cancel",
           commandId: CommandId.make(`cancel:${notice.message.id}`),
@@ -277,10 +292,12 @@ it.effect(
         });
       }
       yield* reactor.handle(settled(ownerRun, "failed", yield* DateTime.now));
-      assert.lengthOf(yield* reports, 3);
+      assert.lengthOf(yield* reports, 4);
       yield* TestClock.adjust(ForkBotWorkReports.FORK_BOT_OWNER_WATCH_GRACE);
       const third = (yield* reports).find(
-        (report) => report.message.notification?.summary === "Fix the flaky test failed",
+        (report) =>
+          report.message.id !== failure!.message.id &&
+          report.message.notification?.summary === "Fix the flaky test failed",
       );
       assert.equal(third?.status, "queued");
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),

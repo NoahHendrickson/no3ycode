@@ -284,7 +284,8 @@ function notice(
       return {
         prefix: loud,
         command: FORK_BOT_WORK_REPORT_PREFIX,
-        coveredBy: [FORK_BOT_WORK_REPORT_PREFIX],
+        // A failure is always said outright, never left to a notice about other work.
+        coveredBy: failed ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
         text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
@@ -460,7 +461,7 @@ const make = Effect.gen(function* () {
     // different command ids), and the restart pass and the live handler can decide differently.
     if (value.kind !== "request" && (yield* noticed(botId, key))) return;
     const sweeps = bot.runs.length > 0;
-    // What covers a notice depends only on its kind, so a covered one reads no reply.
+    // What covers a notice never depends on the reply, so a covered one reads none.
     const { coveredBy } = notice(work, value, sweeps, null);
     if (
       bot.runs.some(
