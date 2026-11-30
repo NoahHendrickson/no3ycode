@@ -578,6 +578,8 @@ interface SidebarV2ProjectScopeRowProps<
   /** Folds the whole list under this row — see `fork-bots`. Omitted where the row cannot fold. */
   readonly collapsed?: boolean;
   readonly onToggleCollapsed?: () => void;
+  /** Under Sprints or Coordinators: the status sections' pitch instead of the 24px. */
+  readonly followsSection?: boolean | undefined;
 }
 
 export function SidebarV2ProjectScopeRow<TProject extends SidebarV2ChromeProjectGroup>(
@@ -595,7 +597,10 @@ export function SidebarV2ProjectScopeRow<TProject extends SidebarV2ChromeProject
     // never reaches the screen.
     // data-fork-projects-row is the palette's hook: Glass re-inks this row, the
     // project headers and the card meta lines together (theme.custom.palettes.css).
-    <SidebarChromeGroup data-fork-projects-row="" className="mt-6">
+    <SidebarChromeGroup
+      data-fork-projects-row=""
+      className={props.followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"}
+    >
       <div className="flex min-h-8 items-center gap-1.5 px-3">
         <span role="heading" aria-level={2} className="min-w-0 flex-1 truncate text-left">
           <SidebarV2SectionLabel

@@ -567,4 +567,33 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(sidebarV2).toContain("SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead");
     expect(sidebarV2).toContain("SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail");
   });
+
+  it("puts every section header one pitch under the section before it", () => {
+    // Sprints, Coordinators and the Threads row sit outside the list ul, so they
+    // spend the status header's whole 10 as a margin; the list does too when one
+    // of them is above it. Only the first section under the action rows keeps 24.
+    const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+    expect(px.listGap + px.statusHeaderLead).toBe(px.sectionLead);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead).toBe(`mt-${px.statusHeaderLead / 4}`);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead).toBe(`mt-${px.sectionLead / 4}`);
+    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
+      'props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead',
+    );
+    const listSection = readSibling("../custom/SidebarV2ListSection.tsx");
+    expect(listSection).toContain(
+      'followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"',
+    );
+    // Header to first card is the list gap, as under a status header.
+    expect(listSection).toContain(
+      'cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)',
+    );
+    expect(readSibling("../custom/SidebarV2ChromeRows.tsx")).toContain(
+      'props.followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"',
+    );
+    expect(sidebarV2).toContain("followsSection={!modePolicy.chat && sprintThreads.length > 0}");
+    expect(sidebarV2).toContain("followsSection={sectionAboveList}");
+    expect(sidebarV2).toMatch(
+      /hasGroupingHeaders &&\s*\(sectionAboveList \? SIDEBAR_V2_CARD_ALIGNMENT\.sectionLead : "mt-6"\)/u,
+    );
+  });
 });

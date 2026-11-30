@@ -56,6 +56,15 @@
  * - shelf header, above:   `listGap` 2 + `shelfHeaderLead` 14     = 16
  * - shelf header, below:   `listGap` 2 + `shelfHeaderTrail` 6     = 8
  *
+ * Section headers (status sections, Sprints, Coordinators, the Threads row)
+ * sit one pitch apart, whether the header is in the list or above it:
+ *
+ * - status header, above:  `listGap` 2 + `statusHeaderLead` 8     = 10
+ * - section after section: `sectionLead` 10, with no list gap under it
+ *
+ * Only the first section under the action rows keeps the 24px that sets the
+ * list off from them.
+ *
  * Those three totals are deliberately unchanged from before the card retune —
  * the design says nothing about shelves or the pinned divider, so moving the
  * gap out from under them would have been a side effect rather than a
@@ -105,6 +114,11 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   headerLeadCollapsed: "mt-1.5",
   /** What a header adds below itself, on top of `listGap`: nothing. */
   headerTrail: "mb-0",
+  /** What a status section header adds above itself, on top of `listGap`, to reach 10. */
+  statusHeaderLead: "mt-2",
+  /** A section header outside the list ul (Sprints, Coordinators, the Threads row), or the
+      list itself, after another section: the same 10 as a status header, with no gap to add to. */
+  sectionLead: "mt-2.5",
   /** The pinned block's hairline, each side, on top of `listGap`, to reach 10. */
   pinnedDividerMargin: "my-2",
   /** A snoozed/settled shelf header above, on top of `listGap`, to reach 16. */
@@ -136,6 +150,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   headerLead: 22,
   headerLeadCollapsed: 6,
   headerTrail: 0,
+  statusHeaderLead: 8,
+  sectionLead: 10,
   pinnedDividerMargin: 8,
   shelfHeaderLead: 14,
   shelfHeaderTrail: 6,

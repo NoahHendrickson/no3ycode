@@ -5249,11 +5249,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     />
   );
   /* fork:end fork-sidebar-chrome */
+  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+     Under Sprints or Coordinators, the next header keeps the status sections' pitch. */
+  const sectionAboveList =
+    !modePolicy.chat && (sprintThreads.length > 0 || coordinatorThreads.length > 0);
+  /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Hidden while there are none; a folded section keeps the open coordinator's card. */
   const coordinatorsSection =
     coordinatorThreads.length === 0 ? null : (
       <SidebarV2CoordinatorsSection
+        followsSection={!modePolicy.chat && sprintThreads.length > 0}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
       >
@@ -5332,6 +5338,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {/* fork:end fork-coordinator-threads */}
             {!hasGroupingHeaders ? (
               <SidebarV2ProjectScopeRow
+                followsSection={sectionAboveList}
                 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
                 collapsed={threadsSectionCollapsed}
                 onToggleCollapsed={() => toggleListSectionCollapsed("threads")}
@@ -5489,7 +5496,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // relative: the list motion's leaving rows are placed against it.
                     "relative flex flex-col",
                     SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-                    hasGroupingHeaders && "mt-6",
+                    hasGroupingHeaders &&
+                      (sectionAboveList ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"),
                     // An action sweep owns the pointer: rows it passes over
                     // neither show hover actions nor open tooltips, even
                     // controls that opt back in, like the Woke pill.

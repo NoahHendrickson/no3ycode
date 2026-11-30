@@ -11,6 +11,7 @@ import { SidebarV2ListSection } from "../SidebarV2ListSection";
 export function SidebarV2CoordinatorsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
+  readonly followsSection: boolean;
   readonly children: ReactNode;
 }) {
   return (
@@ -21,6 +22,7 @@ export function SidebarV2CoordinatorsSection(props: {
       testId="sidebar-v2-coordinators-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
+      followsSection={props.followsSection}
     >
       {props.children}
     </SidebarV2ListSection>

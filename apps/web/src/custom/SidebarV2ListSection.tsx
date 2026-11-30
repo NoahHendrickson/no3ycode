@@ -52,13 +52,19 @@ export function SidebarV2ListSection(props: {
   readonly testId: string;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
+  /** Under another section rather than the action rows: the status sections' pitch, not 24. */
+  readonly followsSection?: boolean | undefined;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
 }) {
-  const { label, icon, testId, collapsed, onToggleCollapsed, children, ...data } = props;
+  const { label, icon, testId, collapsed, onToggleCollapsed, followsSection, children, ...data } =
+    props;
   return (
-    <SidebarChromeGroup {...data} className="mt-6">
+    <SidebarChromeGroup
+      {...data}
+      className={followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"}
+    >
       <div className="flex min-h-8 items-center gap-1.5 px-3">
         <span role="heading" aria-level={2} className="min-w-0 flex-1 truncate text-left">
           <SidebarV2SectionLabel
@@ -75,7 +81,8 @@ export function SidebarV2ListSection(props: {
       <TooltipProvider delay={150} closeDelay={0} timeout={400}>
         <ul
           role="presentation"
-          className={cn("mt-1 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
+          // Header to first card is one list gap, as under a status section header.
+          className={cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
         >
           {children}
         </ul>
