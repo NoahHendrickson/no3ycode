@@ -275,7 +275,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
     // A coordinator whose thread exists resumes after a restart instead of being handed back.
     expect(delivery).toMatch(
-      /threadOutboxRevision\(messageId\) \|\|[\s\S]{0,400}nextQueuedMessage\.coordinator === true\);/u,
+      /threadOutboxRevision\(messageId\) \|\|[\s\S]{0,400}no3yCoordinatorResumes\(nextQueuedMessage, thread, launchedCreations\.has\(messageId\)\)\);/u,
     );
     expect(delivery).toContain(
       "const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);",

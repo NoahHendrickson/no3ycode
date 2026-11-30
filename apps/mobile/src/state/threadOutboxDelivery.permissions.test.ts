@@ -10,6 +10,7 @@ import {
 import { attachmentUploadError } from "@t3tools/client-runtime/state/attachment-uploads";
 import { COORDINATOR_START_BEFORE_TASK_MESSAGE } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
+import { no3yCoordinatorResumes } from "../../fork/no3yCoordinatorDelivery";
 import { isNo3yCoordinatorDraft, setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
 import { restoredNewTaskDraftKey } from "./new-task-draft-key";
 import * as Effect from "effect/Effect";
@@ -882,6 +883,20 @@ describe("coordinator first send", () => {
       expect.objectContaining({ text: "Fix the flaky test" }),
     );
     expect(remaining()).toEqual([]);
+  });
+
+  it("hands back a task edited after a recorded launch once the thread carries the tag", () => {
+    const tagged = { source: { tags: [FORK_COORDINATOR_TAG] } };
+    const untagged = { source: { tags: [] } };
+    const queued = queuedCoordinator();
+    // The launch record is gone (a restart): resume whatever the thread carries.
+    expect(no3yCoordinatorResumes(queued, untagged, false)).toBe(true);
+    expect(no3yCoordinatorResumes(queued, tagged, false)).toBe(true);
+    // Launched this session and edited since: only the tag is still owed.
+    expect(no3yCoordinatorResumes(queued, untagged, true)).toBe(true);
+    expect(no3yCoordinatorResumes(queued, tagged, true)).toBe(false);
+    const { coordinator: _coordinator, ...ordinary } = queued;
+    expect(no3yCoordinatorResumes(ordinary, untagged, false)).toBe(false);
   });
 });
 

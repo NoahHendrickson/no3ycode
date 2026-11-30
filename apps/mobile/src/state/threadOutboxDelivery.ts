@@ -26,7 +26,7 @@ import {
 import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
-import { no3yFirstSend } from "../../fork/no3yCoordinatorDelivery";
+import { no3yCoordinatorResumes, no3yFirstSend } from "../../fork/no3yCoordinatorDelivery";
 /* fork:end fork-coordinator-threads */
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -1401,9 +1401,9 @@ export function createThreadOutboxDelivery(): {
       creation !== undefined &&
       (launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId) ||
         /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        // Its rules made the thread before the tag and task went, even when that was before a
-        // restart that lost the launch record, so it resumes from there (fork/no3yCoordinatorDelivery).
-        nextQueuedMessage.coordinator === true);
+        // Its rules made the thread before the tag and task went, perhaps before a restart that
+        // lost the launch record, so it resumes from there (fork/no3yCoordinatorDelivery).
+        no3yCoordinatorResumes(nextQueuedMessage, thread, launchedCreations.has(messageId)));
     /* fork:end fork-coordinator-threads */
     const deliveryAction = resolveThreadOutboxDeliveryAction({
       isCreation: creation !== undefined,

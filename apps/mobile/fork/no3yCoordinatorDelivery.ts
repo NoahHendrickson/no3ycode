@@ -73,6 +73,18 @@ export function no3yFirstSend(
   return { prelude, send: turns.task };
 }
 
+/** Whether a queued coordinator whose thread exists resumes its steps instead of being handed back:
+    until the thread carries the tag, and after that only when the launch record is gone (the app
+    restarted). An edit made after a recorded launch is handed back, as a plain task's is. */
+export function no3yCoordinatorResumes(
+  message: QueuedThreadMessage,
+  thread: { readonly source: { readonly tags?: ReadonlyArray<string> | undefined } } | undefined,
+  launchRecorded: boolean,
+): boolean {
+  if (message.coordinator !== true) return false;
+  return !launchRecorded || thread?.source.tags?.includes(FORK_COORDINATOR_TAG) !== true;
+}
+
 /** The message whose arrival ends a new task's "preparing": a coordinator thread starts with its
     rules, and its task may never arrive (handed back to the thread when a later step fails). */
 export function no3yCreationMessageId(message: QueuedThreadMessage): MessageId {
