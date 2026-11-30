@@ -10,6 +10,7 @@ import {
 import { attachmentUploadError } from "@t3tools/client-runtime/state/attachment-uploads";
 import { COORDINATOR_START_BEFORE_TASK_MESSAGE } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
+import { no3yCoordinatorResumes } from "../../fork/no3yCoordinatorDelivery";
 import { isNo3yCoordinatorDraft, setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
 import { restoredNewTaskDraftKey } from "./new-task-draft-key";
 import * as Effect from "effect/Effect";
@@ -824,6 +825,103 @@ describe("coordinator first send", () => {
     );
     expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(false);
     expect(remaining()).toEqual([]);
+  });
+
+  // A fresh delivery service has no launch record, as after the app was killed and relaunched.
+  const madeThread = (tags: ReadonlyArray<string>) =>
+    appAtomRegistry.set(state.threadShells, [
+      state.thread,
+      { ...state.thread, id: "new-thread", source: { tags } },
+    ]);
+
+  it("resumes a coordinator whose rules made its thread before a restart with the tag, then the edited task", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([]);
+    const queued = queuedCoordinator();
+    const withPullRequest = {
+      ...queued,
+      creation: {
+        ...queued.creation!,
+        pullRequestReference: "https://github.com/acme/repo/pull/1",
+      },
+    };
+    await state.manager.enqueue(withPullRequest);
+    await state.manager.update({ ...withPullRequest, text: "Fix the flaky test, then the lint" });
+    await runDrain();
+    expect(order).toEqual(["command:coordinator-tag", "command"]);
+    // Only the rules take the workspace, so the PR is not checked out again.
+    expect(state.checkout).not.toHaveBeenCalled();
+    expect(state.start.mock.calls[0]?.[0].input).toMatchObject({
+      message: { messageId: "message", text: "Fix the flaky test, then the lint" },
+      dispatchMode: "queue",
+    });
+    expect(composerDrafts.mergeComposerDraftContent).not.toHaveBeenCalledWith(
+      "secondary:new-thread",
+      expect.anything(),
+    );
+    expect(remaining()).toEqual([]);
+  });
+
+  it("resends an unedited task once the thread carries the tag, the tag again with it", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([FORK_COORDINATOR_TAG]);
+    await state.manager.enqueue(queuedCoordinator());
+    await runDrain();
+    expect(order).toEqual(["command:coordinator-tag", "command"]);
+    expect(remaining()).toEqual([]);
+  });
+
+  it("hands back a task edited after the restart once the thread carries the tag", async () => {
+    // Delivery sees the entry before the environment can send, then the owner edits it: the task
+    // may have landed before the restart, and the server would answer the edit with the old turn.
+    madeThread([FORK_COORDINATOR_TAG]);
+    await state.manager.enqueue(queuedCoordinator());
+    startDelivery();
+    await state.manager.update({
+      ...queuedCoordinator(),
+      text: "Fix the flaky test, then the lint",
+    });
+    setOperateGrant("secondary", true);
+    await runDrain();
+    expect(order).toEqual([]);
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      "secondary:new-thread",
+      expect.objectContaining({ text: "Fix the flaky test, then the lint" }),
+    );
+    expect(remaining()).toEqual([]);
+  });
+
+  it("still hands an ordinary new task whose thread exists back to that thread", async () => {
+    setOperateGrant("secondary", true);
+    madeThread([]);
+    const { coordinator: _coordinator, ...ordinary } = queuedCoordinator();
+    await state.manager.enqueue(ordinary);
+    await runDrain();
+    expect(order).toEqual([]);
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      "secondary:new-thread",
+      expect.objectContaining({ text: "Fix the flaky test" }),
+    );
+    expect(remaining()).toEqual([]);
+  });
+
+  it("resumes until the thread carries the tag, then only an unedited send a restart cut off", () => {
+    const tagged = { source: { tags: [FORK_COORDINATOR_TAG] } };
+    const untagged = { source: { tags: [] } };
+    const queued = queuedCoordinator();
+    const restarted = { launchRecorded: false, edited: false };
+    for (const launchRecorded of [false, true]) {
+      for (const edited of [false, true]) {
+        expect(no3yCoordinatorResumes(queued, untagged, { launchRecorded, edited })).toBe(true);
+      }
+    }
+    expect(no3yCoordinatorResumes(queued, tagged, restarted)).toBe(true);
+    expect(no3yCoordinatorResumes(queued, tagged, { ...restarted, edited: true })).toBe(false);
+    expect(no3yCoordinatorResumes(queued, tagged, { launchRecorded: true, edited: true })).toBe(
+      false,
+    );
+    const { coordinator: _coordinator, ...ordinary } = queued;
+    expect(no3yCoordinatorResumes(ordinary, untagged, restarted)).toBe(false);
   });
 });
 
