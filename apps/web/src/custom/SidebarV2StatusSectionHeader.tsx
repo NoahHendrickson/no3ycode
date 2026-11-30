@@ -42,9 +42,9 @@ export function SidebarV2StatusSectionHeader(props: {
       className={cn(
         "group/status-header flex min-h-8 w-full list-none items-center gap-1.5 rounded-(--radius-sidebar-row) hover:bg-sidebar-row-hover",
         SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
-        // At the default size the row is 32px (8px above the 16px label), so mt-2 on top
+        // At the default size the row is 32px (8px above the 16px label), so this 8 on top
         // of the 2px list gap puts 18px from the previous card's bottom edge to the label.
-        props.isFirst ? "mt-0" : "mt-2",
+        props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead,
         SIDEBAR_V2_CARD_ALIGNMENT.headerTrail,
       )}
     >

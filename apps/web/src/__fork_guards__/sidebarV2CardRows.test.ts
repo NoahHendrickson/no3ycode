@@ -26,6 +26,7 @@ import {
   sidebarV2CardHeight,
   sidebarV2HeaderMarkEdge,
   sidebarV2PromptEdge,
+  sidebarV2SectionLead,
 } from "../custom/sidebarV2CardAlignment";
 import {
   threadCardTitleClassName,
@@ -566,5 +567,38 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(sidebarV2).toContain("SIDEBAR_V2_CARD_ALIGNMENT.pinnedDividerMargin");
     expect(sidebarV2).toContain("SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead");
     expect(sidebarV2).toContain("SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail");
+  });
+
+  it("puts every section header one pitch under the section before it", () => {
+    // Sprints, Coordinators and the Threads row sit outside the list ul, so they
+    // spend the status header's whole 10 as a margin; the list does too when one
+    // of them is above it. Only the first section under the action rows keeps 24.
+    const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+    expect(px.listGap + px.statusHeaderLead).toBe(px.sectionLead);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead).toBe(`mt-${px.statusHeaderLead / 4}`);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead).toBe(`mt-${px.sectionLead / 4}`);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead).toBe(`mt-${px.firstSectionLead / 4}`);
+    expect(sidebarV2SectionLead(true)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead);
+    expect(sidebarV2SectionLead(false)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead);
+    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
+      'props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead',
+    );
+    const listSection = readSibling("../custom/SidebarV2ListSection.tsx");
+    expect(listSection).toContain("sidebarV2SectionLead(followsSection)");
+    // Header to first card is the list gap, as under a status header.
+    expect(listSection).toContain(
+      'cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)',
+    );
+    expect(readSibling("../custom/SidebarV2ChromeRows.tsx")).toContain(
+      "sidebarV2SectionLead(props.followsSection)",
+    );
+    // Read off the rendered sections, so spacing cannot drift from what paints.
+    expect(sidebarV2).toContain("followsSection={sprintsShown}");
+    expect(sidebarV2).toContain(
+      "const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;",
+    );
+    expect(sidebarV2).toContain("followsSection={listFollowsSection}");
+    // Status grouping only: project headers keep their own lead.
+    expect(sidebarV2).toContain("sidebarV2SectionLead(listFollowsSection && statusGrouped)");
   });
 });

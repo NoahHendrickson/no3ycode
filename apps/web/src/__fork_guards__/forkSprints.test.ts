@@ -503,7 +503,8 @@ describe("fork guard: fork-sprints", () => {
     const sidebar = readSibling("../components/Sidebar.tsx");
     expect(sidebar).toContain("<SidebarV2SprintsSection");
     // Hidden while empty, so the chrome's New sprint row owns the dialog that starts one.
-    expect(sidebar).toMatch(/const sprintsSection =\s*sprintThreads\.length === 0 \? null/u);
+    expect(sidebar).toContain("const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;");
+    expect(sidebar).toContain("const sprintsSection = !sprintsShown ? null");
     expect(sidebar).toContain("{sprintsSection}");
     expect(sidebar).not.toContain("<NewSprintDialog");
     const rows = readSibling("../custom/SidebarV2ChromeRows.tsx");

@@ -73,6 +73,7 @@ function ThreadControls(props: { menuOpen?: boolean; scoped?: boolean; empty?: b
       onProjectScopeChange={setScope}
       menuOpen={menuOpen}
       onMenuOpenChange={setMenuOpen}
+      followsSection={false}
       onProjectActions={noop}
       grouping={grouping}
       onGroupingChange={setGrouping}

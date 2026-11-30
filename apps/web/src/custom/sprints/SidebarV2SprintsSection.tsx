@@ -21,6 +21,7 @@ export function SidebarV2SprintsSection(props: {
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
+      followsSection={false}
     >
       {props.children}
     </SidebarV2ListSection>
