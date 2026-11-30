@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-minimap-left-edge`.
  *
@@ -6,6 +7,8 @@
  * that back puts the rail beside the transcript again with the sidebar open.
  */
 
+import * as NodeFS from "node:fs";
+import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveTimelineMinimapHitStrip } from "../components/chat/MessagesTimeline.logic";
@@ -23,4 +26,16 @@ describe("fork-minimap-left-edge", () => {
       expect(resolveTimelineMinimapHitStrip(gutter, viewportLeft)).toEqual({ left, width });
     },
   );
+
+  it("clears the restore handle where it still sits (8–24px from the window edge)", () => {
+    const sidebar = NodeFS.readFileSync(
+      NodeURL.fileURLToPath(new URL("../components/ui/sidebar.tsx", import.meta.url)),
+      "utf8",
+    );
+    const handle = sidebar
+      .split("\n")
+      .find((line) => line.includes("fixed top-1/2 left-[") && line.includes("z-41"));
+    expect(handle).toContain("left-[8px]");
+    expect(handle).toContain("w-[16px]");
+  });
 });
