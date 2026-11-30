@@ -127,7 +127,8 @@ export function BotThreadsChildPanelBody(props: {
         ) : (
           props.title
         )}
-        <span className="flex shrink-0 items-center [-webkit-app-region:no-drag]">
+        {/* mr-px: the right panel's close button sits 13px in, past its 12px padding. */}
+        <span className="mr-px flex shrink-0 items-center [-webkit-app-region:no-drag]">
           {listShown && child === null ? (
             <>
               {props.controls}
