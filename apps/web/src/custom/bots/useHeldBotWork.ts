@@ -1,9 +1,7 @@
 /**
- * Keeps a panel owner's work in the shell rows while its Threads panel lists or its conversation
- * shows — see
- * `.fork/customizations.yaml#fork-panel-trimmed-children`. Shell snapshots leave out idle
- * subagents and older settled threads, so a coordinator's finished children and a sprint's
- * settled work would drop out on the next snapshot. The owner's family read returns them.
+ * Keeps a host's work in the shell rows while its Threads panel lists or its conversation shows
+ * (`.fork/customizations.yaml#fork-panel-trimmed-children`): shell snapshots leave out idle
+ * subagents and older settled threads, and the host's family read returns them.
  */
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useEffect } from "react";
