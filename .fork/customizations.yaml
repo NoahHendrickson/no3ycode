@@ -6002,7 +6002,10 @@
     (maintainer's report, 2026-11-27: a child still running a review read ready); a dev server
     left up (a command that is only a dev server, not a chain that tests or builds first, and not a
     subagent) still shows but never holds it back (backgroundWork's busy). An archived thread reads
-    "Archived" and offers no card (threadRowLiveState).
+    "Archived" and offers no card (threadRowLiveState). The card and the row's chips read only the
+    PRs the thread owns (client-runtime forkOwnedPullRequests: created, owner-linked, on its
+    branch, or in a stack it owns), as does the composer's next step; one it only watches is another thread's (owner's report, 2026-11-29: a review
+    thread offered Merge PR for #613, which it only watched).
     Once a launch row has shown that card for a PR, it keeps it while the PR stays open (readyCardLink,
     remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
     updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
@@ -6039,6 +6042,7 @@
     - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.ts
     - packages/client-runtime/src/forkBackgroundWork.ts
     - packages/client-runtime/src/forkThreadRowLiveState.ts
+    - packages/client-runtime/src/forkOwnedPullRequests.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
@@ -6066,6 +6070,7 @@
     - packages/client-runtime/src/forkChildRequests.test.ts
     - packages/client-runtime/src/forkThreadLaunches.test.ts
     - packages/client-runtime/src/forkThreadRowLiveState.test.ts
+    - packages/client-runtime/src/forkOwnedPullRequests.test.ts
     - packages/client-runtime/src/forkWorkReports.test.ts
     - packages/client-runtime/src/forkBackgroundWork.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
@@ -7345,8 +7350,9 @@
     A settled thread offers its owner's next message as one pill in the
     composer's chip row (custom/ComposerNextStepPill), and a click sends it at
     once. One pure function picks it for web and iOS (client-runtime
-    pickComposerNextStep), from the thread's PR (its linked one, as the PR chip
-    resolves it with resolveThreadCurrentPullRequestLink, else an open one on
+    pickComposerNextStep), from the thread's PR (its linked one it owns, as the PR
+    chip resolves it, via resolveThreadOwnedCurrentPullRequestLink, so a PR it
+    only watched never gets Merge; else an open one on
     the thread's branch, as resolveDisplayedThreadPr finds it), that PR's
     watch, the checkout's git status (only when it is on the thread's branch)
     and the owner's latest typed message (scheduled tasks, watch wakes and
