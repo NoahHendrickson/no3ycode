@@ -49,4 +49,20 @@ describe("ForkMergeRequestChip", () => {
     await using screen = await render(chip("run-2"));
     await expect.element(screen.getByRole("button", { name: "Merge PR" })).toBeEnabled();
   });
+
+  it("offers Merge PR again on a mounted row once the thread starts a new run", async () => {
+    const chip = (latestRunId: string) => (
+      <ForkMergeRequestChip
+        disabled={false}
+        sentKey="mounted"
+        latestRunId={RunId.make(latestRunId)}
+        onSend={() => Promise.resolve(true)}
+      />
+    );
+    await using screen = await render(chip("run-1"));
+    await userEvent.click(screen.getByRole("button", { name: "Merge PR" }));
+    await expect.element(screen.getByRole("button", { name: "Sent to thread" })).toBeDisabled();
+    await screen.rerender(chip("run-2"));
+    await expect.element(screen.getByRole("button", { name: "Merge PR" })).toBeEnabled();
+  });
 });

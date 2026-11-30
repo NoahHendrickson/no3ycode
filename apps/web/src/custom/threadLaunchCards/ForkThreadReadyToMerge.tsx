@@ -112,16 +112,19 @@ export function ForkMergeRequestChip(props: {
   readonly latestRunId: RunId | null;
   readonly onSend: () => Promise<boolean>;
 }) {
-  const [sent, setSent] = useState(
-    () => sentMerges.has(props.sentKey) && sentMerges.get(props.sentKey) === props.latestRunId,
+  // The thread's latest run when the merge was sent; undefined before any send.
+  const [sentAt, setSentAt] = useState<RunId | null | undefined>(() =>
+    sentMerges.has(props.sentKey) ? sentMerges.get(props.sentKey) : undefined,
   );
+  const sent = sentAt !== undefined && sentAt === props.latestRunId;
   const send = async () => {
-    setSent(true);
+    const { latestRunId } = props;
+    setSentAt(latestRunId);
     if (await props.onSend()) {
-      sentMerges.set(props.sentKey, props.latestRunId);
+      sentMerges.set(props.sentKey, latestRunId);
       return;
     }
-    setSent(false);
+    setSentAt(undefined);
     toastManager.add({
       type: "error",
       // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)

@@ -315,11 +315,12 @@ save_library() {
 }
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
 snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_CREW_FILE}" "$CREW_SEEN"; fi; }
-# CLAUDE.md imports these, and an @path in them, outside backticks, loads that file as well.
+# CLAUDE.md imports these, and an @path in them, outside backticks and fenced blocks, loads that
+# file as well.
 at_paths() {
   found=""
   for f in ${SPRINT_PLAN_FILE} STATE.md ${SPRINT_MEMORY_FILE}; do
-    if [ -f "$D/$f" ] && sed 's/\`[^\`]*\`//g' "$D/$f" | grep -Eq '(^|[[:space:]])@[[:alnum:]_~-]*[./][[:alnum:]_~./-]*[[:alnum:]]'; then
+    if [ -f "$D/$f" ] && awk '/^[[:space:]]*\`\`\`/ { fenced = !fenced; next } !fenced' "$D/$f" | sed 's/\`[^\`]*\`//g' | grep -Eq '(^|[[:space:]])@[[:alnum:]_~-]*[./][[:alnum:]_~./-]*[[:alnum:]]'; then
       found="$found\${found:+, }$f"
     fi
   done

@@ -112,7 +112,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 13,
-  sha256: "f40ae12ea995e28e874557f26ffd8c623af2584b6372645b7fa529bf51fedb96",
+  sha256: "124fd9d99d6ecd7482368ac78ff3f723142afb2e37797e2d231d1a6d0998634c",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -251,8 +251,8 @@ describe("fork guard: fork-sprints", () => {
       const warning = "an @path outside backticks loads that file into your context as well";
       NodeFS.appendFileSync(
         NodePath.join(folder, SPRINT_MEMORY_FILE),
-        // In backticks, and a bare @name (a commit, a person), which is no path.
-        "- 2026-11-29: Shared code is in `@t3tools/shared`. #599 merged @a42afa9.\n",
+        // In backticks or a fenced block, and a bare @name (a commit, a person), which is no path.
+        "- 2026-11-29: Shared code is in `@t3tools/shared`. #599 merged @a42afa9.\n```\nsee @context/in-a-fence.md\n```\n",
       );
       expect(run()).not.toContain(warning);
       NodeFS.appendFileSync(
