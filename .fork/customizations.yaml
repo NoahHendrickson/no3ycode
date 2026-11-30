@@ -8627,8 +8627,9 @@
     message id: sweeping notices keep message:fork-bot-work-report: and -seen:, the others are
     -note: and -seen-note: (the one list is forkBotTags FORK_BOT_WORK_REPORT_PREFIXES, which the
     client reads too), while the command id stays one per kind so a replayed event never sends
-    twice. A queued quiet notice covers only another quiet one, and a failed turn, a question or
-    an approval is never covered: a failure or someone waiting is always said outright.
+    twice. A queued quiet notice covers only another quiet one, and a failure the owner did not
+    watch, a question or an approval is never covered: that failure, or someone waiting, is always
+    said outright.
     A settled turn reports once per finished stretch of a thread's work (owner, 2026-11-29: most
     wakes ended "Nothing to report."). It sends nothing when a newer turn of that thread already
     settled and reported, as an owner turn does once its grace ends behind quick PR-watch wakes.
