@@ -19,7 +19,7 @@ import { effectiveSnoozed, snoozeWakeLabel } from "@t3tools/client-runtime/state
 import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,7 +34,6 @@ import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thre
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
 import { relativeTime } from "../src/lib/time";
 import { uuidv4 } from "../src/lib/uuid";
-import { appAtomRegistry } from "../src/state/atom-registry";
 import { useProjects } from "../src/state/entities";
 import { threadListEnvironmentsAtom } from "../src/state/presentation";
 import { environmentThreadShells, threadFamilies } from "../src/state/threads";
@@ -52,7 +51,7 @@ import {
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yThreadRow } from "./No3yThreadRow";
-import { useNo3yHostKind } from "./useNo3yThreadHost";
+import { useNo3yHostFamily, useNo3yHostKind } from "./useNo3yThreadHost";
 
 type Segment = "threads" | "pullRequests" | "notes";
 
@@ -160,12 +159,7 @@ export function No3yHostThreadsSheet({
   const [sort, setSort] = useState<HostChildSort>("activity");
   const [folded, setFolded] = useState<ReadonlySet<HostChildGroupKey>>(() => new Set(["settled"]));
 
-  // Shell snapshots leave out idle subagents and older settled threads, so a coordinator's finished
-  // children and a sprint's settled work come from the host's family read while the sheet lists.
-  useEffect(
-    () => threadFamilies.mount(appAtomRegistry, environmentId, threadId),
-    [environmentId, threadId],
-  );
+  useNo3yHostFamily(environmentId, threadId, true);
 
   const all = groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
   const childProjectIds = new Set(

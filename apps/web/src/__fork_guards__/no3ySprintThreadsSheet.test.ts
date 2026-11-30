@@ -40,7 +40,10 @@ describe("no3y-sprint-threads-sheet", () => {
 
   it("lists rows from shells, holding the host's family while open", () => {
     expect(sheet).toMatch(/environmentThreadShells\.quietThreadShellsAtom/u);
-    expect(sheet).toMatch(/threadFamilies\.mount\(appAtomRegistry, environmentId, threadId\)/u);
+    expect(sheet).toContain("useNo3yHostFamily(environmentId, threadId, true);");
+    expect(read("../../../mobile/fork/useNo3yThreadHost.ts")).toMatch(
+      /threadFamilies\.mount\(appAtomRegistry, environmentId, threadId\)/u,
+    );
     expect(sheet).not.toMatch(/environmentThreadDetails|threadDetailAtom|subscribeThread/u);
   });
 });
