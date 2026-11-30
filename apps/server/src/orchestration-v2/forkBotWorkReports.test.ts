@@ -28,6 +28,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as TestClock from "effect/testing/TestClock";
 
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -709,3 +710,151 @@ it("names the bot a listed thread works for, never a subagent's or side chat's",
     ForkBotWorkReports.forkBotWorkOwnerId({ tags, lineage: { ...lineage, sideChat: true } }),
   );
 });
+
+/** A sprint per child, so no queued notice covers another child's report. */
+const restartHarness = Effect.fnUntraced(function* () {
+  const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const reactor = yield* ForkBotWorkReports.ForkBotWorkReports;
+  const { create, send, runFor, settled, reportsOf } = yield* harness(yield* DateTime.now);
+  /** A PR-watch wake, as PullRequestWatchService queues it. */
+  const wake = (threadId: ThreadId, key: string) =>
+    Effect.gen(function* () {
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make(`send:${key}`),
+        threadId,
+        messageId: MessageId.make(`message:${key}`),
+        text: "#7: checks failed",
+        attachments: [],
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "agent",
+        creationSource: "server",
+        notification: {
+          source: {
+            kind: "monitor",
+            pullRequest: {
+              host: "github.com",
+              repository: "owner/repo",
+              number: 7,
+              watchStartedAt: DateTime.formatIso(yield* DateTime.now),
+              headSha: null,
+            },
+          },
+          outcome: "completed",
+          summary: "#7: checks failed",
+        },
+      });
+    });
+  /** A sprint with one child whose turn `key` (an agent's, or a wake's) is queued, and its run. */
+  const child = (key: string, by: "agent" | "wake" = "agent") =>
+    Effect.gen(function* () {
+      const sprintId = ThreadId.make(`thread:sprint-${key}`);
+      const workId = ThreadId.make(`thread:${key}`);
+      yield* create(sprintId, `Sprint ${key}`, "bot");
+      yield* create(workId, `Work ${key}`, `bot-work:${sprintId}`);
+      yield* by === "wake" ? wake(workId, key) : send(workId, key, "agent");
+      return { sprintId, workId, run: yield* runFor(workId, key) };
+    });
+  /** Settled as the projection records it, but never heard: the server stopped first. */
+  const settleUnheard = (run: OrchestrationV2Run, status: "completed" | "failed" = "completed") =>
+    Effect.gen(function* () {
+      const event = settled(run, status, yield* DateTime.now);
+      yield* projections.apply(event);
+      return event;
+    });
+  const keysOf = (sprintId: ThreadId) =>
+    reportsOf(sprintId).pipe(Effect.map((all) => all.map((report) => String(report.message.id))));
+  /** Runs the pass and returns the counts it logs. */
+  const resend = Effect.fnUntraced(function* () {
+    const logged: Array<unknown> = [];
+    const logger = Logger.make(({ message }) => {
+      const [name, counts] = Array.isArray(message) ? message : [message];
+      if (name === "fork-bot-work-report.resend-missed") logged.push(counts);
+    });
+    yield* reactor
+      .resendMissed()
+      .pipe(Effect.provide(Logger.layer([logger], { mergeWithExisting: false })));
+    return logged;
+  });
+  return { orchestrator, reactor, child, settleUnheard, keysOf, resend };
+});
+
+it.effect(
+  "sends a sprint the report a restart lost, once, and never one it already has or an archived sprint's",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, reactor, child, settleUnheard, keysOf, resend } =
+        yield* restartHarness();
+      const lost = yield* child("lost");
+      const heard = yield* child("heard");
+      const asleep = yield* child("asleep");
+      const lostEvent = yield* settleUnheard(lost.run);
+      const heardEvent = yield* settleUnheard(heard.run);
+      yield* reactor.handle(heardEvent);
+      const heardKeys = yield* keysOf(heard.sprintId);
+      assert.lengthOf(heardKeys, 1);
+      yield* settleUnheard(asleep.run);
+      yield* orchestrator.dispatch({
+        type: "thread.archive",
+        commandId: CommandId.make("archive-asleep"),
+        threadId: asleep.sprintId,
+      });
+
+      // The archived sprint's child never qualifies; the heard one is skipped before any send.
+      assert.deepEqual(yield* resend(), [{ qualified: 2, alreadyReported: 1, resent: 1 }]);
+      // The id the live path gives a report to an idle sprint.
+      const lostKeys = [`${FORK_BOT_WORK_NOTE_PREFIX}${lost.workId}:${lost.run.id}:completed`];
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+      assert.deepEqual(yield* keysOf(heard.sprintId), heardKeys);
+      assert.lengthOf(yield* keysOf(asleep.sprintId), 0);
+
+      assert.deepEqual(yield* resend(), [{ qualified: 2, alreadyReported: 2, resent: 0 }]);
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+      // The live path now writes a sweeping id (the sprint is busy) under the same command id, so
+      // the dispatch replays instead of sending a second notice.
+      yield* reactor.handle(lostEvent);
+      assert.deepEqual(yield* keysOf(lost.sprintId), lostKeys);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect(
+  "resends only turns that finished within a day, and waits out what is left of a wake's quiet spell",
+  () =>
+    Effect.gen(function* () {
+      const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+      const old = yield* child("old");
+      yield* settleUnheard(old.run);
+      yield* TestClock.adjust("25 hours");
+
+      const ci = yield* child("ci", "wake");
+      yield* settleUnheard(ci.run);
+      yield* TestClock.adjust("5 minutes");
+
+      yield* reactor.resendMissed();
+      assert.lengthOf(yield* keysOf(old.sprintId), 0);
+      assert.lengthOf(yield* keysOf(ci.sprintId), 0);
+      yield* TestClock.adjust("15 minutes");
+      assert.lengthOf(yield* keysOf(ci.sprintId), 1);
+      assert.lengthOf(yield* keysOf(old.sprintId), 0);
+    }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect("resends at most the turns that finished last", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const sprints: Array<ThreadId> = [];
+    for (let index = 0; index <= ForkBotWorkReports.FORK_BOT_RESEND_LIMIT; index++) {
+      const { sprintId, run } = yield* child(`turn-${index}`);
+      yield* settleUnheard(run);
+      sprints.push(sprintId);
+      yield* TestClock.adjust("1 minute");
+    }
+
+    yield* reactor.resendMissed();
+    const counts = yield* Effect.forEach(sprints, (sprintId) =>
+      keysOf(sprintId).pipe(Effect.map((keys) => keys.length)),
+    );
+    assert.deepEqual(counts, [0, ...Array(ForkBotWorkReports.FORK_BOT_RESEND_LIMIT).fill(1)]);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
