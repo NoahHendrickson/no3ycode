@@ -345,7 +345,7 @@ import {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
-import { SIDEBAR_V2_CARD_ALIGNMENT } from "~/custom/sidebarV2CardAlignment";
+import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "~/custom/sidebarV2CardAlignment";
 import { triggerModelName } from "~/custom/modelPickerDisplayName";
 import {
   THREAD_TITLE_TYPE,
@@ -5249,17 +5249,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     />
   );
   /* fork:end fork-sidebar-chrome */
-  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
-     Under Sprints or Coordinators, the next header keeps the status sections' pitch. */
-  const sectionAboveList =
-    !modePolicy.chat && (sprintThreads.length > 0 || coordinatorThreads.length > 0);
-  /* fork:end fork-sidebar-chrome */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
+  /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Hidden while there are none; a folded section keeps the open coordinator's card. */
   const coordinatorsSection =
     coordinatorThreads.length === 0 ? null : (
       <SidebarV2CoordinatorsSection
-        followsSection={!modePolicy.chat && sprintThreads.length > 0}
+        followsSection={sprintsShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
       >
@@ -5273,23 +5271,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-coordinator-threads */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Hidden while there are none; the New sprint row starts one. */
-  const sprintsSection =
-    sprintThreads.length === 0 ? null : (
-      <SidebarV2SprintsSection
-        collapsed={sprintsSectionCollapsed}
-        onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
-      >
-        {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
-          (sprint) =>
-            renderOneThreadRow(sprint, "active", {
-              botWork:
-                botWorkByKey.get(
-                  scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id)),
-                ) ?? null,
-            }),
-        )}
-      </SidebarV2SprintsSection>
-    );
+  const sprintsSection = !sprintsShown ? null : (
+    <SidebarV2SprintsSection
+      collapsed={sprintsSectionCollapsed}
+      onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
+    >
+      {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
+        (sprint) =>
+          renderOneThreadRow(sprint, "active", {
+            botWork:
+              botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
+              null,
+          }),
+      )}
+    </SidebarV2SprintsSection>
+  );
+  const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5338,7 +5335,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {/* fork:end fork-coordinator-threads */}
             {!hasGroupingHeaders ? (
               <SidebarV2ProjectScopeRow
-                followsSection={sectionAboveList}
+                followsSection={listFollowsSection}
                 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
                 collapsed={threadsSectionCollapsed}
                 onToggleCollapsed={() => toggleListSectionCollapsed("threads")}
@@ -5496,8 +5493,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // relative: the list motion's leaving rows are placed against it.
                     "relative flex flex-col",
                     SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-                    hasGroupingHeaders &&
-                      (sectionAboveList ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"),
+                    // Status headers only: project headers keep their own 24/8 lead, and the
+                    // headerless pinned cards there would read as the section above's.
+                    hasGroupingHeaders && sidebarV2SectionLead(listFollowsSection && statusGrouped),
                     // An action sweep owns the pointer: rows it passes over
                     // neither show hover actions nor open tooltips, even
                     // controls that opt back in, like the Woke pill.

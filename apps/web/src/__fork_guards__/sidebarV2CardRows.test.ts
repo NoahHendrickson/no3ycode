@@ -26,6 +26,7 @@ import {
   sidebarV2CardHeight,
   sidebarV2HeaderMarkEdge,
   sidebarV2PromptEdge,
+  sidebarV2SectionLead,
 } from "../custom/sidebarV2CardAlignment";
 import {
   threadCardTitleClassName,
@@ -576,24 +577,28 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(px.listGap + px.statusHeaderLead).toBe(px.sectionLead);
     expect(SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead).toBe(`mt-${px.statusHeaderLead / 4}`);
     expect(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead).toBe(`mt-${px.sectionLead / 4}`);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead).toBe(`mt-${px.firstSectionLead / 4}`);
+    expect(sidebarV2SectionLead(true)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead);
+    expect(sidebarV2SectionLead(false)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead);
     expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
       'props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead',
     );
     const listSection = readSibling("../custom/SidebarV2ListSection.tsx");
-    expect(listSection).toContain(
-      'followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"',
-    );
+    expect(listSection).toContain("sidebarV2SectionLead(followsSection)");
     // Header to first card is the list gap, as under a status header.
     expect(listSection).toContain(
       'cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)',
     );
     expect(readSibling("../custom/SidebarV2ChromeRows.tsx")).toContain(
-      'props.followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"',
+      "sidebarV2SectionLead(props.followsSection)",
     );
-    expect(sidebarV2).toContain("followsSection={!modePolicy.chat && sprintThreads.length > 0}");
-    expect(sidebarV2).toContain("followsSection={sectionAboveList}");
-    expect(sidebarV2).toMatch(
-      /hasGroupingHeaders &&\s*\(sectionAboveList \? SIDEBAR_V2_CARD_ALIGNMENT\.sectionLead : "mt-6"\)/u,
+    // Read off the rendered sections, so spacing cannot drift from what paints.
+    expect(sidebarV2).toContain("followsSection={sprintsShown}");
+    expect(sidebarV2).toContain(
+      "const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;",
     );
+    expect(sidebarV2).toContain("followsSection={listFollowsSection}");
+    // Status grouping only: project headers keep their own lead.
+    expect(sidebarV2).toContain("sidebarV2SectionLead(listFollowsSection && statusGrouped)");
   });
 });

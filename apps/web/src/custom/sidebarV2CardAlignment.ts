@@ -56,19 +56,20 @@
  * - shelf header, above:   `listGap` 2 + `shelfHeaderLead` 14     = 16
  * - shelf header, below:   `listGap` 2 + `shelfHeaderTrail` 6     = 8
  *
+ * Those three totals are deliberately unchanged from before the card retune —
+ * the design says nothing about shelves or the pinned divider, so moving the
+ * gap out from under them would have been a side effect rather than a
+ * decision. Change `listGap` and every margin above has to be re-derived.
+ *
  * Section headers (status sections, Sprints, Coordinators, the Threads row)
  * sit one pitch apart, whether the header is in the list or above it:
  *
  * - status header, above:  `listGap` 2 + `statusHeaderLead` 8     = 10
  * - section after section: `sectionLead` 10, with no list gap under it
+ * - first section:         `firstSectionLead` 24, under the action rows
  *
- * Only the first section under the action rows keeps the 24px that sets the
- * list off from them.
- *
- * Those three totals are deliberately unchanged from before the card retune —
- * the design says nothing about shelves or the pinned divider, so moving the
- * gap out from under them would have been a side effect rather than a
- * decision. Change `listGap` and all five margins have to be re-derived.
+ * `statusHeaderLead` sits on the list gap too, so it follows a `listGap` change;
+ * `sectionLead` is the total and does not.
  *
  * Class names rather than numbers: the values have to reach the DOM as
  * Tailwind utilities, and a px→utility lookup at each call site would be one
@@ -119,6 +120,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   /** A section header outside the list ul (Sprints, Coordinators, the Threads row), or the
       list itself, after another section: the same 10 as a status header, with no gap to add to. */
   sectionLead: "mt-2.5",
+  /** The first section under the action rows, or the list when nothing is above it. */
+  firstSectionLead: "mt-6",
   /** The pinned block's hairline, each side, on top of `listGap`, to reach 10. */
   pinnedDividerMargin: "my-2",
   /** A snoozed/settled shelf header above, on top of `listGap`, to reach 16. */
@@ -152,10 +155,19 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   headerTrail: 0,
   statusHeaderLead: 8,
   sectionLead: 10,
+  firstSectionLead: 24,
   pinnedDividerMargin: 8,
   shelfHeaderLead: 14,
   shelfHeaderTrail: 6,
 } as const;
+
+/** A section's top margin: the status sections' pitch under another section, else the 24px
+    that sets the first one off from the action rows. */
+export function sidebarV2SectionLead(followsSection: boolean): string {
+  return followsSection
+    ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead
+    : SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead;
+}
 
 /** Where a card's prompt starts, measured from the panel's edge. */
 export function sidebarV2PromptEdge(): number {

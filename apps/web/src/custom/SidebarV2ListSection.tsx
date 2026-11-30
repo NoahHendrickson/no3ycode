@@ -10,7 +10,7 @@ import { TooltipProvider } from "~/components/ui/tooltip";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 
-import { SIDEBAR_V2_CARD_ALIGNMENT } from "./sidebarV2CardAlignment";
+import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { SidebarChromeGroup } from "./SidebarChromeButton";
 import { SidebarV2SectionLabel } from "./SidebarV2SectionLabel";
 
@@ -53,7 +53,7 @@ export function SidebarV2ListSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   /** Under another section rather than the action rows: the status sections' pitch, not 24. */
-  readonly followsSection?: boolean | undefined;
+  readonly followsSection: boolean;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
@@ -61,10 +61,7 @@ export function SidebarV2ListSection(props: {
   const { label, icon, testId, collapsed, onToggleCollapsed, followsSection, children, ...data } =
     props;
   return (
-    <SidebarChromeGroup
-      {...data}
-      className={followsSection ? SIDEBAR_V2_CARD_ALIGNMENT.sectionLead : "mt-6"}
-    >
+    <SidebarChromeGroup {...data} className={sidebarV2SectionLead(followsSection)}>
       <div className="flex min-h-8 items-center gap-1.5 px-3">
         <span role="heading" aria-level={2} className="min-w-0 flex-1 truncate text-left">
           <SidebarV2SectionLabel
