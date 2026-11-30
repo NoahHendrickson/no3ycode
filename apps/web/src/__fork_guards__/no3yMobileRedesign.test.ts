@@ -52,7 +52,6 @@ interface MobileRosterModule {
     threads: readonly T[],
     options?: {
       readonly delegatedUnderParent?: ReadonlySet<string>;
-      readonly excludeBots?: boolean;
     },
   ) => T[];
   readonly isScheduledRunOffSidebar: typeof webIsScheduledRunOffSidebar;
@@ -157,8 +156,6 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const automationPinned = withSource(threadFixture("auto-pinned", { pinnedAt: NOW }), {
       scheduledTaskId: ScheduledTaskId.make("sched-1"),
     });
-    // A sprint: web lists a `bot`-only thread and its work as ordinary threads, while mobile still
-    // files them under its Petal grid until it drops Petals, so the two agree on sprints only.
     const liveBot = withSource(threadFixture("bot-live"), { tags: ["bot", "sprint"] });
     const botWorkUnpinned = withSource(threadFixture("bot-work-unpinned"), {
       tags: ["bot-work:bot-live"],
@@ -172,6 +169,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const orphanedBotWork = withSource(threadFixture("bot-work-orphan"), {
       tags: ["bot-work:bot-archived"],
     });
+    // A thread tagged `bot` alone (a Petal from before) and its work list as ordinary threads.
+    const botOnly = withSource(threadFixture("bot-only"), { tags: ["bot"] });
+    const botOnlyWork = withSource(threadFixture("bot-only-work"), { tags: ["bot-work:bot-only"] });
     const subagent = threadFixture("subagent", {
       lineage: {
         parentThreadId: ThreadId.make("regular"),
@@ -191,6 +191,8 @@ describe("fork guard: no3y-mobile-redesign", () => {
       botWorkPinned,
       archivedBot,
       orphanedBotWork,
+      botOnly,
+      botOnlyWork,
       subagent,
       delegatedChild,
       archived,
@@ -207,7 +209,14 @@ describe("fork guard: no3y-mobile-redesign", () => {
       .map((thread) => thread.id);
 
     expect(mobileVisible).toEqual(webVisible);
-    expect(mobileVisible).toEqual(["regular", "auto-pinned", "bot-work-pinned", "bot-work-orphan"]);
+    expect(mobileVisible).toEqual([
+      "regular",
+      "auto-pinned",
+      "bot-work-pinned",
+      "bot-work-orphan",
+      "bot-only",
+      "bot-only-work",
+    ]);
 
     const webBots = webListedBotKeys(fixtures);
     const mobileBots = roster.listedBotKeys(fixtures);
@@ -620,16 +629,8 @@ describe("fork guard: no3y-mobile-redesign", () => {
     // Never fade an ancestor of glass: a UIGlassEffect installed mid-fade never renders.
     expect(readRepoFile("apps/mobile/fork/No3yStatusPill.tsx")).not.toContain("NO3Y_FADE_IN");
     expect(readRepoFile("apps/mobile/fork/No3yBottomNav.tsx")).toContain("NO3Y_GLASS_RISE_IN");
-    expect(listView).toContain("<No3yBotsGrid");
-    // Petals as the Mac's tiles: five to a row, bare mascot and name, a corner mark, no status line.
-    const botsGrid = readRepoFile("apps/mobile/fork/No3yBotsGrid.tsx");
-    expect(botsGrid).toContain("<PetalCard");
-    expect(botsGrid).toContain("const PER_ROW = 5;");
-    expect(botsGrid).not.toContain("StatusLine");
-    // Glass tiles, so their rows rise in and never fade.
-    expect(botsGrid).toContain("<No3yGlassLayer");
-    expect(botsGrid).toContain("entering={NO3Y_GLASS_RISE_IN}");
-    expect(botsGrid).not.toMatch(/NO3Y_FADE_(IN|OUT)/);
+    // Petals were removed (owner, 2026-11-29): no grid above the sections.
+    expect(listView).not.toContain("No3yBotsGrid");
     expect(readRepoFile("apps/mobile/fork/No3yThreadRow.tsx")).not.toContain(
       'statusKind === "limited" ? palette.statusAttention : palette.statusFailed',
     );

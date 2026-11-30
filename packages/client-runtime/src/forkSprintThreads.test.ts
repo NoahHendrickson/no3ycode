@@ -24,6 +24,8 @@ describe("parseSprintGoal", () => {
     ["# Plan\n\nGoal:\n", null],
     ["# Plan\n\n## Phases\n", null],
     ["Goal: First\nGoal: Second\n", "First"],
+    ["# Plan\r\n\r\nGoal: Ship the composer\r\n", "Ship the composer"],
+    ["# Plan\n\n**Goal**: Ship the composer\n", "Ship the composer"],
   ])("reads %j as %j", (plan, goal) => {
     expect(parseSprintGoal(plan)).toBe(goal);
   });
@@ -51,6 +53,16 @@ describe("withSprintGoal", () => {
     expect(withSprintGoal(plan, "New  goal")).toBe(expected);
   });
 
+  it("rewrites a CRLF or **Goal**: line in place, keeping the file's line endings", () => {
+    expect(withSprintGoal("# Plan\r\n\r\nGoal: Old\r\n\r\nPace: go\r\n", "New")).toBe(
+      "# Plan\r\n\r\nGoal: New\r\n\r\nPace: go\r\n",
+    );
+    expect(withSprintGoal("# Plan\n\n**Goal**: Old\n", "New")).toBe("# Plan\n\nGoal: New\n");
+    expect(withSprintGoal("# Plan\r\n\r\nPace: go\r\n", "New")).toBe(
+      "# Plan\r\n\r\nGoal: New\r\n\r\nPace: go\r\n",
+    );
+  });
+
   it("clears to Not set.", () => {
     expect(parseSprintGoal(withSprintGoal("# Plan\n\nGoal: Old\n", ""))).toBeNull();
   });
@@ -71,6 +83,8 @@ describe("sprint thread model", () => {
     ["JSON that is not a selection", 'Thread model: `{"model":3}`\n', null],
     ["broken JSON", "Thread model: `{nope}`\n", null],
     ["no line", "# Plan\n\nPace: keep going\n", null],
+    ["a CRLF line", `Thread model: \`${JSON.stringify(opus)}\`\r\n`, opus],
+    ["**Thread model**:", `**Thread model**: \`${JSON.stringify(opus)}\`\n`, opus],
   ])("reads %s", (_name, plan, expected) => {
     expect(parseSprintThreadModel(plan)).toEqual(expected);
   });
@@ -90,6 +104,26 @@ describe("sprint thread model", () => {
       "or after the goal",
       "# Plan\n\nGoal: Ship\n",
       `# Plan\n\nGoal: Ship\n\n${sprintThreadModelLine(opus)}\n`,
+    ],
+    [
+      "rewrites a CRLF line in place",
+      "Goal: Ship\r\n\r\nPace: go\r\nThread model: not set.\r\n",
+      `Goal: Ship\r\n\r\nPace: go\r\n${sprintThreadModelLine(opus)}\r\n`,
+    ],
+    [
+      "rewrites a **Thread model**: line in place",
+      "Pace: go\n**Thread model**: not set.\n",
+      `Pace: go\n${sprintThreadModelLine(opus)}\n`,
+    ],
+    [
+      "puts one back after a **Pace**: line",
+      "**Goal**: Ship\n\n**Pace**: go\n\n## Phases\n",
+      `**Goal**: Ship\n\n**Pace**: go\n${sprintThreadModelLine(opus)}\n\n## Phases\n`,
+    ],
+    [
+      "puts one back after Pace in a CRLF file",
+      "Goal: Ship\r\n\r\nPace: go\r\n",
+      `Goal: Ship\r\n\r\nPace: go\r\n${sprintThreadModelLine(opus)}\r\n`,
     ],
   ])("%s", (_name, plan, expected) => {
     expect(withSprintThreadModel(plan, opus)).toBe(expected);
@@ -149,5 +183,23 @@ describe("sprint answers", () => {
         "t2:r1",
       ),
     ).toEqual([{ question: "Which color?", answer: "red" }]);
+  });
+
+  it("reads back a question that holds an arrow", () => {
+    const line = sprintAnswerLine([
+      { question: "Rename A → B?", answer: "yes" },
+      { question: "Then C → D?", answer: "no; later" },
+    ]);
+    expect(sprintAnswersFor(withSprintAnswer("", `10:00: Pick (t1:r1): ${line}`), "t1:r1")).toEqual(
+      [
+        { question: "Rename A → B?", answer: "yes" },
+        { question: "Then C → D?", answer: "no; later" },
+      ],
+    );
+    // A line written by hand, with bare words, still reads.
+    expect(sprintAnswersFor("- 10:00: Pick (t1:r1): Which? → blue; Size? → L", "t1:r1")).toEqual([
+      { question: "Which?", answer: "blue" },
+      { question: "Size?", answer: "L" },
+    ]);
   });
 });

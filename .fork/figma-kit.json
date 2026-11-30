@@ -286,8 +286,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "70823204e35e26b1",
-    "node": "414:1243"
+    "hash": "36783db924a689b1",
+    "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
     "hash": "f6cb46b2f1faabf5",
@@ -415,7 +415,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "554f27d8b12cafb4",
+    "hash": "85f0ba71b66b2d0b",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {

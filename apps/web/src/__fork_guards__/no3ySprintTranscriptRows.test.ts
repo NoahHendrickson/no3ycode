@@ -23,6 +23,12 @@ describe("no3y-sprint-transcript-rows", () => {
     expect(feed).toMatch(/threadHost === null\s*\?\s*no3yPresentedFeed\s*:\s*placeThreadRows\(/u);
   });
 
+  it("holds a host's thread family while its transcript is in view", () => {
+    expect(feed).toContain(
+      "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);",
+    );
+  });
+
   it("draws a reply's rows before its actions, and standing rows on their own", () => {
     expect(feed).toMatch(
       /<No3yThreadRowList rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,400}<ReplyActionsReveal/u,

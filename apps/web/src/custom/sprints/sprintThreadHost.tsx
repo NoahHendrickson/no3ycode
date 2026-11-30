@@ -86,6 +86,7 @@ export function sprintThreadHost(sprintRef: ScopedThreadRef): ForkThreadHost {
   const known = hosts.get(key);
   if (known !== undefined) return known;
   const host: ForkThreadHost = {
+    hostRef: sprintRef,
     delegatedQuestionOf: () => null,
     openThread: (ref) => openInSprintPanel(sprintRef, ref),
     onAnswered: (thread, requestId, answers) => {

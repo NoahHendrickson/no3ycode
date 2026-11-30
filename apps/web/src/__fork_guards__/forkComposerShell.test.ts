@@ -23,7 +23,11 @@ import {
   resolveComposerShellVisibility,
 } from "../custom/ComposerShell";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
-import { resolveThreadContextBranch } from "../custom/ThreadContextReadout";
+import {
+  resolveThreadContextBranch,
+  ThreadContextReadout,
+  threadContextReadoutVariant,
+} from "../custom/ThreadContextReadout";
 import { cssRules, ruleBodyFor } from "./cssRules";
 
 /** Form ceiling from ChatComposer's `max-w-3xl` — keep compact thresholds below it. */
@@ -292,6 +296,28 @@ describe("fork guard: fork-composer-shell", () => {
     expect(
       resolveThreadContextBranch({ ...branch, isGitRepo: false, activeWorktreePath: null }),
     ).toBeNull();
+  });
+
+  it("names an embedded thread's branch, without its project, and nothing in a side chat", () => {
+    const variant = (embedded: boolean, sideChat: boolean, branch: string | null) =>
+      threadContextReadoutVariant({ embedded, sideChat, branch });
+    expect(variant(false, false, "main")).toBe("project-and-branch");
+    expect(variant(false, false, null)).toBe("project-and-branch");
+    expect(variant(true, false, "t3/child")).toBe("branch");
+    expect(variant(true, false, null)).toBeNull();
+    expect(variant(true, true, "main")).toBeNull();
+    expect(chatView).toContain("const threadContextVariant = threadContextReadoutVariant({");
+    const markup = renderToStaticMarkup(
+      createElement(ThreadContextReadout, {
+        project: { title: "no3ycode", repositoryIdentity: null },
+        branch: "t3/child",
+        inWorktree: true,
+        variant: "branch",
+      }),
+    );
+    expect(markup).not.toContain('data-testid="thread-project-readout"');
+    expect(markup).toContain('data-testid="thread-branch-readout"');
+    expect(markup).toContain("t3/child");
   });
 
   it("keeps composer styling scoped to the fork marker", () => {

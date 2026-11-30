@@ -3849,7 +3849,12 @@
     Neither shows on the draft hero. An embedded thread (a side chat, or a
     thread opened in a sprint's or coordinator's panel) shows its PR chip too,
     unchanged, and clicking a stack or multi-PR chip opens that child's PR list
-    in the host's right panel (see fork-embedded-pr-list). On narrow composers
+    in the host's right panel (see fork-embedded-pr-list). An embedded thread that is not a side chat
+    (one opened in a sprint's, coordinator's or workflow's panel) also shows its branch
+    read-only at the context row's left, the worktree mark in place of the branch glyph when it
+    runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
+    chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
+    context (custom/ThreadContextReadout threadContextReadoutVariant). On narrow composers
     the control row wraps so the left context slot never gets squeezed
     off-screen; while collapsed
     on mobile or showing mobile pending answers, the in-vessel context slot is
@@ -8313,8 +8318,7 @@
     none is known to exist, owner 2026-11-29) lists as an ordinary thread, so it can be found and
     archived, and so does its work (bot-work:<its id>); it has no Threads panel
     (botThreadsPanelBotId) and its old mascot tag is ignored. The server still treats it as a bot
-    (never settled, quiet wakes hidden). Mobile still draws every bot as a Petal tile until it
-    drops Petals too (no3y-mobile-redesign).
+    (never settled, quiet wakes hidden). iOS lists it the same way (no3y-mobile-redesign).
   tier: 4
   files:
     - packages/shared/src/forkBotTags.ts
@@ -8693,34 +8697,6 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWork.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-- id: fork-bot-digest
-  intent: >
-    What is left of a Petal's digest until mobile drops Petals too (the web digest went with the
-    Petals, owner, 2026-11-29). On the no3y iPhone composer (fork/No3yBotDigest.tsx, fenced in
-    ThreadDetailScreen beside ChildThreadApprovals, under the no3y layout) a bot's DIGEST.md is a
-    glass card above the composer: the status strip with its pager and an X, the ask on show with
-    its linked threads and pull requests, its answers as outline pills, and Reply. Answers queue
-    through startTurn (fork/no3yBotDigestAnswers.ts on the mobile atom registry), Reply quotes
-    into the composer draft. Each line is parsed by client-runtime forkBotDigest and its links by
-    forkBotDigestLinks, whose botThreadRowPullRequests also orders the PR chips on sprint and
-    coordinator rows (fork-sprints), so that function outlives the digest. A sprint has no
-    DIGEST.md, so the card draws nothing for one.
-  tier: 4
-  files:
-    - packages/client-runtime/src/forkBotDigest.ts
-    - packages/client-runtime/src/forkBotDigestLinks.ts
-    - apps/mobile/fork/No3yBotDigest.tsx
-    - apps/mobile/fork/no3yBotDigestAnswers.ts
-  shadows: []
-  watch:
-    # The asks above the iPhone composer, beside ChildThreadApprovals (fenced).
-    - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-    # Exports the two subpaths both clients import.
-    - packages/client-runtime/package.json
-  verify:
-    - packages/client-runtime/src/forkBotDigest.test.ts
-    - packages/client-runtime/src/forkBotDigestLinks.test.ts
-    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
 - id: fork-sprints
   intent: >
     A sprint is one long-running conversation the owner drives a piece of work through over
@@ -8778,7 +8754,11 @@
     it with `@CREW.md`, so the sprint and its threads read one text and the generated rules stay
     ours to update. Memory is MEMORY.md: CREW.md has each thread read it first and add dated
     lines as it learns, and the turn hook shows the sprint only the lines that changed since it
-    last saw the file (a copy in .claude/memory-seen.md). The hooks are scripts T3 Code writes to
+    last saw the file (a copy in .claude/memory-seen.md); an owner's CREW.md save shows only its
+    changed lines the same way (.claude/crew-seen.md, taken every turn and at session start), and
+    the file's head when there is no copy. When PLAN.md, STATE.md or MEMORY.md holds an @path
+    that names a file here, outside backticks and fenced blocks, their import would load it too,
+    so session start says so in one line. The hooks are scripts T3 Code writes to
     .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
     and the replace list writes them before settings.json). Every hook stays well under the
     ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
@@ -8788,7 +8768,9 @@
     SessionStart lists only the newest library names; the fork-sprints guard runs the hooks on an
     oversized folder. The file tabs are a plain editor (custom/sprints/SprintFileEditor) that reads
     the file again when a run starts or ends, keeps the owner's draft and says when the sprint
-    rewrote the file under it (client-runtime forkSprintFileEditor). An Instructions save drops a marker in
+    rewrote the file under it (client-runtime forkSprintFileEditor). A save reads the file fresh
+    first, and when the sprint or a thread changed it since the owner began, it writes nothing and
+    shows that instead (sprintFileSaveStep); a Save there writes knowingly. An Instructions save drops a marker in
     .claude/owner-edits, and the turn hook shows the sprint that file's new text on its next
     message, then removes the marker. The tabs sit in the panel header in place of its title: the open
     tab shows its icon and name and names the panel, the others their icon alone with a tooltip;
@@ -8802,7 +8784,7 @@
     (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
-    (bots/BotThreadRowChips over fork-bot-digest-links botThreadRowPullRequests, which a thread's
+    (bots/BotThreadRowChips over client-runtime forkBotDigestLinks botThreadRowPullRequests, which a thread's
     row in the conversation draws too; one merged chip so the line fits the 224px minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
     2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
@@ -8853,8 +8835,9 @@
     hooks and paths hold; custom/sprints/sprintContextFiles: text up to 1 MB as UTF-8, anything
     else up to 20 MB as base64, through projects.writeFile's optional `encoding`, which the
     server decodes, fenced in contracts project.ts and server WorkspaceFileSystem). A turn hook
-    names the files added or removed since it last looked, newest first, so files added between
-    turns are seen without the whole list on every message. There is no
+    names the files added, changed or removed since it last looked, newest first, subfolders
+    included (by their path in context/, hidden files left out), so files added between turns are
+    seen without the whole list on every message. There is no
     remove button: the server has no delete call, so the owner asks the sprint.
 
     What the owner sends a sprint always steers into its running turn (ChatComposer
@@ -8869,6 +8852,7 @@
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.
   tier: 4
   files:
+    - packages/client-runtime/src/forkBotDigestLinks.ts
     - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
@@ -8901,6 +8885,8 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
+    # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
+    - packages/client-runtime/package.json
     # The empty conversation's slot picks a sprint's starters.
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/Sidebar.tsx
@@ -8916,6 +8902,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
+    - packages/client-runtime/src/forkBotDigestLinks.test.ts
     - packages/client-runtime/src/forkThreadRunsRevision.test.ts
     - packages/client-runtime/src/forkSprintThreads.test.ts
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
@@ -9255,7 +9242,7 @@
     once, and one installed under a fading ancestor never renders). Motion elsewhere uses fork/no3yMotion.ts's
     UI-thread presets, retargeted mid-flight and instant under Reduce Motion:
     a 200ms eased layout slide for Threads rows (folding a status section,
-    settling a card), chats, Petals, project rows, automation tiles and run
+    settling a card), chats, project rows, automation tiles and run
     rows; 180ms fades in and 140ms out for the live status line, queued rows,
     usage rows and the Automations or Runs content, which hold no glass; glass
     only ever moves by transform: pills above the composer (status pill,
@@ -9279,18 +9266,10 @@
     becomes its own glass bubble beside the usage one for it, and the
     Automations filter and the model sheet's Favorites/provider and Access
     menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
-    ThreadListFilters.tsx stays untouched). Live, unarchived Petals (the Mac's
-    listing rule, fork/forkBots.ts: sprints list in their own section) sit above the status sections under
-    "Petals" (a collapse chevron, as the Mac's header), as the Mac's Petal
-    tiles, five to a row and wrapping (fewer still span the row): 12pt-radius
-    liquid-glass tiles (fork/No3yGlass.tsx, a wash over it while pressed; rows rise in and
-    never fade, so the glass renders), the
-    bare pixel mascot centred (art copied in fork/botMascotArt.ts, 26pt), the
-    12pt name centred under it, no status line, and a 20pt mark in the top-right
-    corner that, over an idle petal, takes its launched work's need of you or
-    running state (botWorkByBot and withBotWorkAttention ported); a tap opens the bot, a long press offers rename, archive and delete,
-    search narrows them, and the grid is gone when there are none; bot work
-    stays off the list. Thread titles are pure white on every surface whatever
+    ThreadListFilters.tsx stays untouched). No grid sits above the sections: a thread tagged `bot`
+    alone lists as an ordinary thread, as on the Mac, and reads unread only when the server's report
+    is newer than the last visit (resolveNo3yThreadCardStatusKind); its transcript still shows its
+    quiet wakes, which the Mac hides. A sprint's work stays off the list. Thread titles are pure white on every surface whatever
     their status, read state or shelf (the shared recede rule stays
     parity-guarded but never colours a mobile title). Thread cards show the
     title, then project icon and name, PR mark, provider mark and model (a
@@ -9587,14 +9566,14 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
-    Under the Petals, Sprints (Package04) and Coordinators (WorkflowSquare10)
+    Above the status sections, Sprints (Package04) and Coordinators (WorkflowSquare10)
     sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
     own status mark trailing and, for a meta line, its children's needs-you, working and
     completed counts, each with its status mark (zeros left out; children by client-runtime
     threadParentOf, from shells only, so a coordinator's idle delegated children that shells
-    omit go uncounted). Sprints leave the Petals grid, and active coordinators the status groups;
+    omit go uncounted). Active coordinators leave the status groups;
     a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
     pass the same scope, chat and automation filters and the same ranked search as threads (a
     message match jumps to it), and follow a status filter by their own status, as Pinned does.
@@ -9669,10 +9648,6 @@
     - apps/mobile/fork/No3yProviderMark.tsx
     - apps/mobile/fork/assets/codex-mark.png
     - apps/mobile/fork/no3yPageColor.ts
-    - apps/mobile/fork/forkBots.ts
-    - apps/mobile/fork/forkBots.test.ts
-    - apps/mobile/fork/botMascotArt.ts
-    - apps/mobile/fork/No3yBotsGrid.tsx
     - apps/mobile/fork/No3yHostSections.tsx
     - apps/mobile/fork/no3yHostThreads.ts
     - apps/mobile/fork/no3yHostThreads.test.ts
@@ -9762,7 +9737,6 @@
     - apps/mobile/fork/no3yAutomationRuns.test.ts
     - apps/mobile/fork/no3yChat.test.ts
     - apps/mobile/fork/no3yProjectTiles.test.ts
-    - apps/mobile/fork/forkBots.test.ts
     - apps/mobile/fork/no3yDockMove.test.ts
     - apps/mobile/fork/no3yHomeTabs.test.ts
     - apps/mobile/fork/no3yPullRequestTone.test.ts
@@ -10551,9 +10525,14 @@
     (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
     it took. A step rejected before the rules created the thread hands the task back to a new draft
     with the switch on; once the thread exists, to that thread's composer with the reason (a new
-    draft would make a second thread). A coordinator creation stops "preparing" once its rules
-    message and a run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back
-    task never does. Mobile has no coordinator panel or slash command yet.
+    draft would make a second thread). A queued coordinator whose thread exists (its rules made it,
+    perhaps before a restart lost the in-memory launch record) is resent, not handed back: the tag
+    again (it changes nothing once set), then the task as it stands, with no PR checkout. Until the
+    thread carries the tag that always holds; once it does, only for an unedited send a restart cut
+    off, since the task may have landed and the server would answer an edited one with the old turn
+    (no3yCoordinatorResumes). A coordinator creation stops "preparing" once its rules message and a
+    run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back task never does.
+    Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
     - packages/client-runtime/src/forkCoordinatorThreads.ts
@@ -10693,16 +10672,18 @@
     row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
     (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
-    thinking word, the error of a failed thread, "Archived"), from the shell only. A tap pushes the
-    thread's full screen. A thread shows once, under the latest settled reply about it: a launch
-    under its turn's last reply once that settles (the live turn's launches wait), or under a later
-    reply that links it or answers one of its reports; a finished report of a thread not launched
-    here under its wake's settled reply. A question or approval report, a report whose wake has
-    not replied yet, and a launch whose settled turn never replied stand on their own in the feed.
-    Report notices leave the work rows in a host, so they no longer fold into "Worked for"; plain
-    threads keep no3y-notification-in-fold. Placement is web's placeThreadRowsUnderReplies ported
-    onto the mobile feed on the shared client-runtime readings; mobile shows quiet wakes, so a
-    report joins its own wake's reply.
+    thinking word, the error of a failed thread, "Archived"), from the shell only. While the screen
+    is in view the feed holds the host's thread family (useNo3yHostFamily, shared with the Threads
+    sheet), since the shell leaves out older settled children and idle subagents and their rows
+    would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the
+    latest settled reply about it: a launch under its turn's last reply once that settles (the live
+    turn's launches wait), or under a later reply that links it or answers one of its reports; a
+    finished report of a thread not launched here under its wake's settled reply. A question or
+    approval report, a report whose wake has not replied yet, and a launch whose settled turn never
+    replied stand on their own in the feed. Report notices leave the work rows in a host, so they no
+    longer fold into "Worked for"; plain threads keep no3y-notification-in-fold. Placement is web's
+    placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings;
+    mobile shows quiet wakes, so a report joins its own wake's reply.
   tier: 4
   files:
     - apps/mobile/fork/no3yThreadRows.ts
@@ -10871,7 +10852,11 @@
     settled launched threads dropped out of the panel on the next snapshot (a reload or
     reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
     owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
-    merges those rows behind the shell's. A coordinator's children share its root, so upstream's
+    merges those rows behind the shell's. The host's conversation holds the same family (custom/
+    threadLaunchCards/ForkThreadHostProvider, set around the timeline of a conversation that has a
+    forkThreadHost), so its launch and report rows keep their child's shell while the panel is
+    closed; an embedded panel child has no host and holds nothing. A coordinator's children share
+    its root, so upstream's
     family read already returns them. A bot's launched threads have their own roots, so for a
     thread tagged `bot` the family read also returns its active top-level threads tagged
     bot-work:<its id>, not their subagents, which inherit the tag and which the panel never lists
@@ -10881,6 +10866,7 @@
   tier: 4
   files:
     - apps/web/src/custom/bots/useHeldBotWork.ts
+    - apps/web/src/custom/threadLaunchCards/ForkThreadHostProvider.tsx
     - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
     - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
   shadows: []
@@ -10888,6 +10874,7 @@
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/ProjectionStore.test.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/components/chat/ThreadTimeline.tsx
     - packages/contracts/src/orchestrationV2.ts
     - packages/client-runtime/src/state/threadFamilies.ts
     - apps/web/test/fakeEnvironment.ts

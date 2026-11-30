@@ -19,11 +19,9 @@ const PROJECT: ReadoutProps["project"] = { title: "no3ycode", repositoryIdentity
 
 const READOUT: ReadoutProps = {
   project: PROJECT,
-  isGitRepo: true,
-  envMode: "local",
-  activeWorktreePath: null,
-  activeThreadBranch: "t3/design-lint-stories",
-  currentGitBranch: "t3/design-lint-stories",
+  branch: "t3/design-lint-stories",
+  inWorktree: false,
+  variant: "project-and-branch",
 };
 
 /** The composer with the thread's project and branch read out above its prompt. */
@@ -50,14 +48,17 @@ type Story = StoryObj<typeof meta>;
     on a hosted repository) on click. */
 export const Playground: Story = {};
 
-/** On a branch, in a worktree, and outside git, where only the project shows. */
+/** On a branch, in a worktree, and outside git, where only the project shows. A thread opened in a
+    sprint's, coordinator's or workflow's panel shows only its branch, on a branch and in a worktree. */
 export const Readouts: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <Stack gap={3}>
       <Readout {...READOUT} />
-      <Readout {...READOUT} envMode="worktree" activeWorktreePath="/Users/story/.worktrees/a" />
-      <Readout {...READOUT} isGitRepo={false} activeThreadBranch={null} currentGitBranch={null} />
+      <Readout {...READOUT} inWorktree />
+      <Readout {...READOUT} branch={null} />
+      <Readout {...READOUT} variant="branch" />
+      <Readout {...READOUT} variant="branch" inWorktree />
     </Stack>
   ),
 };

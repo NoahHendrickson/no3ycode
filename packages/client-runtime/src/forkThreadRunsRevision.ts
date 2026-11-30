@@ -5,7 +5,7 @@
 import type { OrchestrationV2Run } from "@t3tools/contracts";
 
 /** A run that has finished: it writes nothing more. */
-export const SETTLED_RUN_STATUSES: ReadonlySet<string> = new Set([
+const SETTLED_RUN_STATUSES: ReadonlySet<string> = new Set([
   "completed",
   "interrupted",
   "failed",

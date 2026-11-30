@@ -14,8 +14,8 @@ import { MessagesTimeline } from "./MessagesTimeline";
 import {
   ForkLaunchedThreadIdsContext,
   type ForkThreadHost,
-  ForkThreadHostContext,
 } from "../../custom/threadLaunchCards/forkThreadHost";
+import { ForkThreadHostProvider } from "../../custom/threadLaunchCards/ForkThreadHostProvider";
 import { forkLaunchedThreadIds } from "../../custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
 
@@ -74,13 +74,13 @@ export function ThreadTimeline({
   }, [activeThreadKey, detailLoading, entries]);
   return (
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-    <ForkThreadHostContext value={forkThreadHost}>
+    <ForkThreadHostProvider host={forkThreadHost}>
       <ForkLaunchedThreadIdsContext value={forkLaunchedThreadIds(displayedEntries)}>
         {/* fork:end fork-thread-launch-cards */}
         <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
       </ForkLaunchedThreadIdsContext>
-    </ForkThreadHostContext>
+    </ForkThreadHostProvider>
     /* fork:end fork-thread-launch-cards */
   );
 }

@@ -88,7 +88,8 @@ function* threadReports(entries: ReadonlyArray<TimelineEntry>) {
 }
 
 export interface ForkLaunchedThreads {
-  /** Reports that draw no row, since their thread's launch row already shows it. */
+  /** Reports that draw no row, since their thread's launch row, or its latest finished report
+      when no launch is loaded, already shows it. */
   readonly hiddenReportIds: ReadonlySet<string>;
   /** Each hidden-report wake run's launched threads, which can pull their launch row down. */
   readonly reportThreadsByRun: ReadonlyMap<RunId, ReadonlySet<ThreadId>>;
@@ -112,8 +113,9 @@ function addRunThread(
 }
 
 /** A thread's row shows once, under the latest reply about it, and reads its status live there,
-    so a later report of that thread draws no row; a question or approval keeps its card where the
-    conversation answers inline. The entries stay: a report notice starts its wake's turn. */
+    so a later report of that thread draws no row, and without its launch loaded only its latest
+    finished report does; a question or approval keeps its card where the conversation answers
+    inline. The entries stay: a report notice starts its wake's turn. */
 export function forkLaunchedThreads(
   entries: ReadonlyArray<TimelineEntry>,
   keepRequestReports: boolean,
@@ -121,8 +123,15 @@ export function forkLaunchedThreads(
   const hiddenReportIds = new Set<string>();
   const reportThreadsByRun = new Map<RunId, Set<ThreadId>>();
   const inlineThreadsByRun = new Map<RunId, Set<ThreadId>>();
-  for (const { entry, report, launchedThreadId } of threadReports(entries)) {
-    if (launchedThreadId === null) continue;
+  const latestUnlaunched = new Map<ThreadId, string>();
+  for (const { entry, report, threadId, launchedThreadId } of threadReports(entries)) {
+    if (launchedThreadId === null) {
+      if (threadId === null || report.requestKind !== null) continue;
+      const earlier = latestUnlaunched.get(threadId);
+      if (earlier !== undefined) hiddenReportIds.add(earlier);
+      latestUnlaunched.set(threadId, entry.id);
+      continue;
+    }
     // A question or approval answered inline draws the thread in its own wake already.
     if (keepRequestReports && report.requestKind !== null) {
       addRunThread(inlineThreadsByRun, entry.entry.runId, launchedThreadId);

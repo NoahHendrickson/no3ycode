@@ -35,7 +35,7 @@ export function SprintGoal(props: {
 
   const save = async () => {
     if (!view.dirty || plan.saving) return;
-    if (await plan.save(view.value.replace(/\s+/g, " ").trim(), true)) return;
+    if ((await plan.save(view.value.replace(/\s+/g, " ").trim(), true)) !== "failed") return;
     toastManager.add(
       stackedThreadToast({
         type: "error",
