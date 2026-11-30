@@ -38,17 +38,31 @@ export function resolveThreadContextBranch(input: {
   return resolveBranchToolbarValue(input);
 }
 
+export type ThreadContextReadoutVariant = "project-and-branch" | "branch";
+
+/**
+ * A thread in the main column names its project and branch. An embedded one (opened in a sprint's,
+ * coordinator's or workflow's panel) names only its branch, since its host shows the project; a
+ * side chat works in its parent's checkout, so it names nothing, as upstream hides its strip there.
+ */
+export function threadContextReadoutVariant(input: {
+  readonly embedded: boolean;
+  readonly sideChat: boolean;
+  readonly branch: string | null;
+}): ThreadContextReadoutVariant | null {
+  if (!input.embedded) return "project-and-branch";
+  return !input.sideChat && input.branch !== null ? "branch" : null;
+}
+
 export function ThreadContextReadout(props: {
   readonly project: Pick<EnvironmentProject, "title" | "repositoryIdentity">;
-  readonly isGitRepo: boolean;
-  readonly envMode: EnvMode;
-  readonly activeWorktreePath: string | null;
-  readonly activeThreadBranch: string | null;
-  /** The live ref from git status; null before it resolves. */
-  readonly currentGitBranch: string | null;
+  /** From resolveThreadContextBranch. */
+  readonly branch: string | null;
+  readonly inWorktree: boolean;
+  readonly variant: ThreadContextReadoutVariant;
 }) {
-  const branch = resolveThreadContextBranch(props);
-  const BranchIcon = props.activeWorktreePath !== null ? WorktreeIcon : GitBranchIcon;
+  const { branch } = props;
+  const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
   const branchUrl = branch ? projectBranchUrl(props.project.repositoryIdentity, branch) : null;
   const copyBranch = () => {
     if (branch) copyBranchReference({ branch, url: branchUrl });
@@ -81,15 +95,17 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
-      <span
-        data-fork-context-chip="project"
-        data-composer-context-control
-        data-testid="thread-project-readout"
-        className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-72 shrink-0`}
-      >
-        <FolderIcon className="size-3 shrink-0" />
-        <span className="min-w-0 truncate">{props.project.title}</span>
-      </span>
+      {props.variant === "branch" ? null : (
+        <span
+          data-fork-context-chip="project"
+          data-composer-context-control
+          data-testid="thread-project-readout"
+          className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-72 shrink-0`}
+        >
+          <FolderIcon className="size-3 shrink-0" />
+          <span className="min-w-0 truncate">{props.project.title}</span>
+        </span>
+      )}
       {branch ? (
         // A span, not a button: the row's CSS gives buttons a hover fill that would replace the chip's.
         <span

@@ -3849,7 +3849,12 @@
     Neither shows on the draft hero. An embedded thread (a side chat, or a
     thread opened in a sprint's or coordinator's panel) shows its PR chip too,
     unchanged, and clicking a stack or multi-PR chip opens that child's PR list
-    in the host's right panel (see fork-embedded-pr-list). On narrow composers
+    in the host's right panel (see fork-embedded-pr-list). An embedded thread that is not a side chat
+    (one opened in a sprint's, coordinator's or workflow's panel) also shows its branch
+    read-only at the context row's left, the worktree mark in place of the branch glyph when it
+    runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
+    chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
+    context (custom/ThreadContextReadout threadContextReadoutVariant). On narrow composers
     the control row wraps so the left context slot never gets squeezed
     off-screen; while collapsed
     on mobile or showing mobile pending answers, the in-vessel context slot is

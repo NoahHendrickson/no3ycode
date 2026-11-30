@@ -377,7 +377,11 @@ import { lastOwnerPrompt } from "@t3tools/client-runtime/fork-composer-next-step
 /* fork:end fork-composer-next-step */
 import { forkQueuedItemCount } from "~/custom/forkQueuedItems";
 import { composerBackgroundWorkItems } from "~/custom/composerBackgroundWork.logic";
-import { ThreadContextReadout } from "~/custom/ThreadContextReadout";
+import {
+  resolveThreadContextBranch,
+  ThreadContextReadout,
+  threadContextReadoutVariant,
+} from "~/custom/ThreadContextReadout";
 /* fork:end fork-composer-shell */
 /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
 import { forkChatColumnRef, forkDraftHeroShownRef } from "~/custom/forkStageStamps";
@@ -4071,20 +4075,29 @@ export default function ChatView(props: ChatViewProps) {
   // `!showProviderSubagentBar` is for the Shell's contextRow predicate below: the subagent
   // bar unmounts the whole composer, strip included.
   const currentGitBranch = gitStatusQuery.data?.refName ?? null;
+  const threadContextBranch = resolveThreadContextBranch({
+    isGitRepo,
+    envMode,
+    activeWorktreePath,
+    activeThreadBranch,
+    currentGitBranch,
+  });
+  const threadContextVariant = threadContextReadoutVariant({
+    embedded,
+    sideChat: activeThread?.lineage.sideChat === true,
+    branch: threadContextBranch,
+  });
   const threadContextReadout =
     isServerThread &&
     activeProject &&
     !showComposerContextStrip &&
     !showProviderSubagentBar &&
-    // A side chat shows no context, as upstream hides its strip there.
-    !embedded ? (
+    threadContextVariant ? (
       <ThreadContextReadout
         project={activeProject}
-        isGitRepo={isGitRepo}
-        envMode={envMode}
-        activeWorktreePath={activeWorktreePath}
-        activeThreadBranch={activeThreadBranch}
-        currentGitBranch={currentGitBranch}
+        branch={threadContextBranch}
+        inWorktree={activeWorktreePath !== null}
+        variant={threadContextVariant}
       />
     ) : null;
   // What leads the context row: a draft's project chooser or a server thread's
