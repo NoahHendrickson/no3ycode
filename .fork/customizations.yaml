@@ -8291,7 +8291,7 @@
     A bot's conversation is the composer alone, as a chat's is (it sets the chat column's
     data-fork-chat-thread), and the stage header leaves out the No project crumb (ChatHeader). A
     sprint's or a coordinator's title there leads with its sidebar section's icon instead
-    (BotHeaderIcon: Package04, workflow-square-10; owner, 2026-11-28), and an empty sprint shows
+    (BotHeaderIcon: Package04, the coordinator glyph; owner, 2026-11-28), and an empty sprint shows
     its starters (SprintEmptyConversationOr). A bot keeps the name it was given from every client: the
     orchestrator never starts a title regeneration for a thread tagged `bot`.
     A bot is never put away: automatic settlement skips it
@@ -9587,7 +9587,7 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
-    Above the status sections, Sprints (Package04) and Coordinators (WorkflowSquare10)
+    Above the status sections, Sprints (Package04) and Coordinators (the coordinator glyph)
     sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
@@ -10456,8 +10456,8 @@
     SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
     after the Sprints in Code and after New chat in Chat, the open mode's only: listed, unarchived,
     tagged, no bot or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
-    ordinary thread cards with their usual menu. Its label leads with the draft toggle's
-    workflow-square-10 icon, as the Sprints label leads with Package04 (owner, 2026-11-28). It
+    ordinary thread cards with their usual menu. Its label leads with the coordinator
+    glyph (kit icon/coordinator), as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
     (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
@@ -10575,8 +10575,13 @@
     - apps/mobile/fork/no3yCoordinatorDraft.ts
     - apps/mobile/fork/no3yCoordinatorDelivery.ts
     - apps/mobile/fork/No3yCheckboxMark.tsx
+    - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    # Unfenced (strict JSON): the `./forkCoordinatorGlyph` subpath export.
+    - packages/shared/package.json
+    - apps/mobile/fork/no3yHostSheet.ts
+    - apps/mobile/fork/No3yHostSections.tsx
     - apps/mobile/fork/No3yNewAgent.tsx
     - apps/mobile/fork/No3yScreenHeader.tsx
     - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
@@ -10641,7 +10646,7 @@
   intent: >
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
     page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
-    WorkflowSquare10 for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
+    the coordinator glyph for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button opens a native formSheet
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
     delegated children and subagents) in the Mac panel's sections: Needs input, Completed, Working,
