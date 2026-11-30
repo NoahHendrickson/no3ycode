@@ -8313,8 +8313,7 @@
     none is known to exist, owner 2026-11-29) lists as an ordinary thread, so it can be found and
     archived, and so does its work (bot-work:<its id>); it has no Threads panel
     (botThreadsPanelBotId) and its old mascot tag is ignored. The server still treats it as a bot
-    (never settled, quiet wakes hidden). Mobile still draws every bot as a Petal tile until it
-    drops Petals too (no3y-mobile-redesign).
+    (never settled, quiet wakes hidden). iOS lists it the same way (no3y-mobile-redesign).
   tier: 4
   files:
     - packages/shared/src/forkBotTags.ts
@@ -8693,34 +8692,6 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWork.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-- id: fork-bot-digest
-  intent: >
-    What is left of a Petal's digest until mobile drops Petals too (the web digest went with the
-    Petals, owner, 2026-11-29). On the no3y iPhone composer (fork/No3yBotDigest.tsx, fenced in
-    ThreadDetailScreen beside ChildThreadApprovals, under the no3y layout) a bot's DIGEST.md is a
-    glass card above the composer: the status strip with its pager and an X, the ask on show with
-    its linked threads and pull requests, its answers as outline pills, and Reply. Answers queue
-    through startTurn (fork/no3yBotDigestAnswers.ts on the mobile atom registry), Reply quotes
-    into the composer draft. Each line is parsed by client-runtime forkBotDigest and its links by
-    forkBotDigestLinks, whose botThreadRowPullRequests also orders the PR chips on sprint and
-    coordinator rows (fork-sprints), so that function outlives the digest. A sprint has no
-    DIGEST.md, so the card draws nothing for one.
-  tier: 4
-  files:
-    - packages/client-runtime/src/forkBotDigest.ts
-    - packages/client-runtime/src/forkBotDigestLinks.ts
-    - apps/mobile/fork/No3yBotDigest.tsx
-    - apps/mobile/fork/no3yBotDigestAnswers.ts
-  shadows: []
-  watch:
-    # The asks above the iPhone composer, beside ChildThreadApprovals (fenced).
-    - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-    # Exports the two subpaths both clients import.
-    - packages/client-runtime/package.json
-  verify:
-    - packages/client-runtime/src/forkBotDigest.test.ts
-    - packages/client-runtime/src/forkBotDigestLinks.test.ts
-    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
 - id: fork-sprints
   intent: >
     A sprint is one long-running conversation the owner drives a piece of work through over
@@ -8802,7 +8773,7 @@
     (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
-    (bots/BotThreadRowChips over fork-bot-digest-links botThreadRowPullRequests, which a thread's
+    (bots/BotThreadRowChips over client-runtime forkBotDigestLinks botThreadRowPullRequests, which a thread's
     row in the conversation draws too; one merged chip so the line fits the 224px minimum), and the provider mark, model and effort, custom/forkThreadModel useForkThreadModel; both bot rows
     draw in BotThreadsRowFrame; owner's Figma design, Basic UI kit 551:2943,
     2026-11-27), leaving the checkout to the thread. The rows follow the sidebar's type: the title
@@ -8869,6 +8840,7 @@
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.
   tier: 4
   files:
+    - packages/client-runtime/src/forkBotDigestLinks.ts
     - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
@@ -8901,6 +8873,8 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
   shadows: []
   watch:
+    # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
+    - packages/client-runtime/package.json
     # The empty conversation's slot picks a sprint's starters.
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/Sidebar.tsx
@@ -8916,6 +8890,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
+    - packages/client-runtime/src/forkBotDigestLinks.test.ts
     - packages/client-runtime/src/forkThreadRunsRevision.test.ts
     - packages/client-runtime/src/forkSprintThreads.test.ts
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
@@ -9255,7 +9230,7 @@
     once, and one installed under a fading ancestor never renders). Motion elsewhere uses fork/no3yMotion.ts's
     UI-thread presets, retargeted mid-flight and instant under Reduce Motion:
     a 200ms eased layout slide for Threads rows (folding a status section,
-    settling a card), chats, Petals, project rows, automation tiles and run
+    settling a card), chats, project rows, automation tiles and run
     rows; 180ms fades in and 140ms out for the live status line, queued rows,
     usage rows and the Automations or Runs content, which hold no glass; glass
     only ever moves by transform: pills above the composer (status pill,
@@ -9279,18 +9254,10 @@
     becomes its own glass bubble beside the usage one for it, and the
     Automations filter and the model sheet's Favorites/provider and Access
     menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
-    ThreadListFilters.tsx stays untouched). Live, unarchived Petals (the Mac's
-    listing rule, fork/forkBots.ts: sprints list in their own section) sit above the status sections under
-    "Petals" (a collapse chevron, as the Mac's header), as the Mac's Petal
-    tiles, five to a row and wrapping (fewer still span the row): 12pt-radius
-    liquid-glass tiles (fork/No3yGlass.tsx, a wash over it while pressed; rows rise in and
-    never fade, so the glass renders), the
-    bare pixel mascot centred (art copied in fork/botMascotArt.ts, 26pt), the
-    12pt name centred under it, no status line, and a 20pt mark in the top-right
-    corner that, over an idle petal, takes its launched work's need of you or
-    running state (botWorkByBot and withBotWorkAttention ported); a tap opens the bot, a long press offers rename, archive and delete,
-    search narrows them, and the grid is gone when there are none; bot work
-    stays off the list. Thread titles are pure white on every surface whatever
+    ThreadListFilters.tsx stays untouched). No grid sits above the sections: a thread tagged `bot`
+    alone lists as an ordinary thread, as on the Mac, and reads unread only when the server's report
+    is newer than the last visit (resolveNo3yThreadCardStatusKind); its transcript still shows its
+    quiet wakes, which the Mac hides. A sprint's work stays off the list. Thread titles are pure white on every surface whatever
     their status, read state or shelf (the shared recede rule stays
     parity-guarded but never colours a mobile title). Thread cards show the
     title, then project icon and name, PR mark, provider mark and model (a
@@ -9587,14 +9554,14 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
-    Under the Petals, Sprints (Package04) and Coordinators (WorkflowSquare10)
+    Above the status sections, Sprints (Package04) and Coordinators (WorkflowSquare10)
     sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
     own status mark trailing and, for a meta line, its children's needs-you, working and
     completed counts, each with its status mark (zeros left out; children by client-runtime
     threadParentOf, from shells only, so a coordinator's idle delegated children that shells
-    omit go uncounted). Sprints leave the Petals grid, and active coordinators the status groups;
+    omit go uncounted). Active coordinators leave the status groups;
     a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
     pass the same scope, chat and automation filters and the same ranked search as threads (a
     message match jumps to it), and follow a status filter by their own status, as Pinned does.
@@ -9669,10 +9636,6 @@
     - apps/mobile/fork/No3yProviderMark.tsx
     - apps/mobile/fork/assets/codex-mark.png
     - apps/mobile/fork/no3yPageColor.ts
-    - apps/mobile/fork/forkBots.ts
-    - apps/mobile/fork/forkBots.test.ts
-    - apps/mobile/fork/botMascotArt.ts
-    - apps/mobile/fork/No3yBotsGrid.tsx
     - apps/mobile/fork/No3yHostSections.tsx
     - apps/mobile/fork/no3yHostThreads.ts
     - apps/mobile/fork/no3yHostThreads.test.ts
@@ -9762,7 +9725,6 @@
     - apps/mobile/fork/no3yAutomationRuns.test.ts
     - apps/mobile/fork/no3yChat.test.ts
     - apps/mobile/fork/no3yProjectTiles.test.ts
-    - apps/mobile/fork/forkBots.test.ts
     - apps/mobile/fork/no3yDockMove.test.ts
     - apps/mobile/fork/no3yHomeTabs.test.ts
     - apps/mobile/fork/no3yPullRequestTone.test.ts

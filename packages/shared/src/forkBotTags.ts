@@ -7,8 +7,8 @@ import { isListedThreadLineage, type OrchestrationV2AppThreadLineage } from "@t3
 
 /** The tag that makes a thread a bot. */
 export const FORK_BOT_THREAD_TAG = "bot";
-/** A bot's mascot is a second tag, `mascot:<Shape>`. */
-export const FORK_BOT_MASCOT_TAG_PREFIX = "mascot:";
+/** The old Petal mascot tag, `mascot:<Shape>`, which a subagent never copies. */
+const FORK_BOT_MASCOT_TAG_PREFIX = "mascot:";
 /** A bot's work carries `bot-work:<bot thread id>`. */
 export const FORK_BOT_WORK_TAG_PREFIX = "bot-work:";
 /** The rules file in a bot's folder that every thread it launches carries. */

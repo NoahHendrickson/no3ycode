@@ -57,7 +57,6 @@ const launchTool = readSibling("../../../server/src/mcp/toolkits/project/handler
 const server = readSibling("../../../server/src/server.ts");
 const wakeHold = readSibling("../../../server/src/scheduledTasks/forkScheduledWakeHold.ts");
 const threadsPanel = readSibling("../custom/bots/BotThreadsPanel.tsx");
-const iosThread = readSibling("../../../mobile/src/features/threads/ThreadDetailScreen.tsx");
 
 const AT = "2026-11-14T12:00:00.000Z";
 
@@ -380,10 +379,6 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(server).toContain("yield* ForkBotWorkReports.ForkBotWorkReports;");
     expect(launch).toContain(": yield* forkBotCrewRules(forkBotId, input.initialMessage.text)");
     expect(wakeHold).toContain('if (shell?.archivedAt != null) return "skip";');
-    // iOS still draws a Petal digest above its composer until mobile drops Petals too.
-    expect(iosThread).toMatch(
-      /<ChildThreadApprovals[\s\S]*?\/>\s*\{\/\* fork:begin fork-bot-digest[\s\S]*?<No3yBotDigest\n/u,
-    );
     expect(threadsPanel).toContain("openSidebarThreadMenu(ref, {");
   });
 
