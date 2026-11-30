@@ -79,6 +79,6 @@ describe("sprintFileSaveStep", () => {
       step: "moved",
     },
   ] as const)("$name", ({ fresh, warned, step }) => {
-    expect(sprintFileSaveStep({ fresh, base: "A", value: "AB", warned })).toBe(step);
+    expect(sprintFileSaveStep({ fresh, draft: { text: "AB", base: "A" }, warned })).toBe(step);
   });
 });

@@ -19,14 +19,17 @@ describe("fork guard: fork-panel-trimmed-children", () => {
   });
 
   it("holds a host's family wherever its conversation shows, and only a host's", () => {
-    const chatView = read("../components/ChatView.tsx");
-    expect(chatView).toContain("useHeldBotWork(forkSprintRef ?? forkCoordinatorRef);");
-    // An embedded panel child is never a coordinator host.
-    expect(chatView).toContain(
-      "useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;",
+    const provider = read("../custom/threadLaunchCards/ForkThreadHostProvider.tsx");
+    expect(provider).toContain("useHeldBotWork(props.hostRef);");
+    expect(provider).toContain(
+      "{props.host === null ? null : <HeldHostFamily hostRef={props.host.hostRef} />}",
     );
-    expect(read("../custom/bots/useHeldBotWork.ts")).toContain(
-      "export function useHeldBotWork(ownerRef: ScopedThreadRef | null): void {",
+    expect(read("../components/chat/ThreadTimeline.tsx")).toContain(
+      "<ForkThreadHostProvider host={forkThreadHost}>",
+    );
+    // An embedded panel child is never a coordinator host, so it gets no host and holds nothing.
+    expect(read("../components/ChatView.tsx")).toContain(
+      "useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;",
     );
   });
 

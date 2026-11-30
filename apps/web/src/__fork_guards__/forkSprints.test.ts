@@ -112,7 +112,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 13,
-  sha256: "124fd9d99d6ecd7482368ac78ff3f723142afb2e37797e2d231d1a6d0998634c",
+  sha256: "f1ddbbd2c22757a3f9bd246522750be0792a90c6afb169dee8fc52bea2cd73ae",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -248,19 +248,23 @@ describe("fork guard: fork-sprints", () => {
       );
       expect(runSessionStart()).toContain("Library files: 1, newest first:\nshots/report.md");
 
+      // Imports load when the context is new, so that is when an @path is flagged, and only one
+      // that names a file here: not one in backticks or a fenced block, a package scope, a commit
+      // or a person.
       const warning = "an @path outside backticks loads that file into your context as well";
+      NodeFS.writeFileSync(NodePath.join(folder, "context/in-a-fence.md"), "fenced");
+      NodeFS.writeFileSync(NodePath.join(folder, "context/big-spec.md"), "spec");
       NodeFS.appendFileSync(
         NodePath.join(folder, SPRINT_MEMORY_FILE),
-        // In backticks or a fenced block, and a bare @name (a commit, a person), which is no path.
-        "- 2026-11-29: Shared code is in `@t3tools/shared`. #599 merged @a42afa9.\n```\nsee @context/in-a-fence.md\n```\n",
+        "- 2026-11-29: Shared code is in @t3tools/shared and `@context/big-spec.md`. #599 merged @a42afa9.\n```\nsee @context/in-a-fence.md\n```\n~~~\nsee @context/in-a-fence.md\n~~~\n",
       );
+      expect(runSessionStart()).not.toContain(warning);
+      NodeFS.appendFileSync(
+        NodePath.join(folder, SPRINT_MEMORY_FILE),
+        "- 2026-11-29: see @context/big-spec.md.\n",
+      );
+      expect(runSessionStart()).toContain(`MEMORY.md: ${warning}. Rewrite it without the @.`);
       expect(run()).not.toContain(warning);
-      NodeFS.appendFileSync(
-        NodePath.join(folder, SPRINT_MEMORY_FILE),
-        "- 2026-11-29: see @context/big-spec.md\n",
-      );
-      expect(run()).toContain(`MEMORY.md: ${warning}. Rewrite it without the @.`);
-      expect(runSessionStart()).toContain(`MEMORY.md: ${warning}.`);
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }

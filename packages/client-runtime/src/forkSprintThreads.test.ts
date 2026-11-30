@@ -116,6 +116,11 @@ describe("sprint thread model", () => {
       `Pace: go\n${sprintThreadModelLine(opus)}\n`,
     ],
     [
+      "puts one back after a **Pace**: line",
+      "**Goal**: Ship\n\n**Pace**: go\n\n## Phases\n",
+      `**Goal**: Ship\n\n**Pace**: go\n${sprintThreadModelLine(opus)}\n\n## Phases\n`,
+    ],
+    [
       "puts one back after Pace in a CRLF file",
       "Goal: Ship\r\n\r\nPace: go\r\n",
       `Goal: Ship\r\n\r\nPace: go\r\n${sprintThreadModelLine(opus)}\r\n`,

@@ -36,6 +36,8 @@ export interface SprintFileLens {
   readonly write: (file: string, value: string) => string;
 }
 
+type SprintFileSave = "saved" | "failed" | "moved";
+
 /** One of the sprint's files as an editor sees it: on disk, the owner's draft, and saving. */
 export function useSprintFile(
   sprintRef: ScopedThreadRef,
@@ -85,18 +87,15 @@ export function useSprintFile(
     return writeSprintFile(registry, target, relativePath, change(current), { announce: true });
   };
 
-  /** Writes the whole file unless it moved since the owner began; "moved" reads it again. */
-  const writeWhole = async (value: string, announce: boolean): Promise<boolean | "moved"> => {
+  /** Writes the owner's draft over the whole file, unless the file moved since they began. */
+  const writeWhole = async (value: string, announce: boolean): Promise<SprintFileSave> => {
     const current = await readFresh();
-    if (current === null) return false;
-    const step = sprintFileSaveStep({
-      fresh: current,
-      base: draft?.base ?? current,
-      value,
-      warned: view.stale ? disk : null,
-    });
-    if (step === "moved") return "moved";
-    return writeSprintFile(registry, target, relativePath, value, { announce });
+    // A save runs from a dirty editor, so there is a draft.
+    if (current === null || draft === null) return "failed";
+    const warned = view.stale ? disk : null;
+    if (sprintFileSaveStep({ fresh: current, draft, warned }) === "moved") return "moved";
+    const written = await writeSprintFile(registry, target, relativePath, value, { announce });
+    return written ? "saved" : "failed";
   };
 
   return {
@@ -112,25 +111,25 @@ export function useSprintFile(
     saving,
     edit: (text: string) => setDraft(nextSprintFileDraft(draft, view.value, text)),
     discard: () => setDraft(null),
-    /** Saves `value` (through the lens, from a fresh read); false when it failed, "moved" when the
-        file changed since the owner began, which it reads again to show. `announce` tells the
-        sprint on its next message; a lensed save always does. */
-    save: async (value: string, announce: boolean): Promise<boolean | "moved"> => {
+    /** Saves `value` (through the lens, from a fresh read). "moved": a whole-file save found the
+        file changed since the owner began and wrote nothing. The file is read again either way,
+        so the editor shows what was saved, the change, or a file now too long to edit. `announce`
+        tells the sprint on its next message; a lensed save always does. */
+    save: async (value: string, announce: boolean): Promise<SprintFileSave> => {
       setSaving(true);
-      const written =
+      const outcome: SprintFileSave =
         lens === undefined
           ? await writeWhole(value, announce)
-          : await writeFresh((current) => lens.write(current, value));
+          : (await writeFresh((current) => lens.write(current, value)))
+            ? "saved"
+            : "failed";
       setSaving(false);
-      if (written === "moved") {
-        setRevision((current) => current + 1);
-        return "moved";
+      if (outcome === "saved") {
+        setSaved({ text: value, key: readKey(revision + 1) });
+        setDraft(null);
       }
-      if (!written) return false;
-      setSaved({ text: value, key: readKey(revision + 1) });
-      setDraft(null);
       setRevision((current) => current + 1);
-      return true;
+      return outcome;
     },
     /** Another change to the file, from a fresh read, outside the editor. */
     rewrite: async (change: (current: string) => string): Promise<boolean> => {
@@ -206,7 +205,7 @@ export function SprintFileEditor(props: {
 
   const save = async () => {
     if (!view.dirty || file.saving || readOnly) return;
-    if (await file.save(view.value, props.announceEdits)) return;
+    if ((await file.save(view.value, props.announceEdits)) !== "failed") return;
     toastManager.add(
       stackedThreadToast({
         type: "error",

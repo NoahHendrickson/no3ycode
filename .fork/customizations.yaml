@@ -8781,8 +8781,8 @@
     last saw the file (a copy in .claude/memory-seen.md); an owner's CREW.md save shows only its
     changed lines the same way (.claude/crew-seen.md, taken every turn and at session start), and
     the file's head when there is no copy. When PLAN.md, STATE.md or MEMORY.md holds an @path
-    outside backticks, which their import would load too, session start and a memory change say
-    so in one line. The hooks are scripts T3 Code writes to
+    that names a file here, outside backticks and fenced blocks, their import would load it too,
+    so session start says so in one line. The hooks are scripts T3 Code writes to
     .claude/hooks (a shared lib.sh, turn.sh, session-start.sh; settings.json runs them with sh,
     and the replace list writes them before settings.json). Every hook stays well under the
     ~10,000 characters past which Claude Code swaps hook output for a 2 KB preview, and says
@@ -10878,10 +10878,11 @@
     settled launched threads dropped out of the panel on the next snapshot (a reload or
     reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
     owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
-    merges those rows behind the shell's. The host's conversation (ChatView, where it passes the
-    timeline its forkThreadHost) holds the same family, so its launch and report rows keep their
-    child's shell while the panel is closed; an embedded panel child is not a host and holds
-    nothing. A coordinator's children share its root, so upstream's
+    merges those rows behind the shell's. The host's conversation holds the same family (custom/
+    threadLaunchCards/ForkThreadHostProvider, set around the timeline of a conversation that has a
+    forkThreadHost), so its launch and report rows keep their child's shell while the panel is
+    closed; an embedded panel child has no host and holds nothing. A coordinator's children share
+    its root, so upstream's
     family read already returns them. A bot's launched threads have their own roots, so for a
     thread tagged `bot` the family read also returns its active top-level threads tagged
     bot-work:<its id>, not their subagents, which inherit the tag and which the panel never lists
@@ -10891,6 +10892,7 @@
   tier: 4
   files:
     - apps/web/src/custom/bots/useHeldBotWork.ts
+    - apps/web/src/custom/threadLaunchCards/ForkThreadHostProvider.tsx
     - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
     - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
   shadows: []
@@ -10898,7 +10900,7 @@
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/ProjectionStore.test.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
-    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ThreadTimeline.tsx
     - packages/contracts/src/orchestrationV2.ts
     - packages/client-runtime/src/state/threadFamilies.ts
     - apps/web/test/fakeEnvironment.ts

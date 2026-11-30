@@ -315,15 +315,41 @@ save_library() {
 }
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
 snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_CREW_FILE}" "$CREW_SEEN"; fi; }
-# CLAUDE.md imports these, and an @path in them, outside backticks and fenced blocks, loads that
-# file as well.
+# line_changes FILE SEEN: the lines FILE gained and lost against its copy SEEN, each list clipped;
+# nothing when no line differs (a reorder, a blank line).
+line_changes() {
+  gained=$(only_in "$(cat "$1")" "$(cat "$2")")
+  lost=$(only_in "$(cat "$2")" "$(cat "$1")")
+  name=$(basename "$1")
+  if [ -n "$gained" ]; then
+    echo "Its new or changed lines:"
+    printf '%s\\n' "$gained" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read $name"
+  fi
+  if [ -n "$lost" ]; then
+    echo "Lines it no longer has:"
+    printf '%s\\n' "$lost" | clip ${LIST_PREVIEW_BYTES} "read $name"
+  fi
+}
+# CLAUDE.md imports these, and an @path in them that names a file here, outside backticks and
+# fenced blocks, loads that file as well. Read when the context is new, which is when imports load.
 at_paths() {
   found=""
+  set -f
   for f in ${SPRINT_PLAN_FILE} STATE.md ${SPRINT_MEMORY_FILE}; do
-    if [ -f "$D/$f" ] && awk '/^[[:space:]]*\`\`\`/ { fenced = !fenced; next } !fenced' "$D/$f" | sed 's/\`[^\`]*\`//g' | grep -Eq '(^|[[:space:]])@[[:alnum:]_~-]*[./][[:alnum:]_~./-]*[[:alnum:]]'; then
-      found="$found\${found:+, }$f"
-    fi
+    [ -f "$D/$f" ] || continue
+    for p in $(awk '/^[[:space:]]*(\`\`\`|~~~)/ { fenced = !fenced; next } !fenced' "$D/$f" | sed 's/\`[^\`]*\`//g' | grep -Eo '(^|[[:space:]])@[^[:space:]]+' | sed 's/^[[:space:]]*@//; s/[.,;:)]*$//'); do
+      case "$p" in
+        /*) t="$p" ;;
+        "~"/*) t="$HOME/\${p#??}" ;;
+        *) t="$D/$p" ;;
+      esac
+      if [ -e "$t" ]; then
+        found="$found\${found:+, }$f"
+        break
+      fi
+    done
   done
+  set +f
   if [ -n "$found" ]; then
     echo "$found: an @path outside backticks loads that file into your context as well. Rewrite it without the @."
   fi
@@ -342,26 +368,13 @@ for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   rm -f "$m"
   f=$(basename "$m" | sed 's#__#/#g')
   [ -f "$D/$f" ] || continue
-  cadded=""
-  cremoved=""
+  changes=""
   if [ "$f" = "${FORK_BOT_CREW_FILE}" ] && [ -f "$CREW_SEEN" ]; then
-    cnow=$(cat "$D/$f")
-    cseen=$(cat "$CREW_SEEN")
-    cadded=$(only_in "$cnow" "$cseen")
-    cremoved=$(only_in "$cseen" "$cnow")
+    changes=$(line_changes "$D/$f" "$CREW_SEEN")
   fi
-  if [ -n "$cadded$cremoved" ]; then
-    emit "$(
-      echo "Your owner changed $f."
-      if [ -n "$cadded" ]; then
-        echo "Its new or changed lines:"
-        printf '%s\\n' "$cadded" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read $f"
-      fi
-      if [ -n "$cremoved" ]; then
-        echo "Lines it no longer has:"
-        printf '%s\\n' "$cremoved" | clip ${LIST_PREVIEW_BYTES} "read $f"
-      fi
-    )" "Your owner changed $f. Read it before you act."
+  if [ -n "$changes" ]; then
+    emit "$(echo "Your owner changed $f."; printf '%s\\n' "$changes")" \\
+      "Your owner changed $f. Read it before you act."
   else
     emit "$(echo "Your owner changed $f. It now reads:"; clip ${SPRINT_FILE_PREVIEW_BYTES} "read $f" < "$D/$f")" \\
       "Your owner changed $f. Read it before you act."
@@ -370,31 +383,16 @@ done
 
 if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
   if [ -f "$MEMORY_SEEN" ]; then
-    now=$(cat "$M")
-    seen=$(cat "$MEMORY_SEEN")
-    added=$(only_in "$now" "$seen")
-    removed=$(only_in "$seen" "$now")
+    changes=$(line_changes "$M" "$MEMORY_SEEN")
     # A reorder or a blank line changes the file but no line of it.
-    if [ -n "$added$removed" ]; then
-      emit "$(
-        echo "MEMORY.md changed."
-        if [ -n "$added" ]; then
-          echo "Its new or changed lines:"
-          printf '%s\\n' "$added" | clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md"
-        fi
-        if [ -n "$removed" ]; then
-          echo "Lines it no longer has:"
-          printf '%s\\n' "$removed" | clip ${LIST_PREVIEW_BYTES} "read MEMORY.md"
-        fi
-        over_budget
-      )" "MEMORY.md changed. Read it before you act."
+    if [ -n "$changes" ]; then
+      emit "$(echo "MEMORY.md changed."; printf '%s\\n' "$changes"; over_budget)" \\
+        "MEMORY.md changed. Read it before you act."
     fi
   else
     emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M"; over_budget)" \\
       "MEMORY.md changed. Read it before you act."
   fi
-  warning=$(at_paths)
-  if [ -n "$warning" ]; then emit "$warning" "$warning"; fi
   snapshot_memory
 fi
 

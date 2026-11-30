@@ -15,7 +15,8 @@ import {
   type RunId,
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
-import { useState } from "react";
+
+import { create } from "zustand";
 
 import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
@@ -75,9 +76,6 @@ export function ForkThreadReadyToMerge(props: {
       mergeChip={
         offersMerge ? (
           <ForkMergeRequestChip
-            // A fresh chip each time readiness flips: a sent merge the thread then declined offers
-            // Merge PR again once the PR reads ready.
-            key={`${link.url}:${props.ready}`}
             disabled={!canSend || !props.ready}
             sentKey={`${environmentId}:${thread.id}:${link.url}`}
             latestRunId={thread.latestRun?.runId ?? null}
@@ -99,32 +97,39 @@ export function ForkThreadReadyToMerge(props: {
   );
 }
 
-/** Merges sent, by `environmentId:threadId:url`, with the thread's latest run when each was sent:
-    outside the chip, since the conversation list remounts its rows. */
-const sentMerges = new Map<string, RunId | null>();
+/** Merges sent, by `environmentId:threadId:url`, each with the thread's latest run when it was
+    sent: outside the chip, since the conversation list remounts its rows. */
+const useSentMerges = create<{ readonly sentAt: Readonly<Record<string, RunId | null>> }>(() => ({
+  sentAt: {},
+}));
+
+function markMergeSent(key: string, latestRunId: RunId | null): void {
+  useSentMerges.setState((state) => ({ sentAt: { ...state.sentAt, [key]: latestRunId } }));
+}
+
+function clearMergeSent(key: string): void {
+  useSentMerges.setState((state) => ({
+    sentAt: Object.fromEntries(Object.entries(state.sentAt).filter(([sent]) => sent !== key)),
+  }));
+}
 
 /** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (a new
-    latest run; the PR stops reading ready while it runs, which resets the chip), a remounted row
-    too, and only a failed send offers it again. */
+    latest run), on a remounted row too, and a failed send offers it again. */
 export function ForkMergeRequestChip(props: {
   readonly disabled: boolean;
   readonly sentKey: string;
   readonly latestRunId: RunId | null;
   readonly onSend: () => Promise<boolean>;
 }) {
-  // The thread's latest run when the merge was sent; undefined before any send.
-  const [sentAt, setSentAt] = useState<RunId | null | undefined>(() =>
-    sentMerges.has(props.sentKey) ? sentMerges.get(props.sentKey) : undefined,
+  const { sentKey, latestRunId } = props;
+  const sent = useSentMerges(
+    (state) => sentKey in state.sentAt && state.sentAt[sentKey] === latestRunId,
   );
-  const sent = sentAt !== undefined && sentAt === props.latestRunId;
   const send = async () => {
-    const { latestRunId } = props;
-    setSentAt(latestRunId);
-    if (await props.onSend()) {
-      sentMerges.set(props.sentKey, latestRunId);
-      return;
-    }
-    setSentAt(undefined);
+    // Marked before the send, so a row remounted while it is in flight holds too.
+    markMergeSent(sentKey, latestRunId);
+    if (await props.onSend()) return;
+    clearMergeSent(sentKey);
     toastManager.add({
       type: "error",
       // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)

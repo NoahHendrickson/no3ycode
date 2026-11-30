@@ -48,18 +48,19 @@ export function nextSprintFileDraft(
   return { text, base: draft !== null && draft.text !== draft.base ? draft.base : shown };
 }
 
-/** Whether a whole-file save may write over `fresh`, the file read just before it: when it is still
-    the text the owner began from, already the text being saved, or the change the editor shows
-    (`warned`, null when it shows none), so a Save there writes knowingly. Otherwise the file
-    moved since, and the editor reads it again to say so. */
+/** Whether a whole-file save may write over `fresh`, the file read just before it. It moved when
+    the editor would call that read stale (sprintFileEditorView), unless it is the change the editor
+    already shows (`warned`, null when it shows none): a Save there writes knowingly. */
 export function sprintFileSaveStep(input: {
   readonly fresh: string;
-  readonly base: string;
-  readonly value: string;
+  readonly draft: SprintFileDraft;
   readonly warned: string | null;
 }): "write" | "moved" {
-  const { fresh } = input;
-  return fresh === input.base || fresh === input.value || fresh === input.warned
-    ? "write"
-    : "moved";
+  const { stale } = sprintFileEditorView({
+    disk: input.fresh,
+    draft: input.draft,
+    saved: null,
+    reading: false,
+  });
+  return stale && input.fresh !== input.warned ? "moved" : "write";
 }

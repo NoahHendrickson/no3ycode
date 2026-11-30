@@ -15,6 +15,8 @@ import type {
 } from "@t3tools/client-runtime/fork-work-reports";
 
 export interface ForkThreadHost {
+  /** The hosting conversation's thread. */
+  readonly hostRef: ScopedThreadRef;
   /** A delegate_task child's question notice as the card the host answers it on (a coordinator's
       forkDelegatedQuestionOf, fork-coordinator-threads); null leaves the plain notice, as a
       sprint's does. */
