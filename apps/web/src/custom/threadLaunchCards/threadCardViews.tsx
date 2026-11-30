@@ -28,12 +28,14 @@ const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } 
 /** The hook that ties a row to the reply above it, or, flipped, to the card under it. */
 function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
   // Drawn, not bordered: Chromium rounds a 1.25px border down to 1px. The down arm hangs below the
-  // row by a transform, so it can be longer without making the row taller.
+  // row by a transform, so it can be longer without making the row taller. Each arm is pinned to the
+  // row edge it joins, so it still meets the reply above or the card below when larger text grows
+  // the row.
   return props.arm === "down" ? (
     <svg
       aria-hidden
       viewBox="0 0 10 16"
-      className="h-4 w-2.5 shrink-0 translate-y-1/2 self-center text-muted-foreground/40"
+      className="h-4 w-2.5 shrink-0 translate-y-1.25 self-end text-muted-foreground/40"
     >
       <path d="M0.625 16V4A3.375 3.375 0 0 1 4 0.625H10" {...HOOK_STROKE} />
     </svg>
@@ -41,17 +43,17 @@ function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
     <svg
       aria-hidden
       viewBox="0 0 10 10"
-      className="mb-1.5 h-2.5 w-2.5 shrink-0 self-center text-muted-foreground/40"
+      className="mt-0.75 h-2.5 w-2.5 shrink-0 self-start text-muted-foreground/40"
     >
       <path d="M0.625 0V6A3.375 3.375 0 0 0 4 9.375H10" {...HOOK_STROKE} />
     </svg>
   );
 }
 
-// At least the row chip's height, and no taller while the title's line fits in it, so a reply's
-// stacked rows (1px apart) keep their chips 1px apart; larger text grows the row.
+// Its line box (--fork-thread-row-leading) holds the row at the row chip's height, growing with
+// larger text.
 const ROW =
-  "flex min-h-(--fork-thread-row-height) leading-(--fork-thread-row-leading) min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
+  "flex leading-(--fork-thread-row-leading) min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
 
 /** A launch whose thread has no id yet: starting, or it could not start. */
 export function PendingLaunchRow(props: { readonly launch: ForkThreadLaunch }) {
@@ -136,7 +138,11 @@ export function HookedCard(props: {
 }) {
   const { row, children, ...data } = props;
   return (
-    <div {...data} className="flex max-w-full flex-col gap-2">
+    <div
+      {...data}
+      // Stays 4px (pb-0.75 + the list's gap-px) above the next row in a reply's row list.
+      className="flex max-w-full flex-col gap-2 [li:not(:last-child)>&]:pb-0.75"
+    >
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       {children}
