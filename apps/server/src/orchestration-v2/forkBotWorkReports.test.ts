@@ -853,6 +853,26 @@ it.effect("resends for a sprint that itself sat untouched for longer than the wi
   }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
+it.effect("leaves a turn that finished after the stream began to the live path", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const lost = yield* child("before-start");
+    yield* settleUnheard(lost.run);
+    yield* TestClock.adjust("1 minute");
+
+    // The stream hears every later turn itself, so the pass that follows must not judge it too:
+    // an owner's turn would get a notice from each, and the two can disagree on whether they saw it.
+    yield* reactor.start();
+    yield* TestClock.adjust("1 second");
+    const heard = yield* child("after-start");
+    yield* settleUnheard(heard.run);
+
+    yield* TestClock.adjust("15 seconds");
+    assert.lengthOf(yield* keysOf(lost.sprintId), 1);
+    assert.lengthOf(yield* keysOf(heard.sprintId), 0);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
 it.effect("resends at most the turns that finished last", () =>
   Effect.gen(function* () {
     const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
