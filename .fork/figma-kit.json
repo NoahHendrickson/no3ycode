@@ -370,7 +370,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "fe8bdaf17c2b3d48",
+    "hash": "c57a792517ce777c",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {

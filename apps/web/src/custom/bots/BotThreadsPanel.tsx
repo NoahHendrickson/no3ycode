@@ -355,7 +355,7 @@ export function useBotThreadsRow(
       void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
     },
     // The thread's own menu.
-    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => {
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
       event.preventDefault();
       openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
     },
@@ -374,17 +374,13 @@ export function BotThreadsRowFrame(props: {
   readonly time: string;
   readonly current: boolean;
   readonly onOpen: () => void;
-  readonly onContextMenu?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+  readonly onContextMenu?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   readonly detail: ReactNode;
   readonly arm?: boolean;
-  /** The pinned glyph, before the time. */
-  readonly pin?: ReactNode;
-  /** The sidebar's row actions, in the time's place while the card is hovered (BotThreadRowActions). */
-  readonly actions?: ReactNode;
-  /** Holds the actions out, and the time away, while one of them has its menu open. */
-  readonly actionsOpen?: boolean;
+  /** The time's slot, when something more than the time fills it (a card's row actions). */
+  readonly trailing?: ReactNode;
 }) {
-  const hasActions = props.actions != null;
+  const { onContextMenu } = props;
   return (
     <li>
       <ListItem
@@ -392,8 +388,17 @@ export function BotThreadsRowFrame(props: {
         nativeButton={false}
         render={<div />}
         aria-current={props.current ? "page" : undefined}
-        onClick={props.onOpen}
-        onContextMenu={props.onContextMenu}
+        // A menu the row holds is portaled out of it, but React still bubbles its events here.
+        onClick={(event) => {
+          if (event.currentTarget.contains(event.target as Node)) props.onOpen();
+        }}
+        onContextMenu={
+          onContextMenu === undefined
+            ? undefined
+            : (event) => {
+                if (event.currentTarget.contains(event.target as Node)) onContextMenu(event);
+              }
+        }
         className={cn(
           "group/bot-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           props.current && "bg-accent",
@@ -410,34 +415,11 @@ export function BotThreadsRowFrame(props: {
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
-          {props.pin}
-          {/* One slot: the time at rest, the actions on hover. */}
-          <span className="group/bot-row-trailing flex shrink-0 items-center">
-            <span
-              className={cn(
-                "shrink-0 text-sidebar-label text-muted-foreground tabular-nums",
-                hasActions &&
-                  "group-any-hover/bot-row:hidden group-focus-within/bot-row-trailing:hidden",
-                hasActions && props.actionsOpen === true && "hidden",
-              )}
-            >
+          {props.trailing ?? (
+            <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
               {props.time}
             </span>
-            {hasActions ? (
-              <span
-                data-fork-bot-row-actions=""
-                className={cn(
-                  // Zero-wide at rest, as the sidebar card's cell is, so the title runs to the time.
-                  // -my-1 keeps the 24px targets from growing the title line; open, -me-1.5 puts
-                  // the last glyph's edge where the time's ends.
-                  "-my-1 flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity focus-within:-me-1.5 focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/bot-row:-me-1.5 group-any-hover/bot-row:w-auto group-any-hover/bot-row:opacity-100",
-                  props.actionsOpen === true && "-me-1.5 w-auto opacity-100",
-                )}
-              >
-                {props.actions}
-              </span>
-            ) : null}
-          </span>
+          )}
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.

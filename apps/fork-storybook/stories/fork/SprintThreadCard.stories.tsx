@@ -3,7 +3,9 @@ import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
+import { BotThreadRowTrailingView } from "~/custom/bots/BotThreadRowActions";
 import { BotThreadsCompactRowView } from "~/custom/bots/BotThreadsCompactRow";
+import type { ThreadRowActions } from "~/custom/threadRowActions";
 
 type CardProps = ComponentProps<typeof BotThreadsCompactRowView>;
 
@@ -29,15 +31,29 @@ const OPEN_CI_PENDING = {
 };
 const MERGED = pullRequestLookOf({ state: "merged", isDraft: false, checksState: null });
 
-/** The sidebar row's hover actions: pin, snooze and settle, in the time's place on hover. */
-const ACTIONS: NonNullable<CardProps["actions"]> = {
-  pinned: null,
-  onPin: noop,
-  snooze: { onSnooze: noop, environmentId: STORY_ENVIRONMENT, timestampFormat: "locale" },
-  onSettle: noop,
-  onUnsettle: null,
-  onWake: null,
+/** A card's sidebar row actions: pin, snooze and settle, in the time's place on hover. */
+const CARD_ACTIONS: ThreadRowActions = {
+  unpin: false,
+  pin: true,
+  snooze: true,
+  settle: true,
+  unsettle: false,
+  wake: false,
 };
+
+function slot(time: string, actions = CARD_ACTIONS, pinned = false) {
+  return (
+    <BotThreadRowTrailingView
+      time={time}
+      pinned={pinned}
+      actions={actions}
+      environmentId={STORY_ENVIRONMENT}
+      timestampFormat="locale"
+      onAction={noop}
+      onSnooze={noop}
+    />
+  );
+}
 
 const WORKING: CardProps = {
   status: { label: "Working", tone: "working", mark: "working" },
@@ -49,7 +65,6 @@ const WORKING: CardProps = {
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
   current: false,
   onOpen: noop,
-  actions: ACTIONS,
 };
 
 const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
@@ -112,7 +127,7 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
     {
       ...WORKING,
       title: "Pin the sprint's flaky test",
-      actions: { ...ACTIONS, pinned: { onUnpin: noop }, onPin: null },
+      trailing: slot("17m", { ...CARD_ACTIONS, pin: false, unpin: true }, true),
     },
   ],
   [
@@ -124,7 +139,13 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
       time: "2d",
       pullRequests: [],
       statusLine: null,
-      actions: { ...ACTIONS, onPin: null, snooze: null, onSettle: null, onUnsettle: noop },
+      trailing: slot("2d", {
+        ...CARD_ACTIONS,
+        pin: false,
+        snooze: false,
+        settle: false,
+        unsettle: true,
+      }),
     },
   ],
 ];
@@ -134,7 +155,7 @@ const meta = {
   component: BotThreadsCompactRowView,
   tags: ["autodocs"],
   parameters: { surface: "sidebar" },
-  args: WORKING,
+  args: { ...WORKING, trailing: slot(WORKING.time) },
   decorators: [(Story) => <ul className="w-80">{Story()}</ul>],
 } satisfies Meta<typeof BotThreadsCompactRowView>;
 
@@ -150,7 +171,12 @@ export const States: Story = {
   render: () => (
     <>
       {CARDS.map(([name, card]) => (
-        <BotThreadsCompactRowView key={name} {...card} seed={name} />
+        <BotThreadsCompactRowView
+          key={name}
+          {...card}
+          seed={name}
+          trailing={card.trailing ?? slot(card.time)}
+        />
       ))}
     </>
   ),

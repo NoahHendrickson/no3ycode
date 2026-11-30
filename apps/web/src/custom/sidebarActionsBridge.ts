@@ -42,13 +42,13 @@ export function startSidebarThreadInProject(projectKey: string): boolean {
   return true;
 }
 
-/** The sidebar's own row actions, each with its toasts and its move off a parked open thread, for
-    thread rows drawn outside it (a sprint's or coordinator's thread cards; fork-sprints). */
+/** The sidebar's own row actions, each with its toasts, for thread rows drawn outside it (a
+    sprint's or coordinator's thread cards; fork-sprints). Settle and snooze stay on the thread. */
 export interface SidebarThreadActions {
   readonly pin: (threadRef: ScopedThreadRef) => void;
   readonly unpin: (threadRef: ScopedThreadRef) => void;
   readonly snooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
-  readonly unsnooze: (threadRef: ScopedThreadRef) => void;
+  readonly wake: (threadRef: ScopedThreadRef) => void;
   readonly settle: (threadRef: ScopedThreadRef) => void;
   readonly unsettle: (threadRef: ScopedThreadRef) => void;
 }
@@ -62,13 +62,7 @@ export function registerSidebarThreadActions(actions: SidebarThreadActions): () 
   };
 }
 
-/** Runs one of the sidebar's row actions; nothing when no sidebar is mounted to run it. */
-export function runSidebarThreadAction<K extends keyof SidebarThreadActions>(
-  action: K,
-  ...args: Parameters<SidebarThreadActions[K]>
-): void {
-  const run = registeredThreadActions?.[action] as
-    | ((...input: Parameters<SidebarThreadActions[K]>) => void)
-    | undefined;
-  run?.(...args);
+/** Null when no sidebar is mounted to run them. */
+export function sidebarThreadActions(): SidebarThreadActions | null {
+  return registeredThreadActions;
 }

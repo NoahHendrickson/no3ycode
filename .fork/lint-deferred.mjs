@@ -40,7 +40,7 @@ export const DEFERRED_LINT_RULES = [
   ["t3code/no-manual-memo", 125],
   ["t3code/no-outset-state-indicators", 4],
   // Section dividers in the vendored design-mode engine, kept verbatim for re-syncs.
-  ["t3code/no-low-value-comments", 795],
+  ["t3code/no-low-value-comments", 794],
   ["t3code/no-raw-resize-observer", 3],
   // Upstream rules new in the 2026-10-28 sync; fork code predates them.
   ["react/preserve-manual-memoization", 1],
@@ -52,5 +52,5 @@ export const DEFERRED_LINT_RULES = [
   // +11 for fork-typography-settings: the font presets, their aria label and the two size rows.
   // +3 for the draft project picker: its search and pin labels.
   // +98 for fork-sprints, fork-thread-launch-cards and fork-coordinator-threads: menus, panels, cards.
-  ["t3code/no-untranslated-copy", 901], // -2: the sidebar row's snooze menu moved to custom/ (fork-sprints).
+  ["t3code/no-untranslated-copy", 897], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
 ];

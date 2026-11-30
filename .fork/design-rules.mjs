@@ -152,6 +152,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
     "bots/BotThreadsCompactRow.tsx": { BotThreadsCompactRow: "BotThreadsCompactRowView" },
+    "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
     "ForkSubagentGroup.tsx": {
       ForkSubagentGroup: "ForkSubagentStartLineView",
       ForkSubagentNotice: "ForkSubagentStartLineView",
@@ -215,10 +216,11 @@ export const DESIGN_LINT_ALLOWLIST = [
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
     // Also drawn in a conversation's thread row.
     "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCompactRowView" },
-    // The sidebar row's actions and pinned glyph, on a sprint card; the snooze menu is the sidebar's own.
-    "bots/BotThreadRowActions.tsx": {
-      BotThreadRowPin: "BotThreadsCompactRowView",
-      BotThreadRowActionButtons: "BotThreadsCompactRowView",
+    // The sidebar row's hover cell, pinned glyph and snooze menu, drawn in a sprint card's time slot too.
+    "bots/BotThreadRowActions.tsx": { BotThreadRowTrailingView: "BotThreadsCompactRowView" },
+    "ThreadRowActionCell.tsx": {
+      ThreadRowActionCell: "BotThreadsCompactRowView",
+      ThreadRowPinnedMark: "BotThreadsCompactRowView",
     },
     "SidebarSnoozeMenuButton.tsx": { SnoozeMenuButton: "BotThreadsCompactRowView" },
   }),

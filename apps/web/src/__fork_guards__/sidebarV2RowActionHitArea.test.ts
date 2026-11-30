@@ -31,9 +31,11 @@ const groupHeader = readSibling("../custom/SidebarV2ProjectGroupHeader.tsx");
 const theme = readSibling("../theme.custom.css");
 const button = readSibling("../components/ui/button.tsx");
 const iconButton = readSibling("../custom/SidebarV2IconButton.tsx");
-// The row's snooze button, moved out of Sidebar.tsx so a sprint card draws the same one.
+// The card's hover cell, its pinned glyph and the snooze button, moved out of Sidebar.tsx so a
+// sprint card draws the same ones (fork-sprints).
+const actionCell = readSibling("../custom/ThreadRowActionCell.tsx");
 const snoozeMenu = readSibling("../custom/SidebarSnoozeMenuButton.tsx");
-const rowActionSources = `${sidebarV2}\n${snoozeMenu}`;
+const rowActionSources = `${sidebarV2}\n${actionCell}\n${snoozeMenu}`;
 
 /** Every row action, and how many times each is rendered: "Settle thread" twice
  * because the card and the slim row both offer it. A label that stops appearing
@@ -124,17 +126,20 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
 
   it("leads the card's hover cell with pin, and unpins from the pinned marker", () => {
     // Source order is render order inside the hover cell's flex row.
-    const pin = sidebarV2.indexOf('aria-label="Pin thread"');
-    const snooze = sidebarV2.indexOf("<SnoozeMenuButton");
+    const pin = actionCell.indexOf('aria-label="Pin thread"');
+    const snooze = actionCell.indexOf("<SnoozeMenuButton");
     expect(pin).toBeGreaterThanOrEqual(0);
     expect(snooze).toBeGreaterThan(pin);
+    expect(sidebarV2).toMatch(/<ThreadRowActionCell\b[\s\S]*?reveal="v2-row"/u);
     // The one Unpin (the census above counts it) is the pinned marker itself, not a
-    // hover action: the nearest declaration above it is pinIndicator.
-    const unpin = sidebarV2.indexOf('aria-label="Unpin thread"');
+    // hover action: it is ThreadRowPinnedMark's, which the row's pinIndicator draws.
+    const unpin = actionCell.indexOf('aria-label="Unpin thread"');
     expect(unpin).toBeGreaterThanOrEqual(0);
-    const declaration = /const (\w+) =/gu;
-    const owners = [...sidebarV2.slice(0, unpin).matchAll(declaration)];
-    expect(owners.at(-1)?.[1]).toBe("pinIndicator");
+    const owners = [...actionCell.slice(0, unpin).matchAll(/function (\w+)\(/gu)];
+    expect(owners.at(-1)?.[1]).toBe("ThreadRowPinnedMark");
+    expect(sidebarV2).toMatch(
+      /const pinIndicator = props\.isPinned \? \(\s*<ThreadRowPinnedMark\b/u,
+    );
     // Visible at rest, so on a touch-only screen its 44px coarse hit area would
     // swallow taps meant to open the row.
     expect(openingTags("Unpin thread")[0]).toContain(
@@ -164,7 +169,7 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     // Title line is 14px; the cell holding the actions has to be 24 or the
     // button is clipped. It centres in the line and overhangs into py-2/gap-2.
     // Matched on w-0, the actions cell's own zero-width collapse.
-    const cardActions = /"((?:[^"\s]+\s)*w-0\s[^"]*)"/u.exec(sidebarV2)?.[1];
+    const cardActions = /"((?:[^"\s]+\s)*w-0\s[^"]*)"/u.exec(actionCell)?.[1];
     expect(cardActions).toBeDefined();
     expect(cardActions).toMatch(/\bh-6\b/u);
     expect(cardActions).toMatch(/\bshrink-0\b/u);
@@ -212,12 +217,12 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     // The actions cell widens and shows on hover or focus. group-any-hover
     // (upstream #15536): a secondary hovering pointer on a touch-primary
     // device reveals the actions too.
-    const cardActions = /"((?:[^"\s]+\s)*w-0\s[^"]*)"/u.exec(sidebarV2)?.[1];
-    expect(cardActions).toBeDefined();
-    expect(cardActions).toContain(
+    const v2RowReveal = /"v2-row":\s*"([^"]*)"/u.exec(actionCell)?.[1];
+    expect(v2RowReveal).toBeDefined();
+    expect(v2RowReveal).toContain(
       "group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
     );
-    expect(cardActions).toContain("focus-within:w-auto focus-within:overflow-visible");
+    expect(v2RowReveal).toContain("focus-within:w-auto focus-within:overflow-visible");
     // The chrome rows' share of the same axis: 4px, and only 4px — the list
     // pays for its own scroll gutter now (fork-sidebar-chrome guards that), so
     // a scrollbar term reappearing here would double-count it.

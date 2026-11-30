@@ -1679,6 +1679,7 @@
     - apps/web/src/custom/sidebarV2TrailingColumn.ts
     - apps/web/src/custom/SidebarV2IconButton.tsx
     - apps/web/src/custom/SidebarSnoozeMenuButton.tsx
+    - apps/web/src/custom/ThreadRowActionCell.tsx
     # The icon buttons' foreground hover tint, shared with the composer cards' row actions
     # (custom/ComposerCardParts.tsx).
     - apps/web/src/custom/ghostIconTint.ts
@@ -8823,10 +8824,13 @@
     thinking word, so the card keeps its height through a new prompt; nothing otherwise. Hovered, a
     card swaps its time for the sidebar row's actions (bots/BotThreadRowActions: pin, snooze and
     settle, a settled thread's un-settle, a snoozed one's wake), and a pinned one keeps the
-    sidebar's filled pin, which unpins; each is gated as the sidebar's row gates it
-    (resolveSidebarThreadSection, the environment's capabilities, operate rights) and runs the
-    sidebar's own handler through sidebarActionsBridge, which the Sidebar registers. The card is a
-    div role=button, as a sidebar row is, so the actions sit inside it (owner, 2026-11-30). A parity test
+    sidebar's filled pin, which unpins. Both surfaces share one source for each part: the rules
+    (custom/threadRowActions resolveThreadRowActions), the snooze gate clock
+    (custom/useSnoozeGateNow), the cell and pinned glyph (custom/ThreadRowActionCell) and the
+    handlers, which the Sidebar registers in sidebarActionsBridge; settle and snooze from a card
+    stay on the thread, since it is off the sidebar's list and has no next card there. The card is
+    a div role=button, as a sidebar row is, so the actions sit inside it, and it ignores clicks
+    bubbling from a menu portaled out of it (owner, 2026-11-30). A parity test
     runs each thought case through the timeline's liveAnswerPreview too. Each working row reads a derived string
     atom over its thread's detail (bots/useBotThreadsRowLiveLine), so a streamed token wakes the
     row only when the line's words change and never the list; the desktop app already keeps a
@@ -8913,6 +8917,9 @@
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
     - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.browser.test.tsx
+    - apps/web/src/custom/threadRowActions.ts
+    - apps/web/src/custom/threadRowActions.test.ts
+    - apps/web/src/custom/useSnoozeGateNow.ts
   shadows: []
   watch:
     # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
@@ -8941,6 +8948,7 @@
     - packages/client-runtime/src/forkSprintFileEditor.test.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/custom/bots/BotThreadRowActions.browser.test.tsx
+    - apps/web/src/custom/threadRowActions.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 - id: fork-sprint-rules-refresh
   intent: >
