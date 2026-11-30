@@ -338,12 +338,14 @@
     its own launch isolation gate (launch-isolation-check-windows.ps1), and
     publishes both platforms into one release: each updater reads only the
     repository's latest release, so a release missing latest.yml or
-    latest-mac.yml strands that platform's installs. Unsigned Windows
-    installs still update in place because electron-updater only checks a
-    signature when the app was built with a publisher name. Releases default
-    to non-prerelease for the same latest-release reason. The fenced hunk in
-    the build script makes passkey signing opt-in: it needs an Associated
-    Domains profile and an RP domain whose
+    latest-mac.yml strands that platform's installs; the skip_windows input
+    is the deliberate exception, for shipping macOS while Windows is broken
+    (Windows update checks then fail until a release includes Windows).
+    Unsigned Windows installs still update in place because electron-updater
+    only checks a signature when the app was built with a publisher name.
+    Releases default to non-prerelease for the same latest-release reason.
+    The fenced hunk in the build script makes passkey signing opt-in: it
+    needs an Associated Domains profile and an RP domain whose
     apple-app-site-association lists the fork's team, and upstream's Clerk
     domain only lists upstream's, so fork builds sign without it. Other
     fenced hunks drop binaries no packaged app loads and raise the Windows
