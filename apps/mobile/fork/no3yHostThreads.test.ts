@@ -11,7 +11,6 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadShellFixture } from "../src/test-fixtures";
-import { listNo3yBots } from "./forkBots";
 import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
 import { buildNo3yStatusGroupedList, type No3yHostListItem } from "./mobileStatusGrouping";
 
@@ -133,10 +132,10 @@ describe("Sprints and Coordinators sections", () => {
       "# coordinators",
       "host coordinator",
       "# idle",
+      // A thread tagged `bot` alone (a Petal from before) is an ordinary thread, as on web.
+      "petal",
       "plain",
     ]);
-    // A Petal stays in the grid; the sprint leaves it.
-    expect(listNo3yBots(threads).map((bot) => bot.id)).toEqual(["petal"]);
   });
 
   it("orders each section oldest first, and folds a section", () => {

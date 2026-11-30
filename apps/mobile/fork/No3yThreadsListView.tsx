@@ -74,8 +74,6 @@ import {
 } from "./mobileStatusGrouping";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
-import { No3yBotsGrid } from "./No3yBotsGrid";
-import { listNo3yBots } from "./forkBots";
 import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
@@ -339,18 +337,6 @@ export function No3yThreadsListView(props: {
     onSelectThread(thread);
   };
 
-  // Bots sit above the sections; search and the environment filter narrow them too.
-  const botQuery = props.searchQuery.trim().toLocaleLowerCase();
-  const bots = listNo3yBots(props.threads).filter(
-    (bot) =>
-      (props.selectedEnvironmentId === null || bot.environmentId === props.selectedEnvironmentId) &&
-      (botQuery.length === 0 ||
-        bot.title.toLocaleLowerCase().includes(botQuery) ||
-        props.searchMatchByKey.has(
-          threadSearchMatchKey({ environmentId: bot.environmentId, threadId: bot.id }),
-        )),
-  );
-
   const renderItem = ({ item }: { readonly item: No3yStatusGroupedListItem }) => {
     if (item.type === "no3y-section-header") {
       return (
@@ -369,7 +355,7 @@ export function No3yThreadsListView(props: {
         <No3yHostSectionHeader
           section={item.section}
           count={item.count}
-          isFirst={item.isFirst && !(no3yBottomNav && bots.length > 0)}
+          isFirst={item.isFirst}
           collapsed={item.collapsed}
           onToggle={toggleSection}
         />
@@ -583,20 +569,9 @@ export function No3yThreadsListView(props: {
                   selectedThreadKey: props.selectedThreadKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
-                  hasPetals: bots.length > 0,
                 }}
                 ListHeaderComponent={
-                  no3yBottomNav ? (
-                    <No3yBotsGrid
-                      bots={bots}
-                      threads={props.threads}
-                      now={props.now}
-                      onOpen={selectThread}
-                      onRename={props.onRenameThread}
-                      onArchive={props.onArchiveThread}
-                      onDelete={props.onDeleteThread}
-                    />
-                  ) : (
+                  no3yBottomNav ? null : (
                     <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 }}>
                       {filterBar}
                     </View>

@@ -1,6 +1,6 @@
 /**
  * A pull request's state icon and number in a bot's Threads panel — see
- * `.fork/customizations.yaml#fork-bot-digest`: its thread rows and its digest draw the same mark.
+ * `.fork/customizations.yaml#fork-bot-work-threads`.
  */
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentId, PullRequestChecksState } from "@t3tools/contracts";

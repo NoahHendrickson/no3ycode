@@ -82,7 +82,7 @@ const groupKeys = (threads: ReadonlyArray<EnvironmentThreadShell>, host = SPRINT
   ]);
 
 describe("no3yHostKind", () => {
-  it("reads a sprint, a coordinator, and nothing for a Petal or a plain thread", () => {
+  it("reads a sprint, a coordinator, and nothing for a `bot`-only or a plain thread", () => {
     expect(no3yHostKind(makeThread("s", {}, ["sprint", "bot"]))).toBe("sprint");
     expect(no3yHostKind(makeThread("c", {}, ["coordinator"]))).toBe("coordinator");
     expect(no3yHostKind(makeThread("p", {}, ["bot"]))).toBeNull();
