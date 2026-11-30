@@ -78,7 +78,7 @@ import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
 import { No3yBottomFade } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
-import { No3yCoordinatorIcon } from "./no3yCoordinatorIcon";
+import { NO3Y_HOST_ICONS } from "./no3yHostSheet";
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT, useNo3yToggleProgress } from "./no3yMotion";
 import { No3yNewAgentHeader } from "./No3yScreenHeader";
 import {
@@ -1012,7 +1012,7 @@ function DraftPills(props: { readonly requirePick: boolean }) {
       ) : null}
       {draftKey === null ? null : (
         <DraftPill
-          icon={No3yCoordinatorIcon}
+          icon={NO3Y_HOST_ICONS.coordinator}
           label="Coordinator"
           accessibilityLabel="Coordinator"
           leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}

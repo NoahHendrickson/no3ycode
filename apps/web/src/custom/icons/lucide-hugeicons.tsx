@@ -25,6 +25,7 @@
  * Hugeicons swap).
  */
 import * as Hg from "@hugeicons/core-free-icons";
+import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import type { FC, ReactElement, SVGProps } from "react";
 import { createElement, useId } from "react";
 
@@ -601,12 +602,7 @@ export const SlidersHorizontalIcon = icon("sliders-horizontal", Hg.SlidersHorizo
 export const RocketIcon = icon("rocket", Hg.RocketIcon, "stroke");
 export const Package04Icon = icon("package-04", Hg.Package04Icon, "themed");
 export const WorkflowIcon = icon("workflow", Hg.WorkflowIcon, "stroke");
-// The coordinator glyph (kit icon/coordinator, 558:7566): workflow-square-10 with its top node filled.
-const WorkflowSquare10TopFilled: IconSvgElement = Hg.WorkflowSquare10Icon.map(([tag, attrs]) => [
-  tag,
-  attrs.key === "0" ? { ...attrs, fill: "currentColor" } : attrs,
-]);
-export const CoordinatorIcon = icon("coordinator", WorkflowSquare10TopFilled, "stroke");
+export const CoordinatorIcon = icon("coordinator", FORK_COORDINATOR_GLYPH, "stroke");
 export const MessageSquareDashedIcon = icon(
   "message-square-dashed",
   Hg.MessageSquareDashedIcon,

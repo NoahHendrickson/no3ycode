@@ -3,7 +3,6 @@
  * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. Each row is the thread
  * card's shape with its children's counts for a meta line. No swipe: Archive is long-press only.
  */
-import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import { memo } from "react";
@@ -16,7 +15,7 @@ import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { HugeIconData } from "./HugeIcon";
 import type { No3yHostListItem } from "./mobileStatusGrouping";
-import { No3yCoordinatorIcon } from "./no3yCoordinatorIcon";
+import { NO3Y_HOST_ICONS } from "./no3yHostSheet";
 import {
   NO3Y_HOST_COUNT_BUCKETS,
   type No3yHostChildCounts,
@@ -35,8 +34,8 @@ const SECTIONS: Record<
   No3yHostSectionKey,
   { readonly label: string; readonly icon: HugeIconData; readonly unit: string }
 > = {
-  sprints: { label: "Sprints", icon: Package04Icon, unit: "sprint" },
-  coordinators: { label: "Coordinators", icon: No3yCoordinatorIcon, unit: "coordinator" },
+  sprints: { label: "Sprints", icon: NO3Y_HOST_ICONS.sprint, unit: "sprint" },
+  coordinators: { label: "Coordinators", icon: NO3Y_HOST_ICONS.coordinator, unit: "coordinator" },
 };
 
 function countsLabel(counts: No3yHostChildCounts): string {
