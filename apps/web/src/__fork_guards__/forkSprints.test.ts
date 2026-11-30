@@ -440,7 +440,12 @@ describe("fork guard: fork-sprints", () => {
 
   it("keeps a sprint's header to details and its threads", () => {
     const chatView = readSibling("../components/ChatView.tsx");
-    expect(chatView).toContain("showTerminalControl={false}");
+    expect(chatView).toContain("showTerminalControl={forkSprintRef === null}");
+    expect(chatView).toContain("showRightPanelControl={forkSprintRef === null}");
+    // The Threads toggle stays in the cluster when the right panel's toggle is hidden.
+    expect(readSibling("../components/chat/PanelLayoutControls.tsx")).toContain(
+      "{botThreadsThreadRef !== undefined ? (",
+    );
     expect(chatView).toContain("(forkSprintRef === null || splitPane.split) &&");
     expect(chatView).toContain("paneActions={forkSprintRef === null}");
   });
