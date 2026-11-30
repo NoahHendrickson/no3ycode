@@ -5,15 +5,11 @@
  */
 import {
   type ForkCompactionRead,
+  forkCompactionReadOfItem,
+  forkCompactionReadOfMessage,
   forkQuietCompactions as sharedQuietCompactions,
 } from "@t3tools/client-runtime/fork-quiet-transcript";
-import {
-  idleCompactionOf,
-  isCompactionCommandMessage,
-  isOrchestrationV2WorkActive,
-  type RunId,
-} from "@t3tools/contracts";
-import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
+import { isOrchestrationV2WorkActive, type RunId } from "@t3tools/contracts";
 
 import type { TimelineEntry } from "~/session-logic";
 
@@ -24,29 +20,11 @@ function isCompactionEntry(
 }
 
 function readCompaction(entry: TimelineEntry): ForkCompactionRead {
-  if (entry.kind === "message") {
-    const { message } = entry;
-    return message.runId !== null && isCompactionCommandMessage(message)
-      ? {
-          kind: "compact-command",
-          runId: message.runId,
-          idle: idleCompactionOf(message) !== undefined,
-        }
-      : null;
-  }
+  if (entry.kind === "message") return forkCompactionReadOfMessage(entry.message);
+  // The entry's run decides, as the timeline's own compaction state reads it.
   if (entry.kind !== "work" || !entry.entry.runId) return null;
-  const runId = entry.entry.runId;
-  const answer = entry.entry.questionAnswer;
-  if (answer !== undefined && claudeResumeCompactionAge(answer) !== null) {
-    return { kind: "resume-answer", runId };
-  }
-  if (!isCompactionEntry(entry)) return null;
-  const payload = entry.entry.structuredPayload;
-  return {
-    kind: "compaction",
-    runId,
-    failed: payload?.type === "compaction" && payload.status === "failed",
-  };
+  const item = entry.entry.structuredPayload ?? entry.entry.projectedItem?.item;
+  return item === undefined ? null : forkCompactionReadOfItem(item, entry.entry.questionAnswer);
 }
 
 export interface ForkQuietCompactions {

@@ -6,21 +6,14 @@
 import {
   type ForkQuietWakeMode,
   type ForkQuietWakeRead,
-  forkQuietWakeRunIds,
-  forkWithoutQuietRuns,
+  type ForkQuietWakes,
+  forkQuietReadOfItem,
+  forkQuietReadOfMessage,
+  forkQuietWakes,
 } from "@t3tools/client-runtime/fork-quiet-transcript";
 import type { MessageId, RunId } from "@t3tools/contracts";
 
 import type { TimelineEntry } from "~/session-logic";
-
-import {
-  forkWorkReportOfEntry,
-  isForkDelegatedCompletionReport,
-  isForkDelegatedQuestionReport,
-} from "../forkWorkReports";
-
-/** Whose quiet wakes a timeline hides: a bot's (a sprint) or a coordinator's. */
-export type QuietWakeMode = ForkQuietWakeMode;
 
 /** The run an entry belongs to, user messages and events included (unlike the fold helpers). */
 function entryOwningRunId(entry: TimelineEntry): RunId | null {
@@ -41,110 +34,60 @@ function entryOwningRunId(entry: TimelineEntry): RunId | null {
   }
 }
 
-/** The owner answered or approved something in the run; the answer folds into this entry. */
-function asksOwner(entry: TimelineEntry): boolean {
-  const type =
-    entry.kind === "work"
-      ? entry.entry.itemType
-      : entry.kind === "event"
-        ? entry.projectedItem.item.type
-        : undefined;
-  return type === "user_input_request" || type === "approval_request";
-}
-
-function readEntry(entry: TimelineEntry): ForkQuietWakeRead {
-  const runId = entryOwningRunId(entry);
-  if (entry.kind === "message") {
-    const { message } = entry;
-    if (message.role === "assistant") {
-      return {
-        kind: "reply",
-        runId,
-        messageId: message.id,
-        text: message.text,
-        ...(entry.attempt === undefined ? {} : { attemptStatus: entry.attempt.status }),
-      };
+/** A timeline entry as the shared quiet wake rules read it; `finished` says whether a reply's run
+    completed without failing. */
+export function readTimelineEntry(
+  entry: TimelineEntry,
+  finished: (entry: TimelineEntry) => boolean,
+): ForkQuietWakeRead {
+  switch (entry.kind) {
+    case "message":
+      return forkQuietReadOfMessage(
+        entry.message,
+        entry.message.role === "assistant" && finished(entry),
+      );
+    case "fork-thread-launch": {
+      const { threadId, callStatus } = entry.launch;
+      return callStatus === "started"
+        ? { kind: "started-launch", runId: entry.runId, threadId }
+        : { kind: "other", runId: entry.runId };
     }
-    return {
-      kind: "prompt",
-      runId,
-      messageId: message.id,
-      owner:
-        message.role === "user" &&
-        (message.createdBy ?? "user") === "user" &&
-        message.scheduledTaskId === undefined,
-    };
+    case "work":
+    case "event": {
+      const item =
+        entry.kind === "event"
+          ? entry.projectedItem.item
+          : (entry.entry.projectedItem?.item ?? entry.entry.structuredPayload);
+      // The entry's run decides, as the rest of the timeline reads it.
+      if (item !== undefined)
+        return { ...forkQuietReadOfItem(item), runId: entryOwningRunId(entry) };
+      break;
+    }
   }
-  if (entry.kind === "fork-thread-launch") {
-    const { threadId, callStatus } = entry.launch;
-    return callStatus === "started"
-      ? { kind: "started-launch", runId, threadId }
-      : { kind: "other", runId };
-  }
-  if (asksOwner(entry)) return { kind: "asks-owner", runId };
-  if (isForkDelegatedQuestionReport(entry)) return { kind: "delegated-question", runId };
-  if (isForkDelegatedCompletionReport(entry)) return { kind: "delegated-completion", runId };
-  const report = forkWorkReportOfEntry(entry);
-  return report === null ? { kind: "other", runId } : { kind: "work-report", runId, report };
+  return { kind: "other", runId: entryOwningRunId(entry) };
 }
 
-const reads = new WeakMap<TimelineEntry, ForkQuietWakeRead>();
+const NO_WAKES: ForkQuietWakes<TimelineEntry> = { quietRunIds: new Set(), hidden: new Set() };
 
-/** A timeline entry as the shared quiet wake rules read it, once per entry. */
-export function quietWakeReadOf(entry: TimelineEntry): ForkQuietWakeRead {
-  let fact = reads.get(entry);
-  if (fact === undefined) {
-    fact = readEntry(entry);
-    reads.set(entry, fact);
-  }
-  return fact;
-}
-
-/** Runs the owner never touched whose attempt completed on the quiet reply
-    (forkQuietWakeRunIds). */
-export function quietBotWakeRunIds(
+/** The quiet wakes a timeline hides, by its host's mode (none without one). Failed runs are read
+    only when a mode applies; paged-in history without attempts counts only the unsettled run as
+    unfinished. */
+export function quietWakesOf(
   entries: ReadonlyArray<TimelineEntry>,
-  mode: QuietWakeMode,
-  input: {
-    readonly unsettledRunId: RunId | null;
-    readonly failedRunIds: ReadonlySet<RunId>;
-    readonly revealedMessageId: MessageId | null | undefined;
-  },
-): ReadonlySet<RunId> {
-  return forkQuietWakeRunIds(entries, quietWakeReadOf, mode, input);
-}
-
-const NO_RUNS: ReadonlySet<RunId> = new Set();
-
-/** The quiet runs a timeline hides, by its host's mode (none without one). Failed runs are read
-    only when a mode applies. */
-export function quietWakeRunIdsOf(
-  entries: ReadonlyArray<TimelineEntry>,
-  mode: QuietWakeMode | null | undefined,
+  mode: ForkQuietWakeMode | null | undefined,
   input: {
     readonly unsettledRunId: RunId | null;
     readonly failedRunIds: () => ReadonlySet<RunId>;
     readonly revealedMessageId: MessageId | null | undefined;
+    readonly keepRequestReports: boolean;
   },
-): ReadonlySet<RunId> {
-  if (mode == null) return NO_RUNS;
-  return quietBotWakeRunIds(entries, mode, { ...input, failedRunIds: input.failedRunIds() });
-}
-
-const NO_REPORTS: ReadonlySet<string> = new Set();
-
-/** Drops each run from its start (forkWithoutQuietRuns). A resumed subagent card listed earlier
-    keeps its turn. `keepReportIds` are reports that stay as their thread's row. */
-export function withoutRuns(
-  entries: ReadonlyArray<TimelineEntry>,
-  runIds: ReadonlySet<RunId>,
-  mode: QuietWakeMode,
-  keepRequestReports = false,
-  keepReportIds = NO_REPORTS,
-): ReadonlyArray<TimelineEntry> {
-  if (runIds.size === 0) return entries;
-  return forkWithoutQuietRuns(entries, quietWakeReadOf, runIds, mode, {
-    keepRequestReports,
-    keep: new Set(entries.filter((entry) => keepReportIds.has(entry.id))),
-  });
+): ForkQuietWakes<TimelineEntry> {
+  if (mode == null) return NO_WAKES;
+  const failed = input.failedRunIds();
+  const finished = (entry: TimelineEntry) => {
+    const runId = entryOwningRunId(entry);
+    if (runId === null || failed.has(runId)) return false;
+    return entry.attempt ? entry.attempt.status === "completed" : runId !== input.unsettledRunId;
+  };
+  return forkQuietWakes(entries, (entry) => readTimelineEntry(entry, finished), mode, input);
 }

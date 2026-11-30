@@ -18,7 +18,7 @@ import {
   type ThreadFeedLatestRun,
 } from "../src/lib/threadActivity";
 import type { No3yHostKind } from "./no3yHostSheet";
-import { createNo3yQuietFeed, no3yQuietFeed } from "./no3yQuietTranscript";
+import { no3yQuietFeed } from "./no3yQuietTranscript";
 import { createNo3yThreadRowPlacer } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
@@ -148,12 +148,19 @@ function shown(
   latestRun: ThreadFeedLatestRun | null = settled,
   revealed: string | null = null,
 ) {
-  const feed = no3yQuietFeed(feedOf(items), host, latestRun, revealed);
+  const quiet = no3yQuietFeed(
+    feedOf(items),
+    host,
+    { unsettledRunId: latestRun?.runId ?? null, failedRunId: null },
+    revealed,
+  );
+  const { feed } = quiet;
   const rows = createNo3yThreadRowPlacer()(
     deriveThreadFeedPresentation(feed, latestRun, new Set(), new Set(), latestRun?.startedAt),
     feed,
     latestRun,
     environmentId,
+    quiet.quietRunIds,
   );
   return rows.map((row) => {
     const threadRows =
@@ -267,12 +274,22 @@ describe("no3yQuietFeed", () => {
     expect(failed.some((row) => row.includes("compaction-run-1"))).toBe(true);
   });
 
-  it("hands back the same feed while nothing changes, and leaves other threads alone", () => {
-    const feed = feedOf([prompt("run-1", 1), ...quietWake("wake-1", 2, "child-a")]);
-    const quiet = createNo3yQuietFeed();
-    const first = quiet(feed, "sprint", settled, null);
-    expect(first).not.toBe(feed);
-    expect(quiet(feed, "sprint", settled, null)).toBe(first);
-    expect(quiet(feed, null, settled, null)).toBe(feed);
+  it("hands back the same feed when nothing hides", () => {
+    const feed = feedOf([prompt("run-1", 1), reply("run-1", 2, "Done")]);
+    expect(
+      no3yQuietFeed(feed, "sprint", { unsettledRunId: null, failedRunId: null }, null).feed,
+    ).toBe(feed);
+  });
+
+  it("keeps a jump's target even when the compaction rule would hide it", () => {
+    const idle = prompt("run-1", 1, {
+      text: "/compact",
+      createdBy: "agent",
+      idleCompaction: "beforeCacheExpires",
+    });
+    expect(shown([idle, compaction("run-1", 2)])).not.toContain("message-user-run-1");
+    expect(
+      shown([idle, compaction("run-1", 2)], "sprint", settled, "message-user-run-1"),
+    ).toContain("message-user-run-1");
   });
 });

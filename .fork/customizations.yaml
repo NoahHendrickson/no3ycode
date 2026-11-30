@@ -10733,14 +10733,19 @@
     wake by its host's mode (fork-bots, fork-coordinator-threads: which runs hide, from which entry,
     and which reports stay as their thread's row) and a host's quiet compactions
     (fork-quiet-live-turn: all but an explicit /compact, an answered resume question's and a failed
-    one). Each client reads its own entries into them: web's timeline entries
-    (custom/bots/quietBotWakes, custom/forkQuietCompaction.logic, and threadLaunch.logic's
-    lastThreadReportIds), and the iPhone's feed (apps/mobile/fork/no3yQuietTranscript, one
-    reading per activity, since a work group can hold several launches). ThreadDetailScreen hands
-    ThreadFeed the quieted feed for a sprint or coordinator, so the folds, rows and thread-row
-    placement below never see the hidden runs; a jump's target keeps its run. Mobile messages
-    carry no attempt, so as web does for paged-in history only the unsettled run counts as
-    unfinished there, and a run with an error or a stop always shows. A launch that did not start
+    one). Turn items and messages are read there too (forkQuietReadOfItem, forkQuietReadOfMessage,
+    forkCompactionReadOf*), as is the walk that pairs each report with a launch before it
+    (forkThreadReports, which web's forkLaunchedThreads uses too); each client only says which of
+    its entries holds which: web's timeline entries (custom/bots/quietBotWakes, whose entry's run
+    decides, and custom/forkQuietCompaction.logic) and the iPhone's feed
+    (apps/mobile/fork/no3yQuietTranscript, one reading per activity, since a work group can hold
+    several launches). forkQuietWakes decides from every entry, start included, so a tool-call
+    mode never changes what hides. ThreadFeed quiets a sprint's or coordinator's feed before it
+    folds and hands the quiet runs to the thread-row placer; its revealed message (a jump's
+    target) and that run stay, the jump done or not. It is keyed on the unsettled and failed run
+    ids, not the latestRun object. Each client says whether a reply's run finished: web from its
+    attempt (only the unsettled run counts as unfinished for history paged in without attempts),
+    the iPhone, whose messages carry no attempt, from its unsettled run, errors and stops. A launch that did not start
     a thread is already only a work step on the iPhone, as on the Mac (fork-thread-launch-cards).
   tier: 3
   files:
@@ -10751,8 +10756,8 @@
     - apps/web/src/__fork_guards__/forkQuietTranscript.test.ts
   shadows: []
   watch:
-    # Fenced: the host kind and the quieted feed handed to ThreadFeed.
-    - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+    # Fenced: the host kind, the quieted feed the presentation folds, and the placer's quiet runs.
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
     # The feed shapes the iPhone reading walks (message, activity-group, activity).
     - apps/mobile/src/lib/threadActivity.ts
     - packages/client-runtime/package.json

@@ -1,27 +1,26 @@
-import { RunId, ThreadId } from "@t3tools/contracts";
+import { MessageId, RunId, ThreadId } from "@t3tools/contracts";
 import { FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   type ForkCompactionRead,
   type ForkQuietWakeRead,
-  forkLastThreadReports,
   forkQuietCompactions,
-  forkQuietWakeRunIds,
-  forkWithoutQuietRuns,
+  forkQuietReadOfMessage,
+  forkQuietWakes,
 } from "./forkQuietTranscript.ts";
 
 const run = (id: string) => RunId.make(id);
 const same = <T>(entry: T) => entry;
-const none = { unsettledRunId: null, failedRunIds: new Set<RunId>(), revealedMessageId: null };
+const options = { revealedMessageId: null, keepRequestReports: true };
 
-const reply = (id: string, text = FORK_BOT_QUIET_REPLY, attemptStatus?: string) =>
+const reply = (id: string, text = FORK_BOT_QUIET_REPLY, finished = true) =>
   ({
     kind: "reply",
     runId: run(id),
     messageId: `reply-${id}`,
     text,
-    ...(attemptStatus === undefined ? {} : { attemptStatus }),
+    finished,
   }) satisfies ForkQuietWakeRead;
 const report = (id: string, thread: string, requestKind: "question" | null = null) =>
   ({
@@ -30,9 +29,28 @@ const report = (id: string, thread: string, requestKind: "question" | null = nul
     report: { key: thread, threadId: ThreadId.make(thread), requestKind },
   }) satisfies ForkQuietWakeRead;
 const work = (id: string) => ({ kind: "other", runId: run(id) }) satisfies ForkQuietWakeRead;
+const shown = (entries: ForkQuietWakeRead[], mode: "bot" | "coordinator" = "bot") => {
+  const { hidden } = forkQuietWakes(entries, same, mode, options);
+  return entries.filter((entry) => !hidden.has(entry));
+};
 
-describe("forkQuietWakeRunIds", () => {
-  it("hides a finished run that ends on the quiet reply, unless someone asked or it failed", () => {
+describe("forkQuietReadOfMessage", () => {
+  it("counts only a user message the owner wrote as the owner's", () => {
+    const message = { id: MessageId.make("m"), text: "Hi", runId: run("a") };
+    expect(forkQuietReadOfMessage({ ...message, role: "user" }, true)).toMatchObject({
+      owner: true,
+    });
+    expect(forkQuietReadOfMessage({ ...message, role: "system" }, true)).toMatchObject({
+      owner: false,
+    });
+    expect(
+      forkQuietReadOfMessage({ ...message, role: "user", createdBy: "agent" }, true),
+    ).toMatchObject({ owner: false });
+  });
+});
+
+describe("forkQuietWakes", () => {
+  it("hides a finished run that ends on the quiet reply, unless someone asked or it is unfinished", () => {
     const entries: ForkQuietWakeRead[] = [
       report("quiet", "a"),
       reply("quiet"),
@@ -42,26 +60,19 @@ describe("forkQuietWakeRunIds", () => {
       reply("approval"),
       { kind: "started-launch", runId: run("launch"), threadId: ThreadId.make("b") },
       reply("launch"),
-      reply("failed"),
-      reply("stopped", FORK_BOT_QUIET_REPLY, "interrupted"),
-      reply("live"),
+      reply("unfinished", FORK_BOT_QUIET_REPLY, false),
       reply("news", "The build is green"),
     ];
-    expect(
-      forkQuietWakeRunIds(entries, same, "bot", {
-        unsettledRunId: run("live"),
-        failedRunIds: new Set([run("failed")]),
-        revealedMessageId: null,
-      }),
-    ).toEqual(new Set([run("quiet")]));
+    expect(forkQuietWakes(entries, same, "bot", options).quietRunIds).toEqual(
+      new Set([run("quiet")]),
+    );
   });
 
   it("keeps a revealed reply's run", () => {
+    const entries = [reply("quiet")];
     expect(
-      forkQuietWakeRunIds([reply("quiet")], same, "bot", {
-        ...none,
-        revealedMessageId: "reply-quiet",
-      }).size,
+      forkQuietWakes(entries, same, "bot", { ...options, revealedMessageId: "reply-quiet" })
+        .quietRunIds.size,
     ).toBe(0);
   });
 
@@ -69,63 +80,40 @@ describe("forkQuietWakeRunIds", () => {
     const entries: ForkQuietWakeRead[] = [
       report("plain", "a"),
       reply("plain"),
-      report("request", "a", "question"),
+      report("request", "b", "question"),
       reply("request"),
       { kind: "delegated-completion", runId: run("child") },
       reply("child"),
     ];
-    expect(forkQuietWakeRunIds(entries, same, "coordinator", none)).toEqual(
+    expect(forkQuietWakes(entries, same, "coordinator", options).quietRunIds).toEqual(
       new Set([run("request"), run("child")]),
     );
   });
-});
 
-describe("forkWithoutQuietRuns", () => {
-  it("drops a sprint's run from the report that woke it, keeping the reports asked to stay", () => {
-    const kept = report("wake-2", "a");
-    const entries: ForkQuietWakeRead[] = [
-      work("wake-1"),
-      report("wake-1", "a"),
-      work("wake-1"),
-      reply("wake-1"),
-      kept,
-      reply("wake-2"),
-    ];
-    const runIds = forkQuietWakeRunIds(entries, same, "bot", none);
-    expect(
-      forkWithoutQuietRuns(entries, same, runIds, "bot", {
-        keepRequestReports: true,
-        keep: new Set([kept]),
-      }),
-    ).toEqual([entries[0], kept]);
+  it("drops a sprint's run from the report that woke it, keeping each thread's last report", () => {
+    const older = report("wake-1", "a");
+    const latest = report("wake-2", "a");
+    const before = work("wake-1");
+    const entries = [before, older, work("wake-1"), reply("wake-1"), latest, reply("wake-2")];
+    expect(shown(entries)).toEqual([before, latest]);
+  });
+
+  it("keeps no report of a thread launched here, which its launch row shows", () => {
+    const launch: ForkQuietWakeRead = {
+      kind: "started-launch",
+      runId: run("run-1"),
+      threadId: ThreadId.make("a"),
+    };
+    const launchReply = reply("run-1", "Started it");
+    expect(shown([launch, launchReply, report("wake-1", "a"), reply("wake-1")])).toEqual([
+      launch,
+      launchReply,
+    ]);
   });
 
   it("keeps a coordinator's delegated question, which carries the owner's card", () => {
     const question: ForkQuietWakeRead = { kind: "delegated-question", runId: run("wake") };
-    const entries = [question, reply("wake")];
-    const runIds = forkQuietWakeRunIds(entries, same, "coordinator", none);
-    expect(
-      forkWithoutQuietRuns(entries, same, runIds, "coordinator", {
-        keepRequestReports: false,
-        keep: new Set(),
-      }),
-    ).toEqual([question]);
-  });
-});
-
-describe("forkLastThreadReports", () => {
-  it("keeps each unlaunched thread's latest finished report", () => {
-    const launched = report("wake-1", "launched");
-    const older = report("wake-2", "a");
-    const latest = report("wake-3", "a");
-    const entries: ForkQuietWakeRead[] = [
-      { kind: "started-launch", runId: run("run-1"), threadId: ThreadId.make("launched") },
-      launched,
-      older,
-      report("wake-3", "b", "question"),
-      latest,
-    ];
-    expect(forkLastThreadReports(entries, same)).toEqual(new Set([latest]));
+    expect(shown([question, reply("wake")], "coordinator")).toEqual([question]);
   });
 });
 
@@ -141,7 +129,7 @@ describe("forkQuietCompactions", () => {
       { kind: "compaction", runId: run("resume"), failed: false },
       { kind: "compaction", runId: run("resume"), failed: false },
       { kind: "compaction", runId: run("failed"), failed: true },
-      { kind: "compaction", runId: null, failed: false },
+      null,
     ];
     const quiet = forkQuietCompactions(entries, same);
     expect([...quiet.entries].map((entry) => entries.indexOf(entry))).toEqual([0, 1, 2, 7]);

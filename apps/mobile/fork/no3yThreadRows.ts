@@ -24,7 +24,6 @@ import {
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
 } from "../src/lib/threadActivity";
-import { no3yQuietRunIds } from "./no3yQuietTranscript";
 
 /** A thread's hooked row: the thread to show, or a report's words when its thread is unknown. */
 export type No3yThreadRow =
@@ -195,11 +194,13 @@ function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadR
   );
 }
 
+const NO_RUNS: ReadonlySet<RunId> = new Set();
+
 /**
- * One feed's placer, held for the feed's life (`useState(createNo3yThreadRowPlacer)`), so the rows
- * it hands back keep their identity while nothing about them changes. It hangs each thread's row
- * once, under the latest settled reply about it; rows with no such reply stand where their turn
- * is. Report notices leave the work rows. `feed` is the unfolded feed the presentation came from.
+ * One feed's placer, held for the feed's life, so its rows keep their identity while unchanged.
+ * It hangs each thread's row once, under the latest settled reply about it; rows with no such
+ * reply stand where their turn is. `feed` is the unfolded feed the presentation came from, without
+ * the `quietRunIds` no3yQuietTranscript left out. Report notices leave the work rows.
  */
 export function createNo3yThreadRowPlacer() {
   const groupCopies = new WeakMap<object, { readonly ids: string; readonly row: PresentedRow }>();
@@ -214,9 +215,9 @@ export function createNo3yThreadRowPlacer() {
     feed: ReadonlyArray<ThreadFeedEntry>,
     latestRun: ThreadFeedLatestRun | null,
     environmentId: EnvironmentId,
+    quietRunIds: ReadonlySet<RunId> = NO_RUNS,
   ): ReadonlyArray<PresentedRow | No3yThreadRowsFeedEntry> => {
     const { launches, reports, launched, reportOnlyRuns } = readFeed(feed, environmentId);
-    const quietRunIds = no3yQuietRunIds(feed);
     if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =

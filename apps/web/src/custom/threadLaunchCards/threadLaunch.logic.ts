@@ -10,11 +10,8 @@ import {
   linkedThreadIds,
   type MessageText,
 } from "@t3tools/client-runtime/fork-thread-launches";
-import {
-  type ForkWorkReport,
-  forkWorkReportThreadId,
-} from "@t3tools/client-runtime/fork-work-reports";
-import { forkLastThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
+import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
+import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
 import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { RunId, ThreadId } from "@t3tools/contracts";
 
@@ -22,8 +19,8 @@ import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.log
 import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
-import { quietWakeReadOf } from "../bots/quietBotWakes";
-import { forkWorkReportOfEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
+import { readTimelineEntry } from "../bots/quietBotWakes";
+import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
 
 /** A sidebar status as the shared row read (threadRowLiveState) takes it. */
 export function threadRowTurnOf(status: SidebarThreadStatus | null): ThreadRowTurn {
@@ -72,23 +69,6 @@ function sameLaunchGroup(
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
 
-/** Each work report in the entries, with the thread it names and the launched thread id when that
-    thread was launched here (a launch comes before its reports). */
-function* threadReports(entries: ReadonlyArray<TimelineEntry>) {
-  const launched = new Set<ThreadId>();
-  for (const entry of entries) {
-    if (entry.kind === "fork-thread-launch" && entry.launch.threadId !== null) {
-      launched.add(entry.launch.threadId);
-    }
-    if (entry.kind !== "work") continue;
-    const report = forkWorkReportOfEntry(entry);
-    if (report === null) continue;
-    const threadId = report.threadId ?? forkWorkReportThreadId(report.key, launched);
-    const launchedThreadId = threadId !== null && launched.has(threadId) ? threadId : null;
-    yield { entry, report, threadId, launchedThreadId };
-  }
-}
-
 export interface ForkLaunchedThreads {
   /** Reports that draw no row, since their thread's launch row, or its latest finished report
       when no launch is loaded, already shows it. */
@@ -126,7 +106,11 @@ export function forkLaunchedThreads(
   const reportThreadsByRun = new Map<RunId, Set<ThreadId>>();
   const inlineThreadsByRun = new Map<RunId, Set<ThreadId>>();
   const latestUnlaunched = new Map<ThreadId, string>();
-  for (const { entry, report, threadId, launchedThreadId } of threadReports(entries)) {
+  const reads = (entry: TimelineEntry) => readTimelineEntry(entry, () => false);
+  for (const { entry, runId, report, threadId, launchedThreadId } of forkThreadReports(
+    entries,
+    reads,
+  )) {
     if (launchedThreadId === null) {
       if (threadId === null || report.requestKind !== null) continue;
       const earlier = latestUnlaunched.get(threadId);
@@ -136,20 +120,13 @@ export function forkLaunchedThreads(
     }
     // A question or approval answered inline draws the thread in its own wake already.
     if (keepRequestReports && report.requestKind !== null) {
-      addRunThread(inlineThreadsByRun, entry.entry.runId, launchedThreadId);
+      addRunThread(inlineThreadsByRun, runId, launchedThreadId);
       continue;
     }
     hiddenReportIds.add(entry.id);
-    addRunThread(reportThreadsByRun, entry.entry.runId, launchedThreadId);
+    addRunThread(reportThreadsByRun, runId, launchedThreadId);
   }
   return { hiddenReportIds, reportThreadsByRun, inlineThreadsByRun };
-}
-
-/** The finished report that stays when a quiet wake hides it: each thread's latest, as its one
-    row, unless the thread shows under its launch here (client-runtime forkLastThreadReports). */
-export function lastThreadReportIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
-  const kept = forkLastThreadReports(entries, quietWakeReadOf);
-  return new Set([...kept].map((entry) => entry.id));
 }
 
 /** Before grouping, every launch row carries the single `t3_thread_launch` call it came from. */

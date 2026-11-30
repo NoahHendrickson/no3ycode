@@ -1,12 +1,26 @@
 /**
  * What a sprint's or coordinator's transcript leaves out, on the Mac and the iPhone alike — see
- * `.fork/customizations.yaml#fork-quiet-transcript`. Each client reads its own entries into the
- * shapes below.
+ * `.fork/customizations.yaml#fork-quiet-transcript`. Turn items and messages are read here; each
+ * client only says which of its entries holds which.
  */
-import type { RunId, ThreadId } from "@t3tools/contracts";
+import {
+  idleCompactionOf,
+  isCompactionCommandMessage,
+  type OrchestrationV2TurnItem,
+  type RunId,
+  type ThreadId,
+} from "@t3tools/contracts";
+import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
 import { isForkBotQuietReply } from "@t3tools/shared/forkBotTags";
 
-import { type ForkWorkReport, forkWorkReportThreadId } from "./forkWorkReports.ts";
+import { forkThreadLaunchFromToolItem } from "./forkThreadLaunches.ts";
+import {
+  type ForkWorkReport,
+  forkDelegatedQuestionOf,
+  forkWorkReportOf,
+  forkWorkReportThreadId,
+} from "./forkWorkReports.ts";
+import { notificationChildThreadId } from "./state/threadExecution.ts";
 
 /** Whose quiet wakes a transcript hides: a bot's (a sprint) or a coordinator's. */
 export type ForkQuietWakeMode = "bot" | "coordinator";
@@ -14,16 +28,15 @@ export type ForkQuietWakeMode = "bot" | "coordinator";
 /** One transcript entry, as the quiet wake rules read it. */
 export type ForkQuietWakeRead =
   | {
-      /** An assistant reply. Without `attemptStatus` (history paged in without attempts) only
-          the unsettled run counts as unfinished. */
+      /** An assistant reply; `finished` when its run completed without failing or stopping. */
       readonly kind: "reply";
       readonly runId: RunId | null;
       readonly messageId: string;
       readonly text: string;
-      readonly attemptStatus?: string;
+      readonly finished: boolean;
     }
   | {
-      /** A user message; `owner` when the owner wrote it, not an agent or a scheduled task. */
+      /** Any other message; `owner` when the owner wrote it, not an agent or a scheduled task. */
       readonly kind: "prompt";
       readonly runId: RunId | null;
       readonly messageId: string;
@@ -44,6 +57,61 @@ export type ForkQuietWakeRead =
   | { readonly kind: "delegated-question"; readonly runId: RunId | null }
   | { readonly kind: "delegated-completion"; readonly runId: RunId | null }
   | { readonly kind: "other"; readonly runId: RunId | null };
+
+/** A conversation message as the quiet wake rules read it. */
+export function forkQuietReadOfMessage(
+  message: {
+    readonly id: string;
+    readonly role: string;
+    readonly text: string;
+    readonly runId: RunId | null;
+    readonly createdBy?: string | undefined;
+    readonly scheduledTaskId?: unknown;
+  },
+  finished: boolean,
+): ForkQuietWakeRead {
+  const { id, runId } = message;
+  if (message.role === "assistant") {
+    return { kind: "reply", runId, messageId: id, text: message.text, finished };
+  }
+  return {
+    kind: "prompt",
+    runId,
+    messageId: id,
+    owner:
+      message.role === "user" &&
+      (message.createdBy ?? "user") === "user" &&
+      message.scheduledTaskId === undefined,
+  };
+}
+
+/** A turn item other than a message, as the quiet wake rules read it. */
+export function forkQuietReadOfItem(item: OrchestrationV2TurnItem): ForkQuietWakeRead {
+  const { runId } = item;
+  switch (item.type) {
+    case "user_input_request":
+    case "approval_request":
+      return { kind: "asks-owner", runId };
+    case "dynamic_tool": {
+      const launch = forkThreadLaunchFromToolItem(item);
+      return launch?.callStatus === "started"
+        ? { kind: "started-launch", runId, threadId: launch.threadId }
+        : { kind: "other", runId };
+    }
+    case "notification":
+      break;
+    default:
+      return { kind: "other", runId };
+  }
+  if (forkDelegatedQuestionOf(item) !== null) return { kind: "delegated-question", runId };
+  if (item.source.kind === "delegated_task" && item.outcome === "completed") {
+    return { kind: "delegated-completion", runId };
+  }
+  // A delegated child's other notices are its own rows, never reports.
+  if (notificationChildThreadId(item.source) !== undefined) return { kind: "other", runId };
+  const report = forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source });
+  return report === null ? { kind: "other", runId } : { kind: "work-report", runId, report };
+}
 
 interface QuietWakePolicy {
   /** Only a run a thread's request report or a delegated child's notice started can hide. */
@@ -78,26 +146,75 @@ const QUIET_WAKE_POLICIES: Readonly<Record<ForkQuietWakeMode, QuietWakePolicy>> 
 const isRequestReport = (read: ForkQuietWakeRead) =>
   read.kind === "work-report" && read.report.requestKind !== null;
 
-/** Runs the owner never touched whose attempt completed on the quiet reply. A running or failed
-    run, one with an owner message, question or approval, a started thread, and a cited reply's
-    run always show. A coordinator's only: a run a thread's request report or a delegated
-    child's question or completion notice started, whose card or notice is the exchange. */
-export function forkQuietWakeRunIds<Entry>(
+export interface ForkThreadReport<Entry> {
+  readonly entry: Entry;
+  readonly runId: RunId | null;
+  readonly report: ForkWorkReport;
+  /** The thread the report names; an older server names it only in the key. */
+  readonly threadId: ThreadId | null;
+  /** The thread, when a launch before the report started it here. */
+  readonly launchedThreadId: ThreadId | null;
+}
+
+function threadReportsOf<Entry>(
+  entries: ReadonlyArray<Entry>,
+  reads: ReadonlyArray<ForkQuietWakeRead>,
+): ForkThreadReport<Entry>[] {
+  const launched = new Set<ThreadId>();
+  const found: ForkThreadReport<Entry>[] = [];
+  reads.forEach((fact, index) => {
+    if (fact.kind === "started-launch" && fact.threadId !== null) launched.add(fact.threadId);
+    if (fact.kind !== "work-report") return;
+    const { report } = fact;
+    const threadId = report.threadId ?? forkWorkReportThreadId(report.key, launched);
+    found.push({
+      entry: entries[index]!,
+      runId: fact.runId,
+      report,
+      threadId,
+      launchedThreadId: threadId !== null && launched.has(threadId) ? threadId : null,
+    });
+  });
+  return found;
+}
+
+/** Each work report in the entries, with the thread it names and whether a launch here started
+    that thread (a launch comes before its reports). */
+export function forkThreadReports<Entry>(
+  entries: ReadonlyArray<Entry>,
+  read: (entry: Entry) => ForkQuietWakeRead,
+): ForkThreadReport<Entry>[] {
+  return threadReportsOf(entries, entries.map(read));
+}
+
+export interface ForkQuietWakes<Entry> {
+  /** Runs the owner never touched that finished on the quiet reply. */
+  readonly quietRunIds: ReadonlySet<RunId>;
+  /** The entries those runs leave out. */
+  readonly hidden: ReadonlySet<Entry>;
+}
+
+const NO_WAKES: ForkQuietWakes<never> = { quietRunIds: new Set(), hidden: new Set() };
+
+/** The quiet wakes and the entries they leave out: each quiet run from its start (its first
+    message, or the report or notice that woke it, by the mode), but for each unlaunched thread's
+    last finished report, a request report with `keepRequestReports` (a host answers inline) and a
+    coordinator's delegated question, each of which draws a row or card. */
+export function forkQuietWakes<Entry>(
   entries: ReadonlyArray<Entry>,
   read: (entry: Entry) => ForkQuietWakeRead,
   mode: ForkQuietWakeMode,
-  input: {
-    readonly unsettledRunId: RunId | null;
-    readonly failedRunIds: ReadonlySet<RunId>;
+  options: {
     readonly revealedMessageId: string | null | undefined;
+    readonly keepRequestReports: boolean;
   },
-): ReadonlySet<RunId> {
-  const { reportedRunsOnly } = QUIET_WAKE_POLICIES[mode];
+): ForkQuietWakes<Entry> {
+  const policy = QUIET_WAKE_POLICIES[mode];
+  const reads = entries.map(read);
   const finalReply = new Map<RunId, Extract<ForkQuietWakeRead, { kind: "reply" }>>();
   const shown = new Set<RunId>();
   const reported = new Set<RunId>();
-  for (const entry of entries) {
-    const fact = read(entry);
+  for (const fact of reads) {
     const { runId } = fact;
     if (runId === null) continue;
     switch (fact.kind) {
@@ -109,95 +226,57 @@ export function forkQuietWakeRunIds<Entry>(
       case "work-report":
       case "delegated-question":
       case "delegated-completion":
-        if (reportedRunsOnly && (fact.kind !== "work-report" || isRequestReport(fact))) {
+        if (policy.reportedRunsOnly && (fact.kind !== "work-report" || isRequestReport(fact))) {
           reported.add(runId);
         }
         break;
       case "prompt":
-        if (fact.messageId === input.revealedMessageId || fact.owner) shown.add(runId);
+        if (fact.messageId === options.revealedMessageId || fact.owner) shown.add(runId);
         break;
       case "reply":
-        if (fact.messageId === input.revealedMessageId) shown.add(runId);
+        if (fact.messageId === options.revealedMessageId) shown.add(runId);
         finalReply.set(runId, fact);
         break;
       case "other":
         break;
     }
   }
-  const quiet = new Set<RunId>();
+  const quietRunIds = new Set<RunId>();
   for (const [runId, reply] of finalReply) {
-    if (shown.has(runId) || input.failedRunIds.has(runId)) continue;
-    if (reportedRunsOnly && !reported.has(runId)) continue;
-    const finished =
-      reply.attemptStatus !== undefined
-        ? reply.attemptStatus === "completed"
-        : runId !== input.unsettledRunId;
-    if (finished && isForkBotQuietReply(reply.text)) quiet.add(runId);
+    if (shown.has(runId) || (policy.reportedRunsOnly && !reported.has(runId))) continue;
+    if (reply.finished && isForkBotQuietReply(reply.text)) quietRunIds.add(runId);
   }
-  return quiet;
-}
+  if (quietRunIds.size === 0) return NO_WAKES;
 
-/** The finished report that stays when a quiet wake hides it: each thread's latest, as its one
-    row, unless the thread shows under its launch here (a launch comes before its reports). An
-    older server names the thread only in the key, so each of its reports stays. */
-export function forkLastThreadReports<Entry>(
-  entries: ReadonlyArray<Entry>,
-  read: (entry: Entry) => ForkQuietWakeRead,
-): ReadonlySet<Entry> {
-  const launched = new Set<ThreadId>();
   const lastByThread = new Map<string, Entry>();
-  for (const entry of entries) {
-    const fact = read(entry);
-    if (fact.kind === "started-launch" && fact.threadId !== null) launched.add(fact.threadId);
-    if (fact.kind !== "work-report" || fact.report.requestKind !== null) continue;
-    const threadId = fact.report.threadId ?? forkWorkReportThreadId(fact.report.key, launched);
-    if (threadId !== null && launched.has(threadId)) continue;
-    lastByThread.set(threadId ?? fact.report.key, entry);
+  for (const found of threadReportsOf(entries, reads)) {
+    if (found.launchedThreadId !== null || found.report.requestKind !== null) continue;
+    lastByThread.set(found.threadId ?? found.report.key, found.entry);
   }
-  return new Set(lastByThread.values());
-}
-
-/** Drops each run from its start: its first message, or the report or notice that woke it, by the
-    mode's policy. Entries of the run before its start stay. With `keepRequestReports` (a host
-    answers inline) a question or approval report stays, as does a coordinator's delegated
-    question: each carries a card. `keep` are reports that stay as their thread's row. */
-export function forkWithoutQuietRuns<Entry>(
-  entries: ReadonlyArray<Entry>,
-  read: (entry: Entry) => ForkQuietWakeRead,
-  runIds: ReadonlySet<RunId>,
-  mode: ForkQuietWakeMode,
-  options: {
-    readonly keepRequestReports: boolean;
-    readonly keep: ReadonlySet<Entry>;
-  },
-): ReadonlyArray<Entry> {
-  if (runIds.size === 0) return entries;
-  const { noticeStartsRun, keepsDelegatedQuestions, reportStartsRun } = QUIET_WAKE_POLICIES[mode];
-  const facts = entries.map(read);
-  const startIndex = new Map<RunId, number>();
-  facts.forEach((fact, index) => {
-    const starts =
-      fact.kind === "reply" ||
-      fact.kind === "prompt" ||
-      (reportStartsRun && fact.kind === "work-report") ||
-      (noticeStartsRun &&
-        (fact.kind === "delegated-question" || fact.kind === "delegated-completion"));
-    if (starts && fact.runId !== null && runIds.has(fact.runId) && !startIndex.has(fact.runId)) {
-      startIndex.set(fact.runId, index);
+  const keptReports = new Set(lastByThread.values());
+  const started = new Set<RunId>();
+  const hidden = new Set<Entry>();
+  reads.forEach((fact, index) => {
+    const { runId } = fact;
+    if (runId === null || !quietRunIds.has(runId)) return;
+    if (!started.has(runId)) {
+      const starts =
+        fact.kind === "reply" ||
+        fact.kind === "prompt" ||
+        (policy.reportStartsRun && fact.kind === "work-report") ||
+        (policy.noticeStartsRun &&
+          (fact.kind === "delegated-question" || fact.kind === "delegated-completion"));
+      if (!starts) return;
+      started.add(runId);
     }
-  });
-  if (startIndex.size === 0) return entries;
-  return entries.filter((entry, index) => {
-    const fact = facts[index]!;
-    const start = fact.runId === null ? undefined : startIndex.get(fact.runId);
-    return (
-      start === undefined ||
-      index < start ||
-      options.keep.has(entry) ||
+    const entry = entries[index]!;
+    const kept =
+      keptReports.has(entry) ||
       (options.keepRequestReports && isRequestReport(fact)) ||
-      (keepsDelegatedQuestions && fact.kind === "delegated-question")
-    );
+      (policy.keepsDelegatedQuestions && fact.kind === "delegated-question");
+    if (!kept) hidden.add(entry);
   });
+  return { quietRunIds, hidden };
 }
 
 /** One transcript entry, as the quiet compaction rule reads it. */
@@ -205,17 +284,43 @@ export type ForkCompactionRead =
   | {
       /** A `/compact` prompt; `idle` when T3 Code sent it for an idle thread. */
       readonly kind: "compact-command";
-      readonly runId: RunId | null;
+      readonly runId: RunId;
       readonly idle: boolean;
     }
   /** An answered "compact before continuing?" question. */
-  | { readonly kind: "resume-answer"; readonly runId: RunId | null }
-  | { readonly kind: "compaction"; readonly runId: RunId | null; readonly failed: boolean }
+  | { readonly kind: "resume-answer"; readonly runId: RunId }
+  | { readonly kind: "compaction"; readonly runId: RunId; readonly failed: boolean }
   | null;
+
+/** A conversation message as the quiet compaction rule reads it. */
+export function forkCompactionReadOfMessage(
+  message: Parameters<typeof isCompactionCommandMessage>[0] & { readonly runId: RunId | null },
+): ForkCompactionRead {
+  if (message.runId === null || !isCompactionCommandMessage(message)) return null;
+  return {
+    kind: "compact-command",
+    runId: message.runId,
+    idle: idleCompactionOf(message) !== undefined,
+  };
+}
+
+/** A turn item, with the answer folded into it, as the quiet compaction rule reads it. */
+export function forkCompactionReadOfItem(
+  item: Pick<OrchestrationV2TurnItem, "type" | "status" | "runId">,
+  questionAnswer: Parameters<typeof claudeResumeCompactionAge>[0] | undefined,
+): ForkCompactionRead {
+  if (item.runId === null) return null;
+  if (questionAnswer !== undefined && claudeResumeCompactionAge(questionAnswer) !== null) {
+    return { kind: "resume-answer", runId: item.runId };
+  }
+  return item.type === "compaction"
+    ? { kind: "compaction", runId: item.runId, failed: item.status === "failed" }
+    : null;
+}
 
 /** Why a run compacts: a `/compact` sent without an idle reason, one T3 Code sent for an idle
     thread, an answered "compact before continuing?" question, or the provider on its own. */
-export type ForkCompactionSource = "explicit" | "idle" | "resume" | "automatic";
+type ForkCompactionSource = "explicit" | "idle" | "resume" | "automatic";
 
 const shownCompactionSources = new Set<ForkCompactionSource>(["explicit", "resume"]);
 
@@ -236,15 +341,13 @@ export function forkQuietCompactions<Entry>(
   const facts = entries.map(read);
   const commands = new Map<RunId, "explicit" | "idle">();
   for (const fact of facts) {
-    if (fact?.kind === "compact-command" && fact.runId !== null) {
-      commands.set(fact.runId, fact.idle ? "idle" : "explicit");
-    }
+    if (fact?.kind === "compact-command") commands.set(fact.runId, fact.idle ? "idle" : "explicit");
   }
   const askedFor = new Set<RunId>();
   const quietEntries = new Set<Entry>();
   const runIds = new Set<RunId>();
   facts.forEach((fact, index) => {
-    if (fact === null || fact.runId === null) return;
+    if (fact === null) return;
     const { runId } = fact;
     switch (fact.kind) {
       case "compact-command":
