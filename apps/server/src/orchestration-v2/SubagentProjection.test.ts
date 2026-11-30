@@ -141,6 +141,87 @@ it("resets a subagent child's snooze, title job and remote delegation but keeps 
   });
 });
 
+/* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
+it.effect("only a coordinator's delegate in its checkout stops settling with its parent", () =>
+  Effect.gen(function* () {
+    const store = yield* ProjectionStore.ProjectionStoreV2;
+    // Pinned parents never settle, so a child is a candidate only if it does not wait for one.
+    const parent = (
+      id: string,
+      tags: ReadonlyArray<string>,
+      lineage: Partial<OrchestrationV2AppThread["lineage"]> = {},
+    ): OrchestrationV2AppThread => ({
+      ...makeParentThread(),
+      id: ThreadId.make(id),
+      tags: [...tags],
+      lineage: { ...makeParentThread().lineage, rootThreadId: ThreadId.make(id), ...lineage },
+      snoozedUntil: null,
+      snoozedAt: null,
+      pinnedAt: parentCreatedAt,
+    });
+    const child = (parentThread: OrchestrationV2AppThread, id: string) => ({
+      ...makeSubagentChildThread({
+        parentThread,
+        childThreadId: ThreadId.make(id),
+        parentNodeId: NodeId.make("node:subagent-parent"),
+        activeProviderThreadId: null,
+        providerInstanceId: childProviderInstanceId,
+        modelSelection: childModelSelection,
+        title: id,
+        now: childCreatedAt,
+        createdBy: "agent",
+        creationSource: "mcp",
+      }),
+      tags: [],
+    });
+    const delegate = (parentThread: OrchestrationV2AppThread) =>
+      child(parentThread, `${FORK_DELEGATED_TASK_THREAD_PREFIX}${parentThread.id}`);
+    const coordinator = parent("coordinator", ["coordinator"]);
+    const plain = parent("plain", []);
+    const nested = parent("nested", ["coordinator"], {
+      parentThreadId: plain.id,
+      rootThreadId: plain.id,
+      relationshipToParent: "subagent",
+    });
+    const threads = [
+      coordinator,
+      plain,
+      nested,
+      parent("side-chat", ["coordinator"], { sideChat: true }),
+      parent("bot", ["coordinator", "bot"]),
+      parent("bot-work", ["coordinator", "bot-work:sprint"]),
+    ];
+    for (const thread of [
+      ...threads,
+      ...threads.map(delegate),
+      child(coordinator, "thread:native-child"),
+    ]) {
+      yield* store.apply({
+        id: EventId.make(`event:${thread.id}`),
+        type: "thread.created",
+        threadId: thread.id,
+        occurredAt: thread.createdAt,
+        payload: thread,
+      });
+    }
+    assert.deepEqual(
+      (yield* store.getSettlementCandidates()).map((candidate) => [
+        candidate.id,
+        candidate.settlesWithParent,
+      ]),
+      [[delegate(coordinator).id, false]],
+    );
+  }).pipe(
+    Effect.provide(
+      ProjectionStore.layer.pipe(
+        Layer.provide(NodeCrypto.layerDigest),
+        Layer.provideMerge(SqlitePersistence.layerMemory),
+      ),
+    ),
+  ),
+);
+/* fork:end fork-own-checkout-child-settlement */
+
 it.effect.each(["provider", "mcp"] as const)(
   "a %s child does not inherit parent settlement protections and settles once its parent settles",
   (creationSource) =>

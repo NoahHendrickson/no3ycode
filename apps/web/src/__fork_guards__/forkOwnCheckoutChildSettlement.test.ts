@@ -39,6 +39,9 @@ describe("fork guard: fork-own-checkout-child-settlement", () => {
     expect(store).toContain("${FORK_DELEGATED_TASK_THREAD_PREFIX}");
     expect(store).toContain("AS settles_with_parent");
     expect(store).toContain("NOT ${settlesWithParent}");
+    // A coordinator's delegate settles like a sidebar thread even in its parent's checkout.
+    expect(store).toContain("AND NOT ${parentIsCoordinator}");
+    expect(store).toContain("WHERE tag.value = ${FORK_COORDINATOR_TAG}");
     // The sweep's settle-with-parent shortcut reads it, beside upstream's linked-machine delegates.
     expect(sweep).toContain("thread.settlesWithParent || thread.delegatedFrom != null");
     expect(sweep.match(/settlesWithoutPullRequest\(thread\)/g)?.length).toBe(3);
