@@ -48,9 +48,10 @@ function Hook(props: { readonly arm?: "up" | "down" | undefined }) {
   );
 }
 
-// As tall as its 22px PR chip, so a reply's stacked rows (a 1px list gap) keep their chips exactly 1px
-// apart at any interface text size; a taller title line overflows evenly instead of growing the row.
-const ROW = "flex h-5.5 min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
+// At least the row chip's height, and no taller while the title's line fits in it, so a reply's
+// stacked rows (1px apart) keep their chips 1px apart; larger text grows the row.
+const ROW =
+  "flex min-h-(--fork-thread-row-height) leading-(--fork-thread-row-leading) min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground";
 
 /** A launch whose thread has no id yet: starting, or it could not start. */
 export function PendingLaunchRow(props: { readonly launch: ForkThreadLaunch }) {
@@ -135,7 +136,7 @@ export function HookedCard(props: {
 }) {
   const { row, children, ...data } = props;
   return (
-    <div {...data} data-fork-hooked-card="" className="flex max-w-full flex-col gap-2">
+    <div {...data} className="flex max-w-full flex-col gap-2">
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       {children}

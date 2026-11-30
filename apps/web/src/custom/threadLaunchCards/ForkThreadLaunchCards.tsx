@@ -173,8 +173,11 @@ export function ForkThreadRowList(props: {
       data-fork-thread-launch-cards=""
     >
       {props.rows.map((row) => (
-        // Rows sit 1px apart; a card keeps the 4px it had above the next row.
-        <li key={row.id} className="max-w-full not-last:has-data-fork-hooked-card:pb-0.75">
+        // A ready-to-merge card stays 4px (pb-0.75 + gap-px) above the next row.
+        <li
+          key={row.id}
+          className="max-w-full not-last:has-data-fork-thread-ready-to-merge:pb-0.75"
+        >
           {row.kind === "report" ? (
             <ReportThreadRow report={row.report} label={row.label} />
           ) : row.launch.threadId === null ? (
