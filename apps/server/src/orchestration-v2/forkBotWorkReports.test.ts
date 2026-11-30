@@ -840,6 +840,19 @@ it.effect(
     }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
+it.effect("resends for a sprint that itself sat untouched for longer than the window", () =>
+  Effect.gen(function* () {
+    const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    // Only recently updated threads are read, and a sprint whose report was lost was not updated.
+    const idle = yield* child("idle-sprint");
+    yield* TestClock.adjust("25 hours");
+    yield* settleUnheard(idle.run);
+
+    yield* reactor.resendMissed();
+    assert.lengthOf(yield* keysOf(idle.sprintId), 1);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
 it.effect("resends at most the turns that finished last", () =>
   Effect.gen(function* () {
     const { reactor, child, settleUnheard, keysOf } = yield* restartHarness();

@@ -8647,7 +8647,9 @@
     pass (resendMissed) reports each bot work thread whose latest turn completed or failed within
     the last 24 hours (FORK_BOT_RESEND_WINDOW; at most the 20 that finished last,
     FORK_BOT_RESEND_LIMIT) and has no notice in the bot's conversation yet, through the same report
-    path, waiting only what is left of its grace or quiet spell. It holds no persisted state: the
+    path, waiting only what is left of its grace or quiet spell. It builds shells only for threads
+    updated in the window (every run event bumps a thread's updatedAt) and for the bots they name,
+    never the whole active list. It holds no persisted state: the
     notice's message id is the record, and its command id keeps a live event from sending twice. Reports
     are sent one at a time (a semaphore), so concurrent grace waits cannot both miss the other's
     queued notice. Notices resume the bot's

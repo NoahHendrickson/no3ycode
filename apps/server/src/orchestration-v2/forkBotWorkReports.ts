@@ -561,8 +561,34 @@ const make = Effect.gen(function* () {
   const resendMissed = Effect.fn("ForkBotWorkReports.resendMissed")(function* () {
     const now = yield* DateTime.now;
     const after = DateTime.subtractDuration(now, FORK_BOT_RESEND_WINDOW);
-    const { threads } = yield* projections.getShellSnapshot({ location: "active" });
-    const bots = new Set(threads.filter((shell) => isForkBotThread(shell.tags)).map((s) => s.id));
+    // Every projected run event bumps its thread's updatedAt, so a thread whose turn finished in
+    // the window was updated in it: only those shells are built, never the whole active list.
+    const recent = (yield* projections.listActiveThreads())
+      .filter(
+        (thread) =>
+          isListedThreadLineage(thread.lineage) &&
+          DateTime.isGreaterThanOrEqualTo(thread.updatedAt, after),
+      )
+      .map((thread) => thread.id);
+    const shellsOf = (threadIds: ReadonlyArray<ThreadId>) =>
+      threadIds.length === 0
+        ? Effect.succeed([])
+        : projections
+            .getShellSnapshot({ location: "active", threadIds })
+            .pipe(Effect.map((snapshot) => snapshot.threads));
+    const threads = yield* shellsOf(recent);
+    // A bot whose report was lost may itself have sat untouched, so bots are read by id.
+    const owners = new Set(
+      threads.flatMap((shell) => {
+        const botId = forkBotWorkOwnerId(shell);
+        return botId === null ? [] : [botId];
+      }),
+    );
+    const bots = new Set(
+      (yield* shellsOf([...owners]))
+        .filter((shell) => isForkBotThread(shell.tags))
+        .map((shell) => shell.id),
+    );
     const missed = threads
       .flatMap((shell) => {
         const botId = forkBotWorkOwnerId(shell);
