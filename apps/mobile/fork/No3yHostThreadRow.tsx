@@ -1,8 +1,8 @@
 /**
  * A Threads sheet row's body — see `.fork/customizations.yaml#no3y-sprint-threads-sheet` (iOS kit
  * Child row 29:309): the status mark, title and time; its pull request chips and the model with
- * its effort; then, under an arm, its background work or thinking word. No3yThreadRow's `child`
- * variant draws it inside its swipes and menu.
+ * its effort; then, where the mark's arm turns, its background work or thinking word.
+ * No3yThreadRow's `child` variant draws it inside its swipes and menu.
  */
 import {
   botThreadRowChipsShown,
@@ -14,14 +14,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { PullRequestChecksState } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import type { ReactNode } from "react";
-import { View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { useWindowDimensions, View } from "react-native";
 
 import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
-import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import { NO3Y_FONT, NO3Y_STATUS_MARK_SIZE, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon } from "./HugeIcon";
 import { no3yHostRowActivity } from "./no3yHostSheet";
@@ -149,17 +148,32 @@ function useModelWords(thread: EnvironmentThreadShell) {
   };
 }
 
-/** The arm into the third line, under the title (kit Child row 29:305). */
-function Arm(props: { readonly color: string }) {
+const COLUMN_GAP = 8;
+const LINE_GAP = 6;
+const ACTIVITY_LINE_HEIGHT = 16;
+const ARM_STROKE = 1.25;
+/** The arm runs this far into the text column; the activity text starts 8pt past its end. */
+const ARM_OVERHANG = 2;
+const ARM_TEXT_INSET = ARM_OVERHANG + 8;
+
+/** The arm that drops from the mark past the second line and turns into the third, as web's
+    sprint thread card draws it (BotThreadsRowFrame): centred on the mark, turning 3/8 of the
+    third line above its end. That line grows with the system text size, so the turn does too. */
+function Arm(props: { readonly color: string; readonly fontScale: number }) {
   return (
-    <Svg width={10} height={12} viewBox="0 0 10 12" fill="none">
-      <Path
-        d="M1 0V5.5C1 7.70914 2.79086 9.5 5 9.5H10"
-        stroke={props.color}
-        strokeWidth={1.25}
-        strokeLinecap="round"
-      />
-    </Svg>
+    <View
+      style={{
+        flex: 1,
+        marginTop: LINE_GAP,
+        marginBottom: ACTIVITY_LINE_HEIGHT * props.fontScale * 0.375,
+        marginLeft: (NO3Y_STATUS_MARK_SIZE - ARM_STROKE) / 2,
+        marginRight: -(COLUMN_GAP + ARM_OVERHANG),
+        borderLeftWidth: ARM_STROKE,
+        borderBottomWidth: ARM_STROKE,
+        borderBottomLeftRadius: 6,
+        borderColor: props.color,
+      }}
+    />
   );
 }
 
@@ -180,11 +194,16 @@ export function No3yHostThreadRowBody(props: {
   const { shown, hidden } = botThreadRowChipsShown(rowChips(thread, props.pr));
   const model = useModelWords(thread);
   const activity = no3yHostRowActivity(thread, props.statusKind);
-  // Top-aligned, so the mark stays on the title's line however many lines follow.
+  const { fontScale } = useWindowDimensions();
+  // The mark's column stretches to the row's height and the mark sits at its top, on the title's
+  // line however many lines follow; the arm fills the rest.
   return (
-    <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-      <No3yStatusMark kind={props.statusKind} palette={palette} />
-      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+    <View style={{ flex: 1, flexDirection: "row", gap: COLUMN_GAP }}>
+      <View style={{ width: NO3Y_STATUS_MARK_SIZE }}>
+        <No3yStatusMark kind={props.statusKind} palette={palette} />
+        {activity === null ? null : <Arm color={palette.metaInk} fontScale={fontScale} />}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text
             numberOfLines={1}
@@ -244,21 +263,18 @@ export function No3yHostThreadRowBody(props: {
           </View>
         </View>
         {activity === null ? null : (
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
-            <Arm color={palette.metaInk} />
-            <Text
-              numberOfLines={1}
-              style={{
-                flexShrink: 1,
-                ...NO3Y_FONT.regular,
-                fontSize: 13,
-                lineHeight: 16,
-                color: palette.quietInk,
-              }}
-            >
-              {activity}
-            </Text>
-          </View>
+          <Text
+            numberOfLines={1}
+            style={{
+              paddingLeft: ARM_TEXT_INSET,
+              ...NO3Y_FONT.regular,
+              fontSize: 13,
+              lineHeight: ACTIVITY_LINE_HEIGHT,
+              color: palette.quietInk,
+            }}
+          >
+            {activity}
+          </Text>
         )}
       </View>
     </View>
