@@ -16,7 +16,7 @@ import { cn } from "~/lib/utils";
 import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
-import { ChevronLeftIcon } from "../icons/lucide-hugeicons";
+import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
 import { BotThreadsCompactRow } from "./BotThreadsCompactRow";
 import {
   BotThreadsCloseButton,
@@ -46,7 +46,7 @@ function BotThreadsChildHeading(props: {
         onClick={() => closeBotThreadsChild(props.botKey)}
         data-testid="bot-threads-child-back"
       >
-        <ChevronLeftIcon />
+        <ArrowLeftIcon />
       </Button>
       <h2 className="min-w-0 flex-1 truncate text-sm font-normal text-foreground">
         {child?.title ?? "Thread"}
