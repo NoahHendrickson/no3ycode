@@ -3996,14 +3996,14 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls =
     /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
     forkSprintRef ? (
-      <>
+      <div className="flex h-full items-center gap-1">
         <PanelLayoutControls
           {...panelToggleControlProps}
           showTerminalControl={false}
           showRightPanelControl={false}
         />
         <BotThreadsPanelToggle threadRef={forkSprintRef} />
-      </>
+      </div>
     ) : (
       /* fork:end fork-sprints */
       <PanelLayoutControls {...panelToggleControlProps} />

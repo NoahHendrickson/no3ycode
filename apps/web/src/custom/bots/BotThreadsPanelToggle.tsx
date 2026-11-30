@@ -44,7 +44,8 @@ export function BotThreadsPanelToggleView(props: {
           size="sm"
           variant="ghost"
         >
-          <MessagesSquareIcon className="size-4" />
+          {/* Stroked like the details toggle beside it; the derived fill blurs the two bubbles. */}
+          <MessagesSquareIcon className="size-4" weight="stroke" />
         </Toggle>
       </TooltipTrigger>
       <TooltipPopup side="bottom">Toggle threads panel</TooltipPopup>
