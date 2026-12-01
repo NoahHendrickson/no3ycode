@@ -6,13 +6,16 @@ import * as NodePath from "node:path";
 
 const REPO_ROOT = NodePath.resolve(import.meta.dirname, "..");
 
-/** Paths a change to which can move lint-owned's verdict: lintable code, or the fork manifest. */
+/** What can move lint-owned's verdict: code, the fork manifest, or the lockfile's oxlint version. */
 export const ownedLintReads = (path) =>
-  /\.(?:ts|tsx|mts|cts|mjs)$/u.test(path) || path === ".fork/customizations.yaml";
+  /\.(?:ts|tsx|mts|cts|mjs)$/u.test(path) ||
+  path === ".fork/customizations.yaml" ||
+  path === "pnpm-lock.yaml";
 
-/** Design lint reads web source, stories, .fork, and Tailwind's tokens, which follow the lockfile. */
+/** Design lint reads web and desktop source, stories, .fork, and Tailwind's tokens (lockfile). */
 export const designLintReads = (path) =>
-  /^(?:apps\/web\/src|apps\/fork-storybook\/stories|\.fork)\//u.test(path) ||
+  /^(?:apps\/web\/src|apps\/desktop\/src|apps\/fork-storybook\/stories|\.fork)\//u.test(path) ||
+  path === "apps/web/index.html" ||
   path === "pnpm-lock.yaml" ||
   path === "apps/web/package.json";
 
