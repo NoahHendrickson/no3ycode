@@ -12,6 +12,19 @@
    token table here, not another 60-line clone in the megafile. Loaded after
    theme.custom.css from main.tsx so these win on source order. */
 
+/* The new-agent screen draws a picture behind the column (Basic's texture, Inlet's backdrop), so
+   the column is positioned and the draft overlay paints no backing. Here rather than in one
+   palette's file: a whole palette file loads only with that palette (custom/forkPaletteSheets.ts),
+   while this sheet's rules are split per selector, so both palettes get this one. */
+:root[data-fork="noahhendrickson-t3code"]:is([data-fork-theme="basic"], [data-fork-theme="inlet"])
+  [data-chat-column-maximized-away][data-fork-draft-hero] {
+  position: relative;
+
+  & [data-chat-composer-overlay][data-draft-hero] {
+    background-image: none;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Glass — see `.fork/customizations.yaml#fork-cool-darker-theme`.
 

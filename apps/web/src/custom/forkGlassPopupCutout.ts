@@ -537,9 +537,9 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
 
   const applyGuarded = (): boolean => {
     const changed = apply();
-    // Discard mutations caused by our own mask/attribute writes so moves/structure never re-trigger.
+    // Discard the popup attribute records our own writes queued so `moves` never re-triggers. `structure`
+    // sees only child lists, which apply() never touches, so its records are always real.
     moves.takeRecords();
-    structure.takeRecords();
     return changed;
   };
 

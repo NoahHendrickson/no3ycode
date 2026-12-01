@@ -11003,38 +11003,34 @@
 
 - id: fork-perf-optimizations
   intent: >
-    Desktop/Web and iOS hot-path performance optimizations across thread switching,
-    streaming turns, scrolling, and composer typing. On Web/Desktop: (1) build-time
-    CSS optimizer (apps/web/fork/forkCssOptimize.ts, vitePluginForkCssOptimize.ts,
-    custom/forkPaletteSheets.ts) unrolls rightmost :is()/:where(:focus-visible)
-    selectors into fast Blink RuleSet buckets and mounts only the active palette's
-    stylesheet via adoptedStyleSheets in exact cascade order; (2) Sidebar.shiftGuard
-    skips synchronous full-document offsetTop layout reads inside useLayoutEffect
-    when list children are unchanged, Sidebar stabilizes handleThreadClick and skips
-    draftRows re-partitioning when no drafts exist, narrowChatOverlay keeps its
-    observers across route switches without forcing clientWidth on unchanged columns,
-    and MessagesTimeline shares a single ResizeObserver across timeline lanes;
-    (3) ChatComposer and ChatView eliminate synchronous render-phase setState double
-    renders on keystrokes and thread switches, composerDraftStore skips prompt-only
-    updates in model reconciliation, RightPanelTabs uses useQuietThreadShells,
+    Desktop/Web and iOS hot-path performance work for thread switching, streaming
+    turns and composer typing. On Web/Desktop: (1) the fork palette CSS is split at
+    build time (apps/web/fork/forkCssOptimize.ts, vitePluginForkCssOptimize.ts):
+    rules only fork palettes match move out of the main sheet into
+    virtual:fork-palette-sheets, and custom/forkPaletteSheets.ts adopts only the
+    active palette's sheet (then focus rings and interface size) via
+    adoptedStyleSheets, so Blink stops matching the other palettes' rules. A file
+    moved whole into one palette's sheet must hold only that palette's rules
+    (forkCssOptimize.test.ts); Storybook registers the same plugin. (2) Sidebar
+    stabilizes handleThreadClick and skips draftRows when no drafts exist,
+    narrowChatOverlay keeps its observers across route switches, and
+    MessagesTimeline shares one lane ResizeObserver. (3) ChatComposer drops its
+    keystroke render-phase setState, ChatView derives the workspace drag state,
     DiffPanel gates hidden projection and branch-ref queries on visible, Hugeicons
     skips palette subscriptions on non-themed icons and useId on unmasked icons,
-    forkGlassPopupCutout flushes self-mutations and deduplicates observers, and
-    forkGlassFloorColor / desktop preload skip no-op root CSS variable writes. On
-    iOS: (1) No3yBeadRing drives a pre-baked SVG sprite strip on React Native's
-    native Animated driver instead of Reanimated withRepeat + per-frame path rebuilds
-    (avoiding Fabric commit starvation under DISABLE_COMMIT_PAUSING_MECHANISM);
-    (2) HomeScreen skips upstream's duplicate useThreadListV2/v2ListHeader work on
-    iPhone, No3yBottomNavHost unmounts thread/badge subscriptions when hidden and
-    uses a boolean keyboard selector, and No3yChatTab / No3yAutomationsScreen /
-    No3yNewAgent freeze shell subscriptions behind useHomeRouteVisible; (3) ThreadFeed
-    removes no3yListReady from LegendList extraData (rising bubbles subscribe via
-    No3ySentBubbleRise) and flattens AssistantMarkdownContent props so memo holds,
-    ComposerSurface guards setContentSize on equality, T3ComposerEditor.ios memoizes
-    theme/textStyle/handle and skips plain-text token double-renders, ThreadComposer
-    gates visibleThreadShellsAtom on mention delimiters and drops the duplicate
-    gradient scrim under No3yBottomScrim, and no3yStatusSheetStore keys listeners
-    per thread.
+    forkGlassPopupCutout drops its own popup attribute records and deduplicates
+    observers, and forkGlassFloorColor / desktop preload skip no-op root CSS
+    variable writes. On iOS: (1) No3yBeadRing drives a pre-baked SVG sprite strip
+    on React Native's native Animated driver instead of Reanimated withRepeat +
+    per-frame path rebuilds; (2) No3yBottomNavHost unmounts thread/badge
+    subscriptions when hidden and uses a boolean keyboard selector, and
+    No3yChatTab / No3yAutomationsScreen / No3yNewAgent freeze shell subscriptions
+    behind useHomeRouteVisible; (3) ThreadFeed flattens AssistantMarkdownContent
+    props so memo holds, ComposerSurface guards setContentSize on equality,
+    T3ComposerEditor.ios memoizes theme/textStyle/handle and skips plain-text token
+    double-renders, ThreadComposer gates visibleThreadShellsAtom on mention
+    delimiters and drops the duplicate gradient scrim under No3yBottomScrim, and
+    no3yStatusSheetStore keys listeners per thread.
   tier: 4
   files:
     - apps/web/fork/forkCssOptimize.ts
@@ -11048,28 +11044,24 @@
     - apps/web/src/custom/forkGlassPopupCutout.ts
     - apps/web/src/custom/icons/lucide-hugeicons.tsx
     - apps/web/src/custom/narrowChatOverlay.ts
+    - apps/fork-storybook/.storybook/main.ts
     - apps/mobile/fork/No3yBeadRing.tsx
     - apps/mobile/fork/beadRing.ts
     - apps/mobile/fork/No3yBottomNav.tsx
     - apps/mobile/fork/No3yChatTab.tsx
     - apps/mobile/fork/No3yAutomationsScreen.tsx
     - apps/mobile/fork/No3yNewAgent.tsx
-    - apps/mobile/fork/No3ySentBubbleRise.tsx
     - apps/mobile/fork/no3yStatusSheetStore.ts
   shadows: []
   watch:
     - apps/web/vite.config.ts
-    - apps/web/src/components/Sidebar.shiftGuard.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/DiffPanel.tsx
-    - apps/web/src/components/RightPanelTabs.tsx
-    - apps/web/src/composerDraftStore.ts
     - apps/desktop/src/preload.ts
     - apps/mobile/src/components/ComposerSurface.tsx
-    - apps/mobile/src/features/home/HomeScreen.tsx
     - apps/mobile/src/features/threads/ThreadComposer.tsx
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     - apps/mobile/src/native/T3ComposerEditor.ios.tsx

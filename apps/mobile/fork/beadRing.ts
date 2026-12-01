@@ -1,7 +1,7 @@
 /**
  * The bead ring working mark's motion, ported from the Mac fork's drawBeadRing (56x56 units) —
  * see `.fork/customizations.yaml#no3y-mobile-redesign`. Pieces are round-capped arcs (the Mac also
- * fills necks), one path the UI thread rebuilds each frame.
+ * fills necks); every frame of one loop is baked into a sprite strip (beadRingSpriteStripPath).
  */
 
 /** Seconds per loop. */

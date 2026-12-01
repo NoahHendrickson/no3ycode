@@ -1,7 +1,6 @@
 /**
- * Fork CSS build-time optimizer — unrolls universal-bucket `:is()`/`:where()`
- * rightmost compounds and partitions palette-exclusive rules so Blink only
- * matches rules for the active palette and uses fast tag/attr/class/focus buckets.
+ * Build-time split of the fork palette CSS: a rule only fork palettes can match moves into those
+ * palettes' sheets, mounted via adoptedStyleSheets, so Blink only matches the active palette's rules.
  */
 
 export type ForkPaletteBucket = "basic" | "cool-darker" | "inlet";
@@ -12,8 +11,6 @@ export type PartitionedPaletteCss = {
   readonly "cool-darker": string;
   readonly inlet: string;
 };
-
-const MAX_EXPANDED_SELECTORS = 64;
 
 /** Split `input` on top-level `delimiter` characters, respecting parens, brackets, and quotes. */
 function splitTopLevel(input: string, delimiter: string): string[] {
@@ -106,201 +103,6 @@ function stripCssComments(input: string): string {
     }
   }
   return out;
-}
-
-/** Index where the rightmost compound selector starts (after the last top-level combinator). */
-function rightmostCompoundStart(selector: string): number {
-  let parenDepth = 0;
-  let bracketDepth = 0;
-  let quote: string | null = null;
-  let lastBoundary = 0;
-  let i = 0;
-  while (i < selector.length) {
-    const ch = selector[i]!;
-    if (quote !== null) {
-      if (ch === "\\") i++;
-      else if (ch === quote) quote = null;
-      i++;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      i++;
-      continue;
-    }
-    if (ch === "(") {
-      parenDepth++;
-      i++;
-      continue;
-    }
-    if (ch === ")") {
-      parenDepth = Math.max(0, parenDepth - 1);
-      i++;
-      continue;
-    }
-    if (ch === "[") {
-      bracketDepth++;
-      i++;
-      continue;
-    }
-    if (ch === "]") {
-      bracketDepth = Math.max(0, bracketDepth - 1);
-      i++;
-      continue;
-    }
-    if (parenDepth === 0 && bracketDepth === 0) {
-      if (ch === ">" || ch === "+" || ch === "~" || /\s/.test(ch)) {
-        let j = i + 1;
-        while (j < selector.length && /[\s>+~]/.test(selector[j]!)) j++;
-        if (j < selector.length) lastBoundary = j;
-        i = j;
-        continue;
-      }
-    }
-    i++;
-  }
-  return lastBoundary;
-}
-
-/**
- * Find the first top-level `:is(` or `:where(` inside the rightmost compound of `selector`
- * (never inside `:not(...)` or `:has(...)`).
- */
-function findRightmostFunctionalPseudo(
-  selector: string,
-  fnNames: readonly (":is(" | ":where(")[],
-): { readonly fn: ":is(" | ":where("; readonly start: number; readonly end: number } | null {
-  const compoundStart = rightmostCompoundStart(selector);
-  let parenDepth = 0;
-  let bracketDepth = 0;
-  let quote: string | null = null;
-  for (let i = compoundStart; i < selector.length; i++) {
-    const ch = selector[i]!;
-    if (quote !== null) {
-      if (ch === "\\") i++;
-      else if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === "[") {
-      bracketDepth++;
-      continue;
-    }
-    if (ch === "]") {
-      bracketDepth = Math.max(0, bracketDepth - 1);
-      continue;
-    }
-    if (bracketDepth > 0) continue;
-    if (ch === "(") {
-      parenDepth++;
-      continue;
-    }
-    if (ch === ")") {
-      parenDepth = Math.max(0, parenDepth - 1);
-      continue;
-    }
-    if (parenDepth === 0 && ch === ":") {
-      for (const fn of fnNames) {
-        if (selector.startsWith(fn, i)) {
-          const close = findMatchingParen(selector, i + fn.length - 1);
-          if (close !== -1) {
-            return { fn, start: i, end: close };
-          }
-        }
-      }
-    }
-  }
-  return null;
-}
-
-/** Hoist trailing `:focus-visible` or `:focus` out of `:where(...)` so Blink uses its focus buckets. */
-function hoistFocusWhere(selector: string): string[] {
-  const found = findRightmostFunctionalPseudo(selector, [":where("]);
-  if (found === null) return [selector];
-  const inner = selector.slice(found.start + found.fn.length, found.end);
-  const branches = splitTopLevel(inner, ",")
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0);
-  if (branches.length === 0) return [selector];
-  const hasFocusBranch = branches.some(
-    (branch) => branch.endsWith(":focus-visible") || branch.endsWith(":focus"),
-  );
-  if (!hasFocusBranch) return [selector];
-  const prefix = selector.slice(0, found.start);
-  const suffix = selector.slice(found.end + 1);
-  return branches.map((branch) => {
-    if (branch.endsWith(":focus-visible")) {
-      const base = branch.slice(0, -":focus-visible".length).trim();
-      if (base.length > 0) return `${prefix}:where(${base}):focus-visible${suffix}`;
-    } else if (branch.endsWith(":focus")) {
-      const base = branch.slice(0, -":focus".length).trim();
-      if (base.length > 0) return `${prefix}:where(${base}):focus${suffix}`;
-    }
-    return `${prefix}:where(${branch})${suffix}`;
-  });
-}
-
-/**
- * Expand rightmost `:is(...)` into top-level comma-separated selectors so Blink buckets each
- * branch by its tag, class, or attribute instead of falling back to universal rules.
- */
-function expandRightmostIs(selector: string): string[] {
-  let queue: string[] = [selector];
-  for (let pass = 0; pass < 4; pass++) {
-    const next: string[] = [];
-    let changed = false;
-    for (const item of queue) {
-      const found = findRightmostFunctionalPseudo(item, [":is("]);
-      if (found === null) {
-        next.push(item);
-        continue;
-      }
-      const inner = item.slice(found.start + found.fn.length, found.end);
-      const branches = splitTopLevel(inner, ",")
-        .map((b) => b.trim())
-        .filter((b) => b.length > 0);
-      if (branches.length === 0 || next.length + branches.length > MAX_EXPANDED_SELECTORS) {
-        return [selector];
-      }
-      const prefix = item.slice(0, found.start);
-      const suffix = item.slice(found.end + 1);
-      const prefixAtBoundary = prefix.length === 0 || /[\s>+~]$/.test(prefix);
-      const safeToConcat =
-        (prefixAtBoundary || branches.every((b) => /^[.[:#]/.test(b))) &&
-        (suffix.length === 0 || /^[.[:#\s>+~]/.test(suffix));
-      if (!safeToConcat) {
-        next.push(item);
-        continue;
-      }
-      for (const branch of branches) {
-        next.push(`${prefix}${branch}${suffix}`);
-      }
-      changed = true;
-    }
-    queue = next;
-    if (!changed) break;
-  }
-  return queue;
-}
-
-function optimizeSelectorList(rawHeader: string): string {
-  const cleaned = stripCssComments(rawHeader).trim();
-  if (cleaned.length === 0) return rawHeader;
-  const selectors = splitTopLevel(cleaned, ",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-  const out: string[] = [];
-  for (const selector of selectors) {
-    for (const hoisted of hoistFocusWhere(selector)) {
-      for (const expanded of expandRightmostIs(hoisted)) {
-        out.push(expanded);
-      }
-    }
-  }
-  return out.join(",\n");
 }
 
 interface CssBlock {
@@ -406,33 +208,6 @@ function parseCssBlocks(css: string): CssBlock[] {
 
 const NESTING_AT_RULES = /^@(media|supports|layer|container|document|scope)\b/i;
 const OPAQUE_AT_RULES = /^@(keyframes|-webkit-keyframes|font-face|property|page|counter-style)\b/i;
-
-export function unrollForkCssSelectors(css: string): string {
-  const blocks = parseCssBlocks(css);
-  const out: string[] = [];
-  for (const block of blocks) {
-    if (block.kind === "statement") {
-      out.push(block.raw);
-      continue;
-    }
-    const cleanHeader = stripCssComments(block.header).trim();
-    if (OPAQUE_AT_RULES.test(cleanHeader)) {
-      out.push(block.raw);
-      continue;
-    }
-    if (NESTING_AT_RULES.test(cleanHeader)) {
-      out.push(`${cleanHeader} {\n${unrollForkCssSelectors(block.body)}\n}`);
-      continue;
-    }
-    if (cleanHeader.startsWith("@")) {
-      out.push(block.raw);
-      continue;
-    }
-    const body = block.body.includes("{") ? unrollForkCssSelectors(block.body) : block.body;
-    out.push(`${optimizeSelectorList(cleanHeader)} {${body}}`);
-  }
-  return out.join("\n");
-}
 
 const THEME_ATTR_RE = /\[data-fork-theme="(basic|cool-darker|inlet)"\]/g;
 const GLASS_ONLY_ATTR_RE =

@@ -1,18 +1,14 @@
 // @effect-diagnostics nodeBuiltinImport:off
-/** Unrolls fork CSS rightmost :is()/:where(:focus-visible) and splits palette sheets on demand. */
+/** Splits palette-exclusive fork CSS out of the main sheet into `virtual:fork-palette-sheets`. */
 import * as NodePath from "node:path";
 import type { Plugin } from "vite-plus";
 
-import {
-  partitionPaletteCss,
-  unrollForkCssSelectors,
-  type ForkPaletteBucket,
-} from "./forkCssOptimize.ts";
+import { partitionPaletteCss, type ForkPaletteBucket } from "./forkCssOptimize.ts";
 
 const VIRTUAL_ID = "virtual:fork-palette-sheets";
 const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
 
-const SPLIT_STATIC_FILES = new Set([
+export const SPLIT_STATIC_FILES = new Set([
   "theme.custom.basic.css",
   "theme.custom.glass.css",
   "theme.custom.glass-surfaces.css",
@@ -92,22 +88,17 @@ export const post = [focusRings, interfaceSize];
       const palettePart = params.get("fork-palette-part") as ForkPaletteBucket | null;
 
       if (baseName === "theme.custom.palettes.css") {
-        if (palettePart !== null) {
-          const part = partitionPaletteCss(code)[palettePart];
-          return { code: unrollForkCssSelectors(part), map: null };
-        }
-        if (splitEnabled) {
-          const shared = partitionPaletteCss(code).shared;
-          return { code: unrollForkCssSelectors(shared), map: null };
-        }
-        return { code: unrollForkCssSelectors(code), map: null };
+        if (palettePart !== null)
+          return { code: partitionPaletteCss(code)[palettePart], map: null };
+        if (splitEnabled) return { code: partitionPaletteCss(code).shared, map: null };
+        return null;
       }
 
       if (splitEnabled && !isRaw && SPLIT_STATIC_FILES.has(baseName)) {
         return { code: "", map: null };
       }
 
-      return { code: unrollForkCssSelectors(code), map: null };
+      return null;
     },
   };
 }

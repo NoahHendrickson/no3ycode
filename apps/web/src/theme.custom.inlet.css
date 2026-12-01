@@ -95,17 +95,9 @@
 /* The new-agent screen draws the picture picked in Settings
    (custom/BasicNewAgentBackdrop) behind the panel's content, so the header,
    the workspace and the draft composer stop painting the panel over it. The
-   column already paints the panel under the picture's faded edges. Basic's
-   new-agent texture (theme.custom.basic.css) shares the first rule. */
-
-:root[data-fork="noahhendrickson-t3code"]:is([data-fork-theme="basic"], [data-fork-theme="inlet"])
-  [data-chat-column-maximized-away][data-fork-draft-hero] {
-  position: relative;
-
-  & [data-chat-composer-overlay][data-draft-hero] {
-    background-image: none;
-  }
-}
+   column already paints the panel under the picture's faded edges. The column's
+   position and the overlay's backing, which Basic's texture shares, are in
+   theme.custom.palettes.css. */
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"]
   [data-chat-column-maximized-away][data-fork-draft-hero]

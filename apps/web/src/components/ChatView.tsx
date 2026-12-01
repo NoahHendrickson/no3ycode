@@ -1271,10 +1271,10 @@ export default function ChatView(props: ChatViewProps) {
     readonly threadKey: string | null;
     readonly messageId: MessageId | null;
   }>({ threadKey: activeThreadKey, messageId: null });
-  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-  const timelineAnchorMessageId =
-    timelineAnchor.threadKey === activeThreadKey ? timelineAnchor.messageId : null;
-  /* fork:end fork-perf-optimizations */
+  if (timelineAnchor.threadKey !== activeThreadKey) {
+    setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
+  }
+  const timelineAnchorMessageId = timelineAnchor.messageId;
   // LegendList never recomputes anchored end-space geometry, leaving phantom scroll range after content fits.
   const anchorRunSettled = (() => {
     if (timelineAnchorMessageId === null) return false;

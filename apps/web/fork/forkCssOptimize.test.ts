@@ -2,49 +2,87 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import { transform, type Selector } from "lightningcss";
 import { describe, expect, it } from "vite-plus/test";
 
-import { partitionPaletteCss, unrollForkCssSelectors } from "./forkCssOptimize.ts";
+import { partitionPaletteCss, type ForkPaletteBucket } from "./forkCssOptimize.ts";
+import { SPLIT_STATIC_FILES } from "./vitePluginForkCssOptimize.ts";
 
 const webSrcDir = NodePath.resolve(
   NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)),
   "../src",
 );
+const read = (file: string) => NodeFS.readFileSync(NodePath.join(webSrcDir, file), "utf8");
+
+// Whole files the plugin moves into one palette's sheet (the virtual module's lists).
+const PALETTE_FILES: Record<string, ForkPaletteBucket> = {
+  "theme.custom.basic.css": "basic",
+  "theme.custom.glass.css": "cool-darker",
+  "theme.custom.glass-surfaces.css": "cool-darker",
+  "theme.custom.glass-stage.css": "cool-darker",
+  "theme.custom.inlet.css": "inlet",
+  "theme.custom.inlet-composer.css": "inlet",
+  "theme.custom.inlet-menus.css": "inlet",
+  "theme.custom.inlet-peek.css": "inlet",
+  "theme.custom.inlet-black.css": "inlet",
+};
+const POST_FILES = ["theme.custom.focus-rings.css", "theme.custom.interface-size.css"];
+
+/** Each style rule's selectors, nesting resolved by lightningcss (lowered for a target without it). */
+function styleSelectors(code: string): Selector[] {
+  const selectors: Selector[] = [];
+  const flat = transform({
+    filename: "sheet.css",
+    code: Buffer.from(code),
+    errorRecovery: true,
+    targets: { chrome: 111 << 16 },
+  }).code;
+  transform({
+    filename: "sheet.css",
+    code: flat,
+    errorRecovery: true,
+    visitor: { Rule: { style: (rule) => void selectors.push(...rule.value.selectors) } },
+  });
+  return selectors;
+}
+
+/** Every `data-fork-theme` value a selector names, at any depth (inside :is(), :not(), ...). */
+function themesNamed(node: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(node)) {
+    for (const item of node) themesNamed(item, out);
+  } else if (node !== null && typeof node === "object") {
+    const record = node as Record<string, unknown>;
+    const operation = record.operation as { value?: unknown } | undefined;
+    if (
+      record.type === "attribute" &&
+      record.name === "data-fork-theme" &&
+      typeof operation?.value === "string"
+    ) {
+      out.add(operation.value);
+    }
+    for (const value of Object.values(record)) themesNamed(value, out);
+  }
+  return out;
+}
 
 describe("forkCssOptimize", () => {
-  it("unrolls rightmost :is(...) into comma-separated selectors", () => {
-    const css = `:root[data-fork="x"] :is([data-slot="menu-popup"], [data-slot="popover-popup"]) { color: red; }`;
-    expect(unrollForkCssSelectors(css)).toBe(
-      `:root[data-fork="x"] [data-slot="menu-popup"],\n:root[data-fork="x"] [data-slot="popover-popup"] { color: red; }`,
-    );
+  it("lists every split file as one palette's sheet or a post sheet", () => {
+    expect(new Set([...Object.keys(PALETTE_FILES), ...POST_FILES])).toEqual(SPLIT_STATIC_FILES);
   });
 
-  it("unrolls rightmost :is(...) with trailing pseudo-elements", () => {
-    const css = `:root[data-fork="x"] :is(button[data-fork-pill], [data-fork-pill] > button)::before { content: ""; }`;
-    expect(unrollForkCssSelectors(css)).toBe(
-      `:root[data-fork="x"] button[data-fork-pill]::before,\n:root[data-fork="x"] [data-fork-pill] > button::before { content: ""; }`,
-    );
-  });
-
-  it("hoists :focus-visible and :focus out of :where(...) without producing empty :where()", () => {
-    const css = `
-:root[data-fork="x"] :where(:focus-visible) { outline-width: 1px; }
-:root[data-fork="x"] :where([class*="focus-visible:ring-"]:focus-visible, [class*="has-focus:ring-inset"]:has(:focus)):where(:not([data-slot="scroll-area-viewport"])) { outline: 1px solid blue; }
-`;
-    const out = unrollForkCssSelectors(css);
-    expect(out).not.toContain(":where()");
-    expect(out).toContain(`:root[data-fork="x"] :where(:focus-visible)`);
-    expect(out).toContain(
-      `:root[data-fork="x"] :where([class*="focus-visible:ring-"]):focus-visible:where(:not([data-slot="scroll-area-viewport"]))`,
-    );
-    expect(out).toContain(
-      `:root[data-fork="x"] :where([class*="has-focus:ring-inset"]:has(:focus)):where(:not([data-slot="scroll-area-viewport"]))`,
-    );
+  // A file in one palette's sheet never loads under another palette, so a rule there that
+  // another palette also needs silently stops applying to it.
+  it("keeps every rule in a palette's whole-file sheet to that palette alone", () => {
+    for (const [file, palette] of Object.entries(PALETTE_FILES)) {
+      for (const selector of styleSelectors(read(file))) {
+        const themes = [...themesNamed(selector)];
+        expect({ file, themes }).toEqual({ file, themes: [palette] });
+      }
+    }
   });
 
   it("partitions theme.custom.palettes.css cleanly across palettes without dropping rules", () => {
-    const raw = NodeFS.readFileSync(NodePath.join(webSrcDir, "theme.custom.palettes.css"), "utf8");
-    const parts = partitionPaletteCss(raw);
+    const parts = partitionPaletteCss(read("theme.custom.palettes.css"));
     expect(parts.shared).toContain('@import "./theme.custom.thread-composer.css";');
     expect(parts.shared).not.toContain("theme.custom.inlet");
     expect(parts.shared).not.toContain("theme.custom.basic");
@@ -52,19 +90,5 @@ describe("forkCssOptimize", () => {
     expect(parts.inlet).toContain('data-fork-theme="inlet"');
     expect(parts["cool-darker"]).toContain('data-fork-theme="cool-darker"');
     expect(parts.basic).toContain('data-fork-theme="basic"');
-  });
-
-  it("produces balanced CSS across every theme.custom*.css file", () => {
-    const files = NodeFS.readdirSync(webSrcDir)
-      .filter((f) => f.startsWith("theme.custom") && f.endsWith(".css"))
-      .sort();
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const raw = NodeFS.readFileSync(NodePath.join(webSrcDir, file), "utf8");
-      const out = unrollForkCssSelectors(raw);
-      const uncommented = out.replace(/\/\*[\s\S]*?\*\//g, "");
-      expect(uncommented).not.toContain(":where()");
-      expect((out.match(/\{/g) ?? []).length).toBe((out.match(/\}/g) ?? []).length);
-    }
   });
 });

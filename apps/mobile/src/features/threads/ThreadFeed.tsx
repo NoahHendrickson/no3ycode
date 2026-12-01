@@ -272,7 +272,7 @@ import {
 } from "../../../fork/no3yTranscriptSpacing";
 import GitForkIcon from "@hugeicons/core-free-icons/GitForkIcon";
 import { HugeIcon } from "../../../fork/HugeIcon";
-import { markNo3yFeedListReady, No3ySentBubbleRise } from "../../../fork/No3ySentBubbleRise";
+import { No3ySentBubbleRise } from "../../../fork/No3ySentBubbleRise";
 /* fork:end no3y-mobile-redesign */
 /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
 import { REPLY_ACTIONS_TOP_GAP, ReplyActionsReveal } from "../../../fork/ReplyActionsReveal";
@@ -2139,7 +2139,7 @@ function renderFeedEntry(
       readonly composerInset: SharedValue<number>;
       readonly composerKeyboardOffset: number;
       /** The list shows its rows; a fresh bubble remounts then so its rise is seen. */
-      readonly feedKey: string;
+      readonly listReady: boolean;
       /** The margin under this reply's footer when the next turn opens right below it. */
       readonly footerMargin: number | undefined;
     } | null;
@@ -2915,7 +2915,7 @@ function renderFeedEntry(
         <No3ySentBubbleRise
           messageId={message.id}
           rise={sentHere}
-          feedKey={props.no3y.feedKey}
+          visible={props.no3y.listReady}
           composerInset={props.no3y.composerInset}
           composerKeyboardOffset={props.no3y.composerKeyboardOffset}
         >
@@ -4706,7 +4706,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   liveStartedAt: props.activeWorkStartedAt,
                   composerInset: props.contentInsetEndAdjustment,
                   composerKeyboardOffset: props.keyboardOffset,
-                  feedKey: feedThreadKey,
+                  listReady: loadedListKey === feedThreadKey,
                   footerMargin: info.item.no3yGap?.footer,
                 }
               : null,
@@ -4819,8 +4819,12 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             maintainScrollAtEndThreshold={THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD}
             data={listFeed}
             /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            // Rising bubbles subscribe directly to readiness so opening a thread does not double-render every row.
-            extraData={listAppearanceData}
+            // A rising bubble starts once the list shows its rows, so readiness re-renders them.
+            extraData={
+              no3yBubble
+                ? { ...listAppearanceData, no3yListReady: loadedListKey === feedThreadKey }
+                : listAppearanceData
+            }
             /* fork:end no3y-mobile-redesign */
             renderItem={renderItem}
             viewabilityConfig={THREAD_MEDIA_VIEWABILITY_CONFIG}
@@ -4872,9 +4876,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             initialScrollAtEnd
             onReady={() => {
               setLoadedListKey(feedThreadKey);
-              /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-              markNo3yFeedListReady(feedThreadKey);
-              /* fork:end no3y-mobile-redesign */
               reportMetrics(true);
               // Never leave the feed hidden if end following stalls short of the end.
               landingFallback.current = setTimeout(() => setLandedListKey(feedThreadKey), 1000);

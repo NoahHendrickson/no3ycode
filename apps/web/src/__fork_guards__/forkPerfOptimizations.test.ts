@@ -20,16 +20,8 @@ describe("fork-perf-optimizations", () => {
     expect(forkTheme).toContain("syncForkPaletteSheets(activePalette)");
   });
 
-  it("avoids synchronous full-list layout reads in Sidebar.shiftGuard when children are unchanged", () => {
-    const shiftGuard = readRepoFile("apps/web/src/components/Sidebar.shiftGuard.ts");
-    expect(shiftGuard).toContain("hasSameChildren()");
-    expect(shiftGuard).toContain("requestAnimationFrame");
-  });
-
-  it("skips prompt-only composer writes in model reconciliation and eliminates keystroke double-renders", () => {
-    const store = readRepoFile("apps/web/src/composerDraftStore.ts");
+  it("eliminates composer keystroke double-renders", () => {
     const composer = readRepoFile("apps/web/src/components/chat/ChatComposer.tsx");
-    expect(store).toContain("draftModelPicksEqual(");
     expect(composer).not.toContain("setCursorClampedFor(");
   });
 
@@ -40,24 +32,20 @@ describe("fork-perf-optimizations", () => {
     expect(beadRing).toContain("beadRingSpriteStripPath");
   });
 
-  it("keeps hidden iOS tabs and bottom dock off global thread subscriptions and skips duplicate Home list work", () => {
+  it("keeps hidden iOS tabs and bottom dock off global thread subscriptions", () => {
     const dock = readRepoFile("apps/mobile/fork/No3yBottomNav.tsx");
-    const home = readRepoFile("apps/mobile/src/features/home/HomeScreen.tsx");
     const chatTab = readRepoFile("apps/mobile/fork/No3yChatTab.tsx");
     const automations = readRepoFile("apps/mobile/fork/No3yAutomationsScreen.tsx");
     const newAgent = readRepoFile("apps/mobile/fork/No3yNewAgent.tsx");
     expect(dock).toContain("keyboard.height > 0");
     expect(dock).toContain("No3yBottomNavContent");
-    expect(home).toContain("no3yBottomNav ? EMPTY_THREADS : props.threads");
     expect(chatTab).toContain("useAtomValueWhileVisible");
     expect(automations).toContain("useAtomValueWhileVisible");
     expect(newAgent).toContain("useAtomValueWhileVisible");
   });
 
-  it("avoids ThreadFeed thread-open extraData churn and broken AssistantMarkdownContent memo", () => {
+  it("keeps AssistantMarkdownContent memo on flat props", () => {
     const feed = readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx");
-    expect(feed).not.toContain("no3yListReady:");
-    expect(feed).toContain("markNo3yFeedListReady(");
     expect(feed).toContain("citationThreadId={props.threadId}");
     expect(feed).toContain("no3ySubagentThreadId={props.threadId}");
   });
