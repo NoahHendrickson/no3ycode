@@ -1229,17 +1229,41 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // width setting or the canvas insets (which resize its row frame), never with
   // streamed content; measuring per content frame would force a layout on every chunk.
   const measuredLaneWidthRef = useRef<string | null>(null);
-  const observeLaneWidth = (lane: HTMLDivElement | null) => {
-    const frame = lane?.parentElement;
-    if (!lane || !frame) return;
-    return observeResize([frame, lane], () => {
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const laneNodesRef = useRef(new Set<HTMLDivElement>());
+  const activeLaneObserverRef = useRef<{
+    readonly lane: HTMLDivElement;
+    readonly stop: () => void;
+  } | null>(null);
+  const attachSingleLaneObserver = (lane: HTMLDivElement) => {
+    const frame = lane.parentElement;
+    if (!frame) return;
+    const stop = observeResize([frame, lane], () => {
       const widths = `${frame.clientWidth}:${lane.clientWidth}`;
       if (widths === measuredLaneWidthRef.current) return;
       measuredLaneWidthRef.current = widths;
       const viewportElement = lane.closest<HTMLElement>("[data-assistant-citation-viewport]");
       if (viewportElement) measureTimelineGutter(viewportElement);
     });
+    activeLaneObserverRef.current = { lane, stop };
   };
+  const observeLaneWidth = (lane: HTMLDivElement | null) => {
+    if (!lane || !lane.parentElement) return;
+    laneNodesRef.current.add(lane);
+    if (activeLaneObserverRef.current === null) {
+      attachSingleLaneObserver(lane);
+    }
+    return () => {
+      laneNodesRef.current.delete(lane);
+      if (activeLaneObserverRef.current?.lane === lane) {
+        activeLaneObserverRef.current.stop();
+        activeLaneObserverRef.current = null;
+        const nextLane = laneNodesRef.current.values().next().value;
+        if (nextLane) attachSingleLaneObserver(nextLane);
+      }
+    };
+  };
+  /* fork:end fork-perf-optimizations */
   const attachTimelineViewportElement = (viewportElement: HTMLDivElement | null) => {
     setTimelineViewportElement(viewportElement);
     if (!viewportElement) return;

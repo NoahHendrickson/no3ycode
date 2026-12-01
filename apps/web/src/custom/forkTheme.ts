@@ -38,6 +38,7 @@ import {
 import { setActiveForkPalette, useActiveForkPalette, useIsInletActive } from "./forkActivePalette";
 import { syncForkGlassFloorColor } from "./forkGlassFloorColor";
 import { syncForkGlassPopupCutout } from "./forkGlassPopupCutout";
+import { syncForkPaletteSheets } from "./forkPaletteSheets";
 import { isForkSidebarVibrancyApplied, syncForkSidebarVibrancy } from "./forkSidebarVibrancy";
 import { syncForkTopbarHeightFromRoot } from "./forkTopbarHeight";
 import type { ThemePreference } from "../themePalette";
@@ -358,6 +359,7 @@ function syncForkPaletteFromStorage(): void {
   if (typeof document !== "undefined") {
     const root = document.documentElement;
     applyForkPaletteAttribute(root, activePalette);
+    syncForkPaletteSheets(activePalette);
     if (activePalette === INLET_THEME) root.setAttribute(INLET_COLOR_ATTRIBUTE, inletColor);
     else root.removeAttribute(INLET_COLOR_ATTRIBUTE);
     setForkDesktopThemeOverride(

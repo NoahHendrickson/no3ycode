@@ -111,6 +111,10 @@ import { No3yThreadsListView } from "../../../fork/No3yThreadsListView";
 import { useNo3yBottomNavEnabled } from "../../../fork/no3yBottomNavEnabled";
 import { No3yThreadsHeader } from "../../../fork/No3yScreenHeader";
 /* fork:end no3y-mobile-redesign */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+const EMPTY_THREADS: ReadonlyArray<EnvironmentThreadShell> = [];
+const EMPTY_PENDING_TASKS: ReadonlyArray<PendingNewTask> = [];
+/* fork:end fork-perf-optimizations */
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -426,14 +430,22 @@ export function HomeScreen(props: HomeScreenProps) {
   } = listEnvironments;
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  // The dock layout hides the native header, so an empty list keeps Settings and Usage here,
+  // and only that layout swaps in the Flat Glass list.
+  const no3yBottomNav = useNo3yBottomNavEnabled();
+  /* fork:end no3y-mobile-redesign */
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
-    threads: props.threads,
-    pendingTasks: props.pendingTasks,
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations
+       No3yThreadsListView runs its own grouping pipeline; skip upstream's duplicate list build on iPhone. */
+    threads: no3yBottomNav ? EMPTY_THREADS : props.threads,
+    pendingTasks: no3yBottomNav ? EMPTY_PENDING_TASKS : props.pendingTasks,
+    /* fork:end fork-perf-optimizations */
     environmentId: props.selectedEnvironmentId,
     projectRefs: v2ScopedProjectGroup === null ? null : v2ScopedProjectGroup.projectRefs,
     searchQuery: props.searchQuery,
@@ -643,9 +655,7 @@ export function HomeScreen(props: HomeScreenProps) {
         "this environment");
   const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length, m);
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  // The dock layout hides the native header, so an empty list keeps Settings and Usage here,
-  // and only that layout swaps in the Flat Glass list.
-  const no3yBottomNav = useNo3yBottomNavEnabled();
+  // `no3yBottomNav` is resolved above so upstream's useThreadListV2 skips duplicate work on iPhone.
   /* fork:end no3y-mobile-redesign */
 
   if (!hasAnyThreads) {
@@ -703,7 +713,9 @@ export function HomeScreen(props: HomeScreenProps) {
 
   const listHeader = Platform.OS === "ios" ? undefined : <HomeTopContentSpacer />;
 
-  const v2ListHeader = (
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const v2ListHeader = no3yBottomNav ? null : (
+    /* fork:end fork-perf-optimizations */
     <>
       {listHeader}
       <HostPressureBanner />

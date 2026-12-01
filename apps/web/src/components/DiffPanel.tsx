@@ -317,7 +317,9 @@ export default function DiffPanel({
   const threadFolderIsRepo = gitStatusQuery.data?.isRepo ?? true;
   // The checkout the Git scopes read: the thread's folder, or a repository the thread changed.
   // A plain folder has no history of its own, so it starts on the latest one changed.
-  const repositoryStructure = useQuietThreadProjection(routeThreadRef);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const repositoryStructure = useQuietThreadProjection(visible ? routeThreadRef : null);
+  /* fork:end fork-perf-optimizations */
   const tracksFolders = (activeProject?.trackedFolders?.length ?? 0) > 0;
   const threadWorktreePath = activeThread?.worktreePath ?? null;
   // Unchanged repositories are listed too: work done outside a turn only shows in these scopes.
@@ -672,8 +674,10 @@ export default function DiffPanel({
   const canSelectBranchBase = canReadFiles && canRefreshGitDiff && selectedGitScope === "branch";
   const branchRefsCwd = branchDiffPreview.data?.cwd ?? gitCwd;
   const localBranchRefs = useEnvironmentQuery(
-    canSelectBranchBase && activeThread && branchRefsCwd
-      ? vcsEnvironment.listRefs({
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    visible && canSelectBranchBase && activeThread && branchRefsCwd
+      ? /* fork:end fork-perf-optimizations */
+        vcsEnvironment.listRefs({
           environmentId: activeThread.environmentId,
           input: {
             cwd: branchRefsCwd,
@@ -686,8 +690,10 @@ export default function DiffPanel({
       : null,
   );
   const remoteBranchRefs = useEnvironmentQuery(
-    canSelectBranchBase && activeThread && branchRefsCwd
-      ? vcsEnvironment.listRefs({
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    visible && canSelectBranchBase && activeThread && branchRefsCwd
+      ? /* fork:end fork-perf-optimizations */
+        vcsEnvironment.listRefs({
           environmentId: activeThread.environmentId,
           input: {
             cwd: branchRefsCwd,

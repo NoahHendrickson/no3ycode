@@ -17,7 +17,7 @@
  * overlay simply never fired.
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { THREAD_MAIN_CONTENT_MIN_WIDTH } from "../components/threadSidebarWidth";
 
@@ -163,11 +163,13 @@ function sameNodes(left: readonly Element[], right: readonly Element[]): boolean
  * every frame of one is exactly the cost this app does not pay.
  */
 export function useSidebarOverlayOnNarrowChat(routeKey: string): void {
+  const syncRef = useRef<((forceMeasure: boolean) => void) | null>(null);
+
   useEffect(() => {
     let measured: readonly Element[] = [];
     let watched: readonly Element[] = [];
 
-    const sync = () => {
+    const sync = (forceMeasure: boolean) => {
       const targets = resolveOverlayTargets(document);
       if (!targets) return;
 
@@ -190,7 +192,8 @@ export function useSidebarOverlayOnNarrowChat(routeKey: string): void {
       const nextMeasured = [targets.chatColumn, targets.container].filter(
         (node): node is Element => node instanceof Element,
       );
-      if (!sameNodes(nextMeasured, measured)) {
+      const measuredChanged = !sameNodes(nextMeasured, measured);
+      if (measuredChanged) {
         // observe() re-notifies for every new target, which re-enters here —
         // hence only on an actual change, so the re-entry finds none and stops.
         sizes.disconnect();
@@ -198,16 +201,28 @@ export function useSidebarOverlayOnNarrowChat(routeKey: string): void {
         measured = nextMeasured;
       }
 
-      syncSidebarOverlay(targets);
+      if (forceMeasure || measuredChanged) {
+        syncSidebarOverlay(targets);
+      }
     };
 
-    const sizes = new ResizeObserver(sync);
-    const mutations = new MutationObserver(sync);
-    sync();
+    const sizes = new ResizeObserver(() => sync(true));
+    const mutations = new MutationObserver(() => sync(true));
+    syncRef.current = sync;
+    sync(true);
 
     return () => {
+      syncRef.current = null;
       sizes.disconnect();
       mutations.disconnect();
     };
+  }, []);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- re-checks DOM targets on route switch without tearing down observers
+  useEffect(() => {
+    void routeKey;
+    // Route changes within the same mounted chat column keep existing observers and avoid
+    // forcing a synchronous clientWidth reflow; only newly mounted columns trigger a measure.
+    syncRef.current?.(false);
   }, [routeKey]);
 }

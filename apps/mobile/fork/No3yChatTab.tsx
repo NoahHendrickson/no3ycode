@@ -20,6 +20,10 @@ import { View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { AppText as Text } from "../src/components/ui/AppText";
+import {
+  useAtomValueWhileVisible,
+  useHomeRouteVisible,
+} from "../src/features/home/home-route-visibility";
 import { useThreadListActions } from "../src/features/home/useThreadListActions";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -79,7 +83,8 @@ function ChatList(props: { readonly topInset: number; readonly bottomInset: numb
   const navigation = useNavigation();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const visible = useHomeRouteVisible();
+  const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible);
   const { providersByEnvironmentId, pinningEnvironmentIds, titleRegenerationEnvironmentIds } =
     useAtomValue(threadListEnvironmentsAtom);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);

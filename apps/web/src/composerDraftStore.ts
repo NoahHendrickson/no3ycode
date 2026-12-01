@@ -4644,9 +4644,40 @@ export function subscribeComposerDraftModelReconciliation(input: {
   readonly pendingThreadIdsAtom: (environmentId: EnvironmentId) => Atom.Atom<ReadonlySet<ThreadId>>;
 }): () => void {
   const draftsAtom = Atom.make(composerDraftStore.getState());
-  const unsubscribeDrafts = composerDraftStore.subscribe((state) =>
-    input.registry.set(draftsAtom, state),
-  );
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const draftModelPicksEqual = (
+    prev: Record<string, ComposerThreadDraftState>,
+    next: Record<string, ComposerThreadDraftState>,
+  ) => {
+    if (prev === next) return true;
+    const prevKeys = Object.keys(prev);
+    const nextKeys = Object.keys(next);
+    if (prevKeys.length !== nextKeys.length) return false;
+    for (const key of nextKeys) {
+      const a = prev[key];
+      const b = next[key];
+      if (a === b) continue;
+      if (
+        !a ||
+        !b ||
+        a.activeProvider !== b.activeProvider ||
+        a.modelSelectionByProvider !== b.modelSelectionByProvider
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const unsubscribeDrafts = composerDraftStore.subscribe((state, prevState) => {
+    if (
+      state.draftThreadsByThreadKey === prevState.draftThreadsByThreadKey &&
+      draftModelPicksEqual(prevState.draftsByThreadKey, state.draftsByThreadKey)
+    ) {
+      return;
+    }
+    input.registry.set(draftsAtom, state);
+  });
+  /* fork:end fork-perf-optimizations */
   const threadKeysAtom = Atom.map(
     input.threadRefsAtom,
     (refs) => new Set(refs.map(scopedThreadKey)),

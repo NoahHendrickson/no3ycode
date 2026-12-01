@@ -32,7 +32,10 @@ export function beadRingEase(progress: number): number {
 /** The SVG path (56x56 units, stroke it 2 x half width, round caps) at `progress` 0..1 of a loop.
     The still frame passes `stretch` 0 to keep the design frame. */
 export function beadRingPath(progress: number, stretch: number): string {
-  "worklet";
+  return beadRingPathAtOffset(progress, stretch, 0);
+}
+
+function beadRingPathAtOffset(progress: number, stretch: number, offsetX: number): string {
   const p = progress - Math.floor(progress);
   const t = p * BEAD_RING_PERIOD;
   const pulling = p < 0.5;
@@ -56,17 +59,32 @@ export function beadRingPath(progress: number, stretch: number): string {
     // 6 units long, shrinking to a dot.
     tails.push(front - (6 - (6 * k) / (PIECES - 1)) / RING_RADIUS);
   }
+  const cx = 28 + offsetX;
   let d = "";
   for (let k = 0; k <= PIECES; k++) {
     const from = tails[k]!;
     // A dot still needs a sliver of arc for its round caps to draw.
     const to = Math.max(heads[k]!, from + 0.001);
-    const x1 = 28 + RING_RADIUS * Math.cos(from);
+    const x1 = cx + RING_RADIUS * Math.cos(from);
     const y1 = 28 + RING_RADIUS * Math.sin(from);
-    const x2 = 28 + RING_RADIUS * Math.cos(to);
+    const x2 = cx + RING_RADIUS * Math.cos(to);
     const y2 = 28 + RING_RADIUS * Math.sin(to);
     const large = to - from > Math.PI ? 1 : 0;
     d += `M${x1.toFixed(3)} ${y1.toFixed(3)}A${RING_RADIUS} ${RING_RADIUS} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+  }
+  return d;
+}
+
+/** Frame count baked into the horizontal sprite strip (~25 fps over one 1.9s loop). */
+export const BEAD_RING_STRIP_FRAMES = 48;
+export const BEAD_RING_CELL_SIZE = 56;
+
+/** One pre-baked horizontal SVG film strip of all loop frames, shifted on the native driver. */
+export function beadRingSpriteStripPath(frameCount = BEAD_RING_STRIP_FRAMES): string {
+  let d = "";
+  for (let i = 0; i < frameCount; i++) {
+    const eased = beadRingEase(i / frameCount);
+    d += beadRingPathAtOffset(eased, BEAD_RING_STRETCH, i * BEAD_RING_CELL_SIZE);
   }
   return d;
 }

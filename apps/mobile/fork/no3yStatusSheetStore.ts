@@ -1,8 +1,4 @@
-/**
- * The live status the no3y status sheet lists — see `.fork/customizations.yaml#no3y-mobile-redesign`.
- * The thread screen's status pill publishes it with its action closures, since a route cannot
- * take functions as params; the sheet reads it by thread key.
- */
+/** Per-thread status sheet store (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { PendingBackgroundWorkItem } from "@t3tools/client-runtime/state/thread-execution";
 import type { OrchestrationV2Subagent, ScopedThreadRef } from "@t3tools/contracts";
 import { useSyncExternalStore } from "react";
@@ -42,21 +38,35 @@ export interface No3yStatusSheetModel {
 }
 
 const models = new Map<string, No3yStatusSheetModel>();
-const listeners = new Set<() => void>();
+const listenersByThread = new Map<string, Set<() => void>>();
+
+export function hasNo3yStatusSheetListener(threadKey: string): boolean {
+  const set = listenersByThread.get(threadKey);
+  return set !== undefined && set.size > 0;
+}
 
 export function publishNo3yStatusSheet(threadKey: string, model: No3yStatusSheetModel | null) {
   if (model === null) models.delete(threadKey);
   else models.set(threadKey, model);
+  const listeners = listenersByThread.get(threadKey);
+  if (!listeners || listeners.size === 0) return;
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
 export function useNo3yStatusSheetModel(threadKey: string): No3yStatusSheetModel | null {
-  return useSyncExternalStore(subscribe, () => models.get(threadKey) ?? null);
+  return useSyncExternalStore(
+    (listener) => {
+      let set = listenersByThread.get(threadKey);
+      if (set === undefined) {
+        set = new Set();
+        listenersByThread.set(threadKey, set);
+      }
+      set.add(listener);
+      return () => {
+        set.delete(listener);
+        if (set.size === 0) listenersByThread.delete(threadKey);
+      };
+    },
+    () => models.get(threadKey) ?? null,
+  );
 }

@@ -186,7 +186,12 @@ export function ComposerEditor({
       findMath: markdownMathRanges,
       preserveTrailingFrom: confirmedTokens.tokens,
     });
-    setConfirmedTokens({ value: props.value, tokens });
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    // Avoid synchronous double-renders on plain-text keystrokes when there are no inline tokens.
+    if (tokens.length > 0 || confirmedTokens.tokens.length > 0) {
+      setConfirmedTokens({ value: props.value, tokens });
+    }
+    /* fork:end fork-perf-optimizations */
   }
   const bodyText = useComposerTextRole();
   const theme = useUniwindTheme();
@@ -196,8 +201,16 @@ export function ComposerEditor({
 
   const skillLabels = useMemo(() => composerSkillLabels(skills), [skills]);
   const { modelsBySource, modelTokens } = useComposerModelTokens(props.value, models);
-  const chipTextColor = createNativeComposerTheme(theme).text;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const { chipTextColor, themeJson } = useMemo(() => {
+    const nativeTheme = createNativeComposerTheme(theme);
+    return { chipTextColor: nativeTheme.text, themeJson: JSON.stringify(nativeTheme) };
+  }, [theme]);
+  /* fork:end fork-perf-optimizations */
   const tokensJson = useMemo(() => {
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    if (tokens.length === 0 && modelTokens.length === 0) return "[]";
+    /* fork:end fork-perf-optimizations */
     return JSON.stringify(
       composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {
         const model = token.type === "model" ? modelsBySource.get(token.source) : undefined;
@@ -332,33 +345,41 @@ export function ComposerEditor({
     },
     [nativeEventSnapshotsRef, readResetGeneration],
   );
-  const applyNativeChange = (event: NativeEditorEvent["nativeEvent"]) => {
-    const acknowledgedEventCount = acceptNativeEvent(event);
-    if (acknowledgedEventCount === false) return;
-    onChangeText(event.value);
-    onSelectionChange?.(event.selection);
-    setMostRecentEventCount(acknowledgedEventCount);
-    forceNativeEventRender((sequence) => sequence + 1);
-  };
-  useImperativeHandle(ref, () => ({
-    focus: () => settleViewCommand(nativeRef.current?.focus()),
-    blur: () => settleViewCommand(nativeRef.current?.blur()),
-    setSelection: (nextSelection) =>
-      settleViewCommand(nativeRef.current?.setSelection(nextSelection.start, nextSelection.end)),
-    // Tapping outside the editor makes iOS accept a pending autocorrection, and that edit's
-    // event can reach JS after the tap's handler has already read the draft.
-    flushPendingInput: async () => {
-      const state = await Promise.resolve()
-        .then(() => nativeRef.current?.readState())
-        .catch(() => undefined);
-      // Acknowledging past a paste JS has not received yet would get the paste rejected.
-      if (state && state.pasteEventCount <= mostRecentEventCountRef.current) {
-        applyNativeChange(state);
-      }
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const applyNativeChange = useCallback(
+    (event: NativeEditorEvent["nativeEvent"]) => {
+      const acknowledgedEventCount = acceptNativeEvent(event);
+      if (acknowledgedEventCount === false) return;
+      onChangeText(event.value);
+      onSelectionChange?.(event.selection);
+      setMostRecentEventCount(acknowledgedEventCount);
+      forceNativeEventRender((sequence) => sequence + 1);
     },
-  }));
-  const themeJson = JSON.stringify(createNativeComposerTheme(theme));
-  const resolvedTextStyle = StyleSheet.flatten(textStyle) ?? {};
+    [acceptNativeEvent, onChangeText, onSelectionChange],
+  );
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => settleViewCommand(nativeRef.current?.focus()),
+      blur: () => settleViewCommand(nativeRef.current?.blur()),
+      setSelection: (nextSelection) =>
+        settleViewCommand(nativeRef.current?.setSelection(nextSelection.start, nextSelection.end)),
+      // Tapping outside the editor makes iOS accept a pending autocorrection, and that edit's
+      // event can reach JS after the tap's handler has already read the draft.
+      flushPendingInput: async () => {
+        const state = await Promise.resolve()
+          .then(() => nativeRef.current?.readState())
+          .catch(() => undefined);
+        // Acknowledging past a paste JS has not received yet would get the paste rejected.
+        if (state && state.pasteEventCount <= mostRecentEventCountRef.current) {
+          applyNativeChange(state);
+        }
+      },
+    }),
+    [applyNativeChange],
+  );
+  const resolvedTextStyle = useMemo(() => StyleSheet.flatten(textStyle) ?? {}, [textStyle]);
+  /* fork:end fork-perf-optimizations */
   return (
     <NativeView
       ref={nativeRef}

@@ -1,9 +1,8 @@
 /**
- * A sent message rises from the composer into place — `.fork/customizations.yaml#no3y-mobile-redesign`.
- * List rows mount in recycled containers the list hides until ready and places a moment later, and
- * the JS thread is busiest right after a send, so a UI-thread frame callback waits for the placed row.
+ * Sent message rises from the composer into place (`.fork/customizations.yaml#no3y-mobile-redesign`).
+ * Readiness lives in a tiny store subscribed only by rising bubbles so thread open never flips extraData.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useWindowDimensions } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -29,10 +28,31 @@ const PLACEMENT_FRAMES = 90;
 // still pending offline) renders in place instead of rising again.
 const risen = new Set<string>();
 
+let readyFeedKey: string | null = null;
+const readyListeners = new Set<() => void>();
+
+export function markNo3yFeedListReady(feedKey: string | null) {
+  if (readyFeedKey === feedKey) return;
+  readyFeedKey = feedKey;
+  for (const listener of readyListeners) listener();
+}
+
+function useNo3yFeedListReady(feedKey: string): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      readyListeners.add(listener);
+      return () => {
+        readyListeners.delete(listener);
+      };
+    },
+    () => readyFeedKey === feedKey,
+  );
+}
+
 interface RiseProps {
   readonly messageId: string;
-  /** The list shows its rows; the rise starts then, once. */
-  readonly visible: boolean;
+  /** The feed key whose list readiness starts the rise. */
+  readonly feedKey: string;
   /** The feed's bottom overlay height: the composer and the gap above it. */
   readonly composerInset: SharedValue<number>;
   /** KeyboardStickyView's `opened` offset: the composer rises by the keyboard less this. */
@@ -47,6 +67,7 @@ export function No3ySentBubbleRise(props: RiseProps & { readonly rise: boolean }
 }
 
 function RisingBubble(props: RiseProps) {
+  const visible = useNo3yFeedListReady(props.feedKey);
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   // The composer rides the keyboard the way KeyboardStickyView moves it: height plus its offset.
@@ -63,7 +84,7 @@ function RisingBubble(props: RiseProps) {
   }));
   const { composerInset, composerKeyboardOffset, messageId } = props;
   const [placed, setPlaced] = useState(false);
-  const waiting = props.visible && !placed && !reduceMotion;
+  const waiting = visible && !placed && !reduceMotion;
   useEffect(() => {
     risen.add(messageId);
   }, [messageId]);
@@ -94,10 +115,10 @@ function RisingBubble(props: RiseProps) {
   }, false);
   useEffect(() => waitForPlacement.setActive(waiting), [waiting, waitForPlacement]);
   useEffect(() => {
-    if (!reduceMotion || !props.visible || faded.current) return;
+    if (!reduceMotion || !visible || faded.current) return;
     faded.current = true;
     opacity.set(withTiming(1, { duration: FADE_MS, easing: EASE_OUT }));
-  }, [reduceMotion, props.visible, opacity]);
+  }, [reduceMotion, visible, opacity]);
   return (
     <Animated.View ref={ref} style={style}>
       {props.children}

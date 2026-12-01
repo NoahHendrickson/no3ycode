@@ -54,7 +54,11 @@ import {
   useComposerDraftResetGeneration,
 } from "../../state/use-composer-drafts";
 import type { ComposerDocumentAttachment } from "../../lib/composerContext";
-import { useProject, useVisibleThreadShells } from "../../state/entities";
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { useAtomValueWhileVisible } from "../home/home-route-visibility";
+import { environmentThreadShells } from "../../state/threads";
+/* fork:end fork-perf-optimizations */
+import { useProject } from "../../state/entities";
 import { useMentionableEnvironments } from "../../state/environments";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentScopeDenied } from "../../state/session";
@@ -450,7 +454,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     draftMessage: draftMessage,
     ownerKey: composerDraftKey,
     environmentId: props.environmentId,
-    threadShells: useVisibleThreadShells(),
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    threadShells: useAtomValueWhileVisible(
+      environmentThreadShells.visibleThreadShellsAtom,
+      draftMessage.includes("@") || draftMessage.includes("#"),
+    ),
+    /* fork:end fork-perf-optimizations */
     environments: offersLinkedEnvironments(props.serverConfig)
       ? mentionableEnvironments
       : NO_MACHINES,
@@ -798,17 +807,20 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           Platform.OS === "android" ? themeColorWithAlpha(composerPanel, 1) : undefined,
       }}
     >
-      {/* Use a plain View: Reanimated Animated.View drops experimental_backgroundImage on Android. */}
-      <View
-        className={
-          Platform.OS === "android"
-            ? "hidden"
-            : "absolute inset-0 bg-linear-to-b from-screen/0 via-screen/60 to-screen/90"
-        }
-        pointerEvents="none"
-      />
       {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
-      {no3yCard ? <No3yBottomScrim color={no3yScreenColor} /> : null}
+      {no3yCard ? (
+        <No3yBottomScrim color={no3yScreenColor} />
+      ) : (
+        /* Use a plain View: Reanimated Animated.View drops experimental_backgroundImage on Android. */
+        <View
+          className={
+            Platform.OS === "android"
+              ? "hidden"
+              : "absolute inset-0 bg-linear-to-b from-screen/0 via-screen/60 to-screen/90"
+          }
+          pointerEvents="none"
+        />
+      )}
       {/* fork:end no3y-mobile-redesign */}
       <Animated.View
         className="relative w-full self-center"

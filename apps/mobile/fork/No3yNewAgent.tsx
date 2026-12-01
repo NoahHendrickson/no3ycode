@@ -3,7 +3,6 @@
  * do?" below once picked, plus worktree/branch/machine pills above the composer — see
  * `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
-import { useAtomValue } from "@effect/atom-react";
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import FolderTreeIcon from "@hugeicons/core-free-icons/FolderTreeIcon";
@@ -53,6 +52,10 @@ import {
   resolveNewTaskBranchLabel,
   resolveNewTaskWorkspaceLabel,
 } from "../src/features/threads/new-task-context-presentation";
+import {
+  useAtomValueWhileVisible,
+  useHomeRouteVisible,
+} from "../src/features/home/home-route-visibility";
 import { useNewTaskFlow } from "../src/features/threads/new-task-flow-provider";
 import {
   getProjectScopeSelectionTarget,
@@ -245,6 +248,11 @@ function ProjectRow(props: {
   });
   const rowStyle = useAnimatedStyle(() => {
     const progress = collapse.get();
+    if (progress === 0) {
+      return NATIVE_LIQUID_GLASS_SUPPORTED
+        ? { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] }
+        : { opacity: 1, transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] };
+    }
     const visible =
       selected ||
       no3yRowVisibleForCollapse({
@@ -254,7 +262,7 @@ function ProjectRow(props: {
         rowPitch: ROW_PITCH,
         viewportHeight: viewportHeight.get(),
       });
-    if (!visible || progress === 0) {
+    if (!visible) {
       return NATIVE_LIQUID_GLASS_SUPPORTED
         ? { transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] }
         : { opacity: 1, transform: [{ translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] };
@@ -473,7 +481,8 @@ function ProjectTiles(props: {
   const { searching: searchOpen, searchQuery } = useNewAgentSearch();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const visible = useHomeRouteVisible();
+  const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible);
   const serverConfigs = useServerConfigs();
   const { connectedEnvironments } = useRemoteConnectionStatus();
   const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });

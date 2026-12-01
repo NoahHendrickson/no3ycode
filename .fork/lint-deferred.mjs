@@ -37,7 +37,7 @@ export const DEFERRED_LINT_RULES = [
   ["react/refs", 15],
   ["react/set-state-in-effect", 4],
   // +2 in the 2026-11-22 sync: Sidebar.tsx's route-departure callbacks for upstream's settle fix.
-  ["t3code/no-manual-memo", 125],
+  ["t3code/no-manual-memo", 124],
   ["t3code/no-outset-state-indicators", 4],
   // Section dividers in the vendored design-mode engine, kept verbatim for re-syncs.
   ["t3code/no-low-value-comments", 794],

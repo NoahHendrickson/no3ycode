@@ -11,7 +11,9 @@ import {
   useProjects,
   useQuietThreadShell,
   useServerConfigs,
-  useThreadShells,
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  useQuietThreadShells,
+  /* fork:end fork-perf-optimizations */
 } from "~/state/entities";
 import {
   threadPullRequestKeysEqual,
@@ -860,7 +862,9 @@ function PullRequestSurfaceIcon({
   const resolvedEnvironmentId =
     (surface.environmentId as EnvironmentId | undefined) ?? environmentId;
   const projects = useProjects();
-  const threads = useThreadShells();
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const threads = useQuietThreadShells();
+  /* fork:end fork-perf-optimizations */
   const project = projects.find(
     (entry) => entry.environmentId === resolvedEnvironmentId && entry.id === surface.projectId,
   );
