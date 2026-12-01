@@ -122,3 +122,19 @@ for (const file of ENV_FILES) {
   if (existing) NodeFS.rmSync(target);
   NodeFS.symlinkSync(source, target);
 }
+
+// fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+// Hooks run from the tracked .vite-hooks, not vp's generated .vite-hooks/_, which exists only in
+// checkouts that installed. Every worktree of the clone shares core.hooksPath.
+const gitConfig = (...args: Array<string>) =>
+  NodeChildProcess.spawnSync("git", ["config", "--local", ...args], {
+    cwd: worktree,
+    encoding: "utf8",
+  });
+if (gitConfig("--get", "core.hooksPath").stdout.trim() !== ".vite-hooks") {
+  const set = gitConfig("core.hooksPath", ".vite-hooks");
+  if (set.status !== 0) {
+    process.stderr.write(`Could not point core.hooksPath at .vite-hooks: ${set.stderr}\n`);
+  }
+}
+// fork:end fork-commit-checks

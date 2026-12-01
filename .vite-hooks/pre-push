@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# Fork-owned — see .fork/customizations.yaml#fork-commit-checks
+. .fork/hook-deps.sh
+# A push that only deletes refs has nothing to check.
+pushes=
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in *[!0]*) pushes=1 ;; esac
+done
+[ -n "$pushes" ] || exit 0
+exec vp run check:changed

@@ -193,6 +193,34 @@
     - apps/web/src/__fork_guards__/checkChangedBudget.test.ts
     - scripts/check-changed.test.ts
 
+- id: fork-commit-checks
+  intent: >
+    A commit runs the fork's lints (lint-owned and design lint) after vp fmt
+    and vp lint, when its staged files can change their verdict, and a push
+    runs check:changed, which adds lint-owned and, when CI would run the web
+    tests, the fork guards. Hooks run from the tracked .vite-hooks:
+    setup-worktree points the clone's shared core.hooksPath there, because
+    vp's generated .vite-hooks/_ exists only in checkouts that installed, and
+    most agent worktrees never ran setup, so their commits ran no hook at all.
+    A hook in a worktree without dependencies stops and says to run vp i.
+  files:
+    - .fork/commit-checks.mjs
+    - .fork/commit-checks.d.mts
+    - .fork/hook-deps.sh
+    - .vite-hooks/pre-push
+    - apps/web/src/__fork_guards__/forkCommitChecks.test.ts
+  shadows: []
+  watch:
+    - .vite-hooks/pre-commit
+    - vite.config.ts
+    - scripts/setup-worktree.ts
+    - scripts/check-changed.ts
+    - scripts/check-changed.test.ts
+    # --quiet keeps the hooks' output to the counts that decide.
+    - .fork/lint-owned.mjs
+  verify:
+    - apps/web/src/__fork_guards__/forkCommitChecks.test.ts
+
 - id: ci-runners
   intent: >
     CI jobs run on GitHub-hosted runners (ubuntu-latest / macos-latest) with

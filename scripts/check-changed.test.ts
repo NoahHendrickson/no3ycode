@@ -389,6 +389,9 @@ function launcherFixture(
     "scripts/check-changed.ts",
     "scripts/check-changed-command.ts",
     ".github/scripts/ci-changes.cjs",
+    /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+    ".fork/commit-checks.mjs",
+    /* fork:end fork-commit-checks */
   ]) {
     write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
   }
