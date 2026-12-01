@@ -33,6 +33,10 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import type { AppBarMenu } from "../src/components/ui/AppBar.types";
 import * as Dialog from "../src/components/ui/Dialog";
 import { Menu } from "../src/components/ui/Menu";
+import {
+  useAtomValueWhileVisible,
+  useHomeRouteVisible,
+} from "../src/features/home/home-route-visibility";
 import { useThreadListActions } from "../src/features/home/useThreadListActions";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -601,7 +605,8 @@ function AutomationRuns(props: {
 }) {
   const { palette } = props;
   const [limit, setLimit] = useState(NO3Y_RUNS_PAGE);
-  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const visible = useHomeRouteVisible();
+  const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible);
   const projects = useProjects();
   const actions = useThreadListActions();
   const runs = listNo3yAutomationRunThreads({
@@ -613,11 +618,11 @@ function AutomationRuns(props: {
   const kindOf = (thread: EnvironmentThreadShell) =>
     resolveNo3yThreadCardStatusKind(thread, { now: nowIso });
   const shown = groupNo3yRuns(runs, kindOf, limit).flatMap((group) => group.runs);
+  const projectByKey = new Map(
+    projects.map((project) => [`${project.environmentId}:${project.id}`, project]),
+  );
   const projectOf = (thread: EnvironmentThreadShell) =>
-    projects.find(
-      (project) =>
-        project.environmentId === thread.environmentId && project.id === thread.projectId,
-    ) ?? null;
+    projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null;
   if (runs.length === 0) {
     return (
       <Text style={{ fontSize: 14, color: palette.metaInk }}>

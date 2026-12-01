@@ -1411,7 +1411,10 @@ function ArtifactTemplateCard(props: {
 const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   readonly markdown: string;
   readonly environmentId: EnvironmentId;
-  readonly citationSource?: Pick<AssistantCitation, "threadId" | "messageId">;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  readonly citationThreadId?: ThreadId;
+  readonly citationMessageId?: MessageId;
+  /* fork:end fork-perf-optimizations */
   readonly onCiteAssistantText?: (citation: AssistantCitation) => void;
   readonly markdownStyles: MarkdownStyleSet;
   readonly linkHandlers: MarkdownLinkHandlers;
@@ -1421,14 +1424,15 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   readonly skills?: ReadonlyArray<SelectableMarkdownSkill> | undefined;
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
   /** The thread the message is in, whose family holds the idle subagents it links to. */
-  readonly no3ySubagentChips?: { readonly threadId: ThreadId; readonly streaming?: boolean };
+  readonly no3ySubagentThreadId?: ThreadId;
+  readonly no3ySubagentStreaming?: boolean;
   /* fork:end no3y-subagent-link-chip */
 }) {
   const gt = useGT();
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
   const subagentChips = useNo3ySubagentLinkChips(
     props.environmentId,
-    props.no3ySubagentChips?.threadId ?? null,
+    props.no3ySubagentThreadId ?? null,
     useLiveThreadLinkLabels(
       props.markdown,
       props.environmentId,
@@ -1437,7 +1441,7 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
         linkedThreadEnvironmentIds(props.markdown, props.environmentId),
       ),
     ),
-    props.no3ySubagentChips?.streaming === true,
+    props.no3ySubagentStreaming === true,
   );
   const liveMarkdown = subagentChips.markdown;
   /* fork:end no3y-subagent-link-chip */
@@ -1448,12 +1452,13 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   if (quoteSelection !== null && quoteSelection.markdown !== liveMarkdown) setQuoteSelection(null);
   const quoteChoices = quoteSelection?.selectors ?? [];
   const cite = ({ selector }: (typeof quoteChoices)[number]) => {
-    if (!props.citationSource || !props.onCiteAssistantText) return;
+    if (!props.citationThreadId || !props.citationMessageId || !props.onCiteAssistantText) return;
     setQuoteSelection(null);
     props.onCiteAssistantText({
       version: 1,
       environmentId: props.environmentId,
-      ...props.citationSource,
+      threadId: props.citationThreadId,
+      messageId: props.citationMessageId,
       ...selector,
     });
   };
@@ -1479,8 +1484,9 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
       <AssistantMarkdownBlocks
         markdown={liveMarkdown}
         onCiteText={
-          props.onCiteAssistantText && props.citationSource
-            ? (text, path) => {
+          /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+          props.onCiteAssistantText && props.citationThreadId && props.citationMessageId
+            ? /* fork:end fork-perf-optimizations */ (text, path) => {
                 if (!text.trim()) return;
                 if (text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) {
                   Dialog.alert(
@@ -2338,7 +2344,7 @@ function renderFeedEntry(
             markdown={entry.text}
             environmentId={props.environmentId}
             /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-            no3ySubagentChips={{ threadId: props.threadId }}
+            no3ySubagentThreadId={props.threadId}
             /* fork:end no3y-subagent-link-chip */
             markdownStyles={markdownStyles.assistant}
             linkHandlers={props.markdownLinkHandlers}
@@ -2949,9 +2955,13 @@ function renderFeedEntry(
             <AssistantMarkdownContent
               markdown={renderedText}
               environmentId={props.environmentId}
-              citationSource={{ threadId: props.threadId, messageId: message.id }}
+              /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+              citationThreadId={props.threadId}
+              citationMessageId={message.id}
+              /* fork:end fork-perf-optimizations */
               /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-              no3ySubagentChips={{ threadId: props.threadId, streaming: message.streaming }}
+              no3ySubagentThreadId={props.threadId}
+              no3ySubagentStreaming={message.streaming}
               /* fork:end no3y-subagent-link-chip */
               onCiteAssistantText={props.onCiteAssistantText}
               markdownStyles={styles}
@@ -4060,7 +4070,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       markdown={text}
       environmentId={props.environmentId}
       /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-      no3ySubagentChips={{ threadId: props.threadId }}
+      no3ySubagentThreadId={props.threadId}
       /* fork:end no3y-subagent-link-chip */
       markdownStyles={markdownStyles.assistant}
       linkHandlers={markdownLinkHandlers}

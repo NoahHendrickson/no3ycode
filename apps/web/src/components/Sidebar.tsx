@@ -2608,35 +2608,40 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Prompt titles are read from getState() on route/shell changes — not
   // subscribed per keystroke — so typing in the composer does not rebuild the
   // partition. Leaving the draft (routeThreadKey) is what refreshes the label.
+  const hasDraftThreads = Object.keys(draftThreadsByThreadKey).length > 0;
+  const draftSnapshotRouteKey = hasDraftThreads ? routeThreadKey : null;
   const draftRows = useMemo(
     () =>
-      listSidebarDraftRows({
-        draftsById: draftThreadsByThreadKey,
-        modelSelectionForDraft: (draftId, draft) =>
-          sidebarDraftModelSelection({
-            composerDraft: useComposerDraftStore.getState().getComposerDraft(draftId),
-            fallback:
-              projectDefaultModelByKey.get(`${draft.environmentId}:${draft.projectId}`) ??
-              NO_PROVIDER_MODEL_SELECTION,
-          }),
-        // Attachment chips are stored as reference tokens in the prompt
-        // (upstream #11265); the card title shows their labels instead.
-        promptForDraft: (draftId) =>
-          replaceComposerContextReferences(
-            useComposerDraftStore.getState().getComposerDraft(draftId)?.prompt ?? "",
-            (occurrence) => occurrence.label,
-          ),
-        hasServerShell: (threadRef) => serverThreadKeys.has(scopedThreadKey(threadRef)),
-      })
-        /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-        // Code's drafts, by the threads' own rule; an unsent chat is never a row.
-        .filter((row) => modePolicy.listsThread(row.shell)),
+      !hasDraftThreads
+        ? []
+        : listSidebarDraftRows({
+            draftsById: draftThreadsByThreadKey,
+            modelSelectionForDraft: (draftId, draft) =>
+              sidebarDraftModelSelection({
+                composerDraft: useComposerDraftStore.getState().getComposerDraft(draftId),
+                fallback:
+                  projectDefaultModelByKey.get(`${draft.environmentId}:${draft.projectId}`) ??
+                  NO_PROVIDER_MODEL_SELECTION,
+              }),
+            // Attachment chips are stored as reference tokens in the prompt
+            // (upstream #11265); the card title shows their labels instead.
+            promptForDraft: (draftId) =>
+              replaceComposerContextReferences(
+                useComposerDraftStore.getState().getComposerDraft(draftId)?.prompt ?? "",
+                (occurrence) => occurrence.label,
+              ),
+            hasServerShell: (threadRef) => serverThreadKeys.has(scopedThreadKey(threadRef)),
+          })
+            /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+            // Code's drafts, by the threads' own rule; an unsent chat is never a row.
+            .filter((row) => modePolicy.listsThread(row.shell)),
     /* fork:end fork-chat-mode */
-    // routeThreadKey: snapshot composer prompts when the open thread changes.
+    // draftSnapshotRouteKey: snapshot composer prompts on route change only while drafts exist.
     [
+      draftSnapshotRouteKey,
       draftThreadsByThreadKey,
+      hasDraftThreads,
       projectDefaultModelByKey,
-      routeThreadKey,
       serverThreadKeys,
       /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
       modePolicy.listsThread,
@@ -3334,7 +3339,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     [gt, updateThreadMetadata],
   );
 
-  const handleThreadClick = useCallback(
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const handleThreadClick = useStableCallback(
+    /* fork:end fork-perf-optimizations */
     (event: ReactMouseEvent, threadRef: ScopedThreadRef) => {
       if (isSidebarNestedLinkClick(event.target)) return;
       const isMac = isMacPlatform(navigator.platform);
@@ -3363,16 +3370,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:end fork-bot-work-threads */
       navigateToThread(threadRef);
     },
-    /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-    [
-      navigateToThread,
-      openBotWorkOnPick,
-      rangeSelectTo,
-      routeRowThreadKey,
-      routeThreadKey,
-      toggleThreadSelection,
-    ],
-    /* fork:end fork-bot-work-threads */
   );
 
   // A settle per thread at a time: double clicks and repeated menu picks

@@ -22,6 +22,9 @@ import { forkBrandName } from "../../scripts/lib/fork-brand-name";
 /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
 import { forkDesignModeEngine } from "./fork/vitePluginForkDesignMode";
 /* fork:end fork-design-mode */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { forkCssOptimize } from "./fork/vitePluginForkCssOptimize";
+/* fork:end fork-perf-optimizations */
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { tailwindPlugins } from "./vite/tailwind";
@@ -328,6 +331,9 @@ export default defineConfig(({ command }) => {
         ),
       }),
       /* fork:end fork-design-mode */
+      /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+      forkCssOptimize({ srcDir: NodeURL.fileURLToPath(new URL("./src", import.meta.url)) }),
+      /* fork:end fork-perf-optimizations */
       chunkCycleGuardPlugin(),
       builtDev
         ? undefined

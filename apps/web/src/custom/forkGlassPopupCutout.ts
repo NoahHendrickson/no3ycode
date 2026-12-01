@@ -501,6 +501,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
   const structure = new MutationObserver(() => refresh());
   const moves = new MutationObserver(() => refresh());
   const sizes = new ResizeObserver(() => refresh());
+  let resizeFrame = 0;
 
   const sameElements = (a: ReadonlyArray<Element>, b: ReadonlyArray<Element>) =>
     a.length === b.length && a.every((element, index) => element === b[index]);
@@ -519,9 +520,11 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     popups = next;
     moves.disconnect();
     sizes.disconnect();
+    const observedContainers = new Set<Element>();
     for (const popup of popups) {
       const container = containers.find((candidate) => candidate.contains(popup));
-      if (container !== undefined) {
+      if (container !== undefined && !observedContainers.has(container)) {
+        observedContainers.add(container);
         moves.observe(container, {
           subtree: true,
           attributes: true,
@@ -532,10 +535,18 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     }
   };
 
+  const applyGuarded = (): boolean => {
+    const changed = apply();
+    // Discard the popup attribute records our own writes queued so `moves` never re-triggers. `structure`
+    // sees only child lists, which apply() never touches, so its records are always real.
+    moves.takeRecords();
+    return changed;
+  };
+
   // Follows popups frame by frame only while they move, then stops.
   const track = () => {
     frame = 0;
-    stillFrames = apply() ? 0 : stillFrames + 1;
+    stillFrames = applyGuarded() ? 0 : stillFrames + 1;
     if (popups.length > 0 && stillFrames < SETTLED_FRAMES) frame = requestAnimationFrame(track);
   };
 
@@ -554,11 +565,19 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     const nextPopups = placed.map(({ popup }) => popup);
     if (!sameElements(popups, nextPopups)) rewatchPopups(nextPopups);
     stillFrames = 0;
-    apply();
+    applyGuarded();
     if (popups.length > 0 && frame === 0) frame = requestAnimationFrame(track);
   }
 
-  window.addEventListener("resize", refresh);
+  const onResize = () => {
+    if (resizeFrame !== 0) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      refresh();
+    });
+  };
+
+  window.addEventListener("resize", onResize);
   rewatchContainers(Array.from(body.children).filter((child) => child !== appRoot));
   refresh();
 
@@ -566,7 +585,8 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     structure.disconnect();
     moves.disconnect();
     sizes.disconnect();
-    window.removeEventListener("resize", refresh);
+    if (resizeFrame !== 0) cancelAnimationFrame(resizeFrame);
+    window.removeEventListener("resize", onResize);
     if (frame !== 0) cancelAnimationFrame(frame);
     for (const element of masked.keys()) clearMask(element);
     masked.clear();

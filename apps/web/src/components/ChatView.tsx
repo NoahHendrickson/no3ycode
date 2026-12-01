@@ -813,7 +813,14 @@ export default function ChatView(props: ChatViewProps) {
     }
     return accepted;
   });
-  const [isWorkspaceFileDragActive, setIsWorkspaceFileDragActive] = useState(false);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const workspaceFileDragRouteKey = `${routeThreadKey}:${draftId ?? ""}`;
+  const [workspaceFileDragRoute, setWorkspaceFileDragRoute] = useState<string | null>(null);
+  const isWorkspaceFileDragActive = workspaceFileDragRoute === workspaceFileDragRouteKey;
+  const setIsWorkspaceFileDragActive = useStableCallback((active: boolean) => {
+    setWorkspaceFileDragRoute(active ? workspaceFileDragRouteKey : null);
+  });
+  /* fork:end fork-perf-optimizations */
   const [optimisticBlobPreviews] = useState(createOptimisticBlobPreviews);
   const [heldOptimisticUserMessages, setHeldOptimisticUserMessages] = useState(() =>
     emptyOptimisticUserMessages(threadId),
@@ -854,12 +861,9 @@ export default function ChatView(props: ChatViewProps) {
     store.rewindingThreadKeys.has(routeThreadKey),
   );
 
-  const workspaceFileDragRouteKey = `${routeThreadKey}:${draftId ?? ""}`;
-  const [workspaceFileDragRoute, setWorkspaceFileDragRoute] = useState(workspaceFileDragRouteKey);
-  if (workspaceFileDragRoute !== workspaceFileDragRouteKey) {
-    setWorkspaceFileDragRoute(workspaceFileDragRouteKey);
-    setIsWorkspaceFileDragActive(false);
-  }
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  // Derived from workspaceFileDragRoute === workspaceFileDragRouteKey above; no render-phase setState needed.
+  /* fork:end fork-perf-optimizations */
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window dragend listener that clears the workspace file drag state
   useEffect(() => {
@@ -867,7 +871,7 @@ export default function ChatView(props: ChatViewProps) {
     const clearWorkspaceFileDrag = () => setIsWorkspaceFileDragActive(false);
     window.addEventListener("dragend", clearWorkspaceFileDrag);
     return () => window.removeEventListener("dragend", clearWorkspaceFileDrag);
-  }, [isWorkspaceFileDragActive]);
+  }, [isWorkspaceFileDragActive, setIsWorkspaceFileDragActive]);
   const prefersPlanSidebarSheet = useMediaQuery(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY);
   const isMobileViewport = useMediaQuery("max-sm");
   /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */

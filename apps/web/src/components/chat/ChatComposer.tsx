@@ -1716,16 +1716,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (isLiteralPendingAnswer) return;
     promptRef.current = prompt;
   }, [isLiteralPendingAnswer, prompt, promptRef]);
-  const [cursorClampedFor, setCursorClampedFor] = useState({ prompt, isLiteralPendingAnswer });
-  if (
-    cursorClampedFor.prompt !== prompt ||
-    cursorClampedFor.isLiteralPendingAnswer !== isLiteralPendingAnswer
-  ) {
-    setCursorClampedFor({ prompt, isLiteralPendingAnswer });
-    if (!isLiteralPendingAnswer) {
-      setComposerCursor((existing) => clampCollapsedComposerCursor(prompt, existing));
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  if (!isLiteralPendingAnswer) {
+    const clampedCursor = clampCollapsedComposerCursor(prompt, composerCursor);
+    if (clampedCursor !== composerCursor) {
+      setComposerCursor(clampedCursor);
     }
   }
+  /* fork:end fork-perf-optimizations */
 
   if (composerSubmissionError !== null) {
     const nextError = getComposerPromptLengthValidationMessage(prompt, m);
@@ -1743,11 +1741,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedPromptEffort,
     selectedProvider,
   ] as const;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
   const [providerInputValidatedFor, setProviderInputValidatedFor] = useState(providerInputInputs);
-  if (providerInputInputs.some((value, index) => value !== providerInputValidatedFor[index])) {
+  if (
+    providerInputSubmissionError !== null &&
+    providerInputInputs.some((value, index) => value !== providerInputValidatedFor[index])
+  ) {
     setProviderInputValidatedFor(providerInputInputs);
     setProviderInputSubmissionError(null);
   }
+  /* fork:end fork-perf-optimizations */
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the shared images ref in step with committed draft images for async handlers
   useEffect(() => {
@@ -3857,6 +3860,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           submissionTarget: "provider-turn",
         });
         providerInputRejectedRef.current = validationMessage !== null;
+        /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+        if (validationMessage !== null) {
+          setProviderInputValidatedFor(providerInputInputs);
+        }
+        /* fork:end fork-perf-optimizations */
         setProviderInputSubmissionError(validationMessage);
         return validationMessage === null;
       },

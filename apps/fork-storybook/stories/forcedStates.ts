@@ -38,9 +38,9 @@ function rewriteStateRules(rules: CSSRuleList) {
 }
 
 /** Idempotent. The preview calls it before every story renders, which also covers a stylesheet
-    HMR replaced. */
+    HMR replaced. The palette sheets are adopted ones (custom/forkPaletteSheets.ts), so both lists. */
 export function forceStateStyles() {
-  for (const sheet of document.styleSheets) {
+  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) {
     if (done.has(sheet)) continue;
     done.add(sheet);
     try {

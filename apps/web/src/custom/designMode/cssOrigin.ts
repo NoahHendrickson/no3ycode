@@ -121,7 +121,8 @@ function stylesheetLabel(sheet: CSSStyleSheet): string {
     if (devId) return devId.split("/").pop() ?? devId;
   }
   if (sheet.href) return sheet.href.split("/").pop() ?? sheet.href;
-  return "<style>";
+  // A constructed sheet (document.adoptedStyleSheets) has neither a node nor a URL.
+  return node === null ? "<adopted stylesheet>" : "<style>";
 }
 
 const SINGLE_CLASS_SELECTOR = /^\.((?:[^\\.:[\s>+~,()]|\\.)+)$/;
@@ -257,7 +258,11 @@ function collectMatchingRules(
     }
   };
 
-  for (const sheet of Array.from(document.styleSheets)) {
+  // Adopted sheets cascade after every document sheet, so they are walked last (later order).
+  for (const sheet of [
+    ...Array.from(document.styleSheets),
+    ...(document.adoptedStyleSheets ?? []),
+  ]) {
     try {
       // Cross-origin sheets throw on access; they cannot be authored by this project anyway.
       const rules = sheet.cssRules;

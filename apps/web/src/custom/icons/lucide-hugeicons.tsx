@@ -73,17 +73,24 @@ function withPascalKebabClass(classes: string, lucideName: string): string {
 
 const draw = ([tag, attrs]: IconSvgElement[number]): ReactElement => createElement(tag, attrs);
 
-/** One Hugeicons glyph, stroked or filled. The stroke is set on the <svg>, so a caller's
-    stroke props reach every part. */
-export function HugeGlyph({
-  data,
-  filled,
+function MaskedHugeGlyph({
+  bodies,
+  knockouts,
+  holes,
+  plain,
   size,
   alt,
-  ...props
-}: Omit<LucideCompatProps, "weight"> & { data: IconSvgElement; filled: boolean }) {
+  props,
+}: {
+  bodies: IconSvgElement;
+  knockouts: IconSvgElement;
+  holes: IconSvgElement;
+  plain: IconSvgElement;
+  size: LucideCompatProps["size"];
+  alt: LucideCompatProps["alt"];
+  props: Omit<LucideCompatProps, "weight" | "size" | "alt">;
+}) {
   const maskId = `fork-icon-${useId().replace(/[^\w-]/g, "")}`;
-  const { bodies, knockouts, holes, plain } = glyphDrawing(data, filled);
   const mask = (suffix: string, content: IconSvgElement) => (
     <mask id={maskId + suffix} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
       {/* oxlint-disable-next-line shadcn/no-raw-colors -- mask luminance: white keeps the glyph */}
@@ -105,13 +112,51 @@ export function HugeGlyph({
       {...props}
     >
       {alt ? <title>{alt}</title> : null}
-      {knockouts.length > 0 || holes.length > 0 ? (
-        <defs>
-          {knockouts.length > 0 ? mask("-k", knockouts) : null}
-          {holes.length > 0 ? mask("-h", holes) : null}
-        </defs>
-      ) : null}
+      <defs>
+        {knockouts.length > 0 ? mask("-k", knockouts) : null}
+        {holes.length > 0 ? mask("-h", holes) : null}
+      </defs>
       {body}
+      {plain.map(draw)}
+    </svg>
+  );
+}
+
+/** One Hugeicons glyph, stroked or filled. The stroke is set on the <svg>, so a caller's
+    stroke props reach every part. */
+export function HugeGlyph({
+  data,
+  filled,
+  size,
+  alt,
+  ...props
+}: Omit<LucideCompatProps, "weight"> & { data: IconSvgElement; filled: boolean }) {
+  const { bodies, knockouts, holes, plain } = glyphDrawing(data, filled);
+  if (knockouts.length > 0 || holes.length > 0) {
+    return (
+      <MaskedHugeGlyph
+        bodies={bodies}
+        knockouts={knockouts}
+        holes={holes}
+        plain={plain}
+        size={size}
+        alt={alt}
+        props={props}
+      />
+    );
+  }
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size ?? "1em"}
+      height={size ?? "1em"}
+      viewBox="0 0 24 24"
+      fill="none"
+      {...GLYPH_STROKE}
+      {...props}
+    >
+      {alt ? <title>{alt}</title> : null}
+      {bodies.map(draw)}
       {plain.map(draw)}
     </svg>
   );
@@ -132,20 +177,31 @@ function icon(
   filledData?: IconSvgElement,
 ): LucideIcon {
   const lucideClasses = withPascalKebabClass(`lucide lucide-${lucideName}`, lucideName);
-  const Wrapped: LucideIcon = ({ weight, className, ...props }) => {
-    const themed = forkPaletteFillsIcons(useActiveForkPalette());
-    const filled = weight
-      ? weight === "fill"
-      : policy === "fill" || (policy === "themed" && themed);
-    return (
-      <HugeGlyph
-        {...props}
-        data={filled && filledData ? filledData : data}
-        filled={filled && !filledData}
-        className={className ? `${lucideClasses} ${className}` : lucideClasses}
-      />
-    );
-  };
+  const Wrapped: LucideIcon =
+    policy === "themed"
+      ? ({ weight, className, ...props }) => {
+          const themed = forkPaletteFillsIcons(useActiveForkPalette());
+          const filled = weight ? weight === "fill" : themed;
+          return (
+            <HugeGlyph
+              {...props}
+              data={filled && filledData ? filledData : data}
+              filled={filled && !filledData}
+              className={className ? `${lucideClasses} ${className}` : lucideClasses}
+            />
+          );
+        }
+      : ({ weight, className, ...props }) => {
+          const filled = weight ? weight === "fill" : policy === "fill";
+          return (
+            <HugeGlyph
+              {...props}
+              data={filled && filledData ? filledData : data}
+              filled={filled && !filledData}
+              className={className ? `${lucideClasses} ${className}` : lucideClasses}
+            />
+          );
+        };
   Wrapped.displayName = `Hugeicon(${lucideName})`;
   return Wrapped;
 }

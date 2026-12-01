@@ -157,7 +157,17 @@ export function useCompactComposerEditor(
       scrollEnabled: Platform.OS === "android" || contentHeight >= text.lineHeight * 4,
       contentInsetVertical: inset,
       onContentSizeChange: (size: { width: number; height: number }) => {
-        setContentSize(size);
+        /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+        setContentSize((current) => {
+          if (no3yCard !== undefined) {
+            return Math.abs(current.height - size.height) < 0.5 ? current : size;
+          }
+          return Math.abs(current.width - size.width) < 0.5 &&
+            Math.abs(current.height - size.height) < 0.5
+            ? current
+            : size;
+        });
+        /* fork:end fork-perf-optimizations */
       },
       style: { flex: 1 },
     },

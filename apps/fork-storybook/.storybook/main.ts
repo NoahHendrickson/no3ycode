@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import { mergeConfig, type Plugin } from "vite";
 
 import { forkBrandName } from "../../../scripts/lib/fork-brand-name.ts";
+import { forkCssOptimize } from "../../web/fork/vitePluginForkCssOptimize.ts";
 import { forkOverrides } from "../../web/fork/vitePluginForkOverrides.ts";
 
 const webSrc = (path: string) =>
@@ -30,7 +31,8 @@ function webTailwindSources(): Plugin {
 }
 
 // The slice of apps/web/vite.config.ts that decides how a component resolves and looks:
-// the override tree, the brand name, the React Compiler, Tailwind and the icon shim.
+// the override tree, the brand name, the palette sheets, the React Compiler, Tailwind and the icon
+// shim.
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../stories/**/*.mdx", "../stories/**/*.stories.tsx"],
@@ -41,6 +43,7 @@ const config: StorybookConfig = {
       plugins: [
         forkOverrides({ srcDir: webSrc("") }),
         forkBrandName(),
+        forkCssOptimize({ srcDir: webSrc("") }),
         react({ compiler: true }),
         webTailwindSources(),
         tailwindcss(),

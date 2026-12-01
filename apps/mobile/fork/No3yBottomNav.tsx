@@ -307,17 +307,7 @@ function No3yPeekCard(props: {
 
 export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
   const enabled = useNo3yBottomNavEnabled();
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const keyboardHeight = useKeyboardState((keyboard) => keyboard.height);
-  const { themeAppearance } = useAppearancePreferences();
-  const palette = flatGlassPalette(themeAppearance);
-  const { openWorkspaceTab, selectDetail } = useAdaptiveWorkspaceLayout();
-  const homeTab = useAtomValue(no3yHomeTabsAtom).tab;
-  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
-  const serverConfigs = useServerConfigs();
-  const [peekItem, setPeekItem] = useState<No3yNavItemId | null>(null);
+  const keyboardVisible = useKeyboardState((keyboard) => keyboard.height > 0);
 
   useEffect(() => {
     setNo3yHomeTabsEnabled(enabled);
@@ -328,11 +318,28 @@ export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
   const topRoute = visibleRoutes.at(-1);
   const isOverlay = topRoute !== undefined && isWorkspaceOverlayRoute(topRoute.name);
   const visible =
-    enabled &&
-    keyboardHeight <= 0 &&
-    shouldShowNo3yBottomNav({ topRoute, isOverlayRoute: isOverlay });
+    enabled && !keyboardVisible && shouldShowNo3yBottomNav({ topRoute, isOverlayRoute: isOverlay });
 
-  const activeItem = resolveActiveNo3yNavItem(visibleRoutes, homeTab);
+  if (!visible) return null;
+
+  return <No3yBottomNavContent visibleRoutes={visibleRoutes} />;
+}
+
+function No3yBottomNavContent(props: {
+  readonly visibleRoutes: ReturnType<typeof no3yRoutesUnderSheets>;
+}) {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const { themeAppearance } = useAppearancePreferences();
+  const palette = flatGlassPalette(themeAppearance);
+  const { openWorkspaceTab, selectDetail } = useAdaptiveWorkspaceLayout();
+  const homeTab = useAtomValue(no3yHomeTabsAtom).tab;
+  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const serverConfigs = useServerConfigs();
+  const [peekItem, setPeekItem] = useState<No3yNavItemId | null>(null);
+
+  const activeItem = resolveActiveNo3yNavItem(props.visibleRoutes, homeTab);
 
   const sentChatKeys = useNo3ySentChats();
 
@@ -371,8 +378,6 @@ export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
         : selectNo3yNavPeekItems({ item: peekItem, threads, sentChatKeys, now: nowIso }),
     [peekItem, threads, sentChatKeys, nowIso],
   );
-
-  if (!visible) return null;
 
   const dockBottom = no3yDockBottom(insets.bottom);
   const dockRowWidth = DOCK_ITEMS.length * DOCK_ITEM_WIDTH + (DOCK_ITEMS.length - 1) * DOCK_GAP;

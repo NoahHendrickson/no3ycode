@@ -62,12 +62,15 @@ const clientPlatform = process.platform;
 
 if (clientPlatform === "darwin") {
   // Native buttons ignore Chromium zoom; reserve native points even after reload.
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  let lastWindowControlInset = "";
   const syncWindowControlInset = () => {
-    document.documentElement.style.setProperty(
-      "--desktop-window-controls-inset",
-      `${90 / webFrame.getZoomFactor()}px`,
-    );
+    const next = `${90 / webFrame.getZoomFactor()}px`;
+    if (next === lastWindowControlInset) return;
+    lastWindowControlInset = next;
+    document.documentElement.style.setProperty("--desktop-window-controls-inset", next);
   };
+  /* fork:end fork-perf-optimizations */
   window.addEventListener("DOMContentLoaded", syncWindowControlInset, { once: true });
   window.addEventListener("resize", syncWindowControlInset);
 }

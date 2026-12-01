@@ -137,7 +137,7 @@ describe("fork guard: no3y-subagent-link-chip wiring", () => {
     const threadFeed = readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx");
     expect(threadFeed).toContain("subagentChips.customization(href) ??");
     // Replies, sent messages and reasoning all name the thread whose family holds idle children.
-    expect(threadFeed.split("no3ySubagentChips={{ threadId: props.threadId").length - 1).toBe(3);
+    expect(threadFeed.split("no3ySubagentThreadId={props.threadId}").length - 1).toBe(3);
     expect(readRepoFile("apps/mobile/src/native/useEnrichedLinkVariants.ts")).toContain(
       "if (link.capsule) {",
     );
