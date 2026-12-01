@@ -1,1 +1,5 @@
+#!/usr/bin/env sh
+# fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+. .fork/hook-deps.sh
+# fork:end fork-commit-checks
 vp staged

@@ -2,7 +2,7 @@
 /**
  * Fork-owned lint gate — see `.fork/notes/FORK-LINT-GUARD-HANDOFF.md`.
  *
- * Usage: node .fork/lint-owned.mjs
+ * Usage: node .fork/lint-owned.mjs [--quiet]
  *
  * Lints every file the fork owns and fails on a single warning. Upstream's own
  * warnings are untouched: this never looks outside fork-owned paths, so an
@@ -260,7 +260,8 @@ function main() {
   const deferred = diagnostics.filter((diagnostic) => DEFERRED_RULES.has(diagnostic.code));
   const blocking = diagnostics.filter((diagnostic) => !DEFERRED_RULES.has(diagnostic.code));
 
-  if (deferred.length > 0) {
+  // Hooks pass --quiet: the deferred list runs to thousands of lines, and the counts below decide.
+  if (deferred.length > 0 && !process.argv.includes("--quiet")) {
     console.error(
       `fork-lint: ${deferred.length} warning(s) under deferred rules (see lint-deferred.mjs). ` +
         `Not blocking; burn them down in a follow-up.\n`,
