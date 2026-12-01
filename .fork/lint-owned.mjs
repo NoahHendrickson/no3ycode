@@ -178,6 +178,45 @@ export const collectForkOwnedFiles = (manifestText, repoRoot = REPO_ROOT) => {
   return [...new Set(relative)].sort();
 };
 
+/**
+ * Lines this branch added or changed, by file: a diff against its merge base with origin/custom,
+ * staged and unstaged edits included, plus untracked files whole. A grown deferred rule's count
+ * can't say which warnings are new, so the ones on these lines are named instead of the last N.
+ */
+const changedLines = () => {
+  const git = (...args) =>
+    NodeChildProcess.spawnSync("git", ["-c", "core.quotePath=false", ...args], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+    });
+  const base = git("merge-base", "HEAD", "origin/custom");
+  const diff = git("diff", "-U0", "--no-renames", base.status === 0 ? base.stdout.trim() : "HEAD");
+  const lines = new Map();
+  if (diff.status !== 0) return lines;
+  let ranges;
+  for (const line of diff.stdout.split("\n")) {
+    const target = /^\+\+\+ (?:b\/(.+)|.*)$/u.exec(line);
+    if (target) {
+      // A deleted file's target is /dev/null: its hunks add no lines.
+      const fileRanges = target[1] === undefined ? undefined : [];
+      ranges = fileRanges;
+      if (fileRanges) {
+        lines.set(target[1], (n) => fileRanges.some(([start, end]) => n >= start && n <= end));
+      }
+      continue;
+    }
+    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/u.exec(line);
+    if (hunk && ranges) {
+      const start = Number(hunk[1]);
+      ranges.push([start, start + Number(hunk[2] ?? 1) - 1]);
+    }
+  }
+  for (const file of git("ls-files", "--others", "--exclude-standard").stdout.split("\n")) {
+    if (file) lines.set(file, () => true);
+  }
+  return lines;
+};
+
 function main() {
   const manifestText = NodeFS.readFileSync(NodePath.join(FORK_DIR, "customizations.yaml"), "utf8");
   const files = collectForkOwnedFiles(manifestText);
@@ -273,10 +312,16 @@ function main() {
   }
   // The deferral is a baseline, not an exemption: growth under a deferred
   // rule is a new warning in fork-owned code and fails like any other.
+  let changed;
   for (const [rule, baseline] of DEFERRED_RULES) {
     const count = deferred.filter((diagnostic) => diagnostic.code === rule).length;
     if (count > baseline) {
-      blocking.push(...deferred.filter((diagnostic) => diagnostic.code === rule).slice(baseline));
+      const ofRule = deferred.filter((diagnostic) => diagnostic.code === rule);
+      changed ??= changedLines();
+      const onChangedLines = ofRule.filter((diagnostic) =>
+        changed.get(diagnostic.filename)?.(diagnostic.labels?.[0]?.span?.line ?? 0),
+      );
+      blocking.push(...(onChangedLines.length > 0 ? onChangedLines : ofRule.slice(baseline)));
       console.error(`fork-lint: ${rule} grew from ${baseline} to ${count}; new ones are blocking.`);
     } else if (count < baseline) {
       console.error(
