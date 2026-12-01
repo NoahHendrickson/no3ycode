@@ -33,6 +33,9 @@ export interface SidebarV2NamedSection {
   readonly icon?: ComponentType<{ readonly className?: string }> | undefined;
 }
 
+/** A header's trailing controls, given the callback that pins them while a menu is open. */
+export type SidebarV2SectionTrailing = (onMenuOpenChange: (open: boolean) => void) => ReactNode;
+
 export function SidebarV2StatusSectionHeader(props: {
   readonly section: SidebarV2StatusHeaderKey | SidebarV2NamedSection;
   readonly isFirst: boolean;
@@ -40,12 +43,22 @@ export function SidebarV2StatusSectionHeader(props: {
   readonly onToggleCollapsed: () => void;
   /** Trailing list controls (add project, sort, view settings), revealed on
       hover/focus or while a menu is open. */
-  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
+  readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const status = typeof props.section === "string" ? props.section : undefined;
-  const named = typeof props.section === "string" ? undefined : props.section;
-  const Icon = named?.icon;
+  const {
+    label,
+    testId,
+    icon: Icon,
+    status,
+  } = typeof props.section === "string"
+    ? {
+        label: SIDEBAR_V2_STATUS_SECTION_LABELS[props.section],
+        testId: "sidebar-v2-status-section-toggle",
+        icon: undefined,
+        status: props.section,
+      }
+    : { ...props.section, status: undefined };
 
   return (
     <li
@@ -64,14 +77,12 @@ export function SidebarV2StatusSectionHeader(props: {
         type="button"
         onClick={props.onToggleCollapsed}
         aria-expanded={!props.collapsed}
-        data-testid={named?.testId ?? "sidebar-v2-status-section-toggle"}
+        data-testid={testId}
         data-status={status}
         className="-ms-3 inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 self-stretch ps-3 text-left text-sidebar-label font-normal text-muted-foreground group-hover/status-header:text-sidebar-foreground focus-visible:rounded-(--radius-sidebar-row) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
       >
         {Icon === undefined ? null : <Icon className="size-4 shrink-0" />}
-        <span className="truncate">
-          {status === undefined ? named?.label : SIDEBAR_V2_STATUS_SECTION_LABELS[status]}
-        </span>
+        <span className="truncate">{label}</span>
         <SidebarV2SectionCaret
           data-fork-status-section-caret=""
           collapsed={props.collapsed}

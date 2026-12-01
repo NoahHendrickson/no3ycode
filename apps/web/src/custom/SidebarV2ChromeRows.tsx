@@ -33,6 +33,7 @@ import type {
 } from "react";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { CheckIcon, FolderIcon, FolderPlusIcon, SearchIcon } from "./icons/lucide-hugeicons";
@@ -568,9 +569,6 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
   readonly projectSortOrder: SidebarProjectSortOrder;
   readonly onProjectSortOrderChange: (sortOrder: SidebarProjectSortOrder) => void;
   readonly onAddProject: () => void;
-  /** Only the Settings menu: the Sprints and Coordinators headers, whose cards the project
-      add, sort and filter never touch but whose compact-cards switch does (owner, 2026-12-01). */
-  readonly settingsOnly?: boolean | undefined;
 }
 
 interface SidebarV2ProjectScopeRowProps<
@@ -664,85 +662,81 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
 
   return (
     <>
-      {props.settingsOnly === true ? null : (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <SidebarChromeButton
-                shape="icon"
-                type="button"
-                aria-label="Add a project"
-                data-testid="sidebar-v2-add-project"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  props.onAddProject();
-                }}
-              />
-            }
-          >
-            <FolderPlusIcon className="size-4 shrink-0" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">Add a project</TooltipPopup>
-        </Tooltip>
-      )}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <SidebarChromeButton
+              shape="icon"
+              type="button"
+              aria-label="Add a project"
+              data-testid="sidebar-v2-add-project"
+              onClick={(event) => {
+                event.stopPropagation();
+                props.onAddProject();
+              }}
+            />
+          }
+        >
+          <FolderPlusIcon className="size-4 shrink-0" />
+        </TooltipTrigger>
+        <TooltipPopup side="top">Add a project</TooltipPopup>
+      </Tooltip>
       {/* Sort and filter act on projects, so they wait for the first one;
           Add a project is the row's way in before then. */}
       {hasProjects ? (
         <>
-          {props.settingsOnly === true ? null : (
-            <Menu open={sortMenuOpen} onOpenChange={handleSortMenuOpenChange}>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <MenuTrigger
-                      render={
-                        <SidebarChromeButton
-                          shape="icon"
-                          type="button"
-                          aria-label={sortTooltip}
-                          data-testid="sidebar-v2-project-sort"
-                          data-fork-tab-trigger=""
-                          onClick={(event) => event.stopPropagation()}
-                        />
-                      }
-                    />
-                  }
-                >
-                  {/* Regular, not the shim's bold pin: the faders beside it are
+          <Menu open={sortMenuOpen} onOpenChange={handleSortMenuOpenChange}>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <MenuTrigger
+                    render={
+                      <SidebarChromeButton
+                        shape="icon"
+                        type="button"
+                        aria-label={sortTooltip}
+                        data-testid="sidebar-v2-project-sort"
+                        data-fork-tab-trigger=""
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    }
+                  />
+                }
+              >
+                {/* Regular, not the shim's bold pin: the faders beside it are
                 duotone, whose outline is the regular weight, and the row's
                 other marks are duotone too. Bold read a stroke heavier
                 than every neighbour. */}
-                  <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-                </TooltipTrigger>
-                <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
-              </Tooltip>
-              <MenuPopup
-                align="end"
-                data-fork-glass-rim
-                data-fork-thread-sort
-                data-fork-tab-menu="sidebar"
-                className="min-w-48"
+                <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
+              </TooltipTrigger>
+              <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
+            </Tooltip>
+            <MenuPopup
+              align="end"
+              data-fork-glass-rim
+              data-fork-thread-sort
+              data-fork-tab-menu="sidebar"
+              className="min-w-48"
+            >
+              <MenuRadioGroup
+                value={props.projectSortOrder}
+                onValueChange={(value) =>
+                  props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
+                }
               >
-                <MenuRadioGroup
-                  value={props.projectSortOrder}
-                  onValueChange={(value) =>
-                    props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
-                  }
-                >
-                  {SORT_ORDERS.map((sortOrder) => (
-                    <SidebarChromeRadioItem
-                      key={sortOrder}
-                      value={sortOrder}
-                      closeOnClick
-                      className="h-8 min-h-8"
-                    >
-                      {SORT_ORDER_LABELS[sortOrder]}
-                    </SidebarChromeRadioItem>
-                  ))}
-                </MenuRadioGroup>
-              </MenuPopup>
-            </Menu>
-          )}
+                {SORT_ORDERS.map((sortOrder) => (
+                  <SidebarChromeRadioItem
+                    key={sortOrder}
+                    value={sortOrder}
+                    closeOnClick
+                    className="h-8 min-h-8"
+                  >
+                    {SORT_ORDER_LABELS[sortOrder]}
+                  </SidebarChromeRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuPopup>
+          </Menu>
           <Menu open={filterMenuOpen} onOpenChange={handleFilterMenuOpenChange}>
             <Tooltip>
               <TooltipTrigger
@@ -779,6 +773,51 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         </>
       ) : null}
     </>
+  );
+}
+
+/** The Sprints and Coordinators headers' gear: Compact cards alone, the one view setting that
+    changes their cards. Grouping and the project scope never touch them (owner, 2026-12-01). */
+export function SidebarV2CardSettingsMenu(props: {
+  readonly compactCards: boolean;
+  readonly onCompactCardsChange: (compactCards: boolean) => void;
+  readonly onMenuOpenChange: (open: boolean) => void;
+}) {
+  const gt = useGT();
+  const label = gt("View settings", { $context: "sidebar section menu button" });
+  return (
+    <Menu onOpenChange={props.onMenuOpenChange}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              render={
+                <SidebarChromeButton
+                  shape="icon"
+                  type="button"
+                  aria-label={label}
+                  data-testid="sidebar-v2-card-settings"
+                  data-fork-tab-trigger=""
+                  onClick={(event) => event.stopPropagation()}
+                />
+              }
+            />
+          }
+        >
+          <SettingsIcon className="size-4 shrink-0" />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{label}</TooltipPopup>
+      </Tooltip>
+      <MenuPopup align="end" data-fork-glass-rim data-fork-tab-menu="sidebar" className="min-w-48">
+        <OptionCheckboxItem
+          checked={props.compactCards}
+          onCheckedChange={props.onCompactCardsChange}
+          testId="sidebar-v2-compact-cards-toggle"
+        >
+          {gt("Compact cards", { $context: "sidebar view setting" })}
+        </OptionCheckboxItem>
+      </MenuPopup>
+    </Menu>
   );
 }
 

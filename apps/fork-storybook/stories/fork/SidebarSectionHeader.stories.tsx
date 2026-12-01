@@ -11,6 +11,7 @@ import {
 } from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
+import { SidebarV2CardSettingsMenu } from "~/custom/SidebarV2ChromeRows";
 import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
 import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
@@ -24,19 +25,15 @@ type HeaderProps = ComponentProps<typeof SidebarV2StatusSectionHeader>;
 
 const SECTIONS = Object.keys(SIDEBAR_V2_STATUS_SECTION_LABELS) as SidebarV2StatusHeaderKey[];
 
-function MockTrailingControls({ settingsOnly = false }: { readonly settingsOnly?: boolean }) {
+function MockTrailingControls() {
   return (
     <>
-      {settingsOnly ? null : (
-        <>
-          <SidebarChromeButton shape="icon" aria-label="Add a project">
-            <FolderPlusIcon className="size-4 shrink-0" />
-          </SidebarChromeButton>
-          <SidebarChromeButton shape="icon" aria-label="Sort projects">
-            <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-          </SidebarChromeButton>
-        </>
-      )}
+      <SidebarChromeButton shape="icon" aria-label="Add a project">
+        <FolderPlusIcon className="size-4 shrink-0" />
+      </SidebarChromeButton>
+      <SidebarChromeButton shape="icon" aria-label="Sort projects">
+        <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
+      </SidebarChromeButton>
       <SidebarChromeButton shape="icon" aria-label="Filter projects">
         <SettingsIcon className="size-4 shrink-0" />
       </SidebarChromeButton>
@@ -103,7 +100,7 @@ export const States: Story = {
 };
 
 /** The Sprints and Coordinators sections take the same header, led by their icon, with only the
-    list's view settings: the project add, sort and filter never touch their cards. Hovered. */
+    Compact cards gear: grouping and the project add, sort and scope never touch their cards. Hovered. */
 export const ListSections: Story = {
   render: (args) => (
     <Stack gap={1}>
@@ -116,7 +113,13 @@ export const ListSections: Story = {
           {...args}
           section={section}
           hover
-          renderTrailing={() => <MockTrailingControls settingsOnly />}
+          renderTrailing={(onMenuOpenChange) => (
+            <SidebarV2CardSettingsMenu
+              compactCards={false}
+              onCompactCardsChange={() => {}}
+              onMenuOpenChange={onMenuOpenChange}
+            />
+          )}
         />
       ))}
     </Stack>

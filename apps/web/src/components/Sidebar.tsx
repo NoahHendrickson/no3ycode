@@ -355,6 +355,7 @@ import {
 } from "~/custom/sidebarV2RowPolicy";
 /* fork:end sidebar-v2-card-rows */
 import {
+  SidebarV2CardSettingsMenu,
   SidebarV2ChromeActionRows,
   SidebarV2ProjectScopeRow,
   SidebarV2ThreadControls,
@@ -5155,10 +5156,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : scopedProjectKeys !== null
         ? "Grouping applies when the sidebar shows more than one project"
         : "Grouping applies once you have more than one project";
-  const renderGroupingControls = (
-    onAnyMenuOpenChange: (open: boolean) => void,
-    settingsOnly = false,
-  ) => (
+  const renderGroupingControls = (onAnyMenuOpenChange: (open: boolean) => void) => (
     <SidebarV2ThreadControls
       projectGroups={projectGroups}
       projectScopeKeys={projectScopeKeys}
@@ -5176,17 +5174,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       onProjectSortOrderChange={handleProjectSortOrderChange}
       onAddProject={openAddProjectCommandPalette}
       groupByProjectUnavailableReason={groupByProjectUnavailableReason}
-      settingsOnly={settingsOnly}
     />
   );
   /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-     The Sprints and Coordinators headers carry only the list settings: the project add, sort and
-     filter never touch their cards. Chat shows no list settings at all. */
+     The Sprints and Coordinators headers carry only the Compact cards gear: grouping and the
+     project add, sort and scope never touch their cards. Chat shows no list settings at all. */
   const renderListSectionSettings = modePolicy.chat
     ? undefined
-    : (onAnyMenuOpenChange: (open: boolean) => void) =>
-        renderGroupingControls(onAnyMenuOpenChange, true);
+    : (onMenuOpenChange: (open: boolean) => void) => (
+        <SidebarV2CardSettingsMenu
+          compactCards={compactCards}
+          onCompactCardsChange={setCompactCards}
+          onMenuOpenChange={onMenuOpenChange}
+        />
+      );
   const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads

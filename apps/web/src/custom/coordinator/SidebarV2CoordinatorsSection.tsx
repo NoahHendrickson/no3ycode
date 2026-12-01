@@ -7,13 +7,14 @@ import type { ReactNode } from "react";
 
 import { CoordinatorIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
+import type { SidebarV2SectionTrailing } from "../SidebarV2StatusSectionHeader";
 
 export function SidebarV2CoordinatorsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   readonly followsSection: boolean;
-  /** The header's trailing controls (the list's view settings). */
-  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
+  /** The header's trailing controls: the Compact cards gear. */
+  readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly children: ReactNode;
 }) {
   return (

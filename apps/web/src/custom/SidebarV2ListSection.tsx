@@ -12,7 +12,10 @@ import { cn } from "~/lib/utils";
 
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { SidebarChromeGroup } from "./SidebarChromeButton";
-import { SidebarV2StatusSectionHeader } from "./SidebarV2StatusSectionHeader";
+import {
+  SidebarV2StatusSectionHeader,
+  type SidebarV2SectionTrailing,
+} from "./SidebarV2StatusSectionHeader";
 
 type ListSectionKey = "sprints" | "coordinators" | "threads";
 
@@ -55,7 +58,7 @@ export function SidebarV2ListSection(props: {
   /** Under another section rather than the action rows: the status sections' pitch, not 24. */
   readonly followsSection: boolean;
   /** The header's trailing controls, as a status header takes them. */
-  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
+  readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
