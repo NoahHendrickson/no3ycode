@@ -11,7 +11,7 @@ import {
 import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
 import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { PullRequestChecksState } from "@t3tools/contracts";
+import type { PullRequestChecksState, ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -37,6 +37,20 @@ export interface RowChip {
 
 function toneOfChipState(state: ReturnType<typeof pullRequestChipStateOf>): No3yPullRequestTone {
   return state === "merged" || state === "closed" || state === "draft" ? state : "open";
+}
+
+/** One pull request's chip from its own snapshot; one not synced yet reads open. */
+export function pullRequestRowChip(pr: {
+  readonly url: string;
+  readonly number: number;
+  readonly snapshot: ThreadPullRequestSnapshot | null;
+}): RowChip {
+  return {
+    key: pr.url,
+    number: pr.number,
+    tone: pr.snapshot === null ? "open" : toneOfChipState(pullRequestChipStateOf(pr.snapshot)),
+    checks: pr.snapshot?.state === "open" ? (pr.snapshot.checksState ?? null) : null,
+  };
 }
 
 /** The thread's own pull request (its state from its link, else the summary the home row reads),

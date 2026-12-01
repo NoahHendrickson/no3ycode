@@ -1,5 +1,6 @@
 /** Flat Glass status-grouped Threads list for iOS (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { LegendListRef } from "@legendapp/list/react-native";
+import { StackActions, useNavigation } from "@react-navigation/native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -75,6 +76,7 @@ import {
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
 import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
+import { useNo3yCollapsedHostTrees } from "./useNo3yCollapsedHostTrees";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
@@ -195,6 +197,8 @@ export function No3yThreadsListView(props: {
     props.providersByEnvironmentId,
   );
   const openThreadPullRequests = useOpenThreadPullRequests();
+  const navigation = useNavigation();
+  const hostTrees = useNo3yCollapsedHostTrees();
   const onFabScroll = useFabScroll();
   const homeScrollGesture = useNativeGesture();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
@@ -369,8 +373,20 @@ export function No3yThreadsListView(props: {
       return (
         <No3yHostRow
           item={item}
+          project={
+            props.projectByKey.get(
+              scopedProjectKey(item.thread.environmentId, item.thread.projectId),
+            ) ?? null
+          }
           selected={
             scopedThreadKey(item.thread.environmentId, item.thread.id) === props.selectedThreadKey
+          }
+          treeCollapsed={
+            hostTrees.loaded
+              ? hostTrees.collapsed.includes(
+                  scopedThreadKey(item.thread.environmentId, item.thread.id),
+                )
+              : null
           }
           searchMatch={
             contentOnlyThreadKeys.has(hostSearchKey)
@@ -379,6 +395,15 @@ export function No3yThreadsListView(props: {
           }
           searchQuery={props.searchMatchedQuery}
           onOpen={selectThread}
+          onOpenThreads={(host) =>
+            navigation.dispatch(
+              StackActions.push("No3yHostThreads", {
+                environmentId: String(host.environmentId),
+                threadId: String(host.id),
+              }),
+            )
+          }
+          onToggleTree={(host) => hostTrees.toggle(scopedThreadKey(host.environmentId, host.id))}
           onRename={props.onRenameThread}
           onArchive={props.onArchiveThread}
         />
@@ -569,6 +594,7 @@ export function No3yThreadsListView(props: {
                   selectedThreadKey: props.selectedThreadKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
+                  collapsedHostTrees: hostTrees.loaded ? hostTrees.collapsed : null,
                 }}
                 ListHeaderComponent={
                   no3yBottomNav ? null : (

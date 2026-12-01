@@ -41,6 +41,9 @@ import { Argument, Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { decide, readWorkspace } from "../.github/scripts/ci-changes.cjs";
+/* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+import { designLintReads, ownedLintReads } from "../.fork/commit-checks.mjs";
+/* fork:end fork-commit-checks */
 import { vitePlusCommand } from "./check-changed-command.ts";
 
 const GiB = 1024 ** 3;
@@ -374,6 +377,15 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     }
   }
   /* fork:end check-changed-budget */
+  /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+  // CI runs the guards with the web tests, so a push that runs those here runs them too.
+  const guards = "apps/web/src/__fork_guards__";
+  if (outputs.test_web && (yield* fs.exists(inRoot(guards)))) {
+    for (const entry of yield* fs.readDirectory(inRoot(guards))) {
+      if (TEST.test(entry)) tests.add(path.join(guards, entry));
+    }
+  }
+  /* fork:end fork-commit-checks */
   // It reads files other than the ones beside it, so no changed file selects it.
   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
   const { vitestTests, nodeTests } = splitTests(tests);
@@ -507,14 +519,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
   /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
-  // CI's Lint job runs the fork's design lint: it reads web source, stories, .fork, and Tailwind's
-  // theme tokens, which follow the lockfile.
-  const runDesignLint = files.some(
-    (file) =>
-      /^(?:apps\/web\/src|apps\/fork-storybook\/stories|\.fork)\//.test(file) ||
-      file === "pnpm-lock.yaml" ||
-      file === "apps/web/package.json",
-  );
+  // CI's Lint job runs the fork's design lint; designLintReads names the paths it reads.
+  const runDesignLint = files.some(designLintReads);
   /* fork:end fork-design-lint */
 
   // CI's Lint job checks that generated GraphQL operations match their sources.
@@ -566,6 +572,11 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       ? [command("design lint", ["exec", "node", ".fork/design-lint.mjs", "--check"])]
       : []),
     /* fork:end fork-design-lint */
+    /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+    ...(files.some(ownedLintReads)
+      ? [command("fork lint", ["exec", "node", ".fork/lint-owned.mjs", "--quiet"])]
+      : []),
+    /* fork:end fork-commit-checks */
     ...(affected.length > 0
       ? [
           {

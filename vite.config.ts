@@ -7,6 +7,9 @@ import { DEFERRED_LINT_RULES, DEFERRED_LINT_SCOPE } from "./.fork/lint-deferred.
 /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
 import { DESIGN_LINT_OVERRIDES } from "./.fork/design-rules.mjs";
 /* fork:end fork-design-lint */
+/* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+import { forkStagedLints } from "./.fork/commit-checks.mjs";
+/* fork:end fork-commit-checks */
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
 import { cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 
@@ -178,7 +181,14 @@ export default defineConfig({
   },
   staged: {
     // In order, so lint reads the formatted file. CI lint failures cost a full round trip.
-    "*": ["vp fmt --no-error-on-unmatched-pattern", "vp lint --no-error-on-unmatched-pattern"],
+    "*": [
+      "vp fmt --no-error-on-unmatched-pattern",
+      "vp lint --no-error-on-unmatched-pattern",
+      /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+      // Last, so they read files as fmt left them: a B6 stamp taken before fmt goes stale.
+      forkStagedLints,
+      /* fork:end fork-commit-checks */
+    ],
     // knip checks the whole repo, so it takes no file list. Any code or manifest change can leave
     // a file, export, or dependency unused.
     "{*.{js,jsx,ts,tsx,mjs,cjs,mts,cts},package.json,knip.jsonc}": () => "vp run knip:check",

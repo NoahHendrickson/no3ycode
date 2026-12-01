@@ -244,4 +244,55 @@ describe("Sprints and Coordinators sections", () => {
     expect(hostRow(threads, "coordinator")?.counts).toEqual({ input: 1, working: 0, done: 2 });
     expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
   });
+
+  it("hangs the children that matter now on the arm, and leads its PRs with the most urgent", () => {
+    const pr = (number: number, snapshot: object) =>
+      ({
+        pullRequests: [
+          {
+            host: "github.com",
+            repository: "o/r",
+            number,
+            url: `https://github.com/o/r/pull/${number}`,
+            source: "created",
+            stack: null,
+            snapshot: { title: `PR ${number}`, state: "open", isDraft: false, ...snapshot },
+          },
+        ],
+      }) as unknown as Partial<EnvironmentThreadShell>;
+    const ready = pr(7, { checksState: "passing", mergeability: "mergeable" });
+    const work = (id: string, updatedAt: string, overrides: Partial<EnvironmentThreadShell>) =>
+      thread(id, ["bot-work:sprint"], { updatedAt, ...overrides });
+    const asks = work("asks", "2026-11-29T10:00:00.000Z", needsYou);
+    const asksNewer = work("asks-newer", "2026-11-29T11:00:00.000Z", needsYou);
+    const runs = work("runs", "2026-11-29T11:30:00.000Z", working);
+    const mergeable = work("mergeable", "2026-11-29T09:00:00.000Z", { ...completed, ...ready });
+    const failing = work("failing", "2026-11-29T09:30:00.000Z", {
+      ...working,
+      ...pr(8, { checksState: "failing" }),
+    });
+    const finished = work("finished", "2026-11-29T11:45:00.000Z", completed);
+    const branches = (threads: ReadonlyArray<EnvironmentThreadShell>) => {
+      const row = hostRow(threads, "sprint");
+      return [row?.tree.branches.map((branch) => branch.thread.id), row?.tree.more];
+    };
+
+    // Needs you first, newest first; the rest of its counted children are "+N more".
+    expect(branches([sprint, asks, runs, asksNewer, mergeable, finished])).toEqual([
+      ["asks-newer", "asks"],
+      3,
+    ]);
+    // Then a failing or ready PR, however long ago, ahead of newer work.
+    expect(branches([sprint, runs, mergeable, failing, finished])).toEqual([
+      ["failing", "mergeable"],
+      2,
+    ]);
+    expect(branches([sprint, runs, finished])).toEqual([["runs"], 1]);
+    // Nothing live, so no arm and no "+N".
+    expect(branches([sprint, finished])).toEqual([[], 0]);
+
+    const row = hostRow([sprint, runs, mergeable, failing], "sprint");
+    expect([row?.pullRequest?.number, row?.morePullRequests]).toEqual([8, 1]);
+    expect(hostRow([sprint, runs], "sprint")?.pullRequest).toBeNull();
+  });
 });
