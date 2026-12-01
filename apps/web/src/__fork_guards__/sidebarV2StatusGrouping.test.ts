@@ -113,7 +113,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
       'data-fork-status-section={props.inStatusSection === true ? "" : undefined}',
     );
     expect(sidebar).toMatch(
-      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\)\s*\}/u,
+      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\) \|\|[\s\S]*?options\.inListSection === true[\s\S]*?\}/u,
     );
     expect(sidebar).toContain('data-fork-status-section={pinnedSectionShown ? "" : undefined}');
   });

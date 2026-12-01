@@ -3,7 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
 import { FolderPlusIcon } from "lucide-react";
 
-import { ArrowUpDownIcon, SettingsIcon } from "~/custom/icons/lucide-hugeicons";
+import {
+  ArrowUpDownIcon,
+  CoordinatorIcon,
+  Package04Icon,
+  SettingsIcon,
+} from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
 import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
@@ -19,15 +24,19 @@ type HeaderProps = ComponentProps<typeof SidebarV2StatusSectionHeader>;
 
 const SECTIONS = Object.keys(SIDEBAR_V2_STATUS_SECTION_LABELS) as SidebarV2StatusHeaderKey[];
 
-function MockTrailingControls() {
+function MockTrailingControls({ settingsOnly = false }: { readonly settingsOnly?: boolean }) {
   return (
     <>
-      <SidebarChromeButton shape="icon" aria-label="Add a project">
-        <FolderPlusIcon className="size-4 shrink-0" />
-      </SidebarChromeButton>
-      <SidebarChromeButton shape="icon" aria-label="Sort projects">
-        <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-      </SidebarChromeButton>
+      {settingsOnly ? null : (
+        <>
+          <SidebarChromeButton shape="icon" aria-label="Add a project">
+            <FolderPlusIcon className="size-4 shrink-0" />
+          </SidebarChromeButton>
+          <SidebarChromeButton shape="icon" aria-label="Sort projects">
+            <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
+          </SidebarChromeButton>
+        </>
+      )}
       <SidebarChromeButton shape="icon" aria-label="Filter projects">
         <SettingsIcon className="size-4 shrink-0" />
       </SidebarChromeButton>
@@ -90,6 +99,27 @@ export const States: Story = {
         <Header {...args} collapsed={row === "Folded"} hover={column === "hover"} />
       )}
     />
+  ),
+};
+
+/** The Sprints and Coordinators sections take the same header, led by their icon, with only the
+    list's view settings: the project add, sort and filter never touch their cards. Hovered. */
+export const ListSections: Story = {
+  render: (args) => (
+    <Stack gap={1}>
+      {[
+        { label: "Sprints", testId: "sprints", icon: Package04Icon },
+        { label: "Coordinators", testId: "coordinators", icon: CoordinatorIcon },
+      ].map((section) => (
+        <Header
+          key={section.label}
+          {...args}
+          section={section}
+          hover
+          renderTrailing={() => <MockTrailingControls settingsOnly />}
+        />
+      ))}
+    </Stack>
   ),
 };
 

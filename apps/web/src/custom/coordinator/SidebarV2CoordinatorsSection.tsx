@@ -12,6 +12,8 @@ export function SidebarV2CoordinatorsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   readonly followsSection: boolean;
+  /** The header's trailing controls (the list's view settings). */
+  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
   readonly children: ReactNode;
 }) {
   return (
@@ -22,6 +24,7 @@ export function SidebarV2CoordinatorsSection(props: {
       testId="sidebar-v2-coordinators-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
+      renderTrailing={props.renderTrailing}
       followsSection={props.followsSection}
     >
       {props.children}

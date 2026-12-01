@@ -568,6 +568,9 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
   readonly projectSortOrder: SidebarProjectSortOrder;
   readonly onProjectSortOrderChange: (sortOrder: SidebarProjectSortOrder) => void;
   readonly onAddProject: () => void;
+  /** Only the Settings menu: the Sprints and Coordinators headers, whose cards the project
+      add, sort and filter never touch but whose compact-cards switch does (owner, 2026-12-01). */
+  readonly settingsOnly?: boolean | undefined;
 }
 
 interface SidebarV2ProjectScopeRowProps<
@@ -661,81 +664,85 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
 
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <SidebarChromeButton
-              shape="icon"
-              type="button"
-              aria-label="Add a project"
-              data-testid="sidebar-v2-add-project"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onAddProject();
-              }}
-            />
-          }
-        >
-          <FolderPlusIcon className="size-4 shrink-0" />
-        </TooltipTrigger>
-        <TooltipPopup side="top">Add a project</TooltipPopup>
-      </Tooltip>
+      {props.settingsOnly === true ? null : (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <SidebarChromeButton
+                shape="icon"
+                type="button"
+                aria-label="Add a project"
+                data-testid="sidebar-v2-add-project"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  props.onAddProject();
+                }}
+              />
+            }
+          >
+            <FolderPlusIcon className="size-4 shrink-0" />
+          </TooltipTrigger>
+          <TooltipPopup side="top">Add a project</TooltipPopup>
+        </Tooltip>
+      )}
       {/* Sort and filter act on projects, so they wait for the first one;
           Add a project is the row's way in before then. */}
       {hasProjects ? (
         <>
-          <Menu open={sortMenuOpen} onOpenChange={handleSortMenuOpenChange}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <MenuTrigger
-                    render={
-                      <SidebarChromeButton
-                        shape="icon"
-                        type="button"
-                        aria-label={sortTooltip}
-                        data-testid="sidebar-v2-project-sort"
-                        data-fork-tab-trigger=""
-                        onClick={(event) => event.stopPropagation()}
-                      />
-                    }
-                  />
-                }
-              >
-                {/* Regular, not the shim's bold pin: the faders beside it are
+          {props.settingsOnly === true ? null : (
+            <Menu open={sortMenuOpen} onOpenChange={handleSortMenuOpenChange}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <MenuTrigger
+                      render={
+                        <SidebarChromeButton
+                          shape="icon"
+                          type="button"
+                          aria-label={sortTooltip}
+                          data-testid="sidebar-v2-project-sort"
+                          data-fork-tab-trigger=""
+                          onClick={(event) => event.stopPropagation()}
+                        />
+                      }
+                    />
+                  }
+                >
+                  {/* Regular, not the shim's bold pin: the faders beside it are
                 duotone, whose outline is the regular weight, and the row's
                 other marks are duotone too. Bold read a stroke heavier
                 than every neighbour. */}
-                <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-              </TooltipTrigger>
-              <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
-            </Tooltip>
-            <MenuPopup
-              align="end"
-              data-fork-glass-rim
-              data-fork-thread-sort
-              data-fork-tab-menu="sidebar"
-              className="min-w-48"
-            >
-              <MenuRadioGroup
-                value={props.projectSortOrder}
-                onValueChange={(value) =>
-                  props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
-                }
+                  <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
+                </TooltipTrigger>
+                <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
+              </Tooltip>
+              <MenuPopup
+                align="end"
+                data-fork-glass-rim
+                data-fork-thread-sort
+                data-fork-tab-menu="sidebar"
+                className="min-w-48"
               >
-                {SORT_ORDERS.map((sortOrder) => (
-                  <SidebarChromeRadioItem
-                    key={sortOrder}
-                    value={sortOrder}
-                    closeOnClick
-                    className="h-8 min-h-8"
-                  >
-                    {SORT_ORDER_LABELS[sortOrder]}
-                  </SidebarChromeRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuPopup>
-          </Menu>
+                <MenuRadioGroup
+                  value={props.projectSortOrder}
+                  onValueChange={(value) =>
+                    props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
+                  }
+                >
+                  {SORT_ORDERS.map((sortOrder) => (
+                    <SidebarChromeRadioItem
+                      key={sortOrder}
+                      value={sortOrder}
+                      closeOnClick
+                      className="h-8 min-h-8"
+                    >
+                      {SORT_ORDER_LABELS[sortOrder]}
+                    </SidebarChromeRadioItem>
+                  ))}
+                </MenuRadioGroup>
+              </MenuPopup>
+            </Menu>
+          )}
           <Menu open={filterMenuOpen} onOpenChange={handleFilterMenuOpenChange}>
             <Tooltip>
               <TooltipTrigger

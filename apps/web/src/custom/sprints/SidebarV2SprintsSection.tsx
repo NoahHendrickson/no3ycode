@@ -11,6 +11,8 @@ import { SidebarV2ListSection } from "../SidebarV2ListSection";
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
+  /** The header's trailing controls (the list's view settings). */
+  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
   readonly children: ReactNode;
 }) {
   return (
@@ -21,6 +23,7 @@ export function SidebarV2SprintsSection(props: {
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
+      renderTrailing={props.renderTrailing}
       followsSection={false}
     >
       {props.children}

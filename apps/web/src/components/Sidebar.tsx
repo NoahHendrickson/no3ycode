@@ -4990,6 +4990,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
       readonly botWork?: BotWork | null;
       /* fork:end fork-bot-work-threads */
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+         Under the Sprints or Coordinators header, which reveals its settings like a status header. */
+      readonly inListSection?: boolean;
+      /* fork:end fork-sprints */
     } = {},
   ) => {
     const { sortable, statusSection } = options;
@@ -5048,7 +5052,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         inStatusSection={
           statusSection !== undefined ||
           (section === "snoozed" && snoozedSectionShown) ||
-          (section === "settled" && settledSectionShown)
+          (section === "settled" && settledSectionShown) ||
+          /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+          options.inListSection === true
+          /* fork:end fork-sprints */
         }
         /* fork:end sidebar-v2-status-grouping */
         sortable={sortable}
@@ -5148,7 +5155,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : scopedProjectKeys !== null
         ? "Grouping applies when the sidebar shows more than one project"
         : "Grouping applies once you have more than one project";
-  const renderGroupingControls = (onAnyMenuOpenChange: (open: boolean) => void) => (
+  const renderGroupingControls = (
+    onAnyMenuOpenChange: (open: boolean) => void,
+    settingsOnly = false,
+  ) => (
     <SidebarV2ThreadControls
       projectGroups={projectGroups}
       projectScopeKeys={projectScopeKeys}
@@ -5166,10 +5176,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       onProjectSortOrderChange={handleProjectSortOrderChange}
       onAddProject={openAddProjectCommandPalette}
       groupByProjectUnavailableReason={groupByProjectUnavailableReason}
+      settingsOnly={settingsOnly}
     />
   );
   /* fork:end fork-sidebar-chrome */
-  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+     The Sprints and Coordinators headers carry only the list settings: the project add, sort and
+     filter never touch their cards. Chat shows no list settings at all. */
+  const renderListSectionSettings = modePolicy.chat
+    ? undefined
+    : (onAnyMenuOpenChange: (open: boolean) => void) =>
+        renderGroupingControls(onAnyMenuOpenChange, true);
   const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
@@ -5180,12 +5197,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         followsSection={sprintsShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
+        renderTrailing={renderListSectionSettings}
       >
         {visibleSectionThreads(
           coordinatorThreads,
           coordinatorsSectionCollapsed,
           routeRowThreadKey,
-        ).map((thread) => renderOneThreadRow(thread, "active"))}
+        ).map((thread) => renderOneThreadRow(thread, "active", { inListSection: true }))}
       </SidebarV2CoordinatorsSection>
     );
   /* fork:end fork-coordinator-threads */
@@ -5195,10 +5213,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     <SidebarV2SprintsSection
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
+      renderTrailing={renderListSectionSettings}
     >
       {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
         (sprint) =>
           renderOneThreadRow(sprint, "active", {
+            inListSection: true,
             botWork:
               botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
               null,
