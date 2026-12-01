@@ -179,6 +179,10 @@ export interface Preferences {
   readonly connectionTracesEnabled?: boolean;
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
   readonly collapsedProjectGroups?: readonly string[];
+  /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
+  /** The sprints and coordinators (scoped thread keys) whose Home row hides its thread tree. */
+  readonly no3yCollapsedHostTrees?: readonly string[];
+  /* fork:end no3y-home-sprint-tree */
   readonly dismissedDatabaseStorageNotices?: readonly string[];
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
@@ -282,6 +286,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     connectionTracesEnabled?: boolean;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
     collapsedProjectGroups?: readonly string[];
+    /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
+    no3yCollapsedHostTrees?: readonly string[];
+    /* fork:end no3y-home-sprint-tree */
     dismissedDatabaseStorageNotices?: readonly string[];
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     composerEnterBehavior?: ComposerEnterBehavior;
@@ -407,6 +414,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
       (key): key is string => typeof key === "string",
     );
   }
+  /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
+  if (Array.isArray(parsed.no3yCollapsedHostTrees)) {
+    preferences.no3yCollapsedHostTrees = parsed.no3yCollapsedHostTrees.filter(
+      (key): key is string => typeof key === "string",
+    );
+  }
+  /* fork:end no3y-home-sprint-tree */
   if (Array.isArray(parsed.dismissedDatabaseStorageNotices)) {
     preferences.dismissedDatabaseStorageNotices = parsed.dismissedDatabaseStorageNotices.filter(
       (value): value is string => typeof value === "string",
