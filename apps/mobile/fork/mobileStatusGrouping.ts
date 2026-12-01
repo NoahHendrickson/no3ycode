@@ -1,5 +1,9 @@
 /** Mobile status-grouped thread list, search/filter/sort pipeline, nav state, and peek selectors. */
 import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
+import {
+  type SprintPullRequest,
+  sprintPullRequests,
+} from "@t3tools/client-runtime/fork-sprint-pull-requests";
 import { isSprintThread, listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
@@ -27,11 +31,13 @@ import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
 import { isScheduledRunOffSidebar } from "./forkRosterVisibility";
 import { isNo3yChatThread } from "./no3yChatRule";
 import {
+  NO3Y_EMPTY_HOST_TREE,
   NO3Y_HOST_COUNT_BUCKETS,
   NO3Y_NO_HOST_CHILDREN,
-  no3yHostChildCounts,
+  no3yHostChildren,
   type No3yHostChildCounts,
   type No3yHostSectionKey,
+  type No3yHostTree,
 } from "./no3yHostThreads";
 import {
   groupSidebarV2StatusSections,
@@ -160,6 +166,11 @@ export interface No3yHostListItem {
   readonly thread: EnvironmentThreadShell;
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly counts: No3yHostChildCounts;
+  readonly tree: No3yHostTree;
+  /** The most urgent of its children's pull requests (client-runtime sprintPullRequests), and how
+      many others they have. */
+  readonly pullRequest: SprintPullRequest | null;
+  readonly morePullRequests: number;
 }
 
 /** The sections the home folds: the status sections, Pinned, and the two host sections. */
@@ -238,7 +249,19 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.type === "no3y-host" &&
         previous.thread === next.thread &&
         previous.statusKind === next.statusKind &&
-        NO3Y_HOST_COUNT_BUCKETS.every((bucket) => previous.counts[bucket] === next.counts[bucket])
+        NO3Y_HOST_COUNT_BUCKETS.every(
+          (bucket) => previous.counts[bucket] === next.counts[bucket],
+        ) &&
+        previous.tree.more === next.tree.more &&
+        previous.tree.branches.length === next.tree.branches.length &&
+        previous.tree.branches.every(
+          (branch, index) =>
+            branch.thread === next.tree.branches[index]?.thread &&
+            branch.statusKind === next.tree.branches[index]?.statusKind,
+        ) &&
+        previous.pullRequest?.url === next.pullRequest?.url &&
+        previous.pullRequest?.snapshot === next.pullRequest?.snapshot &&
+        previous.morePullRequests === next.morePullRequests
       );
     case "no3y-pending":
       return previous.type === "no3y-pending" && previous.pendingTask === next.pendingTask;
@@ -337,18 +360,14 @@ export function buildNo3yStatusGroupedList(input: {
       ["sprints", hosts.sprints.filter(hostBucketMatches)],
       ["coordinators", hosts.coordinators.filter(hostBucketMatches)],
     ] as const;
-    const counts = no3yHostChildCounts(
+    const children = no3yHostChildren(
       input.threads,
       new Set(
         sections.flatMap(([, threads]) =>
           threads.map((thread) => scopedThreadKey(thread.environmentId, thread.id)),
         ),
       ),
-      {
-        now,
-        bucketOf: (thread) =>
-          sidebarV2StatusBucketForKind(resolveNo3yThreadCardStatusKind(thread, { now })),
-      },
+      { now, kindOf: (thread) => resolveNo3yThreadCardStatusKind(thread, { now }) },
     );
     for (const [section, threads] of sections) {
       if (threads.length === 0) continue;
@@ -364,12 +383,19 @@ export function buildNo3yStatusGroupedList(input: {
       if (collapsed) continue;
       for (const thread of threads) {
         const key = scopedThreadKey(thread.environmentId, thread.id);
+        const [pullRequest = null, ...otherPullRequests] = sprintPullRequests(input.threads, {
+          environmentId: thread.environmentId,
+          threadId: thread.id,
+        });
         items.push({
           type: "no3y-host",
           key: `no3y-host:${key}`,
           thread,
           statusKind: resolveNo3yThreadCardStatusKind(thread, { now }),
-          counts: counts.get(key) ?? NO3Y_NO_HOST_CHILDREN,
+          counts: children.get(key)?.counts ?? NO3Y_NO_HOST_CHILDREN,
+          tree: children.get(key)?.tree ?? NO3Y_EMPTY_HOST_TREE,
+          pullRequest,
+          morePullRequests: otherPullRequests.length,
         });
       }
     }

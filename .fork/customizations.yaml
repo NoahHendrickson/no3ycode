@@ -9610,7 +9610,8 @@
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): each row is the thread card's shape, its
     own status mark trailing and, for a meta line, its children's needs-you, working and
-    completed counts, each with its status mark (zeros left out; children by client-runtime
+    completed counts (the project favicon, the meta line's PR chip and the thread tree under it
+    are #no3y-home-sprint-tree), each with its status mark (zeros left out; children by client-runtime
     threadParentOf, from shells only, so a coordinator's idle delegated children that shells
     omit go uncounted). Active coordinators leave the status groups;
     a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
@@ -10324,6 +10325,38 @@
     - apps/web/src/components/chat/TimelineUserMessageRow.tsx
   verify:
     - apps/web/src/__fork_guards__/forkMessageBubble.test.ts
+
+- id: no3y-home-sprint-tree
+  intent: >
+    A Home Sprints or Coordinators row (iOS kit Host row 29:205, Explorations C 67:7386, owner's
+    pick 2026-12-01) leads with its project favicon. Its meta line leads with the most urgent PR
+    of its children (client-runtime sprintPullRequests: failing checks, then ready, then the rest)
+    and "+N" for the others, before the counts. Under it an arm hangs from the favicon to at most
+    two of its counted children: needs you first, then a failing or ready PR of its own, then
+    working, newest first within each. Each branch shows its status mark, title and own PR chip
+    and opens that child, so a sprint's threads, which Home otherwise hides, are one tap away.
+    "+N more threads" (the rest of the counted children) opens the host's Threads sheet. With no
+    such child there is no arm. A chevron after the title, and "Collapse threads" / "Show threads"
+    in the long-press menu, turn the tree down per host; the choice is the device-local
+    no3yCollapsedHostTrees mobile preference (scoped thread keys), and nothing shows until it
+    loads, so a turned-down tree never flashes open. A collapsed row keeps its PR chip and counts.
+    A row showing a search excerpt leaves its tree out. Each line draws its own piece of the arm as
+    one SVG path, so the translucent light-theme ink never doubles at the joins.
+  tier: 4
+  files:
+    - apps/mobile/fork/No3yHostSections.tsx
+    - apps/mobile/fork/no3yHostThreads.ts
+    - apps/mobile/fork/no3yHostThreads.test.ts
+    - apps/mobile/fork/useNo3yCollapsedHostTrees.ts
+    - apps/mobile/fork/No3yHostThreadRow.tsx
+    - apps/mobile/fork/No3yThreadsListView.tsx
+    - apps/mobile/fork/mobileStatusGrouping.ts
+    - apps/web/src/__fork_guards__/no3yHomeSprintTree.test.ts
+  shadows: []
+  watch:
+    - apps/mobile/src/persistence/mobile-preferences.ts
+  verify:
+    - apps/web/src/__fork_guards__/no3yHomeSprintTree.test.ts
 
 - id: no3y-mobile-interface-font
   intent: >
