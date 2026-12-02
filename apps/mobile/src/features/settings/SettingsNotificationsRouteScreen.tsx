@@ -68,12 +68,10 @@ import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { resolveAgentAwarenessPlatformPresentation } from "./SettingsRouteScreen.logic";
 /* fork:begin no3y-live-activity — see .fork/customizations.yaml#no3y-live-activity */
-import * as Application from "expo-application";
-import { isNo3yBundleIdentifier } from "../../../fork/no3yConstants";
+import { isNo3yIosApp } from "../../../fork/pushRegistration";
 
 // The no3y iOS app has no Live Activities, so it hides their switch.
-const hidesLiveActivities =
-  Platform.OS === "ios" && isNo3yBundleIdentifier(Application.applicationId);
+const hidesLiveActivities = isNo3yIosApp();
 /* fork:end no3y-live-activity */
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {

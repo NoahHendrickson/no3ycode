@@ -24,21 +24,22 @@ describe("fork guard: no3y-live-activity", () => {
     expect(identity).toContain("plugins: withoutLiveActivities(");
   });
 
-  it("hides the Live Activity switch in the no3y app's notification settings", () => {
+  it("hides the Live Activity switch in the no3y iOS app's notification settings", () => {
     const settings = readRepoFile(
       "apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx",
     );
-    expect(settings).toContain(
-      'Platform.OS === "ios" && isNo3yBundleIdentifier(Application.applicationId);',
-    );
-    expect(settings).toMatch(
-      /\{hidesLiveActivities \? null : \([\s\S]{0,400}<SettingsSwitchRow[\s\S]{0,900}gt\("Live Activity Updates"\)[\s\S]{0,700}gt\("Turn off Live Activity preference"\)/u,
-    );
+    expect(settings).toContain("const hidesLiveActivities = isNo3yIosApp();");
+    const gate = settings.indexOf("{hidesLiveActivities ? null : (");
+    const row = settings.indexOf('gt("Live Activity Updates")');
+    const close = settings.indexOf("</>", row);
+    expect(gate).toBeGreaterThan(-1);
+    expect(row).toBeGreaterThan(gate);
+    expect(settings.slice(row, close)).toContain("{/* fork:begin no3y-live-activity");
   });
 
   it("sends only alerts from the Mac push service", () => {
     const apns = readRepoFile("apps/mobile/fork/push-service/apns.mts");
-    expect(apns).toContain('readonly pushType: "alert";');
+    expect(apns).toContain('"apns-push-type": "alert",');
     const service = readRepoFile("apps/mobile/fork/push-service/no3yPush.mts");
     expect(service).not.toMatch(/live-?activit/iu);
   });

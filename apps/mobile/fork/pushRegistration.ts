@@ -35,11 +35,16 @@ export function no3yPushOrigins(catalog: Catalog): ReadonlyArray<string> {
   return [...origins];
 }
 
+/** False for Android and for an upstream-identity build (NO3Y_MOBILE_IDENTITY=0). */
+export function isNo3yIosApp(): boolean {
+  return Platform.OS === "ios" && isNo3yBundleIdentifier(Application.applicationId);
+}
+
 export function installNo3yPushRegistration(): () => void {
   // The topic is this build's bundle ID: dev and preview tokens fail on production's.
   const topic = Application.applicationId;
-  // An upstream-identity build (NO3Y_MOBILE_IDENTITY=0) uses upstream's own notification flow.
-  if (Platform.OS !== "ios" || !isNo3yBundleIdentifier(topic)) return () => {};
+  // An upstream-identity build uses upstream's own notification flow.
+  if (!isNo3yIosApp() || topic === null) return () => {};
   let disposed = false;
   let token: string | null = null;
   const registered = new Set<string>();

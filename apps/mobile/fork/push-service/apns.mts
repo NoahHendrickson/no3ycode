@@ -5,27 +5,17 @@ import * as NodeFS from "node:fs";
 import * as NodeHttp2 from "node:http2";
 import * as NodePath from "node:path";
 
-import { NO3Y_APPLE_TEAM_ID } from "../no3yConstants.ts";
+import { NO3Y_APPLE_TEAM_ID, NO3Y_BUNDLE_IDENTIFIER } from "../no3yConstants.ts";
 
-export type ApnsEnvironment = "production" | "development";
+type ApnsEnvironment = "production" | "development";
 
-export interface PushToken {
+interface PushToken {
   readonly token: string;
   readonly environment: ApnsEnvironment;
   /** The app's bundle ID; tokens registered before topics were sent are production. */
   readonly topic?: string;
   readonly registeredAt: string;
 }
-
-export interface ApnsRequest {
-  readonly pushType: "alert";
-  readonly topic: string;
-  readonly priority: "5" | "10";
-  readonly payload: unknown;
-}
-
-/** `gone`: APNs says the token is dead and the store has dropped it. */
-export type Delivery = "sent" | "gone" | "failed";
 
 /** One JSON file of tokens. `update` reads and writes synchronously, so no write can interleave. */
 export interface TokenStore {
@@ -61,9 +51,11 @@ export function apnsKey(home: string): { readonly keyId: string; readonly pem: s
   };
 }
 
+/** Sends alerts to the tokens in `store`, learning each token's APNs environment as it goes. */
 export function makeApnsClient(input: {
   readonly home: string;
   readonly log: (message: string) => void;
+  readonly store: TokenStore;
 }) {
   let cachedJwt: { readonly token: string; readonly issuedAt: number } | null = null;
 
@@ -84,7 +76,7 @@ export function makeApnsClient(input: {
 
   const send = (
     token: PushToken,
-    apns: ApnsRequest,
+    payload: unknown,
   ): Promise<{ readonly status: number; readonly reason: string | null }> => {
     const host =
       token.environment === "production"
@@ -97,9 +89,9 @@ export function makeApnsClient(input: {
         ":method": "POST",
         ":path": `/3/device/${token.token}`,
         authorization: `bearer ${jwt()}`,
-        "apns-topic": apns.topic,
-        "apns-push-type": apns.pushType,
-        "apns-priority": apns.priority,
+        "apns-topic": token.topic ?? NO3Y_BUNDLE_IDENTIFIER,
+        "apns-push-type": "alert",
+        "apns-priority": "10",
         "content-type": "application/json",
       });
       let status = 0;
@@ -125,23 +117,20 @@ export function makeApnsClient(input: {
         session.close();
         reject(error);
       });
-      request.end(JSON.stringify(apns.payload));
+      request.end(JSON.stringify(payload));
     });
   };
 
-  /** Sends one push, learning the token's APNs environment and dropping it once APNs says it is gone. */
-  const deliver = async (
-    store: TokenStore,
-    token: PushToken,
-    apns: ApnsRequest,
-  ): Promise<Delivery> => {
+  /** Sends one alert, learning the token's APNs environment and dropping it once APNs says it is gone. */
+  const deliver = async (token: PushToken, payload: unknown): Promise<void> => {
+    const { store } = input;
     try {
-      let result = await send(token, apns);
+      let result = await send(token, payload);
       // TestFlight tokens are production, Xcode-signed builds are sandbox; learn which on first send.
       if (result.status === 400 && result.reason === "BadDeviceToken") {
         const other: ApnsEnvironment =
           token.environment === "production" ? "development" : "production";
-        const retried = await send({ ...token, environment: other }, apns);
+        const retried = await send({ ...token, environment: other }, payload);
         if (retried.status === 200) {
           store.update((tokens) =>
             tokens.map((t) => (t.token === token.token ? { ...t, environment: other } : t)),
@@ -149,17 +138,16 @@ export function makeApnsClient(input: {
         }
         result = retried;
       }
-      if (result.status === 200) return "sent";
+      if (result.status === 200) return;
       if (result.status === 410) {
         store.update((tokens) => tokens.filter((t) => t.token !== token.token));
-        input.log(`dropped unregistered ${apns.pushType} token ${token.token.slice(0, 8)}…`);
-        return "gone";
+        input.log(`dropped unregistered token ${token.token.slice(0, 8)}…`);
+        return;
       }
       input.log(`APNs ${result.status} ${result.reason ?? ""} for ${token.token.slice(0, 8)}…`);
     } catch (error) {
       input.log(`APNs send failed: ${String(error)}`);
     }
-    return "failed";
   };
 
   return { deliver };

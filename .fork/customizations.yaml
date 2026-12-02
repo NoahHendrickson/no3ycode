@@ -5851,14 +5851,17 @@
 - id: no3y-live-activity
   intent: >
     The no3y iOS app has no Live Activities (owner, 2026-12-02: they were
-    annoying). Nothing starts one and nothing pushes one. The no3y build's
-    Info.plist leaves out NSSupportsLiveActivities and its FrequentUpdates
-    twin, which expo-widgets adds for every app that has widgets: a fork
-    plugin (fork/plugins/withoutLiveActivities.cjs), listed just before
-    expo-widgets so its mod runs after it, deletes both keys. Without them
-    iOS reports Live Activities as disabled, so expo-widgets refuses every
-    start and upstream's relay path (armAgentAwarenessLiveActivityForLocalWork
-    on send, the foreground prime) fails quietly in its own catch. The
+    annoying). Nothing starts one and nothing pushes one. Upstream's own
+    path (armAgentAwarenessLiveActivityForLocalWork on send, the foreground
+    prime in remoteRegistration.ts) returns early without a relay token,
+    which only a T3 Connect sign-in sets (cloudAccountService), and sign-in
+    does not work in this build (no3y-mobile-identity). If that changes,
+    recheck this. The backstop: the no3y build's Info.plist leaves out
+    NSSupportsLiveActivities and its FrequentUpdates twin, which expo-widgets
+    adds for every app that has widgets. A fork plugin
+    (fork/plugins/withoutLiveActivities.cjs), listed just before expo-widgets
+    so its mod runs after it, deletes both keys, and expo-widgets' start then
+    throws (it checks ActivityAuthorizationInfo().areActivitiesEnabled). The
     home-screen widgets (Subscription usage, Agent Activity) and the widget
     extension stay; they do not need those keys. Settings → Notifications
     hides upstream's Live Activity Updates switch and its "Turn off Live

@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { extractAgentNotificationDeepLink } from "../../src/features/agent-awareness/notificationPayload";
 import {
   apnsPayload,
+  applyShellItem,
   isAutomationRunWithoutThread,
   transcriptSilentReason,
   makeBurstGate,
@@ -268,6 +269,42 @@ it("lets a completion right after a sounding push arrive quietly, never a wait",
   expect(apnsPayload(done, true).aps).toMatchObject({ "interruption-level": "passive" });
   expect(apnsPayload(done, true).aps).not.toHaveProperty("sound");
   expect(apnsPayload(base).aps).toMatchObject({ sound: "default" });
+});
+
+describe("shell reconciliation", () => {
+  const item = (value: object) => value as unknown as Parameters<typeof applyShellItem>[1];
+  const snapshot = (threads: ReadonlyArray<ObservedThread>) =>
+    item({ kind: "snapshot", snapshot: { projects: [], threads } });
+
+  it("forgets threads a full snapshot no longer has, but not on a projects-only refresh", () => {
+    const t = tracker();
+    observeThread(t, thread({}), true);
+    applyShellItem(
+      t,
+      item({
+        kind: "snapshot",
+        snapshot: { projects: [], threads: [] },
+        resolvedRepositoryIdentityRoots: [],
+      }),
+    );
+    expect([...t.threads.keys()]).toEqual(["thread-1"]);
+    applyShellItem(t, snapshot([]));
+    expect([...t.threads.keys()]).toEqual([]);
+  });
+
+  it("stops holding a parent's wait once its waiting subagent is gone", () => {
+    const t = tracker();
+    observeThread(t, thread({}), true);
+    observeThread(t, subagent(approval("child-a")), true);
+    expect([...t.waitingSubagents]).toEqual(["child-1"]);
+    applyShellItem(t, item({ kind: "thread.removed", threadId: "child-1" }));
+    expect([...t.waitingSubagents]).toEqual([]);
+
+    observeThread(t, subagent(approval("child-b")), false);
+    expect([...t.waitingSubagents]).toEqual(["child-1"]);
+    applyShellItem(t, snapshot([thread({})]));
+    expect([...t.waitingSubagents]).toEqual([]);
+  });
 });
 
 describe("device registration", () => {

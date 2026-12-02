@@ -120,10 +120,8 @@ export function useNo3yNextStep(input: {
     send: (dispatch) => {
       if (step === null) return;
       setSending(true);
-      void dispatch(step.prompt).then(
-        () => setSending(false),
-        () => setSending(false),
-      );
+      const done = () => setSending(false);
+      void dispatch(step.prompt).then(done, done);
     },
   };
 }

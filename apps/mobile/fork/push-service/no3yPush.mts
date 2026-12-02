@@ -35,7 +35,7 @@ import {
   NO3Y_BUNDLE_IDENTIFIER,
   NO3Y_PUSH_MOUNT_PATH,
 } from "../no3yConstants.ts";
-import { apnsKey, makeApnsClient, tokenStore, type ApnsRequest, type PushToken } from "./apns.mts";
+import { apnsKey, makeApnsClient, tokenStore } from "./apns.mts";
 
 const SERVICE_PORT = 3781;
 const LAUNCH_AGENT_LABEL = "com.noahhendrickson.no3y-push";
@@ -142,16 +142,7 @@ export function alertKey(state: AgentAwarenessState | null, pendingRequestId: st
 }
 
 const alertTokens = tokenStore(devicesPath);
-const apns = makeApnsClient({ home, log });
-
-function alertRequest(token: PushToken, payload: unknown): ApnsRequest {
-  return {
-    pushType: "alert",
-    topic: token.topic ?? NO3Y_BUNDLE_IDENTIFIER,
-    priority: "10",
-    payload,
-  };
-}
+const apns = makeApnsClient({ home, log, store: alertTokens });
 
 /** Whether each alert, in send order, arrives quietly: a completion soon after a sounding one. */
 export function makeBurstGate() {
@@ -175,7 +166,7 @@ function notifyAll(notification: ApnsNotification): Promise<void> {
 async function sendToAllDevices(notification: ApnsNotification, quiet: boolean) {
   const payload = apnsPayload(notification, quiet);
   for (const token of alertTokens.read()) {
-    await apns.deliver(alertTokens, token, alertRequest(token, payload));
+    await apns.deliver(token, payload);
   }
 }
 
@@ -538,7 +529,7 @@ function forgetThread(tracker: Tracker, threadId: string) {
   tracker.lastKeys.delete(threadId);
 }
 
-function applyShellItem(tracker: Tracker, item: OrchestrationV2ShellStreamItem) {
+export function applyShellItem(tracker: Tracker, item: OrchestrationV2ShellStreamItem) {
   switch (item.kind) {
     case "snapshot": {
       for (const project of item.snapshot.projects)
