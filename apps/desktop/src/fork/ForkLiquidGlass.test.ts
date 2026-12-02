@@ -8,11 +8,13 @@ vi.mock("electron", () => ({
 import type * as Electron from "electron";
 
 import {
+  applyForkPanelLiquidGlass,
   applyForkSidebarLiquidGlassFrame,
   clearForkLiquidGlass,
   FORK_LIQUID_GLASS_BACKING_RGB,
   isForkLiquidGlassSupported,
   setSidebarGlassAddonForTests,
+  type PanelGlassShowOptions,
   type SidebarGlassShowOptions,
   toClampedPoints,
 } from "./ForkLiquidGlass.ts";
@@ -54,6 +56,8 @@ describe("ForkLiquidGlass", () => {
         hideDraftCalls.push(handle);
         return true;
       },
+      showPanelGlass: () => true,
+      hidePanelGlass: () => true,
     });
 
     try {
@@ -94,6 +98,50 @@ describe("ForkLiquidGlass", () => {
       clearForkLiquidGlass(window);
       assert.strictEqual(hideCalls.length, 3);
       assert.strictEqual(hideDraftCalls.length, 1);
+    } finally {
+      setSidebarGlassAddonForTests(undefined);
+    }
+  });
+
+  it("places the panel glass at its zoomed frame, clamped to the window, and removes it with clear", () => {
+    const panelCalls: Array<PanelGlassShowOptions> = [];
+    const hidePanelCalls: Array<Buffer> = [];
+    const addon = {
+      isSupported: () => true,
+      show: () => true,
+      hide: () => true,
+      setDraftGlass: () => true,
+      hideDraftGlass: () => true,
+      showPanelGlass: (_handle: Buffer, options: PanelGlassShowOptions) => {
+        panelCalls.push(options);
+        return true;
+      },
+      hidePanelGlass: (handle: Buffer) => {
+        hidePanelCalls.push(handle);
+        return true;
+      },
+    };
+    setSidebarGlassAddonForTests(addon);
+    try {
+      const { window, handle } = makeFakeWindow([1200, 800], 1.25);
+      const frame = { x: 600, y: 0, width: 320, height: 700 };
+      assert.isTrue(applyForkPanelLiquidGlass(window, frame, 0x1d1d1e));
+      // 1.25x zoom: 750 + 400 fits the 1200pt window; 875 tall is clamped to its 800.
+      assert.deepStrictEqual(panelCalls[0], {
+        x: 750,
+        y: 0,
+        width: 400,
+        height: 800,
+        backing: 0x1d1d1e,
+      });
+
+      // Closed to nothing, or null: the glass goes.
+      assert.isTrue(applyForkPanelLiquidGlass(window, { ...frame, width: 0 }, 0x1d1d1e));
+      assert.isTrue(applyForkPanelLiquidGlass(window, null, 0x1d1d1e));
+      assert.deepStrictEqual(hidePanelCalls, [handle, handle]);
+
+      clearForkLiquidGlass(window);
+      assert.strictEqual(hidePanelCalls.length, 3);
     } finally {
       setSidebarGlassAddonForTests(undefined);
     }

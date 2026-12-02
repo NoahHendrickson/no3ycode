@@ -2,7 +2,8 @@
 //
 // On macOS 27+, mounts AppKit's NSSplitViewController +
 // NSSplitViewItem.sidebarWithViewController: behind Chromium's web view so the
-// docked sidebar gets native Liquid Glass blur and live edge refraction.
+// docked sidebar gets native Liquid Glass blur and live edge refraction. A second
+// split item, at a docked stage panel's frame, gives that panel the same glass.
 // On macOS 26, falls back to a framed inset NSGlassEffectView. On macOS < 26 or
 // when Reduce Transparency / Increase Contrast is enabled, reports unsupported
 // so Electron keeps its built-in vibrancy fallback.
@@ -93,6 +94,7 @@ static bool is_liquid_glass_supported_on_main(void) {
 
 static const void *kHolderAssocKey = &kHolderAssocKey;
 static const void *kDraftHolderAssocKey = &kDraftHolderAssocKey;
+static const void *kPanelHolderAssocKey = &kPanelHolderAssocKey;
 
 typedef struct {
   CGFloat x;
@@ -230,6 +232,50 @@ static bool hide_draft_glass_on_main(NSView *rootView) {
   return remove_holder(rootView, kDraftHolderAssocKey);
 }
 
+/* macOS 27+: AppKit's own sidebar split item is the material. It renders the same at any frame
+   in the window, which is what lets a stage panel wear the sidebar's glass. */
+static void install_split_sidebar(T3SidebarGlassHolder *holder, CGFloat width) {
+  NSViewController *sidebarVC = [[NSViewController alloc] init];
+  sidebarVC.view = [[NSView alloc] initWithFrame:NSZeroRect];
+  NSSplitViewItem *item = [NSSplitViewItem sidebarWithViewController:sidebarVC];
+  item.canCollapse = NO;
+  item.springLoaded = NO;
+  item.minimumThickness = width;
+  item.maximumThickness = width;
+
+  NSSplitViewController *splitVC = [[NSSplitViewController alloc] init];
+  [splitVC addSplitViewItem:item];
+  splitVC.view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  splitVC.view.accessibilityElement = NO;
+  splitVC.view.accessibilityChildren = @[];
+  [holder addSubview:splitVC.view];
+
+  holder.splitVC = splitVC;
+  holder.sidebarItem = item;
+  holder.usingSplitView = YES;
+}
+
+static void set_split_sidebar_width(T3SidebarGlassHolder *holder, CGFloat width) {
+  if (holder.sidebarItem != nil) {
+    if (width < holder.sidebarItem.minimumThickness) {
+      holder.sidebarItem.minimumThickness = width;
+      holder.sidebarItem.maximumThickness = width;
+    } else {
+      holder.sidebarItem.maximumThickness = width;
+      holder.sidebarItem.minimumThickness = width;
+    }
+  }
+  if (holder.splitVC != nil) {
+    holder.splitVC.view.frame = holder.bounds;
+  }
+}
+
+static void apply_window_backing(NSWindow *window, bool hasBacking, uint32_t backingRgb) {
+  if (window == nil) return;
+  window.opaque = NO;
+  window.backgroundColor = hasBacking ? color_from_rgb24(backingRgb) : [NSColor clearColor];
+}
+
 /* bandHeight 0 runs the glass the full content height beside the docked sidebar; otherwise it is
    a band that tall pinned to the window's top edge (Flat Glass's tab row). The holder's frame,
    resizing and the macOS 26 pane's inset and corners are all decided here. */
@@ -241,18 +287,7 @@ static void apply_sidebar_frame(T3SidebarGlassHolder *holder, NSView *contentVie
   holder.frame = NSMakeRect(0, contentHeight - height, width, height);
   holder.autoresizingMask = band ? NSViewMinYMargin : NSViewHeightSizable;
   if (holder.usingSplitView) {
-    if (holder.sidebarItem != nil) {
-      if (width < holder.sidebarItem.minimumThickness) {
-        holder.sidebarItem.minimumThickness = width;
-        holder.sidebarItem.maximumThickness = width;
-      } else {
-        holder.sidebarItem.maximumThickness = width;
-        holder.sidebarItem.minimumThickness = width;
-      }
-    }
-    if (holder.splitVC != nil) {
-      holder.splitVC.view.frame = holder.bounds;
-    }
+    set_split_sidebar_width(holder, width);
   } else if (holder.glassView != nil) {
     // The docked sidebar floats as an inset rounded pane; a band, only a tab row tall, fills
     // its row edge to edge rather than shrinking to a pill.
@@ -286,24 +321,7 @@ static bool show_sidebar_glass_on_main(NSView *rootView, CGFloat width, CGFloat 
     holder = [[T3SidebarGlassHolder alloc] initWithFrame:NSZeroRect];
 
     if (macos_major_version() >= 27) {
-      NSViewController *sidebarVC = [[NSViewController alloc] init];
-      sidebarVC.view = [[NSView alloc] initWithFrame:NSZeroRect];
-      NSSplitViewItem *item = [NSSplitViewItem sidebarWithViewController:sidebarVC];
-      item.canCollapse = NO;
-      item.springLoaded = NO;
-      item.minimumThickness = width;
-      item.maximumThickness = width;
-
-      NSSplitViewController *splitVC = [[NSSplitViewController alloc] init];
-      [splitVC addSplitViewItem:item];
-      splitVC.view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-      splitVC.view.accessibilityElement = NO;
-      splitVC.view.accessibilityChildren = @[];
-      [holder addSubview:splitVC.view];
-
-      holder.splitVC = splitVC;
-      holder.sidebarItem = item;
-      holder.usingSplitView = YES;
+      install_split_sidebar(holder, width);
     } else {
       Class glassCls = NSClassFromString(@"NSGlassEffectView");
       if (glassCls == nil) return false;
@@ -324,12 +342,47 @@ static bool show_sidebar_glass_on_main(NSView *rootView, CGFloat width, CGFloat 
     objc_setAssociatedObject(contentView, kHolderAssocKey, holder, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   }
   apply_sidebar_frame(holder, contentView, width, bandHeight);
+  apply_window_backing(window, hasBacking, backingRgb);
 
-  if (window != nil) {
-    window.opaque = NO;
-    window.backgroundColor = hasBacking ? color_from_rgb24(backingRgb) : [NSColor clearColor];
+  return true;
+}
+
+static bool hide_panel_glass_on_main(NSView *rootView) {
+  return remove_holder(rootView, kPanelHolderAssocKey);
+}
+
+/* A docked stage panel's glass at `topDown` (points, from the content view's top left). macOS 27+
+   only: macOS 26's stand-in is an inset rounded pane, which would not match the sidebar there. */
+static bool show_panel_glass_on_main(NSView *rootView, NSRect topDown, bool hasBacking,
+                                     uint32_t backingRgb) {
+  if (rootView == nil || topDown.size.width <= 0 || topDown.size.height <= 0) return false;
+  if (!is_liquid_glass_supported_on_main() || macos_major_version() < 27) {
+    hide_panel_glass_on_main(rootView);
+    return false;
   }
 
+  NSView *contentView = content_view_for(rootView);
+  if (contentView == nil) return false;
+  CGFloat contentHeight = contentView.bounds.size.height;
+  NSRect frame = NSMakeRect(topDown.origin.x,
+                            contentHeight - topDown.origin.y - topDown.size.height,
+                            topDown.size.width, topDown.size.height);
+
+  T3SidebarGlassHolder *holder = objc_getAssociatedObject(contentView, kPanelHolderAssocKey);
+  if (holder == nil) {
+    holder = [[T3SidebarGlassHolder alloc] initWithFrame:frame];
+    install_split_sidebar(holder, frame.size.width);
+    [contentView addSubview:holder positioned:NSWindowBelow relativeTo:nil];
+    objc_setAssociatedObject(contentView, kPanelHolderAssocKey, holder,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  }
+  // Tracks a live window resize until the page re-sends: the stage column grows with the window,
+  // and the rightmost panel keeps to the right edge.
+  BOOL rightmost = NSMaxX(frame) >= contentView.bounds.size.width - 0.5;
+  holder.autoresizingMask = NSViewHeightSizable | (rightmost ? NSViewMinXMargin : 0);
+  holder.frame = frame;
+  set_split_sidebar_width(holder, frame.size.width);
+  apply_window_backing(rootView.window, hasBacking, backingRgb);
   return true;
 }
 
@@ -689,6 +742,47 @@ static napi_value napi_hide_draft_glass(napi_env env, napi_callback_info info) {
   return out;
 }
 
+static napi_value napi_show_panel_glass(napi_env env, napi_callback_info info) {
+  size_t argc = 2;
+  napi_value argv[2];
+  napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+
+  napi_value out;
+  NSView *rootView = argc < 2 ? nil : root_view_from_handle(env, argv[0]);
+  double x = 0, y = 0, w = 0, h = 0;
+  if (rootView == nil || !read_double_prop(env, argv[1], "x", &x) ||
+      !read_double_prop(env, argv[1], "y", &y) || !read_double_prop(env, argv[1], "width", &w) ||
+      !read_double_prop(env, argv[1], "height", &h)) {
+    napi_get_boolean(env, false, &out);
+    return out;
+  }
+  uint32_t backingRgb = 0;
+  bool hasBacking = read_opt_uint32(env, argv[1], "backing", &backingRgb);
+
+  __block bool ok = false;
+  run_on_main(^{
+    ok = show_panel_glass_on_main(rootView, NSMakeRect((CGFloat)x, (CGFloat)y, (CGFloat)w, (CGFloat)h),
+                                  hasBacking, backingRgb);
+  });
+  napi_get_boolean(env, ok, &out);
+  return out;
+}
+
+static napi_value napi_hide_panel_glass(napi_env env, napi_callback_info info) {
+  size_t argc = 1;
+  napi_value argv[1];
+  napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+
+  napi_value out;
+  NSView *rootView = argc < 1 ? nil : root_view_from_handle(env, argv[0]);
+  __block bool removed = false;
+  run_on_main(^{
+    removed = hide_panel_glass_on_main(rootView);
+  });
+  napi_get_boolean(env, removed, &out);
+  return out;
+}
+
 static napi_value init_module(napi_env env, napi_value exports) {
   napi_property_descriptor props[] = {
       {"isSupported", NULL, napi_is_supported, NULL, NULL, NULL, napi_default, NULL},
@@ -696,6 +790,8 @@ static napi_value init_module(napi_env env, napi_value exports) {
       {"hide", NULL, napi_hide, NULL, NULL, NULL, napi_default, NULL},
       {"setDraftGlass", NULL, napi_set_draft_glass, NULL, NULL, NULL, napi_default, NULL},
       {"hideDraftGlass", NULL, napi_hide_draft_glass, NULL, NULL, NULL, napi_default, NULL},
+      {"showPanelGlass", NULL, napi_show_panel_glass, NULL, NULL, NULL, napi_default, NULL},
+      {"hidePanelGlass", NULL, napi_hide_panel_glass, NULL, NULL, NULL, napi_default, NULL},
   };
   napi_define_properties(env, exports, sizeof(props) / sizeof(props[0]), props);
   return exports;

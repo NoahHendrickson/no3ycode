@@ -1988,7 +1988,8 @@
    row (forkSidebarVibrancy.ts) and the stage paints everything below it. Its tabs lift with the
    docked sidebar's washes, since an opaque fill over the glass reads as a plaque. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"][data-fork-has-thread-tabs].dark[data-fork-theme="cool-darker"] {
-  & [data-slot="sidebar-inset"] {
+  /* Behind a glass Threads panel the inset clears whole (the panel glass block below). */
+  & [data-slot="sidebar-inset"]:not([data-fork-panel-liquid-glass-behind]) {
     background-color: transparent;
     background-image: linear-gradient(
       transparent 0 var(--workspace-topbar-height),
@@ -2013,6 +2014,47 @@
      docked toggle's wash. */
   & [data-sidebar-control] {
     --accent: rgb(255 255 255 / 6%);
+  }
+}
+
+/* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
+   stamps it once the native glass is behind it). Its surfaces clear and its lifts take the
+   stage ladder's steps as white washes; its edge takes the docked sidebar's. Occluders keep the
+   stage's solid fills (primary ink, popups, composers), and an opened thread keeps the stage,
+   since its timeline scrolls under its composer. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
+  & [data-fork-panel-liquid-glass] {
+    --background: transparent;
+    --app-chrome-background: transparent;
+    --sidebar: transparent;
+    --sidebar-stage-fade: transparent;
+    --fork-glass-panel: transparent;
+    --card: var(--fork-white-4);
+    --secondary: var(--fork-white-8);
+    --muted: var(--fork-white-8);
+    --accent: var(--fork-white-8);
+    --sidebar-control-surface: var(--fork-white-8);
+    --sidebar-row-hover: var(--fork-white-4);
+    --sidebar-row-active: var(--fork-white-8);
+    --sidebar-row-selected: var(--fork-white-8);
+    --fork-pill-hover: var(--fork-white-8);
+    --fork-context-chip-bg: var(--fork-white-12);
+    --fork-context-chip-bg-hover: var(--fork-white-16);
+    border-color: var(--fork-white-16);
+  }
+
+  & [data-fork-panel-liquid-glass] [data-fork-panel-child] {
+    --background: var(--fork-flat-glass-base);
+    --app-chrome-background: var(--fork-flat-glass-base);
+  }
+
+  /* The stage row and inset behind it clear, and the conversation beside it paints the stage. */
+  & [data-fork-panel-liquid-glass-behind] {
+    background: transparent;
+  }
+
+  & [data-fork-panel-liquid-glass-behind] > [data-chat-column] {
+    background-color: var(--background);
   }
 }
 

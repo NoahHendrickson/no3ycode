@@ -10,27 +10,24 @@
 import { observeResize } from "~/lib/observeResize";
 
 import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
+import {
+  readForkLiquidGlassBridge,
+  type SidebarGlassFrame,
+  syncNativeGlass,
+} from "./forkNativeGlassSync";
 
 export const FORK_SIDEBAR_VIBRANCY_ATTRIBUTE = "data-fork-sidebar-vibrancy";
 export const FORK_SIDEBAR_LIQUID_GLASS_VALUE = "liquid-glass";
 
 const FULL_GLASS_BACKING_RGB = 0x141618;
-const FLAT_GLASS_BACKING_RGB = 0x1d1d1e;
+/** Flat Glass's window fill behind the native glass; panel glass (forkPanelLiquidGlass.ts) sends it too. */
+export const FLAT_GLASS_BACKING_RGB = 0x1d1d1e;
 const THREAD_TABS_STAMP = "data-fork-has-thread-tabs";
 
 export type ForkSidebarVibrancyMode = "off" | "vibrancy" | "liquid-glass";
 
-/** CSS px: the docked sidebar's column runs the window's full height; a `height` makes it a band
-    that tall along the window's top. Mirrors apps/desktop/src/fork/ForkLiquidGlass.ts. */
-type SidebarGlassFrame = { readonly width: number; readonly height?: number };
-
-type ForkSidebarLiquidGlassBridge = {
-  readonly setFrame: (frame: SidebarGlassFrame | null, backing: number) => Promise<boolean>;
-};
-
 type ForkDesktopBridge = {
   readonly setSidebarVibrancy: (enabled: boolean) => Promise<ForkSidebarVibrancyMode | boolean>;
-  readonly sidebarLiquidGlass?: unknown;
 };
 
 function readBridge(): ForkDesktopBridge | null {
@@ -38,13 +35,6 @@ function readBridge(): ForkDesktopBridge | null {
   if (typeof bridge !== "object" || bridge === null) return null;
   const candidate = bridge as { setSidebarVibrancy?: unknown };
   return typeof candidate.setSidebarVibrancy === "function" ? (bridge as ForkDesktopBridge) : null;
-}
-
-function readLiquidGlassBridge(bridge: ForkDesktopBridge): ForkSidebarLiquidGlassBridge | null {
-  const candidate = bridge.sidebarLiquidGlass;
-  if (typeof candidate !== "object" || candidate === null) return null;
-  const lg = candidate as { setFrame?: unknown };
-  return typeof lg.setFrame === "function" ? (candidate as ForkSidebarLiquidGlassBridge) : null;
 }
 
 function normalizeVibrancyMode(value: ForkSidebarVibrancyMode | boolean): ForkSidebarVibrancyMode {
@@ -131,16 +121,10 @@ function stopTracking(): void {
   stopLiquidGlassTracking = null;
 }
 
-/** Main converts CSS px to points with the zoom factor, so a zoom change (which moves
-    devicePixelRatio) has to re-send an unchanged CSS width. */
-function frameKey(frame: SidebarGlassFrame | null, backing: number): string {
-  return frame === null
-    ? "null"
-    : `${frame.width}x${frame.height ?? "full"}:${backing}:${window.devicePixelRatio}`;
-}
+type SidebarGlassSetter = (frame: SidebarGlassFrame | null, backing: number) => Promise<boolean>;
 
 function startLiquidGlassTracking(
-  liquidGlass: ForkSidebarLiquidGlassBridge,
+  setFrame: SidebarGlassSetter,
   root: Element,
   isStale: () => boolean,
 ): void {
@@ -151,60 +135,22 @@ function startLiquidGlassTracking(
     return;
   }
 
-  let active = true;
-  let lastAppliedKey: string | null = null;
-  let inFlight = false;
   let observedWrapper: Element | null = null;
   let observedGap: Element | null = null;
   let stopObservedGap: (() => void) | null = null;
   let wrapperObserver: MutationObserver | null = null;
   let bootstrapObserver: MutationObserver | null = null;
-  let rafId: number | null = null;
 
-  const pushFrame = () => {
-    rafId = null;
-    if (!active || isStale() || inFlight) return;
-    const frame = readSidebarGlass(root);
-    const backing = readLiquidGlassBackingRgb(root);
-    const key = frameKey(frame, backing);
-    if (key === lastAppliedKey) return;
-    inFlight = true;
-    void liquidGlass
-      .setFrame(frame, backing)
-      .then((applied) => {
-        if (!active || isStale()) return;
-        inFlight = false;
-        if (!applied) {
-          // Refused (Reduce Transparency, or the window lost glass): retrying every
-          // frame would spin on IPC, so the next sidebar change asks again.
-          lastAppliedKey = null;
-          stampMarker(root, "off");
-          return;
-        }
-        lastAppliedKey = key;
-        stampMarker(root, "liquid-glass");
-        // Reconcile if the sidebar resized or reversed while IPC was in flight.
-        if (frameKey(readSidebarGlass(root), readLiquidGlassBackingRgb(root)) !== lastAppliedKey) {
-          schedulePush();
-        }
-      })
-      .catch(() => {
-        if (!active || isStale()) return;
-        inFlight = false;
-        lastAppliedKey = null;
-        stampMarker(root, "off");
-      });
-  };
-
-  const schedulePush = () => {
-    if (!active || isStale()) return;
-    if (typeof window.requestAnimationFrame !== "function") {
-      pushFrame();
-      return;
-    }
-    if (rafId !== null) return;
-    rafId = window.requestAnimationFrame(pushFrame);
-  };
+  const glass = syncNativeGlass({
+    view: window,
+    read: () => ({ frame: readSidebarGlass(root), backing: readLiquidGlassBackingRgb(root) }),
+    key: ({ frame, backing }) =>
+      frame === null ? "null" : `${frame.width}x${frame.height ?? "full"}:${backing}`,
+    send: ({ frame, backing }) => setFrame(frame, backing),
+    onAnswer: (_value, applied) => stampMarker(root, applied ? "liquid-glass" : "off"),
+    isStale,
+  });
+  const schedulePush = glass.schedule;
 
   const syncObservedGap = () => {
     const nextGap = observedWrapper?.querySelector('[data-slot="sidebar-gap"]') ?? null;
@@ -259,14 +205,10 @@ function startLiquidGlassTracking(
   });
 
   window.addEventListener("resize", schedulePush);
-  pushFrame();
+  glass.push();
 
   stopLiquidGlassTracking = () => {
-    active = false;
-    if (rafId !== null && typeof window.cancelAnimationFrame === "function") {
-      window.cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    glass.stop();
     stopObservedGap?.();
     stopObservedGap = null;
     observedGap = null;
@@ -319,9 +261,9 @@ export async function syncForkSidebarVibrancy(
 
   if (isStale()) return mode !== "off";
 
-  const liquidGlass = mode === "liquid-glass" ? readLiquidGlassBridge(bridge) : null;
-  if (liquidGlass !== null) {
-    startLiquidGlassTracking(liquidGlass, root, isStale);
+  const setFrame = mode === "liquid-glass" ? readForkLiquidGlassBridge().setFrame : null;
+  if (setFrame !== null) {
+    startLiquidGlassTracking(setFrame, root, isStale);
   } else {
     stopTracking();
     stampMarker(root, mode === "liquid-glass" ? "off" : mode);

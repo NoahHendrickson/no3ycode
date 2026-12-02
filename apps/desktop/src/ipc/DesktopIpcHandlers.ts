@@ -96,6 +96,7 @@ import {
 /* fork:begin fork-cool-darker-sidebar-vibrancy — see .fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy */
 import {
   setForkDraftLiquidGlass,
+  setForkPanelLiquidGlass,
   setForkSidebarLiquidGlassFrame,
 } from "../fork/ForkLiquidGlass.ts";
 import { setForkSidebarVibrancy } from "../fork/ForkSidebarVibrancy.ts";
@@ -214,6 +215,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(setForkSidebarVibrancy);
   yield* ipc.handle(setForkSidebarLiquidGlassFrame);
   yield* ipc.handle(setForkDraftLiquidGlass);
+  yield* ipc.handle(setForkPanelLiquidGlass);
   /* fork:end fork-cool-darker-sidebar-vibrancy */
   /* fork:begin fork-basic-theme — see .fork/customizations.yaml#fork-basic-theme */
   yield* ipc.handle(setForkTopbarHeight);

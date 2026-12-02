@@ -2306,6 +2306,20 @@
     Figma's 16% black so it reads like the native cards rather than a white wash.
     Native and fallback share one prompt well.
 
+    A docked sprint or coordinator Threads panel on Flat Glass wears the
+    sidebar's glass too (custom/forkPanelLiquidGlass.ts): a second AppKit
+    split-view sidebar item at the panel's frame, macOS 27+ main windows only,
+    since macOS 26's inset pane would not match the sidebar there. A spike
+    (Dec 1 2026) found the split item renders the same material at any frame.
+    The panel first turns clear, its surfaces cleared and its lifts white
+    washes, only once main confirms; the stage row and inset behind it clear
+    while the conversation beside it paints the stage itself. Occluders keep the
+    stage's solid fills, and a thread opened in the panel keeps the stage, since
+    its timeline scrolls under its composer. Sheets, the right panel and popups
+    stay opaque; a second docked panel (a split's other pane) waits and takes
+    the glass when the first lets go. All three native layers share one bridge
+    reader and sync loop (custom/forkNativeGlassSync.ts).
+
     Must not alter Westworld, Neutral Dark, Neutral Darker, or default Dark,
     and must not make the window transparent for any other palette.
   tier: 2
@@ -2318,6 +2332,9 @@
     - apps/desktop/src/fork/ForkSidebarVibrancy.test.ts
     - apps/web/src/custom/forkDraftLiquidGlass.ts
     - apps/web/src/custom/forkDraftLiquidGlass.browser.test.tsx
+    - apps/web/src/custom/forkNativeGlassSync.ts
+    - apps/web/src/custom/forkPanelLiquidGlass.ts
+    - apps/web/src/custom/forkPanelLiquidGlass.browser.test.ts
     - apps/web/src/custom/forkSidebarVibrancy.ts
     - apps/web/src/custom/forkTheme.ts
     - apps/web/src/theme.custom.palettes.css
@@ -2332,11 +2349,13 @@
     - apps/web/src/custom/designMode/panel/ForkDesignPanel.tsx
     - apps/web/src/custom/designMode/ForkLayersTree.tsx
     - apps/web/src/components/ui/switch.tsx
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
   verify:
     - apps/desktop/src/fork/ForkLiquidGlass.test.ts
     - apps/desktop/src/fork/ForkSidebarVibrancy.test.ts
     - apps/web/src/__fork_guards__/forkCoolDarkerSidebarVibrancy.test.ts
     - apps/web/src/custom/forkDraftLiquidGlass.browser.test.tsx
+    - apps/web/src/custom/forkPanelLiquidGlass.browser.test.ts
 
 - id: fork-glass-new-agent-stage
   intent: >

@@ -31,6 +31,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { ListItem } from "../ListItem";
 import { SidebarV2SectionLabel } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
@@ -98,13 +99,25 @@ export function BotThreadsPanelFrame(
     botKey,
     props.animationDurationMs,
   );
-  const inlineSize = usePreviewPanelInlineSize({
+  const sizing = usePreviewPanelInlineSize({
     container: props.workspaceLayoutElement,
     widthStorageKey: `t3code:fork:bot-threads-panel-width:${botKey}`,
     defaultWidth: props.defaultWidth,
     floorWidth: BOT_THREADS_PANEL_MIN_WIDTH,
     otherPanels: "minimum",
   });
+  const { observeRow: observeSizingRow } = sizing;
+  const row = props.workspaceLayoutElement;
+  // The docked panel takes the sidebar's native glass where the desktop has it; a sheet never does.
+  const observeRow = (host: HTMLElement) => {
+    const stopSizing = observeSizingRow(host);
+    const stopGlass = row === null ? null : trackForkPanelLiquidGlass(host, row);
+    return () => {
+      stopGlass?.();
+      stopSizing();
+    };
+  };
+  const inlineSize = { ...sizing, observeRow };
   if (!presence.present) return null;
   const body = props.children;
   if (props.sheet) {
