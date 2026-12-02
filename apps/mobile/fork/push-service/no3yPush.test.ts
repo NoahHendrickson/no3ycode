@@ -12,6 +12,7 @@ import { extractAgentNotificationDeepLink } from "../../src/features/agent-aware
 import {
   apnsPayload,
   applyShellItem,
+  AT_MAC_IDLE_MS,
   isAutomationRunWithoutThread,
   transcriptSilentReason,
   makeBurstGate,
@@ -25,7 +26,7 @@ import {
   type ApnsNotification,
 } from "./no3yPush.mts";
 
-function tracker() {
+function tracker(macIdleMs: () => number | null = () => null) {
   const sent: ApnsNotification[] = [];
   const silenced: string[] = [];
   const changes = { count: 0 };
@@ -37,6 +38,7 @@ function tracker() {
         ? sent.push(notification)
         : silenced.push(`${run.threadId}: ${run.silentReason}`),
     () => changes.count++,
+    macIdleMs,
   );
   t.projectTitles.set("project-1", "no3ycode");
   return Object.assign(t, { sent, silenced, changes });
@@ -223,6 +225,41 @@ describe("completions that don't need the owner", () => {
       "Approval needed: no3ycode",
       "Agent finished: no3ycode",
     ]);
+  });
+
+  it("leaves a bot's work failing to its bot too, but not a thread of the owner's", () => {
+    const t = tracker();
+    const failed = { status: "failed" as const, latestRunCompletedAt: at("11:00") };
+    observeThread(t, sprint({ status: "idle" }), true);
+    observeThread(t, thread({ id: "child-1" as ThreadId, tags: ["bot-work:sprint-1"] }), false);
+    observeThread(
+      t,
+      thread({ id: "child-1" as ThreadId, tags: ["bot-work:sprint-1"], ...failed }),
+      false,
+    );
+    observeThread(t, thread({}), false);
+    observeThread(t, thread(failed), false);
+    expect(t.silenced).toEqual(["child-1: its bot reports it"]);
+    expect(t.sent.map((n) => n.body)).toEqual(["Agent failed: no3ycode"]);
+  });
+
+  it("keeps a finish off the phone while the owner is at the Mac, never a wait or failure", () => {
+    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
+    vi.useFakeTimers();
+    const idle = { ms: AT_MAC_IDLE_MS - 1 };
+    const t = tracker(() => idle.ms);
+    finish(t, thread({}));
+    observeThread(t, thread({ pendingRuntimeRequest: approval("a") }), false);
+    observeThread(t, thread({ status: "failed", latestRunCompletedAt: at("11:00") }), false);
+    expect(t.silenced).toEqual(["thread-1: the owner is at the Mac"]);
+    expect(t.sent.map((n) => n.body)).toEqual([
+      "Approval needed: no3ycode",
+      "Agent failed: no3ycode",
+    ]);
+
+    idle.ms = AT_MAC_IDLE_MS;
+    finish(t, thread({}));
+    expect(t.sent.map((n) => n.body).at(-1)).toBe("Agent finished: no3ycode");
   });
 
   it("skips a turn the owner started when a client had the thread open as it finished", () => {

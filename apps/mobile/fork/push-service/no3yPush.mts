@@ -50,6 +50,9 @@ const COMPLETION_SETTLE_MS = 5_000;
 const NOTIFY_PHASES = new Set(["completed", "failed", "waiting_for_approval", "waiting_for_input"]);
 /** A completion this soon after a push that made a sound arrives without one. */
 export const QUIET_FOLLOW_UP_MS = 120_000;
+/** Keyboard or mouse input on the Mac this recent means the owner is at it, so a finish stays off
+    the phone. */
+export const AT_MAC_IDLE_MS = 120_000;
 
 const home = process.env.NO3Y_PUSH_HOME ?? NodePath.join(NodeOS.homedir(), ".no3y-push");
 const configPath = NodePath.join(home, "config.json");
@@ -278,12 +281,15 @@ export interface Tracker {
   readonly settleTimers: Map<string, ReturnType<typeof setTimeout>>;
   /** The first snapshot is the baseline; later snapshots (reconnects) alert what changed. */
   hasBaseline: boolean;
+  /** How long the Mac has had no keyboard or mouse input, or null when unknown. */
+  readonly macIdleMs: () => number | null;
 }
 
 export function makeTracker(
   environmentId: EnvironmentId,
   notify: Tracker["notify"],
   onChange: Tracker["onChange"],
+  macIdleMs: Tracker["macIdleMs"] = () => null,
 ): Tracker {
   return {
     environmentId,
@@ -297,7 +303,21 @@ export function makeTracker(
     lastKeys: new Map(),
     settleTimers: new Map(),
     hasBaseline: false,
+    macIdleMs,
   };
+}
+
+/** IOKit's HIDIdleTime, in nanoseconds, read the way `ioreg` prints it. */
+export function readMacIdleMs(): number | null {
+  try {
+    const out = NodeChildProcess.execFileSync("ioreg", ["-c", "IOHIDSystem", "-d", "4"], {
+      encoding: "utf8",
+    });
+    const nanoseconds = /"HIDIdleTime" = (\d+)/u.exec(out)?.[1];
+    return nanoseconds === undefined ? null : Number(BigInt(nanoseconds) / 1_000_000n);
+  } catch {
+    return null;
+  }
 }
 
 type ThreadShell = Extract<OrchestrationV2ShellStreamItem, { kind: "thread.updated" }>["thread"];
@@ -502,16 +522,21 @@ function ownerWatchedFinish(thread: ObservedThread) {
   );
 }
 
+/** A bot's work while its bot is present: the server wakes the bot with a work report for each
+    finish or failure (forkBotWorkReports), and the bot tells the owner. */
+function reportedByItsBot(tracker: Tracker, thread: ObservedThread) {
+  const botId = forkBotWorkOwner(thread.tags);
+  const bot = botId === null ? undefined : tracker.threads.get(botId);
+  return bot !== undefined && bot.archivedAt === null && isForkBotThread(bot.tags);
+}
+
 /** Why a held completion stays off the phone, or null to push it. */
 function silentCompletionReason(tracker: Tracker, thread: ObservedThread): string | null {
   if (isForkBotThread(thread.tags) && isQuietBotWake(thread)) return "nothing to report";
-  // The server wakes the bot with a work report for this finish, and the bot reports it.
-  const botId = forkBotWorkOwner(thread.tags);
-  const bot = botId === null ? undefined : tracker.threads.get(botId);
-  if (bot !== undefined && bot.archivedAt === null && isForkBotThread(bot.tags)) {
-    return "its bot reports it";
-  }
+  if (reportedByItsBot(tracker, thread)) return "its bot reports it";
   if (ownerWatchedFinish(thread)) return "the owner watched it";
+  const idle = tracker.macIdleMs();
+  if (idle !== null && idle < AT_MAC_IDLE_MS) return "the owner is at the Mac";
   return null;
 }
 
@@ -550,7 +575,11 @@ function observeListedThread(
     silentReason: null,
   };
   if (state.phase !== "completed") {
-    tracker.notify(notificationForState(state), run);
+    const reported = state.phase === "failed" && reportedByItsBot(tracker, thread);
+    tracker.notify(notificationForState(state), {
+      ...run,
+      silentReason: reported ? "its bot reports it" : null,
+    });
     return;
   }
   tracker.settleTimers.set(
@@ -699,7 +728,7 @@ async function trackerFor(config: Config, previous: Tracker | null, onChange: ()
   const id = await environmentId(config);
   return previous?.environmentId === id
     ? previous
-    : makeTracker(id, alertWithCurrentConfig, onChange);
+    : makeTracker(id, alertWithCurrentConfig, onChange, readMacIdleMs);
 }
 
 async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivityService) {

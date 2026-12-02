@@ -5816,9 +5816,11 @@
     started that a client had open when it finished (lastVisitedAt at or
     after completion), approximating the server's "watched" test: the shell
     has no run origin, so an owner message at or after the run's request
-    stands in for it. Waits and failures are
-    untouched. A completion within 2 minutes of the last alert that made a
-    sound goes out passive (no sound) instead.
+    stands in for it. Nor does any finish while the owner is at the Mac
+    (keyboard or mouse input in the last 2 minutes, IOKit's HIDIdleTime read
+    with ioreg). Waits always push; failures do too, except a bot's work,
+    whose failure its bot always reports. A completion within 2 minutes of
+    the last alert that made a sound goes out passive (no sound) instead.
     No server, contract, or web
     code changes, so upstream syncs only touch it if the shell stream's wire
     shape changes.
