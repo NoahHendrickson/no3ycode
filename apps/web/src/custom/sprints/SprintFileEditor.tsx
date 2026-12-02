@@ -228,7 +228,17 @@ export function SprintFileEditor(props: {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-fork-sprint-file={props.relativePath}>
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      data-fork-sprint-file={props.relativePath}
+      // On the wrapper, so a save from Preview, where the textarea is hidden, still works.
+      onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+          event.preventDefault();
+          void save();
+        }
+      }}
+    >
       <div className="flex shrink-0 items-start gap-3 px-3.5 pt-2.5">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">{props.description}</p>
         <ToggleGroup
@@ -280,12 +290,6 @@ export function SprintFileEditor(props: {
         readOnly={readOnly || file.disk === null}
         spellCheck={false}
         onChange={(event) => file.edit(event.target.value)}
-        onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "s") {
-            event.preventDefault();
-            void save();
-          }
-        }}
         data-testid="sprint-file-editor"
       />
       <SprintFileFooter
