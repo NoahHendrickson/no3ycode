@@ -13,6 +13,7 @@ import {
   apnsPayload,
   applyShellItem,
   AT_MAC_IDLE_MS,
+  atMacSilentReason,
   isAutomationRunWithoutThread,
   transcriptSilentReason,
   makeBurstGate,
@@ -26,7 +27,7 @@ import {
   type ApnsNotification,
 } from "./no3yPush.mts";
 
-function tracker(macIdleMs: () => number | null = () => null) {
+function tracker() {
   const sent: ApnsNotification[] = [];
   const silenced: string[] = [];
   const changes = { count: 0 };
@@ -38,7 +39,6 @@ function tracker(macIdleMs: () => number | null = () => null) {
         ? sent.push(notification)
         : silenced.push(`${run.threadId}: ${run.silentReason}`),
     () => changes.count++,
-    macIdleMs,
   );
   t.projectTitles.set("project-1", "no3ycode");
   return Object.assign(t, { sent, silenced, changes });
@@ -244,22 +244,13 @@ describe("completions that don't need the owner", () => {
   });
 
   it("keeps a finish off the phone while the owner is at the Mac, never a wait or failure", () => {
-    using _timers = { [Symbol.dispose]: () => vi.useRealTimers() };
-    vi.useFakeTimers();
-    const idle = { ms: AT_MAC_IDLE_MS - 1 };
-    const t = tracker(() => idle.ms);
-    finish(t, thread({}));
-    observeThread(t, thread({ pendingRuntimeRequest: approval("a") }), false);
-    observeThread(t, thread({ status: "failed", latestRunCompletedAt: at("11:00") }), false);
-    expect(t.silenced).toEqual(["thread-1: the owner is at the Mac"]);
-    expect(t.sent.map((n) => n.body)).toEqual([
-      "Approval needed: no3ycode",
-      "Agent failed: no3ycode",
-    ]);
-
-    idle.ms = AT_MAC_IDLE_MS;
-    finish(t, thread({}));
-    expect(t.sent.map((n) => n.body).at(-1)).toBe("Agent finished: no3ycode");
+    const alert = { title: "t", body: "b", environmentId: "e", threadId: "t", deepLink: "/" };
+    const finished = { ...alert, completion: true };
+    const waitOrFailure = { ...alert, completion: false };
+    expect(atMacSilentReason(finished, AT_MAC_IDLE_MS - 1)).toBe("the owner is at the Mac");
+    expect(atMacSilentReason(finished, AT_MAC_IDLE_MS)).toBeNull();
+    expect(atMacSilentReason(finished, null)).toBeNull();
+    expect(atMacSilentReason(waitOrFailure, 0)).toBeNull();
   });
 
   it("skips a turn the owner started when a client had the thread open as it finished", () => {
