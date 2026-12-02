@@ -12,6 +12,8 @@ import { extractAgentNotificationDeepLink } from "../../src/features/agent-aware
 import {
   apnsPayload,
   applyShellItem,
+  AT_MAC_IDLE_MS,
+  atMacSilentReason,
   isAutomationRunWithoutThread,
   transcriptSilentReason,
   makeBurstGate,
@@ -223,6 +225,32 @@ describe("completions that don't need the owner", () => {
       "Approval needed: no3ycode",
       "Agent finished: no3ycode",
     ]);
+  });
+
+  it("leaves a bot's work failing to its bot too, but not a thread of the owner's", () => {
+    const t = tracker();
+    const failed = { status: "failed" as const, latestRunCompletedAt: at("11:00") };
+    observeThread(t, sprint({ status: "idle" }), true);
+    observeThread(t, thread({ id: "child-1" as ThreadId, tags: ["bot-work:sprint-1"] }), false);
+    observeThread(
+      t,
+      thread({ id: "child-1" as ThreadId, tags: ["bot-work:sprint-1"], ...failed }),
+      false,
+    );
+    observeThread(t, thread({}), false);
+    observeThread(t, thread(failed), false);
+    expect(t.silenced).toEqual(["child-1: its bot reports it"]);
+    expect(t.sent.map((n) => n.body)).toEqual(["Agent failed: no3ycode"]);
+  });
+
+  it("keeps a finish off the phone while the owner is at the Mac, never a wait or failure", () => {
+    const alert = { title: "t", body: "b", environmentId: "e", threadId: "t", deepLink: "/" };
+    const finished = { ...alert, completion: true };
+    const waitOrFailure = { ...alert, completion: false };
+    expect(atMacSilentReason(finished, AT_MAC_IDLE_MS - 1)).toBe("the owner is at the Mac");
+    expect(atMacSilentReason(finished, AT_MAC_IDLE_MS)).toBeNull();
+    expect(atMacSilentReason(finished, null)).toBeNull();
+    expect(atMacSilentReason(waitOrFailure, 0)).toBeNull();
   });
 
   it("skips a turn the owner started when a client had the thread open as it finished", () => {

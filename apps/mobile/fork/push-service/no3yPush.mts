@@ -6,6 +6,7 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import * as NodeUtil from "node:util";
 
 import {
   EnvironmentId,
@@ -43,6 +44,7 @@ import {
 import { apnsKey, makeApnsClient, tokenStore, type ApnsRequest, type PushToken } from "./apns.mts";
 import { makeLiveActivityService, type LiveActivityService } from "./liveActivityPush.mts";
 
+const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
 const SERVICE_PORT = 3781;
 const LAUNCH_AGENT_LABEL = "com.noahhendrickson.no3y-push";
 // Matches the official relay: a run can end just before its continuation starts.
@@ -50,6 +52,9 @@ const COMPLETION_SETTLE_MS = 5_000;
 const NOTIFY_PHASES = new Set(["completed", "failed", "waiting_for_approval", "waiting_for_input"]);
 /** A completion this soon after a push that made a sound arrives without one. */
 export const QUIET_FOLLOW_UP_MS = 120_000;
+/** Keyboard or mouse input on the Mac this recent means the owner is at it, so a finish stays off
+    the phone. */
+export const AT_MAC_IDLE_MS = 120_000;
 
 const home = process.env.NO3Y_PUSH_HOME ?? NodePath.join(NodeOS.homedir(), ".no3y-push");
 const configPath = NodePath.join(home, "config.json");
@@ -392,6 +397,32 @@ function isQuietCoordinatorFinish(run: AlertRun, snapshot: TranscriptWindow): bo
   return reply !== undefined && !reply.streaming && isForkBotQuietReply(reply.text);
 }
 
+/** Milliseconds since the Mac's last keyboard or mouse input (IOKit's HIDIdleTime, which ioreg
+    prints in nanoseconds), or null when it can't tell. */
+export async function readMacIdleMs(): Promise<number | null> {
+  try {
+    const { stdout } = await execFile("ioreg", ["-c", "IOHIDSystem", "-d", "4"], {
+      encoding: "utf8",
+      timeout: 1_000,
+    });
+    const nanoseconds = /"HIDIdleTime" = (\d+)/u.exec(stdout)?.[1];
+    return nanoseconds === undefined ? null : Number(BigInt(nanoseconds) / 1_000_000n);
+  } catch {
+    return null;
+  }
+}
+
+/** A finish while the owner is at the Mac stays off the phone; waits and failures always push.
+    Input an agent posts (computer use) also counts as the owner being there. */
+export function atMacSilentReason(
+  notification: ApnsNotification,
+  macIdleMs: number | null,
+): string | null {
+  return notification.completion && macIdleMs !== null && macIdleMs < AT_MAC_IDLE_MS
+    ? "the owner is at the Mac"
+    : null;
+}
+
 /** Why the thread's transcript keeps this alert off the phone, or null. */
 export function transcriptSilentReason(
   notification: ApnsNotification,
@@ -502,15 +533,24 @@ function ownerWatchedFinish(thread: ObservedThread) {
   );
 }
 
-/** Why a held completion stays off the phone, or null to push it. */
-function silentCompletionReason(tracker: Tracker, thread: ObservedThread): string | null {
-  if (isForkBotThread(thread.tags) && isQuietBotWake(thread)) return "nothing to report";
-  // The server wakes the bot with a work report for this finish, and the bot reports it.
+/** A bot's work while its bot is present: the server wakes the bot with a work report for each
+    finish or failure (forkBotWorkReports), and the bot tells the owner. */
+function reportedByItsBot(tracker: Tracker, thread: ObservedThread) {
   const botId = forkBotWorkOwner(thread.tags);
   const bot = botId === null ? undefined : tracker.threads.get(botId);
-  if (bot !== undefined && bot.archivedAt === null && isForkBotThread(bot.tags)) {
-    return "its bot reports it";
-  }
+  return bot !== undefined && bot.archivedAt === null && isForkBotThread(bot.tags);
+}
+
+/** Why the shell keeps this alert off the phone, or null to push it. Waits always push. */
+function shellSilentReason(
+  tracker: Tracker,
+  thread: ObservedThread,
+  phase: AgentAwarenessState["phase"],
+): string | null {
+  if (phase !== "completed" && phase !== "failed") return null;
+  if (reportedByItsBot(tracker, thread)) return "its bot reports it";
+  if (phase === "failed") return null;
+  if (isForkBotThread(thread.tags) && isQuietBotWake(thread)) return "nothing to report";
   if (ownerWatchedFinish(thread)) return "the owner watched it";
   return null;
 }
@@ -542,15 +582,19 @@ function observeListedThread(
   if (firstSighting && finished && !finishedSince(thread, tracker.startedAt)) return;
 
   clearTimeout(tracker.settleTimers.get(thread.id));
-  const run: AlertRun = {
+  const run = {
     threadId: thread.id,
     latestRunId: thread.latestRunId,
     launchedByAutomation: thread.scheduledTaskId !== undefined,
     coordinator: isForkCoordinatorThread(thread),
-    silentReason: null,
   };
+  const alert = (shell: ObservedThread) =>
+    tracker.notify(notificationForState(state), {
+      ...run,
+      silentReason: shellSilentReason(tracker, shell, state.phase),
+    });
   if (state.phase !== "completed") {
-    tracker.notify(notificationForState(state), run);
+    alert(thread);
     return;
   }
   tracker.settleTimers.set(
@@ -561,8 +605,7 @@ function observeListedThread(
       const latest = tracker.threads.get(thread.id);
       if (latest === undefined || tracker.lastKeys.get(thread.id) !== key) return;
       // An open thread's visit lands after the completion itself, so judge the latest shell.
-      const silentReason = silentCompletionReason(tracker, latest);
-      tracker.notify(notificationForState(state), { ...run, silentReason });
+      alert(latest);
     }, COMPLETION_SETTLE_MS),
   );
 }
@@ -650,6 +693,14 @@ async function environmentId(config: Config): Promise<EnvironmentId> {
 async function alertUnlessSilent(config: Config, notification: ApnsNotification, run: AlertRun) {
   if (run.silentReason !== null) {
     log(`silent "${notification.body}" for ${run.threadId}: ${run.silentReason}`);
+    return;
+  }
+  const atMac = atMacSilentReason(
+    notification,
+    notification.completion ? await readMacIdleMs() : null,
+  );
+  if (atMac !== null) {
+    log(`silent "${notification.body}" for ${run.threadId}: ${atMac}`);
     return;
   }
   try {
