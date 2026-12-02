@@ -829,7 +829,8 @@ function WorkGroupHeader(props: {
       label={<span className="block truncate">{props.label}</span>}
       trailing={
         /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary
-           Upstream shows only the hover timestamp; the chevron says the row opens. */
+           Upstream shows a hover timestamp; here the chevron says the row opens and the
+           timestamp shows only while it is open, a step quieter than the label. */
         <>
           <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden>
             <ChevronRightIcon
@@ -839,10 +840,14 @@ function WorkGroupHeader(props: {
               )}
             />
           </span>
-          <TimelineRowTimestamp
-            createdAt={props.createdAt}
-            timestampFormat={props.timestampFormat}
-          />
+          {props.expanded ? (
+            <TimelineRowTimestamp
+              createdAt={props.createdAt}
+              timestampFormat={props.timestampFormat}
+              className="text-muted-foreground/70"
+              alwaysVisible
+            />
+          ) : null}
         </>
         /* fork:end fork-trail-summary */
       }

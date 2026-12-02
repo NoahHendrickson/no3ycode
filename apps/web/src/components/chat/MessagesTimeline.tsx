@@ -236,7 +236,12 @@ function TimelineListFooter({
   }, [onGrow]);
   return (
     <div>
-      <div ref={contentRef}>{children}</div>
+      {/* fork:begin fork-outset-focus-rings — see .fork/customizations.yaml#fork-outset-focus-rings
+          Upstream: a bare div. A row frame, so it keeps its lane where the rows keep theirs. */}
+      <div ref={contentRef} className="messages-timeline-row-frame">
+        {children}
+      </div>
+      {/* fork:end fork-outset-focus-rings */}
       <div aria-hidden style={{ height: composerInset }} />
       <div aria-hidden className="h-3 sm:h-4" />
     </div>

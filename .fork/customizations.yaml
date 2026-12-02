@@ -6989,7 +6989,9 @@
     Rows read like Claude Code: a summary row carries a chevron that turns
     when it opens, every work-log row sizes its label to its text so its
     chevron hugs it (WorkLogLine; the hover timestamp, tagged
-    data-row-timestamp in TimelineRowParts, still sits at the far end), and an
+    data-row-timestamp in TimelineRowParts, still sits at the far end). A
+    summary row shows its timestamp only while it is open, then always, in
+    the muted ink at 70% (owner 2026-12-02); closed, it shows none. An
     opened group hangs under its summary on a rail without the scrollbar or its
     gutter (theme.custom.css, `[data-tool-group-scroll]`), still height-capped
     and virtualized. The rail is one 2px line with rounded ends, drawn as the
@@ -7900,7 +7902,11 @@
     Scroll-area viewports, F6 workspace areas, the two thread rename fields
     (an inset ring-1, only recoloured), and controls with no focus styling of
     their own keep an inward ring, since their outside is often a clipping
-    edge.
+    edge. Transcript rows fill their lane, which clips sideways, inside
+    LegendList containers that paint-contain; the list reaches the ring's
+    room into the scroller's padding, each row frame (the list footer
+    included) pads it back, and the lane's sideways clip becomes a clip-path
+    that leaves that room, so their rings show whole and no row moves.
   tier: 3
   files:
     - apps/web/src/theme.custom.focus-rings.css
@@ -7908,6 +7914,8 @@
   watch:
     # Fenced: the sheet's import, after the other fork theme sheets.
     - apps/web/src/main.tsx
+    # Fenced: the list footer is a row frame.
+    - apps/web/src/components/chat/MessagesTimeline.tsx
   verify:
     - apps/web/src/__fork_guards__/forkOutsetFocusRings.test.ts
 

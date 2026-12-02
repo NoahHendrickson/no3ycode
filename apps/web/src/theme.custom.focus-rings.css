@@ -125,6 +125,50 @@
   outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
+/* Transcript rows run their lane's full width, so two clips cut both sides off their outside
+   rings: the lane's overflow-x: clip, and LegendList's row containers (contain: paint), which
+   are as wide as the lane when the chat column is narrow. The list reaches the ring's room
+   into the scroller's padding and each row frame pads it back, so nothing moves. Chromium
+   ignores overflow-clip-margin unless both axes clip, so the lane's clip becomes a clip-path. */
+:root[data-fork="noahhendrickson-t3code"] .messages-timeline-scroll {
+  --fork-timeline-ring-room: calc(var(--fork-focus-ring-width) + var(--fork-focus-ring-gap));
+}
+
+:root[data-fork="noahhendrickson-t3code"]
+  .messages-timeline-scroll
+  > .legend-list-content-container {
+  margin-inline: calc(-1 * var(--fork-timeline-ring-room));
+}
+
+:root[data-fork="noahhendrickson-t3code"] .messages-timeline-scroll .messages-timeline-row-frame {
+  padding-inline: var(--fork-timeline-ring-room);
+}
+
+/* The list footer is a frame, and its pending approvals sit in one of their own. */
+:root[data-fork="noahhendrickson-t3code"]
+  .messages-timeline-scroll
+  .messages-timeline-row-frame
+  .messages-timeline-row-frame {
+  padding-inline: 0;
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-timeline-root].overflow-x-clip {
+  overflow-x: visible;
+  clip-path: inset(-100vh calc(-1 * var(--fork-timeline-ring-room)));
+}
+
+/* An opened tool group scrolls its rows in their own list, and its header ends where those rows
+   begin, so none of them has room above or below: their rings sit inside, flush. */
+:root[data-fork="noahhendrickson-t3code"] [data-tool-group-scroll]:focus-visible,
+:root[data-fork="noahhendrickson-t3code"]
+  [data-tool-group-scroll]
+  [class*="focus-visible:ring-"]:focus-visible,
+:root[data-fork="noahhendrickson-t3code"]
+  [data-timeline-row-kind="work-toggle"]
+  [aria-expanded="true"][class*="focus-visible:ring-"]:focus-visible {
+  outline-offset: calc(-1 * var(--fork-focus-ring-width));
+}
+
 /* A scroll viewport's outside is a clipping edge, so its ring stays inside it. */
 :root[data-fork="noahhendrickson-t3code"] [data-slot="scroll-area-viewport"]:focus-visible {
   --tw-ring-shadow: 0 0 #0000;
