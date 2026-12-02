@@ -506,14 +506,14 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ) : showResume ? (
         <PlayIcon className="size-4 fill-current" aria-hidden="true" />
       ) : /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-        Every send state draws at the return glyph's weight, a 2.4 stroke. ListEnd packs four
-        strokes into the same box, so it takes 1.8 to read as heavy as the one-line glyphs. */
+        Every send state draws at the return glyph's weight: 1.875 at 16px is the kit's 1.25 icon
+        stroke. ListEnd packs four strokes into the same box, so it takes 1.4 to read as heavy. */
       isEditingQueuedMessage ? (
-        <CheckIcon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+        <CheckIcon className="size-3.5" strokeWidth={1.875} aria-hidden="true" />
       ) : isRunning && isQueuing ? (
-        <ListEndIcon className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+        <ListEndIcon className="size-3.5" strokeWidth={1.4} aria-hidden="true" />
       ) : isRunning ? (
-        <CornerUpRightIcon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+        <CornerUpRightIcon className="size-3.5" strokeWidth={1.875} aria-hidden="true" />
       ) : (
         <ForkReturnGlyph />
         /* fork:end fork-composer-shell */
