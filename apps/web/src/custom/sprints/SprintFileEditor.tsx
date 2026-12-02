@@ -9,8 +9,10 @@ import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts"
 import { AsyncResult, Atom } from "effect/reactivity";
 import { type ReactNode, useContext, useState } from "react";
 
+import ChatMarkdown from "~/components/ChatMarkdown";
 import { Button } from "~/components/ui/button";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "~/state/revisionedQuery";
@@ -202,6 +204,7 @@ export function SprintFileEditor(props: {
 }) {
   const file = useSprintFile(props.sprintRef, props.folder, props.relativePath);
   const { view, truncated: readOnly } = file;
+  const [raw, setRaw] = useState(false);
 
   const save = async () => {
     if (!view.dirty || file.saving || readOnly) return;
@@ -226,8 +229,50 @@ export function SprintFileEditor(props: {
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-fork-sprint-file={props.relativePath}>
-      <p className="shrink-0 px-3.5 pt-2.5 text-xs text-muted-foreground">{props.description}</p>
+      <div className="flex shrink-0 items-start gap-3 px-3.5 pt-2.5">
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{props.description}</p>
+        <ToggleGroup
+          aria-label={`${props.relativePath} view`}
+          value={[raw ? "raw" : "preview"]}
+          onValueChange={(next) => {
+            const mode = next[0];
+            if (mode === "raw" || mode === "preview") setRaw(mode === "raw");
+          }}
+        >
+          <Toggle value="preview">
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+            Preview
+          </Toggle>
+          <Toggle value="raw">
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+            Raw
+          </Toggle>
+        </ToggleGroup>
+      </div>
+      {raw ? null : (
+        <div
+          className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2.5"
+          data-testid="sprint-file-preview"
+        >
+          {view.value.trim() === "" ? (
+            <p className="text-sm text-muted-foreground">
+              {file.disk === null
+                ? null
+                : // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+                  "Nothing here yet. Switch to Raw to write."}
+            </p>
+          ) : (
+            <ChatMarkdown
+              text={view.value}
+              cwd={props.folder}
+              environmentId={props.sprintRef.environmentId}
+              threadRef={props.sprintRef}
+            />
+          )}
+        </div>
+      )}
       <textarea
+        hidden={!raw}
         aria-label={props.relativePath}
         className="min-h-0 flex-1 resize-none bg-transparent px-3.5 py-2.5 font-mono text-xs/5 text-foreground outline-none placeholder:text-muted-foreground"
         value={view.value}
