@@ -4,7 +4,6 @@
 // back, so every hook in the sheet's selectors must still appear in source.
 
 import * as NodeFS from "node:fs";
-import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
@@ -12,8 +11,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
 import { cssRules } from "./cssRules";
 
-const require = NodeModule.createRequire(import.meta.url);
-const LEGEND_LIST_CONTENT_CONTAINER = "legend-list-content-container";
 const SRC = NodeURL.fileURLToPath(new URL("..", import.meta.url));
 const SHEET = "theme.custom.focus-rings.css";
 const read = (relativePath: string) =>
@@ -55,11 +52,6 @@ describe("fork-outset-focus-rings", () => {
     );
     hooks.delete("");
     expect(hooks.size).toBeGreaterThan(10);
-    // LegendList, not our source, names the transcript's content container.
-    hooks.delete(LEGEND_LIST_CONTENT_CONTAINER);
-    expect(NodeFS.readFileSync(require.resolve("@legendapp/list/react"), "utf8")).toContain(
-      LEGEND_LIST_CONTENT_CONTAINER,
-    );
     const sources = upstreamSources();
     expect([...hooks].filter((hook) => !sources.includes(hook))).toEqual([]);
     // The slider rules copy the thumb's resting shadow from upstream.
@@ -75,21 +67,6 @@ describe("fork-outset-focus-rings", () => {
     expect(root?.body).toContain("--fork-focus-ring-width: 1px");
     expect(root?.body).toContain("--fork-focus-ring-color: var(--fork-question-accent)");
     expect(rules.some((rule) => rule.selector.includes(":where(:focus-visible)"))).toBe(true);
-  });
-
-  it("leaves transcript rows room for their outside ring without moving them", () => {
-    const room = (selector: string) =>
-      rules.find((rule) => rule.selector.replace(/\s+/gu, " ").endsWith(selector))?.body ?? "";
-    expect(room(`.messages-timeline-scroll > .${LEGEND_LIST_CONTENT_CONTAINER}`)).toContain(
-      "margin-inline: calc(-1 * var(--fork-timeline-ring-room))",
-    );
-    expect(room(".messages-timeline-scroll .messages-timeline-row-frame")).toContain(
-      "padding-inline: var(--fork-timeline-ring-room)",
-    );
-    expect(room("[data-timeline-root].overflow-x-clip")).toContain("overflow-x: visible");
-    expect(read("components/chat/MessagesTimeline.tsx")).toContain(
-      'className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}',
-    );
   });
 
   it("rings Basic's focused text fields with the outline, as on Flat Glass", () => {

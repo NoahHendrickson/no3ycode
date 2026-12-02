@@ -8,8 +8,8 @@
  * `index.css`, so it beats Tailwind's layered utilities. Every rule is scoped
  * under the fork marker.
  *
- * Kept inward: scroll viewports and F6 workspace areas (their outside is a
- * clipping edge), the two thread rename fields (an inset ring-1 in a clipped
+ * Kept inward: scroll viewports, F6 workspace areas and transcript rows (their
+ * outside is a clipping edge), the two thread rename fields (an inset ring-1 in a clipped
  * row, only recoloured), and controls with no focus styling of their own, which
  * lean on upstream's -2px default because many fill a clipped frame.
  */
@@ -125,47 +125,17 @@
   outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
-/* Transcript rows run their lane's full width, so two clips cut both sides off their outside
-   rings: the lane's overflow-x: clip, and LegendList's row containers (contain: paint), which
-   are as wide as the lane when the chat column is narrow. The list reaches the ring's room
-   into the scroller's padding and each row frame pads it back, so nothing moves. Chromium
-   ignores overflow-clip-margin unless both axes clip, so the lane's clip becomes a clip-path. */
-:root[data-fork="noahhendrickson-t3code"] .messages-timeline-scroll {
-  --fork-timeline-ring-room: calc(var(--fork-focus-ring-width) + var(--fork-focus-ring-gap));
-}
-
+/* Transcript rows fill their lane, which clips sideways, and sit in virtualized containers that
+   clip all round; an opened tool group scrolls its rows in its own list. Their rings stay inside. */
 :root[data-fork="noahhendrickson-t3code"]
-  .messages-timeline-scroll
-  > .legend-list-content-container {
-  margin-inline: calc(-1 * var(--fork-timeline-ring-room));
-}
-
-:root[data-fork="noahhendrickson-t3code"] .messages-timeline-scroll .messages-timeline-row-frame {
-  padding-inline: var(--fork-timeline-ring-room);
-}
-
-/* The list footer is a frame, and its pending approvals sit in one of their own. */
-:root[data-fork="noahhendrickson-t3code"]
-  .messages-timeline-scroll
-  .messages-timeline-row-frame
-  .messages-timeline-row-frame {
-  padding-inline: 0;
-}
-
-:root[data-fork="noahhendrickson-t3code"] [data-timeline-root].overflow-x-clip {
-  overflow-x: visible;
-  clip-path: inset(-100vh calc(-1 * var(--fork-timeline-ring-room)));
-}
-
-/* An opened tool group scrolls its rows in their own list, and its header ends where those rows
-   begin, so none of them has room above or below: their rings sit inside, flush. */
-:root[data-fork="noahhendrickson-t3code"] [data-tool-group-scroll]:focus-visible,
-:root[data-fork="noahhendrickson-t3code"]
-  [data-tool-group-scroll]
-  [class*="focus-visible:ring-"]:focus-visible,
-:root[data-fork="noahhendrickson-t3code"]
-  [data-timeline-row-kind="work-toggle"]
-  [aria-expanded="true"][class*="focus-visible:ring-"]:focus-visible {
+  [data-timeline-root]
+  :is(
+    [class*="group/timeline-row"][class*="focus-visible:ring-"],
+    [class*="group/timeline-row"] > [role="button"],
+    [class*="group/timeline-row"] > div > button[aria-expanded],
+    [class*="group/live-work"],
+    [data-tool-group-scroll]
+  ):focus-visible {
   outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 
