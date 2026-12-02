@@ -585,9 +585,10 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     );
     const listSection = readSibling("../custom/SidebarV2ListSection.tsx");
     expect(listSection).toContain("sidebarV2SectionLead(followsSection)");
-    // Header to first card is the list gap, as under a status header.
-    expect(listSection).toContain(
-      'cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)',
+    // A status header heads the list, so header to first card is the list gap, as under one.
+    expect(listSection).toContain('cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)');
+    expect(listSection).toMatch(
+      /<SidebarV2StatusSectionHeader\s+section=\{\{ label, testId, icon \}\}\s+isFirst/u,
     );
     expect(readSibling("../custom/SidebarV2ChromeRows.tsx")).toContain(
       "sidebarV2SectionLead(props.followsSection)",

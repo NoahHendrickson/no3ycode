@@ -9,9 +9,10 @@
  *
  * The pinned block takes the same header while status grouping is on, and the
  * settled tail takes it in every grouping, so every group in the list reads the
- * same way; `section` is "pinned" or "settled" there.
+ * same way; `section` is "pinned" or "settled" there. The Sprints and Coordinators
+ * sections (`SidebarV2ListSection`) take it too, `section` naming their own label.
  */
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
 
 import { cn } from "~/lib/utils";
@@ -24,16 +25,40 @@ import {
   type SidebarV2StatusHeaderKey,
 } from "./sidebarV2StatusGrouping";
 
+/** A section outside the status grouping, named by its own label. */
+export interface SidebarV2NamedSection {
+  readonly label: string;
+  readonly testId: string;
+  /** Ahead of the label, in its ink. */
+  readonly icon?: ComponentType<{ readonly className?: string }> | undefined;
+}
+
+/** A header's trailing controls, given the callback that pins them while a menu is open. */
+export type SidebarV2SectionTrailing = (onMenuOpenChange: (open: boolean) => void) => ReactNode;
+
 export function SidebarV2StatusSectionHeader(props: {
-  readonly section: SidebarV2StatusHeaderKey;
+  readonly section: SidebarV2StatusHeaderKey | SidebarV2NamedSection;
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   /** Trailing list controls (add project, sort, view settings), revealed on
       hover/focus or while a menu is open. */
-  readonly renderTrailing?: ((onMenuOpenChange: (open: boolean) => void) => ReactNode) | undefined;
+  readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const {
+    label,
+    testId,
+    icon: Icon,
+    status,
+  } = typeof props.section === "string"
+    ? {
+        label: SIDEBAR_V2_STATUS_SECTION_LABELS[props.section],
+        testId: "sidebar-v2-status-section-toggle",
+        icon: undefined,
+        status: props.section,
+      }
+    : { ...props.section, status: undefined };
 
   return (
     <li
@@ -52,11 +77,12 @@ export function SidebarV2StatusSectionHeader(props: {
         type="button"
         onClick={props.onToggleCollapsed}
         aria-expanded={!props.collapsed}
-        data-testid="sidebar-v2-status-section-toggle"
-        data-status={props.section}
+        data-testid={testId}
+        data-status={status}
         className="-ms-3 inline-flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 self-stretch ps-3 text-left text-sidebar-label font-normal text-muted-foreground group-hover/status-header:text-sidebar-foreground focus-visible:rounded-(--radius-sidebar-row) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
       >
-        <span className="truncate">{SIDEBAR_V2_STATUS_SECTION_LABELS[props.section]}</span>
+        {Icon === undefined ? null : <Icon className="size-4 shrink-0" />}
+        <span className="truncate">{label}</span>
         <SidebarV2SectionCaret
           data-fork-status-section-caret=""
           collapsed={props.collapsed}

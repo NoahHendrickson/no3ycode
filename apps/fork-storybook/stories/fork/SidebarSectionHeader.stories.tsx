@@ -3,9 +3,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
 import { FolderPlusIcon } from "lucide-react";
 
-import { ArrowUpDownIcon, SettingsIcon } from "~/custom/icons/lucide-hugeicons";
+import {
+  ArrowUpDownIcon,
+  CoordinatorIcon,
+  Package04Icon,
+  SettingsIcon,
+} from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
+import { SidebarV2CardSettingsMenu } from "~/custom/SidebarV2ChromeRows";
 import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
 import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
@@ -90,6 +96,33 @@ export const States: Story = {
         <Header {...args} collapsed={row === "Folded"} hover={column === "hover"} />
       )}
     />
+  ),
+};
+
+/** The Sprints and Coordinators sections take the same header, led by their icon, with only the
+    Compact cards gear: grouping and the project add, sort and scope never touch their cards. Hovered. */
+export const ListSections: Story = {
+  render: (args) => (
+    <Stack gap={1}>
+      {[
+        { label: "Sprints", testId: "sprints", icon: Package04Icon },
+        { label: "Coordinators", testId: "coordinators", icon: CoordinatorIcon },
+      ].map((section) => (
+        <Header
+          key={section.label}
+          {...args}
+          section={section}
+          hover
+          renderTrailing={(onMenuOpenChange) => (
+            <SidebarV2CardSettingsMenu
+              compactCards={false}
+              onCompactCardsChange={() => {}}
+              onMenuOpenChange={onMenuOpenChange}
+            />
+          )}
+        />
+      ))}
+    </Stack>
   ),
 };
 

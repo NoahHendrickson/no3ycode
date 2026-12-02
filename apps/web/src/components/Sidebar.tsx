@@ -355,6 +355,7 @@ import {
 } from "~/custom/sidebarV2RowPolicy";
 /* fork:end sidebar-v2-card-rows */
 import {
+  SidebarV2CardSettingsMenu,
   SidebarV2ChromeActionRows,
   SidebarV2ProjectScopeRow,
   SidebarV2ThreadControls,
@@ -4990,6 +4991,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
       readonly botWork?: BotWork | null;
       /* fork:end fork-bot-work-threads */
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+         Under the Sprints or Coordinators header, which reveals its settings like a status header. */
+      readonly inListSection?: boolean;
+      /* fork:end fork-sprints */
     } = {},
   ) => {
     const { sortable, statusSection } = options;
@@ -5048,7 +5053,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         inStatusSection={
           statusSection !== undefined ||
           (section === "snoozed" && snoozedSectionShown) ||
-          (section === "settled" && settledSectionShown)
+          (section === "settled" && settledSectionShown) ||
+          /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+          options.inListSection === true
+          /* fork:end fork-sprints */
         }
         /* fork:end sidebar-v2-status-grouping */
         sortable={sortable}
@@ -5169,7 +5177,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     />
   );
   /* fork:end fork-sidebar-chrome */
-  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+     The Sprints and Coordinators headers carry only the Compact cards gear: grouping and the
+     project add, sort and scope never touch their cards. Chat shows no list settings at all. */
+  const renderListSectionSettings = modePolicy.chat
+    ? undefined
+    : (onMenuOpenChange: (open: boolean) => void) => (
+        <SidebarV2CardSettingsMenu
+          compactCards={compactCards}
+          onCompactCardsChange={setCompactCards}
+          onMenuOpenChange={onMenuOpenChange}
+        />
+      );
   const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
@@ -5180,12 +5199,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         followsSection={sprintsShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
+        renderTrailing={renderListSectionSettings}
       >
         {visibleSectionThreads(
           coordinatorThreads,
           coordinatorsSectionCollapsed,
           routeRowThreadKey,
-        ).map((thread) => renderOneThreadRow(thread, "active"))}
+        ).map((thread) => renderOneThreadRow(thread, "active", { inListSection: true }))}
       </SidebarV2CoordinatorsSection>
     );
   /* fork:end fork-coordinator-threads */
@@ -5195,10 +5215,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     <SidebarV2SprintsSection
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
+      renderTrailing={renderListSectionSettings}
     >
       {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
         (sprint) =>
           renderOneThreadRow(sprint, "active", {
+            inListSection: true,
             botWork:
               botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
               null,

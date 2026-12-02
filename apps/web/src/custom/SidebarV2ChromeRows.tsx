@@ -33,6 +33,7 @@ import type {
 } from "react";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { CheckIcon, FolderIcon, FolderPlusIcon, SearchIcon } from "./icons/lucide-hugeicons";
@@ -772,6 +773,51 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         </>
       ) : null}
     </>
+  );
+}
+
+/** The Sprints and Coordinators headers' gear: Compact cards alone, the one view setting that
+    changes their cards. Grouping and the project scope never touch them (owner, 2026-12-01). */
+export function SidebarV2CardSettingsMenu(props: {
+  readonly compactCards: boolean;
+  readonly onCompactCardsChange: (compactCards: boolean) => void;
+  readonly onMenuOpenChange: (open: boolean) => void;
+}) {
+  const gt = useGT();
+  const label = gt("View settings", { $context: "sidebar section menu button" });
+  return (
+    <Menu onOpenChange={props.onMenuOpenChange}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              render={
+                <SidebarChromeButton
+                  shape="icon"
+                  type="button"
+                  aria-label={label}
+                  data-testid="sidebar-v2-card-settings"
+                  data-fork-tab-trigger=""
+                  onClick={(event) => event.stopPropagation()}
+                />
+              }
+            />
+          }
+        >
+          <SettingsIcon className="size-4 shrink-0" />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{label}</TooltipPopup>
+      </Tooltip>
+      <MenuPopup align="end" data-fork-glass-rim data-fork-tab-menu="sidebar" className="min-w-48">
+        <OptionCheckboxItem
+          checked={props.compactCards}
+          onCheckedChange={props.onCompactCardsChange}
+          testId="sidebar-v2-compact-cards-toggle"
+        >
+          {gt("Compact cards", { $context: "sidebar view setting" })}
+        </OptionCheckboxItem>
+      </MenuPopup>
+    </Menu>
   );
 }
 

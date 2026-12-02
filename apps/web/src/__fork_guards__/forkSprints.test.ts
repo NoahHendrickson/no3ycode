@@ -506,6 +506,10 @@ describe("fork guard: fork-sprints", () => {
     expect(sidebar).toContain("const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;");
     expect(sidebar).toContain("const sprintsSection = !sprintsShown ? null");
     expect(sidebar).toContain("{sprintsSection}");
+    // Sprints and Coordinators take the status header with only the Compact cards gear (owner,
+    // 2026-12-01): grouping and the project scope never touch their cards.
+    expect(sidebar).toContain("<SidebarV2CardSettingsMenu");
+    expect([...sidebar.matchAll(/renderTrailing=\{renderListSectionSettings\}/gu)]).toHaveLength(2);
     expect(sidebar).not.toContain("<NewSprintDialog");
     const rows = readSibling("../custom/SidebarV2ChromeRows.tsx");
     expect(rows).toContain("function ChromeNewSprintRow");

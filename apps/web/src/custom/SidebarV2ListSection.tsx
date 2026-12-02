@@ -1,7 +1,7 @@
 /**
  * A sidebar list section of thread cards — the Sprints row (`fork-sprints`) and the Coordinators
- * row (`fork-coordinator-threads`): a heading whose label folds it, and its cards, the caller's
- * children.
+ * row (`fork-coordinator-threads`): a status section header that folds it, and its cards, the
+ * caller's children.
  */
 import * as Schema from "effect/Schema";
 import type { ComponentType, ReactNode } from "react";
@@ -12,7 +12,10 @@ import { cn } from "~/lib/utils";
 
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { SidebarChromeGroup } from "./SidebarChromeButton";
-import { SidebarV2SectionLabel } from "./SidebarV2SectionLabel";
+import {
+  SidebarV2StatusSectionHeader,
+  type SidebarV2SectionTrailing,
+} from "./SidebarV2StatusSectionHeader";
 
 type ListSectionKey = "sprints" | "coordinators" | "threads";
 
@@ -47,40 +50,43 @@ export function useSidebarV2CollapsedListSections(): readonly [
 
 export function SidebarV2ListSection(props: {
   readonly label: string;
-  /** Ahead of the label, in its ink (SidebarV2SectionLabel). */
+  /** Ahead of the label, in its ink. */
   readonly icon?: ComponentType<{ readonly className?: string }> | undefined;
   readonly testId: string;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   /** Under another section rather than the action rows: the status sections' pitch, not 24. */
   readonly followsSection: boolean;
+  /** The header's trailing controls, as a status header takes them. */
+  readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
 }) {
-  const { label, icon, testId, collapsed, onToggleCollapsed, followsSection, children, ...data } =
-    props;
+  const {
+    label,
+    icon,
+    testId,
+    collapsed,
+    onToggleCollapsed,
+    followsSection,
+    renderTrailing,
+    children,
+    ...data
+  } = props;
   return (
     <SidebarChromeGroup {...data} className={sidebarV2SectionLead(followsSection)}>
-      <div className="flex min-h-8 items-center gap-1.5 px-3">
-        <span role="heading" aria-level={2} className="min-w-0 flex-1 truncate text-left">
-          <SidebarV2SectionLabel
-            collapsed={collapsed}
-            onToggle={onToggleCollapsed}
-            testId={testId}
-            icon={icon}
-          >
-            {label}
-          </SidebarV2SectionLabel>
-        </span>
-      </div>
       {/* The thread list's tooltip timing, so a card's hover card opens like a thread's. */}
       <TooltipProvider delay={150} closeDelay={0} timeout={400}>
-        <ul
-          role="presentation"
-          // Header to first card is one list gap, as under a status section header.
-          className={cn("mt-0.5 flex flex-col empty:mt-0", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
-        >
+        {/* The status sections' header and list gap, so these sections read as one of them. */}
+        <ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>
+          <SidebarV2StatusSectionHeader
+            section={{ label, testId, icon }}
+            isFirst
+            collapsed={collapsed}
+            onToggleCollapsed={onToggleCollapsed}
+            renderTrailing={renderTrailing}
+          />
           {children}
         </ul>
       </TooltipProvider>
