@@ -37,6 +37,7 @@
  */
 
 import { FORK_GLASS_PICTURE_OFF_ATTRIBUTE } from "./forkGlassNewAgentPicture";
+import { FORK_PANEL_LIQUID_GLASS_ATTRIBUTE } from "./forkPanelLiquidGlass";
 import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
 
 /** The root while a new agent's picture is switched off. */
@@ -80,7 +81,8 @@ const PORTAL_SELECTOR = "[data-base-ui-portal]";
 
 /* Liquid Glass sits behind the docked sidebar and, on a new agent's draft, behind each popup the
    draft glass took (forkDraftLiquidGlass.ts). A popup over either is cut through to it ("glass");
-   one reaching past the sidebar would open onto the desktop, so it paints the sidebar's colour. */
+   one reaching past the sidebar, or over a glass Threads panel (uncut, so its rows would show),
+   paints the sidebar's colour. */
 const SIDEBAR_GLASS_SELECTOR =
   '[data-slot="sidebar-wrapper"]:not([data-fork-sidebar-overlay="true"]) [data-slot="sidebar-container"][data-sidebar-version="v2"]';
 const FORK_LIQUID_GLASS_POPUP_ATTRIBUTE = "data-fork-liquid-glass-popup";
@@ -339,6 +341,16 @@ function sidebarGlassRect(appRoot: HTMLElement): Rect | null {
     : { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
 }
 
+/** A docked Threads panel once its native glass is behind it. */
+function panelGlassRect(appRoot: HTMLElement): Rect | null {
+  const panel = appRoot.querySelector(`[${FORK_PANEL_LIQUID_GLASS_ATTRIBUTE}]`);
+  if (panel === null) return null;
+  const rect = panel.getBoundingClientRect();
+  return rect.width < 1
+    ? null
+    : { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+}
+
 function within(inner: Rect, outer: Rect): boolean {
   return (
     inner.x >= outer.x &&
@@ -429,6 +441,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     let stages: Array<DraftStage> | undefined;
     const sidebar =
       mode === "sidebar" && isForkSidebarLiquidGlassApplied() ? sidebarGlassRect(appRoot) : null;
+    const panel = mode === "sidebar" ? panelGlassRect(appRoot) : null;
     for (const { popup, layer } of placed) {
       const hole = measure(popup, layer, layers[layer]?.z ?? 0);
       if (mode === "sidebar") {
@@ -436,13 +449,12 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         if (hole === null) continue;
         const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
           ? "glass"
-          : sidebar === null
-            ? null
-            : within(hole, sidebar)
-              ? "glass"
-              : overlaps(hole, sidebar)
-                ? "solid"
-                : null;
+          : sidebar !== null && within(hole, sidebar)
+            ? "glass"
+            : (sidebar !== null && overlaps(hole, sidebar)) ||
+                (panel !== null && overlaps(hole, panel))
+              ? "solid"
+              : null;
         if (popup.getAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE) !== stamp) {
           if (stamp === null) popup.removeAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE);
           else popup.setAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE, stamp);
@@ -532,6 +544,14 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         });
       }
       sizes.observe(popup);
+    }
+    // The panel's glass can land or leave under an open, settled popup.
+    if (mode === "sidebar" && popups.length > 0) {
+      moves.observe(appRoot, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: [FORK_PANEL_LIQUID_GLASS_ATTRIBUTE],
+      });
     }
   };
 

@@ -2019,9 +2019,14 @@
 
 /* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
    stamps it once the native glass is behind it). Its surfaces clear and its lifts take the
-   stage ladder's steps as white washes; its edge takes the docked sidebar's. Occluders keep the
-   stage's solid fills (primary ink, popups, composers), and an opened thread keeps the stage,
-   since its timeline scrolls under its composer. */
+   stage ladder's steps as white washes, and its muted inks (icons, labels, times) are white at
+   65%, stated flat as the sidebar's are; its edge takes the docked sidebar's. Occluders keep the
+   stage's solid fills (primary ink, popups, the scroll pill). An opened thread stays on the glass
+   too (owner): it keeps the stage's --background, so the scrims made from it (upload labels on
+   thumbnails, timeline overlays) still back their text, and only its three stage surfaces clear.
+   The transcript's cutoff mask (.fork-timeline-cutoff) ends it above the composer, so the clear
+   composer floor hides nothing, and the composer's prompt and cards are washes by the stage's
+   steps. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
   & [data-fork-panel-liquid-glass] {
     --background: transparent;
@@ -2040,12 +2045,25 @@
     --fork-pill-hover: var(--fork-white-8);
     --fork-context-chip-bg: var(--fork-white-12);
     --fork-context-chip-bg-hover: var(--fork-white-16);
+    --fork-composer-bg: var(--fork-white-12);
+    --fork-thread-composer-card: var(--fork-white-8);
+    --muted-foreground: var(--fork-white-65);
+    --contrast-muted-foreground: var(--fork-white-65);
+    --fork-composer-control-ink: var(--fork-white-65);
     border-color: var(--fork-white-16);
   }
 
   & [data-fork-panel-liquid-glass] [data-fork-panel-child] {
     --background: var(--fork-flat-glass-base);
     --app-chrome-background: var(--fork-flat-glass-base);
+
+    & :is([data-fork-workspace-root], [data-fork-messages-wrapper]) {
+      background: transparent;
+    }
+
+    & [data-chat-composer-overlay="true"] {
+      background: none;
+    }
   }
 
   /* The stage row and inset behind it clear, and the conversation beside it paints the stage. */

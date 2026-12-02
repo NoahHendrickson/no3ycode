@@ -2312,11 +2312,13 @@
     since macOS 26's inset pane would not match the sidebar there. A spike
     (Dec 1 2026) found the split item renders the same material at any frame.
     The panel first turns clear, its surfaces cleared and its lifts white
-    washes, only once main confirms; the stage row and inset behind it clear
+    washes and its muted inks white at 65%, only once main confirms; the stage row and inset behind it clear
     while the conversation beside it paints the stage itself. Occluders keep the
-    stage's solid fills, and a thread opened in the panel keeps the stage, since
-    its timeline scrolls under its composer. Sheets, the right panel and popups
-    stay opaque; a second docked panel (a split's other pane) waits and takes
+    stage's solid fills; a thread opened in the panel stays on the glass, its
+    transcript's cutoff mask ending it above the composer, and its composer's
+    prompt and cards are washes too. Sheets and the right panel stay opaque;
+    a popup over the glass panel is solid in the sidebar's colour
+    (forkGlassPopupCutout.ts). A second docked panel (a split's other pane) waits and takes
     the glass when the first lets go. All three native layers share one bridge
     reader and sync loop (custom/forkNativeGlassSync.ts).
 

@@ -266,7 +266,7 @@
 /* The PR chip wears its state: a deep fill, the state's ink on the glyph and number, and an
    edge. In dark mode the edge is soft glass rims (brighter along the top, fainter along the
    bottom) and a halo; in light mode those blur to grey on the pale fill, so it is one hairline
-   in the ink. A draft, or a PR whose state is unknown, stays neutral. */
+   in the ink. A PR whose state is unknown stays neutral; a draft is a white wash in dark mode. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-status-chip="pull-request"] {
   gap: calc(var(--spacing) * 1.5);
   padding-inline: calc(var(--spacing) * 2.25) calc(var(--spacing) * 2.5);
@@ -319,12 +319,29 @@
   background: var(--fork-pr-chip-fill);
   box-shadow: var(--fork-pr-chip-edge);
 
-  &:hover {
+  /* A span inside a row's button keeps its fill; the row owns the hover. */
+  &:is(a, button):hover {
     background: var(--fork-pr-chip-fill-hover);
   }
 
   & .fork-pr-tone {
     color: var(--fork-pr-chip-ink);
+  }
+}
+
+/* In dark mode a draft is white at an opacity on every theme, as the kit binds it in every dark
+   mode: the vessel's solid gray read as a plaque over the Threads panel's glass (owner). Its tone
+   class is upstream's zinc (pullRequestIcons.tsx), so the ink goes on the badge's span. */
+:root[data-fork="noahhendrickson-t3code"].dark
+  [data-fork-composer-status-chip="pull-request"][data-pr-state="draft"] {
+  background: var(--fork-white-8);
+
+  &:is(a, button):hover {
+    background: var(--fork-white-12);
+  }
+
+  & > span:not([data-fork-pr-chip-ci]) {
+    color: var(--fork-white-65);
   }
 }
 
@@ -397,13 +414,9 @@
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
 
-  /* A span inside a row's button: no press shrink, no hover fill of its own. */
+  /* A span inside a row's button: no press shrink. */
   &:not(a, button) {
     scale: none;
-
-    &:is([data-pr-state="open"], [data-pr-state="merged"], [data-pr-state="closed"]):hover {
-      background: var(--fork-pr-chip-fill);
-    }
   }
 
   & > [data-fork-pr-chip-ci] {

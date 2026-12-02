@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { stubGlobal } from "../../test/render";
 import { syncForkGlassPopupCutout } from "./forkGlassPopupCutout";
 
 const MARK = "data-fork-liquid-glass-popup";
@@ -79,6 +80,26 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(inside.getAttribute(MARK)).toBe("glass");
     expect(straddling.getAttribute(MARK)).toBe("solid");
     expect(hoverCard.hasAttribute(MARK)).toBe(false);
+  });
+
+  it("paints a menu over a docked Threads panel on the glass solid, uncut, as the glass comes and goes", async () => {
+    // No frames run, as once an open menu has settled, so only the panel's stamp can wake the cutout.
+    using _frames = stubGlobal("requestAnimationFrame", () => 1);
+    using _cancel = stubGlobal("cancelAnimationFrame", () => undefined);
+    using scene = stage();
+    liquidGlass();
+    const panel = document.createElement("div");
+    panel.style.cssText = "position:fixed;left:700px;top:0;width:300px;height:600px";
+    scene.root.append(panel);
+    const overPanel = scene.open(600);
+    syncForkGlassPopupCutout("sidebar");
+    // Until the native glass is confirmed behind it, the panel is opaque and the menu is left alone.
+    expect(overPanel.hasAttribute(MARK)).toBe(false);
+    panel.setAttribute("data-fork-panel-liquid-glass", "");
+    await vi.waitFor(() => expect(overPanel.getAttribute(MARK)).toBe("solid"));
+    expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
+    panel.removeAttribute("data-fork-panel-liquid-glass");
+    await vi.waitFor(() => expect(overPanel.hasAttribute(MARK)).toBe(false));
   });
 
   it("never stamps a route modal, which keeps its own fill as a page", () => {
