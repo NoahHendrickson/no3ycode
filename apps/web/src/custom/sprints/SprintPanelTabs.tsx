@@ -136,6 +136,7 @@ export function SprintPanelTabContent(props: {
       }
       // The turn hook shows MEMORY.md whenever it changed, whoever changed it.
       announceEdits={props.tab === "instructions"}
+      markdown
     />
   );
 }
