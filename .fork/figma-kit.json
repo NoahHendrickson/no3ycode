@@ -310,7 +310,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "ff73d1b154abab4c",
+    "hash": "52a824353b1e877a",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
