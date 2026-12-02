@@ -81,6 +81,23 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(hoverCard.hasAttribute(MARK)).toBe(false);
   });
 
+  it("paints a menu over a docked Threads panel on the glass solid, uncut", () => {
+    using scene = stage();
+    liquidGlass();
+    const panel = document.createElement("div");
+    panel.style.cssText = "position:fixed;left:700px;top:0;width:300px;height:600px";
+    scene.root.append(panel);
+    const overPanel = scene.open(600);
+    syncForkGlassPopupCutout("sidebar");
+    // Until the native glass is confirmed behind it, the panel is opaque and the menu is left alone.
+    expect(overPanel.hasAttribute(MARK)).toBe(false);
+    syncForkGlassPopupCutout(null);
+    panel.setAttribute("data-fork-panel-liquid-glass", "");
+    syncForkGlassPopupCutout("sidebar");
+    expect(overPanel.getAttribute(MARK)).toBe("solid");
+    expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
+  });
+
   it("never stamps a route modal, which keeps its own fill as a page", () => {
     using scene = stage();
     liquidGlass();
