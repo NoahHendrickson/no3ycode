@@ -506,11 +506,12 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ) : showResume ? (
         <PlayIcon className="size-4 fill-current" aria-hidden="true" />
       ) : /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-        Every send state draws at the return glyph's weight: 14px on a 2.4 stroke. */
+        Every send state draws at the return glyph's weight, a 2.4 stroke. ListEnd packs four
+        strokes into the same box, so it takes 1.8 to read as heavy as the one-line glyphs. */
       isEditingQueuedMessage ? (
         <CheckIcon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
       ) : isRunning && isQueuing ? (
-        <ListEndIcon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
+        <ListEndIcon className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
       ) : isRunning ? (
         <CornerUpRightIcon className="size-3.5" strokeWidth={2.4} aria-hidden="true" />
       ) : (
