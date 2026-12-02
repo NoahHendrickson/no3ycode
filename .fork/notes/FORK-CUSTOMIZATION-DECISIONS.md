@@ -43,8 +43,7 @@ Related deep-dives that predate this file and stay where they are:
   which made the column alternate between a mark and a variable-width label so nothing below it
   could align. That is why idle draws a hollow ring rather than showing nothing.
 - The status-mark vocabulary (form carries the state, hue reinforces it) is taken from the
-  phanttom Ghostty sidebar design. Working takes emerald from that design rather than the sky the
-  mobile Live Activity uses; the divergence is deliberate and mobile has not been migrated.
+  phanttom Ghostty sidebar design. Working takes emerald from that design.
 - The two-line card is the design's own variant, not a space saving invented here. The third line
   exists to carry the PR badge and the diff counts; with neither it is a blank 15px strip under
   every card. Worth knowing while reading it: `latestTurnDiff()` is an upstream stub returning

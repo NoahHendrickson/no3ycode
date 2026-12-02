@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off
-/** Fork-owned — see `.fork/customizations.yaml#no3y-push`. APNs plumbing shared by alerts and the Live Activity. */
+/** Fork-owned — see `.fork/customizations.yaml#no3y-push`. APNs plumbing for the alerts. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeHttp2 from "node:http2";
@@ -18,7 +18,7 @@ export interface PushToken {
 }
 
 export interface ApnsRequest {
-  readonly pushType: "alert" | "liveactivity";
+  readonly pushType: "alert";
   readonly topic: string;
   readonly priority: "5" | "10";
   readonly payload: unknown;

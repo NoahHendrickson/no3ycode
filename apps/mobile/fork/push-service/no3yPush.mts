@@ -35,13 +35,7 @@ import {
   NO3Y_BUNDLE_IDENTIFIER,
   NO3Y_PUSH_MOUNT_PATH,
 } from "../no3yConstants.ts";
-import {
-  aggregateNo3yLiveActivity,
-  type No3yLiveActivityInput,
-  type No3yLiveActivityProps,
-} from "../no3yLiveActivity.ts";
 import { apnsKey, makeApnsClient, tokenStore, type ApnsRequest, type PushToken } from "./apns.mts";
-import { makeLiveActivityService, type LiveActivityService } from "./liveActivityPush.mts";
 
 const SERVICE_PORT = 3781;
 const LAUNCH_AGENT_LABEL = "com.noahhendrickson.no3y-push";
@@ -55,7 +49,6 @@ const home = process.env.NO3Y_PUSH_HOME ?? NodePath.join(NodeOS.homedir(), ".no3
 const configPath = NodePath.join(home, "config.json");
 const serverRuntimePath = NodePath.join(NodeOS.homedir(), ".t3-fork/userdata/server-runtime.json");
 const devicesPath = NodePath.join(home, "devices.json");
-const liveActivitiesPath = NodePath.join(home, "live-activities.json");
 
 interface Config {
   readonly serverOrigin: string;
@@ -149,7 +142,6 @@ export function alertKey(state: AgentAwarenessState | null, pendingRequestId: st
 }
 
 const alertTokens = tokenStore(devicesPath);
-const liveActivityTokens = tokenStore(liveActivitiesPath);
 const apns = makeApnsClient({ home, log });
 
 function alertRequest(token: PushToken, payload: unknown): ApnsRequest {
@@ -187,20 +179,14 @@ async function sendToAllDevices(notification: ApnsNotification, quiet: boolean) 
   }
 }
 
-function startRegistrationServer(liveActivity: LiveActivityService) {
+function startRegistrationServer() {
   const server = NodeHttp.createServer((request, response) => {
     const path = (request.url ?? "").replace(NO3Y_PUSH_MOUNT_PATH, "") || "/";
     if (request.method === "GET" && path === "/health") {
       response.writeHead(200).end("ok");
       return;
     }
-    if (request.method === "GET" && path === "/live-activity") {
-      response
-        .writeHead(200, { "content-type": "application/json" })
-        .end(JSON.stringify({ props: liveActivity.current() }));
-      return;
-    }
-    if (request.method !== "POST" || (path !== "/register" && path !== "/live-activity")) {
+    if (request.method !== "POST" || path !== "/register") {
       response.writeHead(404).end();
       return;
     }
@@ -218,17 +204,6 @@ function startRegistrationServer(liveActivity: LiveActivityService) {
       }
       const { token, topic } = registration;
       const registeredAt = new Date().toISOString();
-      if (path === "/live-activity") {
-        // The app's alert token shares this token's APNs environment.
-        const environment =
-          liveActivityTokens.read().find((t) => t.token === token)?.environment ??
-          alertTokens.read().find((t) => (t.topic ?? NO3Y_BUNDLE_IDENTIFIER) === topic)
-            ?.environment ??
-          "production";
-        liveActivity.register({ token, environment, topic, registeredAt });
-        response.writeHead(204).end();
-        return;
-      }
       const existing = alertTokens.read().find((t) => t.token === token);
       if (existing?.topic !== topic) {
         alertTokens.update((tokens) => [
@@ -265,10 +240,6 @@ export interface Tracker {
   /** A thread first seen already finished alerts only for work that ended after this. */
   readonly startedAt: number;
   readonly notify: (notification: ApnsNotification, run: AlertRun) => void;
-  /** Called after every applied shell item; the Live Activity card is derived from the threads. */
-  readonly onChange: () => void;
-  /** Threads the card has shown, which keep their finish even if it predates this service. */
-  readonly shownOnCard: Set<string>;
   readonly projectTitles: Map<string, string>;
   /** The latest shell of every thread, so a subagent's wait can re-evaluate its top-level thread. */
   readonly threads: Map<string, ObservedThread>;
@@ -280,17 +251,11 @@ export interface Tracker {
   hasBaseline: boolean;
 }
 
-export function makeTracker(
-  environmentId: EnvironmentId,
-  notify: Tracker["notify"],
-  onChange: Tracker["onChange"],
-): Tracker {
+export function makeTracker(environmentId: EnvironmentId, notify: Tracker["notify"]): Tracker {
   return {
     environmentId,
     startedAt: Date.now(),
     notify,
-    onChange,
-    shownOnCard: new Set(),
     projectTitles: new Map(),
     threads: new Map(),
     waitingSubagents: new Set(),
@@ -571,35 +536,9 @@ function forgetThread(tracker: Tracker, threadId: string) {
   tracker.threads.delete(threadId);
   tracker.waitingSubagents.delete(threadId);
   tracker.lastKeys.delete(threadId);
-  tracker.shownOnCard.delete(threadId);
 }
 
-/** The Live Activity card, built from the threads as they stand: each listed thread's awareness. */
-export function no3yLiveActivityCard(
-  tracker: Tracker,
-  nowMs: number,
-): No3yLiveActivityProps | null {
-  const inputs: No3yLiveActivityInput[] = [];
-  for (const thread of tracker.threads.values()) {
-    if (!isListedThreadLineage(thread.lineage) || isHiddenAutomationRun(thread)) continue;
-    const state = awareness(tracker, thread, pendingSubagentRequest(tracker, thread.id));
-    if (state === null) continue;
-    // Work that ended before this service started is not news, unless the card already showed it.
-    const finished = state.phase === "completed" || state.phase === "failed";
-    const news = !finished || finishedSince(thread, tracker.startedAt);
-    if (!news && !tracker.shownOnCard.has(thread.id)) continue;
-    tracker.shownOnCard.add(thread.id);
-    inputs.push({ state, provider: thread.modelSelection.instanceId });
-  }
-  return aggregateNo3yLiveActivity(inputs, nowMs);
-}
-
-export function applyShellItem(tracker: Tracker, item: OrchestrationV2ShellStreamItem) {
-  applyItem(tracker, item);
-  tracker.onChange();
-}
-
-function applyItem(tracker: Tracker, item: OrchestrationV2ShellStreamItem) {
+function applyShellItem(tracker: Tracker, item: OrchestrationV2ShellStreamItem) {
   switch (item.kind) {
     case "snapshot": {
       for (const project of item.snapshot.projects)
@@ -695,14 +634,12 @@ function alertWithCurrentConfig(notification: ApnsNotification, run: AlertRun) {
 }
 
 // Kept across reconnects, so a run that finishes while the socket is down still alerts.
-async function trackerFor(config: Config, previous: Tracker | null, onChange: () => void) {
+async function trackerFor(config: Config, previous: Tracker | null) {
   const id = await environmentId(config);
-  return previous?.environmentId === id
-    ? previous
-    : makeTracker(id, alertWithCurrentConfig, onChange);
+  return previous?.environmentId === id ? previous : makeTracker(id, alertWithCurrentConfig);
 }
 
-async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivityService) {
+async function watch(config: Config, tracker: Tracker) {
   const url = new URL("/ws", config.serverOrigin.replace(/^http/u, "ws"));
   url.searchParams.set("orchestrationProtocol", "2");
   url.searchParams.set("wsTicket", await websocketTicket(config));
@@ -710,7 +647,6 @@ async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivit
   await new Promise<void>((resolve) => {
     const socket = new WebSocket(url);
     let ping: ReturnType<typeof setInterval> | undefined;
-    let caughtUp = false;
     socket.addEventListener("open", () => {
       log("watching thread activity");
       socket.send(
@@ -742,11 +678,6 @@ async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivit
               log(`skipped an item the schema did not accept: ${String(error).slice(0, 200)}`);
             }
           }
-          // The first chunk carries the full snapshot; the card is current from here.
-          if (!caughtUp) {
-            caughtUp = true;
-            liveActivity.resume();
-          }
           // The server pauses the stream after a few unacknowledged chunks.
           socket.send(JSON.stringify({ _tag: "Ack", requestId: "1" }));
         } else if (tag === "Exit" || tag === "Defect") {
@@ -756,7 +687,6 @@ async function watch(config: Config, tracker: Tracker, liveActivity: LiveActivit
     });
     socket.addEventListener("close", () => {
       clearInterval(ping);
-      liveActivity.pause();
       resolve();
     });
     socket.addEventListener("error", () => socket.close());
@@ -779,15 +709,7 @@ function warnIfPairingExpires() {
 
 async function run() {
   let tracker: Tracker | null = null;
-  // Tokens left from a previous run get an end through the same hold once the first snapshot is in.
-  const liveActivity = makeLiveActivityService({
-    store: liveActivityTokens,
-    read: () => (tracker === null ? null : no3yLiveActivityCard(tracker, Date.now())),
-    deliver: (token, request) => apns.deliver(liveActivityTokens, token, request),
-    holdMs: COMPLETION_SETTLE_MS,
-    log,
-  });
-  startRegistrationServer(liveActivity);
+  startRegistrationServer();
   warnIfPairingExpires();
   setInterval(warnIfPairingExpires, 24 * 60 * 60 * 1000);
   let delayMs = 1_000;
@@ -795,8 +717,8 @@ async function run() {
     const startedAt = Date.now();
     try {
       const config = readConfig();
-      tracker = await trackerFor(config, tracker, liveActivity.changed);
-      await watch(config, tracker, liveActivity);
+      tracker = await trackerFor(config, tracker);
+      await watch(config, tracker);
     } catch (error) {
       log(String(error));
     }

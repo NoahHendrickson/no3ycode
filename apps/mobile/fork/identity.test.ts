@@ -60,10 +60,10 @@ it.each([
   );
   expect(pluginOptions(config, "expo-camera")?.cameraPermission).toMatch(/^Allow no3y Code /u);
   expect(JSON.stringify(config)).not.toMatch(/\bT3 Code\b/u);
-  // Mods run in reverse: listed first, the Live Activity marks land after expo-widgets wipes the target.
+  // Mods run in reverse: listed first, the Live Activity keys go after expo-widgets sets them.
   const plugins = config.plugins ?? [];
-  const logo = plugins.indexOf("./plugins/withWidgetLogoAsset.cjs");
-  expect(plugins[logo - 1]).toBe("./fork/plugins/withNo3yWidgetAssets.cjs");
+  const widgets = plugins.findIndex((entry) => Array.isArray(entry) && entry[0] === "expo-widgets");
+  expect(plugins[widgets - 1]).toBe("./fork/plugins/withoutLiveActivities.cjs");
 });
 
 it("renames only display copy, never build inputs such as file paths", async () => {
