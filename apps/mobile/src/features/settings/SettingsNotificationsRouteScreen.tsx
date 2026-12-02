@@ -71,8 +71,9 @@ import { resolveAgentAwarenessPlatformPresentation } from "./SettingsRouteScreen
 import * as Application from "expo-application";
 import { isNo3yBundleIdentifier } from "../../../fork/no3yConstants";
 
-// The no3y app has no Live Activities, so it hides their switch.
-const hidesLiveActivities = isNo3yBundleIdentifier(Application.applicationId);
+// The no3y iOS app has no Live Activities, so it hides their switch.
+const hidesLiveActivities =
+  Platform.OS === "ios" && isNo3yBundleIdentifier(Application.applicationId);
 /* fork:end no3y-live-activity */
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {

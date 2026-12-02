@@ -29,7 +29,7 @@ describe("fork guard: no3y-live-activity", () => {
       "apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx",
     );
     expect(settings).toContain(
-      "const hidesLiveActivities = isNo3yBundleIdentifier(Application.applicationId);",
+      'Platform.OS === "ios" && isNo3yBundleIdentifier(Application.applicationId);',
     );
     expect(settings).toMatch(
       /\{hidesLiveActivities \? null : \([\s\S]{0,400}<SettingsSwitchRow[\s\S]{0,900}gt\("Live Activity Updates"\)[\s\S]{0,700}gt\("Turn off Live Activity preference"\)/u,

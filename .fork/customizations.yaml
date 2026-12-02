@@ -5862,7 +5862,7 @@
     home-screen widgets (Subscription usage, Agent Activity) and the widget
     extension stay; they do not need those keys. Settings → Notifications
     hides upstream's Live Activity Updates switch and its "Turn off Live
-    Activity preference" row in the no3y app. The Mac push service sends
+    Activity preference" row in the no3y iOS app. The Mac push service sends
     alerts only (APNs push type alert). An upstream-identity build
     (NO3Y_MOBILE_IDENTITY=0) keeps upstream's Live Activities untouched.
   tier: 4
