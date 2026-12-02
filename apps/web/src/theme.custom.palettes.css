@@ -111,8 +111,11 @@
 /* On Flat Glass, derive the opaque stage ladder from one neutral base (#1d1d1d)
    using flattened white washes (matching Basic's 4%/8%/12%/16% lift steps) so
    cards, composer, chips, and borders stay opaque while blending naturally
-   with the stage and unfocused macOS sidebar. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
+   with the stage and unfocused macOS sidebar. The glass Threads panel re-declares the ladder over
+   its own, clear base (the panel glass block below). */
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+  [data-fork-panel-liquid-glass] {
   --fork-flat-glass-base: #1d1d1d;
   --fork-flat-glass-lift-1: color-mix(in srgb, #ffffff 4%, var(--fork-flat-glass-base));
   --fork-flat-glass-lift-2: color-mix(in srgb, #ffffff 8%, var(--fork-flat-glass-base));
@@ -2013,6 +2016,31 @@
      docked toggle's wash. */
   & [data-sidebar-control] {
     --accent: rgb(255 255 255 / 6%);
+  }
+}
+
+/* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
+   stamps it once the native glass is behind it). Its stage ladder is rebuilt over a clear base,
+   so every lift (rows, controls, an opened thread's bubbles and composer) becomes the same white
+   wash over the glass, and its edge takes the docked sidebar's. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+  [data-fork-panel-liquid-glass] {
+  --fork-flat-glass-base: transparent;
+  /* Ink on a primary button keeps the stage's, which the clear base would erase. */
+  --primary-foreground: inherit;
+  border-color: var(--fork-white-16);
+}
+
+/* The stage row and inset behind it clear, and the conversation beside it paints the stage
+   itself. Ties the tab row's inset rule above and follows it, so it wins there too. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
+  & [data-fork-panel-liquid-glass-behind],
+  & [data-slot="sidebar-inset"][data-fork-panel-liquid-glass-behind] {
+    background: transparent;
+  }
+
+  & [data-fork-panel-liquid-glass-behind] > [data-chat-column] {
+    background-color: var(--background);
   }
 }
 

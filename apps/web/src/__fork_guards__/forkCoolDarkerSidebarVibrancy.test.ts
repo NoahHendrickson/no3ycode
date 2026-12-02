@@ -989,7 +989,8 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     }
 
     // No started-thread liquid-glass CSS rule may clear or tint the stage inset, except Flat
-    // Glass's tab row, which clears only the titlebar band and keeps the stage below it.
+    // Glass's tab row, which clears only the titlebar band and keeps the stage below it, and the
+    // glass Threads panel's, which clears only behind a panel the native glass has confirmed.
     const liquidGlassRules = glassRules.filter(
       (rule) =>
         rule.selector.includes(
@@ -997,8 +998,12 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
         ) && !rule.selector.includes("[data-fork-draft-liquid-glass"),
     );
     expect(liquidGlassRules.length).toBeGreaterThan(0);
-    const insetRules = liquidGlassRules.filter((rule) =>
-      rule.selector.includes('[data-slot="sidebar-inset"]'),
+    const panelGlassRules = liquidGlassRules.filter((rule) =>
+      rule.selector.includes("[data-fork-panel-liquid-glass-behind]"),
+    );
+    const insetRules = liquidGlassRules.filter(
+      (rule) =>
+        rule.selector.includes('[data-slot="sidebar-inset"]') && !panelGlassRules.includes(rule),
     );
     expect(insetRules.length).toBeGreaterThan(0);
     for (const rule of insetRules) {
@@ -1007,6 +1012,14 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
         /transparent 0 var\(--workspace-topbar-height\),\s*var\(--background\) 0/u,
       );
     }
+    // Whatever clears behind the panel, the conversation beside it paints the stage itself.
+    expect(
+      panelGlassRules.some(
+        (rule) =>
+          rule.selector.includes("> [data-chat-column]") &&
+          /background-color:\s*var\(--background\)/u.test(rule.body),
+      ),
+    ).toBe(true);
     expect(desktopHandlers).toContain("setForkSidebarLiquidGlassFrame");
     expect(desktopPreload).toContain("sidebarLiquidGlass:");
   });

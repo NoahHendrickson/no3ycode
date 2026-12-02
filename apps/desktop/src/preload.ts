@@ -23,6 +23,7 @@ import type {
 /* fork:begin fork-cool-darker-sidebar-vibrancy — see .fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy */
 import type {
   ForkDraftLiquidGlassState,
+  ForkPanelLiquidGlassFrame,
   ForkSidebarLiquidGlassFrame,
 } from "./fork/ForkLiquidGlass.ts";
 import type { ForkSidebarVibrancyMode } from "./fork/ForkSidebarVibrancy.ts";
@@ -611,6 +612,8 @@ contextBridge.exposeInMainWorld("forkDesktopBridge", {
       ipcRenderer.invoke("fork:set-sidebar-liquid-glass-frame", { frame, backing }),
     setDraftGlass: (state: ForkDraftLiquidGlassState | null): Promise<boolean> =>
       ipcRenderer.invoke("fork:set-draft-liquid-glass", { state }),
+    setPanelGlass: (frame: ForkPanelLiquidGlassFrame | null, backing: number): Promise<boolean> =>
+      ipcRenderer.invoke("fork:set-panel-liquid-glass", { frame, backing }),
   },
   /* fork:begin fork-basic-theme — see .fork/customizations.yaml#fork-basic-theme */
   // Mirrored by apps/web/src/custom/forkTopbarHeight.ts; fork/ForkTopbarHeight.ts answers it.

@@ -31,6 +31,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { ListItem } from "../ListItem";
 import { SidebarV2SectionLabel } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
@@ -82,6 +83,12 @@ export function botThreadsPanelRightmost(props: BotThreadsPanelProps): boolean {
   return !props.sheet && !props.rightPanelInline;
 }
 
+/** The docked panel takes the sidebar's native glass where the desktop has it; a sheet never does. */
+function attachPanelLiquidGlass(anchor: HTMLSpanElement) {
+  const host = anchor.closest<HTMLElement>("[data-preview-panel-mode]");
+  return host === null ? undefined : trackForkPanelLiquidGlass(host);
+}
+
 /** The panel's column (or sheet), its motion and its width, around its header and body. */
 export function BotThreadsPanelFrame(
   props: BotThreadsPanelProps & { readonly defaultWidth: number; readonly children: ReactNode },
@@ -121,6 +128,7 @@ export function BotThreadsPanelFrame(
   return (
     <PreviewPanelShell mode="inline" open={open} inlineSize={inlineSize}>
       {body}
+      <span hidden ref={attachPanelLiquidGlass} />
     </PreviewPanelShell>
   );
 }

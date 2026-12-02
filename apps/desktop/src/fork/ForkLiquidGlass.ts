@@ -2,7 +2,8 @@
 /**
  * Fork sidebar Liquid Glass — see `.fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy`.
  * Mounts AppKit's sidebar glass (`native/sidebar-glass/sidebar_glass.m`) under the docked sidebar
- * and behind Flat Glass new-agent draft cards.
+ * and behind Flat Glass new-agent draft cards. A docked stage panel (the sprint and
+ * coordinator Threads panel) takes a second sidebar glass at its own frame on macOS 27+.
  */
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
@@ -20,6 +21,7 @@ import { forkSenderWindow, isForkGlassActive } from "./ForkGlassState.ts";
 
 const FORK_SET_SIDEBAR_LIQUID_GLASS_FRAME_CHANNEL = "fork:set-sidebar-liquid-glass-frame";
 const FORK_SET_DRAFT_LIQUID_GLASS_CHANNEL = "fork:set-draft-liquid-glass";
+const FORK_SET_PANEL_LIQUID_GLASS_CHANNEL = "fork:set-panel-liquid-glass";
 
 /** Window backing colour behind AppKit's floating sidebar capsule (`#141618` for Full Glass). */
 export const FORK_LIQUID_GLASS_BACKING_RGB = 0x141618;
@@ -73,6 +75,16 @@ const ForkDraftLiquidGlassState = Schema.Struct({
 
 export type ForkDraftLiquidGlassState = typeof ForkDraftLiquidGlassState.Type;
 
+/** CSS px from the window content's top left; null removes the panel's glass. */
+const ForkPanelLiquidGlassRequest = Schema.Struct({
+  frame: Schema.NullOr(ForkRect2D),
+  backing: Schema.Number,
+});
+
+export type ForkPanelLiquidGlassFrame = typeof ForkRect2D.Type;
+
+export type PanelGlassShowOptions = ForkPanelLiquidGlassFrame & { readonly backing: number };
+
 const ForkDraftLiquidGlassRequest = Schema.Struct({
   state: Schema.NullOr(ForkDraftLiquidGlassState),
 });
@@ -90,6 +102,9 @@ export type SidebarGlassNativeAddon = {
   readonly hide: (handle: Buffer) => boolean;
   readonly setDraftGlass: (handle: Buffer, options: ForkDraftLiquidGlassState) => boolean;
   readonly hideDraftGlass: (handle: Buffer) => boolean;
+  /** Absent from an addon built before panel glass; the panel then stays opaque. */
+  readonly showPanelGlass?: (handle: Buffer, options: PanelGlassShowOptions) => boolean;
+  readonly hidePanelGlass?: (handle: Buffer) => boolean;
 };
 
 let cachedAddon: SidebarGlassNativeAddon | null | undefined;
@@ -190,7 +205,7 @@ function hideForkSidebarLiquidGlass(window: Electron.BrowserWindow): void {
   }
 }
 
-/** Removes any attached Liquid Glass view (sidebar and draft) on `window`. */
+/** Removes any attached Liquid Glass view (sidebar, draft and panel) on `window`. */
 export function clearForkLiquidGlass(window: Electron.BrowserWindow): void {
   if (window.isDestroyed()) return;
   const addon = loadNativeAddon();
@@ -198,6 +213,7 @@ export function clearForkLiquidGlass(window: Electron.BrowserWindow): void {
   try {
     const handle = window.getNativeWindowHandle();
     addon.hideDraftGlass(handle);
+    addon.hidePanelGlass?.(handle);
     addon.hide(handle);
   } catch {
     // Best-effort removal on teardown.
@@ -291,6 +307,41 @@ export function applyForkSidebarLiquidGlassFrame(
   }
 }
 
+/** Attaches, moves, or removes a docked stage panel's glass on `window`. False when the panel
+    should stay opaque: no addon, one built without panel glass, or the addon refused. */
+export function applyForkPanelLiquidGlass(
+  window: Electron.BrowserWindow,
+  frame: ForkPanelLiquidGlassFrame | null,
+  backingRgb: number,
+): boolean {
+  if (window.isDestroyed()) return false;
+  const addon = loadNativeAddon();
+  if (addon?.showPanelGlass === undefined || addon.hidePanelGlass === undefined) return false;
+  const handle = window.getNativeWindowHandle();
+
+  const rawZoom = window.webContents.getZoomFactor();
+  const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+  const [contentWidth = 0, contentHeight = 0] = window.getContentSize();
+  const rect = frame === null ? null : scaleRect(frame, zoom);
+  const x = rect === null ? 0 : Math.max(0, Math.round(rect.x));
+  const y = rect === null ? 0 : Math.max(0, Math.round(rect.y));
+  const width = rect === null ? 0 : Math.min(contentWidth - x, Math.round(rect.width));
+  const height = rect === null ? 0 : Math.min(contentHeight - y, Math.round(rect.height));
+  try {
+    if (width <= 0 || height <= 0) {
+      addon.hidePanelGlass(handle);
+      return true;
+    }
+    const backing =
+      Number.isFinite(backingRgb) && backingRgb >= 0 && backingRgb <= 0xffffff
+        ? Math.trunc(backingRgb)
+        : FORK_LIQUID_GLASS_BACKING_RGB;
+    return addon.showPanelGlass(handle, { x, y, width, height, backing });
+  } catch {
+    return false;
+  }
+}
+
 const resolveLiquidGlassWindow = Effect.fn("desktop.ipc.fork.resolveLiquidGlassWindow")(function* (
   event: DesktopIpc.DesktopIpcInvokeEvent | undefined,
   enabling: boolean,
@@ -326,5 +377,16 @@ export const setForkDraftLiquidGlass = DesktopIpc.makeIpcMethod({
     const target = yield* resolveLiquidGlassWindow(event, request.state !== null);
     if (target === null) return false;
     return applyForkDraftLiquidGlass(target, request.state);
+  }),
+});
+
+export const setForkPanelLiquidGlass = DesktopIpc.makeIpcMethod({
+  channel: FORK_SET_PANEL_LIQUID_GLASS_CHANNEL,
+  payload: ForkPanelLiquidGlassRequest,
+  result: Schema.Boolean,
+  handler: Effect.fn("desktop.ipc.fork.setPanelLiquidGlass")(function* (request, event) {
+    const target = yield* resolveLiquidGlassWindow(event, request.frame !== null);
+    if (target === null) return false;
+    return applyForkPanelLiquidGlass(target, request.frame, request.backing);
   }),
 });
