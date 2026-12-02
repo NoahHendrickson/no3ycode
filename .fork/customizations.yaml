@@ -8836,8 +8836,9 @@
     instead, in full: Claude Code rereads imports from disk at session start and after compaction
     (tested on 2.1.332, a 20 KB import), though not mid-session, which the turn hook covers.
     SessionStart lists only the newest library names; the fork-sprints guard runs the hooks on an
-    oversized folder. The file tabs (custom/sprints/SprintFileEditor) open on a rendered markdown Preview
-    with a Raw switch to edit the text (owner, 2026-12-02); the editor reads the file again when a run starts or ends, keeps the owner's draft and says when the sprint
+    oversized folder. The file tabs are one editor (custom/sprints/SprintFileEditor); Memory and Instructions opt in
+    (`markdown`) to open on a rendered Preview with a Raw switch (owner, 2026-12-02), while Library
+    files, of any type, keep the plain text. The editor reads the file again when a run starts or ends, keeps the owner's draft and says when the sprint
     rewrote the file under it (client-runtime forkSprintFileEditor). A save reads the file fresh
     first, and when the sprint or a thread changed it since the owner began, it writes nothing and
     shows that instead (sprintFileSaveStep); a Save there writes knowingly. An Instructions save drops a marker in
