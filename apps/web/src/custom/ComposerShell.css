@@ -370,6 +370,19 @@
     --fork-pr-chip-fill-hover: #67393c;
     --fork-pr-chip-ink: #ffa3a3;
   }
+  /* A draft is white at an opacity, not the composer's solid gray and zinc ink, so it reads over
+     the Threads panel's glass, in its rows and an opened thread's composer (owner). */
+  &[data-pr-state="draft"] {
+    background: var(--fork-white-8);
+
+    &:is(a, button):hover {
+      background: var(--fork-white-12);
+    }
+
+    & > span:not([data-fork-pr-chip-ci]) {
+      color: var(--fork-white-65);
+    }
+  }
 }
 
 :root[data-fork="noahhendrickson-t3code"] {
@@ -435,18 +448,5 @@
   &[data-pr-state="closed"] {
     --fork-pr-chip-fill: #3d2325;
     --fork-pr-chip-fill-hover: #492a2c;
-  }
-  /* A draft is white at an opacity, not the composer's solid gray and zinc ink, so it reads over
-     the Threads panel's glass (owner). */
-  &[data-pr-state="draft"] {
-    background: var(--fork-white-8);
-
-    &:is(a, button):hover {
-      background: var(--fork-white-12);
-    }
-
-    & > span:not([data-fork-pr-chip-ci]) {
-      color: var(--fork-white-65);
-    }
   }
 }

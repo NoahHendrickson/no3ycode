@@ -2314,8 +2314,8 @@
     The panel first turns clear, its surfaces cleared and its lifts white
     washes, only once main confirms; the stage row and inset behind it clear
     while the conversation beside it paints the stage itself. Occluders keep the
-    stage's solid fills, and a thread opened in the panel keeps the stage, since
-    its timeline scrolls under its composer. Sheets, the right panel and popups
+    stage's solid fills; a thread opened in the panel stays on the glass, its
+    transcript's cutoff mask ending it above the composer. Sheets, the right panel and popups
     stay opaque; a second docked panel (a split's other pane) waits and takes
     the glass when the first lets go. All three native layers share one bridge
     reader and sync loop (custom/forkNativeGlassSync.ts).
