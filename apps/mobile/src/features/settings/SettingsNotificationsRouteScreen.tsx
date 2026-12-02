@@ -67,6 +67,12 @@ import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { resolveAgentAwarenessPlatformPresentation } from "./SettingsRouteScreen.logic";
+/* fork:begin no3y-live-activity — see .fork/customizations.yaml#no3y-live-activity */
+import { isNo3yIosApp } from "../../../fork/pushRegistration";
+
+// The no3y iOS app has no Live Activities, so it hides their switch.
+const hidesLiveActivities = isNo3yIosApp();
+/* fork:end no3y-live-activity */
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {
   label: "updateLiveActivityPreference",
@@ -578,37 +584,45 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             }
             onValueChange={handleDeviceNotificationsChange}
           />
-          <SettingsSwitchRow
-            disabled={
-              !agentAwarenessPlatform.supported ||
-              !agentAwarenessPushAvailable ||
-              !isLoaded ||
-              liveActivityStatus === "checking" ||
-              liveActivityStatus === "linking"
-            }
-            icon="bolt.circle"
-            label={
-              Platform.OS === "android"
-                ? supportsAndroidLiveUpdateSettings()
-                  ? gt("Agent Live Updates")
-                  : gt("Ongoing Agent Activity")
-                : gt("Live Activity Updates")
-            }
-            subtitle={agentAwarenessSubtitle}
-            value={
-              agentAwarenessPushAvailable &&
-              (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
-              deviceRegistered
-            }
-            onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
-          />
-          {liveActivityStatus === "signed-out" && canClearLiveActivitiesPreference ? (
-            <SettingsRow
-              icon="bolt.circle"
-              label={gt("Turn off Live Activity preference")}
-              onPress={() => void handleLiveActivitiesChange(false)}
-            />
-          ) : null}
+          {/* fork:begin no3y-live-activity — see .fork/customizations.yaml#no3y-live-activity */}
+          {hidesLiveActivities ? null : (
+            <>
+              {/* fork:end no3y-live-activity */}
+              <SettingsSwitchRow
+                disabled={
+                  !agentAwarenessPlatform.supported ||
+                  !agentAwarenessPushAvailable ||
+                  !isLoaded ||
+                  liveActivityStatus === "checking" ||
+                  liveActivityStatus === "linking"
+                }
+                icon="bolt.circle"
+                label={
+                  Platform.OS === "android"
+                    ? supportsAndroidLiveUpdateSettings()
+                      ? gt("Agent Live Updates")
+                      : gt("Ongoing Agent Activity")
+                    : gt("Live Activity Updates")
+                }
+                subtitle={agentAwarenessSubtitle}
+                value={
+                  agentAwarenessPushAvailable &&
+                  (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
+                  deviceRegistered
+                }
+                onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
+              />
+              {liveActivityStatus === "signed-out" && canClearLiveActivitiesPreference ? (
+                <SettingsRow
+                  icon="bolt.circle"
+                  label={gt("Turn off Live Activity preference")}
+                  onPress={() => void handleLiveActivitiesChange(false)}
+                />
+              ) : null}
+              {/* fork:begin no3y-live-activity — see .fork/customizations.yaml#no3y-live-activity */}
+            </>
+          )}
+          {/* fork:end no3y-live-activity */}
           {supportsAndroidLiveUpdateSettings() ? (
             <SettingsRow
               icon="bolt.circle"

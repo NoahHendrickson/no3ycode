@@ -898,8 +898,7 @@
     compositor contract as upstream ghost-pulse / status-pulse): long holds
     with a short steps(4) ramp, opacity-only, contain:paint, no will-change —
     so it does not repaint every vsync on high-refresh displays. Working is
-    emerald, deliberately diverging from the sky the mobile Live Activity
-    still uses; mobile has not been migrated.
+    emerald.
 
     The hover actions hold one cell in the title line's trailing group; the
     status mark is a cell of its own after them, so the opacity-crossfade
@@ -5767,8 +5766,9 @@
     App.tsx and the widgets hardcode it (same call as the desktop app). With
     the App Store app also installed, the two contend for it. Push
     notifications come from the Mac instead of Ping's relay (see no3y-push).
-    Live Activities and T3 Connect sign-in still target Ping's relay and Clerk
-    and do not work in this build; connect over Tailscale. The team ID, bundle
+    T3 Connect sign-in still targets Ping's relay and Clerk and does not
+    work in this build; connect over Tailscale. The app has no Live Activities
+    (see no3y-live-activity). The team ID, bundle
     ID and push mount path live once in no3yConstants.ts, shared with the
     push service and the phone's registration.
   tier: 4
@@ -5855,64 +5855,35 @@
 
 - id: no3y-live-activity
   intent: >
-    The no3y iOS app shows one lock-screen and Dynamic Island Live Activity
-    for the agents running on the Mac, without Ping's relay. The card is
-    built from the push service's thread map when it is read, from the same
-    per-thread awareness alerts use (fork/no3yLiveActivity.ts decides rows
-    and tiles: waiting first, then failures, running work and what finished
-    in the last 15 minutes; up to three threads as rows, past three the two
-    most urgent above a full-width strip of count tiles, so it fits the lock
-    screen's 160pt). Status reads from the marks alone: no status words, and
-    the header count is white. push-service/liveActivityPush.mts pushes it
-    as ActivityKit liveactivity pushes to every registered activity token:
-    each token gets the card when what it last accepted differs, every token
-    again every 4 minutes while work runs (the card goes stale after 10), and
-    an end once nothing has been active for the alerts' 5-second hold,
-    dismissed 5 minutes later. A token whose end failed stays and is ended on
-    the next change. Nothing is pushed while the shell stream is down or
-    before its first snapshot, and the card is re-sent as soon as it is back.
-    The phone only starts the card in the foreground, as upstream does: on a
-    send (upstream's armAgentAwarenessLiveActivityForLocalWork, fenced to take
-    the no3y path first through the dependency-free no3yLiveActivityHook) or
-    on opening the app while the Mac reports work (GET
-    /no3y-push/live-activity), and only while upstream's Settings →
-    Notifications Live Activities switch is on. It then POSTs the card's
-    update token to /no3y-push/live-activity on each Tailscale route. The
-    layout is fork/No3yAgentActivity.tsx (ActivityKit name
-    No3yAgentActivity): Flat Glass status colours, SF Symbol marks matching
-    the sidebar's, the pixel leaf, and the Claude and Codex marks, which a
-    fork config plugin adds to the widget catalog after upstream's logo
-    plugin. Upstream's AgentActivity card and relay path stay for an
-    upstream-identity build (NO3Y_MOBILE_IDENTITY=0).
+    The no3y iOS app has no Live Activities (owner, 2026-12-02: they were
+    annoying). Nothing starts one and nothing pushes one. Upstream's own
+    path (armAgentAwarenessLiveActivityForLocalWork on send, the foreground
+    prime in remoteRegistration.ts) returns early without a relay token,
+    which only a T3 Connect sign-in sets (cloudAccountService), and sign-in
+    does not work in this build (no3y-mobile-identity). If that changes,
+    recheck this. The backstop: the no3y build's Info.plist leaves out
+    NSSupportsLiveActivities and its FrequentUpdates twin, which expo-widgets
+    adds for every app that has widgets. A fork plugin
+    (fork/plugins/withoutLiveActivities.cjs), listed just before expo-widgets
+    so its mod runs after it, deletes both keys, and expo-widgets' start then
+    throws (it checks ActivityAuthorizationInfo().areActivitiesEnabled). The
+    home-screen widgets (Subscription usage, Agent Activity) and the widget
+    extension stay; they do not need those keys. Settings → Notifications
+    hides upstream's Live Activity Updates switch and its "Turn off Live
+    Activity preference" row in the no3y iOS app. The Mac push service sends
+    alerts only (APNs push type alert). An upstream-identity build
+    (NO3Y_MOBILE_IDENTITY=0) keeps upstream's Live Activities untouched.
   tier: 4
   files:
-    - apps/mobile/fork/no3yLiveActivity.ts
-    - apps/mobile/fork/no3yLiveActivity.test.ts
-    - apps/mobile/fork/no3yLiveActivityClient.ts
-    - apps/mobile/fork/no3yLiveActivityHook.ts
-    - apps/mobile/fork/no3yLiveActivityNative.ts
-    - apps/mobile/fork/no3yLiveActivityNative.ios.ts
-    - apps/mobile/fork/No3yAgentActivity.tsx
-    - apps/mobile/fork/plugins/withNo3yWidgetAssets.cjs
-    - apps/mobile/fork/assets/widget/No3yClaude.svg
-    - apps/mobile/fork/assets/widget/No3yCodex.png
-    - apps/mobile/fork/pushRegistration.ts
-    - apps/mobile/fork/push-service/liveActivityPush.mts
-    - apps/mobile/fork/push-service/liveActivityPush.test.ts
-    - apps/mobile/fork/push-service/no3yPush.mts
+    - apps/mobile/fork/plugins/withoutLiveActivities.cjs
     - apps/mobile/fork/identity.ts
   shadows: []
   watch:
     - knip.jsonc
-    - apps/mobile/src/features/agent-awareness/remoteRegistration.ts
-    - apps/mobile/src/widgets/AgentActivity.tsx
-    - apps/mobile/plugins/withWidgetLogoAsset.cjs
-    - infra/relay/src/agentActivity/ApnsClient.ts
+    - apps/mobile/app.config.ts
+    - apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx
   verify:
     - apps/web/src/__fork_guards__/no3yLiveActivity.test.ts
-    - apps/mobile/fork/no3yLiveActivity.test.ts
-    - apps/mobile/fork/push-service/liveActivityPush.test.ts
-    - apps/mobile/fork/push-service/no3yPush.test.ts
     - apps/mobile/fork/identity.test.ts
 
 - id: fork-glass-preview-parking
