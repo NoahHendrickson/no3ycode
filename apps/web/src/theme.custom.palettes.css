@@ -2020,9 +2020,10 @@
 /* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
    stamps it once the native glass is behind it). Its surfaces clear and its lifts take the
    stage ladder's steps as white washes; its edge takes the docked sidebar's. Occluders keep the
-   stage's solid fills (primary ink, popups, composers). An opened thread stays on the glass too:
-   its transcript's cutoff mask (theme.custom.css, .fork-timeline-cutoff) ends it above the
-   composer, so its clear composer floor has nothing under it to hide (owner). */
+   stage's solid fills (primary ink, popups, the scroll pill). An opened thread stays on the glass
+   too: its transcript's cutoff mask (theme.custom.css, .fork-timeline-cutoff) ends it above the
+   composer, so its clear composer floor has nothing under it to hide, and its composer's prompt
+   and the cards above it are washes as well, by the stage's steps (owner). */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
   & [data-fork-panel-liquid-glass] {
     --background: transparent;
@@ -2041,6 +2042,8 @@
     --fork-pill-hover: var(--fork-white-8);
     --fork-context-chip-bg: var(--fork-white-12);
     --fork-context-chip-bg-hover: var(--fork-white-16);
+    --fork-composer-bg: var(--fork-white-12);
+    --fork-thread-composer-card: var(--fork-white-8);
     border-color: var(--fork-white-16);
   }
 
