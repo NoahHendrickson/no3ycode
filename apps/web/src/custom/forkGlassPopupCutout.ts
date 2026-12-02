@@ -545,6 +545,14 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
       }
       sizes.observe(popup);
     }
+    // The panel's glass can land or leave under an open, settled popup.
+    if (mode === "sidebar" && popups.length > 0) {
+      moves.observe(appRoot, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: [FORK_PANEL_LIQUID_GLASS_ATTRIBUTE],
+      });
+    }
   };
 
   const applyGuarded = (): boolean => {
