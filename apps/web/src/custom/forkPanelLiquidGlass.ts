@@ -1,12 +1,18 @@
 /**
  * The sidebar's native glass behind a docked Threads panel on Flat Glass — see
- * `.fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy`. The panel turns clear only once
+ * `.fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy`. The panel first turns clear once
  * main confirms the glass is behind it, so any refusal or other client keeps it opaque.
  */
 
 import { observeResize } from "~/lib/observeResize";
 
+import { stageChatColumn } from "./bots/stagePanels";
 import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
+import {
+  type PanelGlassFrame,
+  readForkLiquidGlassBridge,
+  syncNativeGlass,
+} from "./forkNativeGlassSync";
 import {
   FLAT_GLASS_BACKING_RGB,
   FORK_SIDEBAR_VIBRANCY_ATTRIBUTE,
@@ -17,24 +23,7 @@ export const FORK_PANEL_LIQUID_GLASS_ATTRIBUTE = "data-fork-panel-liquid-glass";
 /** On the stage row and inset the panel sits in: their opaque fills would hide the glass. */
 export const FORK_PANEL_LIQUID_GLASS_BEHIND_ATTRIBUTE = "data-fork-panel-liquid-glass-behind";
 
-/** CSS px from the window's top left. Mirrors apps/desktop/src/fork/ForkLiquidGlass.ts. */
-type PanelGlassFrame = {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-};
-
 type PanelGlassSetter = (frame: PanelGlassFrame | null, backing: number) => Promise<boolean>;
-
-function readPanelGlassSetter(): PanelGlassSetter | null {
-  const bridge = (globalThis as { forkDesktopBridge?: unknown }).forkDesktopBridge;
-  if (typeof bridge !== "object" || bridge === null) return null;
-  const lg = (bridge as { sidebarLiquidGlass?: unknown }).sidebarLiquidGlass;
-  if (typeof lg !== "object" || lg === null) return null;
-  const setter = (lg as { setPanelGlass?: unknown }).setPanelGlass;
-  return typeof setter === "function" ? (setter as PanelGlassSetter) : null;
-}
 
 /** Flat Glass with the sidebar's Liquid Glass on: the only place a panel takes it. */
 function wantsPanelGlass(root: Element): boolean {
@@ -44,9 +33,6 @@ function wantsPanelGlass(root: Element): boolean {
 }
 
 function readPanelFrame(host: HTMLElement): PanelGlassFrame | null {
-  if (host.dataset.previewPanelMode !== "inline" || host.dataset.previewPanelMaximized === "true") {
-    return null;
-  }
   const rect = host.getBoundingClientRect();
   const width = Math.round(rect.width);
   const height = Math.round(rect.height);
@@ -54,39 +40,44 @@ function readPanelFrame(host: HTMLElement): PanelGlassFrame | null {
   return { x: Math.round(rect.left), y: Math.round(rect.top), width, height };
 }
 
-/** Main converts CSS px to points with the zoom factor, so a zoom change re-sends the frame. */
-function frameKey(frame: PanelGlassFrame | null, ratio: number): string {
-  return frame === null ? "null" : `${frame.x},${frame.y},${frame.width}x${frame.height}@${ratio}`;
+// AppKit holds one panel glass per window: a second docked panel (a split's other pane) waits,
+// opaque, and takes it when the first lets go.
+let owner: (() => void) | null = null;
+const waiting = new Set<() => void>();
+
+function claimPanelGlass(start: () => () => void): () => void {
+  let stop: (() => void) | null = null;
+  const take = () => {
+    waiting.delete(take);
+    owner = take;
+    stop = start();
+  };
+  if (owner === null) take();
+  else waiting.add(take);
+  return () => {
+    waiting.delete(take);
+    if (owner !== take) return;
+    stop?.();
+    owner = null;
+    const [next] = waiting;
+    next?.();
+  };
 }
 
-// AppKit holds one panel glass per window; a second docked panel (a split's other pane) stays opaque.
-let owner: object | null = null;
-
-/**
- * Keeps the native glass on `host`'s frame while it is a docked panel. Every change that can move
- * it is a resize somewhere in its row (itself, the row, a sibling panel), a window resize or zoom,
- * or the glass mode changing, so nothing runs between changes.
- */
-export function trackForkPanelLiquidGlass(host: HTMLElement): () => void {
-  const setPanelGlass = readPanelGlassSetter();
-  const row = host.parentElement;
-  const view = host.ownerDocument.defaultView;
-  if (setPanelGlass === null || row === null || view === null || owner !== null) {
-    return () => undefined;
-  }
-  const token = {};
-  owner = token;
+/** Keeps the native glass on the docked `host` in its stage `row`. It moves only when the panel,
+    the row or the conversation beside it resizes, the window resizes or zooms, or the glass mode
+    changes, so nothing runs between changes. */
+function followPanel(
+  setPanelGlass: PanelGlassSetter,
+  view: Window,
+  host: HTMLElement,
+  row: HTMLElement,
+) {
   const root = host.ownerDocument.documentElement;
-  const behind = [row, host.closest<HTMLElement>('[data-slot="sidebar-inset"]')].filter(
+  const behind = [row, row.closest<HTMLElement>('[data-slot="sidebar-inset"]')].filter(
     (element): element is HTMLElement => element !== null,
   );
-
-  let active = true;
-  let inFlight = false;
   let stamped = false;
-  let lastKey: string | null = null;
-  let frameRequest: number | null = null;
-
   const stamp = (on: boolean) => {
     if (stamped === on) return;
     stamped = on;
@@ -96,80 +87,45 @@ export function trackForkPanelLiquidGlass(host: HTMLElement): () => void {
     }
   };
 
-  const readFrame = () => (wantsPanelGlass(root) ? readPanelFrame(host) : null);
-
-  const push = () => {
-    frameRequest = null;
-    if (!active || inFlight) return;
-    const frame = readFrame();
-    const key = frameKey(frame, view.devicePixelRatio);
-    if (key === lastKey) return;
-    // Opaque before the glass goes, so the clear panel never shows the window's bare fill.
-    if (frame === null) stamp(false);
-    inFlight = true;
-    void setPanelGlass(frame, FLAT_GLASS_BACKING_RGB).then(
-      (applied) => {
-        inFlight = false;
-        if (!active) return;
-        if (frame !== null && !applied) {
-          // Refused (Reduce Transparency, macOS 26, an older addon): the next change asks again,
-          // rather than every frame.
-          lastKey = null;
-          stamp(false);
-          return;
-        }
-        lastKey = key;
-        if (frame !== null) stamp(true);
-        if (frameKey(readFrame(), view.devicePixelRatio) !== lastKey) schedule();
-      },
-      () => {
-        inFlight = false;
-        lastKey = null;
-        if (active) stamp(false);
-      },
-    );
-  };
-
-  const schedule = () => {
-    if (!active || frameRequest !== null) return;
-    frameRequest = view.requestAnimationFrame(push);
-  };
-
-  const stopResizes = new Map<Element, () => void>();
-  const observeRow = () => {
-    const watched = new Set<Element>([host, row, ...row.children]);
-    for (const [element, stop] of stopResizes) {
-      if (watched.has(element)) continue;
-      stop();
-      stopResizes.delete(element);
-    }
-    for (const element of watched) {
-      if (!stopResizes.has(element)) stopResizes.set(element, observeResize(element, schedule));
-    }
-  };
-  observeRow();
-  const rowChildren = new MutationObserver(() => {
-    observeRow();
-    schedule();
+  const glass = syncNativeGlass({
+    view,
+    read: () => (wantsPanelGlass(root) ? readPanelFrame(host) : null),
+    key: (frame) =>
+      frame === null ? "null" : `${frame.x},${frame.y},${frame.width}x${frame.height}`,
+    send: (frame) => {
+      // Opaque before the glass goes, so the clear panel never shows the window's bare fill.
+      if (frame === null) stamp(false);
+      return setPanelGlass(frame, FLAT_GLASS_BACKING_RGB);
+    },
+    onAnswer: (frame, applied) => stamp(applied && frame !== null),
   });
-  rowChildren.observe(row, { childList: true });
-  const glassMode = new MutationObserver(schedule);
+
+  const chat = stageChatColumn(row);
+  const stopResizes = [host, row, chat]
+    .filter((element) => element !== null)
+    .map((element) => observeResize(element, glass.schedule));
+  const glassMode = new MutationObserver(glass.schedule);
   glassMode.observe(root, {
     attributes: true,
     attributeFilter: [FORK_SIDEBAR_VIBRANCY_ATTRIBUTE, FORK_GLASS_3D_ATTRIBUTE],
   });
-  view.addEventListener("resize", schedule);
-  schedule();
+  view.addEventListener("resize", glass.schedule);
+  glass.schedule();
 
   return () => {
-    active = false;
-    if (frameRequest !== null) view.cancelAnimationFrame(frameRequest);
-    for (const stop of stopResizes.values()) stop();
-    rowChildren.disconnect();
+    glass.stop();
+    for (const stop of stopResizes) stop();
     glassMode.disconnect();
-    view.removeEventListener("resize", schedule);
+    view.removeEventListener("resize", glass.schedule);
     stamp(false);
-    if (owner === token) owner = null;
     void setPanelGlass(null, FLAT_GLASS_BACKING_RGB).catch(() => undefined);
   };
+}
+
+/** The native glass behind a docked Threads panel while the desktop has it; a no-op elsewhere. */
+export function trackForkPanelLiquidGlass(host: HTMLElement, row: HTMLElement): () => void {
+  const setPanelGlass = readForkLiquidGlassBridge().setPanelGlass;
+  const view = host.ownerDocument.defaultView;
+  if (setPanelGlass === null || view === null) return () => undefined;
+  return claimPanelGlass(() => followPanel(setPanelGlass, view, host, row));
 }

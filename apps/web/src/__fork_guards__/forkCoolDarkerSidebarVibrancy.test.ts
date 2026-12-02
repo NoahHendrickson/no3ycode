@@ -998,16 +998,19 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
         ) && !rule.selector.includes("[data-fork-draft-liquid-glass"),
     );
     expect(liquidGlassRules.length).toBeGreaterThan(0);
-    const panelGlassRules = liquidGlassRules.filter((rule) =>
-      rule.selector.includes("[data-fork-panel-liquid-glass-behind]"),
-    );
-    const insetRules = liquidGlassRules.filter(
+    const panelGlassRules = liquidGlassRules.filter(
       (rule) =>
-        rule.selector.includes('[data-slot="sidebar-inset"]') && !panelGlassRules.includes(rule),
+        rule.selector.includes("[data-fork-panel-liquid-glass-behind]") &&
+        !rule.selector.includes(":not([data-fork-panel-liquid-glass-behind])"),
+    );
+    const insetRules = liquidGlassRules.filter((rule) =>
+      rule.selector.includes('[data-slot="sidebar-inset"]'),
     );
     expect(insetRules.length).toBeGreaterThan(0);
     for (const rule of insetRules) {
       expect(rule.selector).toContain("[data-fork-has-thread-tabs]");
+      // The tab row's band yields to the panel's whole clear rather than racing it on order.
+      expect(rule.selector).toContain(":not([data-fork-panel-liquid-glass-behind])");
       expect(rule.body).toMatch(
         /transparent 0 var\(--workspace-topbar-height\),\s*var\(--background\) 0/u,
       );

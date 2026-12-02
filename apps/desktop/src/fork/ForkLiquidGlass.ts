@@ -102,9 +102,8 @@ export type SidebarGlassNativeAddon = {
   readonly hide: (handle: Buffer) => boolean;
   readonly setDraftGlass: (handle: Buffer, options: ForkDraftLiquidGlassState) => boolean;
   readonly hideDraftGlass: (handle: Buffer) => boolean;
-  /** Absent from an addon built before panel glass; the panel then stays opaque. */
-  readonly showPanelGlass?: (handle: Buffer, options: PanelGlassShowOptions) => boolean;
-  readonly hidePanelGlass?: (handle: Buffer) => boolean;
+  readonly showPanelGlass: (handle: Buffer, options: PanelGlassShowOptions) => boolean;
+  readonly hidePanelGlass: (handle: Buffer) => boolean;
 };
 
 let cachedAddon: SidebarGlassNativeAddon | null | undefined;
@@ -144,7 +143,9 @@ function loadNativeAddon(): SidebarGlassNativeAddon | null {
         typeof loaded.show === "function" &&
         typeof loaded.hide === "function" &&
         typeof loaded.setDraftGlass === "function" &&
-        typeof loaded.hideDraftGlass === "function"
+        typeof loaded.hideDraftGlass === "function" &&
+        typeof loaded.showPanelGlass === "function" &&
+        typeof loaded.hidePanelGlass === "function"
       ) {
         cachedAddon = loaded as SidebarGlassNativeAddon;
         return cachedAddon;
@@ -181,6 +182,12 @@ export function toClampedPoints(css: number, zoomFactor: number, limit: number):
   return points > 0 ? points : null;
 }
 
+function normalizeBackingRgb(backingRgb: number): number {
+  return Number.isFinite(backingRgb) && backingRgb >= 0 && backingRgb <= 0xffffff
+    ? Math.trunc(backingRgb)
+    : FORK_LIQUID_GLASS_BACKING_RGB;
+}
+
 /** True when macOS 26+ Liquid Glass is loadable and currently available. */
 export function isForkLiquidGlassSupported(platform: NodeJS.Platform): boolean {
   if (platform !== "darwin") return false;
@@ -213,7 +220,7 @@ export function clearForkLiquidGlass(window: Electron.BrowserWindow): void {
   try {
     const handle = window.getNativeWindowHandle();
     addon.hideDraftGlass(handle);
-    addon.hidePanelGlass?.(handle);
+    addon.hidePanelGlass(handle);
     addon.hide(handle);
   } catch {
     // Best-effort removal on teardown.
@@ -292,10 +299,7 @@ export function applyForkSidebarLiquidGlassFrame(
   const addon = loadNativeAddon();
   if (addon === null) return false;
 
-  const backing =
-    Number.isFinite(backingRgb) && backingRgb >= 0 && backingRgb <= 0xffffff
-      ? Math.trunc(backingRgb)
-      : FORK_LIQUID_GLASS_BACKING_RGB;
+  const backing = normalizeBackingRgb(backingRgb);
 
   try {
     return addon.show(
@@ -308,7 +312,7 @@ export function applyForkSidebarLiquidGlassFrame(
 }
 
 /** Attaches, moves, or removes a docked stage panel's glass on `window`. False when the panel
-    should stay opaque: no addon, one built without panel glass, or the addon refused. */
+    should stay opaque: no addon, or the addon refused. */
 export function applyForkPanelLiquidGlass(
   window: Electron.BrowserWindow,
   frame: ForkPanelLiquidGlassFrame | null,
@@ -316,26 +320,22 @@ export function applyForkPanelLiquidGlass(
 ): boolean {
   if (window.isDestroyed()) return false;
   const addon = loadNativeAddon();
-  if (addon?.showPanelGlass === undefined || addon.hidePanelGlass === undefined) return false;
+  if (addon === null) return false;
   const handle = window.getNativeWindowHandle();
 
-  const rawZoom = window.webContents.getZoomFactor();
-  const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1;
+  const zoom = window.webContents.getZoomFactor();
   const [contentWidth = 0, contentHeight = 0] = window.getContentSize();
-  const rect = frame === null ? null : scaleRect(frame, zoom);
-  const x = rect === null ? 0 : Math.max(0, Math.round(rect.x));
-  const y = rect === null ? 0 : Math.max(0, Math.round(rect.y));
-  const width = rect === null ? 0 : Math.min(contentWidth - x, Math.round(rect.width));
-  const height = rect === null ? 0 : Math.min(contentHeight - y, Math.round(rect.height));
+  // An origin at or past the window's top left is 0; the size takes what is left of the window.
+  const x = frame === null ? 0 : (toClampedPoints(frame.x, zoom, contentWidth) ?? 0);
+  const y = frame === null ? 0 : (toClampedPoints(frame.y, zoom, contentHeight) ?? 0);
+  const width = frame === null ? null : toClampedPoints(frame.width, zoom, contentWidth - x);
+  const height = frame === null ? null : toClampedPoints(frame.height, zoom, contentHeight - y);
   try {
-    if (width <= 0 || height <= 0) {
+    if (width === null || height === null) {
       addon.hidePanelGlass(handle);
       return true;
     }
-    const backing =
-      Number.isFinite(backingRgb) && backingRgb >= 0 && backingRgb <= 0xffffff
-        ? Math.trunc(backingRgb)
-        : FORK_LIQUID_GLASS_BACKING_RGB;
+    const backing = normalizeBackingRgb(backingRgb);
     return addon.showPanelGlass(handle, { x, y, width, height, backing });
   } catch {
     return false;

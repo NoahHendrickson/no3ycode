@@ -372,11 +372,14 @@ static bool show_panel_glass_on_main(NSView *rootView, NSRect topDown, bool hasB
   if (holder == nil) {
     holder = [[T3SidebarGlassHolder alloc] initWithFrame:frame];
     install_split_sidebar(holder, frame.size.width);
-    holder.autoresizingMask = NSViewMinYMargin;
     [contentView addSubview:holder positioned:NSWindowBelow relativeTo:nil];
     objc_setAssociatedObject(contentView, kPanelHolderAssocKey, holder,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   }
+  // Tracks a live window resize until the page re-sends: the stage column grows with the window,
+  // and the rightmost panel keeps to the right edge.
+  BOOL rightmost = NSMaxX(frame) >= contentView.bounds.size.width - 0.5;
+  holder.autoresizingMask = NSViewHeightSizable | (rightmost ? NSViewMinXMargin : 0);
   holder.frame = frame;
   set_split_sidebar_width(holder, frame.size.width);
   apply_window_backing(rootView.window, hasBacking, backingRgb);

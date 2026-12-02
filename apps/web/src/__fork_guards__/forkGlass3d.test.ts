@@ -51,10 +51,7 @@ describe("fork guard: fork-glass-3d", () => {
   it("gives Flat's control row an opacity ink", () => {
     const FLAT = `${FORK_ROOT}[${FORK_GLASS_3D_ATTRIBUTE}="off"]${PALETTE}`;
     const rules = cssRules(readSibling("../theme.custom.palettes.css"));
-    // The glass Threads panel shares the rule (theme.custom.palettes.css), as a second selector.
-    const flat = rules.find((rule) =>
-      rule.selector.split(",").some((selector) => compact(selector) === compact(FLAT)),
-    );
+    const flat = rules.find((rule) => compact(rule.selector) === compact(FLAT));
     expect(flat?.body).toContain("--fork-composer-control-ink: rgb(255 255 255 / 57%);");
   });
 

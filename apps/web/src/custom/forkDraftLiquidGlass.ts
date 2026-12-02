@@ -11,6 +11,7 @@ import { type RefObject, useEffect } from "react";
 import { observeResize } from "~/lib/observeResize";
 
 import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
+import { readForkLiquidGlassBridge } from "./forkNativeGlassSync";
 import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
 
 const FORK_DRAFT_LIQUID_GLASS_ATTRIBUTE = "data-fork-draft-liquid-glass";
@@ -36,7 +37,7 @@ interface DraftLiquidGlassCard extends DraftLiquidGlassRect {
   readonly cornerRadius: number;
 }
 
-interface DraftLiquidGlassPayload {
+export interface DraftLiquidGlassPayload {
   readonly stage: DraftLiquidGlassRect;
   readonly imageKey: string;
   readonly imageBase64?: string;
@@ -47,12 +48,7 @@ interface DraftLiquidGlassPayload {
 type DraftLiquidGlassSetter = (state: DraftLiquidGlassPayload | null) => Promise<boolean>;
 
 function readDraftLiquidGlassSetter(): DraftLiquidGlassSetter | null {
-  const bridge = (globalThis as { forkDesktopBridge?: unknown }).forkDesktopBridge;
-  if (typeof bridge !== "object" || bridge === null) return null;
-  const lg = (bridge as { sidebarLiquidGlass?: unknown }).sidebarLiquidGlass;
-  if (typeof lg !== "object" || lg === null) return null;
-  const setter = (lg as { setDraftGlass?: unknown }).setDraftGlass;
-  return typeof setter === "function" ? (setter as DraftLiquidGlassSetter) : null;
+  return readForkLiquidGlassBridge().setDraftGlass;
 }
 
 // AppKit holds one draft layer per window. Its hide waits two frames, so the page has painted its

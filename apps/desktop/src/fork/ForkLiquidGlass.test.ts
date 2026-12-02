@@ -56,6 +56,8 @@ describe("ForkLiquidGlass", () => {
         hideDraftCalls.push(handle);
         return true;
       },
+      showPanelGlass: () => true,
+      hidePanelGlass: () => true,
     });
 
     try {
@@ -140,11 +142,6 @@ describe("ForkLiquidGlass", () => {
 
       clearForkLiquidGlass(window);
       assert.strictEqual(hidePanelCalls.length, 3);
-
-      // An addon built before panel glass leaves the panel opaque rather than throwing.
-      const { showPanelGlass: _show, hidePanelGlass: _hide, ...older } = addon;
-      setSidebarGlassAddonForTests(older);
-      assert.isFalse(applyForkPanelLiquidGlass(window, frame, 0x1d1d1e));
     } finally {
       setSidebarGlassAddonForTests(undefined);
     }
