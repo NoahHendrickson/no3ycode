@@ -2019,7 +2019,8 @@
 
 /* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
    stamps it once the native glass is behind it). Its surfaces clear and its lifts take the
-   stage ladder's steps as white washes; its edge takes the docked sidebar's. Occluders keep the
+   stage ladder's steps as white washes, and its muted inks (icons, labels, times) are white at
+   65%, stated flat as the sidebar's are; its edge takes the docked sidebar's. Occluders keep the
    stage's solid fills (primary ink, popups, the scroll pill). An opened thread stays on the glass
    too (owner): it keeps the stage's --background, so the scrims made from it (upload labels on
    thumbnails, timeline overlays) still back their text, and only its three stage surfaces clear.
@@ -2046,6 +2047,9 @@
     --fork-context-chip-bg-hover: var(--fork-white-16);
     --fork-composer-bg: var(--fork-white-12);
     --fork-thread-composer-card: var(--fork-white-8);
+    --muted-foreground: var(--fork-white-65);
+    --contrast-muted-foreground: var(--fork-white-65);
+    --fork-composer-control-ink: var(--fork-white-65);
     border-color: var(--fork-white-16);
   }
 
