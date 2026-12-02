@@ -8,8 +8,8 @@
  * `index.css`, so it beats Tailwind's layered utilities. Every rule is scoped
  * under the fork marker.
  *
- * Kept inward: scroll viewports and F6 workspace areas (their outside is a
- * clipping edge), the two thread rename fields (an inset ring-1 in a clipped
+ * Kept inward: scroll viewports, F6 workspace areas and transcript rows (their
+ * outside is a clipping edge), the two thread rename fields (an inset ring-1 in a clipped
  * row, only recoloured), and controls with no focus styling of their own, which
  * lean on upstream's -2px default because many fill a clipped frame.
  */
@@ -122,6 +122,20 @@
   [data-workspace-area="conversation"]:has(
     .messages-timeline-scroll[data-workspace-keyboard-focus]:focus
   ) {
+  outline-offset: calc(-1 * var(--fork-focus-ring-width));
+}
+
+/* Transcript rows fill their lane, which clips sideways, and sit in virtualized containers that
+   clip all round; an opened tool group scrolls its rows in its own list. Their rings stay inside. */
+:root[data-fork="noahhendrickson-t3code"]
+  [data-timeline-root]
+  :is(
+    [class*="group/timeline-row"][class*="focus-visible:ring-"],
+    [class*="group/timeline-row"] > [role="button"],
+    [class*="group/timeline-row"] > div > button[aria-expanded],
+    [class*="group/live-work"],
+    [data-tool-group-scroll]
+  ):focus-visible {
   outline-offset: calc(-1 * var(--fork-focus-ring-width));
 }
 

@@ -6989,7 +6989,9 @@
     Rows read like Claude Code: a summary row carries a chevron that turns
     when it opens, every work-log row sizes its label to its text so its
     chevron hugs it (WorkLogLine; the hover timestamp, tagged
-    data-row-timestamp in TimelineRowParts, still sits at the far end), and an
+    data-row-timestamp in TimelineRowParts, still sits at the far end). A
+    summary row shows its timestamp only while it is open, then always, in
+    the muted ink at 70% (owner 2026-12-02); closed, it shows none. An
     opened group hangs under its summary on a rail without the scrollbar or its
     gutter (theme.custom.css, `[data-tool-group-scroll]`), still height-capped
     and virtualized. The rail is one 2px line with rounded ends, drawn as the
@@ -7900,7 +7902,10 @@
     Scroll-area viewports, F6 workspace areas, the two thread rename fields
     (an inset ring-1, only recoloured), and controls with no focus styling of
     their own keep an inward ring, since their outside is often a clipping
-    edge.
+    edge. Transcript rows (work-log rows and their toggle lines, live rows, the
+    turn fold and an opened tool group) keep theirs inward too: they fill a
+    lane that clips sideways, inside virtualized containers that clip all
+    round.
   tier: 3
   files:
     - apps/web/src/theme.custom.focus-rings.css

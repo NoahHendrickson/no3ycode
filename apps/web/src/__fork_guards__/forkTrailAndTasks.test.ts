@@ -40,6 +40,10 @@ describe("fork guard: fork-trail-summary", () => {
     const rows = readSibling("../components/chat/TimelineWorkGroupRows.tsx");
     const header = rows.slice(rows.indexOf("function WorkGroupHeader"));
     expect(header).toContain('props.expanded && "rotate-90"');
+    // A summary row's timestamp shows only while it is open, then always.
+    expect(header).toMatch(
+      /props\.expanded \? \(\s*<TimelineRowTimestamp[\s\S]{0,200}alwaysVisible[\s\S]{0,60}\) : null/u,
+    );
     expect(rows).toContain("<div data-fork-trace-group>");
   });
 
