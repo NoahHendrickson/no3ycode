@@ -8475,6 +8475,13 @@
     Completed, Working, Idle, Settled), in the chosen order (last activity first by default),
     pinned ones too, empty sections left out,
     one plain line when there is none; a row opens its thread (its rows: fork-sprints).
+    Each section's header is the sidebar's own status section header (SidebarV2StatusSectionHeader:
+    its label 1px under the Sidebar font size, its hover fill, its fold caret), in one list with
+    the rows so hovering a row shows its header's gear as in the sidebar. The gear is the
+    sidebar's card settings menu (SidebarV2CardSettingsMenu) holding only Compact cards, saved on
+    the device under its own key (bots/botThreadsCompactCards), apart from the sidebar's. A compact
+    card is its title line alone, its own pull request's mark riding ahead of the time
+    (owner, 2026-12-02).
     Its header carries search, filter and sort buttons before the close button
     (BotThreadsPanelControls). Search swaps the title for a field and matches a title or a
     branch; Escape or the button closes it. Filter narrows to chosen status sections and, where
@@ -8500,6 +8507,7 @@
     - apps/web/src/custom/bots/botWorkRoster.ts
     - packages/client-runtime/src/forkBotWorkRoster.ts
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
+    - apps/web/src/custom/bots/botThreadsCompactCards.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanelControls.tsx
     - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx

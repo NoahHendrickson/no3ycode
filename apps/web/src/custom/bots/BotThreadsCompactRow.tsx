@@ -12,6 +12,7 @@ import type { ComponentProps } from "react";
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
+import { BotPullRequestMark } from "./BotPullRequestMark";
 import { BotThreadRowTrailing } from "./BotThreadRowActions";
 import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsRowFrame, useBotThreadsRow } from "./BotThreadsPanel";
@@ -21,12 +22,14 @@ import { useBotThreadsRowLiveLine } from "./useBotThreadsRowLiveLine";
 export function BotThreadsCompactRow(props: {
   readonly row: BotWorkRow;
   readonly current: boolean;
+  /** The panel's Compact cards setting: the title line alone. */
+  readonly compact: boolean;
   readonly onOpenThread: ((ref: ScopedThreadRef) => void) | undefined;
 }) {
   const { thread, card } = props.row;
   const working = card.topStatus?.mark === "working";
   const ref = scopeThreadRef(thread.environmentId, thread.id);
-  const liveLine = useBotThreadsRowLiveLine(ref, working);
+  const liveLine = useBotThreadsRowLiveLine(ref, working && !props.compact);
   const rowProps = useBotThreadsRow(props.row, props.current, props.onOpenThread);
   const statusLine =
     liveLine ??
@@ -40,6 +43,7 @@ export function BotThreadsCompactRow(props: {
       {...rowProps}
       model={useForkThreadModel(thread)}
       statusLine={statusLine}
+      compact={props.compact}
       trailing={<BotThreadRowTrailing thread={thread} time={rowProps.time} />}
     />
   );
@@ -55,9 +59,33 @@ export function BotThreadsCompactRowView(
     readonly model: ForkThreadModel | null;
     /** What the thread is doing, under the mark's arm; null draws no third line. */
     readonly statusLine: string | null;
+    /** The title line alone, its own pull request riding ahead of the time as the sidebar's
+        compact card's badge does. */
+    readonly compact?: boolean;
   },
 ) {
   const { pullRequests, model, statusLine } = props;
+  if (props.compact === true) {
+    const own = pullRequests[0];
+    return (
+      <BotThreadsRowFrame
+        {...props}
+        detail={null}
+        trailing={
+          own === undefined ? (
+            props.trailing
+          ) : (
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="text-sidebar-label text-muted-foreground">
+                <BotPullRequestMark number={own.number} state={own.state ?? null} />
+              </span>
+              {props.trailing}
+            </span>
+          )
+        }
+      />
+    );
+  }
   const second =
     pullRequests.length === 0 && model === null ? null : (
       // One px under the title, as the sidebar's second lines are (ComposerShell.css).

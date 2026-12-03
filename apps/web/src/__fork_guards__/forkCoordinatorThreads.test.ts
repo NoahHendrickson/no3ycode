@@ -236,8 +236,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(chatView).toContain("forkBotThreadsIsCoordinator ? (");
     expect(chatView).toContain("<CoordinatorPanel");
     expect(chatView).toContain("coordinatorThreadHost(forkCoordinatorRef)");
-    // The body it shares with the sprint panel: one-line rows under interface-size group headers,
-    // and a child opened in place, only on the owner's own page.
+    // The body it shares with the sprint panel: cards under the sidebar's status section headers
+    // (their gear holds Compact cards), and a child opened in place, only on the owner's own page.
     expect(read("../custom/coordinator/CoordinatorPanel.tsx")).toContain(
       "<BotThreadsChildPanelBody",
     );
@@ -247,7 +247,9 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(body).toContain("<BotThreadsChildConversation");
     expect(body).toContain("<BotThreadsChildHeading");
     expect(body).toContain("<BotThreadsCompactRow");
-    expect(body).toContain('labelSize="interface"');
+    expect(body).toContain("<SidebarV2CardSettingsMenu");
+    expect(body).toContain("compact={compactCards}");
+    expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(
       "openThread: (ref) => openBotThreadsChild(coordinatorRef, ref),",
     );

@@ -33,7 +33,10 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { ListItem } from "../ListItem";
-import { SidebarV2SectionLabel } from "../SidebarV2SectionLabel";
+import {
+  type SidebarV2SectionTrailing,
+  SidebarV2StatusSectionHeader,
+} from "../SidebarV2StatusSectionHeader";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
@@ -287,48 +290,41 @@ export function BotThreadsListBody(props: {
   );
 }
 
-/** The groups, each a label that folds it and its rows. */
+/** The groups in one list, each under the sidebar's status section header, which folds it and
+    shows `renderTrailing` (the card settings gear) on hover, as the sidebar's headers do. */
 export function BotThreadsList(props: {
   readonly listing: BotThreadsListing;
   readonly currentThreadRef: ScopedThreadRef;
   /** Each row, keyed by its thread. */
   readonly renderRow: (row: BotWorkRow, current: boolean) => ReactNode;
-  /** The labels' inset, to line up with the rows'. */
-  readonly labelClassName?: string;
-  readonly labelSize?: ComponentProps<typeof SidebarV2SectionLabel>["size"];
+  readonly renderTrailing?: SidebarV2SectionTrailing;
 }) {
   const { groups, folded, toggleFolded } = props.listing;
   return (
-    <div className="px-2 pb-3">
-      {groups.map((group) => {
+    <ul className="flex flex-col gap-0.5 px-2 pt-2 pb-3">
+      {groups.flatMap((group, index) => {
         const collapsed = folded.has(group.key);
-        return (
-          <section key={group.key} className="pt-3">
-            <div className={cn("flex h-7 items-center", props.labelClassName ?? "px-1.5")}>
-              <SidebarV2SectionLabel
-                collapsed={collapsed}
-                onToggle={() => toggleFolded(group.key)}
-                testId={`bot-threads-group-${group.key}`}
-                size={props.labelSize ?? "sidebar"}
-              >
-                {group.label}
-              </SidebarV2SectionLabel>
-            </div>
-            {collapsed ? null : (
-              <ul className="flex flex-col gap-0.5">
-                {group.rows.map((row) =>
-                  props.renderRow(
-                    row,
-                    row.thread.id === props.currentThreadRef.threadId &&
-                      row.thread.environmentId === props.currentThreadRef.environmentId,
-                  ),
-                )}
-              </ul>
-            )}
-          </section>
-        );
+        return [
+          <SidebarV2StatusSectionHeader
+            key={`header:${group.key}`}
+            section={{ label: group.label, testId: `bot-threads-group-${group.key}` }}
+            isFirst={index === 0}
+            collapsed={collapsed}
+            onToggleCollapsed={() => toggleFolded(group.key)}
+            renderTrailing={props.renderTrailing}
+          />,
+          ...(collapsed
+            ? []
+            : group.rows.map((row) =>
+                props.renderRow(
+                  row,
+                  row.thread.id === props.currentThreadRef.threadId &&
+                    row.thread.environmentId === props.currentThreadRef.environmentId,
+                ),
+              )),
+        ];
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -395,7 +391,8 @@ export function BotThreadsRowFrame(props: {
 }) {
   const { onContextMenu } = props;
   return (
-    <li>
+    // Marked as a section's row, so hovering it shows its header's gear as the sidebar's rows do.
+    <li data-fork-status-section="">
       <ListItem
         // A div, as the sidebar's rows are, so the row actions can sit inside it.
         nativeButton={false}

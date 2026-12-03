@@ -17,6 +17,7 @@ import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
+import { SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
 import { BotThreadsCompactRow } from "./BotThreadsCompactRow";
 import {
   BotThreadsCloseButton,
@@ -27,6 +28,7 @@ import {
   BotThreadsSearchInput,
   useBotThreadsListing,
 } from "./BotThreadsPanel";
+import { useBotThreadsCompactCards } from "./botThreadsCompactCards";
 import { closeBotThreadsChild, useBotThreadsOpenChild } from "./botThreadsPanelStore";
 
 /** The header's back arrow and the open thread's title, in place of the panel's own title. */
@@ -108,6 +110,7 @@ export function BotThreadsChildPanelBody(props: {
   readonly openThread: (ref: ScopedThreadRef) => void;
 }) {
   const listing = useBotThreadsListing(props.ownerRef);
+  const [compactCards, setCompactCards] = useBotThreadsCompactCards();
   const { botKey, view } = listing;
   const listShown = props.content == null;
   const onOwnerPage = scopedThreadKey(props.currentThreadRef) === botKey;
@@ -151,14 +154,19 @@ export function BotThreadsChildPanelBody(props: {
             <BotThreadsList
               listing={listing}
               currentThreadRef={props.currentThreadRef}
-              // Compact: interface-size headers over one-line rows.
-              labelClassName="px-2.5"
-              labelSize="interface"
+              renderTrailing={(onMenuOpenChange) => (
+                <SidebarV2CardSettingsMenu
+                  compactCards={compactCards}
+                  onCompactCardsChange={setCompactCards}
+                  onMenuOpenChange={onMenuOpenChange}
+                />
+              )}
               renderRow={(row, current) => (
                 <BotThreadsCompactRow
                   key={row.thread.id}
                   row={row}
                   current={current}
+                  compact={compactCards}
                   // On the owner's page a thread opens here; on one of its threads, in its place.
                   onOpenThread={onOwnerPage ? props.openThread : undefined}
                 />

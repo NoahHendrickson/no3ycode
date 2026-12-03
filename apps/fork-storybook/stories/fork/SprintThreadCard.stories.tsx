@@ -181,3 +181,21 @@ export const States: Story = {
     </>
   ),
 };
+
+/** The panel's Compact cards setting (its section headers' gear): each card's title line alone,
+    its own pull request's mark riding ahead of the age. */
+export const Compact: Story = {
+  render: () => (
+    <>
+      {CARDS.map(([name, card]) => (
+        <BotThreadsCompactRowView
+          key={name}
+          {...card}
+          compact
+          seed={name}
+          trailing={card.trailing ?? slot(card.time)}
+        />
+      ))}
+    </>
+  ),
+};
