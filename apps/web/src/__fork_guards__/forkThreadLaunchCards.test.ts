@@ -85,9 +85,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.
-    expect(cards).toContain(
-      'const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;',
-    );
+    expect(cards).toContain('const ready = props.kind === "launch" ? heldReadyLink(live) : null;');
     expect(cards).toContain("ready={live.ready !== null}");
     expect(cards).toContain('arm={hasCard ? "down" : props.arm}');
     expect(cards).toContain("<HookedCard row={row}>");

@@ -34,7 +34,7 @@ import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHos
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
-  readyCardLink,
+  heldReadyLink,
   threadRowLiveState,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
@@ -46,9 +46,6 @@ import {
   HookedCard,
   PendingLaunchRow,
 } from "./threadCardViews";
-
-/** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
-const readyCardsShown = new Set<string>();
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -108,7 +105,7 @@ export function ForkThreadHookRow(props: {
   const live = threadRowLiveState(thread, threadRowTurnOf(cardStatus?.status ?? null));
   const { activity } = live;
   // A launch row offers its ready PR on the line below, so the row leaves that chip to it.
-  const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;
+  const ready = props.kind === "launch" ? heldReadyLink(live) : null;
   // The panel row's chips. The card's PR is the thread's current link, so its own, the first chip.
   const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 

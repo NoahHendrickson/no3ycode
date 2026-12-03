@@ -9,6 +9,8 @@ import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import {
   filterHostChildren,
   groupHostChildren,
+  HOST_CHILD_GROUP_LABELS,
+  HOST_CHILD_GROUP_ORDER,
   hostChildGroupKey,
   isHostChild,
   type HostChildGroup,
@@ -16,11 +18,6 @@ import {
   type HostChildSort,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import {
-  THREAD_PULL_REQUEST_STAGE_LABELS,
-  threadRowLiveState,
-  threadRowTurnOf,
-} from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
@@ -30,11 +27,7 @@ import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBa
 import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
 import { resolveThreadListV2Status } from "../src/features/threads/threadListV2";
 import type { HugeIconData } from "./HugeIcon";
-import {
-  SIDEBAR_V2_STATUS_SECTION_LABELS,
-  sidebarV2StatusBucketForKind,
-  type SidebarV2CardStatusKind,
-} from "./forkStatusGrouping";
+import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 
 export type No3yHostKind = "sprint" | "coordinator";
@@ -66,24 +59,15 @@ export interface No3yHostThreadRow {
 
 export type No3yHostThreadGroup = HostChildGroup<No3yHostThreadRow>;
 
-/** A section's name: the sidebar's, and Ready to merge as the Mac's ready card says it. */
-export function no3yHostGroupLabel(key: HostChildGroupKey): string {
-  return key === "ready"
-    ? THREAD_PULL_REQUEST_STAGE_LABELS.ready
-    : SIDEBAR_V2_STATUS_SECTION_LABELS[key];
-}
-
 /** The filter menu's Status choices; Settled stays its own folded section. */
 export const NO3Y_HOST_STATUS_FILTERS: ReadonlyArray<{
   readonly id: "all" | Exclude<HostChildGroupKey, "settled">;
   readonly label: string;
 }> = [
   { id: "all", label: "All threads" },
-  { id: "input", label: "Needs input" },
-  { id: "ready", label: THREAD_PULL_REQUEST_STAGE_LABELS.ready },
-  { id: "working", label: "Working" },
-  { id: "done", label: "Completed" },
-  { id: "idle", label: "Idle" },
+  ...HOST_CHILD_GROUP_ORDER.flatMap((key) =>
+    key === "settled" ? [] : [{ id: key, label: HOST_CHILD_GROUP_LABELS[key] }],
+  ),
 ];
 
 export type No3yHostStatusFilter = (typeof NO3Y_HOST_STATUS_FILTERS)[number]["id"];
@@ -99,14 +83,13 @@ export function groupNo3yHostThreads(
   return groupHostChildren(threads, host, {
     sort: options.sort,
     classify: (thread) => {
-      const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now });
+      const status = resolveThreadListV2Status(thread);
+      const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now, status });
       return {
         row: { thread, statusKind },
         kind: statusKind,
         bucket: sidebarV2StatusBucketForKind(statusKind),
-        ready:
-          threadRowLiveState(thread, threadRowTurnOf(resolveThreadListV2Status(thread))).ready !==
-          null,
+        status,
       };
     },
   });
@@ -136,12 +119,9 @@ export function countNo3yHostNeedsYou(
   let count = 0;
   for (const thread of threads) {
     if (!isHostChild(thread, host)) continue;
-    // Woke only moves a thread between Completed and Idle, and Ready to merge never takes from
-    // Needs input, so neither changes the count.
+    // Woke only moves a thread between Completed and Idle, so the clock never changes the count.
     const kind = resolveNo3yThreadCardStatusKind(thread, { now: "", wokeAt: null });
-    if (hostChildGroupKey(thread, kind, sidebarV2StatusBucketForKind(kind), false) === "input") {
-      count += 1;
-    }
+    if (hostChildGroupKey(thread, kind, sidebarV2StatusBucketForKind(kind)) === "input") count += 1;
   }
   return count;
 }

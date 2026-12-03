@@ -9,6 +9,7 @@ import {
   groupNo3yHostThreads,
   no3yHostKind,
   no3yHostRowActivity,
+  NO3Y_HOST_STATUS_FILTERS,
 } from "./no3yHostSheet";
 
 const ENV_ID = EnvironmentId.make("env-1");
@@ -153,6 +154,15 @@ describe("groupNo3yHostThreads", () => {
         { query: "", status: "ready", projectId: null },
       ).map((group) => group.key),
     ).toEqual(["ready"]);
+    // The Status filter lists the sections in their order, Settled left to its own fold.
+    expect(NO3Y_HOST_STATUS_FILTERS.map((filter) => filter.id)).toEqual([
+      "all",
+      "input",
+      "ready",
+      "done",
+      "working",
+      "idle",
+    ]);
   });
 
   it("keeps a settled child that asks again in Needs input", () => {

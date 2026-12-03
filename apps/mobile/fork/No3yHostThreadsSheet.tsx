@@ -10,6 +10,7 @@ import XIcon from "@hugeicons/core-free-icons/XIcon";
 import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
+  HOST_CHILD_GROUP_LABELS,
   HOST_CHILD_SORT_LABELS,
   HOST_CHILD_SORTS,
   type HostChildGroupKey,
@@ -45,7 +46,6 @@ import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import {
   filterNo3yHostThreads,
   groupNo3yHostThreads,
-  no3yHostGroupLabel,
   NO3Y_HOST_STATUS_FILTERS,
   type No3yHostStatusFilter,
 } from "./no3yHostSheet";
@@ -323,13 +323,12 @@ export function No3yHostThreadsSheet({
     }
     return groups.map((group, index) => {
       const collapsed = folded.has(group.key);
-      const label = no3yHostGroupLabel(group.key);
-      const count = group.rows.length;
       return (
         <View key={group.key}>
           <No3ySectionLabel
-            label={label}
-            accessibilityLabel={`${label}, ${count} ${count === 1 ? "thread" : "threads"}`}
+            label={HOST_CHILD_GROUP_LABELS[group.key]}
+            count={group.rows.length}
+            unit="thread"
             isFirst={index === 0}
             collapsed={collapsed}
             onToggle={() =>

@@ -100,9 +100,14 @@ function hasUnreadBotReport(thread: EnvironmentThreadShell): boolean {
 
 export function resolveNo3yThreadCardStatusKind(
   thread: EnvironmentThreadShell,
-  options: { readonly now: string; readonly wokeAt?: string | null },
+  options: {
+    readonly now: string;
+    readonly wokeAt?: string | null;
+    /** The thread's status, when the caller already read it. */
+    readonly status?: ReturnType<typeof resolveThreadListV2Status>;
+  },
 ): SidebarV2CardStatusKind | null {
-  const status = resolveThreadListV2Status(thread);
+  const status = options.status ?? resolveThreadListV2Status(thread);
   const isUnread =
     status === "ready" &&
     (isForkBotThread(thread.source.tags) && !isSprintThread(thread.source)

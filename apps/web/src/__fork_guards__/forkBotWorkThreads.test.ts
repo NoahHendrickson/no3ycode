@@ -308,7 +308,7 @@ describe("fork guard: fork-bot-work-threads", () => {
   });
 
   it("puts a stopped thread whose own PR is ready to merge in Ready to merge, under Needs input", () => {
-    const pr = (number: number, checksState: "passing" | "failing") => ({
+    const pr = (number: number, checksState: "passing" | "failing" | "pending") => ({
       host: "github.com",
       repository: "o/r",
       number,
@@ -369,6 +369,16 @@ describe("fork guard: fork-bot-work-threads", () => {
       ["Completed", ["failing"]],
       ["Working", ["ready-running"]],
     ]);
+    // Once ready, it holds while the PR stays open, as the ready card does (heldReadyLink), so
+    // a re-run of its checks never drops it into Completed or the folded Settled section.
+    const rerun = (checksState: "passing" | "pending") =>
+      groupBotWork(
+        [work("rerun", "mail", { ...finished, pullRequests: [pr(6, checksState)] })],
+        { environmentId: "environment-test", threadId: "mail" },
+        (thread) => thread.lastVisitedAt ?? undefined,
+      ).map((group) => group.label);
+    expect(rerun("passing")).toEqual(["Ready to merge"]);
+    expect(rerun("pending")).toEqual(["Ready to merge"]);
   });
 
   it("orders each section by the chosen sort, and narrows by search, status and project", () => {
