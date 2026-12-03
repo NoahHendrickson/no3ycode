@@ -420,11 +420,11 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("says under each thread card what its working line says", () => {
-    const row = readSibling("../custom/bots/BotThreadsCompactRow.tsx");
+    const row = readSibling("../custom/bots/BotThreadsCard.tsx");
     expect(row).toContain("useBotThreadsRowLiveLine(");
     expect(row).toContain("statusLine={");
     expect(row).toContain("data-fork-bot-row-status");
-    expect(row).toContain("arm={statusLine !== null}");
+    expect(row).toContain("arm={!compact && statusLine !== null}");
   });
 
   it("lets the owner pick the sprint's model in the dialog", () => {

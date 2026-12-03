@@ -9,7 +9,7 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import type { ThreadRowActions } from "../threadRowActions";
 import { BotThreadRowTrailingView } from "./BotThreadRowActions";
-import { BotThreadsCompactRowView } from "./BotThreadsCompactRow";
+import { BotThreadsCardView } from "./BotThreadsCard";
 
 const NONE: ThreadRowActions = {
   unpin: false,
@@ -26,7 +26,8 @@ function card(
 ) {
   return (
     <ul>
-      <BotThreadsCompactRowView
+      <BotThreadsCardView
+        compact={false}
         status={{ label: "Done", tone: "done", mark: "dot" }}
         seed="row-actions-test"
         title="Queued tray icon 16px"

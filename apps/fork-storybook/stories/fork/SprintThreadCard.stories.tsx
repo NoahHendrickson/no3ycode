@@ -4,10 +4,10 @@ import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import { BotThreadRowTrailingView } from "~/custom/bots/BotThreadRowActions";
-import { BotThreadsCompactRowView } from "~/custom/bots/BotThreadsCompactRow";
+import { BotThreadsCardView } from "~/custom/bots/BotThreadsCard";
 import type { ThreadRowActions } from "~/custom/threadRowActions";
 
-type CardProps = ComponentProps<typeof BotThreadsCompactRowView>;
+type CardProps = ComponentProps<typeof BotThreadsCardView>;
 
 const noop = () => {};
 const STORY_ENVIRONMENT = EnvironmentId.make("story");
@@ -63,6 +63,7 @@ const WORKING: CardProps = {
   pullRequests: [OPEN_CI_PENDING],
   model: NEON,
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
+  compact: false,
   current: false,
   onOpen: noop,
 };
@@ -152,12 +153,12 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
 
 const meta = {
   title: "Fork/Sprint thread card",
-  component: BotThreadsCompactRowView,
+  component: BotThreadsCardView,
   tags: ["autodocs"],
   parameters: { surface: "sidebar" },
   args: { ...WORKING, trailing: slot(WORKING.time) },
   decorators: [(Story) => <ul className="w-80">{Story()}</ul>],
-} satisfies Meta<typeof BotThreadsCompactRowView>;
+} satisfies Meta<typeof BotThreadsCardView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -171,9 +172,27 @@ export const States: Story = {
   render: () => (
     <>
       {CARDS.map(([name, card]) => (
-        <BotThreadsCompactRowView
+        <BotThreadsCardView
           key={name}
           {...card}
+          seed={name}
+          trailing={card.trailing ?? slot(card.time)}
+        />
+      ))}
+    </>
+  ),
+};
+
+/** The panel's Compact cards setting (its section headers' gear): each card's title line alone,
+    its own pull request's mark riding ahead of the age. */
+export const Compact: Story = {
+  render: () => (
+    <>
+      {CARDS.map(([name, card]) => (
+        <BotThreadsCardView
+          key={name}
+          {...card}
+          compact
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

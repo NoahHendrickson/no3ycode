@@ -308,7 +308,7 @@
   }
 
   &
-    :is([data-sidebar-version="v2"], [data-app-modal])
+    :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
@@ -350,7 +350,7 @@
 
   /* design-lint-disable-next-line C1 -- command-item reads no row-radius token yet (fork-design-primitives covers menu, select, combobox and autocomplete rows) */
   &
-    :is([data-sidebar-version="v2"], [data-app-modal])
+    :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
