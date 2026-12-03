@@ -36,9 +36,10 @@ import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import {
   readyCardLink,
   threadRowLiveState,
+  threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
-import { type ForkThreadRow, threadRowTurnOf } from "./threadLaunch.logic";
+import { type ForkThreadRow } from "./threadLaunch.logic";
 import {
   ForkThreadHookRowView,
   ForkThreadRowMark,

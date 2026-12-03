@@ -8472,9 +8472,17 @@
     narrows below that with both open keeps the right panel while this one waits. It is held
     shut, not forgotten, while the right panel is maximized or the split pane floats. It lists
     the bot's launched threads and subagents in the sidebar's status sections (Needs input,
-    Completed, Working, Idle, Settled), in the chosen order (last activity first by default),
+    Ready to merge, Completed, Working, Idle, Settled), in the chosen order (last activity first
+    by default),
     pinned ones too, empty sections left out,
     one plain line when there is none; a row opens its thread (its rows: fork-sprints).
+    Ready to merge (owner, 2026-12-02) holds a thread whose own PR reads ready now, by the rule
+    the ready-to-merge card opens on (client-runtime threadRowLiveState: open, checks passing,
+    mergeable, no changes requested, and the thread stopped), over Completed, Idle and Settled;
+    only Needs input outranks it. Unlike the card, it holds no memory: a re-run of the checks
+    moves the thread out until they pass, and the grouping stays a pure read of the shells.
+    groupHostChildren decides it and names every section (HOST_CHILD_GROUP_LABELS), so the iOS
+    sheet follows.
     Each section's header is the sidebar's own status section header (SidebarV2StatusSectionHeader:
     its label 1px under the Sidebar font size, its hover fill, its fold caret), in one list with
     the rows, which take the sidebar card's inset and hover, so hovering a row shows its header's
@@ -10742,8 +10750,9 @@
     the coordinator glyph for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button opens a native formSheet
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
-    delegated children and subagents) in the Mac panel's sections: Needs input, Completed, Working,
-    Idle, then Settled, folded (a settled thread that asks again stays in Needs input). Rows are two
+    delegated children and subagents) in the Mac panel's sections: Needs input, Ready to merge,
+    Completed, Working, Idle, then Settled, folded (a settled thread that asks again stays in Needs
+    input). Rows are two
     lines (status mark, title, time; PR chips as the kit's Row PR chip, own then one merged then
     "+N", and the model with its effort), with a third line under an arm only from the shell:
     background work in a few words, else the thinking word while it works; no row opens a thread

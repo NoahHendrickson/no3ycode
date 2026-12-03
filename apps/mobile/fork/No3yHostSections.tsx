@@ -217,7 +217,8 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
     <No3ySectionLabel
       label={label}
       icon={icon}
-      accessibilityLabel={`${label}, ${props.count} ${props.count === 1 ? unit : `${unit}s`}`}
+      count={props.count}
+      unit={unit}
       isFirst={props.isFirst}
       collapsed={props.collapsed}
       onToggle={() => props.onToggle(props.section)}

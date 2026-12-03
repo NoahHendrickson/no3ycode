@@ -9,6 +9,8 @@ import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import {
   filterHostChildren,
   groupHostChildren,
+  HOST_CHILD_GROUP_LABELS,
+  HOST_CHILD_GROUP_ORDER,
   hostChildGroupKey,
   isHostChild,
   type HostChildGroup,
@@ -23,6 +25,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
+import { resolveThreadListV2Status } from "../src/features/threads/threadListV2";
 import type { HugeIconData } from "./HugeIcon";
 import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
@@ -62,10 +65,9 @@ export const NO3Y_HOST_STATUS_FILTERS: ReadonlyArray<{
   readonly label: string;
 }> = [
   { id: "all", label: "All threads" },
-  { id: "input", label: "Needs input" },
-  { id: "working", label: "Working" },
-  { id: "done", label: "Completed" },
-  { id: "idle", label: "Idle" },
+  ...HOST_CHILD_GROUP_ORDER.flatMap((key) =>
+    key === "settled" ? [] : [{ id: key, label: HOST_CHILD_GROUP_LABELS[key] }],
+  ),
 ];
 
 export type No3yHostStatusFilter = (typeof NO3Y_HOST_STATUS_FILTERS)[number]["id"];
@@ -81,11 +83,13 @@ export function groupNo3yHostThreads(
   return groupHostChildren(threads, host, {
     sort: options.sort,
     classify: (thread) => {
-      const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now });
+      const status = resolveThreadListV2Status(thread);
+      const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now, status });
       return {
         row: { thread, statusKind },
         kind: statusKind,
         bucket: sidebarV2StatusBucketForKind(statusKind),
+        status,
       };
     },
   });

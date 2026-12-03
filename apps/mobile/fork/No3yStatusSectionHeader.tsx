@@ -23,7 +23,9 @@ import { useNo3yToggleProgress } from "./no3yMotion";
 export function No3ySectionLabel(props: {
   readonly label: string;
   readonly icon?: HugeIconData | undefined;
-  readonly accessibilityLabel: string;
+  /** What the section counts, spoken with its name: "3 threads". */
+  readonly count: number;
+  readonly unit: string;
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly disabled?: boolean | undefined;
@@ -40,7 +42,7 @@ export function No3ySectionLabel(props: {
     <View style={{ paddingTop: props.isFirst ? 10 : 20, paddingHorizontal: 18 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={props.accessibilityLabel}
+        accessibilityLabel={`${props.label}, ${props.count} ${props.count === 1 ? props.unit : `${props.unit}s`}`}
         accessibilityState={{ expanded: !props.collapsed, disabled: props.disabled }}
         disabled={props.disabled}
         hitSlop={{ top: 8, bottom: 8, right: 24 }}
@@ -87,11 +89,11 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
   readonly disabled?: boolean;
   readonly onToggle: (section: SidebarV2StatusHeaderKey) => void;
 }) {
-  const label = SIDEBAR_V2_STATUS_SECTION_LABELS[props.section];
   return (
     <No3ySectionLabel
-      label={label}
-      accessibilityLabel={`${label}, ${props.count} ${props.count === 1 ? "thread" : "threads"}`}
+      label={SIDEBAR_V2_STATUS_SECTION_LABELS[props.section]}
+      count={props.count}
+      unit="thread"
       isFirst={props.isFirst}
       collapsed={props.collapsed}
       disabled={props.disabled}

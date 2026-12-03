@@ -15,9 +15,10 @@ import { deriveTimelineEntriesFromVisibleTurnItems, type TimelineEntry } from "~
 import {
   readyCardLink,
   threadRowLiveState,
+  threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
-import { forkLaunchedThreads, threadRowTurnOf } from "./threadLaunch.logic";
+import { forkLaunchedThreads } from "./threadLaunch.logic";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("launch rows", () => {

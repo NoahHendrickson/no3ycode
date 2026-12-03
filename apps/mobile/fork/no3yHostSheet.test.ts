@@ -9,6 +9,7 @@ import {
   groupNo3yHostThreads,
   no3yHostKind,
   no3yHostRowActivity,
+  NO3Y_HOST_STATUS_FILTERS,
 } from "./no3yHostSheet";
 
 const ENV_ID = EnvironmentId.make("env-1");
@@ -112,6 +113,55 @@ describe("groupNo3yHostThreads", () => {
       ["working", ["working"]],
       ["idle", ["idle"]],
       ["settled", ["settled"]],
+    ]);
+  });
+
+  it("puts a stopped child whose own PR is ready to merge in Ready to merge, settled or not", () => {
+    const pr = (number: number) => ({
+      host: "github.com",
+      repository: "o/r",
+      number,
+      url: `https://github.com/o/r/pull/${number}`,
+      source: "created" as const,
+      linkedAt: NOW,
+      snapshot: {
+        state: "open",
+        isDraft: false,
+        checksState: "passing",
+        mergeability: "mergeable",
+      },
+      stack: null,
+    });
+    const ready = sprintWork("ready", { ...finishedUnread, pullRequests: [pr(1)] } as never);
+    const settled = sprintWork("settled", {
+      settledOverride: "settled",
+      settledAt: "2026-11-29T11:00:00.000Z",
+      pullRequests: [pr(2)],
+    } as never);
+    const asking = sprintWork("asking", {
+      hasPendingUserInput: true,
+      pullRequests: [pr(3)],
+    } as never);
+    const working = sprintWork("working", { ...running, pullRequests: [pr(4)] } as never);
+    expect(groupKeys([ready, settled, asking, working])).toEqual([
+      ["input", ["asking"]],
+      ["ready", ["ready", "settled"]],
+      ["working", ["working"]],
+    ]);
+    expect(
+      filterNo3yHostThreads(
+        groupNo3yHostThreads([ready, asking], SPRINT, { now: NOW, sort: "activity" }),
+        { query: "", status: "ready", projectId: null },
+      ).map((group) => group.key),
+    ).toEqual(["ready"]);
+    // The Status filter lists the sections in their order, Settled left to its own fold.
+    expect(NO3Y_HOST_STATUS_FILTERS.map((filter) => filter.id)).toEqual([
+      "all",
+      "input",
+      "ready",
+      "done",
+      "working",
+      "idle",
     ]);
   });
 

@@ -13,10 +13,7 @@ import {
   sidebarV2CardTopStatus,
   type SidebarV2CardStatus,
 } from "../sidebarV2CardStatus";
-import {
-  SIDEBAR_V2_STATUS_SECTION_LABELS,
-  sidebarV2StatusBucketForKind,
-} from "../sidebarV2StatusGrouping";
+import { sidebarV2StatusBucketForKind } from "../sidebarV2StatusGrouping";
 
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
@@ -24,6 +21,7 @@ import { isBotThread, isListedSprint } from "./botThreads";
 import {
   filterHostChildren,
   groupHostChildren,
+  HOST_CHILD_GROUP_LABELS,
   HOST_CHILD_GROUP_ORDER,
   HOST_CHILD_SORT_LABELS,
   HOST_CHILD_SORTS,
@@ -192,7 +190,7 @@ export type BotWorkGroupKey = HostChildGroupKey;
 export const BOT_WORK_GROUPS: ReadonlyArray<{
   readonly key: BotWorkGroupKey;
   readonly label: string;
-}> = HOST_CHILD_GROUP_ORDER.map((key) => ({ key, label: SIDEBAR_V2_STATUS_SECTION_LABELS[key] }));
+}> = HOST_CHILD_GROUP_ORDER.map((key) => ({ key, label: HOST_CHILD_GROUP_LABELS[key] }));
 
 export interface BotWorkRow {
   readonly thread: EnvironmentThreadShell;
@@ -243,7 +241,8 @@ export function groupBotWork(
         row: { thread, card },
         kind: card.kind,
         bucket: sidebarV2StatusBucketForKind(card.kind),
+        status: card.status,
       };
     },
-  }).map((group) => ({ ...group, label: SIDEBAR_V2_STATUS_SECTION_LABELS[group.key] }));
+  }).map((group) => ({ ...group, label: HOST_CHILD_GROUP_LABELS[group.key] }));
 }

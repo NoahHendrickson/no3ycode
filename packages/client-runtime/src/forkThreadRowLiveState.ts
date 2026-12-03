@@ -67,6 +67,11 @@ export interface ThreadRowTurn {
   readonly waiting: boolean;
 }
 
+/** A client's thread status (the sidebar's, the same on iOS) as the row's turn. */
+export function threadRowTurnOf(status: "ready" | "waiting" | (string & {}) | null): ThreadRowTurn {
+  return { settled: status === "ready", waiting: status === "waiting" };
+}
+
 /** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
     watch or a dev server left up never holds it back), and `open`, its current PR while open;

@@ -7,6 +7,7 @@
 import { type OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { forkBotWorkOwner } from "@t3tools/shared/forkBotTags";
 
+import { threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 
 /** The id of the bot a thread works for, or null for every other thread. */
@@ -34,24 +35,36 @@ export function threadParentOf(
 export type HostChildBucket = "drafts" | "input" | "done" | "working" | "idle";
 
 /** Where a host's child shows in its Threads panel or sheet. */
-export type HostChildGroupKey = Exclude<HostChildBucket, "drafts"> | "settled";
+export type HostChildGroupKey = Exclude<HostChildBucket, "drafts"> | "ready" | "settled";
 
-/** What needs the owner first, then what to read, what runs, what rests, and what was put away. */
+/** What needs the owner first, then what to merge, what to read, what runs, what rests, and what
+    was put away. */
 export const HOST_CHILD_GROUP_ORDER: ReadonlyArray<HostChildGroupKey> = [
   "input",
+  "ready",
   "done",
   "working",
   "idle",
   "settled",
 ];
 
+/** Each section's name, on the Mac panel and the iOS sheet alike. */
+export const HOST_CHILD_GROUP_LABELS: Record<HostChildGroupKey, string> = {
+  input: "Needs input",
+  ready: "Ready to merge",
+  done: "Completed",
+  working: "Working",
+  idle: "Idle",
+  settled: "Settled",
+};
+
 /** Blocked on the owner now, which a settled thread can become again. */
 function asksOwner(kind: string | null): boolean {
   return kind === "approval" || kind === "input" || kind === "request";
 }
 
-/** A child's section: a settled thread is put away, a settled failure too, unless it works or asks
-    again; a draft rests in Idle. `kind` is the client's status mark. */
+/** A child's section by its status: a settled thread is put away, a settled failure too, unless it
+    works or asks again; a draft rests in Idle. `kind` is the client's status mark. */
 export function hostChildGroupKey(
   thread: Pick<EnvironmentThreadShell, "settledOverride">,
   kind: string | null,
@@ -75,6 +88,9 @@ type HostChildThread = Pick<
   | "createdAt"
   | "updatedAt"
   | "latestUserMessageAt"
+  | "pullRequests"
+  | "pendingBackgroundTasks"
+  | "runtime"
 > & { readonly source: Pick<EnvironmentThreadShell["source"], "tags"> };
 
 /** One of a host's children: the panel's live work, unarchived, in the host's environment. */
@@ -122,9 +138,10 @@ export interface HostChildGroup<Row> {
   readonly rows: ReadonlyArray<Row>;
 }
 
-/** A host's children (a bot's or sprint's work, a coordinator's delegated children and subagents)
-    in their sections, in HOST_CHILD_GROUP_ORDER, each ordered by `sort`; empty sections are left
-    out. `classify` reads each child's status the client's own way and builds its row. */
+/** A host's children in HOST_CHILD_GROUP_ORDER's sections, each ordered by `sort`, empty ones
+    left out; `classify` reads a child's status the client's own way. A child whose own PR reads
+    ready to merge now (threadRowLiveState) sits in Ready to merge, settled or not (owner,
+    2026-12-02); only Needs input outranks it. A pure read: no memory, so no render order. */
 export function groupHostChildren<T extends HostChildThread, Row extends { readonly thread: T }>(
   threads: ReadonlyArray<T>,
   host: { readonly environmentId: string; readonly threadId: string },
@@ -133,6 +150,8 @@ export function groupHostChildren<T extends HostChildThread, Row extends { reado
       readonly row: Row;
       readonly kind: string | null;
       readonly bucket: HostChildBucket;
+      /** The client's thread status (the sidebar's), which says whether its turn is over. */
+      readonly status: string | null;
     };
     readonly sort: HostChildSort;
   },
@@ -140,8 +159,10 @@ export function groupHostChildren<T extends HostChildThread, Row extends { reado
   const byGroup = new Map<HostChildGroupKey, Row[]>();
   for (const thread of threads) {
     if (!isHostChild(thread, host)) continue;
-    const { row, kind, bucket } = options.classify(thread);
-    const key = hostChildGroupKey(thread, kind, bucket);
+    const { row, kind, bucket, status } = options.classify(thread);
+    const ready =
+      bucket !== "input" && threadRowLiveState(thread, threadRowTurnOf(status)).ready !== null;
+    const key = ready ? "ready" : hostChildGroupKey(thread, kind, bucket);
     const rows = byGroup.get(key) ?? [];
     rows.push(row);
     byGroup.set(key, rows);
