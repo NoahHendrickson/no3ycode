@@ -115,6 +115,46 @@ describe("groupNo3yHostThreads", () => {
     ]);
   });
 
+  it("puts a stopped child whose own PR is ready to merge in Ready to merge, settled or not", () => {
+    const pr = (number: number) => ({
+      host: "github.com",
+      repository: "o/r",
+      number,
+      url: `https://github.com/o/r/pull/${number}`,
+      source: "created" as const,
+      linkedAt: NOW,
+      snapshot: {
+        state: "open",
+        isDraft: false,
+        checksState: "passing",
+        mergeability: "mergeable",
+      },
+      stack: null,
+    });
+    const ready = sprintWork("ready", { ...finishedUnread, pullRequests: [pr(1)] } as never);
+    const settled = sprintWork("settled", {
+      settledOverride: "settled",
+      settledAt: "2026-11-29T11:00:00.000Z",
+      pullRequests: [pr(2)],
+    } as never);
+    const asking = sprintWork("asking", {
+      hasPendingUserInput: true,
+      pullRequests: [pr(3)],
+    } as never);
+    const working = sprintWork("working", { ...running, pullRequests: [pr(4)] } as never);
+    expect(groupKeys([ready, settled, asking, working])).toEqual([
+      ["input", ["asking"]],
+      ["ready", ["ready", "settled"]],
+      ["working", ["working"]],
+    ]);
+    expect(
+      filterNo3yHostThreads(
+        groupNo3yHostThreads([ready, asking], SPRINT, { now: NOW, sort: "activity" }),
+        { query: "", status: "ready", projectId: null },
+      ).map((group) => group.key),
+    ).toEqual(["ready"]);
+  });
+
   it("keeps a settled child that asks again in Needs input", () => {
     const asking = sprintWork("asking", {
       settledOverride: "settled",

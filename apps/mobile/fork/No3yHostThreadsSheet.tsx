@@ -45,11 +45,12 @@ import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import {
   filterNo3yHostThreads,
   groupNo3yHostThreads,
+  no3yHostGroupLabel,
   NO3Y_HOST_STATUS_FILTERS,
   type No3yHostStatusFilter,
 } from "./no3yHostSheet";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
-import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
+import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3yThreadRow } from "./No3yThreadRow";
 import { useNo3yHostFamily, useNo3yHostKind } from "./useNo3yThreadHost";
 
@@ -322,11 +323,13 @@ export function No3yHostThreadsSheet({
     }
     return groups.map((group, index) => {
       const collapsed = folded.has(group.key);
+      const label = no3yHostGroupLabel(group.key);
+      const count = group.rows.length;
       return (
         <View key={group.key}>
-          <No3yStatusSectionHeader
-            section={group.key}
-            count={group.rows.length}
+          <No3ySectionLabel
+            label={label}
+            accessibilityLabel={`${label}, ${count} ${count === 1 ? "thread" : "threads"}`}
             isFirst={index === 0}
             collapsed={collapsed}
             onToggle={() =>

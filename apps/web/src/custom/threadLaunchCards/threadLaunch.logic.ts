@@ -12,20 +12,13 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
 import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
-import type { ThreadRowTurn } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { RunId, ThreadId } from "@t3tools/contracts";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
-import type { SidebarThreadStatus } from "~/components/Sidebar.logic";
 import type { TimelineEntry } from "~/session-logic";
 
 import { readTimelineEntry } from "../bots/quietBotWakes";
 import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
-
-/** A sidebar status as the shared row read (threadRowLiveState) takes it. */
-export function threadRowTurnOf(status: SidebarThreadStatus | null): ThreadRowTurn {
-  return { settled: status === "ready", waiting: status === "waiting" };
-}
 
 const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
 

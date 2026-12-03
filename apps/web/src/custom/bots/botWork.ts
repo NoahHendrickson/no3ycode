@@ -32,6 +32,11 @@ import {
   type HostChildSort,
   threadParentOf,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
+import {
+  THREAD_PULL_REQUEST_STAGE_LABELS,
+  threadRowLiveState,
+  threadRowTurnOf,
+} from "@t3tools/client-runtime/fork-thread-row-live-state";
 
 /** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
     own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
@@ -188,11 +193,18 @@ export function botWorkStatusText(attention: BotWorkAttention): string {
 
 export type BotWorkGroupKey = HostChildGroupKey;
 
+/** A section's name: the sidebar's, and Ready to merge as the ready card says it. */
+function botWorkGroupLabel(key: BotWorkGroupKey): string {
+  return key === "ready"
+    ? THREAD_PULL_REQUEST_STAGE_LABELS.ready
+    : SIDEBAR_V2_STATUS_SECTION_LABELS[key];
+}
+
 /** Every section the panel can show, in its order, for the filter menu. */
 export const BOT_WORK_GROUPS: ReadonlyArray<{
   readonly key: BotWorkGroupKey;
   readonly label: string;
-}> = HOST_CHILD_GROUP_ORDER.map((key) => ({ key, label: SIDEBAR_V2_STATUS_SECTION_LABELS[key] }));
+}> = HOST_CHILD_GROUP_ORDER.map((key) => ({ key, label: botWorkGroupLabel(key) }));
 
 export interface BotWorkRow {
   readonly thread: EnvironmentThreadShell;
@@ -243,7 +255,8 @@ export function groupBotWork(
         row: { thread, card },
         kind: card.kind,
         bucket: sidebarV2StatusBucketForKind(card.kind),
+        ready: threadRowLiveState(thread, threadRowTurnOf(card.status)).ready !== null,
       };
     },
-  }).map((group) => ({ ...group, label: SIDEBAR_V2_STATUS_SECTION_LABELS[group.key] }));
+  }).map((group) => ({ ...group, label: botWorkGroupLabel(group.key) }));
 }

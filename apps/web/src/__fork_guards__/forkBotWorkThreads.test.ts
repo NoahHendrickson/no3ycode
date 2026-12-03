@@ -307,6 +307,70 @@ describe("fork guard: fork-bot-work-threads", () => {
     ).toEqual([]);
   });
 
+  it("puts a stopped thread whose own PR is ready to merge in Ready to merge, under Needs input", () => {
+    const pr = (number: number, checksState: "passing" | "failing") => ({
+      host: "github.com",
+      repository: "o/r",
+      number,
+      url: `https://github.com/o/r/pull/${number}`,
+      source: "created" as const,
+      linkedAt: AT,
+      snapshot: {
+        state: "open" as const,
+        title: `PR ${number}`,
+        headBranch: `branch-${number}`,
+        baseBranch: "main",
+        isDraft: false,
+        updatedAt: null,
+        syncedAt: AT,
+        checksState,
+        mergeability: "mergeable" as const,
+      },
+      stack: null,
+    });
+    const finished = {
+      runtime: null,
+      latestRun: {
+        runId: RunId.make("run:done"),
+        status: "completed" as const,
+        requestedAt: "2026-11-14T10:00:00.000Z",
+        startedAt: "2026-11-14T10:00:00.000Z",
+        completedAt: "2026-11-14T10:05:00.000Z",
+        assistantMessageId: null,
+      },
+      lastVisitedAt: "2026-11-14T09:00:00.000Z",
+    };
+    const threads = [
+      work("ready", "mail", { ...finished, pullRequests: [pr(1, "passing")] }),
+      work("ready-settled", "mail", {
+        ...finished,
+        settledOverride: "settled",
+        settledAt: AT,
+        pullRequests: [pr(2, "passing")],
+      }),
+      work("ready-asks", "mail", {
+        hasPendingUserInput: true,
+        pullRequests: [pr(3, "passing")],
+      }),
+      work("ready-running", "mail", {
+        runtime: runtime("running"),
+        pullRequests: [pr(4, "passing")],
+      }),
+      work("failing", "mail", { ...finished, pullRequests: [pr(5, "failing")] }),
+    ];
+    const groups = groupBotWork(
+      threads,
+      { environmentId: "environment-test", threadId: "mail" },
+      (thread) => thread.lastVisitedAt ?? undefined,
+    );
+    expect(groups.map((group) => [group.label, ids(group.rows.map((row) => row.thread))])).toEqual([
+      ["Needs input", ["ready-asks"]],
+      ["Ready to merge", ["ready", "ready-settled"]],
+      ["Completed", ["failing"]],
+      ["Working", ["ready-running"]],
+    ]);
+  });
+
   it("orders each section by the chosen sort, and narrows by search, status and project", () => {
     const at = (minute: number) => `2026-11-14T10:${String(minute).padStart(2, "0")}:00.000Z`;
     const row = (id: string, created: number, active: number, extra: Partial<Thread> = {}) =>

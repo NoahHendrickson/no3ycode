@@ -34,11 +34,13 @@ export function threadParentOf(
 export type HostChildBucket = "drafts" | "input" | "done" | "working" | "idle";
 
 /** Where a host's child shows in its Threads panel or sheet. */
-export type HostChildGroupKey = Exclude<HostChildBucket, "drafts"> | "settled";
+export type HostChildGroupKey = Exclude<HostChildBucket, "drafts"> | "ready" | "settled";
 
-/** What needs the owner first, then what to read, what runs, what rests, and what was put away. */
+/** What needs the owner first, then what to merge, what to read, what runs, what rests, and what
+    was put away. */
 export const HOST_CHILD_GROUP_ORDER: ReadonlyArray<HostChildGroupKey> = [
   "input",
+  "ready",
   "done",
   "working",
   "idle",
@@ -50,13 +52,17 @@ function asksOwner(kind: string | null): boolean {
   return kind === "approval" || kind === "input" || kind === "request";
 }
 
-/** A child's section: a settled thread is put away, a settled failure too, unless it works or asks
-    again; a draft rests in Idle. `kind` is the client's status mark. */
+/** A child's section: one whose own PR is ready to merge waits on the owner's merge, settled or
+    not, unless it needs the owner first (`ready` is threadRowLiveState's, so nothing runs); a
+    settled thread is put away, a settled failure too, unless it works or asks again; a draft rests
+    in Idle. `kind` is the client's status mark. */
 export function hostChildGroupKey(
   thread: Pick<EnvironmentThreadShell, "settledOverride">,
   kind: string | null,
   bucket: HostChildBucket,
+  ready: boolean,
 ): HostChildGroupKey {
+  if (ready && bucket !== "input") return "ready";
   if (thread.settledOverride === "settled" && bucket !== "working" && !asksOwner(kind)) {
     return "settled";
   }
@@ -124,7 +130,8 @@ export interface HostChildGroup<Row> {
 
 /** A host's children (a bot's or sprint's work, a coordinator's delegated children and subagents)
     in their sections, in HOST_CHILD_GROUP_ORDER, each ordered by `sort`; empty sections are left
-    out. `classify` reads each child's status the client's own way and builds its row. */
+    out. `classify` reads each child's status the client's own way, and whether its own PR is ready
+    to merge (threadRowLiveState), and builds its row. */
 export function groupHostChildren<T extends HostChildThread, Row extends { readonly thread: T }>(
   threads: ReadonlyArray<T>,
   host: { readonly environmentId: string; readonly threadId: string },
@@ -133,6 +140,7 @@ export function groupHostChildren<T extends HostChildThread, Row extends { reado
       readonly row: Row;
       readonly kind: string | null;
       readonly bucket: HostChildBucket;
+      readonly ready: boolean;
     };
     readonly sort: HostChildSort;
   },
@@ -140,8 +148,8 @@ export function groupHostChildren<T extends HostChildThread, Row extends { reado
   const byGroup = new Map<HostChildGroupKey, Row[]>();
   for (const thread of threads) {
     if (!isHostChild(thread, host)) continue;
-    const { row, kind, bucket } = options.classify(thread);
-    const key = hostChildGroupKey(thread, kind, bucket);
+    const { row, kind, bucket, ready } = options.classify(thread);
+    const key = hostChildGroupKey(thread, kind, bucket, ready);
     const rows = byGroup.get(key) ?? [];
     rows.push(row);
     byGroup.set(key, rows);
