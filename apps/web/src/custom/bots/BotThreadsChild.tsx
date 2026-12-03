@@ -18,7 +18,7 @@ import { useQuietThreadShell } from "~/state/entities";
 
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
-import { BotThreadsCompactRow } from "./BotThreadsCompactRow";
+import { BotThreadsCard } from "./BotThreadsCard";
 import {
   BotThreadsCloseButton,
   BotThreadsHeader,
@@ -159,10 +159,11 @@ export function BotThreadsChildPanelBody(props: {
                   compactCards={compactCards}
                   onCompactCardsChange={setCompactCards}
                   onMenuOpenChange={onMenuOpenChange}
+                  tabMenu="bot-threads"
                 />
               )}
               renderRow={(row, current) => (
-                <BotThreadsCompactRow
+                <BotThreadsCard
                   key={row.thread.id}
                   row={row}
                   current={current}

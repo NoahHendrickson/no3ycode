@@ -37,6 +37,7 @@ import {
   type SidebarV2SectionTrailing,
   SidebarV2StatusSectionHeader,
 } from "../SidebarV2StatusSectionHeader";
+import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
@@ -297,11 +298,13 @@ export function BotThreadsList(props: {
   readonly currentThreadRef: ScopedThreadRef;
   /** Each row, keyed by its thread. */
   readonly renderRow: (row: BotWorkRow, current: boolean) => ReactNode;
-  readonly renderTrailing?: SidebarV2SectionTrailing;
+  readonly renderTrailing: SidebarV2SectionTrailing;
 }) {
   const { groups, folded, toggleFolded } = props.listing;
   return (
-    <ul className="flex flex-col gap-0.5 px-2 pt-2 pb-3">
+    // data-fork-bot-threads-list: the sidebar list rules (Flat Glass corners, the open gear's
+    // Inlet surface) reach this list as well.
+    <ul data-fork-bot-threads-list="" className="flex flex-col gap-0.5 px-2 pt-2 pb-3">
       {groups.flatMap((group, index) => {
         const collapsed = folded.has(group.key);
         return [
@@ -386,12 +389,14 @@ export function BotThreadsRowFrame(props: {
   readonly onContextMenu?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   readonly detail: ReactNode;
   readonly arm?: boolean;
+  /** Marks ahead of the time's slot (a compact card's pull request). */
+  readonly marks?: ReactNode;
   /** The time's slot, when something more than the time fills it (a card's row actions). */
   readonly trailing?: ReactNode;
 }) {
   const { onContextMenu } = props;
   return (
-    // Marked as a section's row, so hovering it shows its header's gear as the sidebar's rows do.
+    // A status section's row, as the sidebar's are: hovering it shows its header's gear.
     <li data-fork-status-section="">
       <ListItem
         // A div, as the sidebar's rows are, so the row actions can sit inside it.
@@ -410,8 +415,10 @@ export function BotThreadsRowFrame(props: {
               }
         }
         className={cn(
-          "group/bot-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          props.current && "bg-accent",
+          "group/bot-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1.5 py-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          // The sidebar card's inset and hover, so the rows line up with the section headers.
+          SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
+          props.current ? "bg-accent" : "hover:bg-sidebar-row-hover",
         )}
         data-testid="bot-threads-row"
       >
@@ -425,6 +432,7 @@ export function BotThreadsRowFrame(props: {
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
+          {props.marks}
           {props.trailing ?? (
             <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">
               {props.time}

@@ -1,6 +1,6 @@
 /**
  * The words a bot panel's row says for a thread's model — see
- * `.fork/customizations.yaml#fork-sprints` (BotThreadsCompactRow). Panel rows only: a subagent
+ * `.fork/customizations.yaml#fork-sprints` (BotThreadsCard). Panel rows only: a subagent
  * line names its model from the slug and reports only an effort it was given.
  */
 import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";

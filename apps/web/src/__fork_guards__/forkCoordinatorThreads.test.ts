@@ -246,7 +246,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(body).toContain("const child = onOwnerPage ? openChild : null;");
     expect(body).toContain("<BotThreadsChildConversation");
     expect(body).toContain("<BotThreadsChildHeading");
-    expect(body).toContain("<BotThreadsCompactRow");
+    expect(body).toContain("<BotThreadsCard");
     expect(body).toContain("<SidebarV2CardSettingsMenu");
     expect(body).toContain("compact={compactCards}");
     expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");

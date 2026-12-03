@@ -1,5 +1,5 @@
 /**
- * A thread's provider and model, as a bot panel's row (BotThreadsCompactRow) and a conversation's
+ * A thread's provider and model, as a bot panel's row (BotThreadsCard) and a conversation's
  * thread row (ForkThreadHookRow) read them. Each value is selected on its own, so a providers
  * update re-renders only the rows whose words changed.
  */

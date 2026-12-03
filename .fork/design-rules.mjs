@@ -151,7 +151,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     },
   }),
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
-    "bots/BotThreadsCompactRow.tsx": { BotThreadsCompactRow: "BotThreadsCompactRowView" },
+    "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
     "ForkSubagentGroup.tsx": {
       ForkSubagentGroup: "ForkSubagentStartLineView",
@@ -210,19 +210,19 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("frame", "draws only the slots its storied callers fill", {
     "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
     // The frame the storied sprint thread card draws in.
-    "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsCompactRowView" },
+    "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsCardView" },
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
     // Also drawn in a conversation's thread row.
-    "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCompactRowView" },
+    "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCardView" },
     // The sidebar row's hover cell, pinned glyph and snooze menu, drawn in a sprint card's time slot too.
-    "bots/BotThreadRowActions.tsx": { BotThreadRowTrailingView: "BotThreadsCompactRowView" },
+    "bots/BotThreadRowActions.tsx": { BotThreadRowTrailingView: "BotThreadsCardView" },
     "ThreadRowActionCell.tsx": {
-      ThreadRowActionCell: "BotThreadsCompactRowView",
-      ThreadRowPinnedMark: "BotThreadsCompactRowView",
+      ThreadRowActionCell: "BotThreadsCardView",
+      ThreadRowPinnedMark: "BotThreadsCardView",
     },
-    "SidebarSnoozeMenuButton.tsx": { SnoozeMenuButton: "BotThreadsCompactRowView" },
+    "SidebarSnoozeMenuButton.tsx": { SnoozeMenuButton: "BotThreadsCardView" },
   }),
 ];
 

@@ -54,7 +54,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
       "<BotThreadRowChips",
     );
-    expect(readSibling("../custom/bots/BotThreadsCompactRow.tsx")).toContain("<BotThreadRowChips");
+    expect(readSibling("../custom/bots/BotThreadsCard.tsx")).toContain("<BotThreadRowChips");
     expect(cards).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     expect(shellCss).toMatch(
       /\]\s*\[data-fork-composer-status-chip="pull-request"\]\[data-fork-pr-chip-variant="row"\]\s*\{\s*--fork-status-chip-edge:\s*none;\s*--fork-pr-chip-edge:\s*none;/u,

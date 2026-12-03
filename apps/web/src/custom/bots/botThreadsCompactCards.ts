@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 
-const BOT_THREADS_COMPACT_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-compact-cards:v1";
+export const BOT_THREADS_COMPACT_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-compact-cards:v1";
 
 export function useBotThreadsCompactCards(): [boolean, (value: boolean) => void] {
   return useLocalStorage(BOT_THREADS_COMPACT_CARDS_STORAGE_KEY, false, Schema.Boolean);

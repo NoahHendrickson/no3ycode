@@ -8477,11 +8477,14 @@
     one plain line when there is none; a row opens its thread (its rows: fork-sprints).
     Each section's header is the sidebar's own status section header (SidebarV2StatusSectionHeader:
     its label 1px under the Sidebar font size, its hover fill, its fold caret), in one list with
-    the rows so hovering a row shows its header's gear as in the sidebar. The gear is the
-    sidebar's card settings menu (SidebarV2CardSettingsMenu) holding only Compact cards, saved on
-    the device under its own key (bots/botThreadsCompactCards), apart from the sidebar's. A compact
-    card is its title line alone, its own pull request's mark riding ahead of the time
-    (owner, 2026-12-02).
+    the rows, which take the sidebar card's inset and hover, so hovering a row shows its header's
+    gear as in the sidebar; the list carries data-fork-bot-threads-list so the sidebar's Flat Glass
+    corners and the open gear's Inlet Black surface reach it. The gear is the sidebar's card
+    settings menu (SidebarV2CardSettingsMenu, its menu on the panel's "bot-threads" surface)
+    holding only Compact cards, saved on the device under its own key (bots/botThreadsCompactCards),
+    apart from the sidebar's. A compact card (bots/BotThreadsCard) is its title line alone, its own
+    pull request's mark ahead of the time in the sidebar's compact marks
+    (SidebarV2ThreadCardCompactMarks) (owner, 2026-12-02).
     Its header carries search, filter and sort buttons before the close button
     (BotThreadsPanelControls). Search swaps the title for a field and matches a title or a
     branch; Escape or the button closes it. Filter narrows to chosen status sections and, where
@@ -8843,7 +8846,7 @@
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
     shares); ChatView picks one once. Its Threads list draws each thread on two lines
-    (bots/BotThreadsCompactRow, shared with fork-coordinator-threads: mark, title and time; then
+    (bots/BotThreadsCard, shared with fork-coordinator-threads: mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
     (bots/BotThreadRowChips over client-runtime forkBotDigestLinks botThreadRowPullRequests, which a thread's
@@ -9101,7 +9104,7 @@
     registrations, Basic's ramp swept across every tone), so a token added
     upstream appears without a story edit. Fork/ stories draw fork components
     through view exports that take plain props (ForkSubagentStartLineView,
-    BotThreadsCompactRowView, the working-mark forms), marked @public because knip does not follow the
+    BotThreadsCardView, the working-mark forms), marked @public because knip does not follow the
     stories, so a story never copies the app markup it shows. The package
     touches no upstream file: apps/* already covers it and release smoke copies
     a fixed package list. The Figma kit "no3y code — Basic UI kit" is captured
@@ -10572,7 +10575,7 @@
     instructions do not settle is left to the owner's card in one line, never restated.
     Only a coordinator gets a sub-agent panel (custom/coordinator/CoordinatorPanel: the body it
     shares with the sprint panel, bots/BotThreadsChild BotThreadsChildPanelBody, with no tabs;
-    two-line rows, bots/BotThreadsCompactRow, under interface-size headers); ordinary
+    cards, bots/BotThreadsCard, under the sidebar's status section headers); ordinary
     threads keep their inline sub-agent cards. It shows on the coordinator and on each of its
     children (fork-bot-work-threads botThreadsPanelBotId; none for an archived coordinator's
     children), behind the usual Threads toggle, and lists the children by status with the
@@ -10651,7 +10654,7 @@
     - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
     - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
-    - apps/web/src/custom/bots/BotThreadsCompactRow.tsx
+    - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadRowChips.tsx
     - apps/web/src/custom/coordinator/coordinatorDraft.ts
     - apps/web/src/custom/coordinator/SidebarV2CoordinatorsSection.tsx

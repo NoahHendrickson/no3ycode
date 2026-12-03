@@ -1,6 +1,6 @@
 /**
- * A sidebar section's label and fold caret — the Threads row and the bot panels' groups use the
- * label; the status section headers (`sidebar-v2-status-grouping`) share only the caret.
+ * A sidebar section's label and fold caret — the Threads row uses the label; the status section
+ * headers (`sidebar-v2-status-grouping`, which the bot Threads panels use too) share only the caret.
  */
 import type { ComponentProps, ReactNode } from "react";
 
@@ -32,20 +32,15 @@ export function SidebarV2SectionCaret({
   );
 }
 
-/** A section's label, regular and 1px under the Sidebar font size like the status headers under it, or at the Interface
-    font size outside the sidebar. With `onToggle` it folds its section: the label and the always-visible chevron. */
+/** A section's label, regular and 1px under the Sidebar font size like the status headers under it. With `onToggle` it folds its section: the label and the always-visible chevron. */
 export function SidebarV2SectionLabel(props: {
   readonly collapsed?: boolean;
   readonly onToggle?: (() => void) | undefined;
   readonly testId: string;
-  readonly size?: "sidebar" | "interface";
   readonly children: ReactNode;
 }) {
   const words = <span className="truncate">{props.children}</span>;
-  const className =
-    props.size === "interface"
-      ? "text-base font-normal text-muted-foreground"
-      : "text-sidebar-label font-normal text-muted-foreground";
+  const className = "text-sidebar-label font-normal text-muted-foreground";
   if (props.onToggle === undefined) {
     return (
       <span

@@ -782,6 +782,8 @@ export function SidebarV2CardSettingsMenu(props: {
   readonly compactCards: boolean;
   readonly onCompactCardsChange: (compactCards: boolean) => void;
   readonly onMenuOpenChange: (open: boolean) => void;
+  /** The surface its menu takes (`data-fork-tab-menu`): the sidebar's, or a bot Threads panel's. */
+  readonly tabMenu?: "sidebar" | "bot-threads";
 }) {
   const gt = useGT();
   const label = gt("View settings", { $context: "sidebar section menu button" });
@@ -808,7 +810,12 @@ export function SidebarV2CardSettingsMenu(props: {
         </TooltipTrigger>
         <TooltipPopup side="top">{label}</TooltipPopup>
       </Tooltip>
-      <MenuPopup align="end" data-fork-glass-rim data-fork-tab-menu="sidebar" className="min-w-48">
+      <MenuPopup
+        align="end"
+        data-fork-glass-rim
+        data-fork-tab-menu={props.tabMenu ?? "sidebar"}
+        className="min-w-48"
+      >
         <OptionCheckboxItem
           checked={props.compactCards}
           onCheckedChange={props.onCompactCardsChange}

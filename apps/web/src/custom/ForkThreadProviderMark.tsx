@@ -1,6 +1,6 @@
 /**
  * The provider mark beside a thread's name: the fork's own glyph, or the provider's logo for a
- * driver the fork draws none for. A bot panel's row (BotThreadsCompactRow) leads with it at 14px;
+ * driver the fork draws none for. A bot panel's row (BotThreadsCard) leads with it at 14px;
  * a conversation's thread row (ForkThreadHookRow) at a subagent line's 16px, wearing its status.
  */
 import { useAtomValue } from "@effect/atom-react";

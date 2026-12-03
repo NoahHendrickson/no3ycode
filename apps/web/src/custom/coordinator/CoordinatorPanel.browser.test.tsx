@@ -18,6 +18,7 @@ import {
   type FakeDriver,
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
+import { BOT_THREADS_COMPACT_CARDS_STORAGE_KEY } from "../bots/botThreadsCompactCards";
 import { closeBotThreadsPanel, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
 
 // The socket is the only fake layer; see test/appScenarios.renders.tsx.
@@ -79,7 +80,7 @@ it("draws its cards on one line from a section header's Compact cards", async ()
     olderSettled: true as const,
   };
   // Browser tests share one localStorage; start from the default full cards.
-  localStorage.removeItem("t3code:fork:bot-threads-compact-cards:v1");
+  localStorage.removeItem(BOT_THREADS_COMPACT_CARDS_STORAGE_KEY);
   await page.viewport(1400, 900);
   using _environment = installFakeEnvironment([coordinator, child]);
   __setClientSettingsForTests({
@@ -90,7 +91,7 @@ it("draws its cards on one line from a section header's Compact cards", async ()
   openBotThreadsPanel(coordinatorRef);
   using _panel = { [Symbol.dispose]: () => closeBotThreadsPanel(coordinatorRef) };
   using _storage = {
-    [Symbol.dispose]: () => localStorage.removeItem("t3code:fork:bot-threads-compact-cards:v1"),
+    [Symbol.dispose]: () => localStorage.removeItem(BOT_THREADS_COMPACT_CARDS_STORAGE_KEY),
   };
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${coordinator.id}`] }),

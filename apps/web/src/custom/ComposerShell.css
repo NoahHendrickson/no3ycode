@@ -428,7 +428,7 @@
   }
 }
 
-/* A bot panel row's second line (BotThreadsCompactRow) is the sidebar's 13px label type, its
+/* A bot panel row's second line (BotThreadsCard) is the sidebar's 13px label type, its
    chips' number and "+N" too (owner). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-bot-row-detail] {
   --text-xs: var(--text-sidebar-label);
