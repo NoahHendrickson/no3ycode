@@ -128,15 +128,3 @@ export function readyCardLink(
   }
   return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
-
-/** The PRs that have read ready this session, shared so the launch row's card and the Threads
-    panel's Ready to merge section never disagree. */
-const readyPullRequestsSeen = new Set<string>();
-
-/** The ready card's PR (readyCardLink) against the session's shared memory. */
-export function heldReadyLink(live: {
-  readonly ready: ThreadPullRequestLink | null;
-  readonly open: ThreadPullRequestLink | null;
-}): ThreadPullRequestLink | null {
-  return readyCardLink(live, readyPullRequestsSeen);
-}

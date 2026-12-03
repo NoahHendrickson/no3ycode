@@ -8476,11 +8476,13 @@
     by default),
     pinned ones too, empty sections left out,
     one plain line when there is none; a row opens its thread (its rows: fork-sprints).
-    Ready to merge (owner, 2026-12-02) holds a thread whose own PR the ready-to-merge card offers
-    (client-runtime threadRowLiveState: open, checks passing, mergeable, no changes requested, and
-    the thread stopped; then held while it stays open, through heldReadyLink's memory, which the
-    card shares), over Completed, Idle and Settled; only Needs input outranks it. groupHostChildren
-    decides it and names every section (HOST_CHILD_GROUP_LABELS), so the iOS sheet follows.
+    Ready to merge (owner, 2026-12-02) holds a thread whose own PR reads ready now, by the rule
+    the ready-to-merge card opens on (client-runtime threadRowLiveState: open, checks passing,
+    mergeable, no changes requested, and the thread stopped), over Completed, Idle and Settled;
+    only Needs input outranks it. Unlike the card, it holds no memory: a re-run of the checks
+    moves the thread out until they pass, and the grouping stays a pure read of the shells.
+    groupHostChildren decides it and names every section (HOST_CHILD_GROUP_LABELS), so the iOS
+    sheet follows.
     Each section's header is the sidebar's own status section header (SidebarV2StatusSectionHeader:
     its label 1px under the Sidebar font size, its hover fill, its fold caret), in one list with
     the rows, which take the sidebar card's inset and hover, so hovering a row shows its header's

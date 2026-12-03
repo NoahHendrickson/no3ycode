@@ -369,8 +369,8 @@ describe("fork guard: fork-bot-work-threads", () => {
       ["Completed", ["failing"]],
       ["Working", ["ready-running"]],
     ]);
-    // Once ready, it holds while the PR stays open, as the ready card does (heldReadyLink), so
-    // a re-run of its checks never drops it into Completed or the folded Settled section.
+    // The section reads the PR as it stands: a re-run of its checks moves it back out until
+    // they pass, and the grouping holds no memory between calls.
     const rerun = (checksState: "passing" | "pending") =>
       groupBotWork(
         [work("rerun", "mail", { ...finished, pullRequests: [pr(6, checksState)] })],
@@ -378,7 +378,8 @@ describe("fork guard: fork-bot-work-threads", () => {
         (thread) => thread.lastVisitedAt ?? undefined,
       ).map((group) => group.label);
     expect(rerun("passing")).toEqual(["Ready to merge"]);
-    expect(rerun("pending")).toEqual(["Ready to merge"]);
+    expect(rerun("pending")).toEqual(["Completed"]);
+    expect(rerun("passing")).toEqual(["Ready to merge"]);
   });
 
   it("orders each section by the chosen sort, and narrows by search, status and project", () => {

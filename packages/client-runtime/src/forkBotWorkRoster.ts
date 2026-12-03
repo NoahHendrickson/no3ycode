@@ -7,7 +7,7 @@
 import { type OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { forkBotWorkOwner } from "@t3tools/shared/forkBotTags";
 
-import { heldReadyLink, threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
+import { threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 
 /** The id of the bot a thread works for, or null for every other thread. */
@@ -139,9 +139,9 @@ export interface HostChildGroup<Row> {
 }
 
 /** A host's children in HOST_CHILD_GROUP_ORDER's sections, each ordered by `sort`, empty ones
-    left out; `classify` reads a child's status the client's own way. A child whose own PR the
-    ready card offers (heldReadyLink, so the two agree) sits in Ready to merge, settled or not
-    (owner, 2026-12-02); only Needs input outranks it. */
+    left out; `classify` reads a child's status the client's own way. A child whose own PR reads
+    ready to merge now (threadRowLiveState) sits in Ready to merge, settled or not (owner,
+    2026-12-02); only Needs input outranks it. A pure read: no memory, so no render order. */
 export function groupHostChildren<T extends HostChildThread, Row extends { readonly thread: T }>(
   threads: ReadonlyArray<T>,
   host: { readonly environmentId: string; readonly threadId: string },
@@ -161,8 +161,7 @@ export function groupHostChildren<T extends HostChildThread, Row extends { reado
     if (!isHostChild(thread, host)) continue;
     const { row, kind, bucket, status } = options.classify(thread);
     const ready =
-      bucket !== "input" &&
-      heldReadyLink(threadRowLiveState(thread, threadRowTurnOf(status))) !== null;
+      bucket !== "input" && threadRowLiveState(thread, threadRowTurnOf(status)).ready !== null;
     const key = ready ? "ready" : hostChildGroupKey(thread, kind, bucket);
     const rows = byGroup.get(key) ?? [];
     rows.push(row);
