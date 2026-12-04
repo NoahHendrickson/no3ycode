@@ -52,6 +52,11 @@ describe("fork-queued-runs-banner", () => {
     expect(banner).toContain('workflow?.canSendNow ? "Send now" : "Steer"');
   });
 
+  it("shows queued citations as chips like upstream's queue (#45876)", () => {
+    expect(banner).toContain("<AssistantCitationChip key={start} citation={citation} />");
+    expect(banner).not.toContain("assistantCitationsToPlainText(");
+  });
+
   it("puts the no3y iPhone queue above the composer instead of behind the status pill", () => {
     expect(mobileThreadDetail).toContain("<No3yQueuedRunsBanner");
     expect(mobileBanner).toContain("useAtomCommand(threadEnvironment.reorderQueuedRun");

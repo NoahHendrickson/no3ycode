@@ -8,7 +8,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
+import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type {
   ChatAttachment as ContractChatAttachment,
@@ -50,6 +50,7 @@ import { useQuietThreadProjection } from "~/state/entities";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { isImageAttachment, type ChatMessage } from "~/types";
 import { cn } from "~/lib/utils";
+import { AssistantCitationChip } from "~/components/chat/AssistantCitationChip";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
 import type {
   EditQueuedRunRequest,
@@ -415,12 +416,10 @@ export function ForkQueuedRunsBanner({
                 designChanges.blocks.length > 0
                   ? `${designChanges.blocks.length} design change${designChanges.blocks.length === 1 ? "" : "s"}`
                   : null;
-              const previewText = assistantCitationsToPlainText(
-                composerFileLinksToPlainText(
-                  replaceComposerContextReferences(
-                    designChanges.promptText,
-                    (reference) => reference.label,
-                  ),
+              const previewText = composerFileLinksToPlainText(
+                replaceComposerContextReferences(
+                  designChanges.promptText,
+                  (reference) => reference.label,
                 ),
               ).trim();
               const rowRunId = item.runId;
@@ -673,6 +672,20 @@ export function ForkQueuedRunsBanner({
   );
 }
 
+function QueuedTextWithCitations({ text }: { readonly text: string }) {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const { citation, start, end } of collectAssistantCitations(text)) {
+    parts.push(
+      text.slice(cursor, start),
+      <AssistantCitationChip key={start} citation={citation} />,
+    );
+    cursor = end;
+  }
+  parts.push(text.slice(cursor));
+  return parts;
+}
+
 const isCutOff = (text: HTMLElement | null) => text !== null && text.scrollWidth > text.clientWidth;
 
 /** A queued row's text cell: cut-off text offers a chevron while its row is hovered or focused,
@@ -708,7 +721,7 @@ function QueuedRowText(props: {
           expanded ? "py-2 break-words whitespace-pre-wrap" : "truncate",
         )}
       >
-        {props.text}
+        <QueuedTextWithCitations text={props.text} />
       </span>
       {showChevron ? (
         <button
