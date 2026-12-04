@@ -84,7 +84,9 @@ it("an unsaved citation comment survives leaving the thread and coming back", as
 
   await act(() => router.navigate({ to: `/${ENVIRONMENT_ID}/${empty.id}` }));
   await expect.element(page.getByText("Answer 0 for thread-citation-empty.")).toBeVisible();
-  await expect.element(page.getByText("Ask anything. @ files, $ skills, / commands")).toBeVisible();
+  // fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+  await expect.element(page.getByText("Ask anything", { exact: true })).toBeVisible();
+  // fork:end fork-composer-shell
   await act(() => router.navigate({ to: `/${ENVIRONMENT_ID}/${cited.id}` }));
 
   expect(useComposerDraftStore.getState().getComposerDraft(citedRef)?.prompt).toBe(

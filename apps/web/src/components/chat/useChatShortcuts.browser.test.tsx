@@ -410,6 +410,10 @@ it("routes shortcuts in portalled popups to the chat that opened them", async ()
   // A menu the side chat opened portals out of its pane and keeps its keys from both chats.
   await userEvent.click(screen.getByRole("button", { name: "Side chat actions" }));
   await expect.element(screen.getByRole("menuitem", { name: "Copy" })).toBeVisible();
+  // fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
+  // In the fork build the menu paints a frame before Base UI moves focus off its trigger.
+  await expect.element(screen.getByRole("menu")).toHaveFocus();
+  // fork:end fork-split-threads
   await userEvent.keyboard("{Control>}{Shift>}MX{/Shift}f{/Control}");
   await vi.waitFor(() => {
     expect(toggles).toEqual(["model", "main"]);

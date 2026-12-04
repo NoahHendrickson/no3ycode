@@ -1048,6 +1048,10 @@
     - apps/web/src/components/ChatView.browser.test.tsx
     # Upstream's Sidebar.drag.browser.test.tsx is deleted, not ported: it drags a search
     # result out of the boring sidebar's folders, and the fork renders neither.
+    # Upstream's Sidebar.folderRow.browser.test.tsx is deleted for the same reason (boring
+    # folders). So is Sidebar.wokeRow.browser.test.tsx (#48716): its folder case needs boring
+    # folders, and its card case drives upstream's crowded Woke label; fork cards keep status
+    # in its own cell and hold the action cell open while the snooze menu is open.
     # The card's JumpHintBadge carries the test's [data-jump-hint]; the test holds for
     # the hint delay on fake timers instead of a Date.now that reads every deadline as due.
     - apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
@@ -4067,6 +4071,8 @@
     - docs/user/appearance.md
     - apps/web/src/components/chat/ComposerFooterControls.tsx
     - apps/web/src/components/chat/useThreadLifecycle.tsx
+    # Fenced: the empty composer reads the fork placeholder.
+    - apps/web/src/components/ChatView.citationDraft.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/forkComposerShell.test.ts
 
@@ -5346,6 +5352,8 @@
     - packages/client-runtime/src/state/pendingUserInput.test.ts
     # Swaps in the no3y iPhone card.
     - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
+    # Fenced: a choice-only question moves composer focus to the card's first option, not Dismiss.
+    - apps/web/src/components/ChatView.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/forkPendingUserInput.test.ts
     - apps/web/src/__fork_guards__/forkPendingUserInputQuestionAdvance.test.tsx
@@ -7372,6 +7380,8 @@
     - apps/web/src/components/chat/useThreadFind.ts
     # Fenced: the stash shortcut answers only in the focused pane.
     - apps/web/src/components/chat/ChatComposer.tsx
+    # Fenced: the side chat menu case waits for the menu's focus before its keys.
+    - apps/web/src/components/chat/useChatShortcuts.browser.test.tsx
     # Fenced: the card drag source, the list's drop handlers and the
     # split-aware renderThreadRow wrapping upstream's (renamed renderOneThreadRow).
     - apps/web/src/components/Sidebar.tsx
@@ -10355,6 +10365,8 @@
     - apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
     # Fenced: the hover card branch line reads head into base.
     - apps/web/src/components/chat/ThreadDetailsPrRow.tsx
+    # Fenced: the tooltip case expects the head-into-base branch line.
+    - apps/web/src/components/chat/ThreadDetailsPrRow.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/prHeaderHierarchy.test.ts
 

@@ -1371,7 +1371,12 @@ it("the alternate steer shortcut sends the first queued message from an empty co
     // AppRoot brings its own router.
     router: false,
   });
-  await expect.element(page.getByRole("button", { name: "Send now" }).first()).toBeEnabled();
+  // fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner
+  // The fork banner names a promotion into the running turn Steer.
+  await expect
+    .element(page.getByRole("button", { name: "Steer", exact: true }).first())
+    .toBeEnabled();
+  // fork:end fork-queued-runs-banner
   await page.getByTestId("composer-editor").click();
   await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}");
 
@@ -1649,7 +1654,10 @@ it("choice-only pending question keeps keyboard focus in the composer", async ()
   await expect.element(page.getByText("Pick an option?")).toBeVisible();
   await vi.waitFor(() =>
     expect(document.activeElement).toBe(
-      screen.container.querySelector('[data-pending-user-input-toggle="expanded"]'),
+      // fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+      // The fork card has no collapse toggle; focus lands on its first option.
+      screen.container.querySelector("[data-fork-question-option]"),
+      // fork:end fork-pending-user-input
     ),
   );
 });

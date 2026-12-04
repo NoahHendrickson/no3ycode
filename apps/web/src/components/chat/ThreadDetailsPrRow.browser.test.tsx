@@ -527,11 +527,15 @@ it("replaces the focused pull request card with the hovered action tooltip", asy
 
   await userEvent.keyboard("{Tab}");
   await expect.element(screen.getByRole("button", { name: /Test PR/ })).toHaveFocus();
-  await expect.element(page.getByText("main ← feature")).toBeVisible();
+  // fork:begin pr-header-hierarchy — see .fork/customizations.yaml#pr-header-hierarchy
+  await expect.element(page.getByText("feature → main")).toBeVisible();
+  // fork:end pr-header-hierarchy
   expect(popups()).toHaveLength(1);
 
   await userEvent.hover(screen.getByRole("button", { name: "Merge", exact: true }));
   await expect.element(page.getByText(/Merge this pull request/)).toBeVisible();
-  await expect.element(page.getByText("main ← feature")).not.toBeInTheDocument();
+  // fork:begin pr-header-hierarchy — see .fork/customizations.yaml#pr-header-hierarchy
+  await expect.element(page.getByText("feature → main")).not.toBeInTheDocument();
+  // fork:end pr-header-hierarchy
   expect(popups()).toHaveLength(1);
 });

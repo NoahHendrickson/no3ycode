@@ -219,6 +219,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                   disabled={interactionDisabled}
                   keyShortcut={digitShortcut}
                   textAlignClassName={questionTextAlign}
+                  // Not Dismiss: a key meant for the editor must not throw the question away.
+                  focusDefault={index === 0 && activeQuestion.allowCustomAnswer === false}
                   onSelect={() => {
                     handleOptionSelection(activeQuestion.id, optionValue);
                   }}

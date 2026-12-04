@@ -36,6 +36,8 @@ export function ForkQuestionOption(props: {
   readonly disabled: boolean;
   readonly keyShortcut?: string | undefined;
   readonly textAlignClassName?: string;
+  /** Where composer focus lands when the editor turns unavailable (choice-only questions). */
+  readonly focusDefault?: boolean;
   readonly onSelect: () => void;
 }) {
   const { description, selected, disabled } = props;
@@ -45,6 +47,7 @@ export function ForkQuestionOption(props: {
       role={props.multiSelect ? "checkbox" : "radio"}
       aria-checked={selected}
       data-fork-question-option
+      data-workspace-focus-default={props.focusDefault ? "" : undefined}
       aria-keyshortcuts={props.keyShortcut}
       disabled={disabled}
       onClick={props.onSelect}
