@@ -706,7 +706,12 @@ function QueuedRowText(props: {
   return (
     <ComposerBanner.Content
       className={cn("text-sm text-foreground", showChevron && "cursor-pointer")}
-      onClick={() => {
+      onClick={(event) => {
+        // A citation chip (or its portaled popover, whose clicks bubble here) acts on its own.
+        const target = event.target as Element;
+        if (!event.currentTarget.contains(target)) return;
+        const chip = target.closest("a, button");
+        if (chip !== null && textRef.current?.contains(chip)) return;
         // A text selection is not a click. Measured now: a touch tap ends the hover before its click.
         if (!(window.getSelection()?.isCollapsed ?? true)) return;
         if (!expanded && !isCutOff(textRef.current)) return;
