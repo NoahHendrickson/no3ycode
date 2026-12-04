@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off
-// Fork guard: `.fork/customizations.yaml#fork-i18n-catalog`. The catalog check keeps
-// en.json keys for upstream copy the fork removed, and still fails on keys missing from it.
+// Fork guard: `.fork/customizations.yaml#fork-i18n-catalog`. The catalogs are regenerated from the
+// fork's source, so the check is upstream's `gt generate --check` with no fork tolerance.
 
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -14,14 +14,9 @@ const repoRoot = NodePath.resolve(
 const check = NodeFS.readFileSync(NodePath.join(repoRoot, "scripts/i18n-check.ts"), "utf8");
 
 describe("fork guard: fork-i18n-catalog", () => {
-  it("keeps stale catalog keys out of the failures, but not missing ones", () => {
-    const staleLoop = check.slice(
-      check.indexOf("for (const key of missingFrom(source, generated))"),
-    );
-    const staleBody = staleLoop.slice(0, staleLoop.indexOf("\n    }"));
-    // Only web keys are kept; the other apps still fail on a stale key, as upstream does.
-    expect(staleBody).toMatch(/if \(app === "apps\/web"\) \{\s*forkRemovedKeys\.push\(/u);
-    expect(staleBody).toContain("in en.json is stale");
-    expect(check).toMatch(/is missing from en\.json`\);/u);
+  it("checks every app's catalogs against the fork's own source", () => {
+    expect(check).toContain('"generate", "--check"');
+    expect(check).toMatch(/const APPS = \[[^\]]*"apps\/web"[^\]]*"apps\/mobile"/u);
+    expect(check).not.toContain("forkRemovedKeys");
   });
 });

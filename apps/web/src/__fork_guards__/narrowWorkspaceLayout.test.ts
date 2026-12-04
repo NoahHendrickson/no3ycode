@@ -375,7 +375,7 @@ describe("fork guard: narrow-workspace-layout", () => {
   });
 
   it("keeps the measurement mounted and keyed to the route", () => {
-    expect(layout).toContain("useSidebarOverlayOnNarrowChat(pathname)");
+    expect(layout).toContain("useSidebarOverlayOnNarrowChat(renderedPathname)");
     expect(layout).toContain("wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH");
   });
 });

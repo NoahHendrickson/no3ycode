@@ -131,7 +131,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/components/PreviewCard.stories.tsx": {
-    "hash": "d2a425df49296405",
+    "hash": "71d6afa198729440",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -230,7 +230,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": {
-    "hash": "102b59512aebfede",
+    "hash": "be7b6bed34faf510",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -245,15 +245,15 @@
     "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "e320606a40b8cfa8",
+    "hash": "6c657f23873655bb",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "77451d1d00c29d02",
+    "hash": "ae2a50a87231db4b",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "27630cd6a66f0339",
+    "hash": "e0e97f7a5f1429f7",
     "node": "318:655"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
@@ -267,7 +267,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "8da9ab632738e5b0",
+    "hash": "fc7f183cb865beee",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -277,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "9fb87f9ef023a77c",
+    "hash": "6516aa2b2e3c2e28",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -296,7 +296,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "19bba8af259ba5e8",
+    "hash": "b5ffbe6b9046e3e5",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -310,11 +310,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "434bd3fc99913ff1",
+    "hash": "4cd311e9d47a1370",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "09b67e7b9afb2421",
+    "hash": "10758a4ddedef1eb",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -323,7 +323,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/LiveTaskList.stories.tsx": {
-    "hash": "ea361c90ab76ebab",
+    "hash": "1f62ba585da9a9ab",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -338,7 +338,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "6350a615721f5830",
+    "hash": "55747f70b8aa512e",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -352,7 +352,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "3743c9f624a5423a",
+    "hash": "66ef64ecf9f445c1",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -361,7 +361,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "43e80e58b80153cf",
+    "hash": "cb539b51c4e613bd",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -370,15 +370,15 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "a2719f84211d3c2e",
+    "hash": "a015958ef316f6b7",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "a24153b1010ea64b",
+    "hash": "d3c7f005c217d48f",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "626cc304f4bf07bc",
+    "hash": "caa7329983d2adbb",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -391,7 +391,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "bdfb8cd720444ffd",
+    "hash": "683b62fcc4113056",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -406,11 +406,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "31d24be0117bc096",
+    "hash": "9d0d3a5b65316a32",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "2301faafdf954b8e",
+    "hash": "33483401a35a2e01",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
@@ -423,7 +423,7 @@
     "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
-    "hash": "d37fecb87b489f50",
+    "hash": "05943b15c4146aa3",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -448,7 +448,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "0b6a7adae98c01df",
+    "hash": "68acbe19fd963982",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {

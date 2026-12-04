@@ -786,7 +786,7 @@ export function SidebarV2CardSettingsMenu(props: {
   readonly tabMenu?: "sidebar" | "bot-threads";
 }) {
   const gt = useGT();
-  const label = gt("View settings", { $context: "sidebar section menu button" });
+  const label = gt({ context: "sidebar section menu button" })`View settings`;
   return (
     <Menu onOpenChange={props.onMenuOpenChange}>
       <Tooltip>
@@ -821,7 +821,7 @@ export function SidebarV2CardSettingsMenu(props: {
           onCheckedChange={props.onCompactCardsChange}
           testId="sidebar-v2-compact-cards-toggle"
         >
-          {gt("Compact cards", { $context: "sidebar view setting" })}
+          {gt({ context: "sidebar view setting" })`Compact cards`}
         </OptionCheckboxItem>
       </MenuPopup>
     </Menu>

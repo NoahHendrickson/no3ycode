@@ -211,6 +211,7 @@ import {
   decodePersistedComposerState,
   ensureComposerDraftsLoaded,
   type ComposerDraft,
+  findLocalComposerClipboardAttachment,
   findNewTaskDraftKeys,
   flushComposerDrafts,
   getComposerDraftSnapshot,
@@ -936,6 +937,113 @@ describe("mobile composer drafts", () => {
     expect(getComposerDraftSnapshot(key).text).toBe(`Before ${link} yaz`);
     const caret = `Before ${link} yaz`.length;
     expect(captureComposerDraftInsertion(key)).toMatchObject({ start: caret, end: caret });
+  });
+
+  describe("image chips without prompt text", () => {
+    const image = {
+      id: "photo",
+      type: "image" as const,
+      name: "photo.png",
+      mimeType: "image/png",
+      sizeBytes: 4,
+      fileUri: "file:///photo.png",
+      previewUri: "file:///photo.png",
+    };
+    const pickedImage = {
+      id: "picked-image",
+      type: "file" as const,
+      name: "scan.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 4,
+      fileUri: "file:///scan.jpg",
+    };
+    const video = {
+      id: "clip",
+      type: "file" as const,
+      name: "clip.mp4",
+      mimeType: "video/mp4",
+      sizeBytes: 4,
+      fileUri: "file:///clip.mp4",
+    };
+    const notes = {
+      id: "notes",
+      type: "file" as const,
+      name: "notes.txt",
+      mimeType: "text/plain",
+      sizeBytes: 4,
+      fileUri: "file:///notes.txt",
+    };
+    const options = { appendReference: true, skipImageReferencesWithoutText: true } as const;
+
+    it("adds image chips only once the prompt has text, and always chips other files", () => {
+      const key = "environment-1:image-only-draft";
+      expect(appendComposerDraftAttachments(key, [image, pickedImage, video, notes], options)).toBe(
+        0,
+      );
+      const empty = getComposerDraftSnapshot(key);
+      /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
+      // Photos and videos never chip, so only the text file does.
+      expect(empty.text).toBe("[notes.txt](t3-context://v1/file/notes) ");
+      /* fork:end no3y-media-attachment-no-chip */
+      expect(empty.attachments).toEqual([image, pickedImage, video, notes]);
+
+      const textKey = "environment-1:image-with-text-draft";
+      setComposerDraftText(textKey, "Look at ");
+      const insertion = captureComposerDraftInsertion(textKey, { start: 8, end: 8 });
+      expect(appendComposerDraftAttachments(textKey, [image], { ...options, insertion })).toBe(0);
+      /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
+      expect(getComposerDraftSnapshot(textKey).text).toBe("Look at ");
+      /* fork:end no3y-media-attachment-no-chip */
+    });
+
+    // fork: no3y-media-attachment-no-chip — media still replaces a selected chip.
+    it("treats a prompt holding only chips as empty and replaces its selected chip with media", () => {
+      const key = "environment-1:chip-only-draft";
+      appendComposerDraftAttachments(key, [notes], options);
+      const { text } = getComposerDraftSnapshot(key);
+      const insertion = captureComposerDraftInsertion(key, { start: 0, end: text.length });
+      expect(appendComposerDraftAttachments(key, [image], { ...options, insertion })).toBe(0);
+      const draft = getComposerDraftSnapshot(key);
+      /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
+      // Media replaces the selection a chip would have, so the selected chip goes.
+      expect(draft.text).toBe("");
+      expect(draft.attachments).toEqual([image]);
+      /* fork:end no3y-media-attachment-no-chip */
+    });
+
+    /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
+    it("lets an image that survives duplicates replace the selected chip and take its slot", async () => {
+      const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
+      onTestFinished(() => outboxLoad.mockRestore());
+      const cleanup = Promise.withResolvers<void>();
+      composerAttachmentCleanupMocks.remove.mockImplementationOnce(async () => {
+        cleanup.resolve();
+      });
+      const key = "environment-1:duplicate-file-with-image-draft";
+      appendComposerDraftAttachments(key, [notes, video], options);
+      const before = getComposerDraftSnapshot(key);
+      const notesChip = "[notes.txt](t3-context://v1/file/notes)";
+      const start = before.text.indexOf(notesChip);
+      const insertion = captureComposerDraftInsertion(key, {
+        start,
+        end: start + notesChip.length,
+      });
+      expect(
+        appendComposerDraftAttachments(key, [{ ...video, id: "clip-again" }, image], {
+          ...options,
+          insertion,
+          maxAttachments: 2,
+        }),
+      ).toBe(0);
+      // The image replaces the selected chip, so the slot that chip's file held is free.
+      const after = getComposerDraftSnapshot(key);
+      expect(after.text).toBe(before.text.replace(notesChip, ""));
+      expect(after.attachments).toEqual([video, image]);
+      await cleanup.promise;
+      expect(composerAttachmentCleanupMocks.remove).toHaveBeenCalledWith(notes.fileUri);
+      expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalledWith(image.fileUri);
+    });
+    /* fork:end no3y-media-attachment-no-chip */
   });
 
   it.each(["attachment", "context", "imported context"])(
@@ -1728,6 +1836,48 @@ describe("mobile composer drafts", () => {
     release();
     await deleted.promise;
     expect(composerAttachmentCleanupMocks.remove.mock.calls).toEqual([[file.fileUri]]);
+  });
+
+  it("lets a paste find a file whose chip was cut from the draft", async () => {
+    const environmentId = EnvironmentId.make("environment");
+    const key = `${environmentId}:cut-file`;
+    const file = {
+      type: "file" as const,
+      id: "cut-file",
+      name: "harbor-notes.txt",
+      mimeType: "text/plain",
+      sizeBytes: 1,
+      fileUri: "file:///documents/t3-composer-attachments/cut-file.txt",
+      uploadedAttachmentId: "server-cut-file",
+      uploadEnvironmentId: environmentId,
+    };
+    setComposerDraftText(key, "Paste two ");
+    appendComposerDraftAttachments(key, [file], { appendReference: true });
+    const history = createComposerDraftContextHistory();
+    try {
+      // The native editor writes the cut to the clipboard; JS sees only the text change.
+      const cut = "Paste two ";
+      const restored = history.restore(cut, getComposerDraftSnapshot(key));
+      setComposerDraftText(key, cut);
+      setComposerDraftContext(key, restored.context);
+      appendComposerDraftAttachments(key, restored.attachments, { restore: true });
+      expect(getComposerDraftSnapshot(key).attachments).toEqual([]);
+
+      // ComposerEditor serializes the upload id once the background upload has finished.
+      expect(
+        findLocalComposerClipboardAttachment(
+          [environmentId],
+          environmentId,
+          file.uploadedAttachmentId,
+        ),
+      ).toMatchObject({ id: file.id, fileUri: file.fileUri });
+      expect(
+        findLocalComposerClipboardAttachment([environmentId], environmentId, file.id),
+      ).toMatchObject({ id: file.id, fileUri: file.fileUri });
+    } finally {
+      history.dispose();
+    }
+    await releaseUnusedComposerAttachmentFiles([file]);
   });
 
   it("removes an unreferenced local file and its pending upload", async () => {

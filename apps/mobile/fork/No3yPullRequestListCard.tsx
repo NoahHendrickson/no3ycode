@@ -83,7 +83,7 @@ export const No3yPullRequestListCard = memo(
             accessibilityRole="button"
             accessibilityState={{ busy: props.busy }}
             accessibilityLabel={pullRequestListRowAccessibilityLabel(item, gt, messages)}
-            accessibilityHint={gt("Double tap to open. Touch and hold for quick actions.")}
+            accessibilityHint={gt`Double tap to open. Touch and hold for quick actions.`}
             onPress={() => props.onSelect(item)}
             disabled={props.busy}
             style={({ pressed }) => ({

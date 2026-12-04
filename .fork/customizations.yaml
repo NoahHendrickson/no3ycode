@@ -122,12 +122,15 @@
     Upstream translates the app with GT catalogs (apps/web/src/i18n/translations)
     and CI's i18n:check fails when the catalogs drift from the source. The fork
     removes upstream copy (thread search, the speech pill, the resting
-    composer's strings), so en.json keeps keys the fork's source no longer has.
-    The check lists those as kept instead of failing: dropping them would
-    rewrite every locale file and conflict on each sync. Keys missing from
-    en.json still fail, so fork copy stays plain English (the
-    no-untranslated-copy rule warns in fork-owned paths, see
-    fork-lint-cleanliness) until the fork decides to translate it.
+    composer's strings). Since GT v12 (upstream #46460, 2026-12-04 sync) the
+    catalogs are keyed by a hash of each message, and `gt generate` both adds
+    and drops keys, so the fork no longer keeps upstream's stale keys: each
+    sync takes upstream's catalogs and regenerates them from the fork's
+    source (`vp run i18n:generate` in apps/web and apps/mobile), and
+    scripts/i18n-check.ts is upstream's `gt generate --check` unchanged.
+    Fork copy stays plain English (the no-untranslated-copy rule warns in
+    fork-owned paths, see fork-lint-cleanliness); a fork string that is
+    wrapped gets a key whose locale entries hold the English seed.
   tier: 4
   files: []
   shadows: []
@@ -235,9 +238,9 @@
     underlying cost is upstream's to fix and diverging in hot upstream logic
     buys a conflict on every sync. Current carriers: imageCompression.test.ts's
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
-    deterministic work, not flake), and client-runtime threadRequests.test.ts's
-    megabyte approval-text split (upstream #43049; ~0.7 s on an M-series Mac,
-    2.4–7.9 s on hosted runners, 2026-11-29).
+    deterministic work, not flake). client-runtime threadRequests.test.ts's
+    megabyte approval-text split carried one until upstream shrank it to 64 KB
+    (2026-12-04 sync).
     session-logic.test.ts's 20,000-entry work-log benchmark carried one until
     upstream #8585 dropped its timing assertion, and client-runtime's
     persistence.test.ts snapshot-encoding property carried one until the
@@ -255,7 +258,6 @@
     - .github/workflows/ci.yml
     - .github/workflows/mobile-fingerprint-check.yml
     - apps/web/src/lib/imageCompression.test.ts
-    - packages/client-runtime/src/state/threadRequests.test.ts
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
 
@@ -1036,9 +1038,11 @@
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
-    # Upstream's render-isolation case spies an export the fork's rows never render. Its
-    # keyboard-opened thread menu case is not ported: the cards do not install upstream's sidebar
-    # tree (attachSidebarTree, which the fork's rows never carried). Follow-up.
+    # Upstream's render-isolation cases spy on upstream's row components, which the fork's rows
+    # never render. Its keyboard-opened thread menu case is not ported: the cards do not install
+    # upstream's sidebar tree (attachSidebarTree, which the fork's rows never carried). Follow-up.
+    # Its thread card layout cases are not ported: the cards keep their fixed layout and do not
+    # read upstream's customizable sidebarRowLayout (#42576).
     - apps/web/src/components/Sidebar.browser.test.tsx
     # Upstream's linked-issue sidebar badge case is not ported: the cards do not render it yet.
     - apps/web/src/components/ChatView.browser.test.tsx
@@ -8385,6 +8389,7 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/Sidebar.logic.ts
+    - apps/web/src/components/Sidebar.logic.test.ts
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
     # ScheduledRelativeLabel lives in custom/ (re-exported here), which Storybook draws alone.
@@ -11153,3 +11158,19 @@
     - apps/web/src/__fork_guards__/forkPerfOptimizations.test.ts
     - apps/web/fork/forkCssOptimize.test.ts
     - apps/mobile/fork/beadRing.test.ts
+
+- id: fork-no-star-prompt
+  intent: >
+    no3y never asks users to star pingdotgg/t3code. Upstream counts sent
+    prompts in useComposerSend and, after five, shows a toast that can star
+    the repo through the environment's GitHub account. The fork drops that
+    one call; upstream's module stays so its dismissal sync and tests merge
+    cleanly.
+  files:
+    - apps/web/src/__fork_guards__/forkNoStarPrompt.test.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/useComposerSend.ts
+    - apps/web/src/components/GitHubStarPrompt.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkNoStarPrompt.test.ts

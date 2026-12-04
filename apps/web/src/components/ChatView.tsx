@@ -1,6 +1,6 @@
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { useGT, useMessages } from "gt-react";
+import { useGT, useMessages, plural, part as gtPart } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
@@ -65,6 +65,9 @@ import { cancelHeldComposerSend, useComposerSendHeld } from "./chat/preparingCom
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
+import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
+import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
 import * as Schema from "effect/Schema";
 import {
@@ -72,6 +75,8 @@ import {
   AuthSourceControlWriteScope,
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
+  missingWorkspacePath,
+  WORKSPACE_MISSING_ERROR_CODE,
   type AssistantCitation,
   type ResponseContextRecord,
   type ChatFileAttachment,
@@ -148,6 +153,8 @@ import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   assistantCitationFromLocation,
+  selectAssistantCitationHref,
+  selectAssistantCitationKey,
   useSideChatCitationReveal,
 } from "../lib/assistantCitationNavigation";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
@@ -157,6 +164,7 @@ import { useShallow } from "zustand/react/shallow";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
+  runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
@@ -165,12 +173,14 @@ import { isElectron } from "../env";
 import { useActiveThreadRef } from "../hooks/useActiveThreadRef";
 import { composerRequiresModifier } from "../composer-logic";
 import {
+  deriveTimelineEntriesFromVisibleTurnItems,
   derivePhase,
   deriveActiveWorkStartedAt,
   deriveCanInterruptRunningThread,
   findLatestTaskList,
   findRevertCheckpoint,
   isLatestRunSettled,
+  type TimelineEntry,
 } from "../session-logic";
 import { type LegendListRef } from "@legendapp/list/react";
 import { useWorkspaceRevision } from "../hooks/useWorkspaceRevision";
@@ -202,7 +212,6 @@ import {
   selectCanvasMeasurements,
 } from "./chat/canvasStore";
 import { usePreviewSession } from "./preview/usePreviewSession";
-import { getConfiguredPreviewUrls } from "./preview/previewEmptyStateLogic";
 /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
 import { useStrayFileDropGuard } from "~/custom/chatFileDrop";
 /* fork:end fork-chat-file-drop */
@@ -215,6 +224,11 @@ import {
 import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
 import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { GuestPendingMessages } from "./chat/GuestShareControls";
+import {
+  ThreadHandoffFollower,
+  threadHandoffSendBlockReason,
+  useThreadHandoffBannerItem,
+} from "./chat/ThreadHandoffBanner";
 import { useDeviceState } from "~/state/device";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
@@ -285,12 +299,13 @@ import { type TerminalContextDraft } from "../lib/terminalContext";
 import { collectInlineContextIds } from "../lib/composerContextReferences";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useKnownTerminalSessions, useThreadRunningTerminalIds } from "../state/terminalSessions";
-import { useEnvironmentQueryRefresh } from "../state/query";
-import { revisionedQuery } from "../state/revisionedQuery";
+import { useEnvironmentQuery, useEnvironmentQueryRefresh } from "../state/query";
+import { filesystemEnvironment } from "../state/filesystem";
+import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import { useEnvironmentScope } from "~/state/session";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../state/server";
 import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
-import { threadEnvironment } from "../state/threads";
+import { environmentThreadDetails, threadEnvironment } from "../state/threads";
 import {
   resolveProviderSkillsForCwd,
   resolveProvidersForCwd,
@@ -319,6 +334,10 @@ import {
 } from "../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
+import {
+  buildComposerPromptHistoryEntries,
+  type ComposerPromptHistory,
+} from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import {
@@ -465,11 +484,12 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { observeResize } from "~/lib/observeResize";
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
 import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
+import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
-import { ThreadNow } from "./chat/ThreadNow";
+import { ThreadNow, ThreadSyncStatus } from "./chat/ThreadNow";
 import { threadRuntimeIsActive, type ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { useDelayedStatus } from "../hooks/useDelayedStatus";
 import { useTimelineFollow } from "./chat/useTimelineFollow";
@@ -558,6 +578,67 @@ type ChatViewProps =
 const DismissedFallbackWindowSchema = Schema.NullOr(Schema.String);
 
 const ignoreComposerFocus = () => {};
+
+function createPromptHistoryReader(input: {
+  readonly threadRef: ScopedThreadRef | null;
+  readonly entries: ReadonlyArray<TimelineEntry>;
+  readonly renderedRows: ReturnType<typeof useQuietThreadVisibleTurnItems>;
+}) {
+  const { threadRef, entries, renderedRows } = input;
+  return (): ComposerPromptHistory => {
+    const history =
+      threadRef && appAtomRegistry.get(environmentThreadDetails.historyAtom(threadRef));
+    const rows =
+      threadRef &&
+      appAtomRegistry.get(environmentThreadDetails.quietVisibleTurnItemsAtom(threadRef));
+    // A completed page can reach the store before React commits its timeline entries.
+    const currentEntries =
+      rows === null || rows === renderedRows
+        ? entries
+        : deriveTimelineEntriesFromVisibleTurnItems({
+            visibleTurnItems: rows.filter(isCompleteTurnItemRow),
+            optimisticMessages: [],
+            anchoredMessages: entries.flatMap((entry) =>
+              entry.kind === "message" && entry.projectedItem === undefined ? [entry.message] : [],
+            ),
+          });
+    // Recall stops at the newest gap until it has loaded the prompts inside it.
+    const gap = history?.gaps?.at(-1);
+    const cursor = gap?.cursor ?? (history?.hasMoreHistory ? history.historyCursor : null);
+    return {
+      entries: buildComposerPromptHistoryEntries(
+        currentEntries.flatMap((entry) =>
+          entry.kind === "message" &&
+          (gap === undefined ||
+            entry.projectedItem === undefined ||
+            entry.projectedItem.item.ordinal >= gap.ordinal)
+            ? [entry.message]
+            : [],
+        ),
+      ),
+      earlier:
+        threadRef && cursor !== null
+          ? {
+              cursor,
+              load: async () => {
+                await runAtomCommand(
+                  appAtomRegistry,
+                  threadEnvironment.loadEarlierHistory,
+                  {
+                    environmentId: threadRef.environmentId,
+                    input: {
+                      threadId: threadRef.threadId,
+                      ...(gap === undefined ? {} : { gapSeamItemId: gap.seamItemId }),
+                    },
+                  },
+                  { reportFailure: false },
+                );
+              },
+            }
+          : null,
+    };
+  };
+}
 
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
@@ -696,22 +777,33 @@ export default function ChatView(props: ChatViewProps) {
   const serverVisibleTurnItems = useQuietThreadVisibleTurnItems(routeThreadDetailRef);
   const serverThreadHistory = useThreadHistory(routeThreadDetailRef);
   const threadHistoryControls = (() => {
-    if (routeThreadDetailRef === null || !shouldShowLoadEarlierControl(serverThreadHistory)) {
+    const historyGaps = serverThreadHistory.gaps ?? [];
+    if (
+      routeThreadDetailRef === null ||
+      (!shouldShowLoadEarlierControl(serverThreadHistory) && historyGaps.length === 0)
+    ) {
       return undefined;
     }
     return {
       hasMoreHistory: serverThreadHistory.hasMoreHistory,
       loading: serverThreadHistory.loading,
       error: serverThreadHistory.error,
+      gaps: historyGaps,
       onLoadEarlier: (throughEntryId) => {
         void loadEarlierThreadHistory({
           environmentId: routeThreadDetailRef.environmentId,
           input: {
             threadId: routeThreadDetailRef.threadId,
-            ...(throughEntryId === undefined ? {} : { throughEntryId }),
+            // This timeline draws gaps, so a target far back loads as the page around it.
+            ...(throughEntryId === undefined ? {} : { throughEntryId, detach: true }),
           },
         });
       },
+      onLoadGap: (gapSeamItemId) =>
+        loadEarlierThreadHistory({
+          environmentId: routeThreadDetailRef.environmentId,
+          input: { threadId: routeThreadDetailRef.threadId, gapSeamItemId },
+        }),
     };
   })() as MessagesTimelineHistoryControls | undefined;
   const committedServerMessageIds = deriveCommittedServerUserMessageIds(serverVisibleTurnItems);
@@ -728,15 +820,13 @@ export default function ChatView(props: ChatViewProps) {
   const clientSettingsHydrated = useClientSettingsHydrated();
   const timestampFormat = settings.timestampFormat;
   const navigate = useNavigate();
-  // Selects primitives: an object here is new on every router store update, which
-  // re-renders ChatView on unrelated navigation state changes.
-  const citationHref = useLocation({ select: (location) => location.href });
-  const citationKey = useLocation({
-    select: (location) => location.state.assistantCitationActivation ?? location.state.__TSR_key,
-  });
-  const citationLocation = { href: citationHref, key: citationKey };
-  const locationCitation = assistantCitationFromLocation(citationLocation.href);
-  const citationActivation = citationLocation.key ?? citationLocation.href;
+  // Selects a quote link's location only: any other navigation would render the outgoing
+  // thread once more before the route's params change.
+  const citationHref = useLocation({ select: selectAssistantCitationHref });
+  const citationKey = useLocation({ select: selectAssistantCitationKey });
+  const locationCitation =
+    citationHref === null ? null : assistantCitationFromLocation(citationHref);
+  const citationActivation = citationKey ?? citationHref ?? "";
   const citationRequest = (
     locationCitation &&
     locationCitation.environmentId === environmentId &&
@@ -793,10 +883,8 @@ export default function ChatView(props: ChatViewProps) {
     if (!inserted) {
       toastManager.add({
         type: "warning",
-        title: gt("The composer is not ready"),
-        description: gt(
-          "Try citing the selection after the connection or pending input is resolved.",
-        ),
+        title: gt`The composer is not ready`,
+        description: gt`Try citing the selection after the connection or pending input is resolved.`,
       });
     }
     return inserted;
@@ -807,8 +895,8 @@ export default function ChatView(props: ChatViewProps) {
     if (!accepted) {
       toastManager.add({
         type: "warning",
-        title: gt("The composer is not ready"),
-        description: gt("Try replying after the connection or pending input is resolved."),
+        title: gt`The composer is not ready`,
+        description: gt`Try replying after the connection or pending input is resolved.`,
       });
     }
     return accepted;
@@ -902,7 +990,7 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadStartFromOriginByThreadId,
   ] = useState<Record<string, boolean>>({});
   const legendListRef = useRef<LegendListRef | null>(null);
-  const conversationArea = workspaceAreaProps("conversation", 1, gt("Conversation"));
+  const conversationArea = workspaceAreaProps("conversation", 1, gt`Conversation`);
   const [composerOverlayElement, setComposerOverlayElement] = useState<HTMLDivElement | null>(null);
   const [composerTimelineInset, setComposerTimelineInset] = useState(0);
   const composerTimelineInsetRef = useRef(0);
@@ -1076,7 +1164,7 @@ export default function ChatView(props: ChatViewProps) {
   const sideChatParent = useQuietThreadShell(sideChatParentRef);
   const parentThreadLink = (() => {
     if (sideChatParentRef !== null) {
-      const title = sideChatParent?.title ?? gt("Parent thread");
+      const title = sideChatParent?.title ?? gt`Parent thread`;
       // Embedded, the parent is the view around it.
       if (embedded) return { title, sideChat: true };
       return {
@@ -1091,7 +1179,7 @@ export default function ChatView(props: ChatViewProps) {
       };
     }
     if (parentSubagentThreadRef !== null) {
-      const title = parentSubagentThread?.title ?? gt("Parent thread");
+      const title = parentSubagentThread?.title ?? gt`Parent thread`;
       // Embedded in its parent's panel, the parent is the view around it.
       if (
         parentPanel !== undefined &&
@@ -1116,7 +1204,7 @@ export default function ChatView(props: ChatViewProps) {
     if (workflowRun !== null) {
       return {
         title: `${workflowRun.workflow} · ${workflowRun.step}`,
-        relation: { label: gt("Step of the workflow run"), actionLabel: gt("Open run") },
+        relation: { label: gt`Step of the workflow run`, actionLabel: gt`Open run` },
         open: (): void => {
           void navigate({
             to: "/workflows",
@@ -1380,6 +1468,40 @@ export default function ChatView(props: ChatViewProps) {
       ? scopeProjectRef(activeThreadEnvironmentId, activeThreadProjectId)
       : null;
   const activeProject = useProject(activeProjectRef);
+  const canMoveWorkspace = useAtomValue(canMoveThreadWorkspaceAtom(environmentId));
+  const workspacePath = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
+  const missingPath = missingWorkspacePath(serverRuntime?.lastError);
+  const workspaceError =
+    missingPath !== undefined || serverRuntime?.lastErrorCode === WORKSPACE_MISSING_ERROR_CODE;
+  const workspaceRecovery = useEnvironmentQuery(
+    isServerThread && workspacePath !== undefined && missingPath === workspacePath
+      ? filesystemEnvironment.workspaceRecovery({
+          environmentId,
+          input: {
+            path: workspacePath,
+            failureKey: serverRuntime?.lastErrorSource ?? activeLatestRun?.runId ?? routeThreadKey,
+          },
+        })
+      : null,
+  );
+  const missingWorkspace =
+    isServerThread &&
+    workspacePath !== undefined &&
+    missingPath === workspacePath &&
+    // A failed check, such as on a connection without filesystem read, must not block sending.
+    workspaceRecovery.error === null &&
+    workspaceRecovery.data?.entries[0]?.kind !== "directory"
+      ? {
+          path: workspacePath,
+          changeProject: !activeThread?.worktreePath && activeProject?.isScratch !== true,
+          canMove:
+            canMoveWorkspace &&
+            canOperateThread &&
+            activeThreadShell?.archivedAt === null &&
+            activeThreadShell.lineage.relationshipToParent !== "subagent" &&
+            threadCanStartHandoff(activeThreadShell.handoff),
+        }
+      : null;
   const activeProjectSettings = resolveProjectSettings(
     settings,
     activeProject?.id ?? null,
@@ -1437,7 +1559,6 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const handleFilePendingChangeStable = useStableCallback(handleFilePendingChange);
-  const configuredPreviewUrls = getConfiguredPreviewUrls(activeProjectScripts);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drops file surfaces from the right panel store once bootstrap shows the thread has no workspace
   useEffect(() => {
@@ -1761,7 +1882,10 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadLiveTokenUsage,
     activeProviderThread,
   );
-  const pendingBackgroundTasks = deriveThreadPendingBackgroundTasks(serverProjection);
+  const pendingBackgroundTasks = deriveThreadPendingBackgroundTasks(
+    serverProjection,
+    serverThreadShell,
+  );
   const activeWorkStartedAt =
     deriveActiveWorkStartedAt(activeActivityRun, activeRuntime, localDispatchStartedAt) ??
     runlessWorkStartedAt;
@@ -1793,7 +1917,7 @@ export default function ChatView(props: ChatViewProps) {
   const downloadFileAttachment = async (attachment: ChatFileAttachment) => {
     const connection = readPreparedConnection(environmentId);
     if (!connection) {
-      toastManager.add({ type: "error", title: gt("The environment is not connected.") });
+      toastManager.add({ type: "error", title: gt`The environment is not connected.` });
       return;
     }
 
@@ -1811,8 +1935,8 @@ export default function ChatView(props: ChatViewProps) {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: gt("Could not download {name}", { name: attachment.name }),
-        description: thrownErrorMessage(error, m) ?? gt("The attachment is unavailable."),
+        title: gt`Could not download ${{ name: attachment.name }}`,
+        description: thrownErrorMessage(error, m) ?? gt`The attachment is unavailable.`,
       });
     }
   };
@@ -1872,6 +1996,11 @@ export default function ChatView(props: ChatViewProps) {
       }) as const,
   );
   const timelineEntries = isServerThread ? serverTimelineEntries : draftTimelineEntries;
+  const readPromptHistory = createPromptHistoryReader({
+    threadRef: isServerThread ? routeThreadDetailRef : null,
+    entries: timelineEntries,
+    renderedRows: serverVisibleTurnItems,
+  });
   const timelineMessages = timelineEntries.flatMap((entry) =>
     entry.kind === "message" ? [entry.message] : [],
   );
@@ -1897,7 +2026,7 @@ export default function ChatView(props: ChatViewProps) {
     localPreparing: isLocallyPreparingWorktree,
     sendQueuesBehindSetup,
     // Include optimistic sends to retire the row before the server echo.
-    followUpSent: timelineMessages.filter((message) => message.role === "user").length > 1,
+    userMessages: timelineMessages.filter((message) => message.role === "user"),
   });
   const onCancelWorktreeSetupStable = useStableCallback(() => void cancelWorktreeSetup());
   const [dockedDraftHeroThreadKey, setDockedDraftHeroThreadKey] = useState<string | null>(null);
@@ -2081,7 +2210,8 @@ export default function ChatView(props: ChatViewProps) {
       rememberCheckoutIsRepo(environmentId, gitStatusCwd, liveIsGitRepo);
     }
   }, [environmentId, gitStatusCwd, liveIsGitRepo]);
-  const isGitRepo = liveIsGitRepo ?? recallCheckoutIsRepo(environmentId, gitStatusCwd) ?? true;
+  const knownIsGitRepo = liveIsGitRepo ?? recallCheckoutIsRepo(environmentId, gitStatusCwd);
+  const isGitRepo = knownIsGitRepo ?? true;
   // A plain folder holding tracked repositories has turn diffs without being a Git repository.
   const diffAvailable =
     isGitRepo ||
@@ -2203,7 +2333,7 @@ export default function ChatView(props: ChatViewProps) {
       const error = squashAtomCommandFailure(result);
       setThreadError(
         activeThread.id,
-        thrownErrorMessage(error, m) ?? gt("Failed to interrupt the current turn."),
+        thrownErrorMessage(error, m) ?? gt`Failed to interrupt the current turn.`,
       );
     }
   };
@@ -2233,8 +2363,8 @@ export default function ChatView(props: ChatViewProps) {
     if (prompt !== null && !composer.insertTextAtEnd(prompt, { ensureLeadingBoundary: true })) {
       toastManager.add({
         type: "error",
-        title: gt("Unable to add to chat"),
-        description: gt("The composer is busy; try again once it is ready."),
+        title: gt`Unable to add to chat`,
+        description: gt`The composer is busy; try again once it is ready.`,
       });
       return;
     }
@@ -2251,8 +2381,8 @@ export default function ChatView(props: ChatViewProps) {
     ) {
       toastManager.add({
         type: "error",
-        title: gt("Unable to add to chat"),
-        description: gt("The composer is busy; try again once it is ready."),
+        title: gt`Unable to add to chat`,
+        description: gt`The composer is busy; try again once it is ready.`,
       });
       return;
     }
@@ -2262,7 +2392,7 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:end fork-split-threads */
   const sendAppMessage = async (text: string) => {
     if (!isServerThread || activeThreadId === null) {
-      throw new Error(gt("Messages from apps need a started thread."));
+      throw new Error(gt`Messages from apps need a started thread.`);
     }
     const result = await startThreadTurn({
       environmentId,
@@ -2276,11 +2406,14 @@ export default function ChatView(props: ChatViewProps) {
     });
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
-      throw error instanceof Error ? error : new Error(gt("Could not send the app's message."));
+      throw error instanceof Error ? error : new Error(gt`Could not send the app's message.`);
     }
   };
   const sendAppMessageStable = useStableCallback(sendAppMessage);
   const queuedRunsControlRef = useRef<QueuedRunsControlHandle>(null);
+  const steerNextQueuedMessage = (repeat = false) =>
+    routeKind !== "draft" && queuedRunsControlRef.current?.steerNext(repeat) === true;
+  const steerNextQueuedMessageStable = useStableCallback(steerNextQueuedMessage);
 
   const {
     activatePanelTerminalStable,
@@ -2319,7 +2452,6 @@ export default function ChatView(props: ChatViewProps) {
   } = useProjectScriptEditing({
     environmentId,
     project: activeProject,
-    scripts: activeProjectScripts,
     settings,
   });
   const canOperatePreview = useEnvironmentScope(
@@ -2639,8 +2771,14 @@ export default function ChatView(props: ChatViewProps) {
     pendingServerThreadBranchEntry?.threadId === activeThread?.id
       ? pendingServerThreadBranchEntry
       : null;
+  // Read here so the compiler caches the setter on the id alone: activeThreadId sits behind hook calls and the
+  // thread object changes with every update, either of which rebuilds the details panel and overlay hosts.
+  // The closure, not a stable wrapper: a checkout resolving after a thread switch must write its own thread.
+  const pendingBranchThreadId = activeThread?.id ?? null;
   const setPendingServerThreadBranch = (branch: string | null) => {
-    if (activeThread) setPendingServerThreadBranchEntry({ threadId: activeThread.id, branch });
+    if (pendingBranchThreadId !== null) {
+      setPendingServerThreadBranchEntry({ threadId: pendingBranchThreadId, branch });
+    }
   };
   const envMode: DraftThreadEnvMode = canOverrideServerThreadEnvMode
     ? (pendingServerThreadEnvMode ?? draftThread?.envMode ?? derivedEnvMode)
@@ -2985,7 +3123,7 @@ export default function ChatView(props: ChatViewProps) {
     pendingApprovals.length > 0 ||
     pendingUserInputs.length > 0;
   // A typed /compact queues behind a running turn, so only the immediate compaction waits for idle.
-  const compactDisabled = compactThreadUnavailable || isWorking;
+  const compactDisabled = compactThreadUnavailable || isWorking || missingWorkspace !== null;
   const compactDisabledReason = compactDisabled
     ? !canOperateThread
       ? "This connection cannot change threads."
@@ -3109,6 +3247,7 @@ export default function ChatView(props: ChatViewProps) {
       : null,
     messages,
   );
+  const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const composerBannerItems = (() => {
     /* fork:begin fork-thread-state-cards — see .fork/customizations.yaml#fork-thread-state-cards
        A settled thread shows only its Unsettle card; the other notices come
@@ -3122,6 +3261,7 @@ export default function ChatView(props: ChatViewProps) {
     const resumeCompactionItems =
       resumeCompactionBannerItem === null ? [] : [resumeCompactionBannerItem];
     /* fork:end fork-resume-compaction-banner */
+    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3201,6 +3341,7 @@ export default function ChatView(props: ChatViewProps) {
         ...freshSessionItems,
         ...heldSendItems,
         ...systemComposerBannerItems,
+        ...handoffItems,
         /* fork:begin fork-resume-compaction-banner — see .fork/customizations.yaml#fork-resume-compaction-banner */
         ...resumeCompactionItems,
         /* fork:end fork-resume-compaction-banner */
@@ -3220,6 +3361,7 @@ export default function ChatView(props: ChatViewProps) {
       ...freshSessionItems,
       ...heldSendItems,
       ...systemComposerBannerItems,
+      ...handoffItems,
       /* fork:begin fork-resume-compaction-banner — see .fork/customizations.yaml#fork-resume-compaction-banner */
       ...resumeCompactionItems,
       /* fork:end fork-resume-compaction-banner */
@@ -3346,8 +3488,7 @@ export default function ChatView(props: ChatViewProps) {
         const next = logicalProjectEnvironments[(index + 1) % logicalProjectEnvironments.length];
         if (next) onEnvironmentChangeStable(next.environmentId);
       },
-      "thread.steerQueuedMessage": ({ event }) =>
-        routeKind !== "draft" && queuedRunsControlRef.current?.steerNext(event.repeat) === true,
+      "thread.steerQueuedMessage": ({ event }) => steerNextQueuedMessage(event.repeat),
       "thread.editQueuedMessage": ({ event }) =>
         routeKind !== "draft" &&
         composerRef.current?.isCaretAtStart() === true &&
@@ -3423,21 +3564,21 @@ export default function ChatView(props: ChatViewProps) {
   // Main-thread surfaces show this reason; `/side` sent anyway gets it as a toast.
   const sideChatDisabledReason =
     activeThread?.lineage.sideChat === true
-      ? gt("Side chats cannot start side chats.")
+      ? gt`Side chats cannot start side chats.`
       : isSubagentThread
-        ? gt("Subagent threads cannot start side chats.")
+        ? gt`Subagent threads cannot start side chats.`
         : serverConfig === null
-          ? gt("Side chats are not ready yet. Try again in a moment.")
+          ? gt`Side chats are not ready yet. Try again in a moment.`
           : serverConfig.environment.capabilities.sideChats !== true
-            ? gt("Update this environment's T3 Code server to use side chats.")
+            ? gt`Update this environment's T3 Code server to use side chats.`
             : sideChatsOffered && !isServerThread
-              ? gt("Side chats start after the first message.")
+              ? gt`Side chats start after the first message.`
               : sideChat.available &&
                   orchestrationV2WorktreePending(
                     activeThread?.worktreePath ?? null,
                     serverProjection?.runs ?? [],
                   )
-                ? gt("Available once the thread's worktree is set up.")
+                ? gt`Available once the thread's worktree is set up.`
                 : null;
   const openSideChatStable = useStableCallback(() => void sideChat.open());
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
@@ -3464,7 +3605,7 @@ export default function ChatView(props: ChatViewProps) {
     });
   const onCompactContext = () => {
     if (compactDisabled) return;
-    void sendStandaloneCommand("/compact", gt("Failed to compact context."));
+    void sendStandaloneCommand("/compact", gt`Failed to compact context.`);
   };
 
   const {
@@ -3500,7 +3641,7 @@ export default function ChatView(props: ChatViewProps) {
     activeThread,
     resumableRunId,
     hasHeldQueuedRuns,
-    canResume,
+    canResume: canResume && missingWorkspace === null,
     isSendBusy,
     isRevertingCheckpoint,
     threadDetailLoading,
@@ -3515,6 +3656,7 @@ export default function ChatView(props: ChatViewProps) {
   });
   const { onSend, captureDetachedSend } = useComposerSend({
     environmentId,
+    workspaceMissing: missingWorkspace !== null,
     routeThreadKey,
     currentRouteThreadKeyRef,
     draftId,
@@ -3529,6 +3671,7 @@ export default function ChatView(props: ChatViewProps) {
     isServerThread,
     isLocalDraftThread,
     isGitRepo,
+    knownIsGitRepo,
     phase,
     runtimeMode,
     sendEnvMode,
@@ -3733,6 +3876,7 @@ export default function ChatView(props: ChatViewProps) {
           threadId={activeThread.id}
           optimisticMessages={optimisticUserMessages}
           editingRunId={queuedRunEdit.editingRunId}
+          workspaceMissing={missingWorkspace !== null}
           editBlockedReason={queuedRunEditBlockedReason(
             { openQuestionCount: pendingUserInputs.length },
             messages,
@@ -3788,8 +3932,7 @@ export default function ChatView(props: ChatViewProps) {
   ]);
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
-  const hasThreadNow =
-    attentionNow !== null || workNow !== null || goalNow !== null || shownThreadSyncPhase !== null;
+  const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
   // The queue control is mounted for every server thread but joins the footer only while it shows
   // something, by its own rule: an optimistic message stops counting once the server has it.
@@ -3805,9 +3948,13 @@ export default function ChatView(props: ChatViewProps) {
       childInputNow?.waitingLabel ?? null,
       queuedRunCount === 0
         ? null
-        : gt("{count, plural, one {{count} queued} other {{count} queued}}", {
-            count: queuedRunCount,
-          }),
+        : gt`${plural(
+            { count: queuedRunCount },
+            {
+              one: gtPart`${{ count: queuedRunCount }} queued`,
+              other: gtPart`${{ count: queuedRunCount }} queued`,
+            },
+          )}`,
     ]
       .filter((part) => part !== null)
       .join(" · ") || null;
@@ -3821,7 +3968,8 @@ export default function ChatView(props: ChatViewProps) {
     pendingHandoff === null &&
     !hasThreadNow &&
     /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
-    pendingGuestMessageCount === 0 ? null : (
+    pendingGuestMessageCount === 0 &&
+    missingWorkspace === null ? null : (
       /* fork:end fork-queued-runs-banner */
       <>
         {pendingHandoff === null ? null : (
@@ -3840,7 +3988,6 @@ export default function ChatView(props: ChatViewProps) {
           /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
           work={forkRunStoppingNow}
           /* fork:end fork-composer-shell */
-          syncPhase={shownThreadSyncPhase}
           goal={goalNow}
         />
         {/* fork:end fork-thread-state-cards */}
@@ -3849,6 +3996,14 @@ export default function ChatView(props: ChatViewProps) {
             threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
             onImageExpand={onExpandTimelineImageStable}
             onFileOpen={openFileAttachmentStable}
+          />
+        ) : null}
+        {missingWorkspace !== null && activeThreadRef !== null ? (
+          <MissingWorkspaceWarning
+            thread={activeThreadRef}
+            {...missingWorkspace}
+            checking={workspaceRecovery.isPending}
+            onCheck={workspaceRecovery.refresh}
           />
         ) : null}
       </>
@@ -3923,7 +4078,7 @@ export default function ChatView(props: ChatViewProps) {
       visible={rightPanelOpen}
       composerDraftTarget={composerDraftTarget}
       keybindings={keybindings}
-      configuredPreviewUrls={configuredPreviewUrls}
+      previewScripts={activeProject ? activeProjectScripts : undefined}
       workspaceMutationId={workspaceMutationId}
       workspaceRevision={workspaceRevision.revision}
       getShortcutContext={getShortcutContextStable}
@@ -4160,6 +4315,15 @@ export default function ChatView(props: ChatViewProps) {
     addFolders: addDroppedFoldersToComposer,
   });
 
+  // The details fragment's compiler cache depends on these values instead of the whole thread.
+  const {
+    environmentId: detailsEnvironmentId,
+    id: detailsThreadId,
+    projectId: detailsProjectId,
+    worktreePath: detailsWorktreePath,
+  } = activeThread;
+  const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+
   const content = (
     <div
       ref={setWorkspaceLayoutElement}
@@ -4298,7 +4462,9 @@ export default function ChatView(props: ChatViewProps) {
               providerStatusDismissalKey={providerStatusDismissalKey}
               onOpenProviderSetup={openProviderSetupStable}
               threadId={activeThread.id}
-              threadError={timelineThreadError}
+              threadError={
+                workspaceError && threadErrorIsServerRuntimeError ? null : timelineThreadError
+              }
               threadErrorClass={
                 threadErrorIsServerRuntimeError ? (serverRuntime?.lastErrorClass ?? null) : null
               }
@@ -4386,6 +4552,11 @@ export default function ChatView(props: ChatViewProps) {
                   {...(onOpenWorktreeSetupTerminal ? { onOpenWorktreeSetupTerminal } : {})}
                   isPreparingWorktree={isPreparingWorktree}
                   footer={timelineFooter}
+                  footerStatus={
+                    shownThreadSyncPhase === null ? null : (
+                      <ThreadSyncStatus phase={shownThreadSyncPhase} />
+                    )
+                  }
                   listRef={legendListRef}
                   runs={serverProjection?.runs ?? []}
                   latestRun={activeActivityRun}
@@ -4622,7 +4793,7 @@ export default function ChatView(props: ChatViewProps) {
                                 activeThreadId={activeThreadId}
                                 activeThread={activeThread}
                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
-                                promptHistoryEntries={timelineEntries}
+                                readPromptHistory={readPromptHistory}
                                 forceExpandedOnMobile={
                                   forceExpandedMobileComposer && isDraftHeroState
                                 }
@@ -4645,27 +4816,31 @@ export default function ChatView(props: ChatViewProps) {
                                   queuedRunEdit.isSaving ||
                                   isResuming
                                 }
-                                canResume={canResume}
+                                canResume={canResume && missingWorkspace === null}
                                 isRevertingCheckpoint={isRevertingCheckpoint}
                                 sendDisabledReason={
                                   !canOperateThread
-                                    ? gt("This connection cannot change threads.")
-                                    : isEnvironmentChanging
-                                      ? gt("Preparing machine")
-                                      : isRevertingCheckpoint
-                                        ? gt("Rewinding conversation")
-                                        : feedbackUploading
-                                          ? gt("Sending feedback")
-                                          : threadDetailLoading
-                                            ? gt("Messages loading")
-                                            : worktreeSetupBlocksSend
-                                              ? gt("Preparing worktree")
-                                              : /* fork:begin fork-new-agent-draft */
-                                                draftProjectAssignmentPending
-                                                ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-                                                  "Preparing project"
-                                                : /* fork:end fork-new-agent-draft */
-                                                  projectCloneSendBlockReason
+                                    ? gt`This connection cannot change threads.`
+                                    : ((missingWorkspace && !queuedRunEdit.isEditing
+                                        ? gt`Workspace folder missing`
+                                        : null) ??
+                                      threadHandoffSendBlockReason(activeThreadShell, messages) ??
+                                      (isEnvironmentChanging
+                                        ? gt`Preparing machine`
+                                        : isRevertingCheckpoint
+                                          ? gt`Rewinding conversation`
+                                          : feedbackUploading
+                                            ? gt`Sending feedback`
+                                            : threadDetailLoading
+                                              ? gt`Messages loading`
+                                              : worktreeSetupBlocksSend
+                                                ? gt`Preparing worktree`
+                                                : /* fork:begin fork-new-agent-draft */
+                                                  draftProjectAssignmentPending
+                                                  ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
+                                                    "Preparing project"
+                                                  : /* fork:end fork-new-agent-draft */
+                                                    projectCloneSendBlockReason))
                                 }
                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                 bannerItems={
@@ -4742,6 +4917,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onPageScrollRelease={onComposerPageScrollReleaseStable}
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
+                                onSteerNextQueuedMessage={steerNextQueuedMessageStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
                                 onInterrupt={onInterruptStable}
@@ -4868,10 +5044,10 @@ export default function ChatView(props: ChatViewProps) {
                     }
                     handle={threadPanelPopoverHandle}
                     forceNewWorktree={multipleModelSelections !== null}
-                    environmentId={activeThread.environmentId}
-                    threadId={activeThread.id}
-                    projectId={activeThread.projectId}
-                    worktreePath={activeThread.worktreePath}
+                    environmentId={detailsEnvironmentId}
+                    threadId={detailsThreadId}
+                    projectId={detailsProjectId}
+                    worktreePath={detailsWorktreePath}
                     isServerThread={isServerThread}
                     {...(draftId ? { draftId } : {})}
                     composerDraftTarget={composerDraftTarget}
@@ -4936,15 +5112,15 @@ export default function ChatView(props: ChatViewProps) {
                       sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                       contextWindow: activeContextWindow,
                     }}
-                    taskList={findLatestTaskList(serverProjection)}
+                    taskList={detailsTaskList}
                   />
                 )}
                 {/* fork:end fork-new-agent-draft */}
 
                 <PullRequestThreadDialogHost
                   threadKey={activeThreadKey}
-                  environmentId={activeThread.environmentId}
-                  threadId={activeThread.id}
+                  environmentId={detailsEnvironmentId}
+                  threadId={detailsThreadId}
                   cwd={activeProject?.workspaceRoot ?? null}
                   onPrepared={handlePreparedPullRequestThreadStable}
                 />
@@ -4970,6 +5146,9 @@ export default function ChatView(props: ChatViewProps) {
             onAddTerminalContext={addTerminalContextToDraftStable}
           />
         )}
+        {activeThreadRef && !embedded ? (
+          <RightPanelTerminalReconciler threadRef={activeThreadRef} />
+        ) : null}
       </div>
 
       {/* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */}
@@ -5107,6 +5286,7 @@ export default function ChatView(props: ChatViewProps) {
           A global singleton: with two panes, only the focused one hosts it. */}
       {splitPane.focused && !embedded ? <LinkPullRequestDialogHost /> : null}
       {/* fork:end fork-split-threads */}
+      {embedded || backgroundThread ? null : <ThreadHandoffFollower shell={activeThreadShell} />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />
     </div>

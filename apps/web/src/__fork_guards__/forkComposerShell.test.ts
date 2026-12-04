@@ -721,7 +721,7 @@ describe("fork guard: fork-composer-shell", () => {
     // Refine submit into the cluster as a direct child, and a `> button`
     // rule would squash it and steal its hover.
     expect(chatComposer).toContain('data-fork-composer-action="attach"');
-    expect(chatComposer).toContain('aria-label={gt("Attach files")}');
+    expect(chatComposer).toContain("aria-label={gt`Attach files or a folder`}");
     // Attach leads the control row's left slot, ahead of the mic and the
     // mode controls (Full access); send trails the prompt alone.
     expect(chatComposer).toMatch(/const composerAttachAction = showComposerAttachAction \? \(/u);

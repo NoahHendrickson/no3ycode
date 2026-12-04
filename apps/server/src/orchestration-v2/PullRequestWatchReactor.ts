@@ -127,7 +127,14 @@ interface HeldWake {
 
 const watchKey = ({ thread, watch }: WatchTarget) => `${thread.id} ${watch.startedAt}`;
 
-type WatchEndReason = "merged" | "closed" | "unreadable" | "comment-limit" | "settled" | "stopped";
+type WatchEndReason =
+  | "merged"
+  | "closed"
+  | "unreadable"
+  | "comment-limit"
+  | "settled"
+  | "moved"
+  | "stopped";
 
 interface WatchLife {
   readonly threadId: string;
@@ -574,7 +581,11 @@ export const make = Effect.gen(function* () {
   /* fork:begin fork-delegated-children-watch-prs — see .fork/customizations.yaml#fork-delegated-children-watch-prs
      A delegated child keeps its watch; a native subagent can never start one. */
   const endsWithoutRead = ({ thread }: WatchTarget): WatchEndReason | undefined =>
-    thread.settledOverride === "settled" || thread.settledAt !== null ? "settled" : undefined;
+    thread.handoff?.state === "departed"
+      ? "moved"
+      : thread.settledOverride === "settled" || thread.settledAt !== null
+        ? "settled"
+        : undefined;
   /* fork:end fork-delegated-children-watch-prs */
 
   const eachTarget = <E>(
@@ -799,6 +810,8 @@ export const make = Effect.gen(function* () {
         ending.push([target, reason]);
         continue;
       }
+      // The watch must survive a failed handoff, but it cannot wake the source during the move.
+      if (target.thread.handoff?.state === "departing") continue;
       // Group by project because checkout access differs; one failure must not end another project's watches.
       const key = `${target.thread.projectId} ${threadPullRequestKeyOf(target.link)}`;
       byPullRequest.set(key, [...(byPullRequest.get(key) ?? []), target]);

@@ -8,7 +8,7 @@ import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import Layers01Icon from "@hugeicons/core-free-icons/Layers01Icon";
 import type { PullRequestListLine } from "@t3tools/client-runtime/thread-pull-requests";
 import type { PullRequestChecksState, PullRequestReviewDecision } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { select, useGT } from "gt-react-native";
 import type { ReactElement } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -80,15 +80,19 @@ function No3yLinkedPullRequestCards(props: CardsProps) {
     >
       {lines.length === 0 ? (
         <Text className="pt-6 text-center text-sm text-foreground-muted">
-          {gt(
-            "{term, select, mr {No linked merge requests.} cr {No linked change requests.} other {No linked pull requests.}}",
+          {gt`${select(
             { term },
-          )}
+            {
+              mr: "No linked merge requests.",
+              cr: "No linked change requests.",
+              other: "No linked pull requests.",
+            },
+          )}`}
         </Text>
       ) : (
         <>
           <Text style={{ fontSize: 13, color: palette.sectionInk, marginHorizontal: 4 }}>
-            {gt("{open} open · {linked} linked", { open: openCount, linked: lines.length })}
+            {gt`${{ open: openCount }} open · ${{ linked: lines.length }} linked`}
           </Text>
           {no3yPullRequestCards(lines).map((card) => (
             <No3yGlassCard key={card[0]!.chainKey} palette={palette}>
@@ -104,7 +108,7 @@ function No3yLinkedPullRequestCards(props: CardsProps) {
                 >
                   <HugeIcon icon={Layers01Icon} filled size={12} color={palette.metaInk} />
                   <Text style={{ fontSize: 12, color: palette.metaInk }}>
-                    {gt("Stack of {size}", { size: card.length })}
+                    {gt`Stack of ${{ size: card.length }}`}
                   </Text>
                 </View>
               ) : null}
@@ -163,7 +167,7 @@ function Layer(props: {
   const statuses = [
     model.conflict === null
       ? null
-      : { key: "conflict", text: gt("Conflicts"), color: palette.statusFailed },
+      : { key: "conflict", text: gt`Conflicts`, color: palette.statusFailed },
     model.review === null
       ? null
       : {
@@ -171,7 +175,7 @@ function Layer(props: {
           text: model.review.label,
           color: reviewInk?.(palette) ?? palette.metaInk,
         },
-    model.watching ? { key: "watching", text: gt("Watching"), color: palette.metaInk } : null,
+    model.watching ? { key: "watching", text: gt`Watching`, color: palette.metaInk } : null,
   ].filter((status) => status !== null);
 
   return (
@@ -242,7 +246,7 @@ function Layer(props: {
           numberOfLines={2}
           style={{ fontSize: 15, lineHeight: 20, ...NO3Y_FONT.medium, color: palette.titleInk }}
         >
-          {snapshot?.title ?? gt("Waiting for host state")}
+          {snapshot?.title ?? gt`Waiting for host state`}
         </Text>
         <Text style={{ fontSize: 13, color: palette.metaInk }}>
           {link.repository.split("/").at(-1)}

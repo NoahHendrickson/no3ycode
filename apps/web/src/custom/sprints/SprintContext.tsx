@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
-import { revisionedQuery } from "~/state/revisionedQuery";
+import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 
 import { ChevronLeftIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";

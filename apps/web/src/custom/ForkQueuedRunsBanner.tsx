@@ -115,6 +115,7 @@ export function ForkQueuedRunsBanner({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  readonly workspaceMissing?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly editBlockedReason: string | null;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
@@ -155,10 +156,13 @@ export function ForkQueuedRunsBanner({
   const queued = workflow?.queuedRuns ?? [];
   const activeRun = workflow?.activeRun ?? null;
   // A fresh message (armed by /clear) starts its own turn: it may skip compaction, but not steer.
-  const canSendRun = (freshContext: boolean) =>
-    workflow?.canSendNow === true ||
-    (workflow?.canPromoteToSteer === true &&
-      (!freshContext || workflow.promoteSkipsCompaction === true));
+  // Stop blocks promotion until it settles; a missing workspace blocks every send.
+  const canSendRun = (freshContext: boolean, stopBlocksPromotion = false) =>
+    !props.workspaceMissing &&
+    (workflow?.canSendNow === true ||
+      (workflow?.canPromoteToSteer === true &&
+        !stopBlocksPromotion &&
+        (!freshContext || workflow.promoteSkipsCompaction === true)));
   const canReorder = queued.length > 1;
   const queuedImageUrlById = new Map(
     queuedImageAttachmentUrls.flatMap((url, index) => {
@@ -168,38 +172,42 @@ export function ForkQueuedRunsBanner({
   );
   const optimisticQueued = forkUnacknowledgedQueuedMessages(projection, props.optimisticMessages);
   const items = [
-    ...queued.map(({ run, text, attachments, context, message }, serverIndex) => ({
-      key: run.id,
-      sender: queuedSender(message),
-      runId: run.id,
-      messageId: run.userMessageId,
-      freshContext: run.freshContext === true,
-      serverIndex,
-      text,
-      // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
-      editable: context?.guest === undefined,
-      attachments,
-      records: context?.records ?? [],
-      // Without its message the row shows a placeholder, and stashing it would lose the real one.
-      stashBlockedReason:
-        message === undefined
-          ? "This message is still loading"
-          : queuedRunStashBlockReason({ text, attachments, guest: context?.guest !== undefined }),
-      thumbnails: attachments
-        .filter((attachment) => attachment.type === "image")
-        .map<QueuedRowThumbnail>((attachment) => ({
-          key: attachment.id,
-          name: attachment.name,
-          url: queuedImageUrlById.get(attachment.id) ?? null,
-        })),
-      pending: false,
-    })),
+    ...queued.map(
+      ({ run, text, attachments, context, message, stopBlocksPromotion }, serverIndex) => ({
+        key: run.id,
+        stopBlocksPromotion,
+        sender: queuedSender(message),
+        runId: run.id,
+        messageId: run.userMessageId,
+        freshContext: run.freshContext === true,
+        serverIndex,
+        text,
+        // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
+        editable: context?.guest === undefined,
+        attachments,
+        records: context?.records ?? [],
+        // Without its message the row shows a placeholder, and stashing it would lose the real one.
+        stashBlockedReason:
+          message === undefined
+            ? "This message is still loading"
+            : queuedRunStashBlockReason({ text, attachments, guest: context?.guest !== undefined }),
+        thumbnails: attachments
+          .filter((attachment) => attachment.type === "image")
+          .map<QueuedRowThumbnail>((attachment) => ({
+            key: attachment.id,
+            name: attachment.name,
+            url: queuedImageUrlById.get(attachment.id) ?? null,
+          })),
+        pending: false,
+      }),
+    ),
     ...optimisticQueued.map((message) => ({
       key: message.id,
       sender: null,
       runId: null,
       messageId: null,
       freshContext: false,
+      stopBlocksPromotion: false,
       serverIndex: null,
       text: message.text,
       editable: true,
@@ -274,6 +282,8 @@ export function ForkQueuedRunsBanner({
     steerNext(repeat) {
       const next = queued[0];
       if (!next || !canSendRun(next.run.freshContext === true)) return false;
+      // Keep the chord while Stop settles, or the composer takes it as a line break.
+      if (!canSendRun(next.run.freshContext === true, next.stopBlocksPromotion)) return true;
       if (!repeat && busyRunId === null) void sendQueuedMessage(next.run.id);
       return true;
     },
@@ -574,7 +584,7 @@ export function ForkQueuedRunsBanner({
                                 disabled={
                                   item.runId === null ||
                                   busyRunId !== null ||
-                                  !canSendRun(item.freshContext)
+                                  !canSendRun(item.freshContext, item.stopBlocksPromotion)
                                 }
                                 onClick={() => {
                                   if (item.runId !== null) void sendQueuedMessage(item.runId);

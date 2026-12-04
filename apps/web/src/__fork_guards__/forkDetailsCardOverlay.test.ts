@@ -14,6 +14,7 @@ const canvasModel = (width: number) =>
       maxChatWidth: 736,
       maxHtmlPreviewWidth: 736,
       minChatWidth: 640,
+      detailsCardWidth: 280,
       composerHeight: 120,
       timelineGutter: 0,
       findBar: null,

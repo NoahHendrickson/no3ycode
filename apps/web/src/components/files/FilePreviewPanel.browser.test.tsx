@@ -3,16 +3,18 @@ import {
   EnvironmentId,
   ThreadId,
   type ClientSettings,
+  ProjectReadFileError,
   type ProjectReadFileResult,
 } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import JSZip from "jszip";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { cdp, userEvent } from "vite-plus/test/browser";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import appCss from "~/index.css?inline";
 import { isMacPlatform } from "~/lib/utils";
+import { ToastProvider } from "~/components/ui/toast";
 import {
   createWorkspaceFocusController,
   startWorkspaceFocus,
@@ -21,6 +23,7 @@ import {
 
 const state = vi.hoisted(() => ({
   file: null as ProjectReadFileResult | null,
+  readError: null as ProjectReadFileError | null,
   fileRefresh: vi.fn(),
   optimistic: null as ProjectReadFileResult | null,
   writeFile: vi.fn(),
@@ -171,7 +174,7 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
     data: state.file,
     error: null,
     isPending: false,
-    readError: null,
+    readError: state.readError,
     isNotFile: false,
     isFile: true,
     refresh: state.fileRefresh,
@@ -194,7 +197,6 @@ import {
   updateClientSettings,
 } from "~/hooks/useSettings";
 import { I18nProvider } from "~/i18n/I18nProvider";
-import { initializeI18n } from "~/i18n/initializeI18n";
 import { startI18n, whenLocaleReady } from "~/i18n/runtime";
 import { ensureLocalApi } from "~/localApi";
 import FilePreviewPanel from "./FilePreviewPanel";
@@ -217,6 +219,7 @@ function setup() {
   localStorage.setItem(keys[0]!, "false");
   localStorage.setItem(keys[1]!, "true");
   state.file = null;
+  state.readError = null;
   state.fileRefresh.mockReset();
   state.optimistic = null;
   state.assetUrl = { _tag: "Loading" };
@@ -389,6 +392,49 @@ describe("source file focus", () => {
     await userEvent.keyboard("{Enter}");
     await vi.waitFor(editorHasFocus);
   });
+
+  it("does not trap panel focus on the hidden proxy for a read-only workspace file", async () => {
+    using _settings = setup();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    using _style = { [Symbol.dispose]: () => style.remove() };
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["typescript"] });
+    const panel = () => (
+      <div {...workspaceAreaProps("panel", 1, "Workspace panel")}>
+        <div data-right-panel-surface-content>{filePreview("server.ts")}</div>
+      </div>
+    );
+    const expectVisiblePanelControl = () => {
+      const active = document.activeElement;
+      expect(active).toBeInstanceOf(HTMLElement);
+      expect(active?.matches(".sr-only, [data-file-content-focus]")).toBe(false);
+      expect(active?.closest("[data-right-panel-surface-content]")).not.toBeNull();
+    };
+
+    await using screen = await render(panel());
+    const focus = createWorkspaceFocusController(document);
+    using _focus = { [Symbol.dispose]: focus.dispose };
+    expect(focus.focus("panel")).toBe(true);
+    expect(document.activeElement?.matches("[data-file-content-focus]")).toBe(true);
+
+    state.file = {
+      relativePath: "server.ts",
+      contents: "const server = 1;\n",
+      byteLength: 18,
+      truncated: false,
+      readOnly: true,
+    };
+    await screen.rerender(panel());
+    await vi.waitFor(() => {
+      expect(document.querySelector("[data-file-content-focus]")).toBeNull();
+      expectVisiblePanelControl();
+    });
+
+    (document.activeElement as HTMLElement).blur();
+    expect(focus.focus("panel", false)).toBe(true);
+    expectVisiblePanelControl();
+  });
 });
 
 describe("source file scroll", () => {
@@ -551,6 +597,58 @@ describe("source file scroll", () => {
     state.diffWorkersReady = true;
     await screen.rerender(hostFile({ line: 82, requestId: 1 }));
     await vi.waitFor(lineIsCentered);
+  });
+
+  it("reveals a large file's requested line once the line arrives past the preview", async () => {
+    using _settings = setup();
+    using _style = withAppCss();
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["text"] });
+    const lines = (count: number) =>
+      Array.from({ length: count }, (_, i) => `large ${i + 1}`).join("\n");
+    const download = Promise.withResolvers<Response>();
+    const requested = Promise.withResolvers<void>();
+    state.file = {
+      relativePath: "large.log",
+      contents: lines(100),
+      byteLength: 2_000_000,
+      truncated: true,
+    };
+    state.assetUrl = {
+      _tag: "Success",
+      url: "/assets/large.log",
+      expiresAt: Number.MAX_SAFE_INTEGER,
+    };
+    const realFetch = globalThis.fetch;
+    using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      if (new URL(String(input), location.href).pathname !== "/assets/large.log") {
+        return realFetch(input, init);
+      }
+      requested.resolve();
+      return download.promise;
+    });
+    const root = () => document.querySelector("diffs-container")?.shadowRoot;
+    const expectRevealed = (line: number) => {
+      const target = root()?.querySelector(`[data-line="${line}"]`);
+      expect(target?.hasAttribute("data-file-link-reveal")).toBe(true);
+      const box = target!.getBoundingClientRect();
+      const viewport = document
+        .querySelector<HTMLElement>(".file-preview-virtualizer")!
+        .getBoundingClientRect();
+      expect(box.top).toBeGreaterThanOrEqual(viewport.top);
+      expect(box.bottom).toBeLessThanOrEqual(viewport.bottom);
+    };
+
+    await using screen = await render(
+      sized(filePreview("large.log", null, { line: 100, requestId: 1 })),
+    );
+    await requested.promise;
+    await vi.waitFor(() => expectRevealed(100));
+
+    await screen.rerender(sized(filePreview("large.log", null, { line: 450, requestId: 2 })));
+    await vi.waitFor(() => expect(root()?.querySelector("[data-file-link-reveal]")).toBeNull());
+
+    download.resolve(new Response(`${lines(500)}\n`));
+    await vi.waitFor(() => expectRevealed(450));
   });
 
   it.each([
@@ -1020,6 +1118,39 @@ describe("save file", () => {
   });
 });
 
+describe("binary file previews", () => {
+  it("switches a CSV that is not UTF-8 to source with its one table toggle", async () => {
+    using _settings = setup();
+    using _style = withAppCss();
+    // "张三" in GBK, which the server cannot read as text.
+    const csv = new Blob(["Name,Role\n", new Uint8Array([0xd5, 0xc5, 0xc8, 0xfd]), ",Engineer\n"]);
+    const url = URL.createObjectURL(csv);
+    using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(url) };
+    state.mintUrl.mockResolvedValue(url);
+    state.readError = new ProjectReadFileError({
+      cwd: "/workspace",
+      relativePath: "people.csv",
+      failure: "binary_file",
+    });
+    state.assetUrl = {
+      _tag: "Success",
+      url,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+    };
+    await using screen = await render(sized(filePreview("people.csv")));
+    const cell = screen.getByRole("cell", { name: "Engineer", exact: true });
+    await expect.element(cell).toBeVisible();
+
+    const showSource = screen.getByRole("button", { name: "Show source", exact: true });
+    expect(showSource.elements()).toHaveLength(1);
+    await userEvent.click(showSource.first());
+    await expect.element(cell).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Show table" })).toBeVisible();
+    // The bytes are not UTF-8, so the source shows replacement characters before the comma.
+    await expect.element(screen.getByText(/,Engineer$/)).toBeVisible();
+  });
+});
+
 describe("workspace image previews", () => {
   it("omits the word-wrap toggle on SVG image previews", async () => {
     using _settings = setup();
@@ -1254,7 +1385,7 @@ describe("table preview select all", () => {
           .getByRole("table", { name: "catalog.sqlite: products" })
           .element().parentElement;
         await act(() =>
-          screen.container.querySelector<HTMLButtonElement>('[aria-label="Table"]')!.focus(),
+          screen.container.querySelector<HTMLButtonElement>('[aria-label="Next rows"]')!.focus(),
         );
         await userEvent.tab();
         expect(document.activeElement).toBe(scroller);
@@ -2099,14 +2230,14 @@ it("groups a truncated preview's byte count in the app language, not the browser
       byteLength: 2_345_678,
       truncated: true,
     };
-    await using screen = await render(<I18nProvider>{filePreview("flow.mmd")}</I18nProvider>);
+    await using screen = await render(<I18nProvider>{filePreview("flow.mmd")}</I18nProvider>, {
+      locale: false,
+    });
     const byteCount = () => /einer (\S+) Byte/.exec(screen.container.textContent ?? "")?.[1];
     await vi.waitFor(() => expect(byteCount()).toBe("2.345.678"));
   } finally {
     await setLanguage("en");
     __resetClientSettingsPersistenceForTests();
-    // Restore the GT fallback locale for tests that render without an I18nProvider.
-    initializeI18n(() => {});
   }
 });
 
@@ -2224,4 +2355,70 @@ it("selects only notebook content on Cmd/Ctrl+A", async () => {
   await userEvent.click(screen.getByText("Quarterly analysis notes."));
   await userEvent.keyboard(selectAllKey);
   expectNotebookOnlySelection();
+});
+
+it("reports a denied clipboard write for a CSV past the 1 MB preview", async () => {
+  using _settings = setup();
+  const csv = "Event,Status\nEvent 1,done\nEvent 2,done\n";
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  using _url = { [Symbol.dispose]: () => URL.revokeObjectURL(url) };
+  state.file = {
+    relativePath: "events.csv",
+    contents: "Event,Status\n",
+    byteLength: 1_200_000,
+    truncated: true,
+  };
+  // The fragment keeps the panel's appended revision query out of the blob URL.
+  state.assetUrl = { _tag: "Success", url: `${url}#`, expiresAt: Number.MAX_SAFE_INTEGER };
+  await using screen = await render(
+    <ToastProvider timeout={0}>{sized(filePreview("events.csv"))}</ToastProvider>,
+  );
+  using write = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockRejectedValue(new DOMException("Write permission denied.", "NotAllowedError"));
+  // A cold large-text worker can take longer than the default wait to index on CI.
+  await expect.element(screen.getByText(/2 rows · 2 columns ·/), { timeout: 10_000 }).toBeVisible();
+
+  await screen.getByRole("button", { name: "Copy contents" }).click();
+  await expect.element(page.getByText("Could not copy file")).toBeVisible();
+  expect(write).toHaveBeenCalledWith(csv);
+  expect(screen.getByRole("button", { name: "Copied" }).query()).toBeNull();
+});
+
+it.each([
+  { label: "a file", truncated: false },
+  { label: "a file past the 1 MB preview", truncated: true },
+])("does not carry the copied indicator from $label to another file", async ({ truncated }) => {
+  using _settings = setup();
+  const show = (name: string) => {
+    state.file = {
+      relativePath: `${name}.txt`,
+      contents: `${name}\n`,
+      byteLength: truncated ? 1_200_000 : name.length + 1,
+      truncated,
+    };
+    state.assetUrl = {
+      _tag: "Success",
+      url: `/assets/${name}.txt`,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+    };
+    return filePreview(`${name}.txt`);
+  };
+  const realFetch = globalThis.fetch;
+  using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+    const name = /^\/assets\/(\w+)\.txt$/.exec(new URL(String(input), location.href).pathname);
+    return name ? Promise.resolve(new Response(`${name[1]} body\n`)) : realFetch(input, init);
+  });
+  await using screen = await render(show("alpha"));
+  using _write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  if (truncated) await expect.element(screen.getByText("alpha body")).toBeVisible();
+
+  await screen.getByRole("button", { name: "Copy contents" }).click();
+  await expect.element(screen.getByRole("button", { name: "Copied" })).toBeVisible();
+
+  await screen.rerender(show("beta"));
+  // Check before any wait: polling or loading can outlast useCopyToClipboard's 2s reset timer.
+  expect(screen.getByRole("button", { name: "Copied" }).query()).toBeNull();
+  expect(screen.getByRole("button", { name: "Copy contents" }).query()).not.toBeNull();
+  if (truncated) await expect.element(screen.getByText("beta body")).toBeVisible();
 });

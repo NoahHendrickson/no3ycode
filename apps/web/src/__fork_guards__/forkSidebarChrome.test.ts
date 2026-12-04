@@ -201,7 +201,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(chrome).not.toContain('to: "/issues"');
     expect(chrome).not.toContain("hideUsage");
     expect(chrome).toMatch(
-      /<SidebarUtilityItem\s+icon=\{<ChartNoAxesColumnIcon \/>\}\s+label=\{gt\("Usage"\)\}/u,
+      /<SidebarUtilityItem\s+icon=\{<ChartNoAxesColumnIcon \/>\}\s+label=\{gt`Usage`\}/u,
     );
   });
 

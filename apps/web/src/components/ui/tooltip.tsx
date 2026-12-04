@@ -138,7 +138,10 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   );
 }
 
-function TooltipPositioner(props: TooltipPrimitive.Positioner.Props) {
+function TooltipPositioner({
+  instantPosition = false,
+  ...props
+}: TooltipPrimitive.Positioner.Props & { instantPosition?: boolean }) {
   const titlebarHeight = useNativeTitlebarHeight();
   const holdPositionOnExit = use(TooltipScrollContext)?.holdPositionOnExit;
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
@@ -160,6 +163,7 @@ function TooltipPositioner(props: TooltipPrimitive.Positioner.Props) {
         "pointer-events-none z-[140] max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none",
         // Defer repositioning until the popup's fade finishes when its trigger scrolls away.
         holdPositionOnExit && "data-closed:delay-(--default-transition-duration)",
+        instantPosition && "transition-none",
       )}
       collisionPadding={{
         top: COLLISION_PADDING + titlebarHeight,
@@ -187,6 +191,7 @@ function TooltipPopup({
   side = "top",
   variant = "default",
   anchor,
+  instantPosition = false,
   children,
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
   forkNub = true,
@@ -202,6 +207,8 @@ function TooltipPopup({
   /** Inlet's nub and its standoff; a card that hangs as a tab (the row hover card) opts out. */
   forkNub?: boolean;
   /* fork:end fork-inlet-theme */
+  /** Move to a new anchor at once rather than sliding from the previous one. */
+  instantPosition?: boolean;
 }) {
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
   // Inlet stands off by the nub's depth so its tip meets the trigger; read per positioning.
@@ -225,6 +232,7 @@ function TooltipPopup({
           positionerSideOffset
           /* fork:end fork-inlet-theme */
         }
+        instantPosition={instantPosition}
       >
         <TooltipPrimitive.Popup
           className={cn(
@@ -264,6 +272,8 @@ function TooltipPopup({
 
 /** The enclosing TooltipScrollDismissArea's tracker, for triggers that bypass TooltipTrigger. */
 const useTooltipScrollTracker = () => use(TooltipScrollContext)?.tracker ?? null;
+/** Whether the enclosing TooltipScrollDismissArea keeps a closing tooltip where it opened. */
+const useTooltipHoldPositionOnExit = () => use(TooltipScrollContext)?.holdPositionOnExit ?? false;
 
 export {
   TooltipProvider,
@@ -271,5 +281,6 @@ export {
   TooltipTrigger,
   TooltipPopup,
   TooltipScrollDismissArea,
+  useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,
 };

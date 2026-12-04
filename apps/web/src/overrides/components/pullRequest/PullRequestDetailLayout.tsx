@@ -32,10 +32,10 @@ export function PullRequestBranchFlow({
       {compact ? null : <GitBranchIcon aria-hidden className="size-3.5 shrink-0 opacity-70" />}
       <span className="flex min-w-12 shrink text-foreground/85">{head}</span>
       <ArrowRightIcon
-        aria-label={gt("merges into", {
-          $context:
+        aria-label={gt({
+          context:
             "screen reader label for an arrow between the head branch, read before it, and the base branch it merges into, read after it",
-        })}
+        })`merges into`}
         className={cn("shrink-0 opacity-50", compact ? "size-3" : "size-3.5")}
       />
       {base}

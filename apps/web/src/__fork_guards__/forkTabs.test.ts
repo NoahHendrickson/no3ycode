@@ -81,7 +81,7 @@ describe("fork-tabs", () => {
       // Upstream's label is translated; the fork's editor keeps the literal.
       const label = Math.max(
         source.indexOf('aria-label="Days to run"'),
-        source.indexOf('aria-label={gt("Days to run")}'),
+        source.indexOf("aria-label={gt`Days to run`}"),
       );
       const tag = source.slice(
         source.lastIndexOf("<ToggleGroup", label),

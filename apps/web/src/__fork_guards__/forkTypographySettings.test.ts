@@ -25,7 +25,9 @@ describe("fork guard: fork-typography-settings", () => {
   it("keeps upstream's IME guard on the font family fields", () => {
     const shadow = readSibling("../overrides/components/settings/TypographySettings.tsx");
     expect(shadow).toContain("if (event.nativeEvent.isComposing || event.keyCode === 229) return;");
-    expect(shadow).toContain('if (event.key === "Escape" && draft !== value) {');
+    expect(shadow).toMatch(
+      /event\.key === "Escape" &&\s*\(draftTrimmed !== trimmed \|\| \(!draftSettled && draft !== value\)\)/u,
+    );
   });
 
   it("stamps both sizes on the root before first render", () => {

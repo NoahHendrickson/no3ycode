@@ -30,7 +30,7 @@ describe("fork guard: no3y-live-activity", () => {
     );
     expect(settings).toContain("const hidesLiveActivities = isNo3yIosApp();");
     const gate = settings.indexOf("{hidesLiveActivities ? null : (");
-    const row = settings.indexOf('gt("Live Activity Updates")');
+    const row = settings.indexOf("gt`Live Activity Updates`");
     const close = settings.indexOf("</>", row);
     expect(gate).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(gate);

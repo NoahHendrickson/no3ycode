@@ -862,6 +862,8 @@ function ThreadTab(props: {
               />
             }
             badge={prBadge}
+            environmentId={thread.environmentId}
+            projectId={thread.projectId}
             pullRequests={thread.pullRequests}
             number={pr?.number ?? currentLinkedPr?.number}
             url={pr?.url ?? currentLinkedPr?.url}

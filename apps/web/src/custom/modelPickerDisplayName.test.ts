@@ -65,17 +65,21 @@ describe("triggerModelName", () => {
 
   it("names a reseller when its icon is hidden", () => {
     expect(triggerModelName("Claude Opus 5.5", { driverKind: cursor }, hidden)).toBe(
-      "Cursor Opus 5.5",
+      "Grok Build Opus 5.5",
     );
     expect(triggerModelName("Composer 2", { driverKind: cursor }, hidden)).toBe(
-      "Cursor Composer 2",
+      "Grok Build Composer 2",
     );
   });
 
   it("never doubles a reseller name the catalogue already carries", () => {
     expect(
-      triggerModelName("Cursor Auto", { driverKind: cursor, displayName: "Cursor" }, hidden),
-    ).toBe("Cursor Auto");
+      triggerModelName(
+        "Grok Build Auto",
+        { driverKind: cursor, displayName: "Grok Build" },
+        hidden,
+      ),
+    ).toBe("Grok Build Auto");
   });
 
   it("only strips beside the icon or for non-resellers", () => {

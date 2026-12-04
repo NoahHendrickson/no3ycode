@@ -19,13 +19,13 @@ export const ComposerStashChip = memo(function ComposerStashChip(props: {
     <ComposerControl
       size="xs"
       data-fork-composer-status-chip="stash"
-      aria-label={gt("Stashed prompts: {count}. Open stash.", { count: props.count })}
+      aria-label={gt`Stashed prompts: ${{ count: props.count }}. Open stash.`}
       onPointerDown={(event) => event.preventDefault()}
       onClick={props.onOpen}
     >
       <InboxIcon aria-hidden />
       <span aria-hidden>
-        {gt("Stash", { $context: "noun, saved prompts set aside for later" })}{" "}
+        {gt({ context: "noun, saved prompts set aside for later" })`Stash`}{" "}
         <span
           // Remounting the count per stash restarts its CSS pulse; no timer has to end it.
           key={props.pulseKey}

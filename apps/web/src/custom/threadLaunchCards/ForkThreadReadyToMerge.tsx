@@ -46,6 +46,7 @@ export function ForkThreadReadyToMerge(props: {
   // Scoped to this PR alone: with the thread's other PRs the badge would read as a stack or "+N".
   const onlyLink = [link];
   const pr = useThreadDisplayedPullRequest(environmentId, {
+    projectId: thread.projectId,
     pullRequests: onlyLink,
     linkedPullRequest: null,
     branchPullRequest: null,
@@ -68,6 +69,8 @@ export function ForkThreadReadyToMerge(props: {
       pullRequestChip={
         <ThreadPullRequestChip
           pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
+          environmentId={environmentId}
+          projectId={thread.projectId}
           pullRequests={onlyLink}
           onOpenList={props.onOpenThread}
           onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}

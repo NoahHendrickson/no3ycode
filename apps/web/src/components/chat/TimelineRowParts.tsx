@@ -25,6 +25,7 @@ export function TimelineRowTimestamp({
   const m = useMessages();
   return (
     <SharedTooltipTrigger
+      holdPositionOnExit={!alwaysVisible}
       render={
         <span
           /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary

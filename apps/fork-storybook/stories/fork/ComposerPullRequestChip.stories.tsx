@@ -1,3 +1,4 @@
+import { EnvironmentId } from "@t3tools/contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import {
@@ -39,6 +40,8 @@ function PullRequestChip({ state, checks }: { state: PrState; checks: ChecksArg 
   const pr = pullRequest(state);
   return (
     <ThreadPullRequestBadgeControl
+      environmentId={EnvironmentId.make("story")}
+      projectId={null}
       render={
         <PullRequestChipControl
           checks={resolvePullRequestChipChecks({

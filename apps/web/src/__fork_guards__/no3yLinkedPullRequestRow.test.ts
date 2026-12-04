@@ -20,8 +20,8 @@ const fenced = row.slice(row.indexOf("export const LinkedPullRequestRow"));
 
 describe("no3y-linked-pr-row", () => {
   it("renders the title before the meta line", () => {
-    expect(fenced.indexOf('gt("Waiting for host state")')).toBeGreaterThan(0);
-    expect(fenced.indexOf('gt("Waiting for host state")')).toBeLessThan(
+    expect(fenced.indexOf("gt`Waiting for host state`")).toBeGreaterThan(0);
+    expect(fenced.indexOf("gt`Waiting for host state`")).toBeLessThan(
       fenced.indexOf("{link.number}"),
     );
   });
