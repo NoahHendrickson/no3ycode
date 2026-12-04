@@ -814,6 +814,7 @@ export function HomeScreen(props: HomeScreenProps) {
     return (
       <No3yThreadsListView
         visible={props.visible}
+        noticeClearance={props.noticeClearance}
         sidebarSurface={sidebarSurface}
         selectedThreadKey={selectedThreadKey}
         fullSwipeWidth={fullSwipeWidth}

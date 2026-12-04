@@ -34,7 +34,9 @@ import {
   buildCancelQueuedRunCommand,
   resolveThreadQueueRowControls,
 } from "../src/features/threads/threadQueueControlPresentation";
+import { useMissingWorkspace } from "../src/features/threads/useThreadWorkspace";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
+import { useQuietThreadShell } from "../src/state/entities";
 import { beginQueuedRunEdit, useQueuedRunEdit } from "../src/state/queued-run-edit";
 import { environmentThreadDetails, threadEnvironment } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
@@ -61,6 +63,8 @@ export function No3yQueuedRunsBanner(props: {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const workflow = useAtomValue(environmentThreadDetails.queueWorkflowAtom(target));
+  // A missing workspace folder holds every send, as upstream's queue sheet does.
+  const workspaceMissing = useMissingWorkspace(useQuietThreadShell(target)) !== null;
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
   const editing = useQueuedRunEdit(threadKey);
   const pendingRequests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(target));
@@ -91,13 +95,15 @@ export function No3yQueuedRunsBanner(props: {
   const runIds = queuedRuns.map(({ run }) => run.id);
   const { drag, listRef, onListLayout, release } = useNo3yQueueDrag(runIds);
   if (queuedRuns.length === 0) return null;
-  const canSend = workflow?.canPromoteToSteer === true || workflow?.canSendNow === true;
+  const canSend =
+    !workspaceMissing && (workflow?.canPromoteToSteer === true || workflow?.canSendNow === true);
   const sendLabel = workflow?.canSendNow ? "Send now" : "Steer";
 
   const act = async (runId: RunId, action: QueueAction) => {
     if (busyRef.current) return;
     const entry = queuedRuns.find(({ run }) => run.id === runId);
     if (entry === undefined) return;
+    if (action === "steer" && workspaceMissing) return;
     if (action === "edit") {
       if (editBlockedReason !== null) return;
       void Haptics.selectionAsync();
@@ -134,7 +140,7 @@ export function No3yQueuedRunsBanner(props: {
     } else if (workflow?.canSendNow) {
       // Starts a held queue with this message when the thread is idle.
       await resume({ ...target, input: { threadId: props.threadId, runId } });
-    } else if (workflow?.activeRun && workflow.canPromoteToSteer) {
+    } else if (workflow?.activeRun && workflow.canPromoteToSteer && !entry.stopBlocksPromotion) {
       await promote({
         ...target,
         input: {
@@ -170,7 +176,7 @@ export function No3yQueuedRunsBanner(props: {
   };
 
   const resumeQueue = async () => {
-    if (busyRef.current) return;
+    if (workspaceMissing || busyRef.current) return;
     busyRef.current = true;
     setResuming(true);
     const result = await resumeHeldQueue({ ...target, input: { threadId: props.threadId } });
@@ -227,12 +233,12 @@ export function No3yQueuedRunsBanner(props: {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Resume queue"
-            disabled={resuming || busyRunId !== null}
+            disabled={workspaceMissing || resuming || busyRunId !== null}
             hitSlop={8}
             onPress={() => void resumeQueue()}
             style={({ pressed }) => ({
               paddingHorizontal: 14,
-              opacity: resuming ? 0.45 : pressed ? 0.6 : 1,
+              opacity: workspaceMissing || resuming ? 0.45 : pressed ? 0.6 : 1,
             })}
           >
             <Text style={{ fontSize: 14, ...NO3Y_FONT.medium, color: palette.foreground }}>
@@ -251,59 +257,65 @@ export function No3yQueuedRunsBanner(props: {
             keyboardShouldPersistTaps="handled"
             onLayout={onListLayout}
           >
-            {queuedRuns.map(({ run, text, attachments, context, message }, index) => {
-              const controls = resolveThreadQueueRowControls({
-                busy: busyRunId !== null,
-                // A fresh message starts its own turn: it may skip compaction, but not steer into one.
-                canPromoteToSteer:
-                  (workflow?.canPromoteToSteer ?? false) &&
-                  (run.freshContext !== true || workflow?.promoteSkipsCompaction === true),
-                canSendNow: workflow?.canSendNow ?? false,
-                editBlocked: editBlockedReason !== null,
-                isEditing: editing?.runId === run.id,
-                isGuestMessage: context?.guest !== undefined,
-                text,
-              });
-              const sender = no3yQueuedSender(message);
-              const title =
-                controls.displayText || (attachments.length > 0 ? "Attachments" : "Queued message");
-              return (
-                <QueuedRow
-                  key={run.id}
-                  palette={palette}
-                  index={index}
-                  count={queuedRuns.length}
-                  title={title}
-                  attachmentCount={controls.displayText ? attachments.length : 0}
-                  sender={sender?.label ?? null}
-                  isEditing={controls.isEditing}
-                  canSend={canSend && controls.canSend}
-                  showSend={canSend}
-                  sendLabel={sendLabel}
-                  canEdit={controls.canEdit}
-                  editHint={editBlockedReason}
-                  canRemove={controls.canDismiss}
-                  // The stash keeps text only, and a guest's words are not the owner's to keep.
-                  canStash={
-                    controls.canDismiss &&
-                    attachments.length === 0 &&
-                    context?.guest === undefined &&
-                    (context?.records.length ?? 0) === 0 &&
-                    text.trim().length > 0
-                  }
-                  canReorder={busyRunId === null}
-                  drag={drag}
-                  onDrop={(from, to, version) => void drop(from, to, version)}
-                  onAction={(action) => {
-                    if (action === "up" || action === "down") {
-                      void Haptics.selectionAsync();
-                      const to = action === "up" ? index - 1 : index + 1;
-                      void drop(index, to, drag.version.get());
-                    } else void act(run.id, action);
-                  }}
-                />
-              );
-            })}
+            {queuedRuns.map(
+              ({ run, text, attachments, context, message, stopBlocksPromotion }, index) => {
+                const controls = resolveThreadQueueRowControls({
+                  busy: busyRunId !== null,
+                  // A fresh message starts its own turn: it may skip compaction, but not steer into one.
+                  canPromoteToSteer:
+                    !workspaceMissing &&
+                    (workflow?.canPromoteToSteer ?? false) &&
+                    // Stop holds promotion until the stopped turn settles.
+                    !stopBlocksPromotion &&
+                    (run.freshContext !== true || workflow?.promoteSkipsCompaction === true),
+                  canSendNow: !workspaceMissing && workflow?.canSendNow === true,
+                  editBlocked: editBlockedReason !== null,
+                  isEditing: editing?.runId === run.id,
+                  isGuestMessage: context?.guest !== undefined,
+                  text,
+                });
+                const sender = no3yQueuedSender(message);
+                const title =
+                  controls.displayText ||
+                  (attachments.length > 0 ? "Attachments" : "Queued message");
+                return (
+                  <QueuedRow
+                    key={run.id}
+                    palette={palette}
+                    index={index}
+                    count={queuedRuns.length}
+                    title={title}
+                    attachmentCount={controls.displayText ? attachments.length : 0}
+                    sender={sender?.label ?? null}
+                    isEditing={controls.isEditing}
+                    canSend={canSend && controls.canSend}
+                    showSend={canSend}
+                    sendLabel={sendLabel}
+                    canEdit={controls.canEdit}
+                    editHint={editBlockedReason}
+                    canRemove={controls.canDismiss}
+                    // The stash keeps text only, and a guest's words are not the owner's to keep.
+                    canStash={
+                      controls.canDismiss &&
+                      attachments.length === 0 &&
+                      context?.guest === undefined &&
+                      (context?.records.length ?? 0) === 0 &&
+                      text.trim().length > 0
+                    }
+                    canReorder={busyRunId === null}
+                    drag={drag}
+                    onDrop={(from, to, version) => void drop(from, to, version)}
+                    onAction={(action) => {
+                      if (action === "up" || action === "down") {
+                        void Haptics.selectionAsync();
+                        const to = action === "up" ? index - 1 : index + 1;
+                        void drop(index, to, drag.version.get());
+                      } else void act(run.id, action);
+                    }}
+                  />
+                );
+              },
+            )}
           </Animated.ScrollView>
         </Animated.View>
       ) : null}
