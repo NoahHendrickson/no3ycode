@@ -221,6 +221,9 @@
     - scripts/check-changed.test.ts
     # --quiet keeps the hooks' output to the counts that decide.
     - .fork/lint-owned.mjs
+    # Fenced: the Ctrl+wheel pan case is skipped on macOS (fails there on pristine upstream),
+    # so a pre-push touching the file can pass on the Mac. CI runs it on Linux.
+    - apps/web/src/components/chat/ExpandedImageDialog.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/forkCommitChecks.test.ts
 
