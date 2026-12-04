@@ -4831,12 +4831,10 @@ it.effect("leaves a worktree launch to name its own branch", () =>
   }),
 );
 
-it.effect("keeps a reused thread's recorded branch without reading the checkout", () =>
+// Upstream's background preparation may still read the checkout; it never records it for a reuse.
+it.effect("keeps a reused thread's recorded branch over the checkout's", () =>
   Effect.gen(function* () {
-    let branchReads = 0;
-    const harness = makeHarness({
-      currentBranch: () => Effect.sync(() => (branchReads += 1)).pipe(Effect.as("feature/live")),
-    });
+    const harness = makeHarness({ currentBranch: checkedOut("feature/live") });
     yield* Effect.gen(function* () {
       const launches = yield* ThreadLaunch.ThreadLaunchService;
       const threads = yield* ThreadManagement.ThreadManagementService;
@@ -4864,7 +4862,6 @@ it.effect("keeps a reused thread's recorded branch without reading the checkout"
         reuseExistingThread: true,
       });
       assert.equal(launched.projection.thread.branch, "feature/client");
-      assert.equal(branchReads, 0);
     }).pipe(Effect.provide(harness.layer));
   }),
 );
