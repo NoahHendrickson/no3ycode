@@ -8,6 +8,7 @@
 import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
 import { RegistryContext, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Atom, AtomRegistry } from "effect/reactivity";
+import { getTranslationsSnapshot, GTProvider } from "gt-react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -16,6 +17,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
+import { DEFAULT_LOCALE } from "~/i18n/locales";
 import { deriveProviderInstanceEntries } from "~/providerInstances";
 
 const favoritesAtom = Atom.make<ReadonlyArray<{ provider: ProviderInstanceId; model: string }>>(
@@ -94,31 +96,35 @@ async function openProviderPage(activeModel: string) {
     { provider: entry.instanceId, model: "legacy-favorite" },
   ]);
   pickerRoot = createRoot(document.body.appendChild(document.createElement("div")));
+  // GT v12 throws outside its provider, as test/render.tsx notes.
+  await getTranslationsSnapshot(DEFAULT_LOCALE);
   await act(async () =>
     pickerRoot!.render(
-      <RegistryContext.Provider value={pickerRegistry!}>
-        <ProviderModelPicker
-          environmentId={null}
-          activeInstanceId={entry.instanceId}
-          model={activeModel}
-          lockedProvider={null}
-          instanceEntries={[entry]}
-          modelOptionsByInstance={
-            new Map([
-              [
-                entry.instanceId,
+      <GTProvider locale={DEFAULT_LOCALE}>
+        <RegistryContext.Provider value={pickerRegistry!}>
+          <ProviderModelPicker
+            environmentId={null}
+            activeInstanceId={entry.instanceId}
+            model={activeModel}
+            lockedProvider={null}
+            instanceEntries={[entry]}
+            modelOptionsByInstance={
+              new Map([
                 [
-                  { slug: "current", name: "Current model" },
-                  { slug: "legacy-favorite", name: "Legacy favorite", isLegacy: true },
-                  { slug: "current-favorite", name: "Current favorite" },
-                  { slug: "other-legacy", name: "Other legacy", isLegacy: true },
+                  entry.instanceId,
+                  [
+                    { slug: "current", name: "Current model" },
+                    { slug: "legacy-favorite", name: "Legacy favorite", isLegacy: true },
+                    { slug: "current-favorite", name: "Current favorite" },
+                    { slug: "other-legacy", name: "Other legacy", isLegacy: true },
+                  ],
                 ],
-              ],
-            ])
-          }
-          onInstanceModelChange={() => {}}
-        />
-      </RegistryContext.Provider>,
+              ])
+            }
+            onInstanceModelChange={() => {}}
+          />
+        </RegistryContext.Provider>
+      </GTProvider>,
     ),
   );
   await click(document.querySelector("button")!);
