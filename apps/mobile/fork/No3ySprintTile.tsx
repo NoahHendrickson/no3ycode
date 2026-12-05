@@ -54,7 +54,7 @@ export const No3ySprintTile = memo(function No3ySprintTile(props: {
       style={{
         width: size * SPRINT_TILE_ASPECT,
         height: size,
-        borderRadius: size * 0.225,
+        borderRadius: look.borderRadius,
         alignItems: "center",
         justifyContent: "center",
         experimental_backgroundImage: look.background,

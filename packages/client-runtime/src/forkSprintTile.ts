@@ -96,16 +96,12 @@ const hexToOklab = (hex: string): Oklab => {
   return rgbToOklab((value >> 16) & 255, (value >> 8) & 255, value & 255);
 };
 
-/** Light themes take the colour vivid; dark ones muted (owner, 2026-12-05). Yellows sit lighter,
-    or they go muddy. Every tile is held to its theme's band so the set reads as one. */
+/** Each theme holds every tile to one band so the set reads as one; yellows sit lighter, or they
+    go muddy. Dark themes take the favicon's colour nearly as it is, flat (owner's Figma tile, kit
+    node 671:12026, 2026-12-05). */
 const BANDS = {
   light: { lightness: [0.55, 0.7], yellowLightness: [0.72, 0.8], chroma: [0.08, 0.17], ramp: 0.03 },
-  dark: {
-    lightness: [0.52, 0.52],
-    yellowLightness: [0.6, 0.6],
-    chroma: [0.025, 0.055],
-    ramp: 0.02,
-  },
+  dark: { lightness: [0.62, 0.72], yellowLightness: [0.72, 0.8], chroma: [0.08, 0.19], ramp: 0 },
 } as const;
 
 const within = (value: number, [low, high]: readonly [number, number]) =>
@@ -152,35 +148,53 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 }
 
-/** The glass edge, after the dark PR chip's (`--fork-pr-chip-edge`, ComposerShell.css) scaled to
-    the tile's height: sharp highlights top and bottom, dark shadows left and right. Light themes
-    get lighter sides and no outer halo, which reads as a smudge there (owner, 2026-12-05). CSS
-    `box-shadow` syntax, which React Native's `boxShadow` also takes. */
-function sprintTileEdge(ink: string, height: number, scheme: SprintTileScheme): string {
-  const side = scheme === "dark" ? 0.3 : 0.14;
-  const u = height / 32;
-  const px = (v: number) => `${(v * u).toFixed(2)}px`;
+/** The light theme's glass edge, after the PR chip's (`--fork-pr-chip-edge`, ComposerShell.css):
+    sharp highlights top and bottom, soft dark sides. */
+function lightEdge(ink: string, px: (v: number) => string, u: number): string {
   return [
     `inset 0 ${px(1.5)} ${px(2)} -${px(1)} ${withAlpha(ink, 0.55)}`,
     `inset 0 ${px(5)} ${px(6)} -${px(5)} ${withAlpha(ink, 0.16)}`,
     `inset 0 -${px(1.5)} ${px(2)} -${px(1)} ${withAlpha(ink, 0.38)}`,
-    `inset ${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, ${side})`,
-    `inset -${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, ${side})`,
+    `inset ${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, 0.14)`,
+    `inset -${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, 0.14)`,
     `inset 0 0 0 ${Math.max(0.5, u).toFixed(2)}px ${withAlpha(ink, 0.1)}`,
-    ...(scheme === "dark" ? [`0 0 ${px(2)} ${px(1)} rgba(0, 0, 0, 0.25)`] : []),
   ].join(", ");
 }
 
-/** The tile's fill (a nearly flat vertical gradient) and glass edge in a theme, as CSS. */
+/** The dark theme's edge, the owner's Figma tile's effects: white highlights top and bottom, a
+    faint inner glow and a black outline. */
+function darkEdge(px: (v: number) => string): string {
+  return [
+    `inset 0 ${px(1)} ${px(1)} rgba(255, 255, 255, 0.4)`,
+    `inset 0 -${px(1)} ${px(1)} rgba(255, 255, 255, 0.25)`,
+    `inset 0 ${px(0.25)} 0 rgba(255, 255, 255, 0.4)`,
+    `inset 0 ${px(2)} ${px(4)} ${px(3)} rgba(255, 255, 255, 0.06)`,
+    `0 0 0 ${px(1)} #000000`,
+  ].join(", ");
+}
+
+/** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
+    `box-shadow` syntax, which React Native's `boxShadow` also takes. */
 export function sprintTileLook(
   tile: Pick<SprintTile, "color">,
   scheme: SprintTileScheme,
   height: number,
-): { readonly background: string; readonly boxShadow: string } {
+): { readonly background: string; readonly boxShadow: string; readonly borderRadius: number } {
   const { top, bottom, ink } = sprintTileColors(tile.color, scheme);
+  const u = height / 32;
+  const px = (v: number) => `${(v * u).toFixed(2)}px`;
+  if (scheme === "dark") {
+    const fill = withAlpha(top, 0.8);
+    return {
+      background: `linear-gradient(${fill}, ${fill})`,
+      boxShadow: darkEdge(px),
+      borderRadius: 10 * u,
+    };
+  }
   return {
     background: `linear-gradient(180deg, ${top}, ${bottom})`,
-    boxShadow: sprintTileEdge(ink, height, scheme),
+    boxShadow: lightEdge(ink, px, u),
+    borderRadius: 7.2 * u,
   };
 }
 

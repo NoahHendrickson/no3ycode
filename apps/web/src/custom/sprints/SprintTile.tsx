@@ -105,11 +105,12 @@ export function SprintTileMark(props: {
         {
           width: size * SPRINT_TILE_ASPECT,
           height: size,
-          borderRadius: size * 0.225,
           "--sprint-tile-fill": light.background,
           "--sprint-tile-edge": light.boxShadow,
+          "--sprint-tile-radius": `${light.borderRadius}px`,
           "--sprint-tile-fill-dark": dark.background,
           "--sprint-tile-edge-dark": dark.boxShadow,
+          "--sprint-tile-radius-dark": `${dark.borderRadius}px`,
         } as CSSProperties
       }
     >

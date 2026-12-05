@@ -1,11 +1,13 @@
 /* SprintTile (fork-sprint-tiles): the fill and glass edge come per theme from the tile's colour, set
-   inline as custom properties; light themes take the vivid band, dark ones the muted one. */
+   inline as custom properties: a vivid gradient in light themes, the owner's flat Figma tile in dark. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-tile] {
   background: var(--sprint-tile-fill);
   box-shadow: var(--sprint-tile-edge);
+  border-radius: var(--sprint-tile-radius);
 }
 
 :root[data-fork="noahhendrickson-t3code"].dark [data-fork-sprint-tile] {
   background: var(--sprint-tile-fill-dark);
   box-shadow: var(--sprint-tile-edge-dark);
+  border-radius: var(--sprint-tile-radius-dark);
 }
