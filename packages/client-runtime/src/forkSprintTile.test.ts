@@ -59,14 +59,15 @@ describe("sprint tile file", () => {
     const light = sprintTileLook(tile, "light", 16);
     const dark = sprintTileLook(tile, "dark", 16);
     expect(light.background).not.toBe(dark.background);
-    expect(dark.boxShadow).toContain("rgba(255, 255, 255, 0.12)");
-    expect(dark.boxShadow).toContain("0 0.50px 0.50px rgba(0, 0, 0, 0.6)");
-    expect(sprintTileLook({ color: null }, "dark", 16).background).toMatch(/^linear-gradient/);
+    // Dark glass: a faint rim and a hairline shadow all the way round.
+    expect(dark.boxShadow).toContain("inset 0 0 0 0.50px rgba(255, 255, 255, 0.08)");
+    expect(dark.boxShadow).toContain("0 0 0.5px 0.75px rgba(0, 0, 0, 0.7)");
+    expect(sprintTileLook({ color: null }, "dark", 16).background).toMatch(/^radial-gradient/);
   });
 
   it("draws a hand-picked fill as it is, past the theme's band", () => {
     const dark = sprintTileLook({ color: "#2a93ad", fill: "#102a4c" }, "dark", 16);
-    expect(dark.background).toBe("linear-gradient(#102a4c, #102a4c)");
+    expect(dark.background).toContain(", #102a4c 38%, #102a4c 72%,");
     const banded = sprintTileLook({ color: "#102a4c" }, "dark", 16);
     expect(banded.background).not.toBe(dark.background);
   });

@@ -218,18 +218,24 @@ function lightEdge(ink: string, px: (v: number) => string, u: number): string {
   ].join(", ");
 }
 
-/** The dark theme's edge, the owner's Figma tile's effects (673:52): white highlights top and
-    bottom, a faint inner glow, a faint white rim and a soft drop shadow. */
+/** The dark theme's glass (owner's pick, 2026-12-05): soft light on the top and bottom edges, a
+    faint white rim, and a tight dark shadow all the way round. The shadow is a hairline, so it stays
+    0.75px at every size. */
 function darkEdge(px: (v: number) => string): string {
   return [
-    `inset 0 ${px(1)} ${px(1)} rgba(255, 255, 255, 0.4)`,
-    `inset 0 -${px(1)} ${px(1)} rgba(255, 255, 255, 0.25)`,
-    `inset 0 ${px(0.25)} 0 rgba(255, 255, 255, 0.4)`,
-    `inset 0 ${px(2)} ${px(4)} ${px(3)} rgba(255, 255, 255, 0.06)`,
-    `inset 0 0 0 ${px(1)} rgba(255, 255, 255, 0.12)`,
-    `0 ${px(1)} ${px(1)} rgba(0, 0, 0, 0.6)`,
+    `inset 0 ${px(1)} ${px(1)} rgba(255, 255, 255, 0.45)`,
+    `inset 0 ${px(-1)} ${px(1)} rgba(255, 255, 255, 0.25)`,
+    `inset 0 0 0 ${px(1)} rgba(255, 255, 255, 0.08)`,
+    "0 0 0.5px 0.75px rgba(0, 0, 0, 0.7)",
+    `0 ${px(1)} ${px(1)} rgba(0, 0, 0, 0.25)`,
   ].join(", ");
 }
+
+/** The colour a share of the way to white, mixed in Oklab. */
+const towardWhite = (hex: string, share: number): string => {
+  const [L, a, b] = hexToOklab(hex);
+  return oklabToHex([L + (1 - L) * share, a * (1 - share), b * (1 - share)]);
+};
 
 /** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
@@ -243,7 +249,7 @@ export function sprintTileLook(
   const px = (v: number) => `${(v * u).toFixed(2)}px`;
   if (scheme === "dark") {
     return {
-      background: `linear-gradient(${top}, ${top})`,
+      background: `radial-gradient(90% 55% at 50% 0%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, ${towardWhite(top, 0.03)}, ${top} 38%, ${top} 72%, ${towardWhite(top, 0.03)})`,
       boxShadow: darkEdge(px),
       borderRadius: 10 * u,
     };
