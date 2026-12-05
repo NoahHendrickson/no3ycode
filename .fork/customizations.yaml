@@ -9465,8 +9465,9 @@
     line already shows that, so a running turn alone draws no pill and stop
     stays on the composer), the thread's pull request on its state's tinted
     glass (open green, merged purple, closed red, draft plain; a stack or
-    several as layers plus how many more; a running or failing checks mark
-    gated on required checks as the PR watcher gates them),
+    several as layers plus how many more; an open one's CI pill, a dot and
+    "CI" amber running, green passing, red failing, gated on required checks as
+    the PR watcher gates them),
     then background processes, monitors and subagents, which fold into one
     "N background tasks" pill once two kinds of live work run (finished
     subagents and child requests keep their own pill), then Pi status and
@@ -10284,7 +10285,7 @@
     sheet draws them as the Agents sheet's glass cards, one card per stack with
     a "Stack of N" label and full-width dividers between layers. Each layer
     leads with its number on the status pill's tinted pull request pill
-    (palette.prPill, its state glyph) and the pill's checks marks, diff stats
+    (palette.prPill, its state glyph) and a running or failing checks mark, diff stats
     and a chevron on the right, then the title, then the repository's short
     name, conflicts, review, watching and the updated time. Elsewhere (the Git
     overview sheet, iPad, Android) the upstream row leads with the title and
@@ -10294,7 +10295,8 @@
     render only: state, the spoken label, opening and the long-press menu come
     from the upstream row's useLinkedPullRequestModel and LinkedPullRequestMenu,
     fenced in LinkedPullRequestList.tsx so both surfaces behave the same. The
-    checks marks live in fork/No3yChecksMarks.tsx, shared with the status pill.
+    checks marks live in fork/No3yChecksMarks.tsx, beside the CI pill (a dot and
+    "CI", as the Mac PR chip draws it) that the status pill and row chips share.
   tier: 4
   files:
     - apps/mobile/fork/No3yLinkedPullRequestCards.tsx
