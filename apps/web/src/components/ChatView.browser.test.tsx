@@ -947,6 +947,10 @@ it("a mounted thread view lets go of the thread structures it has replaced", asy
     shown.push(new WeakRef(appAtomRegistry.get(structureAtom)!.projection));
     await open(other.id, "Answer 2 for other.");
   }
+  // fork:begin ci-runners — see .fork/customizations.yaml#ci-runners
+  // On a loaded runner React can still hold a replaced structure in work it has not committed.
+  await new Promise((resolve) => requestIdleCallback(() => resolve(undefined)));
+  // fork:end ci-runners
   await cdp().send("HeapProfiler.collectGarbage");
 
   // The thread keeps its latest structure, and the timeline may remember the one before it.

@@ -249,6 +249,9 @@
     persistence.test.ts snapshot-encoding property carried one until the
     orchestrator-V2 sync (2026-10-05) deleted the file. No guard asserts these
     hunks; losing one turns CI red by itself, which is the enforcement.
+    ChatView.browser.test.tsx's thread-structure release case waits for an idle
+    frame before collecting garbage: on a loaded runner React can still hold a
+    replaced structure in uncommitted work (2026-12-04 sync, 2 of 4 CI runs).
 
     The required Release Smoke check installs without the lockfile, so a
     dependency reached only through a range moves the day a new release ships.
@@ -261,6 +264,7 @@
     - .github/workflows/ci.yml
     - .github/workflows/mobile-fingerprint-check.yml
     - apps/web/src/lib/imageCompression.test.ts
+    - apps/web/src/components/ChatView.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
 
