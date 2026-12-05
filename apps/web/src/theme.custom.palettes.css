@@ -2046,6 +2046,8 @@
     --fork-context-chip-bg: var(--fork-white-12);
     --fork-context-chip-bg-hover: var(--fork-white-16);
     --fork-composer-bg: var(--fork-white-12);
+    /* The status chips' fill (ComposerShell.css): a wash like the Monitoring pill's, not lift-2. */
+    --fork-composer-vessel-bg: var(--fork-composer-bg);
     --fork-thread-composer-card: var(--fork-white-8);
     --muted-foreground: var(--fork-white-65);
     --contrast-muted-foreground: var(--fork-white-65);
