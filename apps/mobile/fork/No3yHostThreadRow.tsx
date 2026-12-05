@@ -100,7 +100,7 @@ export function RowPullRequestChip(props: {
         alignItems: "center",
         gap: 4,
         paddingLeft: 6,
-        paddingRight: chip.checks === null ? 6 : 3,
+        paddingRight: 6,
         borderRadius: 8,
         backgroundColor: pill.tint ?? palette.controlSurface,
       }}
@@ -110,12 +110,7 @@ export function RowPullRequestChip(props: {
         {chip.number}
       </Text>
       {chip.checks === null ? null : (
-        <ChecksCiPill
-          checks={chip.checks}
-          ink={pill.ink}
-          palette={palette}
-          style={{ height: 16, borderRadius: 5, paddingHorizontal: 4 }}
-        />
+        <ChecksCiPill checks={chip.checks} ink={pill.ink} palette={palette} size="row" />
       )}
     </View>
   );

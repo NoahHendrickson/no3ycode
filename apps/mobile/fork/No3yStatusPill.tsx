@@ -38,6 +38,7 @@ import type {
   ThreadId,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
+import { useGT } from "gt-react-native";
 import { useEffect, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -630,18 +631,21 @@ function PullRequestPill(props: {
 }) {
   const { pr, look, palette } = props;
   const colors = look.several ? { ink: palette.foreground } : palette.prPill[look.tone];
+  const gt = useGT();
   const checksState = useWatcherChecksState(props.thread, look);
   const checks =
-    checksState === "pending"
-      ? ", checks running"
-      : checksState === "failing"
-        ? ", checks failing"
-        : checksState === "passing"
-          ? ", checks passing"
-          : "";
+    checksState === null
+      ? null
+      : {
+          passing: gt`checks passing`,
+          failing: gt`checks failing`,
+          pending: gt`checks pending`,
+        }[checksState];
   return (
     <Pill
-      accessibilityLabel={`${pr.accessibilityLabel}${checks}`}
+      accessibilityLabel={
+        checks === null ? pr.accessibilityLabel : `${pr.accessibilityLabel}, ${checks}`
+      }
       onPress={props.onPress}
       palette={palette}
       tint={colors.tint}
@@ -658,13 +662,7 @@ function PullRequestPill(props: {
         <PillText color={colors.ink}>{`${look.more}+`}</PillText>
       ) : null}
       {checksState === null ? null : (
-        // Inset 4pt from the pill on every side it touches, corners concentric with the pill's.
-        <ChecksCiPill
-          checks={checksState}
-          ink={colors.ink}
-          palette={palette}
-          style={{ height: 24, borderRadius: 10, paddingHorizontal: 6, marginRight: -4 }}
-        />
+        <ChecksCiPill checks={checksState} ink={colors.ink} palette={palette} size="pill" />
       )}
     </Pill>
   );
