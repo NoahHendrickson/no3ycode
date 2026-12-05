@@ -18,7 +18,7 @@ describe("pr-header-hierarchy", () => {
     const panel = read("../components/pullRequest/PullRequestDetailPanel.tsx");
     const flow = layout.slice(layout.indexOf("export function PullRequestBranchFlow"));
     expect(beforeIn(flow, "{head}", "{base}")).toBe(true);
-    expect(flow).toContain('gt("merges into"');
+    expect(flow).toContain("})`merges into`");
     expect(layout).toContain('<PullRequestBranchFlow head={head} base={base} density="default" />');
     expect(panel).toContain("<PullRequestBranchFlow");
     expect(panel).toContain('density="compact"');

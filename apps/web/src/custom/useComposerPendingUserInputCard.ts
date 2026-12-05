@@ -91,6 +91,7 @@ export function useComposerPendingUserInputCard({
       const option = activeQuestion.options[optionIndex];
       if (!option) return;
       event.preventDefault();
+      if (event.repeat) return;
       handleOptionSelection(activeQuestion.id, option.value ?? option.label);
     };
     document.addEventListener("keydown", handler);

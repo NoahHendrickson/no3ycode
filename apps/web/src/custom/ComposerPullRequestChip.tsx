@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  ProjectId,
   PullRequestChecksState,
   ScopedThreadRef,
   ThreadPullRequestLink,
@@ -82,6 +83,8 @@ export function ComposerPullRequestChip(props: {
     <>
       <ThreadPullRequestChip
         pr={pr}
+        environmentId={threadRef.environmentId}
+        projectId={thread?.projectId ?? null}
         pullRequests={thread?.pullRequests ?? []}
         onOpenList={() => useRightPanelStore.getState().open(threadRef, "pull-requests")}
         onOpenPullRequest={(event, targetUrl) => {
@@ -104,6 +107,8 @@ export function ComposerPullRequestChip(props: {
  * open PR's CI pill. A conversation's thread row draws it too (fork-thread-launch-cards). */
 export function ThreadPullRequestChip(props: {
   readonly pr: ReturnType<typeof useThreadDisplayedPullRequest>;
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId | null;
   readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
   readonly onOpenList: () => void;
   readonly onOpenPullRequest: (event: MouseEvent<HTMLElement>, url?: string) => void;
@@ -128,6 +133,8 @@ export function ThreadPullRequestChip(props: {
         />
       }
       badge={pr.badge}
+      environmentId={props.environmentId}
+      projectId={props.projectId}
       pullRequests={props.pullRequests}
       number={pr.number}
       url={pr.url}

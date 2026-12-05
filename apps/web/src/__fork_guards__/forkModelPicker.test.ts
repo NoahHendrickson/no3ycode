@@ -156,7 +156,7 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain("<ModelPickerProviderGlyph");
     // Vertical stack: horizontal provider tabs at top, then search, then models.
     const tabsAt = content.indexOf("{renderProviderTabs()}");
-    const searchAt = content.indexOf('aria-label={gt("Search models")}');
+    const searchAt = content.indexOf("aria-label={gt`Search models`}");
     const listAt = content.indexOf("{renderModelList()}");
     expect(tabsAt).toBeGreaterThan(-1);
     expect(searchAt).toBeGreaterThan(tabsAt);
@@ -243,7 +243,7 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).not.toContain("groupFavorites: true");
     expect(content).toContain("const placementSet = placementPins ?? favoritesSet;");
     // Pins are the favorites, drawn as a pin; ⌘1–9 still jump, with no badge on the rows.
-    expect(content).toContain('aria-label={isFavorite ? gt("Unpin") : gt("Pin")}');
+    expect(content).toContain("aria-label={isFavorite ? gt`Unpin` : gt`Pin`}");
     expect(content).not.toMatch(/<(Star|Heart)Icon\b/u);
     expect(content).not.toContain("<Kbd");
     expect(content).not.toMatch(/bg-white\//u);

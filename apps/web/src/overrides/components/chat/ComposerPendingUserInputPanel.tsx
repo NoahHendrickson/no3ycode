@@ -182,8 +182,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               size="icon-sm"
               variant="ghost"
               className="-my-1 shrink-0"
-              aria-label={gt("Dismiss question without answering")}
-              title={gt("Dismiss question without answering")}
+              aria-label={gt`Dismiss question without answering`}
+              title={gt`Dismiss question without answering`}
               disabled={isResponding}
               data-pending-user-input-dismiss
               onClick={() => {
@@ -219,6 +219,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                   disabled={interactionDisabled}
                   keyShortcut={digitShortcut}
                   textAlignClassName={questionTextAlign}
+                  // Not Dismiss: a key meant for the editor must not throw the question away.
+                  focusDefault={index === 0 && activeQuestion.allowCustomAnswer === false}
                   onSelect={() => {
                     handleOptionSelection(activeQuestion.id, optionValue);
                   }}
@@ -256,12 +258,12 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
             onClick={onAdvance}
           >
             {isResponding
-              ? gt("Submitting...")
+              ? gt`Submitting...`
               : !progress.isLastQuestion
-                ? gt("Next", { $context: "button that goes to the next question" })
+                ? gt({ context: "button that goes to the next question" })`Next`
                 : prompt.questions.length > 1
-                  ? gt("Submit answers")
-                  : gt("Submit", { $context: "verb, submits answers" })}
+                  ? gt`Submit answers`
+                  : gt({ context: "verb, submits answers" })`Submit`}
           </Button>
           {questionIndex > 0 ? (
             <Button
@@ -271,7 +273,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               disabled={isResponding}
               onClick={onPrevious}
             >
-              {gt("Previous", { $context: "button that goes to the previous question" })}
+              {gt({ context: "button that goes to the previous question" })`Previous`}
             </Button>
           ) : null}
           {afterActions}

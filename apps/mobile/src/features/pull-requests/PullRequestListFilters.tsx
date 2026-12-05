@@ -1,4 +1,4 @@
-import { msg, useGT, useMessages } from "gt-react-native";
+import { msg, useGT, useMessages, plural, part, type Msg } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Platform, ScrollView } from "react-native";
 import type { MenuProps } from "../../components/ui/Menu.types";
@@ -20,9 +20,9 @@ import {
 /* fork:end no3y-pr-project-multiselect */
 
 const STATES = {
-  open: msg("Open", { $context: "pull request state filter" }),
-  closed: msg("Closed", { $context: "pull request state filter" }),
-  merged: msg("Merged", { $context: "pull request state filter" }),
+  open: msg({ context: "pull request state filter" })`Open`,
+  closed: msg({ context: "pull request state filter" })`Closed`,
+  merged: msg({ context: "pull request state filter" })`Merged`,
   all: msg("All states"),
 };
 const INVOLVEMENT = {
@@ -33,15 +33,15 @@ const INVOLVEMENT = {
 const DRAFTS = { all: msg("All drafts"), only: msg("Drafts only"), hide: msg("Hide drafts") };
 const REVIEWS = {
   all: msg("All reviews"),
-  approved: msg("Approved", { $context: "review status filter" }),
+  approved: msg({ context: "review status filter" })`Approved`,
   "changes-requested": msg("Changes requested"),
   "review-required": msg("Review required"),
   none: msg("No reviews"),
 };
 const CHECKS = {
   all: msg("All checks"),
-  passing: msg("Passing", { $context: "CI checks filter" }),
-  failing: msg("Failing", { $context: "CI checks filter" }),
+  passing: msg({ context: "CI checks filter" })`Passing`,
+  failing: msg({ context: "CI checks filter" })`Failing`,
 };
 const CHECKS_TITLES = { passing: msg("Passing checks"), failing: msg("Failing checks") };
 const SORTS = {
@@ -50,10 +50,12 @@ const SORTS = {
   oldest: msg("Oldest updated"),
 };
 const resolveOptions = <Key extends string>(
-  options: Readonly<Record<Key, string>>,
+  options: Readonly<Record<Key, string | Msg>>,
   resolve: MessageResolver,
 ) =>
-  Object.fromEntries(Object.entries<string>(options).map(([key, title]) => [key, resolve(title)]));
+  Object.fromEntries(
+    Object.entries<string | Msg>(options).map(([key, title]) => [key, resolve(title)]),
+  );
 // A 12dp inset keeps 16dp chips concentric with Android's 28dp ScreenContent corner.
 const ROW_STYLE =
   Platform.OS === "android"
@@ -231,7 +233,7 @@ export function usePullRequestListFilters(props: {
     ? selectedProjects.length > 1
       ? `${selectedProjects[0]!.title} +${selectedProjects.length - 1}`
       : selectedProjects[0]!.title
-    : m(msg("Project", { $context: "filter menu" }));
+    : m(msg({ context: "filter menu" })`Project`);
   const projectActions: MenuProps["actions"] = [
     {
       id: id("project", ""),
@@ -253,21 +255,21 @@ export function usePullRequestListFilters(props: {
       id: "drafts",
       title: value.filters.draft
         ? m(DRAFTS[value.filters.draft])
-        : m(msg("Drafts", { $context: "filter menu" })),
+        : m(msg({ context: "filter menu" })`Drafts`),
       subactions: choices("draft", resolveOptions(DRAFTS, m), value.filters.draft ?? "all"),
     },
     {
       id: "reviews",
       title: value.filters.review
         ? m(REVIEWS[value.filters.review])
-        : m(msg("Reviews", { $context: "filter menu" })),
+        : m(msg({ context: "filter menu" })`Reviews`),
       subactions: choices("review", resolveOptions(REVIEWS, m), value.filters.review ?? "all"),
     },
     {
       id: "checks",
       title: value.filters.checks
         ? m(CHECKS_TITLES[value.filters.checks])
-        : m(msg("Checks", { $context: "filter menu" })),
+        : m(msg({ context: "filter menu" })`Checks`),
       subactions: choices("checks", resolveOptions(CHECKS, m), value.filters.checks ?? "all"),
     },
     /* fork:begin no3y-pr-project-multiselect — see .fork/customizations.yaml#no3y-pr-project-multiselect */
@@ -316,7 +318,8 @@ export function usePullRequestListFilters(props: {
       state: selectedLabels.length ? "off" : "on",
     },
     ...labels.map((label) => {
-      const color = props.labelColors[label.toLowerCase()];
+      const key = label.toLowerCase();
+      const color = Object.hasOwn(props.labelColors, key) ? props.labelColors[key] : undefined;
       return {
         id: id("label", label),
         title: label,
@@ -331,7 +334,7 @@ export function usePullRequestListFilters(props: {
       "author",
       Object.fromEntries([
         ["", m(msg("All authors"))],
-        ["me", m(msg("Me", { $context: "author filter, the current user" }))],
+        ["me", m(msg({ context: "author filter, the current user" })`Me`)],
         ...authors.map((login) => [login, login]),
       ]),
       author ?? "",
@@ -345,27 +348,27 @@ export function usePullRequestListFilters(props: {
           actions: [
             {
               id: "environment",
-              title: m(msg("Environment", { $context: "filter menu" })),
+              title: m(msg({ context: "filter menu" })`Environment`),
               subactions: environmentActions,
             },
             {
               id: "state",
-              title: m(msg("State", { $context: "filter menu" })),
+              title: m(msg({ context: "filter menu" })`State`),
               subactions: stateActions,
             },
             {
               id: "involvement",
-              title: m(msg("Involvement", { $context: "filter menu" })),
+              title: m(msg({ context: "filter menu" })`Involvement`),
               subactions: involvementActions,
             },
             {
               id: "labels",
-              title: m(msg("Labels", { $context: "filter menu" })),
+              title: m(msg({ context: "filter menu" })`Labels`),
               subactions: labelActions,
             },
             {
               id: "author",
-              title: m(msg("Author", { $context: "filter menu" })),
+              title: m(msg({ context: "filter menu" })`Author`),
               subactions: authorActions,
             },
             ...more,
@@ -385,14 +388,18 @@ export function usePullRequestListFilters(props: {
   const chips = {
     filters: {
       key: "filters",
-      label: count ? String(count) : gt("Filters"),
+      label: count ? String(count) : gt`Filters`,
       icon: true,
       active: count > 0,
       accessibilityLabel: count
-        ? gt("{count, plural, one {Filters, {count} active} other {Filters, {count} active}}", {
-            count,
-          })
-        : gt("More filters"),
+        ? gt`${plural(
+            { count },
+            {
+              one: part`Filters, ${{ count }} active`,
+              other: part`Filters, ${{ count }} active`,
+            },
+          )}`
+        : gt`More filters`,
       actions: [...more, reset(false)],
     },
     environment:
@@ -401,44 +408,44 @@ export function usePullRequestListFilters(props: {
         : {
             key: "environment",
             label: environmentLabel,
-            accessibilityLabel: gt("Choose pull request environment"),
+            accessibilityLabel: gt`Choose pull request environment`,
             actions: environmentActions,
           },
     state: {
       key: "state",
       label: m(STATES[value.state]),
       active: value.state !== "open",
-      accessibilityLabel: gt("Filter by state"),
+      accessibilityLabel: gt`Filter by state`,
       actions: stateActions,
     },
     involvement: {
       key: "involvement",
       label: m(INVOLVEMENT[value.involvement]),
       active: value.involvement !== "all",
-      accessibilityLabel: gt("Filter by involvement"),
+      accessibilityLabel: gt`Filter by involvement`,
       actions: involvementActions,
     },
     labels: {
       key: "labels",
       label: selectedLabels.length
-        ? gt("Labels {count}", { count: selectedLabels.length })
-        : gt("Labels", { $context: "filter menu" }),
+        ? gt`Labels ${{ count: selectedLabels.length }}`
+        : gt({ context: "filter menu" })`Labels`,
       active: selectedLabels.length > 0,
-      accessibilityLabel: gt("Filter by label"),
+      accessibilityLabel: gt`Filter by label`,
       actions: labelActions,
     },
     author: {
       key: "author",
-      label: author === "me" ? gt("By you") : (author ?? gt("Author", { $context: "filter menu" })),
+      label: author === "me" ? gt`By you` : (author ?? gt({ context: "filter menu" })`Author`),
       active: Boolean(author),
-      accessibilityLabel: gt("Filter by author"),
+      accessibilityLabel: gt`Filter by author`,
       actions: authorActions,
     },
     project: {
       key: "project",
       label: projectLabel,
       active: projectSelection.length > 0,
-      accessibilityLabel: gt("Filter by project"),
+      accessibilityLabel: gt`Filter by project`,
       actions: projectActions,
     },
   } satisfies Record<string, FilterChip | null>;

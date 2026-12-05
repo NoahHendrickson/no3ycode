@@ -17,6 +17,7 @@ function read(relativePath: string): string {
 const chatView = read("../components/ChatView.tsx");
 const composer = read("../components/chat/ChatComposer.tsx");
 const banner = read("../custom/ForkQueuedRunsBanner.tsx");
+const queuedRunsControl = read("../components/chat/QueuedRunsControl.tsx");
 const stashStore = read("../promptStashStore.ts");
 const commands = read("../../../../packages/client-runtime/src/operations/commands.ts");
 const threadCommands = read("../../../../packages/client-runtime/src/state/threadCommands.ts");
@@ -50,6 +51,19 @@ describe("fork-queued-runs-banner", () => {
     expect(banner).toContain("await moveQueuedRunToStash({");
     expect(stashStore).toContain("unstashEntry: (entryId) => {");
     expect(banner).toContain('workflow?.canSendNow ? "Send now" : "Steer"');
+  });
+
+  it("renders queued text with upstream's parts: citation chips (#45876) and direction", () => {
+    expect(queuedRunsControl).toContain("export function queuedMessageParts(text: string)");
+    expect(banner).toContain("queuedMessageParts(props.text)");
+    expect(banner).toContain("dir={direction}");
+    expect(banner).not.toContain("assistantCitationsToPlainText(");
+  });
+
+  it("decides Send now and Steer in the shared fork predicate on both clients", () => {
+    expect(banner).toContain("forkQueuedRunCanSend(");
+    expect(mobileBanner).toContain("forkQueueCanSend(workflow, workspaceMissing)");
+    expect(mobileBanner).toContain("forkQueuedRunCanSend(");
   });
 
   it("puts the no3y iPhone queue above the composer instead of behind the status pill", () => {

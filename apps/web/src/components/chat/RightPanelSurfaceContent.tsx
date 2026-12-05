@@ -5,6 +5,7 @@ import type {
   IssueTrackerKind,
   PreviewAnnotationPayload,
   ProjectId,
+  ProjectScript,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
   ThreadLinkedPullRequest,
@@ -26,6 +27,7 @@ import { IssueDetailPanel } from "../issue/IssueDetailPanel";
 /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list
    pullRequestPanelContext moved into useEmbeddedPullRequestDetailProps. */
 /* fork:end fork-embedded-pr-list */
+import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { PullRequestDetailPanel } from "../pullRequest/PullRequestDetailPanel";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
@@ -79,7 +81,7 @@ export function RightPanelSurfaceContent(props: {
   readonly visible: boolean;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
   readonly keybindings: ResolvedKeybindingsConfig;
-  readonly configuredPreviewUrls: ReadonlyArray<string>;
+  readonly previewScripts: ReadonlyArray<ProjectScript> | undefined;
   readonly workspaceMutationId: string | null;
   /** What the diff is read under, as the Changes totals are; see `useWorkspaceRevision`. */
   readonly workspaceRevision: string | null;
@@ -113,7 +115,7 @@ export function RightPanelSurfaceContent(props: {
             mode="embedded"
             threadRef={threadRef}
             tabId={surface.resourceId}
-            configuredUrls={props.configuredPreviewUrls}
+            configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
             visible={visible}
             onSendAnnotation={props.onSendAnnotation}
           />
@@ -146,8 +148,8 @@ export function RightPanelSurfaceContent(props: {
       if (!pullRequest.supported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Pull requests unavailable")}
-            error={gt("Update this environment's T3 Code server to browse pull requests.")}
+            title={gt`Pull requests unavailable`}
+            error={gt`Update this environment's T3 Code server to browse pull requests.`}
           />
         );
       }
@@ -203,8 +205,8 @@ export function RightPanelSurfaceContent(props: {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Issues unavailable")}
-            error={gt("Update this environment's T3 Code server to browse issues.")}
+            title={gt`Issues unavailable`}
+            error={gt`Update this environment's T3 Code server to browse issues.`}
           />
         );
       }

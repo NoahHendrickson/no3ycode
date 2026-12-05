@@ -73,7 +73,7 @@ describe("fork guard: server-local-thread-branch", () => {
     expect(hunks).toContain("fills in the checked-out branch when a root launch names none");
     expect(hunks).toContain("keeps an explicit branch over the checked-out one");
     expect(hunks).toContain("leaves a worktree launch to name its own branch");
-    expect(hunks).toContain("keeps a reused thread's recorded branch without reading the checkout");
+    expect(hunks).toContain("keeps a reused thread's recorded branch over the checkout's");
     expect(hunks).toContain(
       "keeps the checked-out branch once preparation records the workspace (%s)",
     );

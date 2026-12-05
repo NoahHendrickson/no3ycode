@@ -324,7 +324,7 @@ export function ForkSubagentLinkChip(props: {
                 draggable={false}
               />
             }
-            aria-label={gt("Thread, {title}", { title: `${title}, ${status}` })}
+            aria-label={gt`Thread, ${{ title: `${title}, ${status}` }}`}
             data-markdown-copy={props.copyMarkdown}
             data-fork-subagent-link=""
             shape="capsule"
@@ -357,18 +357,18 @@ export function ForkSubagentLinkChip(props: {
 function statusLabel(kind: ForkSubagentLinkKind | null, gt: ReturnType<typeof useGT>): string {
   switch (kind) {
     case "working":
-      return gt("Working");
+      return gt`Working`;
     case "waiting":
-      return gt("Waiting");
+      return gt`Waiting`;
     case "approval":
-      return gt("Needs approval");
+      return gt`Needs approval`;
     case "input":
-      return gt("Needs your input");
+      return gt`Needs your input`;
     case "done":
-      return gt("Completed");
+      return gt`Completed`;
     case "failed":
-      return gt("Failed");
+      return gt`Failed`;
     case null:
-      return gt("Idle");
+      return gt`Idle`;
   }
 }

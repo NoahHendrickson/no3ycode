@@ -94,7 +94,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       {/* oxlint-disable-next-line shadcn/no-arbitrary-values -- the inset is a runtime variable, not a scale value */}
       <div className="flex items-center pl-[var(--workspace-controls-left)]">
         <SidebarTrigger
-          aria-label={gt("Toggle main sidebar")}
+          aria-label={gt`Toggle main sidebar`}
           // oxlint-disable-next-line shadcn/no-restyle -- the fork's chrome restyles the trigger
           className="[:hover,[data-pressed]]:bg-sidebar-row-hover focus-visible:ring-ring focus-visible:ring-offset-sidebar [&_svg]:size-4! [&_svg]:text-sidebar-muted-foreground/80! [&_svg]:opacity-100!"
         />
@@ -179,7 +179,7 @@ function HistoryNavigationButton({
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const enabled = useCanNavigateHistory(direction);
   const gt = useGT();
-  const label = direction === "back" ? gt("Go back") : gt("Go forward");
+  const label = direction === "back" ? gt`Go back` : gt`Go forward`;
   const shortcutLabel = shortcutLabelForCommand(
     keybindings,
     direction === "back" ? "navigation.back" : "navigation.forward",
@@ -281,7 +281,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         <>
           <SidebarUtilityItem
             icon={<SettingsIcon />}
-            label={gt("Settings")}
+            label={gt`Settings`}
             onClick={handleSettingsClick}
           />
           {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
@@ -291,7 +291,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           {/* fork:end fork-sidebar-chrome */}
           <SidebarUtilityItem
             icon={<ChartNoAxesColumnIcon />}
-            label={gt("Usage")}
+            label={gt`Usage`}
             onClick={handleUsageClick}
           />
         </>
@@ -311,12 +311,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
     <SidebarFooter>
-      <SidebarHostPressureWarning />
-      <SidebarProviderUpdatePill />
-      <SidebarUpdateArchitectureWarning />
-      {/* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel */}
-      <SidebarMusicStrip />
-      {/* fork:end fork-music-panel */}
+      {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
+      <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+        <SidebarHostPressureWarning />
+        <SidebarProviderUpdatePill />
+        <SidebarUpdateArchitectureWarning />
+        {/* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel */}
+        <SidebarMusicStrip />
+        {/* fork:end fork-music-panel */}
+      </div>
       <SidebarUtilityMenu />
     </SidebarFooter>
   );

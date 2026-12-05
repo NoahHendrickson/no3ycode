@@ -1,6 +1,6 @@
 import type { RunId } from "@t3tools/contracts";
 import { turnChanges, turnHasChanges } from "@t3tools/client-runtime/state/thread-repositories";
-import { useGT } from "gt-react";
+import { useGT, plural, part } from "gt-react";
 import { ChevronRightIcon } from "./icons/lucide-hugeicons";
 import { DiffStatLabel } from "../components/chat/DiffStatLabel";
 import type { TurnDiffSummary } from "../types";
@@ -26,10 +26,7 @@ export function ForkTurnDiffStat({
     >
       {/* The file count joins the visible +/− in the name, rather than replacing it. */}
       <span className="sr-only">
-        {gt("{count, plural, one {{formatted} changed file} other {{formatted} changed files}}", {
-          count: totals.count,
-          formatted: totals.count.toLocaleString(),
-        })}
+        {gt`${plural({ count: totals.count }, { one: part`${{ formatted: totals.count.toLocaleString() }} changed file`, other: part`${{ formatted: totals.count.toLocaleString() }} changed files` })}`}
       </span>
       <DiffStatLabel additions={totals.additions} deletions={totals.deletions} layout="inline" />
       <ChevronRightIcon aria-hidden className="size-3.5" />

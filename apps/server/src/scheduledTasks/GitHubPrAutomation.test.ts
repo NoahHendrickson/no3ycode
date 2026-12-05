@@ -59,6 +59,7 @@ const withService = <A, E>(
     failRepo?: string;
     failDeleteRepo?: string;
     failFirstLaunch?: boolean;
+    scratchProbes?: { count: number };
     publicUrl?: boolean;
     gate?: Deferred.Deferred<void>;
     beforeService?: (sql: SqlClient.SqlClient) => Effect.Effect<void>;
@@ -153,6 +154,11 @@ const withService = <A, E>(
       ManagedPolicy.layerTest(),
       Layer.effect(Automation.GitHubPrAutomation, Automation.make).pipe(Layer.provide(external)),
       Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+        isNonGitProject: () =>
+          Effect.sync(() => {
+            if (options.scratchProbes) options.scratchProbes.count++;
+            return false;
+          }),
         launch: (request) =>
           Queue.offer(launches, request).pipe(
             Effect.andThen(
@@ -176,7 +182,11 @@ const withService = <A, E>(
       }),
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
         namedProjectsRoot: "/projects",
-        isScratchProject: () => Effect.succeed(false),
+        isScratchProject: () =>
+          Effect.sync(() => {
+            if (options.scratchProbes) options.scratchProbes.count++;
+            return false;
+          }),
       }),
       Layer.mock(ThreadManagementService.ThreadManagementService)({
         // A bound task's destination is checked on save (upstream); it lives in the task's project.
@@ -299,6 +309,25 @@ it.effect(
       );
     }),
 );
+
+it.effect("launches a PR review without probing the task's own workspace", () => {
+  const scratchProbes = { count: 0 };
+  return withService(
+    ({ service, launches, hooks }) =>
+      Effect.gen(function* () {
+        const { task } = yield* service.upsert(
+          input({ workspaceStrategy: { type: "worktree", baseRef: "main" } }),
+        );
+        const probesOnSave = scratchProbes.count;
+        const token = task.webhook!.path.split("/").at(-1)!;
+        yield* service.triggerWebhook(request(hooks.get("owner/d2")!.config.secret, token));
+        const launched = yield* Queue.take(launches);
+        assert.equal(scratchProbes.count, probesOnSave);
+        assert.include(launched.workspaceStrategy, { type: "worktree", startFromOrigin: true });
+      }),
+    { scratchProbes },
+  );
+});
 
 it.effect("starts every PR review in a new thread when a bound task becomes a GitHub one", () =>
   withService(({ service }) =>

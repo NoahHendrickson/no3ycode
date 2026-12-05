@@ -61,6 +61,7 @@ import { scopedProjectKey, scopedThreadKey } from "../src/lib/scopedEntities";
 import { NativeScrollViewMarker } from "../src/native/NativeScrollViewMarker";
 import { nativeHeaderScrollEdgeEffects } from "../src/native/scrollEdgeEffects";
 import { useActiveNewTask } from "../src/state/active-new-task";
+import { showMoreOlderSettled } from "../src/state/olderSettledShelf";
 import type { ThreadListProvider } from "../src/state/thread-list-environments";
 import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
 import { usePendingThreadOrder } from "../src/state/thread-order";
@@ -108,6 +109,8 @@ function renderFlatGlassScrollView(props: ScrollViewProps) {
 
 export function No3yThreadsListView(props: {
   readonly visible: boolean;
+  /** How far above the bottom the list must end to stay clear of the notice pill. */
+  readonly noticeClearance: number;
   readonly sidebarSurface: boolean;
   readonly selectedThreadKey: string | null;
   readonly fullSwipeWidth: number | undefined;
@@ -528,12 +531,15 @@ export function No3yThreadsListView(props: {
       <EmptyState title="No threads yet" detail="Tap + below to start a new agent session." />
     );
 
-  const bottomPadding = no3yBottomNav
-    ? trayContentInset
-    : Math.max(
-        (props.contentSideInsets?.bottom ?? insets.bottom) + 24,
-        workspace?.bottomClearance ?? 0,
-      );
+  const bottomPadding = Math.max(
+    props.noticeClearance,
+    no3yBottomNav
+      ? trayContentInset
+      : Math.max(
+          (props.contentSideInsets?.bottom ?? insets.bottom) + 24,
+          workspace?.bottomClearance ?? 0,
+        ),
+  );
 
   const filterBar = (
     <No3yThreadsFilterBar
@@ -613,10 +619,7 @@ export function No3yThreadsListView(props: {
                         : olderSettledShelf.failed
                           ? { state: "failed" as const }
                           : {})}
-                      onPress={() => {
-                        olderSettledShelf.retry();
-                        showMoreSettled();
-                      }}
+                      onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
                     />
                   ) : null
                 }

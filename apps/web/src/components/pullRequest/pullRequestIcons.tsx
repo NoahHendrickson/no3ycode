@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { PullRequestState } from "@t3tools/contracts";
 import { msg } from "gt-react";
+import type { Unresolved } from "~/i18n/messages";
 
 export const PullRequestGlyph = {
   pullRequest: GitPullRequestArrowIcon,
@@ -33,7 +34,7 @@ export interface PullRequestStatePresentation {
 
 export const PULL_REQUEST_STATE_PRESENTATION = {
   open: {
-    label: msg("Open", { $context: "pull request state" }),
+    label: msg({ context: "pull request state" })`Open`,
     /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
        fork-pr-tone is the hook Inlet Black's charcoal surfaces remap PR tones on
        (theme.custom.inlet-black.css). */
@@ -42,22 +43,22 @@ export const PULL_REQUEST_STATE_PRESENTATION = {
     Icon: PullRequestGlyph.pullRequest,
   },
   draft: {
-    label: msg("Draft", { $context: "pull request state" }),
+    label: msg({ context: "pull request state" })`Draft`,
     toneClassName: "text-zinc-500 dark:text-zinc-400/80",
     Icon: PullRequestGlyph.draft,
   },
   closed: {
-    label: msg("Closed", { $context: "pull request state" }),
+    label: msg({ context: "pull request state" })`Closed`,
     /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
     toneClassName: "text-red-600 dark:text-red-300/90 fork-pr-tone",
     /* fork:end fork-inlet-theme */
     Icon: PullRequestGlyph.closed,
   },
   merged: {
-    label: msg("Merged", { $context: "pull request state" }),
+    label: msg({ context: "pull request state" })`Merged`,
     /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
     toneClassName: "text-violet-600 dark:text-violet-300/90 fork-pr-tone",
     /* fork:end fork-inlet-theme */
     Icon: PullRequestGlyph.merged,
   },
-} as const satisfies Record<PullRequestState | "draft", PullRequestStatePresentation>;
+} as const satisfies Record<PullRequestState | "draft", Unresolved<PullRequestStatePresentation>>;

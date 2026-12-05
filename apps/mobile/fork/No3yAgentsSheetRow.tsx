@@ -120,7 +120,7 @@ export function No3yAgentsSheetRow(props: RowProps) {
           presentation.title,
           presentation.statusLabel,
           spec === presentation.statusLabel ? null : spec,
-          presentation.runsOn === null ? null : `${gt("Runs on")} ${presentation.runsOn}`,
+          presentation.runsOn === null ? null : `${gt`Runs on`} ${presentation.runsOn}`,
           elapsed,
           detail,
         ]
@@ -128,12 +128,10 @@ export function No3yAgentsSheetRow(props: RowProps) {
           .join(", ")}
         accessibilityHint={
           target === null
-            ? gt("Provider-managed agent. Its work appears in the transcript.")
+            ? gt`Provider-managed agent. Its work appears in the transcript.`
             : target.linked === undefined
-              ? gt("Opens this agent's thread")
-              : gt("Opens a read-only view of this agent's thread on {label}", {
-                  label: target.linked.label,
-                })
+              ? gt`Opens this agent's thread`
+              : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
         }
         disabled={target === null}
         onPress={() => {
@@ -267,19 +265,17 @@ function useNo3yAgentStop(
     const result = await interruptTurn({ environmentId, input: target.input }).finally(() =>
       setStopping(false),
     );
-    if (result._tag === "Failure") Dialog.alert(gt("Could not stop agent"));
+    if (result._tag === "Failure") Dialog.alert(gt`Could not stop agent`);
   };
 
   return {
     disabled: stopping,
-    accessibilityLabel: stopping
-      ? gt("Stopping agent {label}", { label })
-      : gt("Stop agent {label}", { label }),
+    accessibilityLabel: stopping ? gt`Stopping agent ${{ label }}` : gt`Stop agent ${{ label }}`,
     onPress: () =>
       Dialog.confirm({
-        title: gt("Stop agent?"),
-        message: gt("Stop {label}?", { label }),
-        confirmText: gt("Stop", { $context: "verb, confirm button" }),
+        title: gt`Stop agent?`,
+        message: gt`Stop ${{ label }}?`,
+        confirmText: gt({ context: "verb, confirm button" })`Stop`,
         destructive: true,
         onConfirm: () => void stop(),
       }),

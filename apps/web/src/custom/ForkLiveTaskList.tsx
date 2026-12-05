@@ -28,10 +28,10 @@ export function ForkLiveTaskList({ steps }: { steps: ReadonlyArray<Orchestration
           )}
           <span className="sr-only">
             {step.status === "completed"
-              ? gt("Completed")
+              ? gt`Completed`
               : step.status === "running"
-                ? gt("Running")
-                : gt("Pending")}
+                ? gt`Running`
+                : gt`Pending`}
           </span>
           <span className="min-w-0 truncate">{step.text}</span>
         </li>

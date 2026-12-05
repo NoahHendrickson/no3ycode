@@ -922,11 +922,9 @@ it("bounds the parts of a megabyte of approval text and still shows what it ends
   }
 });
 
-// fork:begin ci-runners — see .fork/customizations.yaml#ci-runners
-// Splitting eight 1 MB strings (one into a million parts) can run past the 5 s default on hosted runners.
-// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- fork CI runs on slower hosted runners than upstream's Blacksmith fleet
-it("splits a megabyte of approval text the same way as a short one", { timeout: 30_000 }, () => {
-  const size = 1 << 20;
+it("splits long approval text the same way as a short one", () => {
+  // Long enough that work growing faster than the text times out; a megabyte took a second.
+  const size = 1 << 16;
   const fill = (unit: string) => unit.repeat(size / unit.length);
   const count = (text: string) => {
     const { parts } = approvalTextParts(text, {
@@ -949,4 +947,3 @@ it("splits a megabyte of approval text the same way as a short one", { timeout: 
   expect(count(fill("a\r"))).toEqual([size, size / 2]);
   expect(count(fill("a"))).toEqual([1, 0]);
 });
-// fork:end ci-runners

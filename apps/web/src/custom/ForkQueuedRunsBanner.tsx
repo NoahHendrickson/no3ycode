@@ -2,13 +2,13 @@ import { msg, useMessages } from "gt-react";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { forkQueuedRunCanSend } from "@t3tools/client-runtime/fork-queued-run-send";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type {
   ChatAttachment as ContractChatAttachment,
@@ -51,9 +51,10 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { isImageAttachment, type ChatMessage } from "~/types";
 import { cn } from "~/lib/utils";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
-import type {
-  EditQueuedRunRequest,
-  QueuedRunsControlHandle,
+import {
+  queuedMessageParts,
+  type EditQueuedRunRequest,
+  type QueuedRunsControlHandle,
 } from "~/components/chat/QueuedRunsControl";
 import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
@@ -115,6 +116,7 @@ export function ForkQueuedRunsBanner({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  readonly workspaceMissing?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly editBlockedReason: string | null;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
@@ -154,11 +156,12 @@ export function ForkQueuedRunsBanner({
   const workflow = projection ? deriveThreadQueueWorkflowState(projection, messages) : null;
   const queued = workflow?.queuedRuns ?? [];
   const activeRun = workflow?.activeRun ?? null;
-  // A fresh message (armed by /clear) starts its own turn: it may skip compaction, but not steer.
-  const canSendRun = (freshContext: boolean) =>
-    workflow?.canSendNow === true ||
-    (workflow?.canPromoteToSteer === true &&
-      (!freshContext || workflow.promoteSkipsCompaction === true));
+  const canSendRun = (freshContext: boolean, stopBlocksPromotion = false) =>
+    forkQueuedRunCanSend(
+      workflow,
+      { freshContext, stopBlocksPromotion },
+      props.workspaceMissing === true,
+    );
   const canReorder = queued.length > 1;
   const queuedImageUrlById = new Map(
     queuedImageAttachmentUrls.flatMap((url, index) => {
@@ -168,38 +171,42 @@ export function ForkQueuedRunsBanner({
   );
   const optimisticQueued = forkUnacknowledgedQueuedMessages(projection, props.optimisticMessages);
   const items = [
-    ...queued.map(({ run, text, attachments, context, message }, serverIndex) => ({
-      key: run.id,
-      sender: queuedSender(message),
-      runId: run.id,
-      messageId: run.userMessageId,
-      freshContext: run.freshContext === true,
-      serverIndex,
-      text,
-      // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
-      editable: context?.guest === undefined,
-      attachments,
-      records: context?.records ?? [],
-      // Without its message the row shows a placeholder, and stashing it would lose the real one.
-      stashBlockedReason:
-        message === undefined
-          ? "This message is still loading"
-          : queuedRunStashBlockReason({ text, attachments, guest: context?.guest !== undefined }),
-      thumbnails: attachments
-        .filter((attachment) => attachment.type === "image")
-        .map<QueuedRowThumbnail>((attachment) => ({
-          key: attachment.id,
-          name: attachment.name,
-          url: queuedImageUrlById.get(attachment.id) ?? null,
-        })),
-      pending: false,
-    })),
+    ...queued.map(
+      ({ run, text, attachments, context, message, stopBlocksPromotion }, serverIndex) => ({
+        key: run.id,
+        stopBlocksPromotion,
+        sender: queuedSender(message),
+        runId: run.id,
+        messageId: run.userMessageId,
+        freshContext: run.freshContext === true,
+        serverIndex,
+        text,
+        // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
+        editable: context?.guest === undefined,
+        attachments,
+        records: context?.records ?? [],
+        // Without its message the row shows a placeholder, and stashing it would lose the real one.
+        stashBlockedReason:
+          message === undefined
+            ? "This message is still loading"
+            : queuedRunStashBlockReason({ text, attachments, guest: context?.guest !== undefined }),
+        thumbnails: attachments
+          .filter((attachment) => attachment.type === "image")
+          .map<QueuedRowThumbnail>((attachment) => ({
+            key: attachment.id,
+            name: attachment.name,
+            url: queuedImageUrlById.get(attachment.id) ?? null,
+          })),
+        pending: false,
+      }),
+    ),
     ...optimisticQueued.map((message) => ({
       key: message.id,
       sender: null,
       runId: null,
       messageId: null,
       freshContext: false,
+      stopBlocksPromotion: false,
       serverIndex: null,
       text: message.text,
       editable: true,
@@ -274,6 +281,8 @@ export function ForkQueuedRunsBanner({
     steerNext(repeat) {
       const next = queued[0];
       if (!next || !canSendRun(next.run.freshContext === true)) return false;
+      // Keep the chord while Stop settles, or the composer takes it as a line break.
+      if (!canSendRun(next.run.freshContext === true, next.stopBlocksPromotion)) return true;
       if (!repeat && busyRunId === null) void sendQueuedMessage(next.run.id);
       return true;
     },
@@ -405,12 +414,10 @@ export function ForkQueuedRunsBanner({
                 designChanges.blocks.length > 0
                   ? `${designChanges.blocks.length} design change${designChanges.blocks.length === 1 ? "" : "s"}`
                   : null;
-              const previewText = assistantCitationsToPlainText(
-                composerFileLinksToPlainText(
-                  replaceComposerContextReferences(
-                    designChanges.promptText,
-                    (reference) => reference.label,
-                  ),
+              const previewText = composerFileLinksToPlainText(
+                replaceComposerContextReferences(
+                  designChanges.promptText,
+                  (reference) => reference.label,
                 ),
               ).trim();
               const rowRunId = item.runId;
@@ -574,7 +581,7 @@ export function ForkQueuedRunsBanner({
                                 disabled={
                                   item.runId === null ||
                                   busyRunId !== null ||
-                                  !canSendRun(item.freshContext)
+                                  !canSendRun(item.freshContext, item.stopBlocksPromotion)
                                 }
                                 onClick={() => {
                                   if (item.runId !== null) void sendQueuedMessage(item.runId);
@@ -680,10 +687,16 @@ function QueuedRowText(props: {
     if (props.rowActive && !expanded) setCutOff(isCutOff(textRef.current));
   }, [props.rowActive, expanded]);
   const showChevron = expanded || (props.rowActive && cutOff);
+  const { parts, direction } = queuedMessageParts(props.text);
   return (
     <ComposerBanner.Content
       className={cn("text-sm text-foreground", showChevron && "cursor-pointer")}
-      onClick={() => {
+      onClick={(event) => {
+        // A citation chip (or its portaled popover, whose clicks bubble here) acts on its own.
+        const target = event.target as Element;
+        if (!event.currentTarget.contains(target)) return;
+        const chip = target.closest("a, button");
+        if (chip !== null && textRef.current?.contains(chip)) return;
         // A text selection is not a click. Measured now: a touch tap ends the hover before its click.
         if (!(window.getSelection()?.isCollapsed ?? true)) return;
         if (!expanded && !isCutOff(textRef.current)) return;
@@ -693,12 +706,13 @@ function QueuedRowText(props: {
       {props.children}
       <span
         ref={textRef}
+        dir={direction}
         className={cn(
           "min-w-0 flex-1",
           expanded ? "py-2 break-words whitespace-pre-wrap" : "truncate",
         )}
       >
-        {props.text}
+        {parts}
       </span>
       {showChevron ? (
         <button

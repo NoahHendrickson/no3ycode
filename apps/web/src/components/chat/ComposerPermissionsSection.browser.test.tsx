@@ -1,4 +1,4 @@
-import type { RuntimeMode } from "@t3tools/contracts";
+import { type RuntimeMode } from "@t3tools/contracts";
 import { type ReactNode, useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -221,3 +221,9 @@ it("opens permissions directly from the context strip and applies a supported mo
   await userEvent.keyboard("{Escape}");
   await expect.element(trigger).toHaveFocus();
 });
+
+/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+   Upstream's nested-Permissions cases (effort shortcut and Tab closing it) open Permissions
+   inside the model picker's footer. The fork's picker has no footer or docked effort column;
+   permissions live in the fork's own composer control, so neither case applies. */
+/* fork:end fork-composer-shell */

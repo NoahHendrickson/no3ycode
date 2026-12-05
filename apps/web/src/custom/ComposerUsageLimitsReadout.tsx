@@ -58,7 +58,7 @@ const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(prop
         width="sm"
         padding="none"
         data-fork-tab-menu="composer"
-        aria-label={gt("Usage limits")}
+        aria-label={gt`Usage limits`}
       >
         <ComposerLimitsMenu now={openedAt} />
       </PopoverPopup>

@@ -4,10 +4,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
-import {
-  resolveThreadCurrentPullRequestLink,
-  resolveThreadPullRequestBadge,
-} from "@t3tools/client-runtime/thread-pull-requests";
+import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { useShallow } from "zustand/react/shallow";
@@ -59,6 +56,7 @@ import {
   useServerConfigs,
 } from "~/state/entities";
 import { useEnvironmentProviders } from "~/state/environments";
+import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import {
   deriveProviderEntriesByEnvironment,
   NO_PROVIDER_MODEL_SELECTION,
@@ -751,14 +749,17 @@ function ThreadTab(props: {
     true,
     thread.pullRequests,
     thread.branchPullRequest,
+    thread.projectId,
   );
   const pr = linkedPullRequest?.pr ?? null;
   const currentLinkedPr = supportsMultiplePullRequests
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
-  const prBadge = supportsMultiplePullRequests
-    ? resolveThreadPullRequestBadge(thread.pullRequests)
-    : null;
+  const prBadge = useSharedThreadPullRequestBadge(
+    thread.environmentId,
+    thread.projectId,
+    supportsMultiplePullRequests ? thread.pullRequests : undefined,
+  );
   const openPullRequest = (event: MouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
     if (!url) return;
@@ -862,6 +863,8 @@ function ThreadTab(props: {
               />
             }
             badge={prBadge}
+            environmentId={thread.environmentId}
+            projectId={thread.projectId}
             pullRequests={thread.pullRequests}
             number={pr?.number ?? currentLinkedPr?.number}
             url={pr?.url ?? currentLinkedPr?.url}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
-import { ComposerSurface } from "~/components/chat/ComposerSurface";
+import { composerMainSurfaceClassName } from "~/components/chat/ComposerSurface";
 import { ComposerPromptRow, ComposerShell } from "~/custom/ComposerShell";
 
 /** The composer's vessel at rest (nothing pending, desktop), holding only the controls a story
@@ -59,7 +59,12 @@ export function StoryComposer(props: {
 function StoryPrompt({ placeholder }: { placeholder: string }) {
   return (
     <div className="relative">
-      <ComposerSurface.Main data-inline-resting-controls="true" data-fork-composer-box="true">
+      <div
+        data-chat-composer-main-surface="true"
+        className={composerMainSurfaceClassName()}
+        data-inline-resting-controls="true"
+        data-fork-composer-box="true"
+      >
         <div
           data-fork-composer-surface="true"
           data-chat-composer-surface="true"
@@ -78,7 +83,7 @@ function StoryPrompt({ placeholder }: { placeholder: string }) {
             </div>
           </div>
         </div>
-      </ComposerSurface.Main>
+      </div>
     </div>
   );
 }

@@ -618,7 +618,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     });
     selectScope(next);
     announce(
-      next === "favorites" ? gt("Pinned") : (entryByInstanceId.get(next)?.displayName ?? next),
+      next === "favorites" ? gt`Pinned` : (entryByInstanceId.get(next)?.displayName ?? next),
       "model-picker",
     );
   };
@@ -681,7 +681,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       const name = flatModels.find(
         (item) => item.slug === selectedSlug && item.instanceId === target.instanceId,
       )?.name;
-      announce(gt("Model: {name}", { name: name ?? selectedSlug }), "model-picker");
+      announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
     };
     window.addEventListener("keydown", onWindowKeyDown, true);
     return () => window.removeEventListener("keydown", onWindowKeyDown, true);
@@ -886,7 +886,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           <button
             type="button"
             tabIndex={-1}
-            aria-label={isFavorite ? gt("Unpin") : gt("Pin")}
+            aria-label={isFavorite ? gt`Unpin` : gt`Pin`}
             className={cn(
               "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground disabled:cursor-not-allowed",
               // A pinned model shows its filled pin at rest, so the pin reads at a glance and
@@ -996,9 +996,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       target: entry.instanceId,
       icon: renderProviderGlyph(entry),
       title: isContextDisabled
-        ? gt("{provider} is unavailable in this thread. Start a new thread to switch providers.", {
-            provider: entry.displayName,
-          })
+        ? gt`${{ provider: entry.displayName }} is unavailable in this thread. Start a new thread to switch providers.`
         : describeUnavailableInstance(entry),
       disabled: isDisabled,
     });
@@ -1022,7 +1020,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       >
         {renderScopeTab({
           target: "favorites",
-          title: gt("Pinned"),
+          title: gt`Pinned`,
           icon: <PinIcon className="size-4 shrink-0" aria-hidden />,
         })}
         {providerEntries.map(renderProviderTab)}
@@ -1043,7 +1041,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         <span className="min-w-0 truncate">{section.name}</span>
         {unavailable ? (
           <Badge variant="outline" size="sm">
-            {gt("Unavailable", { $context: "backend cannot be used right now" })}
+            {gt({ context: "backend cannot be used right now" })`Unavailable`}
           </Badge>
         ) : null}
       </>
@@ -1138,7 +1136,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 props.onOpenProviderSetup?.(instanceId);
               }}
             >
-              {gt("Open provider setup")}
+              {gt`Open provider setup`}
             </MenuItem>
           </div>
         ) : null}
@@ -1147,7 +1145,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         !subProviderSections?.sections.length &&
         !needsSetup ? (
           <p className="px-2 py-2 text-base text-muted-foreground">
-            {workspaceModelsScanning ? gt("Searching project models...") : "No models"}
+            {workspaceModelsScanning ? gt`Searching project models...` : "No models"}
           </p>
         ) : null}
         {renderUpdateRequiredNotices([entry])}
@@ -1162,7 +1160,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           {searchResults.length > 0 ? (
             searchResults.map((model) => renderModelItem(model, true))
           ) : (
-            <p className="px-2 py-2 text-base text-muted-foreground">{gt("No models found")}</p>
+            <p className="px-2 py-2 text-base text-muted-foreground">{gt`No models found`}</p>
           )}
           {renderUpdateRequiredNotices(instanceEntries.filter(matchesLockedProvider))}
         </>
@@ -1199,8 +1197,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               // The menu focuses its first tabbable element as it opens; on touch that would raise
               // the keyboard, so the popup takes focus and a tap still reaches the field.
               tabIndex={coarsePointer ? -1 : undefined}
-              aria-label={gt("Search models")}
-              placeholder={gt("Search models")}
+              aria-label={gt`Search models`}
+              placeholder={gt`Search models`}
               className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
               value={searchQuery}
               onChange={(event) => {

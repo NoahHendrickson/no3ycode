@@ -32,7 +32,12 @@ import type { PickedComposerNextStep } from "@t3tools/client-runtime/fork-compos
 import { pullRequestChecksRefreshIntervalMs } from "@t3tools/client-runtime/pull-request-checks";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { PendingBackgroundWorkPresentation } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ScopedThreadRef,
+  ThreadId,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts";
 import { useEffect, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -45,6 +50,7 @@ import type { FloatingWorkingControl } from "../src/features/threads/floating-wo
 import { useThreadTurnSubagents } from "../src/features/threads/ThreadAgentsSheet";
 import { usePullRequestConnected } from "../src/features/pull-requests/usePullRequestConnected";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
+import { useReconciledThreadPullRequests } from "../src/state/pull-request-observations";
 import { useOpenLinkedThread } from "../src/features/threads/useOpenLinkedThread";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { useChildThreadInputs, useEnvironmentServerConfig } from "../src/state/entities";
@@ -66,6 +72,7 @@ import { publishNo3yStatusSheet, type No3yStatusSheetModel } from "./no3yStatusS
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT } from "./no3yMotion";
 import { forgetNo3yComposerHabit } from "./no3yComposerHabits";
 
+const NO_LINKS: ReadonlyArray<ThreadPullRequestLink> = [];
 const PILL_HEIGHT = 32;
 const PILL_RADIUS = 14;
 /** Between the pills and the composer card below them. */
@@ -203,6 +210,10 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   });
   useEffect(() => () => publishNo3yStatusSheet(threadKey, null), [threadKey]);
 
+  const pullRequestLinks = useReconciledThreadPullRequests(
+    props.thread.environmentId,
+    props.thread.pullRequests ?? NO_LINKS,
+  );
   const lift = props.lift;
   const liftStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -(lift?.value ?? 0) }],
@@ -237,7 +248,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
           key={segment.kind}
           pr={pullRequest}
           thread={props.thread}
-          look={no3yPullRequestPill(pullRequest, props.thread.pullRequests ?? [])}
+          look={no3yPullRequestPill(pullRequest, pullRequestLinks)}
           palette={palette}
           onPress={() => openPullRequests(props.thread, pullRequest)}
         />

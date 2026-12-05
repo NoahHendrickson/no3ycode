@@ -32,6 +32,8 @@ const PR = {
 function PullRequestChip() {
   return (
     <ThreadPullRequestBadgeControl
+      environmentId={EnvironmentId.make("story")}
+      projectId={null}
       render={
         <PullRequestChipControl
           checks="passing"
