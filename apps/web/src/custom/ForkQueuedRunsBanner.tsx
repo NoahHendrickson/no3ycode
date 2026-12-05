@@ -2,13 +2,13 @@ import { msg, useMessages } from "gt-react";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { forkQueuedRunCanSend } from "@t3tools/client-runtime/fork-queued-run-send";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type {
   ChatAttachment as ContractChatAttachment,
@@ -50,11 +50,11 @@ import { useQuietThreadProjection } from "~/state/entities";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { isImageAttachment, type ChatMessage } from "~/types";
 import { cn } from "~/lib/utils";
-import { AssistantCitationChip } from "~/components/chat/AssistantCitationChip";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
-import type {
-  EditQueuedRunRequest,
-  QueuedRunsControlHandle,
+import {
+  queuedMessageParts,
+  type EditQueuedRunRequest,
+  type QueuedRunsControlHandle,
 } from "~/components/chat/QueuedRunsControl";
 import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
@@ -156,14 +156,12 @@ export function ForkQueuedRunsBanner({
   const workflow = projection ? deriveThreadQueueWorkflowState(projection, messages) : null;
   const queued = workflow?.queuedRuns ?? [];
   const activeRun = workflow?.activeRun ?? null;
-  // A fresh message (armed by /clear) starts its own turn: it may skip compaction, but not steer.
-  // Stop blocks promotion until it settles; a missing workspace blocks every send.
   const canSendRun = (freshContext: boolean, stopBlocksPromotion = false) =>
-    !props.workspaceMissing &&
-    (workflow?.canSendNow === true ||
-      (workflow?.canPromoteToSteer === true &&
-        !stopBlocksPromotion &&
-        (!freshContext || workflow.promoteSkipsCompaction === true)));
+    forkQueuedRunCanSend(
+      workflow,
+      { freshContext, stopBlocksPromotion },
+      props.workspaceMissing === true,
+    );
   const canReorder = queued.length > 1;
   const queuedImageUrlById = new Map(
     queuedImageAttachmentUrls.flatMap((url, index) => {
@@ -672,20 +670,6 @@ export function ForkQueuedRunsBanner({
   );
 }
 
-function QueuedTextWithCitations({ text }: { readonly text: string }) {
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  for (const { citation, start, end } of collectAssistantCitations(text)) {
-    parts.push(
-      text.slice(cursor, start),
-      <AssistantCitationChip key={start} citation={citation} />,
-    );
-    cursor = end;
-  }
-  parts.push(text.slice(cursor));
-  return parts;
-}
-
 const isCutOff = (text: HTMLElement | null) => text !== null && text.scrollWidth > text.clientWidth;
 
 /** A queued row's text cell: cut-off text offers a chevron while its row is hovered or focused,
@@ -703,6 +687,7 @@ function QueuedRowText(props: {
     if (props.rowActive && !expanded) setCutOff(isCutOff(textRef.current));
   }, [props.rowActive, expanded]);
   const showChevron = expanded || (props.rowActive && cutOff);
+  const { parts, direction } = queuedMessageParts(props.text);
   return (
     <ComposerBanner.Content
       className={cn("text-sm text-foreground", showChevron && "cursor-pointer")}
@@ -721,12 +706,13 @@ function QueuedRowText(props: {
       {props.children}
       <span
         ref={textRef}
+        dir={direction}
         className={cn(
           "min-w-0 flex-1",
           expanded ? "py-2 break-words whitespace-pre-wrap" : "truncate",
         )}
       >
-        <QueuedTextWithCitations text={props.text} />
+        {parts}
       </span>
       {showChevron ? (
         <button

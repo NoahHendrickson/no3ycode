@@ -567,6 +567,10 @@
       "types": "./src/forkComposerHabits.ts",
       "default": "./src/forkComposerHabits.ts"
     },
+    "./fork-queued-run-send": {
+      "types": "./src/forkQueuedRunSend.ts",
+      "default": "./src/forkQueuedRunSend.ts"
+    },
     "./fork-composer-next-step": {
       "types": "./src/forkComposerNextStep.ts",
       "default": "./src/forkComposerNextStep.ts"

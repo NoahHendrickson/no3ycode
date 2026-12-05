@@ -5868,11 +5868,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               aria-hidden
                               className={cn(
                                 // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                                // On the trailing column's axis with nothing owed:
-                                // px-2.5 over the list's 8px inset is 18, and a
-                                // flush 12px chevron centres 6px further — the
-                                // column's 24. The offset constant carries the
-                                // derivation.
+                                // Centres the chevron on the trailing column's 24px axis;
+                                // the offset constant carries the derivation.
                                 // fork:end sidebar-v2-row-action-hit-area
                                 SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
                                 "size-3 text-info-foreground transition-transform",

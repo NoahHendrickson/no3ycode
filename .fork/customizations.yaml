@@ -1038,6 +1038,7 @@
     - apps/web/src/custom/icons/WorktreeIcon.tsx
     - apps/web/src/custom/sidebarV2CardAlignment.ts
     - apps/web/src/custom/sidebarV2RowPolicy.ts
+    - apps/web/src/custom/SidebarV2WokeCard.browser.test.tsx
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
@@ -1052,9 +1053,10 @@
     # Upstream's Sidebar.drag.browser.test.tsx is deleted, not ported: it drags a search
     # result out of the boring sidebar's folders, and the fork renders neither.
     # Upstream's Sidebar.folderRow.browser.test.tsx is deleted for the same reason (boring
-    # folders). So is Sidebar.wokeRow.browser.test.tsx (#48716): its folder case needs boring
-    # folders, and its card case drives upstream's crowded Woke label; fork cards keep status
-    # in its own cell and hold the action cell open while the snooze menu is open.
+    # folders). Sidebar.wokeRow.browser.test.tsx (#48716) is deleted too: its folder case needs
+    # boring folders. Its card case is ported as custom/SidebarV2WokeCard.browser.test.tsx,
+    # which waits for the card instead of upstream's Woke label (fork cards keep status in
+    # their own cell) and turns on the snooze capability the fake server leaves out.
     # The card's JumpHintBadge carries the test's [data-jump-hint]; the test holds for
     # the hint delay on fake timers instead of a Date.now that reads every deadline as due.
     - apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
@@ -1067,6 +1069,7 @@
   verify:
     - apps/web/src/__fork_guards__/sidebarV2Rain.test.ts
     - apps/web/src/__fork_guards__/sidebarV2CardRows.test.ts
+    - apps/web/src/custom/SidebarV2WokeCard.browser.test.tsx
 
 - id: sidebar-v2-error-tooltip
   intent: >
@@ -7645,11 +7648,18 @@
     - apps/web/src/custom/ComposerQueuedChip.tsx
     - apps/web/src/custom/stashQueuedRun.ts
     - apps/web/src/custom/stashQueuedRun.test.ts
+    # Upstream's unmounted queue: the banner reuses its handle and edit types, and the fenced
+    # queuedMessageParts so citation chips and text direction stay upstream's.
+    - apps/web/src/components/chat/QueuedRunsControl.tsx
     - docs/user/composer.md
     - apps/mobile/fork/No3yQueuedRunsBanner.tsx
     - apps/mobile/fork/No3yQueueDrag.tsx
     - apps/mobile/fork/no3yQueuedRuns.ts
     - apps/mobile/fork/no3yQueuedRuns.test.ts
+    # Both banners decide Send now / Steer here, so an upstream queue rule is ported once.
+    - packages/client-runtime/src/forkQueuedRunSend.ts
+    - packages/client-runtime/src/forkQueuedRunSend.test.ts
+    - packages/client-runtime/package.json
   shadows: []
   watch:
     - apps/web/src/components/ChatView.browser.test.tsx
@@ -7657,8 +7667,6 @@
     - apps/web/src/components/ChatView.tsx
     # Renders the banner in its dock column.
     - apps/web/src/components/chat/ChatComposer.tsx
-    # Upstream's unmounted queue; the banner reuses its handle and edit types.
-    - apps/web/src/components/chat/QueuedRunsControl.tsx
     # Carries the fenced unstashEntry rollback for move-to-stash.
     - apps/web/src/promptStashStore.ts
     # stashQueuedRun.ts copies its image pipeline and entry shape.
@@ -7670,6 +7678,7 @@
   verify:
     - apps/web/src/__fork_guards__/forkQueuedRunsBanner.test.ts
     - apps/mobile/fork/no3yQueuedRuns.test.ts
+    - packages/client-runtime/src/forkQueuedRunSend.test.ts
 
 - id: fork-composer-approval-notice
   intent: >

@@ -494,7 +494,9 @@ export function QueuedRunsControl({
 
 type QueuedRunMessage = NonNullable<ThreadQueueProjection["messages"][number]>;
 
-function QueuedMessageText({ text }: { readonly text: string }) {
+/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
+/** Exported for the fork queue banner, which lays the same parts out in its truncating row. */
+export function queuedMessageParts(text: string) {
   const parts: ReactNode[] = [];
   let cursor = 0;
   for (const { citation, start, end } of collectAssistantCitations(text)) {
@@ -506,12 +508,18 @@ function QueuedMessageText({ text }: { readonly text: string }) {
   }
   parts.push(text.slice(cursor));
   const prose = parts.filter((part) => typeof part === "string").join(" ");
+  return { parts, direction: markdownProseDirection(prose) };
+}
+
+function QueuedMessageText({ text }: { readonly text: string }) {
+  const { parts, direction } = queuedMessageParts(text);
   return (
-    <p className="whitespace-pre-wrap wrap-anywhere" dir={markdownProseDirection(prose)}>
+    <p className="whitespace-pre-wrap wrap-anywhere" dir={direction}>
       {parts}
     </p>
   );
 }
+/* fork:end fork-queued-runs-banner */
 
 /** A queued turn wears its sent form's attribution; only the dashed edge and controls differ. */
 function QueuedMessage(props: {

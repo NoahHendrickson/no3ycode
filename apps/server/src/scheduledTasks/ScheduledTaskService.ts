@@ -1318,35 +1318,48 @@ export const layer = Layer.effect(
               }),
             );
 
+        /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
+        // A GitHub webhook run launches into the pull request's project on a worktree from its
+        // base, so it skips the task's own workspace probe (a project it is not launching into).
+        const github = webhook?.github;
+        const launchTarget = Effect.suspend(() =>
+          github !== undefined
+            ? Effect.succeed({
+                projectId: github.projectId,
+                title: `${active.title} · ${github.label}`,
+                workspaceStrategy: {
+                  type: "worktree",
+                  baseRef: github.baseRef,
+                  startFromOrigin: true,
+                } as const,
+              })
+            : resolveWorkspaceStrategy(active.projectId, active.workspaceStrategy).pipe(
+                Effect.map((workspaceStrategy) => ({
+                  projectId: active.projectId,
+                  title: active.title,
+                  workspaceStrategy,
+                })),
+              ),
+        );
+        /* fork:end fork-github-pr-automation */
+
         // Capture defects and interrupts too so dispatch failures still reach markCompleted.
         const result =
           /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
-          webhook?.github !== undefined || active.threadId === null
-            ? /* fork:end fork-github-pr-automation */
-              yield* Effect.exit(
-                resolveWorkspaceStrategy(active.projectId, active.workspaceStrategy).pipe(
-                  Effect.flatMap((workspaceStrategy) =>
+          github !== undefined || active.threadId === null
+            ? yield* Effect.exit(
+                launchTarget.pipe(
+                  Effect.flatMap((target) =>
+                    /* fork:end fork-github-pr-automation */
                     threadLaunch.launch({
                       commandId,
                       titleRenamed: true,
                       /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
-                      projectId: webhook?.github?.projectId ?? active.projectId,
-                      title: webhook?.github
-                        ? `${active.title} · ${webhook.github.label}`
-                        : active.title,
+                      ...target,
                       /* fork:end fork-github-pr-automation */
                       modelSelection: active.modelSelection,
                       runtimeMode: active.runtimeMode,
                       interactionMode: active.interactionMode,
-                      /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
-                      workspaceStrategy: webhook?.github
-                        ? {
-                            type: "worktree",
-                            baseRef: webhook.github.baseRef,
-                            startFromOrigin: true,
-                          }
-                        : workspaceStrategy,
-                      /* fork:end fork-github-pr-automation */
                       initialMessage: {
                         messageId,
                         scheduledTaskId: active.id,
