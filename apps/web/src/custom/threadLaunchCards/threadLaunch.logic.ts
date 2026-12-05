@@ -12,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
 import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
-import type { RunId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineEntry } from "~/session-logic";
@@ -316,6 +316,35 @@ export function placeThreadRowsUnderReplies(
     );
   });
   return out;
+}
+
+/** Every launched thread's row in the timeline, in order, as `environmentId\tthreadId\tlist` lines,
+    `list` counting the row lists: the key the merge cards read (forkMergeCards). A string, so the
+    rows it is read through re-render only when a row moves, not on every derive. */
+export function forkThreadRowPlacesKey(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  activeEnvironmentId: EnvironmentId,
+): string {
+  const lines: string[] = [];
+  let list = 0;
+  for (const row of rows) {
+    const launches =
+      row.kind === "fork-thread-launch"
+        ? row.launches
+        : row.kind === "message"
+          ? (row.forkThreadRows ?? [])
+          : [];
+    let placed = false;
+    for (const item of launches) {
+      if (item.kind !== "launch" || item.launch.threadId === null) continue;
+      lines.push(
+        `${item.launch.environmentId ?? activeEnvironmentId}\t${item.launch.threadId}\t${list}`,
+      );
+      placed = true;
+    }
+    if (placed) list += 1;
+  }
+  return lines.join("\n");
 }
 
 export function forkThreadRowListsEqual(

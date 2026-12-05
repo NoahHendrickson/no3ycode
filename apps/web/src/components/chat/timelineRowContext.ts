@@ -79,6 +79,10 @@ export interface TimelineRowSharedState {
   /** Upstream dropped this with its changed-files card; the fork's "Worked for" diff stat opens it. */
   onOpenTurnDiff: ((runId: RunId) => void) | undefined;
   /* fork:end fork-inline-turn-diff */
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+  /** Where the launched threads' rows sit (forkThreadRowPlacesKey), so merge cards find them. */
+  forkThreadRowPlacesKey?: string;
+  /* fork:end fork-thread-launch-cards */
   /**
    * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
    * loads it through its own route.

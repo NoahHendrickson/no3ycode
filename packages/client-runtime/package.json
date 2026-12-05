@@ -627,6 +627,10 @@
       "types": "./src/forkOwnedPullRequests.ts",
       "default": "./src/forkOwnedPullRequests.ts"
     },
+    "./fork-merge-cards": {
+      "types": "./src/forkMergeCards.ts",
+      "default": "./src/forkMergeCards.ts"
+    },
     "./fork-thread-row-live-state": {
       "types": "./src/forkThreadRowLiveState.ts",
       "default": "./src/forkThreadRowLiveState.ts"

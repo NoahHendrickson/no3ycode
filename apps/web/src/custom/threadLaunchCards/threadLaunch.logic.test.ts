@@ -18,7 +18,7 @@ import {
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
-import { forkLaunchedThreads } from "./threadLaunch.logic";
+import { forkLaunchedThreads, forkThreadRowPlacesKey } from "./threadLaunch.logic";
 import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("launch rows", () => {
@@ -766,5 +766,26 @@ describe("a host's launch calls in the entries", () => {
       entries([launch("call", 1, status, output)]).find((entry) => entry.id === "call")?.kind;
     expect(kind("running")).toBe("work");
     expect(kind("completed", { threadId: "thread-1" })).toBe("fork-thread-launch");
+  });
+});
+
+describe("forkThreadRowPlacesKey", () => {
+  const launch = (threadId: string | null, environmentId: string | null = null) => ({
+    kind: "launch" as const,
+    id: `launch-${threadId}`,
+    launch: { threadId, environmentId, title: null, callStatus: "started" } as never,
+  });
+
+  it("lists each launched thread's row with the row list it sits in", () => {
+    const rows = [
+      { kind: "message", forkThreadRows: [launch("a"), launch("b")] },
+      { kind: "work" },
+      { kind: "message" },
+      { kind: "fork-thread-launch", launches: [launch(null), launch("c", "remote")] },
+      { kind: "message", forkThreadRows: [{ kind: "report" }, launch("d")] },
+    ] as never;
+    expect(forkThreadRowPlacesKey(rows, "local" as never)).toBe(
+      ["local\ta\t0", "local\tb\t0", "remote\tc\t1", "local\td\t2"].join("\n"),
+    );
   });
 });
