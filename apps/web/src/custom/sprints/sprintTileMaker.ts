@@ -1,7 +1,8 @@
 /**
  * Making a sprint's tile from its folders' favicons and keeping it current — see
- * `.fork/customizations.yaml#fork-sprint-tiles`. The tile is made at creation, and again when a
- * client sees it missing, from an older generator, or made from a favicon that has since changed.
+ * `.fork/customizations.yaml#fork-sprint-tiles`. The tile is made when the sprint is created, and
+ * again from the sidebar's once-a-session sprint refresh when it is missing, from an older
+ * generator, or made from a favicon that has since changed.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { projectFaviconResource, resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
@@ -11,12 +12,13 @@ import {
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
   type SprintTile,
-  sprintMonogramTile,
-  sprintOtherProjectIds,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { type EnvironmentId, ProjectId } from "@t3tools/contracts";
-import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
+import {
+  isProjectFaviconFallbackUrl,
+  projectFaviconRevision,
+} from "@t3tools/shared/projectFavicon";
 import type { AtomRegistry } from "effect/reactivity";
 
 import { readProject } from "~/state/entities";
@@ -25,13 +27,15 @@ import { readPreparedConnection } from "~/state/session";
 
 import { type HostFolder, quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
-import { SPRINT_PROJECTS_FILE } from "./sprintSeedFiles";
+import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintSeedFiles";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;
 const STORED_SIZE = 96;
 /** At or under this size a favicon is pixel art: it scales without smoothing. */
 const PIXEL_ART_MAX = 48;
+
+const MONOGRAM: SprintTile = { version: SPRINT_TILE_VERSION, kind: "monogram" };
 
 interface FaviconSource {
   readonly projectId: string;
@@ -40,7 +44,8 @@ interface FaviconSource {
 }
 
 /** The project's favicon URL and revision, or null when it has none. An icon the owner picked in
-    project settings (lucide, emoji, monogram) is not artwork, so it counts as none. */
+    project settings (lucide, emoji, monogram) is not artwork, so it counts as none. Throws when it
+    cannot tell, so a stored tile is never replaced on a failed lookup. */
 async function faviconSource(
   registry: AtomRegistry.AtomRegistry,
   project: EnvironmentProject,
@@ -54,15 +59,13 @@ async function faviconSource(
     }),
     { reportFailure: false, reportDefect: false },
   );
-  if (result._tag !== "Success") return null;
+  if (result._tag !== "Success") throw new Error("The project's favicon could not be looked up.");
   const { relativeUrl } = result.value;
   if (isProjectFaviconFallbackUrl(relativeUrl)) return null;
   const connection = readPreparedConnection(project.environmentId);
   const url = connection === null ? null : resolveAssetUrl(connection.httpBaseUrl, relativeUrl);
-  if (url === null) return null;
-  // The file name carries the favicon's content hash (AssetAccess), so it names this version.
-  const revision = new URL(relativeUrl, "https://t3.invalid").pathname.split("/").at(-1) ?? "";
-  return { projectId: project.id, revision, url };
+  if (url === null) throw new Error("The project's machine is not connected.");
+  return { projectId: project.id, revision: projectFaviconRevision(relativeUrl), url };
 }
 
 /** The first of these projects with a favicon. */
@@ -91,6 +94,11 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
   }
 }
 
+/** An SVG with only a viewBox can report no natural size; it is drawn at the read size. */
+function naturalSize(image: HTMLImageElement) {
+  return { width: image.naturalWidth || READ_SIZE, height: image.naturalHeight || READ_SIZE };
+}
+
 function canvas2d(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -104,9 +112,10 @@ function canvas2d(width: number, height: number) {
 function fitted(image: HTMLImageElement, size: number, smooth: boolean) {
   const { canvas, context } = canvas2d(size, size);
   context.imageSmoothingEnabled = smooth;
-  const scale = Math.min(size / image.naturalWidth, size / image.naturalHeight);
-  const width = image.naturalWidth * scale;
-  const height = image.naturalHeight * scale;
+  const natural = naturalSize(image);
+  const scale = Math.min(size / natural.width, size / natural.height);
+  const width = natural.width * scale;
+  const height = natural.height * scale;
   context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
   return { canvas, context };
 }
@@ -137,9 +146,10 @@ function glyphPng(mask: Float32Array, smooth: boolean): string | null {
 
 /** The favicon as it is, its longest side STORED_SIZE; a full square gets rounded corners. */
 function artPng(image: HTMLImageElement, smooth: boolean, ownTile: boolean): string {
-  const scale = STORED_SIZE / Math.max(image.naturalWidth, image.naturalHeight);
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const natural = naturalSize(image);
+  const scale = STORED_SIZE / Math.max(natural.width, natural.height);
+  const width = Math.max(1, Math.round(natural.width * scale));
+  const height = Math.max(1, Math.round(natural.height * scale));
   const { canvas, context } = canvas2d(width, height);
   context.imageSmoothingEnabled = smooth;
   if (ownTile) {
@@ -151,105 +161,77 @@ function artPng(image: HTMLImageElement, smooth: boolean, ownTile: boolean): str
   return canvas.toDataURL("image/png");
 }
 
-/** The tile for a favicon, or null when it shows nothing usable. */
+/** The tile for a favicon, or null when it shows nothing usable. Throws when it cannot be read. */
 async function tileFromFavicon(source: FaviconSource): Promise<SprintTile | null> {
   const image = await loadImage(source.url);
-  const smooth = Math.max(image.naturalWidth, image.naturalHeight) > PIXEL_ART_MAX;
+  const natural = naturalSize(image);
+  const smooth = Math.max(natural.width, natural.height) > PIXEL_ART_MAX;
   const { context } = fitted(image, READ_SIZE, smooth);
   const art = readTileArt(context.getImageData(0, 0, READ_SIZE, READ_SIZE));
-  const sourceField = { source: { projectId: source.projectId, revision: source.revision } };
   if (art.kind === "empty") return null;
-  if (art.kind === "art") {
-    return {
-      version: SPRINT_TILE_VERSION,
-      kind: "art",
-      color: sprintTileColor(art.base),
-      image: artPng(image, smooth, art.ownTile),
-      ...sourceField,
-    };
-  }
-  const glyph = glyphPng(art.mask, smooth);
-  return glyph === null
-    ? null
-    : {
-        version: SPRINT_TILE_VERSION,
-        kind: "glyph",
-        color: sprintTileColor(art.base),
-        image: glyph,
-        ...sourceField,
-      };
+  const image64 =
+    art.kind === "art" ? artPng(image, smooth, art.ownTile) : glyphPng(art.mask, smooth);
+  if (image64 === null) return null;
+  return {
+    version: SPRINT_TILE_VERSION,
+    kind: art.kind,
+    color: sprintTileColor(art.base),
+    image: image64,
+    source: { projectId: source.projectId, revision: source.revision },
+  };
 }
 
-/** The sprint's folders, base first, as projects this client knows. */
+/** The sprint's folders, base first. The base project must have loaded; another one this client
+    does not know was removed (an environment's projects load together), so it is skipped. */
 function sprintProjects(
   environmentId: EnvironmentId,
   baseProjectId: string,
   otherProjectIds: ReadonlyArray<string>,
 ): EnvironmentProject[] {
-  return [baseProjectId, ...otherProjectIds].flatMap((id) => {
-    const project = readProject({ environmentId, projectId: ProjectId.make(id) });
-    return project === null ? [] : [project];
-  });
+  const base = readProject({ environmentId, projectId: ProjectId.make(baseProjectId) });
+  if (base === null) throw new Error("The sprint's project has not loaded.");
+  return [
+    base,
+    ...otherProjectIds.flatMap((id) => {
+      const project = readProject({ environmentId, projectId: ProjectId.make(id) });
+      return project === null || project.id === base.id ? [] : [project];
+    }),
+  ];
 }
 
 export interface SprintTileTarget {
   readonly folder: HostFolder;
-  readonly name: string;
   readonly baseProjectId: string;
 }
 
-/** Makes the tile and writes it; falls back to the monogram when no favicon gives one. */
-async function writeTile(
-  registry: AtomRegistry.AtomRegistry,
-  target: SprintTileTarget,
-  source: FaviconSource | null,
-): Promise<void> {
-  const tile =
-    (source === null ? null : await tileFromFavicon(source).catch(() => null)) ??
-    sprintMonogramTile(target.name);
-  const files = quietFolderFiles(registry, target.folder);
-  await files.write(SPRINT_TILE_FILE, JSON.stringify(tile));
-  // Reading it refreshes the query every drawn tile watches.
-  await files.read(SPRINT_TILE_FILE);
-}
-
-const checked = new Set<string>();
-const tileKey = (folder: HostFolder) => `${folder.environmentId}\n${folder.cwd}`;
-
-/** A new sprint's tile, from the folders picked for it. Its drawn tiles skip their own check. */
-export async function makeSprintTile(
-  registry: AtomRegistry.AtomRegistry,
-  target: SprintTileTarget,
-  projects: ReadonlyArray<EnvironmentProject>,
-): Promise<void> {
-  checked.add(tileKey(target.folder));
-  await writeTile(registry, target, await firstFaviconSource(registry, projects)).catch(() => {});
-}
-
-/** Once a session per sprint: makes the tile again when it is missing, from an older generator,
-    or no longer from the favicon its folders would give now. Failures stay quiet; the sprint
-    shows its live monogram meanwhile. */
+/** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
+    the favicon its folders give now. A sprint still being seeded (no PROJECTS.md yet) is left
+    alone; its creation makes the tile once seeding is done. Throws when it cannot tell, leaving the
+    stored tile as it is. */
 export async function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
 ): Promise<void> {
-  const key = tileKey(target.folder);
-  if (checked.has(key)) return;
-  checked.add(key);
-  try {
-    const files = quietFolderFiles(registry, target.folder);
-    const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
-    const others = sprintOtherProjectIds(await files.read(SPRINT_PROJECTS_FILE));
-    const projects = sprintProjects(target.folder.environmentId, target.baseProjectId, others);
-    const source = await firstFaviconSource(registry, projects);
-    const current =
-      stored !== null &&
-      (source === null
-        ? stored.source === undefined
-        : stored.source?.projectId === source.projectId &&
-          stored.source.revision === source.revision);
-    if (!current) await writeTile(registry, target, source);
-  } catch {
-    checked.delete(key);
-  }
+  const files = quietFolderFiles(registry, target.folder);
+  const projectsFile = await files.read(SPRINT_PROJECTS_FILE);
+  if (projectsFile === null) return;
+  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+  const projects = sprintProjects(
+    target.folder.environmentId,
+    target.baseProjectId,
+    listedSprintProjects(projectsFile).map((project) => project.id),
+  );
+  const source = await firstFaviconSource(registry, projects);
+  const current =
+    stored !== null &&
+    (source === null
+      ? stored.kind === "monogram"
+      : stored.kind !== "monogram" &&
+        stored.source.projectId === source.projectId &&
+        stored.source.revision === source.revision);
+  if (current) return;
+  const tile = (source === null ? null : await tileFromFavicon(source)) ?? MONOGRAM;
+  await files.write(SPRINT_TILE_FILE, JSON.stringify(tile));
+  // Reading it refreshes the query every drawn tile watches.
+  await files.read(SPRINT_TILE_FILE);
 }

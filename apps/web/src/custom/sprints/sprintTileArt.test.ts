@@ -1,10 +1,3 @@
-import {
-  decodeSprintTile,
-  SPRINT_TILE_VERSION,
-  sprintMonogramTile,
-  sprintOtherProjectIds,
-  sprintTileLook,
-} from "@t3tools/client-runtime/fork-sprint-tile";
 import { describe, expect, it } from "vite-plus/test";
 
 import { maskBounds, readTileArt, type TilePixels } from "./sprintTileArt";
@@ -70,32 +63,5 @@ describe("readTileArt", () => {
 
   it("reads an empty image as empty", () => {
     expect(readTileArt(image(8, () => CLEAR)).kind).toBe("empty");
-  });
-});
-
-describe("sprint tile file", () => {
-  it("round-trips a tile and rejects other versions", () => {
-    const tile = sprintMonogramTile("Launch week");
-    expect(decodeSprintTile(JSON.stringify(tile))).toEqual(tile);
-    expect(decodeSprintTile(JSON.stringify({ ...tile, version: SPRINT_TILE_VERSION + 1 }))).toBe(
-      null,
-    );
-    expect(decodeSprintTile("not json")).toBeNull();
-    expect(decodeSprintTile(null)).toBeNull();
-  });
-
-  it("colours a name the same way every time, vivid in light themes and muted in dark", () => {
-    expect(sprintMonogramTile("crisp")).toEqual(sprintMonogramTile("crisp"));
-    const tile = sprintMonogramTile("crisp");
-    expect(sprintTileLook(tile, "light", 16).background).not.toBe(
-      sprintTileLook(tile, "dark", 16).background,
-    );
-    expect(sprintTileLook({ color: null }, "dark", 16).background).toMatch(/^linear-gradient/);
-  });
-
-  it("reads the other projects' ids from PROJECTS.md in order", () => {
-    const file = "# Other projects\n\n- Web (id `p-web`, at `/a`)\n- API (id `p-api`, at `/b`)\n";
-    expect(sprintOtherProjectIds(file)).toEqual(["p-web", "p-api"]);
-    expect(sprintOtherProjectIds("None.")).toEqual([]);
   });
 });

@@ -1668,6 +1668,19 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
   const sprintTile = isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null;
   /* fork:end fork-sprint-tiles */
+  /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+     What leads a card's title: a sprint's tile, else on a compact card the project favicon (a
+     compact card has no repo line; under a project header the header names it). Chat mode
+     (fork-chat-mode) shows neither, as on the slim rows. */
+  const titleLead =
+    /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+    props.hideProjectMark === true
+      ? null
+      : /* fork:end fork-chat-mode */ (sprintTile ??
+        (props.compact === true && props.projectTitleHidden !== true ? (
+          <SidebarV2CompactCardLead project={props.project} />
+        ) : null));
+  /* fork:end sidebar-v2-compact-cards */
   const draftIndicator = hasUnsentDraft ? (
     <Tooltip>
       <TooltipTrigger
@@ -1967,30 +1980,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             )}
           >
             {
-              /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
-              sprintTile !== null ? (
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  {sprintTile}
-                  {title}
-                </span>
-              ) : /* fork:end fork-sprint-tiles */
-              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
-                  A compact card has no repo line to name its project, so the
-                  favicon leads the title instead, as on the slim rows. Under a
-                  project header the header already names it. */
-              props.compact === true &&
-                props.projectTitleHidden !== true &&
-                /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                props.hideProjectMark !== true ? (
-                /* fork:end fork-chat-mode */
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <SidebarV2CompactCardLead project={props.project} />
-                  {title}
-                </span>
-              ) : (
-                /* fork:end sidebar-v2-compact-cards */
+              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+              titleLead === null ? (
                 title
+              ) : (
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  {titleLead}
+                  {title}
+                </span>
               )
+              /* fork:end sidebar-v2-compact-cards */
             }
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">

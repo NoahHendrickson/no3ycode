@@ -32,6 +32,18 @@ export function getProjectFaviconCacheKey(
   return JSON.stringify([environmentId, workspaceRoot, revision]);
 }
 
+/* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
+/** The favicon's revision: the content-hashed file name its asset URL ends in. */
+export function projectFaviconRevision(url: string): string {
+  try {
+    const pathname = new URL(url, "https://t3.invalid").pathname;
+    return pathname.slice(pathname.lastIndexOf("/") + 1);
+  } catch {
+    return url;
+  }
+}
+/* fork:end fork-sprint-tiles */
+
 export function isProjectFaviconFallbackUrl(url: string | null | undefined): boolean {
   if (!url) return false;
 

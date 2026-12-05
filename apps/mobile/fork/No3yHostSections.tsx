@@ -15,6 +15,7 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
+import { SPRINT_TILE_ASPECT } from "@t3tools/client-runtime/fork-sprint-tile";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
@@ -350,7 +351,8 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {isSprintThread(thread.source) ? (
-                <No3ySprintTile sprint={thread} size={16} />
+                // Sized to the 16pt favicon column other threads use, so their titles line up.
+                <No3ySprintTile sprint={thread} size={16 / SPRINT_TILE_ASPECT} />
               ) : props.project === null ? (
                 <View style={{ width: 16, height: 16 }} />
               ) : (

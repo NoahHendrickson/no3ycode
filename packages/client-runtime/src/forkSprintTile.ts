@@ -1,11 +1,11 @@
 /**
  * A sprint's tile — see `.fork/customizations.yaml#fork-sprint-tiles`, shared with iOS. The web
  * client makes it from the sprint's folders' favicons and writes it to `icon.json` in the sprint's
- * folder; every client draws the tile's fill and glass edge live from the colour in it, vivid in light
- * themes and muted in dark ones.
+ * folder; every client draws the tile's fill and edge live for its theme from the colour in it.
  */
-import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import type { ProjectReadFileResult } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 /** The tile's file, in the sprint's folder. */
 export const SPRINT_TILE_FILE = "icon.json";
@@ -13,6 +13,10 @@ export const SPRINT_TILE_FILE = "icon.json";
 export const SPRINT_TILE_VERSION = 1;
 /** Width over height (owner, 2026-12-05: a little wider than tall). */
 export const SPRINT_TILE_ASPECT = 1.25;
+/** How much of the tile's height its mark takes: a white glyph sits smaller than artwork. */
+export const SPRINT_TILE_MARK_SHARE = { glyph: 0.56, art: 0.64 } as const;
+/** The monogram's font size over the tile's height. */
+export const SPRINT_TILE_MONOGRAM_SHARE = 0.46;
 
 const HexColor = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/));
 const PngDataUrl = Schema.String.check(
@@ -20,17 +24,29 @@ const PngDataUrl = Schema.String.check(
   Schema.isPattern(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/),
 );
 
-export const SprintTile = Schema.Struct({
+/** A tile made from a favicon: `glyph` is a one-colour favicon as a white mark, `art` the
+    favicon as it is. */
+const FaviconTile = Schema.Struct({
   version: Schema.Number,
-  /** `glyph`: a white mark from the favicon. `art`: the favicon itself. `monogram`: no favicon. */
-  kind: Schema.Literals(["glyph", "art", "monogram"]),
+  kind: Schema.Literals(["glyph", "art"]),
   /** The favicon's main colour, which the fill is drawn from; null has none (graphite). */
   color: Schema.NullOr(HexColor),
-  image: Schema.optional(PngDataUrl),
+  image: PngDataUrl,
   /** The project whose favicon it was made from, and that favicon's revision. */
-  source: Schema.optional(Schema.Struct({ projectId: Schema.String, revision: Schema.String })),
+  source: Schema.Struct({ projectId: Schema.String, revision: Schema.String }),
 });
+/** No folder has a favicon. Clients draw the monogram live from the sprint's title, so a rename
+    changes it everywhere. */
+const MonogramTile = Schema.Struct({ version: Schema.Number, kind: Schema.Literal("monogram") });
+
+export const SprintTile = Schema.Union([FaviconTile, MonogramTile]);
 export type SprintTile = typeof SprintTile.Type;
+export type SprintFaviconTile = typeof FaviconTile.Type;
+
+/** What a client draws: a favicon tile, or the monogram on a colour hashed from the title. */
+export type SprintTileDrawn =
+  | SprintFaviconTile
+  | { readonly kind: "monogram"; readonly color: string };
 
 const decodeTile = Schema.decodeUnknownOption(Schema.fromJsonString(SprintTile));
 
@@ -126,21 +142,31 @@ function sprintTileColors(color: string | null, scheme: SprintTileScheme) {
   };
 }
 
-/** A tile with no favicon: the sprint name's monogram on a colour hashed from it. */
-export function sprintMonogramTile(name: string): SprintTile {
+/** The monogram tile: the sprint name's monogram on a colour hashed from it. */
+export function sprintMonogramTile(name: string): SprintTileDrawn {
   let hash = 0;
   for (const glyph of name.normalize("NFKC").trim().toLocaleLowerCase("en-US")) {
     hash = (hash * 31 + (glyph.codePointAt(0) ?? 0)) % 360;
   }
-  return {
-    version: SPRINT_TILE_VERSION,
-    kind: "monogram",
-    color: oklabToHex(fromLch(0.62, 0.13, (hash / 360) * Math.PI * 2)),
-  };
+  return { kind: "monogram", color: oklabToHex(fromLch(0.62, 0.13, (hash / 360) * Math.PI * 2)) };
 }
 
-export function sprintTileMonogram(name: string): string {
-  return projectMonogram(name);
+/** Stands in for the read of a sprint with no folder yet. */
+export const SPRINT_TILE_NO_FILE = Atom.make(
+  AsyncResult.initial<ProjectReadFileResult, never>(false),
+).pipe(Atom.withLabel("sprint-tile:none"));
+
+/** The tile to draw from a read of `icon.json` (null while it loads): the stored favicon tile,
+    else the monogram. */
+export function sprintTileToDraw(
+  file: ProjectReadFileResult | null,
+  title: string,
+): SprintTileDrawn {
+  const stored =
+    file === null || file.exists === false || file.truncated
+      ? null
+      : decodeSprintTile(file.contents);
+  return stored === null || stored.kind === "monogram" ? sprintMonogramTile(title) : stored;
 }
 
 function withAlpha(hex: string, alpha: number): string {
@@ -176,7 +202,7 @@ function darkEdge(px: (v: number) => string): string {
 /** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
 export function sprintTileLook(
-  tile: Pick<SprintTile, "color">,
+  tile: { readonly color: string | null },
   scheme: SprintTileScheme,
   height: number,
 ): { readonly background: string; readonly boxShadow: string; readonly borderRadius: number } {
@@ -196,10 +222,4 @@ export function sprintTileLook(
     boxShadow: lightEdge(ink, px, u),
     borderRadius: 7.2 * u,
   };
-}
-
-/** The ids of the other projects PROJECTS.md lists, in its order (`id \`…\``). */
-export function sprintOtherProjectIds(projectsFile: string | null): string[] {
-  if (projectsFile === null) return [];
-  return Array.from(projectsFile.matchAll(/\bid `([^`\s]+)`/g), (match) => match[1]!);
 }

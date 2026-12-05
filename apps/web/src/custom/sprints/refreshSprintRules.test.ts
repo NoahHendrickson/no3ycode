@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { previousRulesFile } from "../refreshFolderRules";
 import { refreshSprintRules } from "./refreshSprintRules";
-import { SPRINT_RULES_MARKER, sprintSeedFiles } from "./sprintSeedFiles";
+import {
+  listedSprintProjects,
+  SPRINT_PROJECTS_FILE,
+  SPRINT_RULES_MARKER,
+  sprintSeedFiles,
+} from "./sprintSeedFiles";
 
 function folder(initial: Record<string, string>, failOn?: string) {
   const files = new Map(Object.entries(initial));
@@ -111,5 +116,22 @@ describe("refreshSprintRules", () => {
     const seeding = folder({ "PLAN.md": OWNED["PLAN.md"] });
     expect(await refreshSprintRules(seeding.io, sprint)).toBe(false);
     expect(seeding.writes).toEqual([]);
+  });
+});
+
+describe("listedSprintProjects", () => {
+  it("reads back the projects PROJECTS.md was seeded with, titles with brackets included", () => {
+    const api = { id: "project-api", title: "API", root: "/api" };
+    const seeded = new Map(
+      sprintSeedFiles({
+        ...sprint,
+        otherProjects: [docs, api],
+        goal: "",
+        threadModel: null,
+        today: "2026-11-27",
+      }).map((file) => [file.relativePath, file.contents]),
+    );
+    expect(listedSprintProjects(seeded.get(SPRINT_PROJECTS_FILE) ?? "")).toEqual([docs, api]);
+    expect(listedSprintProjects("None.")).toEqual([]);
   });
 });

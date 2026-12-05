@@ -11245,6 +11245,7 @@
   tier: 4
   files:
     - packages/client-runtime/src/forkSprintTile.ts
+    - packages/client-runtime/src/forkSprintTile.test.ts
     - apps/web/src/custom/sprints/SprintTile.tsx
     - apps/web/src/custom/sprints/SprintTile.css
     - apps/web/src/custom/sprints/sprintTileArt.ts
@@ -11257,6 +11258,11 @@
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/sprints/useCreateSprint.ts
+    - apps/web/src/custom/sprints/useRefreshSprintRules.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.test.ts
     - apps/mobile/fork/No3yHostSections.tsx
+    - packages/shared/src/projectFavicon.ts
   verify:
     - apps/web/src/__fork_guards__/forkSprintTiles.test.ts

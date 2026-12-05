@@ -1,99 +1,66 @@
 /**
  * A sprint's tile — see `.fork/customizations.yaml#fork-sprint-tiles`: its folders' favicon art on
  * a rounded rectangle a little wider than tall, with the PR chip's glass edge. The colour and
- * image come from the sprint's `icon.json`; until it exists the tile is the sprint's monogram.
+ * image come from the sprint's `icon.json`; without one the tile is the sprint's monogram.
  */
 import { useAtomValue } from "@effect/atom-react";
 import {
-  decodeSprintTile,
   SPRINT_TILE_ASPECT,
   SPRINT_TILE_FILE,
-  sprintMonogramTile,
+  SPRINT_TILE_MARK_SHARE,
+  SPRINT_TILE_MONOGRAM_SHARE,
+  SPRINT_TILE_NO_FILE,
+  type SprintTileDrawn,
   sprintTileLook,
-  sprintTileMonogram,
-  type SprintTile as SprintTileFile,
+  sprintTileToDraw,
 } from "@t3tools/client-runtime/fork-sprint-tile";
-import type { EnvironmentId, ProjectReadFileResult } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { type CSSProperties, useEffect } from "react";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import { AsyncResult } from "effect/reactivity";
+import type { CSSProperties } from "react";
 
 import { cn } from "~/lib/utils";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 
-import { keepSprintTile } from "./sprintTileMaker";
 import "./SprintTile.css";
 
-const NO_FILE = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false)).pipe(
-  Atom.withLabel("sprint-tile:none"),
-);
-
-/** How much of the tile's height its mark takes: a white glyph sits smaller than artwork. */
-const GLYPH_SHARE = 0.56;
-const ART_SHARE = 0.64;
-
-export interface SprintTileSprint {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: string;
-  readonly title: string;
-  /** The sprint's folder; null before its thread has one. */
-  readonly worktreePath: string | null;
-}
-
 export function SprintTile(props: {
-  readonly sprint: SprintTileSprint;
+  readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
   /** Height in px; the width follows SPRINT_TILE_ASPECT. */
   readonly size?: number;
   readonly className?: string;
 }) {
   const { sprint } = props;
-  const size = props.size ?? 16;
-  const folder = sprint.worktreePath;
   const result = useAtomValue(
-    folder === null
-      ? NO_FILE
+    sprint.worktreePath === null
+      ? SPRINT_TILE_NO_FILE
       : projectEnvironment.readFile({
           environmentId: sprint.environmentId,
-          input: { cwd: folder, relativePath: SPRINT_TILE_FILE, allowMissing: true },
+          input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
         }),
   );
-  const file = AsyncResult.getOrElse(result, () => null);
-  const stored =
-    file === null || file.exists === false || file.truncated
-      ? null
-      : decodeSprintTile(file.contents);
-  const tile = stored ?? sprintMonogramTile(sprint.title);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- makes the sprint's icon.json on its host when it is missing or stale (once a session per sprint)
-  useEffect(() => {
-    if (folder === null) return;
-    void keepSprintTile(appAtomRegistry, {
-      folder: { environmentId: sprint.environmentId, cwd: folder },
-      name: sprint.title,
-      baseProjectId: sprint.projectId,
-    });
-  }, [folder, sprint.environmentId, sprint.projectId, sprint.title]);
-
   return (
     <SprintTileMark
-      tile={tile}
-      monogram={sprintTileMonogram(sprint.title)}
-      size={size}
+      tile={sprintTileToDraw(
+        AsyncResult.getOrElse(result, () => null),
+        sprint.title,
+      )}
+      monogram={projectMonogram(sprint.title)}
+      size={props.size ?? 16}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
   );
 }
 
-/** The tile as drawn, from its file's contents; the monogram shows when the file has no image. */
+/** The tile as drawn: a favicon's mark, or the monogram on its colour. */
 export function SprintTileMark(props: {
-  readonly tile: SprintTileFile;
+  readonly tile: SprintTileDrawn;
   readonly monogram: string;
   /** Height in px; the width follows SPRINT_TILE_ASPECT. */
   readonly size: number;
   readonly className?: string;
 }) {
   const { tile, size } = props;
-  const mark = size * (tile.kind === "art" ? ART_SHARE : GLYPH_SHARE);
   const light = sprintTileLook(tile, "light", size);
   const dark = sprintTileLook(tile, "dark", size);
   return (
@@ -114,10 +81,10 @@ export function SprintTileMark(props: {
         } as CSSProperties
       }
     >
-      {tile.image === undefined ? (
+      {tile.kind === "monogram" ? (
         <span
           className="font-semibold text-white leading-none select-none"
-          style={{ fontSize: size * 0.46 }}
+          style={{ fontSize: size * SPRINT_TILE_MONOGRAM_SHARE }}
         >
           {props.monogram}
         </span>
@@ -127,8 +94,8 @@ export function SprintTileMark(props: {
           alt=""
           draggable={false}
           style={{
-            maxWidth: mark,
-            maxHeight: mark,
+            maxWidth: size * SPRINT_TILE_MARK_SHARE[tile.kind],
+            maxHeight: size * SPRINT_TILE_MARK_SHARE[tile.kind],
             filter:
               tile.kind === "glyph"
                 ? `drop-shadow(0 ${size * 0.015}px ${size * 0.04}px rgba(0, 0, 0, 0.22))`

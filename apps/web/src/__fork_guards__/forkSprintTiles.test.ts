@@ -1,7 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-sprint-tiles`.
- * Sprints lead with their own tile on web and iOS, and a new sprint gets its tile made.
+ * Sprints lead with their own tile on web and iOS, made when a sprint is created and kept current
+ * by the sidebar's sprint refresh.
  */
 
 import * as NodeFS from "node:fs";
@@ -17,6 +18,7 @@ const customizations = readSibling("../../../../.fork/customizations.yaml");
 const sidebar = readSibling("../components/Sidebar.tsx");
 const header = readSibling("../custom/bots/BotHeaderIcon.tsx");
 const create = readSibling("../custom/sprints/useCreateSprint.ts");
+const refresh = readSibling("../custom/sprints/useRefreshSprintRules.ts");
 const mobileRows = readSibling("../../../mobile/fork/No3yHostSections.tsx");
 
 describe("fork guard: fork-sprint-tiles", () => {
@@ -35,12 +37,14 @@ describe("fork guard: fork-sprint-tiles", () => {
     const row = sidebar.slice(rowStart, rowEnd);
     expect(row).toContain("isSprintThread(thread.source) ? <SprintTile");
     expect(row).toContain("sprintTile ??");
-    expect(row).toContain("sprintTile !== null ?");
+    expect(row).toContain("const titleLead =");
+    expect(row).toContain("{titleLead}");
     expect(header).toContain("<SprintTile sprint={shell}");
     expect(mobileRows).toContain("<No3ySprintTile");
   });
 
-  it("makes the tile when a sprint is created", () => {
-    expect(create).toContain("makeSprintTile(");
+  it("makes the tile when a sprint is created, and keeps it current on refresh", () => {
+    expect(create).toContain("keepSprintTile(");
+    expect(refresh).toContain("keepSprintTile(");
   });
 });
