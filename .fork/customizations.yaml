@@ -734,8 +734,10 @@
     preamble) keep "project" and "sprint"; the sprint lead's CLAUDE.md says
     how the owner's words map to them. Fork-owned copy is written with the
     new words. Upstream's hundreds of "project" messages are renamed at build
-    time instead of in their files, through the same Vite plugin and Metro
-    transformer stage as fork-brand-name, but by AST rather than text: the
+    time instead of in their files, like fork-brand-name but by AST rather
+    than text (in Metro's fork-brand-name wrapper, and in a Vite plugin whose
+    transform hook is order "pre" so it reads source before Vite's JSX
+    transform and GT's compiler turn message text into calls): the
     core (scripts/lib/fork-english-vocabulary.ts, parser passed in, vite-plus
     parseSync) rewrites only GT message text (gt/msg/part templates,
     msg("…"), plural/select string branches inside them, and <T> text, never
@@ -746,7 +748,9 @@
     en-* locale as its source language and never reads a catalog for it.
     Decided trade-off, as with the brand name: GT hashes the renamed text, so
     those messages show in English in other locales. Server-authored text
-    (errors, activity labels) is out of scope and keeps "project". The web
+    (errors, activity labels) is out of scope and keeps "project", except the
+    scratch project's unchanged default name, which client-runtime's project
+    entity and the archive panel show under the app's own label. The web
     config leaves it out under Vitest, so upstream tests keep asserting
     upstream copy. The guard runs the rewrite over all client source and
     fails on any message still calling a T3 project a "project", any
@@ -760,6 +764,10 @@
     - apps/web/vite.config.ts
     - apps/web/tsconfig.json
     - apps/mobile/metro.config.js
+    - apps/mobile/package.json
+    - apps/web/src/components/settings/ProjectSettingsPanel.tsx
+    - apps/web/src/components/settings/ArchivedThreadsPanel.tsx
+    - packages/client-runtime/src/state/projectEntities.ts
   verify:
     - apps/web/src/__fork_guards__/forkEnglishVocabulary.test.ts
 

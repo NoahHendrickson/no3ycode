@@ -14,7 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   KEPT_PHRASES,
-  MESSAGE_HINT,
   REWORDED,
   messageTexts,
   renameText,
@@ -67,6 +66,12 @@ describe("fork guard: fork-english-vocabulary", () => {
       "    folder to bring in one from somewhere else.",
       "  </T>",
       ");",
+      "const j = (",
+      "  <T>",
+      "    Open this project in",
+      "    the sidebar <strong>now</strong>",
+      "  </T>",
+      ");",
       '<div data-testid="add-project" title="Project">{project.title}</div>;',
     ].join("\n");
     const rewritten = rewrite(source);
@@ -83,8 +88,14 @@ describe("fork guard: fork-english-vocabulary", () => {
       "const h = <T>Search <Var>{project}</Var> in <code>project.json</code> or <strong>this folder</strong></T>;",
       "const i = (",
       "  <T>",
-      "    Repositories inside this folder are part of it as soon as they are there. Add a repository to bring in one from somewhere else.",
-      "",
+      "    Repositories",
+      "inside this folder are part of it as soon as they are there. Add a repository to bring in one from somewhere else.",
+      "  </T>",
+      ");",
+      "const j = (",
+      "  <T>",
+      "    Open",
+      "this folder in the sidebar <strong>now</strong>",
       "  </T>",
       ");",
       '<div data-testid="add-project" title="Project">{project.title}</div>;',
@@ -111,12 +122,11 @@ describe("fork guard: fork-english-vocabulary", () => {
     for (const path of files) {
       const code = read(path);
       if (!/project/iu.test(code)) continue;
-      // One parse per file: the rewrite renames each piece with renameText, unless the hint skips
-      // the module; the first case covers writing the result back.
-      const rewritten = MESSAGE_HINT.test(code);
+      // One parse per file: the rewrite renames each piece with renameText; the first case covers
+      // writing the result back.
       for (const piece of messageTexts(code, parseSync(path, code).program)) {
         seen.add(piece.text);
-        const text = (rewritten ? renameText(piece.text) : null) ?? piece.text;
+        const text = renameText(piece.text) ?? piece.text;
         if (saysProject(text) || /\bfolders? folders?\b/iu.test(text)) {
           leftovers.push(`${path}: ${text}`);
         }

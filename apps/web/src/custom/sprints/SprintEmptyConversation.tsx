@@ -27,7 +27,7 @@ const SPRINT_STARTERS = [
     label: "Explore the folder and suggest what to work on",
     Icon: SearchIcon,
     prompt:
-      "Start a thread that explores the folder and saves a short report to the library of what this project should work on. When it reports, suggest a plan from it.",
+      "Start a thread that explores this project’s folders and saves a short report to the library of what this project should work on. When it reports, suggest a plan from it.",
   },
   {
     key: "status",

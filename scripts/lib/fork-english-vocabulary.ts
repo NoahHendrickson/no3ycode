@@ -13,6 +13,9 @@ export const REWORDED: Readonly<Record<string, string>> = {
     "Repositories inside this folder are part of it as soon as they are there.",
   "Track a repository or folder anywhere on this project's machine.":
     "Track a repository anywhere on this folder's machine.",
+  "Add folder": "Add repository",
+  "Failed to add folder": "Failed to add repository",
+  "Failed to remove folder": "Failed to remove repository",
   "Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert repositories too” also undoes your own edits in this thread’s repository worktrees. Files in the project folder itself stay as they are.":
     "Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert repositories too” also undoes your own edits in this thread’s repository worktrees. Files in the folder itself stay as they are.",
   "Project folder": "Folder",
@@ -51,34 +54,37 @@ export const KEPT_PHRASES: ReadonlyArray<string> = [
 ];
 
 const WORD = /\b([Pp])roject(s?)\b/gu;
-// Skips parsing a module with no GT template or <T> that could say "project"; the guard proves
-// nothing slips past it.
-export const MESSAGE_HINT =
-  /\b(?:gt|msg|part)(?:\([^)`]*\))?`[^`]*\b[Pp]rojects?\b|\bmsg\(\s*["'][^"'\n]*\b[Pp]rojects?\b|<T[\s>]/u;
 const KEPT_MARK = /\u0000(\d+)\u0000/gu;
+
+/** Text with each kept phrase swapped for a mark no word pattern matches, and the way back. */
+function maskKeptPhrases(text: string) {
+  const kept: string[] = [];
+  const masked = KEPT_PHRASES.reduce(
+    (current, phrase) => current.replaceAll(phrase, () => `\u0000${kept.push(phrase) - 1}\u0000`),
+    text,
+  );
+  const restore = (edited: string) =>
+    edited.replace(KEPT_MARK, (_match, index: string) => kept[Number(index)] ?? "");
+  return { masked, restore };
+}
 
 /** A message's text in the fork's vocabulary, or null when it has nothing to rename. */
 export function renameText(text: string): string | null {
   const reworded = REWORDED[text];
   if (reworded !== undefined) return reworded;
   if (!/project/iu.test(text)) return null;
-  const kept: string[] = [];
-  const masked = KEPT_PHRASES.reduce(
-    (current, phrase) => current.replaceAll(phrase, () => `\u0000${kept.push(phrase) - 1}\u0000`),
-    text,
-  );
-  const renamed = masked
-    .replace(WORD, (_match, initial: string, plural: string) =>
+  const { masked, restore } = maskKeptPhrases(text);
+  const renamed = restore(
+    masked.replace(WORD, (_match, initial: string, plural: string) =>
       initial === "P" ? `Folder${plural}` : `folder${plural}`,
-    )
-    .replace(KEPT_MARK, (_match, index: string) => kept[Number(index)] ?? "");
+    ),
+  );
   return renamed === text ? null : renamed;
 }
 
-/** Whether message text still calls a T3 project a "project". */
+/** Whether message text still calls a T3 project a "project", in any case. */
 export function saysProject(text: string): boolean {
-  const unkept = KEPT_PHRASES.reduce((current, phrase) => current.replaceAll(phrase, ""), text);
-  return /\bprojects?\b/iu.test(unkept);
+  return /\bprojects?\b/iu.test(maskKeptPhrases(text).masked);
 }
 
 /** The slice of an ESTree node the walk reads; oxc's offsets are UTF-16, as `code` is. */
@@ -178,13 +184,17 @@ export function messageTexts(code: string, program: unknown): MessageText[] {
       const trail = /\s*$/u.exec(raw)?.[0].length ?? 0;
       if (lead === raw.length) continue;
       const body = raw.slice(lead, raw.length - trail);
-      // Keeps the line count, so source maps stay line-accurate; JSX drops the trailing breaks.
-      const lineBreaks = "\n".repeat(body.split("\n").length - 1);
+      const lineBreaks = body.split("\n").length - 1;
       found.push({
         start: child.start + lead,
         end: child.end - trail,
         text: body.replace(/\s*\n\s*/gu, " "),
-        encode: (text) => (text.includes("\n") ? text : text + lineBreaks),
+        // JSX joins lines with one space, so turning spaces back into the original number of line
+        // breaks reads the same and keeps source maps line-accurate.
+        encode: (text) => {
+          let left = lineBreaks;
+          return text.replace(/ /gu, (space) => (left-- > 0 ? "\n" : space));
+        },
       });
     }
   };
@@ -229,7 +239,7 @@ export function rewriteForkVocabulary(
   filename: string,
   parse: ParseProgram,
 ): string | null {
-  if (!/project/iu.test(code) || !MESSAGE_HINT.test(code)) return null;
+  if (!/project/iu.test(code)) return null;
   const { program, errors } = parse(filename, code);
   if (errors.length > 0) return null;
   const edits = messageTexts(code, program).flatMap((piece) => {

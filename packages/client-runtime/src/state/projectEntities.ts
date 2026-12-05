@@ -7,6 +7,9 @@ import type {
   ServerConfig,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
+/* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+import { mFallback, msg } from "gt-i18n";
+/* fork:end fork-english-vocabulary */
 
 import type { EnvironmentProject } from "./models.ts";
 import { scopeProject } from "./models.ts";
@@ -84,6 +87,13 @@ export function createEnvironmentProjectAtoms(input: {
           : {
               ...scopeProject(ref.environmentId, source),
               ...(scratch ? { isScratch: true as const } : {}),
+              /* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+              // The server stores a new scratch project's name, "No project", as data the message
+              // rewrite never sees; while it is unchanged, show the app's label for it instead.
+              ...(scratch && source.title === "No project"
+                ? { title: mFallback(msg("No project")) }
+                : {}),
+              /* fork:end fork-english-vocabulary */
             };
       return previousValue;
     }).pipe(Atom.withLabel(`environment-project:${key}`));
