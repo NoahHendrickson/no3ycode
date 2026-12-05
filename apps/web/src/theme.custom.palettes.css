@@ -2051,6 +2051,11 @@
     --contrast-muted-foreground: var(--fork-white-65);
     --fork-composer-control-ink: var(--fork-white-65);
     border-color: var(--fork-white-16);
+
+    /* The stash pill takes the Monitoring pill's wash, not the vessel's solid lift (owner). */
+    & [data-fork-composer-status-chip="stash"] {
+      background-color: var(--fork-composer-bg);
+    }
   }
 
   & [data-fork-panel-liquid-glass] [data-fork-panel-child] {
