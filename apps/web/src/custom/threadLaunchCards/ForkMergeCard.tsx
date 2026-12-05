@@ -10,7 +10,6 @@ import {
   AuthOrchestrationOperateScope,
   type ProjectId,
   type ScopedThreadRef,
-  type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { useState } from "react";
 
@@ -157,6 +156,13 @@ function MergeCardLine(props: {
   const openThread = useOpenThreadBeside(props.hostRef, threadRef);
   const openPrLink = useOpenPrLink(threadRef);
   const openPr = (event: Parameters<typeof openPrLink>[0]) => openPrLink(event, pr.url);
+  const projectId = thread?.projectId ?? null;
+  // A ready line's own Merge PR, offered as the ready-to-merge card offers its own.
+  const offersMerge = useOffersMerge(
+    threadRef.environmentId,
+    projectId,
+    props.offersMerge && stage.kind === "ready" ? link : null,
+  );
   return (
     <ForkMergeCardLineView
       mark={
@@ -174,28 +180,16 @@ function MergeCardLine(props: {
       title={thread?.title ?? `#${pr.number}`}
       stage={stageLabel(stage)}
       action={
-        props.offersMerge && stage.kind === "ready" && thread !== null ? (
-          <LineMerge line={props.line} link={link} projectId={thread.projectId} />
+        offersMerge ? (
+          <ForkMergeRequestChip
+            request={mergeRequestOf(props.line)}
+            projectId={projectId}
+            holds={false}
+          />
         ) : null
       }
       tone={lineTone(stage, props.now)}
       onOpenThread={openThread}
-    />
-  );
-}
-
-/** A ready line's own Merge PR, offered as the ready-to-merge card offers its own. */
-function LineMerge(props: {
-  readonly line: ForkMergeCardLine;
-  readonly link: ThreadPullRequestLink | null;
-  readonly projectId: ProjectId | null;
-}) {
-  if (!useOffersMerge(props.line.threadRef.environmentId, props.projectId, props.link)) return null;
-  return (
-    <ForkMergeRequestChip
-      request={mergeRequestOf(props.line)}
-      projectId={props.projectId}
-      holds={false}
     />
   );
 }
