@@ -4,7 +4,7 @@ import { m } from "../i18n/messages";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
-import { ThreadHoverCard, ThreadHoverCardPopup } from "./ThreadHoverCard";
+import { ThreadHoverCard } from "./ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "./ThreadStatusIndicators";
 import { requestCustomSnooze } from "./CustomSnoozeDialog";
 import { useAtomValue } from "@effect/atom-react";
@@ -166,6 +166,9 @@ import { contextMenuSourceOf } from "../contextMenuSource";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
+/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+import { useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
+/* fork:end fork-sidebar-row-hover-card */
 import {
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   getProjectOrderKey,
@@ -747,9 +750,6 @@ function SidebarThreadTooltip({
   /* fork:end sidebar-v2-dev-server-pulse */
   terminalStatus,
   terminalProcessCount,
-  /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-  onOpenSplitPair,
-  /* fork:end fork-split-threads */
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -773,10 +773,6 @@ function SidebarThreadTooltip({
   /* fork:end sidebar-v2-dev-server-pulse */
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
-  /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-  // An open pair stays joined to the panel, so its cards' hover card floats.
-  onOpenSplitPair: boolean;
-  /* fork:end fork-split-threads */
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const previousProviderNames = thread.providerInstanceHistory
@@ -784,130 +780,116 @@ function SidebarThreadTooltip({
     .map((instanceId) => providerEntryByInstanceId.get(instanceId)?.displayName ?? instanceId);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   return (
-    <ThreadHoverCardPopup
-      side="right"
-      align="start"
-      sideOffset={4}
-      /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
-      data-fork-row-hover-card=""
-      /* fork:end fork-inlet-theme */
-      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      data-fork-on-open-pair={onOpenSplitPair ? "" : undefined}
-      /* fork:end fork-split-threads */
-    >
-      <ThreadHoverCard
-        title={thread.title}
-        footer={
-          supportsMultiplePullRequests && thread.pullRequests.length > 0 ? (
-            <div className="border-t border-border/60 pt-2 pl-0.5 text-xs text-muted-foreground">
-              <ThreadPullRequestsMiniList
-                environmentId={thread.environmentId}
-                projectId={thread.projectId}
-                pullRequests={thread.pullRequests}
-              />
-            </div>
-          ) : null
-        }
-      >
-        {projectDisplayName ? (
-          <div className="flex min-w-0 items-center gap-2">
-            {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
-            <div className="min-w-0 truncate text-foreground/75">{projectDisplayName}</div>
-          </div>
-        ) : null}
-        {environmentLabel ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <EnvironmentMachineIcon
-              kind={environmentMachine}
-              className="size-3 shrink-0 stroke-muted-foreground"
+    <ThreadHoverCard
+      title={thread.title}
+      footer={
+        supportsMultiplePullRequests && thread.pullRequests.length > 0 ? (
+          <div className="border-t border-border/60 pt-2 pl-0.5 text-xs text-muted-foreground">
+            <ThreadPullRequestsMiniList
+              environmentId={thread.environmentId}
+              projectId={thread.projectId}
+              pullRequests={thread.pullRequests}
             />
-            <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
           </div>
-        ) : null}
-        {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+        ) : null
+      }
+    >
+      {projectDisplayName ? (
+        <div className="flex min-w-0 items-center gap-2">
+          {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
+          <div className="min-w-0 truncate text-foreground/75">{projectDisplayName}</div>
+        </div>
+      ) : null}
+      {environmentLabel ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <EnvironmentMachineIcon
+            kind={environmentMachine}
+            className="size-3 shrink-0 stroke-muted-foreground"
+          />
+          <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+        </div>
+      ) : null}
+      {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
             A compact card draws only the checkout mark, so the hover card has
             to say which checkout it is: the worktree mark and label when the
             thread has one, and the row even when there is no branch to name. */}
-        {thread.branch || thread.worktreePath !== null ? (
-          <div className="flex min-w-0 items-center gap-2">
-            {thread.worktreePath !== null ? (
-              <WorktreeIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-            ) : (
-              <GitBranchIcon className="size-3 shrink-0 stroke-muted-foreground" />
-            )}
-            {thread.branch ? <MiddleTruncate value={thread.branch} className="flex" /> : null}
-            {thread.worktreePath !== null ? (
-              <span className="shrink-0 text-muted-foreground">Worktree</span>
-            ) : null}
+      {thread.branch || thread.worktreePath !== null ? (
+        <div className="flex min-w-0 items-center gap-2">
+          {thread.worktreePath !== null ? (
+            <WorktreeIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          ) : (
+            <GitBranchIcon className="size-3 shrink-0 stroke-muted-foreground" />
+          )}
+          {thread.branch ? <MiddleTruncate value={thread.branch} className="flex" /> : null}
+          {thread.worktreePath !== null ? (
+            <span className="shrink-0 text-muted-foreground">Worktree</span>
+          ) : null}
+        </div>
+      ) : null}
+      {/* fork:end sidebar-v2-compact-cards */}
+      {/* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */}
+      {devServerLabel ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <Globe2Icon className="size-4 shrink-0 stroke-muted-foreground" />
+          <div className="min-w-0 wrap-break-word text-foreground/90">{devServerLabel}</div>
+        </div>
+      ) : null}
+      {/* fork:end sidebar-v2-dev-server-pulse */}
+      {branchMismatch ? (
+        <div className="flex min-w-0 items-start gap-2 text-warning">
+          <CircleAlertIcon aria-hidden className="mt-0.5 size-3 shrink-0 stroke-current" />
+          <div className="min-w-0 flex-1 wrap-break-word">
+            You're currently checked out on another branch.
           </div>
-        ) : null}
-        {/* fork:end sidebar-v2-compact-cards */}
-        {/* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */}
-        {devServerLabel ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <Globe2Icon className="size-4 shrink-0 stroke-muted-foreground" />
-            <div className="min-w-0 wrap-break-word text-foreground/90">{devServerLabel}</div>
+        </div>
+      ) : null}
+      {driverKind ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <ProviderInstanceIcon
+            driverKind={driverKind}
+            displayName={
+              providerEntry?.displayName ?? thread.runtime?.providerName ?? modelInstanceId
+            }
+            accentColor={providerEntry?.accentColor}
+            acpRegistryAgentId={providerEntry?.acpRegistryAgentId}
+            acpRegistryIconUrl={providerEntry?.acpRegistryIconUrl}
+            showBadge={showInstanceBadge && providerEntry?.accentColor !== undefined}
+            badgeContent="none"
+            badgeClassName="h-2 min-w-2 px-0"
+            iconClassName="size-3 shrink-0 grayscale opacity-60"
+          />
+          <div className="min-w-0 truncate text-foreground/75">
+            {showInstanceBadge && providerEntry
+              ? `${modelLabel} · ${providerEntry.displayName}`
+              : modelLabel}
           </div>
-        ) : null}
-        {/* fork:end sidebar-v2-dev-server-pulse */}
-        {branchMismatch ? (
-          <div className="flex min-w-0 items-start gap-2 text-warning">
-            <CircleAlertIcon aria-hidden className="mt-0.5 size-3 shrink-0 stroke-current" />
-            <div className="min-w-0 flex-1 wrap-break-word">
-              You're currently checked out on another branch.
-            </div>
+        </div>
+      ) : null}
+      {previousProviderNames.length > 0 ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <ArrowRightLeftIcon className="size-3 shrink-0 stroke-muted-foreground" />
+          <div className="min-w-0 truncate text-foreground/75">
+            Handed off from {previousProviderNames.join(", ")}
           </div>
-        ) : null}
-        {driverKind ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <ProviderInstanceIcon
-              driverKind={driverKind}
-              displayName={
-                providerEntry?.displayName ?? thread.runtime?.providerName ?? modelInstanceId
-              }
-              accentColor={providerEntry?.accentColor}
-              acpRegistryAgentId={providerEntry?.acpRegistryAgentId}
-              acpRegistryIconUrl={providerEntry?.acpRegistryIconUrl}
-              showBadge={showInstanceBadge && providerEntry?.accentColor !== undefined}
-              badgeContent="none"
-              badgeClassName="h-2 min-w-2 px-0"
-              iconClassName="size-3 shrink-0 grayscale opacity-60"
-            />
-            <div className="min-w-0 truncate text-foreground/75">
-              {showInstanceBadge && providerEntry
-                ? `${modelLabel} · ${providerEntry.displayName}`
-                : modelLabel}
-            </div>
+        </div>
+      ) : null}
+      {terminalStatus ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <TerminalIcon aria-hidden className={cn("size-3 shrink-0", terminalStatus.colorClass)} />
+          <div className="min-w-0 truncate text-foreground/75">
+            {terminalProcessLabel(terminalProcessCount)}
           </div>
-        ) : null}
-        {previousProviderNames.length > 0 ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <ArrowRightLeftIcon className="size-3 shrink-0 stroke-muted-foreground" />
-            <div className="min-w-0 truncate text-foreground/75">
-              Handed off from {previousProviderNames.join(", ")}
-            </div>
-          </div>
-        ) : null}
-        {terminalStatus ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <TerminalIcon
-              aria-hidden
-              className={cn("size-3 shrink-0", terminalStatus.colorClass)}
-            />
-            <div className="min-w-0 truncate text-foreground/75">
-              {terminalProcessLabel(terminalProcessCount)}
-            </div>
-          </div>
-        ) : null}
-        {thread.runtime?.lastError ? (
-          <div
-            className={cn(
-              "flex min-w-0 items-start gap-2",
-              thread.runtime.lastErrorClass === "usage_limit" ? "text-warning" : "text-error",
-            )}
-          >
-            <CircleAlertIcon className="mt-0.5 size-3 shrink-0 stroke-current" />
-            {/* fork:begin sidebar-v2-error-tooltip — see .fork/customizations.yaml#sidebar-v2-error-tooltip
+        </div>
+      ) : null}
+      {thread.runtime?.lastError ? (
+        <div
+          className={cn(
+            "flex min-w-0 items-start gap-2",
+            thread.runtime.lastErrorClass === "usage_limit" ? "text-warning" : "text-error",
+          )}
+        >
+          <CircleAlertIcon className="mt-0.5 size-3 shrink-0 stroke-current" />
+          {/* fork:begin sidebar-v2-error-tooltip — see .fork/customizations.yaml#sidebar-v2-error-tooltip
                 Upstream's restyle flattened this to the literal "Error
                 occurred" (or "Usage limit reached"), which removed the only
                 place the sidebar surfaced what actually failed — diagnosing a
@@ -916,14 +898,11 @@ function SidebarThreadTooltip({
                 paths) is routinely the useful half, and this tooltip is
                 already the row's overflow surface. Upstream's class-keyed
                 colour is kept: a usage limit reads as a warning, not an error. */}
-            <div className="min-w-0 flex-1 wrap-break-word leading-5">
-              {thread.runtime.lastError}
-            </div>
-            {/* fork:end sidebar-v2-error-tooltip */}
-          </div>
-        ) : null}
-      </ThreadHoverCard>
-    </ThreadHoverCardPopup>
+          <div className="min-w-0 flex-1 wrap-break-word leading-5">{thread.runtime.lastError}</div>
+          {/* fork:end sidebar-v2-error-tooltip */}
+        </div>
+      ) : null}
+    </ThreadHoverCard>
   );
 }
 
@@ -1347,30 +1326,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         }`;
   /* fork:end sidebar-v2-dev-server-pulse */
 
-  const detailsTooltip = (
-    <SidebarThreadTooltip
-      thread={thread}
-      project={props.project}
-      projectDisplayName={props.projectTitle}
-      environmentLabel={props.environmentLabel}
-      environmentMachine={props.environmentMachine}
-      providerEntry={providerEntry}
-      providerEntryByInstanceId={props.providerEntryByInstanceId}
-      showInstanceBadge={showInstanceBadge}
-      modelInstanceId={modelInstanceId}
-      modelLabel={modelLabel}
-      branchMismatch={branchMismatch}
-      /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
-      devServerLabel={devServerLabel}
-      /* fork:end sidebar-v2-dev-server-pulse */
-      terminalStatus={terminalStatus}
-      terminalProcessCount={terminalProcessCount}
-      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenSplitPair={props.onOpenSplitPair === true}
-      /* fork:end fork-split-threads */
-    />
-  );
-
   const handleClick = (event: ReactMouseEvent) => {
     onThreadClick(event, threadRef);
   };
@@ -1504,6 +1459,36 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
+  /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+  const hoverCardProps = useSidebarRowHoverCard(
+    {
+      render: () => (
+        <SidebarThreadTooltip
+          thread={thread}
+          project={props.project}
+          projectDisplayName={props.projectTitle}
+          environmentLabel={props.environmentLabel}
+          environmentMachine={props.environmentMachine}
+          providerEntry={providerEntry}
+          providerEntryByInstanceId={props.providerEntryByInstanceId}
+          showInstanceBadge={showInstanceBadge}
+          modelInstanceId={modelInstanceId}
+          modelLabel={modelLabel}
+          branchMismatch={branchMismatch}
+          /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
+          devServerLabel={devServerLabel}
+          /* fork:end sidebar-v2-dev-server-pulse */
+          terminalStatus={terminalStatus}
+          terminalProcessCount={terminalProcessCount}
+        />
+      ),
+      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
+      onOpenSplitPair: props.onOpenSplitPair === true,
+      /* fork:end fork-split-threads */
+    },
+    (variant !== "slim" && snoozeMenuOpen) || props.sortable?.isDragging === true,
+  );
+  /* fork:end fork-sidebar-row-hover-card */
   const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
     if (!url) return;
@@ -1729,150 +1714,146 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         {...(fileDropHandlers ?? {})}
         className="list-none [content-visibility:auto] [contain-intrinsic-size:auto_36px]"
       >
-        <Tooltip disabled={sortable?.isDragging}>
-          <TooltipTrigger
-            render={
-              <div
-                ref={rowRef}
-                role="button"
-                tabIndex={0}
-                aria-label={accessibility.label}
-                aria-current={accessibility.current}
-                data-testid="sidebar-row-slim"
-                /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
-                   The theme's hook for both row shapes, so no rule keys on test ids. */
-                data-fork-thread-row=""
-                /* fork:end fork-inlet-theme */
-                aria-busy={isRegeneratingTitle || undefined}
-                className={cn(rowSurfaceClassName, "flex min-h-9 items-center gap-2.5 px-2.5")}
-                onClick={handleClick}
-                onDoubleClick={handleDoubleClick}
-                onKeyDown={handleKeyDown}
-                onContextMenu={handleContextMenu}
-              />
-            }
-          >
-            {accessibleTitle}
-            {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */}
-            {props.hideProjectMark === true ? null : (
-              /* fork:end fork-chat-mode */
-              <span
-                className={cn(
-                  "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
-                    "opacity-40 grayscale group-focus-within/v2-row:opacity-100 group-focus-within/v2-row:grayscale-0 group-any-hover/v2-row:opacity-100 group-any-hover/v2-row:grayscale-0",
-                )}
-              >
-                {props.project ? (
-                  <ProjectFavicon project={props.project} className="size-4" />
-                ) : null}
-              </span>
-            )}
-            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                The 14px slot renders only when a mark draws, so mark-less rows
-                sit tight; a mark that comes or goes shifts the title 24px. */}
-            {topStatus === null && !showDiscardDraft ? null : (
-              <span className="pointer-events-none flex size-[14px] shrink-0 items-center justify-center overflow-hidden">
-                <SidebarV2StatusMark status={topStatus} seed={threadKey} idle="draft" />
-              </span>
-            )}
-            {/* fork:end sidebar-v2-card-rows */}
-            {draftIndicator}
-            {title}
-            {pinIndicator}
-            {terminalStatusIcon}
-            {isRegeneratingTitle ? (
-              <span role="status" className="sr-only">
-                Regenerating title
-              </span>
-            ) : null}
-            {prBadge}
+        {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
+        <div
+          ref={rowRef}
+          role="button"
+          tabIndex={0}
+          aria-label={accessibility.label}
+          aria-current={accessibility.current}
+          data-testid="sidebar-row-slim"
+          /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
+             The theme's hook for both row shapes, so no rule keys on test ids. */
+          data-fork-thread-row=""
+          /* fork:end fork-inlet-theme */
+          aria-busy={isRegeneratingTitle || undefined}
+          className={cn(rowSurfaceClassName, "flex min-h-9 items-center gap-2.5 px-2.5")}
+          onClick={handleClick}
+          onDoubleClick={handleDoubleClick}
+          onKeyDown={handleKeyDown}
+          onContextMenu={handleContextMenu}
+          {...hoverCardProps}
+        >
+          {/* fork:end fork-sidebar-row-hover-card */}
+          {accessibleTitle}
+          {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */}
+          {props.hideProjectMark === true ? null : (
+            /* fork:end fork-chat-mode */
             <span
               className={cn(
-                "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
-                isSwept && "hidden",
+                "flex shrink-0 items-center transition-opacity",
+                (!props.isActive || variantAction === "unsettle") &&
+                  "opacity-40 grayscale group-focus-within/v2-row:opacity-100 group-focus-within/v2-row:grayscale-0 group-any-hover/v2-row:opacity-100 group-any-hover/v2-row:grayscale-0",
               )}
             >
-              <span
-                className={cn(
-                  "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                  !isWoke && "group-any-hover/v2-row:opacity-0",
-                )}
-              >
-                {variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
-                  // Snoozed rows show when they come BACK, not when they were
-                  // last touched — the return ticket is the row's whole story.
-                  <span className="text-xs text-info-foreground tabular-nums">
-                    {props.snoozeWakeLabelText}
-                  </span>
-                ) : isWoke ? (
-                  // A wake can land straight in the settled tail (e.g. PR
-                  // merged while snoozed); the signal must survive the trip.
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label="Dismiss Woke notification"
-                          onClick={handleAcknowledgeWokeClick}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-warning-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                        >
-                          <AlarmClockIcon aria-hidden className="size-3" />
-                          <span role="status">Woke</span>
-                        </button>
-                      }
-                    />
-                    <TooltipPopup side="top">Dismiss Woke notification</TooltipPopup>
-                  </Tooltip>
-                ) : (
-                  <span className="text-xs">
-                    <RelativeTimeLabel
-                      timestamp={
-                        variantAction === "unsettle"
-                          ? resolveSettledThreadTimestamp(thread)
-                          : threadTimeTimestamp(thread)
-                      }
-                    />
-                  </span>
-                )}
-              </span>
-              {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-              {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
-              {rowActions.wake ? (
-                /* fork:end fork-sprints */
-                <SidebarV2SlimRowAction
-                  label="Wake thread now"
-                  icon={<AlarmClockOffIcon className="mb-px size-3" />}
-                  onClick={handleUnsnoozeClick}
-                  onPointerDown={handleActionPointerDown}
-                />
-              ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-              rowActions.unsettle ? (
-                /* fork:end fork-sprints */
-                <SidebarV2SlimRowAction
-                  label="Un-settle thread"
-                  icon={<Undo2Icon className="mb-px size-3.5" />}
-                  onClick={handleUnsettleClick}
-                  onPointerDown={handleActionPointerDown}
-                  tooltip
-                />
-              ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-              rowActions.settle ? (
-                /* fork:end fork-sprints */
-                <SidebarV2SlimRowAction
-                  label="Settle thread"
-                  icon={<CheckIcon className="size-3" />}
-                  onClick={handleSettleClick}
-                  onPointerDown={handleActionPointerDown}
-                />
-              ) : null}
-              {/* fork:end sidebar-v2-row-action-hit-area */}
+              {props.project ? <ProjectFavicon project={props.project} className="size-4" /> : null}
             </span>
-            {isSwept ? sweepBadge : null}
-            {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
-          </TooltipTrigger>
-          {detailsTooltip}
-        </Tooltip>
+          )}
+          {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                The 14px slot renders only when a mark draws, so mark-less rows
+                sit tight; a mark that comes or goes shifts the title 24px. */}
+          {topStatus === null && !showDiscardDraft ? null : (
+            <span className="pointer-events-none flex size-[14px] shrink-0 items-center justify-center overflow-hidden">
+              <SidebarV2StatusMark status={topStatus} seed={threadKey} idle="draft" />
+            </span>
+          )}
+          {/* fork:end sidebar-v2-card-rows */}
+          {draftIndicator}
+          {title}
+          {pinIndicator}
+          {terminalStatusIcon}
+          {isRegeneratingTitle ? (
+            <span role="status" className="sr-only">
+              Regenerating title
+            </span>
+          ) : null}
+          {prBadge}
+          <span
+            className={cn(
+              "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
+              isSwept && "hidden",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
+                !isWoke && "group-any-hover/v2-row:opacity-0",
+              )}
+            >
+              {variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
+                // Snoozed rows show when they come BACK, not when they were
+                // last touched — the return ticket is the row's whole story.
+                <span className="text-xs text-info-foreground tabular-nums">
+                  {props.snoozeWakeLabelText}
+                </span>
+              ) : isWoke ? (
+                // A wake can land straight in the settled tail (e.g. PR
+                // merged while snoozed); the signal must survive the trip.
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Dismiss Woke notification"
+                        onClick={handleAcknowledgeWokeClick}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-warning-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        <AlarmClockIcon aria-hidden className="size-3" />
+                        <span role="status">Woke</span>
+                      </button>
+                    }
+                  />
+                  <TooltipPopup side="top">Dismiss Woke notification</TooltipPopup>
+                </Tooltip>
+              ) : (
+                <span className="text-xs">
+                  <RelativeTimeLabel
+                    timestamp={
+                      variantAction === "unsettle"
+                        ? resolveSettledThreadTimestamp(thread)
+                        : threadTimeTimestamp(thread)
+                    }
+                  />
+                </span>
+              )}
+            </span>
+            {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+            {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
+            {rowActions.wake ? (
+              /* fork:end fork-sprints */
+              <SidebarV2SlimRowAction
+                label="Wake thread now"
+                icon={<AlarmClockOffIcon className="mb-px size-3" />}
+                onClick={handleUnsnoozeClick}
+                onPointerDown={handleActionPointerDown}
+              />
+            ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+            rowActions.unsettle ? (
+              /* fork:end fork-sprints */
+              <SidebarV2SlimRowAction
+                label="Un-settle thread"
+                icon={<Undo2Icon className="mb-px size-3.5" />}
+                onClick={handleUnsettleClick}
+                onPointerDown={handleActionPointerDown}
+                tooltip
+              />
+            ) : /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+            rowActions.settle ? (
+              /* fork:end fork-sprints */
+              <SidebarV2SlimRowAction
+                label="Settle thread"
+                icon={<CheckIcon className="size-3" />}
+                onClick={handleSettleClick}
+                onPointerDown={handleActionPointerDown}
+              />
+            ) : null}
+            {/* fork:end sidebar-v2-row-action-hit-area */}
+          </span>
+          {isSwept ? sweepBadge : null}
+          {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+          {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
+        </div>
+        {/* fork:end fork-sidebar-row-hover-card */}
       </li>
     );
   }
@@ -1912,116 +1893,114 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         /* fork:end sidebar-v2-card-rows */
       )}
     >
-      <Tooltip disabled={snoozeMenuOpen || sortable?.isDragging}>
-        <TooltipTrigger
-          render={
-            <div
-              ref={rowRef}
-              role="button"
-              tabIndex={0}
-              aria-label={accessibility.label}
-              aria-current={accessibility.current}
-              data-testid="sidebar-row-card"
-              /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
-                 The theme's hook for both row shapes, so no rule keys on test ids. */
-              data-fork-thread-row=""
-              /* fork:end fork-inlet-theme */
-              aria-busy={isRegeneratingTitle || undefined}
-              className={rowSurfaceClassName}
-              onClick={handleClick}
-              onDoubleClick={handleDoubleClick}
-              onKeyDown={handleKeyDown}
-              onContextMenu={handleContextMenu}
-            />
-          }
-        >
-          {accessibleTitle}
-          {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+      {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
+      <div
+        ref={rowRef}
+        role="button"
+        tabIndex={0}
+        aria-label={accessibility.label}
+        aria-current={accessibility.current}
+        data-testid="sidebar-row-card"
+        /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
+           The theme's hook for both row shapes, so no rule keys on test ids. */
+        data-fork-thread-row=""
+        /* fork:end fork-inlet-theme */
+        aria-busy={isRegeneratingTitle || undefined}
+        className={rowSurfaceClassName}
+        onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
+        onKeyDown={handleKeyDown}
+        onContextMenu={handleContextMenu}
+        {...hoverCardProps}
+      >
+        {/* fork:end fork-sidebar-row-hover-card */}
+        {accessibleTitle}
+        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
               Two rows: title and repo. The title line carries the prompt and,
               trailing, the hover actions and the status mark; the repo line
               starts on the prompt's own edge. Drawn height 54; the li adds
               nothing, so contain-intrinsic-size is that exact value. */}
-          {/* fork:end sidebar-v2-card-rows */}
-          {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+        {/* fork:end sidebar-v2-card-rows */}
+        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
               Figma 364:17299: px-12 py-8, 4px between the rows — every value
               from custom/sidebarV2CardAlignment. List pad 8 + px-12 puts the
               prompt on the 20px edge the project header's folder mark shares. */}
-          <div
-            className={cn(
-              "relative z-10 flex flex-col",
-              SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
-              SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
-              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-              props.compact === true
-                ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
-                : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
-              /* fork:end sidebar-v2-compact-cards */
-            )}
-          >
-            {/* fork:end sidebar-v2-card-rows */}
-            {/* Title line is 18px tall — the 14px prompt's own line box, and
+        <div
+          className={cn(
+            "relative z-10 flex flex-col",
+            SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
+            SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
+            /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+            props.compact === true
+              ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
+              : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
+            /* fork:end sidebar-v2-compact-cards */
+          )}
+        >
+          {/* fork:end sidebar-v2-card-rows */}
+          {/* Title line is 18px tall — the 14px prompt's own line box, and
                 one of the terms the card's 54 is measured from (see
                 custom/sidebarV2CardAlignment). */}
-            {/* No overflow-hidden on the row: the trailing settle/X cell is
+          {/* No overflow-hidden on the row: the trailing settle/X cell is
                 h-6 and must overhang into py-2. Clipping here cut the 24px
                 hover fill into a short rectangle. Rain clips itself in the
                 status slot below. */}
-            <div
-              className={cn(
-                "flex h-sidebar-18 min-h-sidebar-18 min-w-0 items-center",
-                SIDEBAR_V2_CARD_ALIGNMENT.titleGap,
-              )}
-            >
-              {
-                /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+          <div
+            className={cn(
+              "flex h-sidebar-18 min-h-sidebar-18 min-w-0 items-center",
+              SIDEBAR_V2_CARD_ALIGNMENT.titleGap,
+            )}
+          >
+            {
+              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
                   A compact card has no repo line to name its project, so the
                   favicon leads the title instead, as on the slim rows. Under a
                   project header the header already names it. */
-                props.compact === true &&
-                props.projectTitleHidden !== true &&
-                /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                props.hideProjectMark !== true ? (
-                  /* fork:end fork-chat-mode */
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <SidebarV2CompactCardLead project={props.project} />
-                    {title}
-                  </span>
-                ) : (
-                  /* fork:end sidebar-v2-compact-cards */
-                  title
-                )
-              }
-              {isRegeneratingTitle ? (
-                <span role="status" className="sr-only">
-                  Regenerating title
+              props.compact === true &&
+              props.projectTitleHidden !== true &&
+              /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+              props.hideProjectMark !== true ? (
+                /* fork:end fork-chat-mode */
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <SidebarV2CompactCardLead project={props.project} />
+                  {title}
                 </span>
-              ) : null}
-              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              ) : (
+                /* fork:end sidebar-v2-compact-cards */
+                title
+              )
+            }
+            {isRegeneratingTitle ? (
+              <span role="status" className="sr-only">
+                Regenerating title
+              </span>
+            ) : null}
+            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                 Trailing group (Figma 364:18276): the hover actions cell, the pinned glyph, then the status mark flush
                 with the card's content edge. Status is a cell of its own,
                 after the actions, on purpose: it used to share their
                 crossfade cell, went to opacity-0 on hover, became a stacking
                 context and hit-tested above settle. The PR badge moved down
                 to the repo line (364:14308), so nothing here is a link. */}
-              <span
-                className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}
-              >
-                {/* fork:end sidebar-v2-card-rows */}
-                {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+            <span
+              className={cn("flex shrink-0 items-center", SIDEBAR_V2_CARD_ALIGNMENT.trailingGap)}
+            >
+              {/* fork:end sidebar-v2-card-rows */}
+              {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
                   The repo line's facts as marks, leading the trailing group
                   so the title truncates against them. */}
-                {props.compact === true ? (
-                  <SidebarV2ThreadCardCompactMarks
-                    isRemote={isRemote}
-                    terminalSlot={terminalStatusIcon}
-                    prSlot={prBadge}
-                  />
-                ) : null}
-                {/* fork:end sidebar-v2-compact-cards */}
-                {/* Hover actions when offered, right-aligned so the title
+              {props.compact === true ? (
+                <SidebarV2ThreadCardCompactMarks
+                  isRemote={isRemote}
+                  terminalSlot={terminalStatusIcon}
+                  prSlot={prBadge}
+                />
+              ) : null}
+              {/* fork:end sidebar-v2-compact-cards */}
+              {/* Hover actions when offered, right-aligned so the title
                   truncates against them. */}
-                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
-                {/* h-6, not the line's 18px: the hover actions need a 24px
+              {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */}
+              {/* h-6, not the line's 18px: the hover actions need a 24px
                   target and it cannot fit in an 18px cell. The cell
                   is centred in the title line, so it overhangs 3px into the
                   py-2 above and through the 4px row gap below — flush with,
@@ -2031,136 +2010,136 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   floor is design-wide, not this cell's private call).
                   Shrinking the cell to buy clearance would trade a visual
                   seam for a sub-minimum target. */}
-                {/* fork:end sidebar-v2-row-action-hit-area */}
-                {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-                {hasHoverActions ? (
-                  /* fork:end sidebar-v2-draft-rows */
-                  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+              {/* fork:end sidebar-v2-row-action-hit-area */}
+              {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+              {hasHoverActions ? (
+                /* fork:end sidebar-v2-draft-rows */
+                /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
                      The cell is custom/ThreadRowActionCell, shared with a sprint's thread cards. */
-                  <ThreadRowActionCell
-                    /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
-                    data-fork-thread-card-actions=""
-                    /* fork:end fork-cool-darker-theme */
-                    reveal="v2-row"
-                    open={snoozeMenuOpen}
-                    // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
-                    className={cn(SIDEBAR_V2_TRAILING_OFFSET.cardActions, isSwept && "hidden")}
-                    onPin={rowActions.pin ? handlePinClick : null}
-                    snooze={
-                      showSnoozeButton
-                        ? {
-                            open: snoozeMenuOpen,
-                            onOpenChange: setSnoozeMenuOpen,
-                            onSnooze: handleSnoozePreset,
-                            timestampFormat: props.timestampFormat,
-                            environmentId: thread.environmentId,
-                          }
-                        : null
-                    }
-                    onSettle={rowActions.settle ? handleSettleClick : null}
-                    onSettlePointerDown={handleActionPointerDown}
-                  >
-                    {/* fork:end fork-sprints */}
-                    {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
-                    {showDiscardDraft ? (
-                      <SidebarV2IconButton
-                        aria-label="Discard draft"
-                        onClick={handleDiscardDraftClick}
-                      >
-                        <XIcon className="size-3" />
-                      </SidebarV2IconButton>
-                    ) : null}
-                    {/* fork:end sidebar-v2-draft-rows */}
-                  </ThreadRowActionCell>
-                ) : null}
-                {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                <ThreadRowActionCell
+                  /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+                  data-fork-thread-card-actions=""
+                  /* fork:end fork-cool-darker-theme */
+                  reveal="v2-row"
+                  open={snoozeMenuOpen}
+                  // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
+                  className={cn(SIDEBAR_V2_TRAILING_OFFSET.cardActions, isSwept && "hidden")}
+                  onPin={rowActions.pin ? handlePinClick : null}
+                  snooze={
+                    showSnoozeButton
+                      ? {
+                          open: snoozeMenuOpen,
+                          onOpenChange: setSnoozeMenuOpen,
+                          onSnooze: handleSnoozePreset,
+                          timestampFormat: props.timestampFormat,
+                          environmentId: thread.environmentId,
+                        }
+                      : null
+                  }
+                  onSettle={rowActions.settle ? handleSettleClick : null}
+                  onSettlePointerDown={handleActionPointerDown}
+                >
+                  {/* fork:end fork-sprints */}
+                  {/* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */}
+                  {showDiscardDraft ? (
+                    <SidebarV2IconButton
+                      aria-label="Discard draft"
+                      onClick={handleDiscardDraftClick}
+                    >
+                      <XIcon className="size-3" />
+                    </SidebarV2IconButton>
+                  ) : null}
+                  {/* fork:end sidebar-v2-draft-rows */}
+                </ThreadRowActionCell>
+              ) : null}
+              {/* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
                   Pinned state rides the title line as a 12px glyph ahead of
                   the docked glyph and status mark: the pinned block above the divider
                   carries the grouping, the glyph names the state per card. */}
-                {pinIndicator}
-                {/* fork:end sidebar-v2-row-action-hit-area */}
-                {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
-                {docked ? <SidebarDockedMark /> : null}
-                {/* fork:end fork-split-threads */}
-                {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              {pinIndicator}
+              {/* fork:end sidebar-v2-row-action-hit-area */}
+              {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
+              {docked ? <SidebarDockedMark /> : null}
+              {/* fork:end fork-split-threads */}
+              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                   The status box (Figma 364:17299 `Vector`, 9.75px): the
                   design's 10px wide by the rain's 14 tall, pulled 2px past
                   the content edge so it centres on the trailing axis. The
                   marks inside keep their own sizes and centre in it.
                   pointer-events-none: a mark is never a target, and it must
                   never hit-test above the actions. */}
-                <span
-                  className={cn(
-                    "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-                    SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-                    SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
-                    isSwept && "hidden",
-                  )}
-                >
-                  <SidebarV2StatusMark
-                    status={topStatus}
-                    seed={threadKey}
-                    idle={showDiscardDraft ? "draft" : "dot"}
-                  />
-                </span>
-                {/* fork:end sidebar-v2-card-rows */}
-                {isSwept ? sweepBadge : null}
+              <span
+                className={cn(
+                  "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+                  SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+                  SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                  isSwept && "hidden",
+                )}
+              >
+                <SidebarV2StatusMark
+                  status={topStatus}
+                  seed={threadKey}
+                  idle={showDiscardDraft ? "draft" : "dot"}
+                />
               </span>
-            </div>
-            {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
-            {props.compact === true ? null : (
-              /* fork:end sidebar-v2-compact-cards */
-              <SidebarV2ThreadCardMeta
-                projectTitle={props.projectTitle}
-                /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
-                projectTitleHidden={
-                  props.projectTitleHidden === true ||
-                  /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                  props.hideProjectMark === true
-                  /* fork:end fork-chat-mode */
-                }
-                /* fork:end sidebar-v2-project-grouping */
-                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              {/* fork:end sidebar-v2-card-rows */}
+              {isSwept ? sweepBadge : null}
+            </span>
+          </div>
+          {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
+          {props.compact === true ? null : (
+            /* fork:end sidebar-v2-compact-cards */
+            <SidebarV2ThreadCardMeta
+              projectTitle={props.projectTitle}
+              /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
+              projectTitleHidden={
+                props.projectTitleHidden === true ||
+                /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+                props.hideProjectMark === true
+                /* fork:end fork-chat-mode */
+              }
+              /* fork:end sidebar-v2-project-grouping */
+              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The project favicon, pre-built above beside the terminal glyph. */
-                projectIconSlot={projectIcon}
-                /* fork:end sidebar-v2-card-rows */
-                branch={thread.branch}
-                // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                // The same predicate the row already uses to pick its git cwd and
-                // env mode above, so the mark cannot claim a worktree the rest of
-                // the row is not treating as one.
-                // fork:end sidebar-v2-card-rows
-                hasWorktree={thread.worktreePath !== null}
-                /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
-                devServerPort={devServerPort}
-                /* fork:end sidebar-v2-dev-server-pulse */
-                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              projectIconSlot={projectIcon}
+              /* fork:end sidebar-v2-card-rows */
+              branch={thread.branch}
+              // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              // The same predicate the row already uses to pick its git cwd and
+              // env mode above, so the mark cannot claim a worktree the rest of
+              // the row is not treating as one.
+              // fork:end sidebar-v2-card-rows
+              hasWorktree={thread.worktreePath !== null}
+              /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
+              devServerPort={devServerPort}
+              /* fork:end sidebar-v2-dev-server-pulse */
+              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  Upstream's terminal-status glyph (#4712), pre-built above and
                  handed in as a slot so the fork card keeps upstream's
                  after-the-branch reading order without upstream state crossing
                  the component boundary. */
-                terminalSlot={terminalStatusIcon}
-                /* fork:end sidebar-v2-card-rows */
-                /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+              terminalSlot={terminalStatusIcon}
+              /* fork:end sidebar-v2-card-rows */
+              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The PR badge, pre-built above: a link with upstream's tone and
                  click routing, so it stays on the row's side of the seam.
                  The card shows no provider icon, so the model is named the way
                  the iconless picker trigger names it: "Opus 5.5" for Claude,
                  "Cursor Opus 5.5" for Cursor. The tooltip keeps modelLabel
                  beside its icon. */
-                prSlot={prBadge}
-                modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
-                /* fork:end sidebar-v2-card-rows */
-                isRemote={isRemote}
-              />
-              /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-            )}
-            {/* fork:end sidebar-v2-compact-cards */}
-          </div>
-          {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
-        </TooltipTrigger>
-        {detailsTooltip}
-      </Tooltip>
+              prSlot={prBadge}
+              modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
+              /* fork:end sidebar-v2-card-rows */
+              isRemote={isRemote}
+            />
+            /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+          )}
+          {/* fork:end sidebar-v2-compact-cards */}
+        </div>
+        {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+        {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
+      </div>
+      {/* fork:end fork-sidebar-row-hover-card */}
     </li>
   );
 });

@@ -368,12 +368,14 @@ describe("fork guard: fork-inlet-theme", () => {
 
   it("opens a row's hover card as a solid tab joined to the row", () => {
     for (const site of [
-      "../components/Sidebar.tsx",
       "../custom/SidebarV2AutomationsHoverCard.tsx",
       "../custom/SubagentRowHoverCardPopup.tsx",
     ]) {
       expect(readSibling(site), site).toContain('data-fork-row-hover-card=""');
     }
+    expect(readSibling("../custom/SidebarRowHoverCard.tsx")).toContain(
+      '"data-fork-row-hover-card": ""',
+    );
     // The details card's subagent rows (lineage rows and workflow members) hang theirs
     // through the one fork popup, and mark the row the tab fills while it is out.
     for (const site of [
