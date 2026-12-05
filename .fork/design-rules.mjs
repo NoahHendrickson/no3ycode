@@ -87,8 +87,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "bots/BotThreadsPanel.tsx": [
       "BotThreadsPanelFrame",
       "BotThreadsHeader",
-      "BotThreadsSearchInput",
-      "BotThreadsListControls",
       "BotThreadsListBody",
       "BotThreadsList",
     ],

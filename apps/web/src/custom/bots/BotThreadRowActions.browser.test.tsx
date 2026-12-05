@@ -27,7 +27,8 @@ function card(
   return (
     <ul>
       <BotThreadsCardView
-        compact={false}
+        layout="simple"
+        question={null}
         status={{ label: "Done", tone: "done", mark: "dot" }}
         seed="row-actions-test"
         title="Queued tray icon 16px"
