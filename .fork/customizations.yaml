@@ -11231,3 +11231,32 @@
     - apps/web/src/components/ui/shared-tooltip.tsx
   verify:
     - apps/web/src/__fork_guards__/forkSidebarRowHoverCard.test.ts
+- id: fork-sprint-tiles
+  intent: >
+    Every sprint (a "project" in the UI) has its own tile: a rounded rectangle a
+    little wider than tall, with the PR chip's glass edge, showing its folders'
+    favicon art. A one-colour favicon becomes a white mark on its colour; busy art
+    is shown as it is. A folder with a favicon never gets an acronym; the
+    monogram is only for sprints with no favicon. The web client makes the tile
+    when the sprint is created and remakes it once a session when it is missing,
+    from an older generator, or its favicon changed. It is stored as `icon.json`
+    in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
+    stage header lead with the tile; the repo line keeps the folder favicon.
+  tier: 4
+  files:
+    - packages/client-runtime/src/forkSprintTile.ts
+    - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/SprintTile.css
+    - apps/web/src/custom/sprints/sprintTileArt.ts
+    - apps/web/src/custom/sprints/sprintTileArt.test.ts
+    - apps/web/src/custom/sprints/sprintTileMaker.ts
+    - apps/mobile/fork/No3ySprintTile.tsx
+    - apps/fork-storybook/stories/fork/SprintTile.stories.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
+    - apps/web/src/custom/sprints/useCreateSprint.ts
+    - apps/mobile/fork/No3yHostSections.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintTiles.test.ts

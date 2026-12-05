@@ -23,6 +23,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { botFolderName } from "../bots/botThreads";
 import { useBotThreadCreation } from "../bots/useBotThreadCreation";
 import { sprintSeedFiles } from "./sprintSeedFiles";
+import { makeSprintTile } from "./sprintTileMaker";
 import { useAddSprintContext } from "./useAddSprintContext";
 import {
   FORK_SPRINT_TAG,
@@ -121,6 +122,12 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
       await remove(environmentId, threadId);
       return null;
     }
+    // Not awaited: the sidebar draws the monogram until the tile lands.
+    void makeSprintTile(
+      registry,
+      { folder: { environmentId, cwd: folderPath }, name, baseProjectId: project.id },
+      [project, ...otherProjects.filter((other) => other.environmentId === environmentId)],
+    );
     // Not fatal: the toast names what was left out, and files can be added again later.
     if (contextFiles.length > 0) {
       await addContext({ environmentId, cwd: scratchRoot, folder }, contextFiles);

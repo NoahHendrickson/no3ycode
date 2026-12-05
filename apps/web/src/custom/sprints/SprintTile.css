@@ -1,0 +1,11 @@
+/* SprintTile (fork-sprint-tiles): the fill and glass edge come per theme from the tile's colour, set
+   inline as custom properties; light themes take the vivid band, dark ones the muted one. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-tile] {
+  background: var(--sprint-tile-fill);
+  box-shadow: var(--sprint-tile-edge);
+}
+
+:root[data-fork="noahhendrickson-t3code"].dark [data-fork-sprint-tile] {
+  background: var(--sprint-tile-fill-dark);
+  box-shadow: var(--sprint-tile-edge-dark);
+}
