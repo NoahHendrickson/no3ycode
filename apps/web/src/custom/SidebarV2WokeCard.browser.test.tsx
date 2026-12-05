@@ -48,6 +48,7 @@ vi.mock(import("~/state/entities"), async (original) => {
                 ...config.environment.capabilities,
                 threadSnooze: true,
                 threadSettlement: true,
+                threadPinning: true,
               },
             },
           },

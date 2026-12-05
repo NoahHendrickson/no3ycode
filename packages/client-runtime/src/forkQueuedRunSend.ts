@@ -1,6 +1,6 @@
 /** The fork's queue banners (web ForkQueuedRunsBanner, iOS No3yQueuedRunsBanner) decide sending
  * here, so an upstream queue rule is ported once. See `.fork/customizations.yaml#fork-queued-runs-banner`. */
-import type { ThreadQueueWorkflowState } from "./state/threadWorkflows";
+import type { ThreadQueueWorkflowState } from "./state/threadWorkflows.ts";
 
 type QueueSendWorkflow = Pick<
   ThreadQueueWorkflowState,
