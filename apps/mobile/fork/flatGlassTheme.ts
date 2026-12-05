@@ -94,6 +94,8 @@ export interface FlatGlassPalette {
       { readonly tint?: string | undefined; readonly ink: string }
     >
   >;
+  /** The CI pill's wash inside a pull request chip (the Mac's black-25 dark, black-8 light). */
+  readonly checksWash: string;
   /** The stacked pull request pill's purple-to-green inner glow, as a box shadow. */
   readonly prStackGlow: string;
   /** The effort slider's track. */
@@ -151,6 +153,7 @@ const DARK_FLAT_GLASS: FlatGlassPalette = {
     closed: { tint: "rgba(127, 29, 29, 0.6)", ink: "#FFA2A2" },
     draft: { ink: "rgba(159, 159, 169, 0.8)" },
   },
+  checksWash: "rgba(0, 0, 0, 0.25)",
   prStackGlow:
     "inset -1px -1px 2px 0px rgba(18, 199, 69, 0.2), inset 1px 1px 2px 0px rgba(119, 56, 236, 0.7), inset -1px -1px 12px 0px rgba(9, 183, 61, 0.6), inset 1px 1px 12px 1px rgba(87, 35, 185, 0.8)",
   circleFill: "rgba(255, 255, 255, 0.1)",
@@ -203,6 +206,7 @@ const LIGHT_FLAT_GLASS: FlatGlassPalette = {
     closed: { tint: "rgba(231, 0, 11, 0.10)", ink: "#e7000b" },
     draft: { ink: "#71717b" },
   },
+  checksWash: "rgba(0, 0, 0, 0.08)",
   prStackGlow:
     "inset -1px -1px 2px 0px rgba(18, 199, 69, 0.2), inset 1px 1px 2px 0px rgba(119, 56, 236, 0.45), inset -1px -1px 10px 0px rgba(9, 183, 61, 0.25), inset 1px 1px 10px 0px rgba(87, 35, 185, 0.3)",
   circleFill: "rgba(20, 22, 24, 0.07)",

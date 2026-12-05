@@ -38,11 +38,12 @@ import type {
   ThreadId,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
+import { useGT } from "gt-react-native";
 import { useEffect, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { ChecksFailingMark, ChecksRunningMark } from "./No3yChecksMarks";
+import { ChecksCiPill } from "./No3yChecksMarks";
 import { AppActivityIndicator } from "../src/components/ui/AppActivityIndicator";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -619,7 +620,7 @@ function pillSpec(
 
 /**
  * The thread's pull request on its state's tinted glass (palette.prPill), a stack or several as
- * the layers glyph with how many more, and a running or failing checks mark on an open one.
+ * the layers glyph with how many more, and an open one's CI pill at its end.
  */
 function PullRequestPill(props: {
   readonly pr: ThreadPrPresentation;
@@ -630,16 +631,21 @@ function PullRequestPill(props: {
 }) {
   const { pr, look, palette } = props;
   const colors = look.several ? { ink: palette.foreground } : palette.prPill[look.tone];
+  const gt = useGT();
   const checksState = useWatcherChecksState(props.thread, look);
   const checks =
-    checksState === "pending"
-      ? ", checks running"
-      : checksState === "failing"
-        ? ", checks failing"
-        : "";
+    checksState === null
+      ? null
+      : {
+          passing: gt`checks passing`,
+          failing: gt`checks failing`,
+          pending: gt`checks pending`,
+        }[checksState];
   return (
     <Pill
-      accessibilityLabel={`${pr.accessibilityLabel}${checks}`}
+      accessibilityLabel={
+        checks === null ? pr.accessibilityLabel : `${pr.accessibilityLabel}, ${checks}`
+      }
       onPress={props.onPress}
       palette={palette}
       tint={colors.tint}
@@ -655,8 +661,9 @@ function PullRequestPill(props: {
       {look.several && look.more > 0 ? (
         <PillText color={colors.ink}>{`${look.more}+`}</PillText>
       ) : null}
-      {checksState === "pending" ? <ChecksRunningMark color={palette.statusAttention} /> : null}
-      {checksState === "failing" ? <ChecksFailingMark color={palette.statusFailed} /> : null}
+      {checksState === null ? null : (
+        <ChecksCiPill checks={checksState} ink={colors.ink} palette={palette} size="pill" />
+      )}
     </Pill>
   );
 }
