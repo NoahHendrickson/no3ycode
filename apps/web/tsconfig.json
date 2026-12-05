@@ -59,8 +59,12 @@
     "../../scripts/lib/third-party-licenses.ts",
     // fork:begin fork-brand-name — see .fork/customizations.yaml#fork-brand-name
     "../../scripts/lib/fork-brand-name.ts",
-    "../../scripts/lib/fork-brand-name-core.ts"
+    "../../scripts/lib/fork-brand-name-core.ts",
     // fork:end fork-brand-name
+    // fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary
+    "../../scripts/lib/fork-english-vocabulary.ts",
+    "../../scripts/lib/fork-english-vocabulary-plugin.ts"
+    // fork:end fork-english-vocabulary
   ],
   // fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode
   // The design-mode engine is its own TS island with the vendored Forge code's laxer

@@ -143,7 +143,7 @@ export function NewSprintDialog(props: {
             <NewSprintHeader />
             <DialogPanel>
               <p className="text-sm text-muted-foreground">
-                Add a project first. A sprint starts in one of your projects.
+                Add a folder first. A project starts in one of your folders.
               </p>
             </DialogPanel>
             <DialogFooter>
@@ -170,7 +170,7 @@ export function NewSprintDialog(props: {
 function NewSprintHeader() {
   return (
     <DialogHeader>
-      <DialogTitle>New sprint</DialogTitle>
+      <DialogTitle>New project</DialogTitle>
       <DialogDescription>
         One conversation that plans the work, starts threads for it and keeps track of them. It only
         acts when you or its threads talk to it.
@@ -288,7 +288,7 @@ function NewSprintForm(props: {
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-project`}>Project</Label>
+            <Label htmlFor={`${id}-project`}>Folder</Label>
             <div className="flex">
               <DraftProjectPicker
                 side="bottom"
@@ -330,7 +330,7 @@ function NewSprintForm(props: {
                     id={`${id}-also`}
                     label={
                       otherProjects.length === 0
-                        ? "No other projects"
+                        ? "No other folders"
                         : otherProjects.map((other) => other.title).join(", ")
                     }
                     disabled={submitting}
@@ -338,7 +338,7 @@ function NewSprintForm(props: {
                 </DraftProjectPicker>
               </div>
               <p className="text-xs text-muted-foreground">
-                Other projects the work spans. The sprint plans across them from its first turn.
+                Other folders the work spans. The project plans across them from its first turn.
               </p>
             </div>
           )}
@@ -361,8 +361,8 @@ function NewSprintForm(props: {
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              For this conversation, which plans and routes. Its threads run on the project's
-              default model.
+              For this conversation, which plans and routes. Its threads run on the folder's default
+              model.
             </p>
           </div>
           <div
@@ -431,7 +431,7 @@ function NewSprintForm(props: {
           Cancel
         </Button>
         <Button type="submit" disabled={!canSubmit} data-testid="new-sprint-create">
-          Start sprint
+          Start project
         </Button>
       </DialogFooter>
     </form>

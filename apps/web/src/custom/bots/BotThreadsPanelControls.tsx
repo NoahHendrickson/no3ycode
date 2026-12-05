@@ -93,7 +93,7 @@ export function BotThreadsPanelControls(props: {
             <>
               <MenuSeparator className="-mx-1" />
               <MenuGroup>
-                <MenuGroupLabel>Project</MenuGroupLabel>
+                <MenuGroupLabel>Folder</MenuGroupLabel>
                 {props.projects.map((project) => (
                   <ScopeCheckboxItem
                     key={project.id}

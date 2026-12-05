@@ -525,7 +525,7 @@ export function No3yThreadsListView(props: {
     ) : props.scopedProjectGroup !== null ? (
       <EmptyState
         title={`No threads in ${props.scopedProjectGroup.title}`}
-        detail="Choose another project or create a new task."
+        detail="Choose another folder or create a new task."
       />
     ) : (
       <EmptyState title="No threads yet" detail="Tap + below to start a new agent session." />

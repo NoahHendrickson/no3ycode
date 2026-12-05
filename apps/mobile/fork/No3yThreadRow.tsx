@@ -399,7 +399,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
         ? [
             {
               id: "turn-into-project",
-              title: "Turn into project",
+              title: "Turn into folder",
               image: "folder.badge.plus",
               attributes: { disabled: !threadCanArchive(thread.runtime) },
             },
@@ -799,7 +799,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                           color: palette.metaInk,
                         }}
                       >
-                        {props.project?.title ?? "No project"}
+                        {props.project?.title ?? "No folder"}
                       </Text>
                     </View>
                     {prMark}

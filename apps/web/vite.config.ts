@@ -20,6 +20,9 @@ import { loadRepoEnv } from "../../scripts/lib/public-config";
 import { forkOverrides } from "./fork/vitePluginForkOverrides";
 /* fork:begin fork-brand-name — see .fork/customizations.yaml#fork-brand-name */
 import { forkBrandName } from "../../scripts/lib/fork-brand-name";
+/* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+import { forkEnglishVocabulary } from "../../scripts/lib/fork-english-vocabulary-plugin";
+/* fork:end fork-english-vocabulary */
 /* fork:end fork-brand-name */
 /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
 import { forkDesignModeEngine } from "./fork/vitePluginForkDesignMode";
@@ -421,6 +424,10 @@ export default defineConfig(({ command, mode }) => {
       // Upstream tests assert upstream copy, so only built and served code is rebranded.
       process.env.VITEST === undefined ? forkBrandName() : undefined,
       /* fork:end fork-brand-name */
+      /* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+      // Upstream tests assert upstream copy, so only built and served code takes the fork's words.
+      process.env.VITEST === undefined ? forkEnglishVocabulary() : undefined,
+      /* fork:end fork-english-vocabulary */
       /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
       // Bundles the vendored design-mode engine into the injectable IIFE string served
       // as `virtual:fork-design-mode-engine`.

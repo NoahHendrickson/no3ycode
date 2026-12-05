@@ -244,7 +244,7 @@ export function No3yChatHeader(props: No3yHeaderSearch) {
 
 /** New agent's header: its title and Search, which narrows the project tiles. */
 export function No3yNewAgentHeader(props: No3yHeaderSearch) {
-  return <No3ySearchHeader {...props} title="New agent" subject="projects" />;
+  return <No3ySearchHeader {...props} title="New agent" subject="folders" />;
 }
 
 const IDLE_ATOM = Atom.make(undefined);

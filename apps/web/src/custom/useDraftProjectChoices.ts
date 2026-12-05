@@ -229,7 +229,7 @@ export function useDraftProjectChoices(props: {
                 targetProject: project,
               };
         },
-      }).catch((error: unknown) => reportAssignFailure("No project", error));
+      }).catch((error: unknown) => reportAssignFailure("No folder", error));
       return;
     }
     const entry = entryByKey.get(next);

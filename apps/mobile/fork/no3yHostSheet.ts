@@ -24,7 +24,7 @@ import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
-import Package04Icon from "@hugeicons/core-free-icons/Package04Icon";
+import StructureFolderIcon from "@hugeicons/core-free-icons/StructureFolderIcon";
 import { resolveThreadListV2Status } from "../src/features/threads/threadListV2";
 import type { HugeIconData } from "./HugeIcon";
 import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
@@ -34,7 +34,7 @@ export type No3yHostKind = "sprint" | "coordinator";
 
 /** Each host kind's glyph, as the Mac's sidebar sections and BotHeaderIcon draw it. */
 export const NO3Y_HOST_ICONS: Readonly<Record<No3yHostKind, HugeIconData>> = {
-  sprint: Package04Icon,
+  sprint: StructureFolderIcon,
   coordinator: FORK_COORDINATOR_GLYPH,
 };
 

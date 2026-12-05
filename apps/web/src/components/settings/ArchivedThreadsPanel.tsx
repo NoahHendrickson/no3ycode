@@ -7,6 +7,9 @@ import { Spinner } from "~/components/ui/spinner";
 import { ArchiveIcon, ArchiveX, Trash2Icon } from "lucide-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+/* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+import { isScratchProject } from "@t3tools/client-runtime/state/projects";
+/* fork:end fork-english-vocabulary */
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -171,9 +174,20 @@ export function ArchivedThreadsPanel() {
         if (group) {
           group.threads.push(...projectThreads);
         } else {
+          /* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+          // Archive snapshots carry the server's stored scratch name; show the app's label for it,
+          // as client-runtime projectEntities does for live projects.
+          const scratchWorkspaceRoot = environments.find(
+            (environment) => environment.environmentId === project.environmentId,
+          )?.serverConfig?.scratchWorkspaceRoot;
+          const projectTitle =
+            project.title === "No project" && isScratchProject(project, scratchWorkspaceRoot)
+              ? gt`No project`
+              : project.title;
+          /* fork:end fork-english-vocabulary */
           groups.set(groupKey, {
             project,
-            title: logicalGroup?.displayName ?? project.title,
+            title: logicalGroup?.displayName ?? projectTitle,
             threads: projectThreads,
           });
         }

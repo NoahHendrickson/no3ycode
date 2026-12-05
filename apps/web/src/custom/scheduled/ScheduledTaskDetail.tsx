@@ -340,7 +340,7 @@ function TaskDetailForm(props: {
       !projects.some((project) => project.id === selectedProjectId) ||
       selection === null
     ) {
-      reportFailure("Automation is incomplete", "Add a title, instructions, project, and model.");
+      reportFailure("Automation is incomplete", "Add a title, instructions, folder, and model.");
       return;
     }
     if (
@@ -474,8 +474,8 @@ function TaskDetailForm(props: {
                 setDraft((current) => ({ ...current, projectId: projectId ?? "" }))
               }
             >
-              <SelectTrigger size="sm" aria-label="Project">
-                <SelectValue placeholder="Select a project">{selectedProject?.title}</SelectValue>
+              <SelectTrigger size="sm" aria-label="Folder">
+                <SelectValue placeholder="Select a folder">{selectedProject?.title}</SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 {projects.map((project) => (
@@ -585,7 +585,7 @@ function TaskDetailForm(props: {
                 <div className="min-w-0 space-y-1">
                   <Label htmlFor="scheduled-task-show-in-sidebar">Show runs in sidebar</Label>
                   <p className="text-sm text-muted-foreground">
-                    Runs that start after you save appear in their project with your other threads.
+                    Runs that start after you save appear in their folder with your other threads.
                     Turning this off does not hide runs already listed.
                   </p>
                 </div>

@@ -5200,8 +5200,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     visibleProjectCount > 1
       ? null
       : scopedProjectKeys !== null
-        ? "Grouping applies when the sidebar shows more than one project"
-        : "Grouping applies once you have more than one project";
+        ? "Grouping applies when the sidebar shows more than one folder"
+        : "Grouping applies once you have more than one folder";
   const renderGroupingControls = (onAnyMenuOpenChange: (open: boolean) => void) => (
     <SidebarV2ThreadControls
       projectGroups={projectGroups}

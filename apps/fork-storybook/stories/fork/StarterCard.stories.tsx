@@ -9,10 +9,10 @@ const meta = {
   tags: ["autodocs"],
   args: {
     starters: [
-      { key: "plan", label: "Plan this sprint from its goal", Icon: TargetIcon, prompt: "" },
+      { key: "plan", label: "Plan this project from its goal", Icon: TargetIcon, prompt: "" },
       {
         key: "explore",
-        label: "Explore the project and suggest what to work on",
+        label: "Explore the folder and suggest what to work on",
         Icon: SearchIcon,
         prompt: "",
       },

@@ -95,7 +95,7 @@ const WEEKDAY_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
 
 const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
   worktree: "New worktree",
-  root: "Project checkout",
+  root: "Folder checkout",
   existing_worktree: "Existing checkout",
 };
 
@@ -392,7 +392,7 @@ function TriggerFields(props: ScheduledTaskEditorProps) {
               ))}
               {props.projects.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Add your repositories as projects first.
+                  Add your repositories as folders first.
                 </p>
               ) : null}
             </div>

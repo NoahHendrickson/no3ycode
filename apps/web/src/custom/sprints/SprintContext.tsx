@@ -73,7 +73,7 @@ export function SprintContext(props: {
           sprintRef={props.sprintRef}
           folder={props.folder}
           relativePath={`${SPRINT_CONTEXT_DIRECTORY}/${open}`}
-          description="In the sprint's library. The sprint and its threads read it when the work touches it."
+          description="In the project's library. The project and its threads read it when the work touches it."
           announceEdits={false}
         />
       </div>
@@ -93,7 +93,7 @@ export function SprintContext(props: {
     >
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Specs, notes, code, images or PDFs the sprint should know, and what its threads saved.
+          Specs, notes, code, images or PDFs the project should know, and what its threads saved.
           Drop files here.
         </p>
         <Button

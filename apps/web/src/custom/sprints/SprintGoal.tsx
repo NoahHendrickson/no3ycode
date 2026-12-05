@@ -49,7 +49,7 @@ export function SprintGoal(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-fork-sprint-goal="">
       <p className="shrink-0 px-3.5 pt-2.5 text-xs text-muted-foreground">
-        What this sprint works toward. It plans toward the goal and tells you once it looks met.
+        What this project works toward. It plans toward the goal and tells you once it looks met.
         Change it whenever the work changes.
       </p>
       <textarea
@@ -78,7 +78,7 @@ export function SprintGoal(props: {
       <SprintFileFooter
         view={view}
         saving={plan.saving}
-        staleNote="The sprint changed the goal since you began. Saving replaces its change."
+        staleNote="The project changed the goal since you began. Saving replaces its change."
         onSave={() => void save()}
         onDiscard={plan.discard}
         saveTestId="sprint-goal-save"

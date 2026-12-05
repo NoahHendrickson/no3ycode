@@ -532,8 +532,7 @@ function ProjectTiles(props: {
   const locked = flow.submitting;
   const searching = searchQuery.trim().length > 0;
   const noProjectRow =
-    scratchOption === null ||
-    (searching && !"no project".includes(searchQuery.trim().toLowerCase()))
+    scratchOption === null || (searching && !"no folder".includes(searchQuery.trim().toLowerCase()))
       ? null
       : scratchOption;
 
@@ -580,8 +579,8 @@ function ProjectTiles(props: {
     } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
-        "Could not start without a project",
-        error instanceof Error ? error.message : "The No-project workspace could not be opened.",
+        "Could not start without a folder",
+        error instanceof Error ? error.message : "The no-folder workspace could not be opened.",
       );
     }
   };
@@ -592,7 +591,7 @@ function ProjectTiles(props: {
       : [
           {
             key: "__no_project__",
-            label: "No project",
+            label: "No folder",
             leading: <HugeIcon icon={Folder01Icon} size={20} color={palette.quietInk} />,
             selected: picked && flow.isScratchDraft,
             disabled: locked || !noProjectRow.ready,
@@ -614,7 +613,7 @@ function ProjectTiles(props: {
     ? null
     : flow.isScratchDraft
       ? {
-          label: "No project",
+          label: "No folder",
           leading: <HugeIcon icon={Folder01Icon} size={20} color={palette.quietInk} />,
         }
       : selectedScope !== null
@@ -785,8 +784,8 @@ function ProjectTiles(props: {
             }
             disabled={locked}
             palette={palette}
-            accessibilityLabel={`Project: ${collapsedPill.label}`}
-            accessibilityHint="Opens the project list"
+            accessibilityLabel={`Folder: ${collapsedPill.label}`}
+            accessibilityHint="Opens the folder list"
             accessibilityState={{ expanded: false, disabled: locked }}
             onPress={reopenPicker}
           />
@@ -828,7 +827,7 @@ function ProjectTiles(props: {
                 color: palette.sectionInk,
               }}
             >
-              {picked ? "Projects" : "Pick a project"}
+              {picked ? "Folders" : "Pick a folder"}
             </Text>
           </Animated.View>
           {NATIVE_LIQUID_GLASS_SUPPORTED ? (
@@ -848,7 +847,7 @@ function ProjectTiles(props: {
                 paddingHorizontal: 4,
               }}
             >
-              {searching ? "No matching projects" : "No projects yet"}
+              {searching ? "No matching folders" : "No folders yet"}
             </Text>
           ) : null}
         </Animated.ScrollView>

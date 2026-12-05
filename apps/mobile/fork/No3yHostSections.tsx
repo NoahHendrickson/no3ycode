@@ -49,7 +49,7 @@ const SECTIONS: Record<
   No3yHostSectionKey,
   { readonly label: string; readonly icon: HugeIconData; readonly unit: string }
 > = {
-  sprints: { label: "Sprints", icon: NO3Y_HOST_ICONS.sprint, unit: "sprint" },
+  sprints: { label: "Projects", icon: NO3Y_HOST_ICONS.sprint, unit: "project" },
   coordinators: { label: "Coordinators", icon: NO3Y_HOST_ICONS.coordinator, unit: "coordinator" },
 };
 

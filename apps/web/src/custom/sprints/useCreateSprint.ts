@@ -31,7 +31,7 @@ import {
   sprintFolderPath,
 } from "@t3tools/client-runtime/fork-sprint-threads";
 
-const FAILURE_TITLE = "Could not create the sprint";
+const FAILURE_TITLE = "Could not create the project";
 
 export interface NewSprint {
   readonly project: EnvironmentProject;
@@ -60,7 +60,7 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
     const scratchRoot = scratchWorkspaceRootFor(environmentId);
     if (scratchRoot === null) {
       reportFailure(
-        "A sprint keeps its notes in the No-project workspace of its project's machine, and that machine has none. It is off while T3 Code's data folder is inside a git repository.",
+        "A project keeps its notes in the no-folder workspace of its folder's machine, and that machine has none. It is off while T3 Code's data folder is inside a git repository.",
       );
       return null;
     }

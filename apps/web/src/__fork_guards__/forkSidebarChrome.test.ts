@@ -186,9 +186,9 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(rows).toContain('label="New agent"');
     expect(rows).toContain('label="Pull requests"');
     expect(rows).not.toContain('label="New petal"');
-    expect(rows).toContain('label="New sprint"');
+    expect(rows).toContain('label="New project"');
     // Add a project is the Threads row's icon button, not a labeled row.
-    expect(rows).not.toMatch(/(?<![-\w])label="Add a project"/u);
+    expect(rows).not.toMatch(/(?<![-\w])label="Add a folder"/u);
     expect(rows).toMatch(/<ChromeAutomationsRow \/>\s*<ChromePullRequestsRow \/>/u);
     expect(rows).not.toContain("New thread");
     expect(sidebarV2).not.toContain("onUsage=");
@@ -384,7 +384,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(chromeConst("CHROME_ICON")).toContain("data-lit:text-sidebar-foreground");
     expect(rows).not.toContain("data-active={isScoped");
     expect(rows).toContain("scopedProjectDisplayName");
-    expect(rows).toContain("Filter threads by project — showing");
+    expect(rows).toContain("Filter threads by folder — showing");
     expect(rows).toContain("TooltipPopup");
     // The label is not a menu trigger — the funnel owns the menu.
     expect(rows).not.toContain("ChevronsUpDownIcon");
@@ -394,7 +394,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
   it("scopes to any number of projects from checkbox items", () => {
     // The scope is a set: each project is a checkbox that toggles itself and
     // leaves the others alone, and the menu stays open so choosing three does
-    // not take three trips. "All projects" is the empty set — checked while
+    // not take three trips. "All folders" is the empty set — checked while
     // nothing is scoped, clearing the set when chosen.
     const rows = readSibling("../custom/SidebarV2ChromeRows.tsx");
     // Everything under the menu's last separator is the scope list; the

@@ -67,7 +67,7 @@ describe("fork guard: fork-sidebar-scheduled-row", () => {
   });
 
   it("tells users where the row goes", () => {
-    expect(sidebarDocs).toContain("**Automations** below **New sprint**");
+    expect(sidebarDocs).toContain("**Automations** below **New project**");
     expect(sidebarDocs).toContain("fork:begin fork-sidebar-scheduled-row");
   });
 });

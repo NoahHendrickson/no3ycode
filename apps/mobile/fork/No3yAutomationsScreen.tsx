@@ -344,7 +344,7 @@ function EnvironmentAutomations(
         <Text style={{ fontSize: 14, color: palette.metaInk }}>
           {projectIds === null
             ? "No automations yet. Tap + to create one."
-            : "No automations in this project."}
+            : "No automations in this folder."}
         </Text>
       ) : (
         <View style={{ gap: 10 }}>

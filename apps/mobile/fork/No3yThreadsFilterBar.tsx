@@ -83,14 +83,14 @@ export function No3yThreadsFilterBar(props: {
     },
     {
       id: "project",
-      title: "Project",
+      title: "Folder",
       subtitle:
         props.projects.find((project) => project.key === props.selectedProjectKey)?.label ??
-        "All projects",
+        "All folders",
       subactions: [
         {
           id: "project:all",
-          title: "All projects",
+          title: "All folders",
           state: checked(props.selectedProjectKey === null),
         },
         ...props.projects.map((project) => ({
