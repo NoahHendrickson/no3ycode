@@ -17,17 +17,17 @@ import { StarterCard } from "../StarterCard";
 const SPRINT_STARTERS = [
   {
     key: "plan",
-    label: "Plan this sprint from its goal",
+    label: "Plan this project from its goal",
     Icon: TargetIcon,
     prompt:
-      "Plan this sprint from the goal in PLAN.md: write its phases and what you would start first, then check with me before starting any threads.",
+      "Plan this project from the goal in PLAN.md: write its phases and what you would start first, then check with me before starting any threads.",
   },
   {
     key: "explore",
-    label: "Explore the project and suggest what to work on",
+    label: "Explore the folder and suggest what to work on",
     Icon: SearchIcon,
     prompt:
-      "Start a thread that explores the project and saves a short report to the library of what this sprint should work on. When it reports, suggest a plan from it.",
+      "Start a thread that explores the folder and saves a short report to the library of what this project should work on. When it reports, suggest a plan from it.",
   },
   {
     key: "status",

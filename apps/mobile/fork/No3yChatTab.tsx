@@ -166,7 +166,7 @@ function ChatList(props: { readonly topInset: number; readonly bottomInset: numb
           >
             {searchingFor.length > 0
               ? `No chats matching "${searchingFor}".`
-              : "Ask a quick question below without picking a project."}
+              : "Ask a quick question below without picking a folder."}
           </Text>
         </View>
       }
@@ -298,7 +298,7 @@ export function No3yChatTab() {
       } else {
         const error = squashAtomCommandFailure(result);
         setOpenFailure(
-          error instanceof Error ? error.message : "Could not open the No-project workspace.",
+          error instanceof Error ? error.message : "Could not open the no-folder workspace.",
         );
       }
     });
@@ -328,7 +328,7 @@ export function No3yChatTab() {
   const unavailable =
     (environmentId === null ? null : openFailure) ??
     (scratchOption === null
-      ? "Connect an environment with a No-project workspace to start a chat."
+      ? "Connect an environment with a no-folder workspace to start a chat."
       : scratchOption.ready
         ? null
         : "Connect an environment to start a chat.");

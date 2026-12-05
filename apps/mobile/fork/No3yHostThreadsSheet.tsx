@@ -95,8 +95,8 @@ function filterMenu(input: {
     ),
     ...(input.projects.length > 1
       ? [
-          section("project", "Project", [
-            item("project:all", "All projects", input.projectId === null, () =>
+          section("project", "Folder", [
+            item("project:all", "All folders", input.projectId === null, () =>
               input.setProjectId(null),
             ),
             ...input.projects.map((project) =>
@@ -304,7 +304,7 @@ export function No3yHostThreadsSheet({
 
   const body = () => {
     if (activeSegment !== "threads") {
-      return <Quiet palette={palette}>Not on the phone yet. Open this sprint on your Mac.</Quiet>;
+      return <Quiet palette={palette}>Not on the phone yet. Open this project on your Mac.</Quiet>;
     }
     if (groups.length === 0) {
       return (
@@ -317,7 +317,7 @@ export function No3yHostThreadsSheet({
                 ? "Could not load these threads."
                 : kind === "coordinator"
                   ? "This coordinator has not delegated any work."
-                  : "This sprint has not started any threads."}
+                  : "This project has not started any threads."}
         </Quiet>
       );
     }

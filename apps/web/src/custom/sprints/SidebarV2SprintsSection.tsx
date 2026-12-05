@@ -19,7 +19,7 @@ export function SidebarV2SprintsSection(props: {
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
-      label="Sprints"
+      label="Projects"
       icon={Package04Icon}
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}

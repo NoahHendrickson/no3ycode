@@ -101,7 +101,7 @@ export function DraftProjectPicker(props: {
   const rows = useOrderWhileOpen<PickerRow>(
     [
       ...(choices.noProjectEnvironmentId !== null
-        ? [{ value: NO_PROJECT_VALUE, label: "No project", entry: null } as const]
+        ? [{ value: NO_PROJECT_VALUE, label: "No folder", entry: null } as const]
         : []),
       ...orderDraftProjectEntries(choices.entries, sort, choices.recentKeys).map((entry) => ({
         value: entry.group.projectKey,
@@ -152,8 +152,8 @@ export function DraftProjectPicker(props: {
         initialFocus={(openType) => openType !== "touch"}
       >
         <ComboboxSearchInput
-          aria-label="Search projects"
-          placeholder="Search projects"
+          aria-label="Search folders"
+          placeholder="Search folders"
           value={query}
           ref={searchRef}
           onChange={(event) => setQuery(event.target.value)}
@@ -169,7 +169,7 @@ export function DraftProjectPicker(props: {
             <DraftProjectSortMenu sort={sort} onSortChange={setSort} returnFocusTo={searchRef} />
           }
         />
-        <ComboboxEmpty>No projects found.</ComboboxEmpty>
+        <ComboboxEmpty>No folders found.</ComboboxEmpty>
         <ComboboxList className="max-h-80">
           {rows.map((row, index) => (
             <ComboboxItem
@@ -215,7 +215,7 @@ export function DraftProjectPicker(props: {
             }}
           >
             <FolderPlusIcon />
-            Add a project
+            Add a folder
           </Button>
         </div>
       </ComboboxPopup>
@@ -229,7 +229,7 @@ function DraftProjectSortMenu(props: {
   /** Back to the search on close, so typing still filters. */
   readonly returnFocusTo: RefObject<HTMLInputElement | null>;
 }) {
-  const label = `Sort projects: ${SORT_LABELS[props.sort]}`;
+  const label = `Sort folders: ${SORT_LABELS[props.sort]}`;
   return (
     <Menu modal={false}>
       <Tooltip>

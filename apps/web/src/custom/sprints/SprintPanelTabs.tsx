@@ -53,7 +53,7 @@ export function SprintPanelTabStrip(props: {
     <div className="flex min-w-0 flex-1 overflow-x-auto [-webkit-app-region:no-drag] [scrollbar-width:none]">
       <h2 className="sr-only">{SPRINT_PANEL_TABS.find((tab) => tab.id === props.tab)?.label}</h2>
       <Tabs
-        aria-label="Sprint"
+        aria-label="Project"
         value={[props.tab]}
         onValueChange={(value) => {
           const next = value[0];
@@ -109,7 +109,7 @@ export function SprintPanelTabStrip(props: {
 
 const DESCRIPTIONS = {
   instructions:
-    "Your standing instructions. The sprint follows them, and every thread it starts gets them in its first message.",
+    "Your standing instructions. The project follows them, and every thread it starts gets them in its first message.",
   memory:
     "What every thread should know: decisions, constraints, gotchas. Threads read it when they start and add to it.",
 } as const satisfies Record<keyof typeof SPRINT_PANEL_TAB_FILES, string>;

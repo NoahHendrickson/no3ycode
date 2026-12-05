@@ -56,14 +56,14 @@ function SprintPanelBody(props: {
       parentPanel={props.parentPanel}
       // The tabs' track fill stands in for the left inset.
       headerClassName={() => "gap-1 pl-1.5"}
-      backLabel="Back to the sprint's threads"
+      backLabel="Back to the project's threads"
       // The tabs stand in for the title; the open one names the panel.
       title={<SprintPanelTabStrip sprintKey={sprintKey} tab={tab} />}
       controls={<SprintThreadModel sprintRef={props.sprintRef} />}
       content={
         tab === "threads" ? null : <SprintPanelTabContent sprintRef={props.sprintRef} tab={tab} />
       }
-      none="This sprint has not started any threads."
+      none="This project has not started any threads."
       openThread={(ref) => openInSprintPanel(props.sprintRef, ref)}
     />
   );

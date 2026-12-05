@@ -79,7 +79,7 @@ import { SIDEBAR_V2_TRAILING_OFFSET } from "./sidebarV2TrailingColumn";
 /** The unresolved-project section: a just-deleted project, or an environment
     whose projects have not loaded yet. Named rather than left blank so the run
     of cards under it does not read as belonging to the project above. */
-const UNGROUPED_PROJECT_LABEL = "Unknown project";
+const UNGROUPED_PROJECT_LABEL = "Unknown folder";
 
 /** Headers are the only sortable items in a list that also holds their
     cards, so a list-sorting strategy would shift the wrong things. Nothing

@@ -251,8 +251,8 @@ export function SprintFileEditor(props: {
   if (file.unreadable) {
     return (
       <p className="px-3.5 py-3 text-sm text-muted-foreground" data-fork-sprint-file-unreadable="">
-        This file is not text, so it cannot be shown here. The sprint and its threads read it by its
-        path.
+        This file is not text, so it cannot be shown here. The project and its threads read it by
+        its path.
       </p>
     );
   }
@@ -314,7 +314,7 @@ export function SprintFileEditor(props: {
         view={view}
         saving={file.saving}
         readOnly={readOnly}
-        staleNote="The sprint or a thread changed this file since you began. Saving replaces that change."
+        staleNote="The project or a thread changed this file since you began. Saving replaces that change."
         onSave={() => void save()}
         onDiscard={file.discard}
         saveTestId="sprint-file-save"

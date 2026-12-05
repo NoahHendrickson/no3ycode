@@ -83,7 +83,7 @@ export function DraftAddProjectButton({ onAdd }: { readonly onAdd: () => void })
       data-composer-context-control
     >
       <FolderPlusIcon className="size-3 shrink-0 text-current" />
-      <DraftProjectChipLabel>Add a project</DraftProjectChipLabel>
+      <DraftProjectChipLabel>Add a folder</DraftProjectChipLabel>
     </Button>
   );
 }
@@ -101,10 +101,10 @@ export function DraftProjectPillView({
   const { selection, pending } = choices;
   const label =
     selection.kind === "no-project"
-      ? "No project"
+      ? "No folder"
       : selection.kind === "project"
         ? selection.label
-        : "Choose a project";
+        : "Choose a folder";
   return (
     <DraftProjectPicker
       choices={choices}

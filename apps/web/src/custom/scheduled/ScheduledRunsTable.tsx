@@ -42,7 +42,7 @@ export function ScheduledRunsHeader(props: { readonly showTask: boolean }) {
       <TableRow>
         <TableHead>Status</TableHead>
         <TableHead>{props.showTask ? "Automation" : "Thread"}</TableHead>
-        <TableHead>Project</TableHead>
+        <TableHead>Folder</TableHead>
         <TableHead>Pull request</TableHead>
         <TableHead>Trigger</TableHead>
         <TableHead>Started</TableHead>

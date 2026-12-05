@@ -532,7 +532,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
       )}
     >
       <SegmentedTabs
-        aria-label="Filter threads by project"
+        aria-label="Filter threads by folder"
         value={[projectKey]}
         onValueChange={(value) => {
           const next = value[0];
@@ -557,7 +557,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
         data-fork-tab-strip-projects=""
         className="min-w-0 shrink overflow-x-auto rounded-full [scrollbar-width:none]"
       >
-        <ProjectTab value={ALL_PROJECTS} label="All projects">
+        <ProjectTab value={ALL_PROJECTS} label="All folders">
           <LayersIcon className="size-3.5" />
         </ProjectTab>
         {projects.map((project) => (

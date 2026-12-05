@@ -6,7 +6,7 @@
  */
 
 /** Shown in the composer, and blocking send, until a project (or No project) is picked. */
-export const NO3Y_PICK_PROJECT_REASON = "Pick a project above to start";
+export const NO3Y_PICK_PROJECT_REASON = "Pick a folder above to start";
 
 /** A Home tab never opens the picker ("pick") or leaves for it ("dismiss"): it stays on its rows. */
 export function no3yInPlaceSkipsPicker(

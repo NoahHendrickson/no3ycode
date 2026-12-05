@@ -4831,7 +4831,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                                 ? /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */
                                   // The fork's project list sits under the composer, not above it.
                                   /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-                                  "Choose a project to start a thread"
+                                  "Choose a folder to start a thread"
                                 : /* fork:end fork-new-agent-draft */
                                   showProviderUnavailable
                                   ? gt`Enable a provider in Settings to send a message`
