@@ -62,11 +62,12 @@ const POPUP_ARMS = [
 export const FORK_GLASS_POPUP_SELECTOR = [...POPUP_ARMS, ROUTE_MODAL_ARM].join(", ");
 
 /** Sidebar mode also takes plain tooltips, so one over the docked sidebar wears its glass too. It
-    leaves the route modals out (pages keep their own fill) and never cuts or stamps a row hover
-    card, which wears `.dropdown-glass` too and opens beside the sidebar over the opaque stage. */
+    leaves the route modals out (pages keep their own fill); glass row hover cards stay matched so
+    one over a native-glass Threads panel still stamps solid, while sidebar-side holes are skipped. */
+const ROW_HOVER_CARD_ATTRIBUTE = "data-fork-row-hover-card";
 const SIDEBAR_MODE_POPUP_SELECTOR = [
-  ...POPUP_ARMS.map((arm) => `${arm}:not([data-fork-row-hover-card])`),
-  '[data-slot="tooltip-popup"]:not(.dropdown-glass):not([data-fork-row-hover-card])',
+  ...POPUP_ARMS,
+  `[data-slot="tooltip-popup"]:not(.dropdown-glass):not([${ROW_HOVER_CARD_ATTRIBUTE}])`,
 ].join(", ");
 
 /**
@@ -452,11 +453,12 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         // A closing popup keeps its stamp and gives its hole back, as in window mode.
         if (hole === null) continue;
         if (mode === "sidebar") {
+          const isRowHoverCard = popup.hasAttribute(ROW_HOVER_CARD_ATTRIBUTE);
           const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
             ? "glass"
-            : sidebar !== null && within(hole, sidebar)
+            : !isRowHoverCard && sidebar !== null && within(hole, sidebar)
               ? "glass"
-              : (sidebar !== null && overlaps(hole, sidebar)) ||
+              : (!isRowHoverCard && sidebar !== null && overlaps(hole, sidebar)) ||
                   (panel !== null && overlaps(hole, panel))
                 ? "solid"
                 : null;

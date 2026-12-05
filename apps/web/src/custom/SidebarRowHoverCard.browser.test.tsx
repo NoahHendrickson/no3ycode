@@ -203,4 +203,43 @@ describe("SidebarRowHoverCard", () => {
     updateButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await expect.element(page.getByText("Updated detail")).toBeVisible();
   });
+
+  it("releases the hover card if the hovered row replaces its DOM node while staying mounted", async () => {
+    function VariantFlipHarness() {
+      const [slim, setSlim] = useState(false);
+      const hoverCard = useSidebarRowHoverCard(
+        { render: () => <div>Flipping detail</div>, onOpenSplitPair: false },
+        false,
+      );
+      return (
+        <div>
+          {slim ? (
+            <div key="slim" role="button" tabIndex={0} data-fork-thread-row="" {...hoverCard}>
+              Slim row
+            </div>
+          ) : (
+            <div key="card" role="button" tabIndex={0} data-fork-thread-row="" {...hoverCard}>
+              Card row
+            </div>
+          )}
+          <button type="button" onClick={() => setSlim(true)}>
+            Flip variant
+          </button>
+        </div>
+      );
+    }
+
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <VariantFlipHarness />
+      </SharedTooltipProvider>,
+    );
+
+    await userEvent.hover(screen.getByRole("button", { name: "Card row" }));
+    await expect.element(page.getByText("Flipping detail")).toBeVisible();
+
+    const flipButton = screen.getByRole("button", { name: "Flip variant" }).element();
+    flipButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await expect.element(page.getByText("Flipping detail")).not.toBeInTheDocument();
+  });
 });

@@ -5069,10 +5069,11 @@
     (fork-glass-new-agent-stage). One wholly inside an opaque Settings
     picture (any draft's) is stamped data-fork-glass-over-picture and blurs
     that picture under the composer's tint instead. In sidebar-only Liquid
-    Glass mode, every arm excludes [data-fork-row-hover-card] (including glass
-    tooltip popups) so a row hover card sitting briefly inside the sidebar
-    before Floating UI positions it never toggles a full-viewport SVG mask on
-    #root, and layer z-index reads are deferred until a cutout hole is needed.
+    Glass mode, [data-fork-row-hover-card] never cuts a hole through #root or
+    stamps over the sidebar (so a card briefly inside the sidebar before
+    positioning never toggles a full-viewport SVG mask on #root), while still
+    stamping solid when overlapping a native-glass Threads panel; layer z-index
+    reads are deferred until a cutout hole is needed.
   tier: 3
   files:
     - apps/web/src/custom/forkGlassPopupCutout.ts

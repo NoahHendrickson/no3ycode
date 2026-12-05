@@ -17,8 +17,9 @@ export interface SidebarRowHoverCardTriggerProps extends SharedTooltipTriggerPro
   readonly onPointerOver: (event: PointerEvent<HTMLElement>) => void;
 }
 
-// Mirrors Base UI TooltipTrigger's nested-trigger suppression so hovering a child Base UI
-// tooltip (Snooze, Woke, Unsent draft, slim-row action) never stacks two popups at once.
+// Mirrors Base UI TooltipTrigger's nested-trigger suppression for child Base UI tooltips
+// (Snooze, Woke, Unsent draft, slim-row action); nested SharedTooltipTriggers share the same
+// root provider and switch automatically.
 function isNestedTooltipTrigger(target: EventTarget | null, row: HTMLElement): boolean {
   if (!(target instanceof Element)) return false;
   const nested = target.closest("[data-base-ui-tooltip-trigger]");

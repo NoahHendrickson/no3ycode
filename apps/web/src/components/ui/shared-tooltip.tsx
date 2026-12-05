@@ -164,7 +164,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
           (active !== null && active.anchor !== anchor && !isLikePlacement(active, content)),
       };
       // A Root that mounts open skips Base UI's mount transition, so the popup would slide in from (0,0).
-      if (!current.current && !next.instant) flushSync(() => commit({ ...next, open: false }));
+      if (!current.current) flushSync(() => commit({ ...next, open: false }));
       const open = current.current?.open === true;
       const reopen = performance.now() - lastClosedAt.current < REOPEN_WINDOW_MS;
       if (immediate || open || reopen) {
@@ -352,13 +352,18 @@ export function useSharedTooltip(
       ? { ...ownContent, holdPositionOnExit: true }
       : ownContent;
   const anchorRef = useRef<HTMLElement | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes an open shared tooltip when its trigger's label changes, and closes it when the trigger is disabled
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes an open shared tooltip when its trigger's label changes, and closes it when the trigger is disabled or its DOM node detaches
   useEffect(() => {
     if (!api || !anchorRef.current) return;
+    if (!anchorRef.current.isConnected) {
+      api.release(anchorRef.current);
+      anchorRef.current = null;
+      return;
+    }
     if (enabled) api.refresh(anchorRef.current, content);
     // Only this trigger's own pending open or popup; another trigger's must survive.
     else api.release(anchorRef.current);
-  }, [api, content, enabled]);
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a removed trigger fires no pointerleave, so it must close the popup anchored to it
   useEffect(
     () => () => {

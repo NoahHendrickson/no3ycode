@@ -86,14 +86,24 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(glassHoverCard.hasAttribute(MARK)).toBe(false);
   });
 
-  it("never masks #root for a glass row hover card alone inside the sidebar", () => {
+  it("never masks #root for a glass row hover card inside the sidebar, but stamps one solid over a glass Threads panel", () => {
     using scene = stage();
     liquidGlass();
-    const glassHoverCard = scene.open(20);
-    glassHoverCard.setAttribute("data-slot", "tooltip-popup");
-    glassHoverCard.setAttribute("data-fork-row-hover-card", "");
+    const panel = document.createElement("div");
+    panel.style.cssText = "position:fixed;left:700px;top:0;width:300px;height:600px";
+    panel.setAttribute("data-fork-panel-liquid-glass", "");
+    scene.root.append(panel);
+
+    const overSidebar = scene.open(20);
+    overSidebar.setAttribute("data-slot", "tooltip-popup");
+    overSidebar.setAttribute("data-fork-row-hover-card", "");
+    const overPanel = scene.open(600);
+    overPanel.setAttribute("data-slot", "tooltip-popup");
+    overPanel.setAttribute("data-fork-row-hover-card", "");
+
     syncForkGlassPopupCutout("sidebar");
-    expect(glassHoverCard.hasAttribute(MARK)).toBe(false);
+    expect(overSidebar.hasAttribute(MARK)).toBe(false);
+    expect(overPanel.getAttribute(MARK)).toBe("solid");
     expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
   });
 
