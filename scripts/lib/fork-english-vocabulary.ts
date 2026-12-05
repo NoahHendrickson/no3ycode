@@ -53,7 +53,7 @@ export const KEPT_PHRASES: ReadonlyArray<string> = [
 const WORD = /\b([Pp])roject(s?)\b/gu;
 // Skips parsing a module with no GT template or <T> that could say "project"; the guard proves
 // nothing slips past it.
-const MESSAGE_HINT =
+export const MESSAGE_HINT =
   /\b(?:gt|msg|part)(?:\([^)`]*\))?`[^`]*\b[Pp]rojects?\b|\bmsg\(\s*["'][^"'\n]*\b[Pp]rojects?\b|<T[\s>]/u;
 const KEPT_MARK = /\u0000(\d+)\u0000/gu;
 

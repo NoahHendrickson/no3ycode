@@ -14,8 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   KEPT_PHRASES,
+  MESSAGE_HINT,
   REWORDED,
   messageTexts,
+  renameText,
   rewriteForkVocabulary,
   saysProject,
 } from "../../../../scripts/lib/fork-english-vocabulary.ts";
@@ -109,11 +111,15 @@ describe("fork guard: fork-english-vocabulary", () => {
     for (const path of files) {
       const code = read(path);
       if (!/project/iu.test(code)) continue;
-      for (const piece of messageTexts(code, parseSync(path, code).program)) seen.add(piece.text);
-      const rewritten = rewrite(code, path);
-      for (const piece of messageTexts(rewritten, parseSync(path, rewritten).program)) {
-        if (saysProject(piece.text)) leftovers.push(`${path}: ${piece.text}`);
-        if (/\bfolders? folders?\b/iu.test(piece.text)) leftovers.push(`${path}: ${piece.text}`);
+      // One parse per file: the rewrite renames each piece with renameText, unless the hint skips
+      // the module; the first case covers writing the result back.
+      const rewritten = MESSAGE_HINT.test(code);
+      for (const piece of messageTexts(code, parseSync(path, code).program)) {
+        seen.add(piece.text);
+        const text = (rewritten ? renameText(piece.text) : null) ?? piece.text;
+        if (saysProject(text) || /\bfolders? folders?\b/iu.test(text)) {
+          leftovers.push(`${path}: ${text}`);
+        }
       }
     }
     expect(leftovers).toEqual([]);
