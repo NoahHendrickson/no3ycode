@@ -62,8 +62,12 @@ const POPUP_ARMS = [
 export const FORK_GLASS_POPUP_SELECTOR = [...POPUP_ARMS, ROUTE_MODAL_ARM].join(", ");
 
 /** Sidebar mode also takes plain tooltips, so one over the docked sidebar wears its glass too. It
-    leaves the route modals out: they are pages, so they keep their own fill and are never cut. */
-const SIDEBAR_MODE_POPUP_SELECTOR = `${POPUP_ARMS.join(", ")}, [data-slot="tooltip-popup"]:not(.dropdown-glass):not([data-fork-row-hover-card])`;
+    leaves the route modals out (pages keep their own fill) and never cuts or stamps a row hover
+    card, which wears `.dropdown-glass` too and opens beside the sidebar over the opaque stage. */
+const SIDEBAR_MODE_POPUP_SELECTOR = [
+  ...POPUP_ARMS.map((arm) => `${arm}:not([data-fork-row-hover-card])`),
+  '[data-slot="tooltip-popup"]:not(.dropdown-glass):not([data-fork-row-hover-card])',
+].join(", ");
 
 /**
  * ChatView's root while its composer is a new-agent draft: the picture card's
@@ -157,14 +161,12 @@ export type CutoutSurface<Key> = {
   readonly rect: Rect;
 };
 
-type PaintLayer = { readonly element: HTMLElement; readonly z: number };
-
 /** What a body container paints, in DOM order, following portals nested inside it. */
-function paintLayers(parent: Element): Array<PaintLayer> {
+function paintLayers(parent: Element): Array<HTMLElement> {
   return Array.from(parent.children).flatMap((child) => {
     if (!(child instanceof HTMLElement)) return [];
     if (child.matches(PORTAL_SELECTOR)) return paintLayers(child);
-    return [{ element: child, z: paintZ(child) }];
+    return [child];
   });
 }
 
@@ -380,7 +382,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
   let frostChanged = false;
   let containers: Array<Element> = [];
   let popups: Array<HTMLElement> = [];
-  let layers: Array<PaintLayer> = [];
+  let layers: Array<HTMLElement> = [];
   /** Each open popup with the index of the layer it lives in. */
   let placed: Array<{ readonly popup: HTMLElement; readonly layer: number }> = [];
   let frame = 0;
@@ -437,14 +439,28 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     for (const popup of frosted.keys()) {
       if (!popup.isConnected) frosted.delete(popup);
     }
+    if (placed.length === 0 && masked.size === 0) return false;
     const holes: Array<CutoutHole> = [];
     let stages: Array<DraftStage> | undefined;
+    const layerZCache = new Map<number, number>();
+    const zOfLayer = (index: number): number => {
+      let z = layerZCache.get(index);
+      if (z === undefined) {
+        const element = layers[index];
+        z = element === undefined ? 0 : paintZ(element);
+        layerZCache.set(index, z);
+      }
+      return z;
+    };
     const sidebar =
-      mode === "sidebar" && isForkSidebarLiquidGlassApplied() ? sidebarGlassRect(appRoot) : null;
-    const panel = mode === "sidebar" ? panelGlassRect(appRoot) : null;
+      placed.length > 0 && mode === "sidebar" && isForkSidebarLiquidGlassApplied()
+        ? sidebarGlassRect(appRoot)
+        : null;
+    const panel = placed.length > 0 && mode === "sidebar" ? panelGlassRect(appRoot) : null;
     for (const { popup, layer } of placed) {
-      const hole = measure(popup, layer, layers[layer]?.z ?? 0);
       if (mode === "sidebar") {
+        // Measure without reading z-index unless the popup actually needs a cutout hole.
+        const hole = measure(popup, layer, 0);
         // A closing popup keeps its stamp and gives its hole back, as in window mode.
         if (hole === null) continue;
         const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
@@ -460,9 +476,10 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
           else popup.setAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE, stamp);
           frostChanged = true;
         }
-        if (stamp === "glass") holes.push(hole);
+        if (stamp === "glass") holes.push({ ...hole, z: zOfLayer(layer) });
         continue;
       }
+      const hole = measure(popup, layer, zOfLayer(layer));
       if (hole === null) continue;
       stages ??= draftStages(appRoot);
       // The frost layer paints only on dropdown-glass (theme.custom.glass.css).
@@ -478,8 +495,8 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
       };
       surfaces.push({ key: appRoot, layer: -1, z: 0, rect: toRect(appRoot) });
-      layers.forEach(({ element, z }, layer) =>
-        surfaces.push({ key: element, layer, z, rect: toRect(element) }),
+      layers.forEach((element, layer) =>
+        surfaces.push({ key: element, layer, z: zOfLayer(layer), rect: toRect(element) }),
       );
     }
     const plan = planCutout(surfaces, holes);
@@ -576,7 +593,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
     const nextContainers = Array.from(body.children).filter((child) => child !== appRoot);
     if (!sameElements(containers, nextContainers)) rewatchContainers(nextContainers);
     layers = containers.flatMap(paintLayers);
-    placed = layers.flatMap(({ element }, layer) =>
+    placed = layers.flatMap((element, layer) =>
       Array.from(element.querySelectorAll<HTMLElement>(popupSelector), (popup) => ({
         popup,
         layer,

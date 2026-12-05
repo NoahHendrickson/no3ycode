@@ -5068,7 +5068,11 @@
     data-fork-glass-frost and frosts over the picture instead
     (fork-glass-new-agent-stage). One wholly inside an opaque Settings
     picture (any draft's) is stamped data-fork-glass-over-picture and blurs
-    that picture under the composer's tint instead.
+    that picture under the composer's tint instead. In sidebar-only Liquid
+    Glass mode, every arm excludes [data-fork-row-hover-card] (including glass
+    tooltip popups) so a row hover card sitting briefly inside the sidebar
+    before Floating UI positions it never toggles a full-viewport SVG mask on
+    #root, and layer z-index reads are deferred until a cutout hole is needed.
   tier: 3
   files:
     - apps/web/src/custom/forkGlassPopupCutout.ts
@@ -11202,3 +11206,26 @@
     - apps/web/src/components/GitHubStarPrompt.tsx
   verify:
     - apps/web/src/__fork_guards__/forkNoStarPrompt.test.ts
+
+- id: fork-sidebar-row-hover-card
+  intent: >
+    The sidebar thread list mounts one shared Base UI `<Tooltip>` and
+    `<ThreadHoverCardPopup>` via SidebarRowHoverCardProvider instead of a
+    per-row `<Tooltip>` wrapper on every SidebarThreadRow. Per-row Base UI
+    tooltips called ReactDOM.flushSync on every pointer transition and
+    unmounted/remounted a portal on every row switch, stalling the main thread
+    and desktop compositor when sweeping across rows with the right Threads
+    panel open. The shared provider swaps anchor and content in place,
+    preserves the 150ms open delay, 400ms reopen window, 0ms close delay,
+    nested tooltip-trigger suppression, scroll/pointerdown dismissal, keyboard
+    :focus-visible opening, and mirrors data-popup-open + aria-describedby onto
+    the active row element.
+  tier: 4
+  files:
+    - apps/web/src/custom/SidebarRowHoverCard.tsx
+    - apps/web/src/custom/SidebarRowHoverCard.browser.test.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSidebarRowHoverCard.test.ts

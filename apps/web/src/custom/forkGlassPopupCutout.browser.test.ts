@@ -76,10 +76,25 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     const straddling = plain(scene.open(200));
     const hoverCard = plain(scene.open(60));
     hoverCard.setAttribute("data-fork-row-hover-card", "");
+    const glassHoverCard = scene.open(20);
+    glassHoverCard.setAttribute("data-slot", "tooltip-popup");
+    glassHoverCard.setAttribute("data-fork-row-hover-card", "");
     syncForkGlassPopupCutout("sidebar");
     expect(inside.getAttribute(MARK)).toBe("glass");
     expect(straddling.getAttribute(MARK)).toBe("solid");
     expect(hoverCard.hasAttribute(MARK)).toBe(false);
+    expect(glassHoverCard.hasAttribute(MARK)).toBe(false);
+  });
+
+  it("never masks #root for a glass row hover card alone inside the sidebar", () => {
+    using scene = stage();
+    liquidGlass();
+    const glassHoverCard = scene.open(20);
+    glassHoverCard.setAttribute("data-slot", "tooltip-popup");
+    glassHoverCard.setAttribute("data-fork-row-hover-card", "");
+    syncForkGlassPopupCutout("sidebar");
+    expect(glassHoverCard.hasAttribute(MARK)).toBe(false);
+    expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
   });
 
   it("paints a menu over a docked Threads panel on the glass solid, uncut, as the glass comes and goes", async () => {
