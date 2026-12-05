@@ -12,7 +12,8 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
 import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
-import type { RunId, ThreadId } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, RunId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineEntry } from "~/session-logic";
@@ -316,6 +317,16 @@ export function placeThreadRowsUnderReplies(
     );
   });
   return out;
+}
+
+/** The thread a launch row opens, scoped to its machine; null while its launch is pending. */
+export function launchThreadRef(
+  launch: ForkThreadLaunch,
+  activeEnvironmentId: EnvironmentId,
+): ScopedThreadRef | null {
+  return launch.threadId === null
+    ? null
+    : scopeThreadRef(launch.environmentId ?? activeEnvironmentId, launch.threadId);
 }
 
 export function forkThreadRowListsEqual(

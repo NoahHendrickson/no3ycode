@@ -172,7 +172,10 @@ export const DESIGN_LINT_ALLOWLIST = [
     "threadLaunchCards/ForkThreadLaunchCards.tsx": {
       ForkThreadHookRow: "ForkThreadHookRowView",
       ForkWorkReportRow: "ForkThreadHookRowView",
+      // The row's provider mark wearing the thread's status, read live.
+      ThreadMark: "ForkThreadRowMark",
     },
+    "threadLaunchCards/ForkMergeCard.tsx": { ForkMergeCard: "ForkMergeCardView" },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {
       ForkThreadRequestCard: "ForkThreadQuestionCardView",
       ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",
@@ -181,6 +184,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkThreadReadyToMerge: "ForkThreadReadyToMergeView",
       // Holds Merge PR's sent state.
       ForkMergeRequestChip: "ForkMergeRequestChipView",
+      MergeRequestChip: "ForkMergeRequestChipView",
     },
     "bots/BotThreadsPanel.tsx": { BotThreadsCloseButton: "StagePanelCloseButton" },
     "coordinator/CoordinatorDraftToggle.tsx": { CoordinatorDraftToggle: "CheckboxPill" },
