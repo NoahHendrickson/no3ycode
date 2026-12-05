@@ -1322,25 +1322,27 @@ export const layer = Layer.effect(
         // A GitHub webhook run launches into the pull request's project on a worktree from its
         // base, so it skips the task's own workspace probe (a project it is not launching into).
         const github = webhook?.github;
-        const launchTarget = Effect.suspend(() =>
-          github !== undefined
-            ? Effect.succeed({
-                projectId: github.projectId,
-                title: `${active.title} · ${github.label}`,
-                workspaceStrategy: {
-                  type: "worktree",
-                  baseRef: github.baseRef,
-                  startFromOrigin: true,
-                } as const,
-              })
-            : resolveWorkspaceStrategy(active.projectId, active.workspaceStrategy).pipe(
-                Effect.map((workspaceStrategy) => ({
-                  projectId: active.projectId,
-                  title: active.title,
-                  workspaceStrategy,
-                })),
-              ),
-        );
+        const launchTarget = Effect.gen(function* () {
+          if (github !== undefined) {
+            return {
+              projectId: github.projectId,
+              title: `${active.title} · ${github.label}`,
+              workspaceStrategy: {
+                type: "worktree",
+                baseRef: github.baseRef,
+                startFromOrigin: true,
+              } as const,
+            };
+          }
+          return {
+            projectId: active.projectId,
+            title: active.title,
+            workspaceStrategy: yield* resolveWorkspaceStrategy(
+              active.projectId,
+              active.workspaceStrategy,
+            ),
+          };
+        });
         /* fork:end fork-github-pr-automation */
 
         // Capture defects and interrupts too so dispatch failures still reach markCompleted.
