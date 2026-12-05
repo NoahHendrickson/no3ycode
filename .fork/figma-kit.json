@@ -375,8 +375,7 @@
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
     "hash": "9c60d96c3b83ff62",
-    "node": null,
-    "reason": "New with fork-sprint-tiles; the Basic UI kit has no sprint tile yet. Add it once the owner has used the tiles in the app."
+    "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
     "hash": "d3c7f005c217d48f",
