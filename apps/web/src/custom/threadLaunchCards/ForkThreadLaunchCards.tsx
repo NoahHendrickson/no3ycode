@@ -32,16 +32,20 @@ import {
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
-import { type PlacedForkMergeCard, readyCardsShown, useForkMergeCards } from "./forkMergeCards";
+import { substituteMergeCards, useForkMergeCards } from "./forkMergeCards";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
+import { readyCardsShown } from "./mergeRequests";
 import {
   readyCardLink,
   threadRowLiveState,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
-import { type ForkThreadRow } from "./threadLaunch.logic";
+import {
+  type ForkThreadLaunch,
+  threadLaunchActivityLine,
+} from "@t3tools/client-runtime/fork-thread-launches";
+import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
 import {
   ForkThreadHookRowView,
   ForkThreadRowMark,
@@ -171,22 +175,12 @@ export function ForkThreadRowList(props: {
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
-  const mergeCards = useForkMergeCards(ctx.forkThreadRowPlacesKey ?? "");
   // A thread in a merge card draws no row; the card stands in for them all under the latest
   // reply that holds one of their rows.
-  const shown = props.rows.flatMap(
-    (row): Array<{ row: ForkThreadRow; card: PlacedForkMergeCard | null }> => {
-      if (row.kind !== "launch" || row.launch.threadId === null) return [{ row, card: null }];
-      const key = scopedThreadKey(
-        scopeThreadRef(
-          row.launch.environmentId ?? ctx.activeThreadEnvironmentId,
-          row.launch.threadId,
-        ),
-      );
-      const card = mergeCards.byThreadKey.get(key);
-      if (card === undefined) return [{ row, card: null }];
-      return card.anchorKey === key ? [{ row, card }] : [];
-    },
+  const shown = substituteMergeCards(
+    props.rows,
+    useForkMergeCards(ctx.forkMergeCardPlacesKey),
+    ctx.activeThreadEnvironmentId,
   );
   if (shown.length === 0) return null;
   return (
@@ -200,22 +194,27 @@ export function ForkThreadRowList(props: {
             <ForkMergeCard card={card} hostRef={ctx.threadRef} />
           ) : row.kind === "report" ? (
             <ReportThreadRow report={row.report} label={row.label} />
-          ) : row.launch.threadId === null ? (
-            <PendingLaunchRow launch={row.launch} />
           ) : (
-            <ForkThreadHookRow
-              kind="launch"
-              threadRef={scopeThreadRef(
-                row.launch.environmentId ?? ctx.activeThreadEnvironmentId,
-                row.launch.threadId,
-              )}
-              fallbackTitle={row.launch.title}
-              hostRef={ctx.threadRef}
-            />
+            <LaunchThreadRow launch={row.launch} />
           )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A launch's thread row; a placeholder while the launch is pending. */
+function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch }) {
+  const ctx = use(TimelineRowCtx);
+  const threadRef = launchThreadRef(props.launch, ctx.activeThreadEnvironmentId);
+  if (threadRef === null) return <PendingLaunchRow launch={props.launch} />;
+  return (
+    <ForkThreadHookRow
+      kind="launch"
+      threadRef={threadRef}
+      fallbackTitle={props.launch.title}
+      hostRef={ctx.threadRef}
+    />
   );
 }
 

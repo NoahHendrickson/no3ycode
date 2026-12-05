@@ -127,9 +127,18 @@ export function readyCardLink(
   },
   seen: Set<string>,
 ): ThreadPullRequestLink | null {
-  if (live.ready !== null) {
-    seen.add(live.ready.url);
-    return live.ready;
-  }
+  if (live.ready !== null) seen.add(live.ready.url);
+  return shownReadyCardLink(live, seen);
+}
+
+/** readyCardLink without recording the PR as shown, for a derive that must not write. */
+export function shownReadyCardLink(
+  live: {
+    readonly ready: ThreadPullRequestLink | null;
+    readonly open: ThreadPullRequestLink | null;
+  },
+  seen: ReadonlySet<string>,
+): ThreadPullRequestLink | null {
+  if (live.ready !== null) return live.ready;
   return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }

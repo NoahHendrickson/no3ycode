@@ -5,6 +5,7 @@ import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequ
 import {
   ForkMergeAllChipView,
   ForkMergeCardLineView,
+  ForkMergeRequestChipView,
   ForkMergeCardView,
   type ForkMergeLineTone,
   ForkThreadRowMark,
@@ -38,6 +39,8 @@ function Line(props: {
   readonly stage: string;
   readonly tone: ForkMergeLineTone;
   readonly working?: boolean;
+  /** The line offers its own Merge PR. */
+  readonly merge?: boolean;
 }) {
   const { pr } = props;
   return (
@@ -67,6 +70,11 @@ function Line(props: {
       }
       title={pr.title}
       stage={props.stage}
+      action={
+        props.merge === true ? (
+          <ForkMergeRequestChipView sent={false} disabled={false} onClick={noop} />
+        ) : null
+      }
       tone={props.tone}
       onOpenThread={noop}
     />
@@ -74,7 +82,9 @@ function Line(props: {
 }
 
 /** Four PRs merging one after another, as a sprint's conversation shows them. */
-function MergeCard(props: { readonly state: "ready" | "merging" | "failing" | "done" }) {
+function MergeCard(props: {
+  readonly state: "ready" | "at-work" | "merging" | "failing" | "done";
+}) {
   if (props.state === "ready") {
     return (
       <ForkMergeCardView
@@ -87,6 +97,22 @@ function MergeCard(props: { readonly state: "ready" | "merging" | "failing" | "d
             <Line pr={{ ...PRS.cards, checks: "passing" }} stage="Ready" tone="later" />
             <Line pr={PRS.icons} stage="Ready" tone="later" />
             <Line pr={PRS.rename} stage="Ready" tone="later" />
+          </>
+        }
+      />
+    );
+  }
+  if (props.state === "at-work") {
+    return (
+      <ForkMergeCardView
+        kind="ready"
+        title="3 ready to merge into custom"
+        aside={<ForkMergeAllChipView sent={false} disabled onClick={noop} />}
+        lines={
+          <>
+            <Line pr={{ ...PRS.ios, state: "open" }} stage="Ready" tone="later" merge />
+            <Line pr={PRS.cards} stage="Working" tone="later" working />
+            <Line pr={PRS.icons} stage="Ready" tone="later" merge />
           </>
         }
       />
@@ -137,7 +163,10 @@ const meta = {
   parameters: { surface: "stage" },
   args: { state: "merging" },
   argTypes: {
-    state: { control: "inline-radio", options: ["ready", "merging", "failing", "done"] },
+    state: {
+      control: "inline-radio",
+      options: ["ready", "at-work", "merging", "failing", "done"],
+    },
   },
   decorators: [(Story) => <div className="w-xl max-w-full">{Story()}</div>],
 } satisfies Meta<typeof MergeCard>;
@@ -148,13 +177,17 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /** Two or more launched threads' PRs ready at once share one card, with Merge all in order in
-    place of a Merge PR per thread. Once the threads wait on each other's PRs it is the queue's
-    checklist: each PR in merge order with where it stands. A finished queue folds to one line. */
+    place of a Merge PR per thread; while one is at work, each ready line offers its own. Once the
+    threads wait on each other's PRs it is the queue's checklist: each PR in merge order with
+    where it stands. A finished queue folds to one line. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>
       <Row label="Ready">
         <MergeCard state="ready" />
+      </Row>
+      <Row label="One at work">
+        <MergeCard state="at-work" />
       </Row>
       <Row label="Merging">
         <MergeCard state="merging" />

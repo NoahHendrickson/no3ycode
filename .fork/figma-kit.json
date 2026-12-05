@@ -327,7 +327,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "46b478dc65502389",
+    "hash": "9a83682f1bb3fc10",
     "node": null,
     "reason": "New card (2026-12-05); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
   },
@@ -342,7 +342,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "597f1a0530299123",
+    "hash": "74dcfb028b142482",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -417,11 +417,11 @@
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "0fe49184a84efc0c",
+    "hash": "cc08d2c3d0a124e9",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "5d359ba9ff1627d3",
+    "hash": "4d74b7d475cba61c",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

@@ -18,6 +18,9 @@ export interface ForkMergeCardThread {
   readonly readyCard: ThreadPullRequestLink | null;
   /** Its turn is running, or work other than a PR watch is. */
   readonly busy: boolean;
+  /** Where a merge request to it is sent from (its environment and project): ready PRs share a
+      card, and its one Merge all, only within one. */
+  readonly scope: string;
 }
 
 /** Where a line's PR stands, as the card says it. */
@@ -27,13 +30,25 @@ export type ForkMergeStage =
   /** Its thread waits for this PR, another line's, to merge first. */
   | { readonly kind: "after"; readonly number: number };
 
-export interface ForkMergeCard {
+export interface ForkMergeCardLine<T> {
+  readonly thread: T;
+  /** The PR the line is about: the thread's own in a queue, its ready card's in a ready card. */
+  readonly link: ThreadPullRequestLink;
+  readonly stage: ForkMergeStage;
+}
+
+export interface ForkMergeCard<T> {
   /** `queue`: threads merging one after another; `ready`: PRs ready, not yet sent to merge. */
   readonly kind: "queue" | "ready";
-  /** Indexes into the threads given, in merge order. */
-  readonly lines: ReadonlyArray<{ readonly thread: number; readonly stage: ForkMergeStage }>;
+  /** In merge order. */
+  readonly lines: ReadonlyArray<ForkMergeCardLine<T>>;
   /** The branch the PRs merge into, when they all name the same one. */
   readonly base: string | null;
+}
+
+/** A PR that will not merge any further: merged, or closed. */
+function forkMergeSettled(link: ThreadPullRequestLink): boolean {
+  return link.snapshot?.state === "merged" || link.snapshot?.state === "closed";
 }
 
 /** One line's stage: the PR it waits on first, then what holds the PR itself, then the thread. */
@@ -54,12 +69,13 @@ export function forkMergeStage(
   return stage === "ready" ? { kind: "ready" } : { kind: "open" };
 }
 
-/** The threads that wait on another's PR (they link it without owning it) as merge queues, in
-    merge order; then, when two or more others show a ready-to-merge card, one card for those, in
-    the order given. A thread sits in one card at most; a lone ready PR keeps its own card. */
-export function forkMergeCards(
-  threads: ReadonlyArray<ForkMergeCardThread>,
-): ReadonlyArray<ForkMergeCard> {
+/** The threads that wait on another's PR (they watch, or watched, it without owning it) as merge
+    queues, in merge order; then, for each scope, repository and base where two or more others
+    show a ready-to-merge card, one card for those, in the order given. A thread sits in one card
+    at most; a lone ready PR keeps its own card. */
+export function forkMergeCards<T extends ForkMergeCardThread>(
+  threads: ReadonlyArray<T>,
+): ReadonlyArray<ForkMergeCard<T>> {
   const ownerOf = new Map<string, number>();
   threads.forEach((thread, index) => {
     if (thread.own !== null) ownerOf.set(threadPullRequestKeyOf(thread.own), index);
@@ -69,6 +85,8 @@ export function forkMergeCards(
     const owned = new Set(threadOwnedPullRequests(thread).map(threadPullRequestKeyOf));
     const targets = new Set<number>();
     for (const link of thread.pullRequests) {
+      // A link kept only for context is no wait; a watch, live or ended, is.
+      if (link.watch === undefined && link.endedWatch === undefined) continue;
       const key = threadPullRequestKeyOf(link);
       const owner = ownerOf.get(key);
       if (!owned.has(key) && owner !== undefined && owner !== index) targets.add(owner);
@@ -84,50 +102,49 @@ export function forkMergeCards(
   waitsOn.forEach((targets, index) => {
     for (const target of targets) root[find(index)] = find(target);
   });
-  const components = new Map<number, number[]>();
-  waitsOn.forEach((targets, index) => {
-    const linked = targets.length > 0 || waitsOn.some((other) => other.includes(index));
-    if (!linked) return;
-    const members = components.get(find(index)) ?? [];
+  const groups = new Map<number, number[]>();
+  threads.forEach((_, index) => {
+    const members = groups.get(find(index)) ?? [];
     members.push(index);
-    components.set(find(index), members);
+    groups.set(find(index), members);
   });
 
-  const cards: ForkMergeCard[] = [];
+  const cards: ForkMergeCard<T>[] = [];
   const queued = new Set<number>();
-  for (const members of components.values()) {
+  for (const members of groups.values()) {
+    if (members.length < 2) continue;
     const order = mergeOrder(members, waitsOn, threads);
     for (const index of order) queued.add(index);
     cards.push({
       kind: "queue",
-      base: sharedBase(order, threads),
+      base: sharedBase(order.map((index) => threads[index]!.own!)),
       lines: order.map((index) => {
+        const thread = threads[index]!;
         const after =
           waitsOn[index]!.map((target) => threads[target]!.own!).find(
-            (link) => link.snapshot?.state !== "merged",
+            (link) => !forkMergeSettled(link),
           ) ?? null;
         return {
-          thread: index,
-          stage: forkMergeStage(threads[index]!.own!, after, threads[index]!.busy),
+          thread,
+          link: thread.own!,
+          stage: forkMergeStage(thread.own!, after, thread.busy),
         };
       }),
     });
   }
 
-  const ready = threads.flatMap((thread, index) =>
-    !queued.has(index) && thread.readyCard !== null && thread.readyCard.stack === null
-      ? [index]
-      : [],
-  );
-  if (ready.length > 1) {
-    cards.push({
-      kind: "ready",
-      base: sharedBase(ready, threads),
-      lines: ready.map((index) => ({
-        thread: index,
-        stage: forkMergeStage(threads[index]!.readyCard!, null, threads[index]!.busy),
-      })),
-    });
+  const ready = new Map<string, Array<ForkMergeCardLine<T>>>();
+  threads.forEach((thread, index) => {
+    const link = thread.readyCard;
+    if (queued.has(index) || link === null || link.stack !== null) return;
+    const key = [thread.scope, link.host, link.repository, link.snapshot?.baseBranch].join("\0");
+    const lines = ready.get(key) ?? [];
+    lines.push({ thread, link, stage: forkMergeStage(link, null, thread.busy) });
+    ready.set(key, lines);
+  });
+  for (const lines of ready.values()) {
+    if (lines.length < 2) continue;
+    cards.push({ kind: "ready", base: sharedBase(lines.map((line) => line.link)), lines });
   }
   return cards;
 }
@@ -151,7 +168,7 @@ function mergeOrder(
     const next = pending.findIndex(
       (index) =>
         threads[index]!.own?.snapshot?.state === "merged" ||
-        waitsOn[index]!.every((target) => placed.has(target) || !members.includes(target)),
+        waitsOn[index]!.every((target) => placed.has(target)),
     );
     // A cycle never comes from a real queue; it keeps the rest as given.
     const [index] = pending.splice(next === -1 ? 0 : next, 1);
@@ -161,15 +178,8 @@ function mergeOrder(
   return order;
 }
 
-function sharedBase(
-  indexes: ReadonlyArray<number>,
-  threads: ReadonlyArray<ForkMergeCardThread>,
-): string | null {
-  const bases = new Set(
-    indexes.map(
-      (index) => (threads[index]!.own ?? threads[index]!.readyCard)?.snapshot?.baseBranch,
-    ),
-  );
+function sharedBase(links: ReadonlyArray<ThreadPullRequestLink>): string | null {
+  const bases = new Set(links.map((link) => link.snapshot?.baseBranch));
   const [base] = bases;
   return bases.size === 1 && base != null ? base : null;
 }

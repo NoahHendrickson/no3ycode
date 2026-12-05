@@ -11,131 +11,173 @@ import {
 } from "@t3tools/client-runtime/fork-merge-cards";
 import { resolveThreadOwnedCurrentPullRequestLink } from "@t3tools/client-runtime/fork-owned-pull-requests";
 import {
-  readyCardLink,
+  shownReadyCardLink,
   threadRowLiveState,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import {
   EnvironmentId,
+  type RunId,
   type ScopedThreadRef,
   ThreadId,
-  type ThreadPullRequestLink,
+  type ThreadPullRequestKey,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { Equal } from "effect";
 import { Atom } from "effect/reactivity";
 
+import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import { resolveSidebarThreadStatus } from "~/components/Sidebar.logic";
 import { environmentThreadShells } from "~/state/threads";
 
-/** PRs whose ready-to-merge card has shown, so a remounted row (or a card) keeps it. */
-export const readyCardsShown = new Set<string>();
+import { readyCardsShown } from "./mergeRequests";
+import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
 
 export interface ForkMergeCardLine {
   readonly threadRef: ScopedThreadRef;
-  /** The PR the line is about: the thread's own, or the one its ready card holds. */
-  readonly link: ThreadPullRequestLink;
+  /** The PR the line is about; its thread's shell holds the live link. */
+  readonly pr: ThreadPullRequestKey & { readonly url: string };
   readonly stage: ForkMergeStage;
+  readonly latestRunId: RunId | null;
 }
 
+/** Plain data, compared by value, so the card changes only when what it says does. */
 export interface PlacedForkMergeCard {
   readonly kind: "queue" | "ready";
   readonly base: string | null;
   readonly lines: ReadonlyArray<ForkMergeCardLine>;
-  /** The thread row the card stands in for, under the latest reply holding one of its rows. */
-  readonly anchorKey: string;
+  /** The row the card stands in for (its id): a row of one of its threads, under the latest
+      reply holding one. */
+  readonly anchorRowId: string;
 }
 
-export interface ForkMergeCards {
-  /** Each card by the thread key of every row it stands for. */
-  readonly byThreadKey: ReadonlyMap<string, PlacedForkMergeCard>;
+/** Where a launched thread's row sits: its list counts the timeline's row lists in order. */
+interface ForkThreadRowPlace {
+  readonly ref: ScopedThreadRef;
+  readonly list: number;
+  readonly rowId: string;
 }
 
-const NO_MERGE_CARDS: ForkMergeCards = { byThreadKey: new Map() };
+/** Every launched thread's row in the timeline, as one string (written and read only here): the
+    timeline hands it to every row list, and a string stays equal while no row moves, so the lists
+    re-render only when one does rather than on every derive. */
+export function forkMergeCardPlacesKey(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  activeEnvironmentId: EnvironmentId,
+): string {
+  const lines: string[] = [];
+  let list = 0;
+  for (const row of rows) {
+    const items =
+      row.kind === "fork-thread-launch"
+        ? row.launches
+        : row.kind === "message"
+          ? (row.forkThreadRows ?? [])
+          : [];
+    let placed = false;
+    for (const item of items) {
+      const ref = item.kind === "launch" ? launchThreadRef(item.launch, activeEnvironmentId) : null;
+      if (ref === null) continue;
+      lines.push(`${ref.environmentId}\t${ref.threadId}\t${list}\t${item.id}`);
+      placed = true;
+    }
+    if (placed) list += 1;
+  }
+  return lines.join("\n");
+}
 
-/** The cards forkMergeCards finds among the threads whose rows `places` lists (a thread not
-    loaded yet is null), each under the latest row list holding one of its threads, and there in
-    place of the first of them. */
-export function placeForkMergeCards(
-  places: ReadonlyArray<{ readonly ref: ScopedThreadRef; readonly list: number }>,
-  threads: ReadonlyArray<ForkMergeCardThread | null>,
-): ForkMergeCards {
-  const known = threads.flatMap((thread, index) => (thread === null ? [] : [index]));
-  const byThreadKey = new Map<string, PlacedForkMergeCard>();
-  for (const card of forkMergeCards(known.map((index) => threads[index]!))) {
-    const members = card.lines.map((line) => known[line.thread]!);
-    const anchor = members.reduce((best, member) =>
-      places[member]!.list > places[best]!.list ||
-      (places[member]!.list === places[best]!.list && member < best)
-        ? member
-        : best,
-    );
-    const placed: PlacedForkMergeCard = {
+/** forkMergeCardPlacesKey read back, once per thread: its latest place, where its card goes. */
+export function readForkThreadRowPlaces(placesKey: string): ReadonlyArray<ForkThreadRowPlace> {
+  const byThread = new Map<string, ForkThreadRowPlace>();
+  for (const line of placesKey.split("\n")) {
+    const [environmentId, threadId, list, rowId] = line.split("\t");
+    if (environmentId === undefined || threadId === undefined || rowId === undefined) continue;
+    const ref = scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId));
+    const key = scopedThreadKey(ref);
+    byThread.delete(key);
+    byThread.set(key, { ref, list: Number(list), rowId });
+  }
+  return [...byThread.values()];
+}
+
+/** The merge cards among the loaded threads, given in place order, each anchored at the first of
+    its threads' rows in the latest row list that holds one. */
+export function placeForkMergeCards<
+  T extends ForkMergeCardThread & ForkThreadRowPlace & { readonly latestRunId: RunId | null },
+>(threads: ReadonlyArray<T>): ReadonlyArray<PlacedForkMergeCard> {
+  return forkMergeCards(threads).map((card) => {
+    const members = card.lines.map((line) => line.thread);
+    const anchor = threads.find(
+      (thread) =>
+        members.includes(thread) &&
+        thread.list === Math.max(...members.map((member) => member.list)),
+    )!;
+    return {
       kind: card.kind,
       base: card.base,
-      anchorKey: scopedThreadKey(places[anchor]!.ref),
-      lines: card.lines.map((line, index) => {
-        const thread = threads[members[index]!]!;
-        return {
-          threadRef: places[members[index]!]!.ref,
-          link: (card.kind === "queue" ? thread.own : thread.readyCard)!,
-          stage: line.stage,
-        };
-      }),
+      anchorRowId: anchor.rowId,
+      lines: card.lines.map(({ thread, link, stage }) => ({
+        threadRef: thread.ref,
+        pr: { host: link.host, repository: link.repository, number: link.number, url: link.url },
+        stage,
+        latestRunId: thread.latestRunId,
+      })),
     };
-    for (const member of members) byThreadKey.set(scopedThreadKey(places[member]!.ref), placed);
-  }
-  return byThreadKey.size === 0 ? NO_MERGE_CARDS : { byThreadKey };
+  });
 }
+
+/** A row list with its merge cards in: a carded thread's rows give way, and the card takes the
+    place of its anchor row. */
+export function substituteMergeCards(
+  rows: ReadonlyArray<ForkThreadRow>,
+  cards: ReadonlyArray<PlacedForkMergeCard>,
+  activeEnvironmentId: EnvironmentId,
+): ReadonlyArray<{ readonly row: ForkThreadRow; readonly card: PlacedForkMergeCard | null }> {
+  const cardOf = new Map<string, PlacedForkMergeCard>();
+  for (const card of cards) {
+    for (const line of card.lines) cardOf.set(scopedThreadKey(line.threadRef), card);
+  }
+  return rows.flatMap((row): Array<{ row: ForkThreadRow; card: PlacedForkMergeCard | null }> => {
+    const ref = row.kind === "launch" ? launchThreadRef(row.launch, activeEnvironmentId) : null;
+    const card = ref === null ? undefined : cardOf.get(scopedThreadKey(ref));
+    if (card === undefined) return [{ row, card: null }];
+    return card.anchorRowId === row.id ? [{ row, card }] : [];
+  });
+}
+
+const NO_MERGE_CARDS: ReadonlyArray<PlacedForkMergeCard> = [];
 
 const mergeCardsAtom = Atom.family((placesKey: string) => {
-  const places = placesKey.split("\n").flatMap((line) => {
-    const [environmentId, threadId, list] = line.split("\t");
-    if (environmentId === undefined || threadId === undefined || list === undefined) return [];
-    return [
-      {
-        ref: scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId)),
-        list: Number(list),
-      },
-    ];
-  });
-  let previous: { readonly signature: string; readonly value: ForkMergeCards } | null = null;
-  return Atom.make((get) => {
-    const shells = places.map(({ ref }) => get(environmentThreadShells.quietThreadShellAtom(ref)));
-    const threads = shells.map((shell): ForkMergeCardThread | null => {
-      if (shell === null) return null;
-      const turn = threadRowTurnOf(resolveSidebarThreadStatus(shell));
-      const live = threadRowLiveState(shell, turn);
-      return {
-        pullRequests: shell.pullRequests,
-        branch: shell.branch,
-        own: resolveThreadOwnedCurrentPullRequestLink(shell),
-        readyCard: readyCardLink(live, readyCardsShown),
-        busy: !live.idle,
-      };
-    });
-    const { byThreadKey } = placeForkMergeCards(places, threads);
-    const signature = JSON.stringify(
-      [...new Set(byThreadKey.values())].map((card) => ({
-        ...card,
-        lines: card.lines.map((line) => ({
-          thread: scopedThreadKey(line.threadRef),
-          url: line.link.url,
-          state: line.link.snapshot?.state,
-          checks: line.link.snapshot?.checksState,
-          stage: line.stage,
-        })),
-      })),
-    );
-    if (previous?.signature === signature) return previous.value;
-    const value = byThreadKey.size === 0 ? NO_MERGE_CARDS : { byThreadKey };
-    previous = { signature, value };
-    return value;
-  }).pipe(Atom.withLabel("fork-merge-cards"));
+  const places = readForkThreadRowPlaces(placesKey);
+  return Atom.make((get) =>
+    placeForkMergeCards(
+      places.flatMap((place) => {
+        const shell = get(environmentThreadShells.quietThreadShellAtom(place.ref));
+        if (shell === null) return [];
+        const live = threadRowLiveState(shell, threadRowTurnOf(resolveSidebarThreadStatus(shell)));
+        return [
+          {
+            ...place,
+            pullRequests: shell.pullRequests,
+            branch: shell.branch,
+            own: resolveThreadOwnedCurrentPullRequestLink(shell),
+            readyCard: shownReadyCardLink(live, readyCardsShown),
+            busy: !live.idle,
+            scope: `${shell.environmentId}\t${shell.projectId}`,
+            latestRunId: shell.latestRun?.runId ?? null,
+          },
+        ];
+      }),
+    ),
+  ).pipe(
+    Atom.withEquality<ReadonlyArray<PlacedForkMergeCard>>(Equal.equals),
+    Atom.withLabel("fork-merge-cards"),
+  );
 });
 
-/** The merge cards of the timeline whose launched rows `placesKey` lists (forkThreadRowPlacesKey). */
-export function useForkMergeCards(placesKey: string): ForkMergeCards {
+const EMPTY_ATOM = Atom.make(NO_MERGE_CARDS);
+
+/** The merge cards of the timeline whose launched rows `placesKey` lists (forkMergeCardPlacesKey). */
+export function useForkMergeCards(placesKey: string): ReadonlyArray<PlacedForkMergeCard> {
   return useAtomValue(placesKey === "" ? EMPTY_ATOM : mergeCardsAtom(placesKey));
 }
-
-const EMPTY_ATOM = Atom.make(NO_MERGE_CARDS);

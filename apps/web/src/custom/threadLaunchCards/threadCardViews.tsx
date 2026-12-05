@@ -296,6 +296,8 @@ export function ForkMergeCardLineView(props: {
   readonly chip: ReactNode;
   readonly title: string;
   readonly stage: string;
+  /** A ready line's Merge, in place of its stage. */
+  readonly action?: ReactNode;
   readonly tone: ForkMergeLineTone;
   readonly onOpenThread: () => void;
 }) {
@@ -313,7 +315,12 @@ export function ForkMergeCardLineView(props: {
         {props.mark}
         <span className="truncate">{props.title}</span>
       </button>
-      <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+      {props.action != null ? (
+        // The chip is taller than a line's text; the line keeps its height.
+        <span className="-my-1 flex shrink-0">{props.action}</span>
+      ) : (
+        <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+      )}
     </li>
   );
 }

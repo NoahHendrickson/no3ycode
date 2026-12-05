@@ -7,29 +7,29 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ForkMergeStage } from "@t3tools/client-runtime/fork-merge-cards";
 import {
-  threadMergeAfterRequestText,
-  threadMergeRequestText,
-} from "@t3tools/client-runtime/fork-thread-launches";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+  AuthOrchestrationOperateScope,
+  type ProjectId,
+  type ScopedThreadRef,
+  type ThreadPullRequestLink,
+} from "@t3tools/contracts";
 import { useState } from "react";
 
-import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
-import { toastManager } from "~/components/ui/toast";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { readThreadShell, useQuietThreadShell } from "~/state/entities";
+import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
-import { useUiStateStore } from "~/uiStateStore";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
-import { useTellThread } from "../useTellThread";
 import type { ForkMergeCardLine, PlacedForkMergeCard } from "./forkMergeCards";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
+import { ForkMergeRequestChip } from "./ForkThreadReadyToMerge";
 import {
-  clearMergeSent,
-  markMergeSent,
-  mergeSentKey,
-  useSentMerges,
-} from "./ForkThreadReadyToMerge";
+  type MergeRequest,
+  recordReadyCardShown,
+  useMergeSent,
+  useOffersMerge,
+  useOffersMergeAll,
+  useSendMerges,
+} from "./mergeRequests";
 import {
   ForkMergeAllChipView,
   ForkMergeCardLineView,
@@ -61,12 +61,18 @@ function stageLabel(stage: ForkMergeStage): string {
   }
 }
 
-function cardTitle(card: PlacedForkMergeCard, done: boolean): string {
+function cardTitle(card: PlacedForkMergeCard, done: boolean, merged: number): string {
   const into = card.base === null ? "" : ` into ${card.base}`;
-  if (card.kind === "ready") return `${card.lines.length} ready to merge${into}`;
-  return done ? `Merged ${card.lines.length} PRs${into}` : `Merging${into}`;
+  const count = card.lines.length;
+  if (card.kind === "ready") return `${count} ready to merge${into}`;
+  if (!done) return `Merging${into}`;
+  return merged === count
+    ? `Merged ${count} PRs${into}`
+    : `Merged ${merged} of ${count} PRs${into}`;
 }
 /* oxlint-enable t3code/no-untranslated-copy */
+
+const settled = (stage: ForkMergeStage) => stage.kind === "merged" || stage.kind === "closed";
 
 function lineTone(stage: ForkMergeStage, now: boolean): ForkMergeLineTone {
   if (stage.kind === "merged") return "done";
@@ -76,6 +82,12 @@ function lineTone(stage: ForkMergeStage, now: boolean): ForkMergeLineTone {
   return now ? "now" : "later";
 }
 
+const mergeRequestOf = (line: ForkMergeCardLine): MergeRequest => ({
+  threadRef: line.threadRef,
+  link: line.pr,
+  latestRunId: line.latestRunId,
+});
+
 export function ForkMergeCard(props: {
   readonly card: PlacedForkMergeCard;
   /** The conversation the card sits in, which a thread opens beside. */
@@ -83,11 +95,24 @@ export function ForkMergeCard(props: {
 }) {
   const { card } = props;
   const merged = card.lines.filter((line) => line.stage.kind === "merged").length;
-  const done = card.kind === "queue" && merged === card.lines.length;
+  const done = card.kind === "queue" && card.lines.every((line) => settled(line.stage));
   const [open, setOpen] = useState(false);
-  // The queue's first PR not yet merged is the one under way.
-  const now =
-    card.kind === "queue" ? card.lines.find((line) => line.stage.kind !== "merged") : null;
+  // The queue's first PR still to merge is the one under way.
+  const now = card.kind === "queue" ? card.lines.find((line) => !settled(line.stage)) : null;
+  // A ready card's PRs share one project (forkMergeCards), the first line's.
+  const first = card.lines[0]!.threadRef;
+  const projectId = useQuietThreadShell(first)?.projectId ?? null;
+  const allReady = card.kind === "ready" && card.lines.every((line) => line.stage.kind === "ready");
+  const offersAll = useOffersMergeAll(
+    first.environmentId,
+    projectId,
+    allReady ? card.lines.map((line) => line.pr) : [],
+  );
+  // Merge all, when it can go; else each ready line offers its own Merge, so a thread at work or
+  // a queue never leaves a ready PR with nothing to click.
+  const linesMerge = card.kind === "queue" || !allReady || offersAll === false;
+  // The card holds these PRs as their own ready cards would, should checks run again.
+  if (card.kind === "ready") for (const line of card.lines) recordReadyCardShown(line.pr.url);
   const lines =
     done && !open
       ? null
@@ -96,16 +121,17 @@ export function ForkMergeCard(props: {
             key={scopedThreadKey(line.threadRef)}
             line={line}
             now={line === now}
+            offersMerge={linesMerge}
             hostRef={props.hostRef}
           />
         ));
   return (
     <ForkMergeCardView
       kind={done ? "done" : card.kind}
-      title={cardTitle(card, done)}
+      title={cardTitle(card, done, merged)}
       aside={
         card.kind === "ready" ? (
-          <MergeAll card={card} />
+          <MergeAll card={card} projectId={projectId} enabled={allReady && offersAll === true} />
         ) : done ? null : (
           `${merged} of ${card.lines.length} merged`
         )
@@ -119,15 +145,18 @@ export function ForkMergeCard(props: {
 function MergeCardLine(props: {
   readonly line: ForkMergeCardLine;
   readonly now: boolean;
+  /** The card lets a ready line offer its own Merge. */
+  readonly offersMerge: boolean;
   readonly hostRef: ScopedThreadRef | null;
 }) {
-  const { threadRef, link, stage } = props.line;
+  const { threadRef, pr, stage } = props.line;
   const thread = useQuietThreadShell(threadRef);
+  const link = thread?.pullRequests.find((candidate) => candidate.url === pr.url) ?? null;
   const threadKey = scopedThreadKey(threadRef);
   const status = useForkThreadRowStatus(thread, threadKey)?.topStatus ?? null;
   const openThread = useOpenThreadBeside(props.hostRef, threadRef);
   const openPrLink = useOpenPrLink(threadRef);
-  const openPr = (event: Parameters<typeof openPrLink>[0]) => openPrLink(event, link.url);
+  const openPr = (event: Parameters<typeof openPrLink>[0]) => openPrLink(event, pr.url);
   return (
     <ForkMergeCardLineView
       mark={
@@ -135,70 +164,59 @@ function MergeCardLine(props: {
       }
       chip={
         <PullRequestRowChip
-          number={link.number}
-          prTitle={link.snapshot?.title ?? null}
-          {...pullRequestLookOf(link.snapshot)}
+          number={pr.number}
+          prTitle={link?.snapshot?.title ?? null}
+          {...pullRequestLookOf(link?.snapshot ?? null)}
           onClick={openPr}
           onAuxClick={openPr}
         />
       }
-      title={thread?.title ?? `#${link.number}`}
+      title={thread?.title ?? `#${pr.number}`}
       stage={stageLabel(stage)}
+      action={
+        props.offersMerge && stage.kind === "ready" && thread !== null ? (
+          <LineMerge line={props.line} link={link} projectId={thread.projectId} />
+        ) : null
+      }
       tone={lineTone(stage, props.now)}
       onOpenThread={openThread}
     />
   );
 }
 
+/** A ready line's own Merge PR, offered as the ready-to-merge card offers its own. */
+function LineMerge(props: {
+  readonly line: ForkMergeCardLine;
+  readonly link: ThreadPullRequestLink | null;
+  readonly projectId: ProjectId | null;
+}) {
+  if (!useOffersMerge(props.line.threadRef.environmentId, props.projectId, props.link)) return null;
+  return (
+    <ForkMergeRequestChip
+      request={mergeRequestOf(props.line)}
+      projectId={props.projectId}
+      holds={false}
+    />
+  );
+}
+
 /** Merge all, in the card's order: the first thread merges now, each later one once the PR
     before it has merged. The owner's click is the approval, as Merge PR's is. */
-function MergeAll(props: { readonly card: PlacedForkMergeCard }) {
-  const { lines } = props.card;
-  const first = lines[0]!.threadRef;
-  const tellThread = useTellThread();
-  const canSend = useEnvironmentScope(first.environmentId, AuthOrchestrationOperateScope);
-  const firstThread = useQuietThreadShell(first);
-  const resolveProjectDefault = usePullRequestDefaultMergeMethodResolver(
-    first.environmentId,
-    firstThread?.projectId ?? null,
-  );
-  const sentKeys = lines.map((line) => ({
-    key: mergeSentKey(line.threadRef, line.link.url),
-    latestRunId: readThreadShell(line.threadRef)?.latestRun?.runId ?? null,
-  }));
-  const sent = useSentMerges((state) =>
-    sentKeys.some(
-      ({ key, latestRunId }) => key in state.sentAt && state.sentAt[key] === latestRunId,
-    ),
-  );
-  const send = async () => {
-    const method = resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod;
-    // In order, stopping at a failed send: a later thread would wait on a PR nobody merges.
-    for (const [index, line] of lines.entries()) {
-      const { key, latestRunId } = sentKeys[index]!;
-      markMergeSent(key, latestRunId);
-      const before = index === 0 ? null : lines[index - 1]!.link;
-      const text =
-        before === null
-          ? threadMergeRequestText(line.link, method)
-          : threadMergeAfterRequestText(line.link, before, method);
-      if (await tellThread(line.threadRef, text)) continue;
-      clearMergeSent(key);
-      toastManager.add({
-        type: "error",
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-        title: `Could not send the merge for #${line.link.number}`,
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-        description: "The PRs after it were not sent either. Try again, or ask the threads.",
-      });
-      return;
-    }
-  };
+function MergeAll(props: {
+  readonly card: PlacedForkMergeCard;
+  readonly projectId: ProjectId | null;
+  readonly enabled: boolean;
+}) {
+  const requests = props.card.lines.map(mergeRequestOf);
+  const { environmentId } = requests[0]!.threadRef;
+  const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const sent = useMergeSent(requests);
+  const send = useSendMerges(environmentId, props.projectId);
   return (
     <ForkMergeAllChipView
       sent={sent}
-      disabled={!canSend || lines.some((line) => line.stage.kind !== "ready")}
-      onClick={() => void send()}
+      disabled={!canSend || !props.enabled}
+      onClick={() => void send(requests)}
     />
   );
 }

@@ -6139,17 +6139,23 @@
     Merge cards (owner, 2026-12-05, after merging four ready PRs: "almost like a checklist in a
     simple card"): launched threads whose PRs merge together draw one card instead of a row and a
     Merge PR card each (client-runtime forkMergeCards). A queue is threads that wait on another
-    launched thread's PR (they link it without owning it, as watch_pull_request does); its card is
-    a checklist in merge order, each line the thread's mark, its own PR's chip, its title and where
-    the PR stands ("After #661", "Checks running", "Merged"…), folding to one line once every PR
-    has merged. Two or more launched threads showing a ready card, in no queue and not stacked,
-    share one "ready to merge" card whose Merge all in order sends the first thread
-    threadMergeRequestText and each later one threadMergeAfterRequestText (watch the PR before
-    it, then update and merge), stopping at a failed send; the threads' watches then make it the
-    queue. A card stands in for all its threads' rows, under the latest reply holding one of them
-    (MessagesTimeline passes forkThreadRowPlacesKey through the row context; the web
-    forkMergeCards atom places it), so it follows the conversation as the rows do. A lone ready PR
-    keeps its own card. iOS has no ready card and draws rows as before.
+    launched thread's PR: they watch, or watched, it without owning it (the link's watch or
+    endedWatch; a link kept for context is no wait). Its card is a checklist in merge order, each
+    line the thread's mark, its own PR's chip, its title and where the PR stands ("After #661",
+    "Checks running", "Merged"…), folding to one line once every PR has merged or closed. A
+    queued thread's row, its "Failed" line included, gives way to its line on purpose: the mark
+    still wears the thread's status. Two or more launched threads showing a ready card, in no
+    queue and not stacked, share one "ready to merge" card per project, repository and base, whose
+    Merge all in order sends the first thread threadMergeRequestText and each later one
+    threadMergeAfterRequestText (watch the PR before it, then update and merge), stopping at a
+    failed send; the threads' watches then make it the queue. Merge all holds as Merge PR does
+    (auto-merge on, a host with no merge, a PR not ready); then, and in a queue, each ready line
+    offers its own Merge PR, so a card never leaves a ready PR with nothing to click. Merge PR,
+    its lines and Merge all share one send and "Sent" store (mergeRequests). A card stands in for
+    all its threads' rows, under the latest reply holding one of them (MessagesTimeline passes
+    forkMergeCardPlacesKey through the row context; the web forkMergeCards atom places it), so it
+    follows the conversation as the rows do. A lone ready PR keeps its own card. iOS has no ready
+    card and draws rows as before.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6168,6 +6174,7 @@
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
+    - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
     - packages/client-runtime/src/forkThreadLaunches.ts
     - packages/client-runtime/src/forkChildRequests.ts

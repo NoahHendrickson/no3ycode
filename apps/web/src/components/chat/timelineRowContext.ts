@@ -80,8 +80,8 @@ export interface TimelineRowSharedState {
   onOpenTurnDiff: ((runId: RunId) => void) | undefined;
   /* fork:end fork-inline-turn-diff */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  /** Where the launched threads' rows sit (forkThreadRowPlacesKey), so merge cards find them. */
-  forkThreadRowPlacesKey?: string;
+  /** Where the launched threads' rows sit (forkMergeCardPlacesKey), so merge cards find them. */
+  forkMergeCardPlacesKey: string;
   /* fork:end fork-thread-launch-cards */
   /**
    * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page

@@ -39,15 +39,18 @@ function thread(
     readonly watches?: ReadonlyArray<ThreadPullRequestLink>;
     readonly ready?: boolean;
     readonly busy?: boolean;
+    readonly scope?: string;
   } = {},
 ): ForkMergeCardThread {
   return {
     branch: own.snapshot?.headBranch ?? null,
-    pullRequests: [own, ...(options.watches ?? [])],
+    // A watch the agent started, ended once the PR merged.
+    pullRequests: [own, ...(options.watches ?? []).map((link) => ({ ...link, endedWatch: {} }))],
     own,
     readyCard: options.ready === true ? own : null,
     busy: options.busy ?? false,
-  };
+    scope: options.scope ?? "env/project",
+  } as ForkMergeCardThread;
 }
 
 const merged = {
@@ -55,6 +58,14 @@ const merged = {
   mergedAt: "2026-12-05T20:44:59Z",
   mergeability: "unknown",
 } as const;
+
+/** Each card as its kind, base and lines' PR numbers and stages. */
+const read = (cards: ReturnType<typeof forkMergeCards>) =>
+  cards.map((card) => ({
+    kind: card.kind,
+    base: card.base,
+    lines: card.lines.map((line) => ({ number: line.link.number, stage: line.stage })),
+  }));
 
 describe("forkMergeCards", () => {
   it("reads threads that wait on each other's PRs as one queue in merge order", () => {
@@ -66,17 +77,36 @@ describe("forkMergeCards", () => {
     const icons = thread(pr(659, "created"), { watches: [pr(661, "agent")] });
     const rename = thread(pr(658, "created"), { watches: [pr(659, "agent")] });
 
-    expect(forkMergeCards([rename, icons, cards, ios])).toEqual([
+    const [queue] = forkMergeCards([rename, icons, cards, ios]);
+    expect(queue?.lines.map((line) => line.thread)).toEqual([ios, cards, icons, rename]);
+    expect(read([queue!])).toEqual([
       {
         kind: "queue",
         base: "custom",
         lines: [
-          { thread: 3, stage: { kind: "merged" } },
-          { thread: 2, stage: { kind: "checks-running" } },
-          { thread: 1, stage: { kind: "after", number: 661 } },
-          { thread: 0, stage: { kind: "after", number: 659 } },
+          { number: 660, stage: { kind: "merged" } },
+          { number: 661, stage: { kind: "checks-running" } },
+          { number: 659, stage: { kind: "after", number: 661 } },
+          { number: 658, stage: { kind: "after", number: 659 } },
         ],
       },
+    ]);
+  });
+
+  it("waits on no PR a thread only links, without watching it", () => {
+    const linked = {
+      ...thread(pr(2, "created")),
+      pullRequests: [pr(2, "created"), pr(1, "agent")],
+    };
+    expect(forkMergeCards([thread(pr(1, "created")), linked])).toEqual([]);
+  });
+
+  it("waits on no closed PR, as it will not merge", () => {
+    const closed = thread(pr(1, "created", { state: "closed" }));
+    const next = thread(pr(2, "created"), { watches: [pr(1, "agent", { state: "closed" })] });
+    expect(read(forkMergeCards([closed, next]))[0]!.lines).toEqual([
+      { number: 1, stage: { kind: "closed" } },
+      { number: 2, stage: { kind: "ready" } },
     ]);
   });
 
@@ -85,13 +115,38 @@ describe("forkMergeCards", () => {
     const b = thread(pr(2, "created"), { ready: true, busy: true });
     const lone = thread(pr(3, "created"));
 
-    expect(forkMergeCards([a, lone, b])).toEqual([
+    expect(read(forkMergeCards([a, lone, b]))).toEqual([
       {
         kind: "ready",
         base: "custom",
         lines: [
-          { thread: 0, stage: { kind: "ready" } },
-          { thread: 2, stage: { kind: "working" } },
+          { number: 1, stage: { kind: "ready" } },
+          { number: 2, stage: { kind: "working" } },
+        ],
+      },
+    ]);
+  });
+
+  it("joins ready PRs only within one scope, repository and base", () => {
+    const other = (
+      number: number,
+      snapshot: Partial<NonNullable<ThreadPullRequestLink["snapshot"]>>,
+    ) => thread(pr(number, "created", snapshot), { ready: true });
+    const elsewhere = { ...pr(4, "created"), repository: "o/other" } as ThreadPullRequestLink;
+    const cards = forkMergeCards([
+      thread(pr(1, "created"), { ready: true }),
+      other(2, { baseBranch: "main" }),
+      thread(pr(3, "created"), { ready: true, scope: "env/other-project" }),
+      thread(elsewhere, { ready: true }),
+      thread(pr(5, "created"), { ready: true }),
+    ]);
+    expect(read(cards)).toEqual([
+      {
+        kind: "ready",
+        base: "custom",
+        lines: [
+          { number: 1, stage: { kind: "ready" } },
+          { number: 5, stage: { kind: "ready" } },
         ],
       },
     ]);
@@ -124,7 +179,9 @@ describe("forkMergeCards", () => {
     const first = thread(pr(1, "created"));
     const second = thread(pr(2, "created", merged), { watches: [pr(1, "agent")] });
 
-    expect(forkMergeCards([first, second])[0]!.lines.map((line) => line.thread)).toEqual([1, 0]);
+    expect(read(forkMergeCards([first, second]))[0]!.lines.map((line) => line.number)).toEqual([
+      2, 1,
+    ]);
   });
 
   it("puts a queued thread in no ready card", () => {
