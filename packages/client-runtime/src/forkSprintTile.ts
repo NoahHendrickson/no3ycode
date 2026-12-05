@@ -153,19 +153,21 @@ function withAlpha(hex: string, alpha: number): string {
 }
 
 /** The glass edge, after the dark PR chip's (`--fork-pr-chip-edge`, ComposerShell.css) scaled to
-    the tile's height: sharp highlights top and bottom, dark shadows left and right. CSS
+    the tile's height: sharp highlights top and bottom, dark shadows left and right. Light themes
+    get lighter sides and no outer halo, which reads as a smudge there (owner, 2026-12-05). CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
-function sprintTileEdge(ink: string, height: number): string {
+function sprintTileEdge(ink: string, height: number, scheme: SprintTileScheme): string {
+  const side = scheme === "dark" ? 0.3 : 0.14;
   const u = height / 32;
   const px = (v: number) => `${(v * u).toFixed(2)}px`;
   return [
     `inset 0 ${px(1.5)} ${px(2)} -${px(1)} ${withAlpha(ink, 0.55)}`,
     `inset 0 ${px(5)} ${px(6)} -${px(5)} ${withAlpha(ink, 0.16)}`,
     `inset 0 -${px(1.5)} ${px(2)} -${px(1)} ${withAlpha(ink, 0.38)}`,
-    `inset ${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, 0.3)`,
-    `inset -${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, 0.3)`,
+    `inset ${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, ${side})`,
+    `inset -${px(4)} 0 ${px(5)} -${px(4)} rgba(0, 0, 0, ${side})`,
     `inset 0 0 0 ${Math.max(0.5, u).toFixed(2)}px ${withAlpha(ink, 0.1)}`,
-    `0 0 ${px(2)} ${px(1)} rgba(0, 0, 0, 0.25)`,
+    ...(scheme === "dark" ? [`0 0 ${px(2)} ${px(1)} rgba(0, 0, 0, 0.25)`] : []),
   ].join(", ");
 }
 
@@ -178,7 +180,7 @@ export function sprintTileLook(
   const { top, bottom, ink } = sprintTileColors(tile.color, scheme);
   return {
     background: `linear-gradient(180deg, ${top}, ${bottom})`,
-    boxShadow: sprintTileEdge(ink, height),
+    boxShadow: sprintTileEdge(ink, height, scheme),
   };
 }
 
