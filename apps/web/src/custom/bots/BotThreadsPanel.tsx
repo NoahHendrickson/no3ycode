@@ -24,6 +24,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { usePreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
 import { observeResize } from "~/lib/observeResize";
 import { Button } from "~/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { cn } from "~/lib/utils";
 import { usePanelPresence } from "~/panelAnimations";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
@@ -32,6 +33,7 @@ import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
+import { SearchIcon } from "../icons/lucide-hugeicons";
 import { ListItem } from "../ListItem";
 import {
   type SidebarV2SectionTrailing,
@@ -45,11 +47,8 @@ import { useBotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsPanelControls } from "./BotThreadsPanelControls";
 import { type BotWorkGroupKey, type BotWorkRow, filterBotWork, groupBotWork } from "./botWork";
 import {
-  type BotThreadsView,
-  clearBotThreadsFilters,
   closeBotThreadsPanel,
   EMPTY_BOT_THREADS_VIEW,
-  takeBotThreadsSearchFocus,
   updateBotThreadsView,
   useBotThreadsPanelStore,
   useBotThreadsViewStore,
@@ -167,7 +166,7 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
     botKey,
     view,
     all,
-    groups: filterBotWork(all, { ...view, query: view.query ?? "" }),
+    groups: filterBotWork(all, view),
     folded,
     toggleFolded: (key: BotWorkGroupKey) =>
       setFolded((previous) => {
@@ -213,43 +212,33 @@ export function BotThreadsHeader(props: {
   );
 }
 
-/** Search in place of the header's title, until Escape. */
-export function BotThreadsSearchInput(props: {
-  readonly botKey: string;
-  readonly view: BotThreadsView;
+/** The list's search, always open across the panel's width, with filter and order at its end.
+    Escape clears it. */
+export function BotThreadsSearchBar(props: {
+  readonly listing: Pick<BotThreadsListing, "botKey" | "view" | "projects">;
 }) {
+  const { botKey, view, projects } = props.listing;
   return (
-    <>
-      <h2 className="sr-only">Threads</h2>
-      <input
-        aria-label="Search threads"
-        className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none [-webkit-app-region:no-drag] placeholder:text-muted-foreground"
-        data-testid="bot-threads-search-input"
-        onChange={(event) => updateBotThreadsView(props.botKey, { query: event.target.value })}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          event.stopPropagation();
-          updateBotThreadsView(props.botKey, { query: null });
-        }}
-        placeholder="Search threads"
-        ref={(field) => {
-          if (field !== null && takeBotThreadsSearchFocus()) field.focus();
-        }}
-        type="text"
-        value={props.view.query ?? ""}
-      />
-    </>
-  );
-}
-
-/** Search, filter and order for the list. */
-export function BotThreadsListControls(props: { readonly listing: BotThreadsListing }) {
-  return (
-    <BotThreadsPanelControls
-      botKey={props.listing.botKey}
-      view={props.listing.view}
-      projects={props.listing.projects}
-    />
+    <div className="flex shrink-0 items-center gap-1 px-2 pt-2" data-fork-bot-threads-search-bar="">
+      <InputGroup className="min-w-0 flex-1">
+        <InputGroupAddon>
+          <SearchIcon />
+        </InputGroupAddon>
+        <InputGroupInput
+          aria-label="Search threads"
+          data-testid="bot-threads-search-input"
+          placeholder="Search threads"
+          value={view.query}
+          onChange={(event) => updateBotThreadsView(botKey, { query: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || view.query === "") return;
+            event.stopPropagation();
+            updateBotThreadsView(botKey, { query: "" });
+          }}
+        />
+      </InputGroup>
+      <BotThreadsPanelControls botKey={botKey} view={view} projects={projects} />
+    </div>
   );
 }
 
@@ -278,10 +267,7 @@ export function BotThreadsListBody(props: {
     <div className="flex flex-col items-start gap-2 px-3.5 py-3">
       <p className="text-sm text-muted-foreground">No threads match.</p>
       <Button
-        onClick={() => {
-          clearBotThreadsFilters(listing.botKey);
-          if (listing.view.query !== null) updateBotThreadsView(listing.botKey, { query: "" });
-        }}
+        onClick={() => updateBotThreadsView(listing.botKey, EMPTY_BOT_THREADS_VIEW)}
         size="xs"
         variant="outline"
       >
@@ -393,6 +379,8 @@ export function BotThreadsRowFrame(props: {
   readonly marks?: ReactNode;
   /** The time's slot, when something more than the time fills it (a card's row actions). */
   readonly trailing?: ReactNode;
+  /** After the time's slot, at the title line's end (a simple card's provider mark). */
+  readonly end?: ReactNode;
 }) {
   const { onContextMenu } = props;
   return (
@@ -438,6 +426,7 @@ export function BotThreadsRowFrame(props: {
               {props.time}
             </span>
           )}
+          {props.end}
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.

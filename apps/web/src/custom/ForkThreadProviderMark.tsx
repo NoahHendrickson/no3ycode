@@ -1,6 +1,6 @@
 /**
  * The provider mark beside a thread's name: the fork's own glyph, or the provider's logo for a
- * driver the fork draws none for. A bot panel's row (BotThreadsCard) leads with it at 14px;
+ * driver the fork draws none for. A bot panel's card (BotThreadsCard) ends in it at 12px in a tile, 14px detailed;
  * a conversation's thread row (ForkThreadHookRow) at a subagent line's 16px, wearing its status.
  */
 import { useAtomValue } from "@effect/atom-react";
@@ -13,6 +13,7 @@ import type { ForkThreadProvider } from "./forkThreadModel";
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
 
 const MARK_SIZES = {
+  xs: { rem: "0.75rem", icon: "size-3" },
   sm: { rem: "0.875rem", icon: "size-3.5" },
   md: { rem: "1rem", icon: "size-4" },
 } as const;
