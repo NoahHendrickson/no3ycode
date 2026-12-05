@@ -424,7 +424,7 @@ describe("fork guard: fork-sprints", () => {
     expect(row).toContain("useBotThreadsRowLiveLine(");
     expect(row).toContain("statusLine={");
     expect(row).toContain("data-fork-bot-row-status");
-    expect(row).toContain("arm={!compact && statusLine !== null}");
+    expect(row).toContain("arm={props.statusLine !== null}");
   });
 
   it("lets the owner pick the sprint's model in the dialog", () => {

@@ -5,6 +5,7 @@
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useGT } from "gt-react";
 import { type ReactNode, useEffect } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -17,18 +18,17 @@ import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
-import { SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
+import { OptionCheckboxItem, SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
 import { BotThreadsCard } from "./BotThreadsCard";
 import {
   BotThreadsCloseButton,
   BotThreadsHeader,
   BotThreadsList,
   BotThreadsListBody,
-  BotThreadsListControls,
-  BotThreadsSearchInput,
+  BotThreadsSearchBar,
   useBotThreadsListing,
 } from "./BotThreadsPanel";
-import { useBotThreadsCompactCards } from "./botThreadsCompactCards";
+import { useBotThreadsCardLayout } from "./botThreadsCardLayout";
 import { closeBotThreadsChild, useBotThreadsOpenChild } from "./botThreadsPanelStore";
 
 /** The header's back arrow and the open thread's title, in place of the panel's own title. */
@@ -87,7 +87,7 @@ function BotThreadsChildConversation(props: {
 }
 
 /** A panel that opens its threads in place (a sprint's, a coordinator's): the header (the opened
-    thread's heading, search, or `title`), then the compact list, `content` in its place, or on the
+    thread's heading or `title`), then the search bar over the list, `content` in its place, or on the
     owner's own page the opened thread. On a thread's page that thread holds the main column, so it
     never opens here. */
 export function BotThreadsChildPanelBody(props: {
@@ -110,8 +110,9 @@ export function BotThreadsChildPanelBody(props: {
   readonly openThread: (ref: ScopedThreadRef) => void;
 }) {
   const listing = useBotThreadsListing(props.ownerRef);
-  const [compactCards, setCompactCards] = useBotThreadsCompactCards();
-  const { botKey, view } = listing;
+  const gt = useGT();
+  const [layout, setLayout] = useBotThreadsCardLayout();
+  const { botKey } = listing;
   const listShown = props.content == null;
   const onOwnerPage = scopedThreadKey(props.currentThreadRef) === botKey;
   const openChild = useBotThreadsOpenChild(botKey);
@@ -127,18 +128,11 @@ export function BotThreadsChildPanelBody(props: {
       >
         {child !== null ? (
           <BotThreadsChildHeading botKey={botKey} childRef={child} backLabel={props.backLabel} />
-        ) : listShown && view.query !== null ? (
-          <BotThreadsSearchInput botKey={botKey} view={view} />
         ) : (
           props.title
         )}
         <span className="mr-px flex shrink-0 items-center [-webkit-app-region:no-drag]">
-          {listShown && child === null ? (
-            <>
-              {props.controls}
-              <BotThreadsListControls listing={listing} />
-            </>
-          ) : null}
+          {listShown && child === null ? props.controls : null}
           <BotThreadsCloseButton botRef={props.ownerRef} />
         </span>
       </BotThreadsHeader>
@@ -149,32 +143,43 @@ export function BotThreadsChildPanelBody(props: {
           parentPanel={props.parentPanel}
         />
       ) : listShown ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <BotThreadsListBody listing={listing} none={props.none}>
-            <BotThreadsList
-              listing={listing}
-              currentThreadRef={props.currentThreadRef}
-              renderTrailing={(onMenuOpenChange) => (
-                <SidebarV2CardSettingsMenu
-                  compactCards={compactCards}
-                  onCompactCardsChange={setCompactCards}
-                  onMenuOpenChange={onMenuOpenChange}
-                  tabMenu="bot-threads"
-                />
-              )}
-              renderRow={(row, current) => (
-                <BotThreadsCard
-                  key={row.thread.id}
-                  row={row}
-                  current={current}
-                  compact={compactCards}
-                  // On the owner's page a thread opens here; on one of its threads, in its place.
-                  onOpenThread={onOwnerPage ? props.openThread : undefined}
-                />
-              )}
-            />
-          </BotThreadsListBody>
-        </div>
+        <>
+          {listing.all.length === 0 ? null : <BotThreadsSearchBar listing={listing} />}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <BotThreadsListBody listing={listing} none={props.none}>
+              <BotThreadsList
+                listing={listing}
+                currentThreadRef={props.currentThreadRef}
+                renderTrailing={(onMenuOpenChange) => (
+                  <SidebarV2CardSettingsMenu
+                    compactCards={layout === "compact"}
+                    onCompactCardsChange={(on) => setLayout(on ? "compact" : "simple")}
+                    onMenuOpenChange={onMenuOpenChange}
+                    tabMenu="bot-threads"
+                  >
+                    <OptionCheckboxItem
+                      checked={layout === "detailed"}
+                      onCheckedChange={(on) => setLayout(on ? "detailed" : "simple")}
+                      testId="bot-threads-detailed-cards-toggle"
+                    >
+                      {gt({ context: "sidebar view setting" })`Detailed cards`}
+                    </OptionCheckboxItem>
+                  </SidebarV2CardSettingsMenu>
+                )}
+                renderRow={(row, current) => (
+                  <BotThreadsCard
+                    key={row.thread.id}
+                    row={row}
+                    current={current}
+                    layout={layout}
+                    // On the owner's page a thread opens here; on one of its threads, in its place.
+                    onOpenThread={onOwnerPage ? props.openThread : undefined}
+                  />
+                )}
+              />
+            </BotThreadsListBody>
+          </div>
+        </>
       ) : (
         props.content
       )}

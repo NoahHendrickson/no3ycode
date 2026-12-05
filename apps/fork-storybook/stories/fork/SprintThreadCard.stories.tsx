@@ -63,7 +63,8 @@ const WORKING: CardProps = {
   pullRequests: [OPEN_CI_PENDING],
   model: NEON,
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
-  compact: false,
+  question: null,
+  layout: "simple",
   current: false,
   onOpen: noop,
 };
@@ -80,6 +81,20 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
       pullRequests: [],
       model: OPUS,
       statusLine: "Reading how the panel lists a sprint's threads",
+    },
+  ],
+  [
+    "Needs input",
+    {
+      ...WORKING,
+      status: { label: "Needs input", tone: "input", mark: "dot" },
+      title: "Add Apple Pay to the payment step",
+      time: "20m",
+      pullRequests: [],
+      model: OPUS,
+      statusLine: null,
+      question:
+        "Where should the Apple Pay button sit: above the card form, beside the Pay button, or in the cart drawer too?",
     },
   ],
   [
@@ -165,9 +180,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A sprint's (and a coordinator's) threads as their panel lists them: status, title and age;
-    its PR chip and model; under the mark's arm, what the thread is doing. Hovered, the age gives
-    way to the sidebar row's actions; a pinned thread keeps the sidebar's filled pin. */
+/** A sprint's (and a coordinator's) threads as their panel lists them: status, title, age and
+    the provider's glass tile; under the title one muted line, its PR's mark then what it is doing,
+    its open question (up to two lines), its state, or its PR's checks. Hovered, the age gives way
+    to the sidebar row's actions. */
 export const States: Story = {
   render: () => (
     <>
@@ -175,6 +191,24 @@ export const States: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
+          seed={name}
+          trailing={card.trailing ?? slot(card.time)}
+        />
+      ))}
+    </>
+  ),
+};
+
+/** The panel's Detailed cards setting (its section headers' gear): the earlier card, its PR chip
+    and model under the title, and what it is doing under the mark's arm. */
+export const Detailed: Story = {
+  render: () => (
+    <>
+      {CARDS.map(([name, card]) => (
+        <BotThreadsCardView
+          key={name}
+          {...card}
+          layout="detailed"
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />
@@ -192,7 +226,7 @@ export const Compact: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
-          compact
+          layout="compact"
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

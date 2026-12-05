@@ -5114,7 +5114,12 @@
     data-fork-glass-frost and frosts over the picture instead
     (fork-glass-new-agent-stage). One wholly inside an opaque Settings
     picture (any draft's) is stamped data-fork-glass-over-picture and blurs
-    that picture under the composer's tint instead.
+    that picture under the composer's tint instead. In sidebar-only Liquid
+    Glass mode, [data-fork-row-hover-card] never cuts a hole through #root or
+    stamps over the sidebar (so a card briefly inside the sidebar before
+    positioning never toggles a full-viewport SVG mask on #root), while still
+    stamping solid when overlapping a native-glass Threads panel; layer z-index
+    reads are deferred until a cutout hole is needed.
   tier: 3
   files:
     - apps/web/src/custom/forkGlassPopupCutout.ts
@@ -8566,13 +8571,15 @@
     gear as in the sidebar; the list carries data-fork-bot-threads-list so the sidebar's Flat Glass
     corners and the open gear's Inlet Black surface reach it. The gear is the sidebar's card
     settings menu (SidebarV2CardSettingsMenu, its menu on the panel's "bot-threads" surface)
-    holding only Compact cards, saved on the device under its own key (bots/botThreadsCompactCards),
-    apart from the sidebar's. A compact card (bots/BotThreadsCard) is its title line alone, its own
-    pull request's mark ahead of the time in the sidebar's compact marks
+    holding Compact cards and, from the panel itself, Detailed cards: one card layout, so either
+    turns the other off, saved on the device under its own keys (bots/botThreadsCardLayout),
+    apart from the sidebar's. A compact card (bots/BotThreadsCard) is its title line alone, its
+    own pull request's mark ahead of the time in the sidebar's compact marks
     (SidebarV2ThreadCardCompactMarks) (owner, 2026-12-02).
-    Its header carries search, filter and sort buttons before the close button
-    (BotThreadsPanelControls). Search swaps the title for a field and matches a title or a
-    branch; Escape or the button closes it. Filter narrows to chosen status sections and, where
+    Over the list, once the bot has threads, pinned while it scrolls, sits a search bar (BotThreadsSearchBar): a search
+    field always open across the panel, 32px tall, then 32px filter and sort buttons
+    (BotThreadsPanelControls) (owner, 2026-12-05). Search matches a title or a branch; Escape
+    clears it. Filter narrows to chosen status sections and, where
     the bot's threads span more than one, to chosen projects; a filtered button draws pressed.
     The filter and sort menus are the sidebar Threads header's sort and settings menus over
     again: hung from their buttons on Inlet with the one-shape morph (fork-inlet-theme), the
@@ -8583,8 +8590,7 @@
     each section (last activity, newest, oldest, title; botWork groupBotWork) and is one saved
     setting for every bot. Sections that match nothing are dropped, and a list narrowed to
     nothing offers to clear.
-    The search field takes focus only when its button opens it, never when the panel remounts
-    with search still open. The collapsed tab strip shows no bot work as tabs, as the thread
+    The search field never takes focus on its own. The collapsed tab strip shows no bot work as tabs, as the thread
     list does not.
     Mobile is not aware of any of it.
   tier: 4
@@ -8595,7 +8601,7 @@
     - apps/web/src/custom/bots/botWorkRoster.ts
     - packages/client-runtime/src/forkBotWorkRoster.ts
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
-    - apps/web/src/custom/bots/botThreadsCompactCards.ts
+    - apps/web/src/custom/bots/botThreadsCardLayout.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanelControls.tsx
     - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx
@@ -8926,12 +8932,20 @@
     tab shows its icon and name and names the panel, the others their icon alone with a tooltip;
     on a switch the names open and close in place (a 0fr to 1fr grid column on the strip's own
     240ms --ease-drawer glide, fade only under reduced motion).
-    On Threads, search, filter and sort sit beside the close button; a search replaces the tabs
-    until Escape. A sprint's panel starts at 380px (SPRINT_PANEL_DEFAULT_WIDTH) so they fit.
+    On Threads, the search bar sits over the list (fork-bot-work-threads); the tabs are 32px
+    (Tabs size="lg"), their corners the search field's --control-radius. A sprint's panel starts at 380px (SPRINT_PANEL_DEFAULT_WIDTH) so they fit.
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
-    shares); ChatView picks one once. Its Threads list draws each thread on two lines
-    (bots/BotThreadsCard, shared with fork-coordinator-threads: mark, title and time; then
+    shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
+    muted line (bots/BotThreadsCard, shared with fork-coordinator-threads; owner, 2026-12-05):
+    mark, title, time, then the provider's mark (12px) in a 5:4 glass tile hung over the title's
+    line (ComposerShell.css [data-fork-bot-row-provider]), whose tooltip says the model and effort;
+    under it, in text-sidebar-label, its own PR's mark and number, then what it is doing (the
+    working line below), else its state's label, else its PR's checks or state, else "Idle". A
+    card that needs input shows its open question there instead, up to two lines, read from its
+    thread's pending requests only for those cards and only in the desktop app, as the live line
+    is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
+    gear's Detailed cards keeps the earlier card, drawn on up to three lines (mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
     (bots/BotThreadRowChips over client-runtime forkBotDigestLinks botThreadRowPullRequests, which a thread's
@@ -9042,6 +9056,9 @@
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
+    - apps/web/src/custom/bots/useBotThreadsRowQuestion.ts
+    - apps/web/src/custom/bots/botThreadsRowDetailAtom.ts
+    - apps/web/src/custom/bots/BotThreadsCard.browser.test.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.browser.test.tsx
     - apps/web/src/custom/threadRowActions.ts
@@ -9506,8 +9523,9 @@
     line already shows that, so a running turn alone draws no pill and stop
     stays on the composer), the thread's pull request on its state's tinted
     glass (open green, merged purple, closed red, draft plain; a stack or
-    several as layers plus how many more; a running or failing checks mark
-    gated on required checks as the PR watcher gates them),
+    several as layers plus how many more; an open one's CI pill, a dot and
+    "CI" amber running, green passing, red failing, gated on required checks as
+    the PR watcher gates them),
     then background processes, monitors and subagents, which fold into one
     "N background tasks" pill once two kinds of live work run (finished
     subagents and child requests keep their own pill), then Pi status and
@@ -10325,7 +10343,7 @@
     sheet draws them as the Agents sheet's glass cards, one card per stack with
     a "Stack of N" label and full-width dividers between layers. Each layer
     leads with its number on the status pill's tinted pull request pill
-    (palette.prPill, its state glyph) and the pill's checks marks, diff stats
+    (palette.prPill, its state glyph) and a running or failing checks mark, diff stats
     and a chevron on the right, then the title, then the repository's short
     name, conflicts, review, watching and the updated time. Elsewhere (the Git
     overview sheet, iPad, Android) the upstream row leads with the title and
@@ -10335,7 +10353,8 @@
     render only: state, the spoken label, opening and the long-press menu come
     from the upstream row's useLinkedPullRequestModel and LinkedPullRequestMenu,
     fenced in LinkedPullRequestList.tsx so both surfaces behave the same. The
-    checks marks live in fork/No3yChecksMarks.tsx, shared with the status pill.
+    checks marks live in fork/No3yChecksMarks.tsx, beside the CI pill (a dot and
+    "CI", as the Mac PR chip draws it) that the status pill and row chips share.
   tier: 4
   files:
     - apps/mobile/fork/No3yLinkedPullRequestCards.tsx
@@ -11248,3 +11267,62 @@
     - apps/web/src/components/GitHubStarPrompt.tsx
   verify:
     - apps/web/src/__fork_guards__/forkNoStarPrompt.test.ts
+
+- id: fork-sidebar-row-hover-card
+  intent: >
+    Sidebar thread rows share the app's single SharedTooltipProvider via
+    useSidebarRowHoverCard instead of mounting a per-row Base UI `<Tooltip>` on
+    every SidebarThreadRow. Per-row `<Tooltip>` roots called ReactDOM.flushSync
+    on every pointer transition and unmounted/remounted a portal on every row
+    switch, stalling the main thread and desktop compositor when sweeping across
+    rows with the right Threads panel open. Minimal per-entry options on
+    SharedTooltipContent (openDelay, closeDelay, instant, forkNub,
+    mirrorPopupOpen, popupAttributes) let sidebar rows preserve their 150ms open
+    delay, 0ms close delay, non-interactive glass popup, nested Base UI
+    tooltip-trigger suppression, and layout-phase data-popup-open mirroring
+    without duplicating SharedTooltipProvider's timer/state machine.
+  tier: 4
+  files:
+    - apps/web/src/custom/SidebarRowHoverCard.tsx
+    - apps/web/src/custom/SidebarRowHoverCard.browser.test.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/ui/shared-tooltip.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSidebarRowHoverCard.test.ts
+- id: fork-sprint-tiles
+  intent: >
+    Every sprint (a "project" in the UI) has its own tile: a rounded rectangle a
+    little wider than tall, with the PR chip's glass edge, showing its folders'
+    favicon art. A one-colour favicon becomes a white mark on its colour; busy art
+    is shown as it is. A folder with a favicon never gets an acronym; the
+    monogram is only for sprints with no favicon. The web client makes the tile
+    when the sprint is created and remakes it once a session when it is missing,
+    from an older generator, or its favicon changed. It is stored as `icon.json`
+    in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
+    stage header lead with the tile; the repo line keeps the folder favicon.
+  tier: 4
+  files:
+    - packages/client-runtime/src/forkSprintTile.ts
+    - packages/client-runtime/src/forkSprintTile.test.ts
+    - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/SprintTile.css
+    - apps/web/src/custom/sprints/sprintTileArt.ts
+    - apps/web/src/custom/sprints/sprintTileArt.test.ts
+    - apps/web/src/custom/sprints/sprintTileMaker.ts
+    - apps/mobile/fork/No3ySprintTile.tsx
+    - apps/fork-storybook/stories/fork/SprintTile.stories.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
+    - apps/web/src/custom/sprints/useCreateSprint.ts
+    - apps/web/src/custom/sprints/useRefreshSprintRules.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.test.ts
+    - apps/mobile/fork/No3yHostSections.tsx
+    - packages/shared/src/projectFavicon.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintTiles.test.ts

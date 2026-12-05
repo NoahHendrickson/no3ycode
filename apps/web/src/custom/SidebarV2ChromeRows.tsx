@@ -784,6 +784,8 @@ export function SidebarV2CardSettingsMenu(props: {
   readonly onMenuOpenChange: (open: boolean) => void;
   /** The surface its menu takes (`data-fork-tab-menu`): the sidebar's, or a bot Threads panel's. */
   readonly tabMenu?: "sidebar" | "bot-threads";
+  /** More items after Compact cards. */
+  readonly children?: ReactNode;
 }) {
   const gt = useGT();
   const label = gt({ context: "sidebar section menu button" })`View settings`;
@@ -823,6 +825,7 @@ export function SidebarV2CardSettingsMenu(props: {
         >
           {gt({ context: "sidebar view setting" })`Compact cards`}
         </OptionCheckboxItem>
+        {props.children}
       </MenuPopup>
     </Menu>
   );

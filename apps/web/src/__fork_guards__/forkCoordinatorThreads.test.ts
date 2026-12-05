@@ -91,9 +91,9 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(section).toContain('label="Coordinators"');
     // The label leads with the coordinator glyph (kit icon/coordinator), as Sprints leads with its own.
     expect(section).toContain("icon={CoordinatorIcon}");
-    // The chat header's title leads with the same icons.
+    // The chat header's title leads with the coordinator icon, or a sprint's own tile.
     const mascot = read("../custom/bots/BotHeaderIcon.tsx");
-    expect(mascot).toContain("if (isSprintThread(shell.source)) return <Package04Icon");
+    expect(mascot).toContain("if (isSprintThread(shell.source)) return <SprintTile");
     expect(mascot).toContain("return <CoordinatorIcon");
     // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with
     // only its top node filled, drawn by web's CoordinatorIcon and the phone's host-kind map.
@@ -248,7 +248,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(body).toContain("<BotThreadsChildHeading");
     expect(body).toContain("<BotThreadsCard");
     expect(body).toContain("<SidebarV2CardSettingsMenu");
-    expect(body).toContain("compact={compactCards}");
+    expect(body).toContain("layout={layout}");
     expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(
       "openThread: (ref) => openBotThreadsChild(coordinatorRef, ref),",

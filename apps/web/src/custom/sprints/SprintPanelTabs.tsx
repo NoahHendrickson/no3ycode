@@ -59,6 +59,8 @@ export function SprintPanelTabStrip(props: {
           const next = value[0];
           if (isSprintPanelTab(next)) setSprintPanelTab(props.sprintKey, next);
         }}
+        // lg: the track's 2px inset leaves 32px tabs (owner).
+        size="lg"
         track="none"
         data-fork-sprint-tabs=""
       >

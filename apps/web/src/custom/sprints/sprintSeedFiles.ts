@@ -57,6 +57,18 @@ function otherProjectLine(project: SprintOtherProject): string {
   return `- ${project.title} (id \`${project.id}\`, at \`${project.root}\`)`;
 }
 
+const OTHER_PROJECT_LINE = /^- (.+) \(id `([^`]+)`, at `([^`]+)`\)$/;
+
+/** The projects listed in `text`, one per line as otherProjectLine writes them, in order. */
+export function listedSprintProjects(text: string): SprintOtherProject[] {
+  return text.split("\n").flatMap((line) => {
+    const match = OTHER_PROJECT_LINE.exec(line);
+    return match === null
+      ? []
+      : [{ title: match[1] ?? "", id: match[2] ?? "", root: match[3] ?? "" }];
+  });
+}
+
 /** PROJECTS.md as a sprint starts with it. */
 function sprintProjectsFile(projects: ReadonlyArray<SprintOtherProject>): string {
   return `# Other projects
