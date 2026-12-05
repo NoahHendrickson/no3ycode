@@ -18,7 +18,10 @@ import {
   type FakeDriver,
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
-import { BOT_THREADS_COMPACT_CARDS_STORAGE_KEY } from "../bots/botThreadsCompactCards";
+import {
+  BOT_THREADS_COMPACT_CARDS_STORAGE_KEY,
+  BOT_THREADS_DETAILED_CARDS_STORAGE_KEY,
+} from "../bots/botThreadsCompactCards";
 import { closeBotThreadsPanel, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
 
 // The socket is the only fake layer; see test/appScenarios.renders.tsx.
@@ -79,8 +82,9 @@ it("draws its cards on one line from a section header's Compact cards", async ()
     providerSubagentOf: coordinator.id,
     olderSettled: true as const,
   };
-  // Browser tests share one localStorage; start from the default full cards.
+  // Browser tests share one localStorage; start from the default simple cards.
   localStorage.removeItem(BOT_THREADS_COMPACT_CARDS_STORAGE_KEY);
+  localStorage.removeItem(BOT_THREADS_DETAILED_CARDS_STORAGE_KEY);
   await page.viewport(1400, 900);
   using _environment = installFakeEnvironment([coordinator, child]);
   __setClientSettingsForTests({
@@ -99,9 +103,11 @@ it("draws its cards on one line from a section header's Compact cards", async ()
   await router.load();
   await using screen = await render(<AppRoot router={router} />, { router: false });
   const row = screen.getByTestId("bot-threads-row").filter({ hasText: child.title });
-  const detail = () => row.element().querySelector("[data-fork-bot-row-detail]");
+  const detail = () => row.element().querySelector("[data-fork-bot-row-status]");
   await expect.element(row).toBeVisible();
   await expect.poll(detail).not.toBeNull();
+  // The simple card ends its title line with the provider mark.
+  expect(row.element().querySelector("[data-fork-bot-row-provider]")).not.toBeNull();
 
   // The gear shows while its header is hovered, as the sidebar's does.
   const header = screen.getByTestId("bot-threads-group-settled");

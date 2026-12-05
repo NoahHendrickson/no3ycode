@@ -83,6 +83,20 @@ const CARDS: ReadonlyArray<readonly [string, CardProps]> = [
     },
   ],
   [
+    "Needs input",
+    {
+      ...WORKING,
+      status: { label: "Needs input", tone: "input", mark: "dot" },
+      title: "Add Apple Pay to the payment step",
+      time: "20m",
+      pullRequests: [],
+      model: OPUS,
+      statusLine: null,
+      question:
+        "Where should the Apple Pay button sit: above the card form, beside the Pay button, or in the cart drawer too?",
+    },
+  ],
+  [
     "Waiting",
     {
       ...WORKING,
@@ -165,9 +179,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A sprint's (and a coordinator's) threads as their panel lists them: status, title and age;
-    its PR chip and model; under the mark's arm, what the thread is doing. Hovered, the age gives
-    way to the sidebar row's actions; a pinned thread keeps the sidebar's filled pin. */
+/** A sprint's (and a coordinator's) threads as their panel lists them: status, title, age and
+    the provider's glass tile; under the title one muted line, its PR's mark then what it is doing,
+    its open question (up to two lines), its state, or its PR's checks. Hovered, the age gives way
+    to the sidebar row's actions. */
 export const States: Story = {
   render: () => (
     <>
@@ -175,6 +190,24 @@ export const States: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
+          seed={name}
+          trailing={card.trailing ?? slot(card.time)}
+        />
+      ))}
+    </>
+  ),
+};
+
+/** The panel's Detailed cards setting (its section headers' gear): the earlier card, its PR chip
+    and model under the title, and what it is doing under the mark's arm. */
+export const Detailed: Story = {
+  render: () => (
+    <>
+      {CARDS.map(([name, card]) => (
+        <BotThreadsCardView
+          key={name}
+          {...card}
+          detailed
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

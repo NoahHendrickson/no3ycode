@@ -1,10 +1,9 @@
 /**
- * The search, filter and sort buttons in a bot's Threads panel header, beside its close button —
- * see `.fork/customizations.yaml#fork-bot-work-threads`. The filter and sort menus hang from their
+ * The filter and sort buttons at the end of a bot's Threads panel search bar — see `.fork/customizations.yaml#fork-bot-work-threads`. The filter and sort menus hang from their
  * buttons as the sidebar Threads header's sort and settings menus do (data-fork-tab-trigger /
  * data-fork-tab-menu="bot-threads", `.fork/customizations.yaml#fork-inlet-theme`).
  */
-import { ArrowUpDownIcon, ListFilterIcon, SearchIcon } from "../icons/lucide-hugeicons";
+import { ArrowUpDownIcon, ListFilterIcon } from "../icons/lucide-hugeicons";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -25,7 +24,6 @@ import { BOT_WORK_GROUPS, BOT_WORK_SORT_LABELS, BOT_WORK_SORTS, type BotWorkSort
 import {
   type BotThreadsView,
   clearBotThreadsFilters,
-  openBotThreadsSearch,
   setBotThreadsSort,
   updateBotThreadsView,
   useBotThreadsPanelStore,
@@ -45,33 +43,11 @@ export function BotThreadsPanelControls(props: {
 }) {
   const { botKey, view } = props;
   const sort = useBotThreadsPanelStore((state) => state.sort);
-  const searching = view.query !== null;
   const filtered = view.groups.size > 0 || view.projectIds.size > 0;
   const filterLabel = filtered ? "Filter threads (filtered)" : "Filter threads";
   const sortLabel = `Sort threads: ${BOT_WORK_SORT_LABELS[sort]}`;
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              aria-label="Search threads"
-              aria-pressed={searching}
-              onClick={() =>
-                searching
-                  ? updateBotThreadsView(botKey, { query: null })
-                  : openBotThreadsSearch(botKey)
-              }
-              size="icon-sm"
-              variant={searching ? "secondary" : "ghost"}
-              data-testid="bot-threads-search"
-            />
-          }
-        >
-          <SearchIcon className="size-4" />
-        </TooltipTrigger>
-        <TooltipPopup side="bottom">{searching ? "Close search" : "Search threads"}</TooltipPopup>
-      </Tooltip>
       <Menu>
         <Tooltip>
           <TooltipTrigger
@@ -80,7 +56,7 @@ export function BotThreadsPanelControls(props: {
                 render={
                   <Button
                     aria-label={filterLabel}
-                    size="icon-sm"
+                    size="icon"
                     variant={filtered ? "secondary" : "ghost"}
                     data-testid="bot-threads-filter"
                     data-fork-tab-trigger=""
@@ -150,7 +126,7 @@ export function BotThreadsPanelControls(props: {
                 render={
                   <Button
                     aria-label={sortLabel}
-                    size="icon-sm"
+                    size="icon"
                     variant="ghost"
                     data-testid="bot-threads-sort"
                     data-fork-tab-trigger=""

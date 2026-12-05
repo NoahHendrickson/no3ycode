@@ -128,8 +128,8 @@ export function setBotThreadsSort(sort: BotWorkSort): void {
   useBotThreadsPanelStore.setState({ sort });
 }
 
-/** What a bot's panel is searched and narrowed to. `query` is null while the search field is
-    closed. Held for the session only, so a filter never hides threads after a restart. */
+/** What a bot's panel is searched and narrowed to. `query` is null until something is typed.
+    Held for the session only, so a filter never hides threads after a restart. */
 export interface BotThreadsView extends Omit<BotWorkFilter, "query"> {
   readonly query: string | null;
 }
@@ -154,21 +154,6 @@ export function updateBotThreadsView(botKey: string, patch: Partial<BotThreadsVi
       [botKey]: { ...(state.byBotKey[botKey] ?? EMPTY_BOT_THREADS_VIEW), ...patch },
     },
   }));
-}
-
-/** Set by the search button, read once by the field: a panel that remounts with search open
-    must not take focus from the composer. */
-let searchFocusRequested = false;
-
-export function openBotThreadsSearch(botKey: string): void {
-  searchFocusRequested = true;
-  updateBotThreadsView(botKey, { query: "" });
-}
-
-export function takeBotThreadsSearchFocus(): boolean {
-  const requested = searchFocusRequested;
-  searchFocusRequested = false;
-  return requested;
 }
 
 export function clearBotThreadsFilters(botKey: string): void {
