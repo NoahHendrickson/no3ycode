@@ -4,7 +4,7 @@ import { m } from "../i18n/messages";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
-import { ThreadHoverCard, ThreadHoverCardPopup } from "./ThreadHoverCard";
+import { ThreadHoverCard } from "./ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "./ThreadStatusIndicators";
 import { requestCustomSnooze } from "./CustomSnoozeDialog";
 import { useAtomValue } from "@effect/atom-react";
@@ -167,7 +167,7 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
-import { SidebarRowHoverCardProvider, useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
+import { useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
 /* fork:end fork-sidebar-row-hover-card */
 import {
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
@@ -1732,7 +1732,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
           onContextMenu={handleContextMenu}
-          {...(hoverCardProps ?? {})}
+          {...hoverCardProps}
         >
           {/* fork:end fork-sidebar-row-hover-card */}
           {accessibleTitle}
@@ -1911,7 +1911,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         onDoubleClick={handleDoubleClick}
         onKeyDown={handleKeyDown}
         onContextMenu={handleContextMenu}
-        {...(hoverCardProps ?? {})}
+        {...hoverCardProps}
       >
         {/* fork:end fork-sidebar-row-hover-card */}
         {accessibleTitle}
@@ -5265,106 +5265,84 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       />
       {/* oxlint-disable-next-line shadcn/no-restyle -- the fork's list owns its own spacing */}
       <SidebarContent className="gap-0">
-        {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
-        <SidebarRowHoverCardProvider
-          renderPopup={({ id, anchor, onOpenSplitPair, children }) => (
-            <ThreadHoverCardPopup
-              id={id}
-              anchor={anchor}
-              side="right"
-              align="start"
-              sideOffset={4}
-              instantPosition
-              /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
-              data-fork-row-hover-card=""
-              /* fork:end fork-inlet-theme */
-              /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-              data-fork-on-open-pair={onOpenSplitPair ? "" : undefined}
-              /* fork:end fork-split-threads */
-            >
-              {children}
-            </ThreadHoverCardPopup>
-          )}
-        >
-          {/* fork:end fork-sidebar-row-hover-card */}
-          {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+        {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
             Control rows are fork-owned; only these call sites live here.
             See custom/SidebarV2ChromeRows.tsx. */}
-          {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode
+        {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode
             Chat's only row is New chat: no search, projects, scope or grouping. */}
-          {modePolicy.chat ? (
-            <>
-              <SidebarV2ChatActionRows />
-              {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-              {coordinatorsSection}
-              {/* fork:end fork-coordinator-threads */}
-            </>
-          ) : (
-            <>
-              {/* fork:end fork-chat-mode */}
-              <SidebarV2ChromeActionRows
-                commandPaletteShortcutLabel={commandPaletteShortcutLabel}
-                newThreadShortcutLabel={newThreadShortcutLabel ?? null}
-                newThreadDisabled={projects.length === 0}
-                /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft
+        {modePolicy.chat ? (
+          <>
+            <SidebarV2ChatActionRows />
+            {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
+            {coordinatorsSection}
+            {/* fork:end fork-coordinator-threads */}
+          </>
+        ) : (
+          <>
+            {/* fork:end fork-chat-mode */}
+            <SidebarV2ChromeActionRows
+              commandPaletteShortcutLabel={commandPaletteShortcutLabel}
+              newThreadShortcutLabel={newThreadShortcutLabel ?? null}
+              newThreadDisabled={projects.length === 0}
+              /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft
                  Lit while the open draft still has no project: the column it
                  opened is this row's until the pill assigns one. */
-                newThreadActive={isUnassignedDraft(newThreadContext.activeDraftThread)}
-                /* fork:end fork-new-agent-draft */
-                onNewThread={handleNewThreadClick}
-                /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-                newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
-                /* fork:end fork-sprints */
-              />
-              {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
-              {sprintsSection}
-              {/* fork:end fork-sprints */}
-              {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-              {coordinatorsSection}
-              {/* fork:end fork-coordinator-threads */}
-              {!hasGroupingHeaders ? (
-                <SidebarV2ProjectScopeRow
-                  followsSection={listFollowsSection}
-                  /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
-                  collapsed={threadsSectionCollapsed}
-                  onToggleCollapsed={() => toggleListSectionCollapsed("threads")}
-                  /* fork:end sidebar-v2-threads-fold */
-                  projectGroups={projectGroups}
-                  projectScopeKeys={projectScopeKeys}
-                  scopedProjectDisplayName={scopedProjectsLabel}
-                  onProjectScopeChange={setProjectScopeKeys}
-                  menuOpen={projectScopeMenuState.open}
-                  onMenuOpenChange={(open) =>
-                    dispatchProjectScopeMenu({ type: "open-changed", open })
-                  }
-                  onProjectActions={(event, project) => {
-                    void handleProjectSettings(event, project);
-                  }}
-                  /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+              newThreadActive={isUnassignedDraft(newThreadContext.activeDraftThread)}
+              /* fork:end fork-new-agent-draft */
+              onNewThread={handleNewThreadClick}
+              /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+              newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
+              /* fork:end fork-sprints */
+            />
+            {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
+            {sprintsSection}
+            {/* fork:end fork-sprints */}
+            {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
+            {coordinatorsSection}
+            {/* fork:end fork-coordinator-threads */}
+            {!hasGroupingHeaders ? (
+              <SidebarV2ProjectScopeRow
+                followsSection={listFollowsSection}
+                /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
+                collapsed={threadsSectionCollapsed}
+                onToggleCollapsed={() => toggleListSectionCollapsed("threads")}
+                /* fork:end sidebar-v2-threads-fold */
+                projectGroups={projectGroups}
+                projectScopeKeys={projectScopeKeys}
+                scopedProjectDisplayName={scopedProjectsLabel}
+                onProjectScopeChange={setProjectScopeKeys}
+                menuOpen={projectScopeMenuState.open}
+                onMenuOpenChange={(open) =>
+                  dispatchProjectScopeMenu({ type: "open-changed", open })
+                }
+                onProjectActions={(event, project) => {
+                  void handleProjectSettings(event, project);
+                }}
+                /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
                One grouping value; the menu's radios pick it. */
-                  grouping={grouping}
-                  onGroupingChange={setGrouping}
-                  /* fork:end sidebar-v2-status-grouping */
-                  /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-                  compactCards={compactCards}
-                  onCompactCardsChange={setCompactCards}
-                  /* fork:end sidebar-v2-compact-cards */
-                  // The same client setting the legacy sidebar's sort menu edits.
-                  projectSortOrder={sidebarProjectSortOrder}
-                  onProjectSortOrderChange={handleProjectSortOrderChange}
-                  onAddProject={openAddProjectCommandPalette}
-                  // An option that visibly does nothing teaches nothing. Where headers
-                  // are suppressed — one project on screen, by scope or by having only
-                  // one — it says so instead of quietly ignoring the click.
-                  groupByProjectUnavailableReason={groupByProjectUnavailableReason}
-                />
-              ) : null}
-              {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */}
-            </>
-          )}
-          {/* fork:end fork-chat-mode */}
-          {/* fork:end fork-sidebar-chrome */}
-          {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+                grouping={grouping}
+                onGroupingChange={setGrouping}
+                /* fork:end sidebar-v2-status-grouping */
+                /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+                compactCards={compactCards}
+                onCompactCardsChange={setCompactCards}
+                /* fork:end sidebar-v2-compact-cards */
+                // The same client setting the legacy sidebar's sort menu edits.
+                projectSortOrder={sidebarProjectSortOrder}
+                onProjectSortOrderChange={handleProjectSortOrderChange}
+                onAddProject={openAddProjectCommandPalette}
+                // An option that visibly does nothing teaches nothing. Where headers
+                // are suppressed — one project on screen, by scope or by having only
+                // one — it says so instead of quietly ignoring the click.
+                groupByProjectUnavailableReason={groupByProjectUnavailableReason}
+              />
+            ) : null}
+            {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */}
+          </>
+        )}
+        {/* fork:end fork-chat-mode */}
+        {/* fork:end fork-sidebar-chrome */}
+        {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
             The list's two sides are padded to look equal, not to measure
             equal. scrollbar-gutter:stable reserves the scrollbar inside this
             padding box, so a symmetric px-2 spends 8px on the left and 8 plus
@@ -5377,635 +5355,626 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stale base. The width subtracted is measured rather than taken from
             --app-scrollbar-width, which is only true where ::-webkit-scrollbar
             applies — see custom/useScrollGutterWidth. */}
-          <SidebarGroup
-            ref={listScrollGutterRef}
-            /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
-            data-fork-thread-list=""
-            /* fork:end fork-stage-stamps */
-            // oxlint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- measured scroll gutter
-            className="min-h-0 flex-1 overflow-y-auto pb-1 [--sidebar-list-pad:--spacing(2)] ps-(--sidebar-list-pad) pe-[calc(var(--sidebar-list-pad)-var(--sidebar-list-gutter,0px))] [scrollbar-gutter:stable]"
-          >
-            {/* fork:end fork-sidebar-chrome */}
-            {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
-            {pinnedThreads.length +
-              activeThreads.length +
-              workingThreads.length +
-              snoozedThreads.length ===
-              0 &&
-            (settledCount === 0 || scopedProjectsLabel !== null) ? (
-              <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
-                {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+        <SidebarGroup
+          ref={listScrollGutterRef}
+          /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
+          data-fork-thread-list=""
+          /* fork:end fork-stage-stamps */
+          // oxlint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values -- measured scroll gutter
+          className="min-h-0 flex-1 overflow-y-auto pb-1 [--sidebar-list-pad:--spacing(2)] ps-(--sidebar-list-pad) pe-[calc(var(--sidebar-list-pad)-var(--sidebar-list-gutter,0px))] [scrollbar-gutter:stable]"
+        >
+          {/* fork:end fork-sidebar-chrome */}
+          {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
+          {pinnedThreads.length +
+            activeThreads.length +
+            workingThreads.length +
+            snoozedThreads.length ===
+            0 &&
+          (settledCount === 0 || scopedProjectsLabel !== null) ? (
+            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+              {/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
                   The scope names one project or a count, so the copy reads
                   "No threads in 2 projects yet" as well as one project's name. */}
-                {projects.length === 0 ? (
-                  <>
-                    <span>
-                      <T>No projects yet</T>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={openAddProjectCommandPalette}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-                    >
-                      <PlusIcon className="-mx-0.5 size-3" />
-                      <T>Add project</T>
-                    </button>
-                  </>
-                ) : scopedProjectsLabel !== null ? (
-                  <>
-                    <span>
-                      {settledCount > 0
-                        ? gt`No active threads in ${{ project: scopedProjectsLabel }}`
-                        : gt`No threads in ${{ project: scopedProjectsLabel }} yet`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setProjectScopeKeys(EMPTY_PROJECT_SCOPE)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-                    >
-                      <T>Show all projects</T>
-                    </button>
-                  </>
-                ) : (
-                  <T>No threads yet</T>
-                )}
-                {/* fork:end fork-sidebar-chrome */}
-              </div>
-            ) : null}
-            <TooltipProvider
-              key="sidebar-thread-tooltips-150"
-              delay={150}
-              closeDelay={0}
-              timeout={400}
-            >
-              {/* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
+              {projects.length === 0 ? (
+                <>
+                  <span>
+                    <T>No projects yet</T>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openAddProjectCommandPalette}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                  >
+                    <PlusIcon className="-mx-0.5 size-3" />
+                    <T>Add project</T>
+                  </button>
+                </>
+              ) : scopedProjectsLabel !== null ? (
+                <>
+                  <span>
+                    {settledCount > 0
+                      ? gt`No active threads in ${{ project: scopedProjectsLabel }}`
+                      : gt`No threads in ${{ project: scopedProjectsLabel }} yet`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProjectScopeKeys(EMPTY_PROJECT_SCOPE)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                  >
+                    <T>Show all projects</T>
+                  </button>
+                </>
+              ) : (
+                <T>No threads yet</T>
+              )}
+              {/* fork:end fork-sidebar-chrome */}
+            </div>
+          ) : null}
+          <TooltipProvider
+            key="sidebar-thread-tooltips-150"
+            delay={150}
+            closeDelay={0}
+            timeout={400}
+          >
+            {/* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
                 Project headers are sortable under manual sort. The contexts
                 wrap the whole list because the headers sit between the cards
                 in it; the strategy displaces nothing, so the cards never move
                 until the drop rewrites the order. Nested inside is the pinned
                 block's own DndContext, which owns its cards' listeners. */}
-              <DndContext
-                sensors={pinnedDndSensors}
-                // A section is its header and its cards, so the target is the
-                // section the pointer is in, not the nearest header centre.
-                collisionDetection={sidebarV2ProjectSectionCollision}
-                modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
-                /* fork:begin sidebar-v2-list-animation — see .fork/customizations.yaml#sidebar-v2-list-animation */
-                onDragStart={() => {
-                  listMotionRef.current?.suspend();
-                  setProjectDragActive(true);
-                }}
-                onDragCancel={() => {
-                  listMotionRef.current?.release();
-                  setProjectDragActive(false);
-                }}
-                /* fork:end sidebar-v2-list-animation */
-                onDragEnd={handleProjectDragEnd}
+            <DndContext
+              sensors={pinnedDndSensors}
+              // A section is its header and its cards, so the target is the
+              // section the pointer is in, not the nearest header centre.
+              collisionDetection={sidebarV2ProjectSectionCollision}
+              modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+              /* fork:begin sidebar-v2-list-animation — see .fork/customizations.yaml#sidebar-v2-list-animation */
+              onDragStart={() => {
+                listMotionRef.current?.suspend();
+                setProjectDragActive(true);
+              }}
+              onDragCancel={() => {
+                listMotionRef.current?.release();
+                setProjectDragActive(false);
+              }}
+              /* fork:end sidebar-v2-list-animation */
+              onDragEnd={handleProjectDragEnd}
+            >
+              <SortableContext
+                items={projectHeaderSortableKeys}
+                strategy={SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY}
               >
-                <SortableContext
-                  items={projectHeaderSortableKeys}
-                  strategy={SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY}
-                >
-                  {/* fork:end sidebar-v2-project-grouping */}
-                  {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                {/* fork:end sidebar-v2-project-grouping */}
+                {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                 Rows carry no vertical padding of their own, so this gap is the
                 only space between them and the project header's margins are
                 derived from it — both live in custom/sidebarV2CardAlignment. */}
-                  <ul
-                    ref={attachThreadListRef}
-                    // VoiceOver treats an exposed list as an interaction boundary,
-                    // which hides its rows from ordinary linear navigation. A
-                    // presentational list also makes its implicit listitems
-                    // presentational while preserving every descendant control.
-                    role="presentation"
-                    className={cn(
-                      // relative: the list motion's leaving rows are placed against it.
-                      "relative flex flex-col",
-                      SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-                      // Status headers only: project headers keep their own 24/8 lead, and the
-                      // headerless pinned cards there would read as the section above's.
-                      hasGroupingHeaders &&
-                        sidebarV2SectionLead(listFollowsSection && statusGrouped),
-                      // An action sweep owns the pointer: rows it passes over
-                      // neither show hover actions nor open tooltips, even
-                      // controls that opt back in, like the Woke pill.
-                      actionSweep !== null && "**:pointer-events-none",
-                    )}
-                    /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-                    {...splitDropHandlers}
-                    /* fork:end fork-split-threads */
-                  >
-                    {/* fork:end sidebar-v2-card-rows */}
-                    {(() => {
-                      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
+                <ul
+                  ref={attachThreadListRef}
+                  // VoiceOver treats an exposed list as an interaction boundary,
+                  // which hides its rows from ordinary linear navigation. A
+                  // presentational list also makes its implicit listitems
+                  // presentational while preserving every descendant control.
+                  role="presentation"
+                  className={cn(
+                    // relative: the list motion's leaving rows are placed against it.
+                    "relative flex flex-col",
+                    SIDEBAR_V2_CARD_ALIGNMENT.listGap,
+                    // Status headers only: project headers keep their own 24/8 lead, and the
+                    // headerless pinned cards there would read as the section above's.
+                    hasGroupingHeaders && sidebarV2SectionLead(listFollowsSection && statusGrouped),
+                    // An action sweep owns the pointer: rows it passes over
+                    // neither show hover actions nor open tooltips, even
+                    // controls that opt back in, like the Woke pill.
+                    actionSweep !== null && "**:pointer-events-none",
+                  )}
+                  /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
+                  {...splitDropHandlers}
+                  /* fork:end fork-split-threads */
+                >
+                  {/* fork:end sidebar-v2-card-rows */}
+                  {(() => {
+                    /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
                        A split pair paints as one row at its first member;
                        splitModel (custom/splitThreads/sidebarSplitRows) decides. */
-                      const renderThreadRow = (
-                        thread: EnvironmentThreadShell,
-                        section: SidebarSection,
-                        options: Parameters<typeof renderOneThreadRow>[2] = {},
-                      ) => {
-                        const splitRow = splitModel.rows.get(
-                          scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
-                        );
-                        if (splitRow?.kind === "skip") return null;
-                        if (splitRow === undefined) {
-                          return renderOneThreadRow(thread, section, options);
-                        }
-                        // A docked thread owns the column, so the pair is not what is open.
-                        const pairOpen =
-                          !dockActive &&
-                          routeRowThreadKey !== null &&
-                          splitRow.memberKeys.includes(routeRowThreadKey);
-                        return (
-                          <SidebarSplitPairRow
-                            key={splitRow.key}
-                            projectSection={options.underProjectHeader === true}
-                            shape={threadRowShape({ variant: "card", compact: compactCards })}
-                            active={pairOpen}
-                          >
-                            {[splitRow.left, splitRow.right].map((card) =>
-                              renderOneThreadRow(card, section, {
-                                ...options,
-                                // A partner from another project keeps its repo
-                                // line: the header above names the other project.
-                                ...(card.environmentId === thread.environmentId &&
-                                card.projectId === thread.projectId
-                                  ? {}
-                                  : { underProjectHeader: false }),
-                                onOpenSplitPair: pairOpen,
-                              }),
-                            )}
-                          </SidebarSplitPairRow>
-                        );
-                      };
-                      /* fork:end fork-split-threads */
-                      // Pinned block: full cards above the inbox, closed by a
-                      // thin divider (the pin glyphs carry the meaning, so no
-                      // header text). Vanishes entirely at count 0. Pinned cards
-                      // stay flat above the grouped sections — a pin freezes
-                      // prominence across projects.
+                    const renderThreadRow = (
+                      thread: EnvironmentThreadShell,
+                      section: SidebarSection,
+                      options: Parameters<typeof renderOneThreadRow>[2] = {},
+                    ) => {
+                      const splitRow = splitModel.rows.get(
+                        scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+                      );
+                      if (splitRow?.kind === "skip") return null;
+                      if (splitRow === undefined) {
+                        return renderOneThreadRow(thread, section, options);
+                      }
+                      // A docked thread owns the column, so the pair is not what is open.
+                      const pairOpen =
+                        !dockActive &&
+                        routeRowThreadKey !== null &&
+                        splitRow.memberKeys.includes(routeRowThreadKey);
+                      return (
+                        <SidebarSplitPairRow
+                          key={splitRow.key}
+                          projectSection={options.underProjectHeader === true}
+                          shape={threadRowShape({ variant: "card", compact: compactCards })}
+                          active={pairOpen}
+                        >
+                          {[splitRow.left, splitRow.right].map((card) =>
+                            renderOneThreadRow(card, section, {
+                              ...options,
+                              // A partner from another project keeps its repo
+                              // line: the header above names the other project.
+                              ...(card.environmentId === thread.environmentId &&
+                              card.projectId === thread.projectId
+                                ? {}
+                                : { underProjectHeader: false }),
+                              onOpenSplitPair: pairOpen,
+                            }),
+                          )}
+                        </SidebarSplitPairRow>
+                      );
+                    };
+                    /* fork:end fork-split-threads */
+                    // Pinned block: full cards above the inbox, closed by a
+                    // thin divider (the pin glyphs carry the meaning, so no
+                    // header text). Vanishes entirely at count 0. Pinned cards
+                    // stay flat above the grouped sections — a pin freezes
+                    // prominence across projects.
+                    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+                    const renderedPinnedThreads = pinnedCollapsed
+                      ? orderedPinnedThreads.filter(keepCollapsedPinnedRow)
+                      : orderedPinnedThreads;
+                    const renderStatusSection = (
+                      section: NonNullable<typeof draftsSection>,
+                      isFirst: boolean,
+                    ) => {
+                      const status = section.status;
+                      return [
+                        <SidebarV2StatusSectionHeader
+                          key={`status-section-header:${status}`}
+                          section={status}
+                          isFirst={isFirst}
+                          collapsed={section.collapsed}
+                          onToggleCollapsed={() => toggleStatusSectionCollapsed(status)}
+                          renderTrailing={renderGroupingControls}
+                        />,
+                        ...section.threads.map((thread) =>
+                          renderThreadRow(thread, "active", { statusSection: status }),
+                        ),
+                      ];
+                    };
+                    /* fork:end sidebar-v2-status-grouping */
+                    const items: ReactNode[] = [
                       /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                      const renderedPinnedThreads = pinnedCollapsed
-                        ? orderedPinnedThreads.filter(keepCollapsedPinnedRow)
-                        : orderedPinnedThreads;
-                      const renderStatusSection = (
-                        section: NonNullable<typeof draftsSection>,
-                        isFirst: boolean,
-                      ) => {
-                        const status = section.status;
-                        return [
-                          <SidebarV2StatusSectionHeader
-                            key={`status-section-header:${status}`}
-                            section={status}
-                            isFirst={isFirst}
-                            collapsed={section.collapsed}
-                            onToggleCollapsed={() => toggleStatusSectionCollapsed(status)}
-                            renderTrailing={renderGroupingControls}
-                          />,
-                          ...section.threads.map((thread) =>
-                            renderThreadRow(thread, "active", { statusSection: status }),
-                          ),
-                        ];
-                      };
+                      // Drafts paints first, above the pinned block.
+                      ...(draftsSection ? renderStatusSection(draftsSection, true) : []),
+                      pinnedSectionShown ? (
+                        <SidebarV2StatusSectionHeader
+                          key="status-section-header:pinned"
+                          section="pinned"
+                          isFirst={draftsSection === null}
+                          collapsed={pinnedCollapsed}
+                          onToggleCollapsed={() => toggleStatusSectionCollapsed("pinned")}
+                          renderTrailing={renderGroupingControls}
+                        />
+                      ) : null,
                       /* fork:end sidebar-v2-status-grouping */
-                      const items: ReactNode[] = [
-                        /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                        // Drafts paints first, above the pinned block.
-                        ...(draftsSection ? renderStatusSection(draftsSection, true) : []),
-                        pinnedSectionShown ? (
-                          <SidebarV2StatusSectionHeader
-                            key="status-section-header:pinned"
-                            section="pinned"
-                            isFirst={draftsSection === null}
-                            collapsed={pinnedCollapsed}
-                            onToggleCollapsed={() => toggleStatusSectionCollapsed("pinned")}
-                            renderTrailing={renderGroupingControls}
-                          />
-                        ) : null,
-                        /* fork:end sidebar-v2-status-grouping */
-                        renderedPinnedThreads.length > 0 ? (
-                          <li
-                            key="pinned-dnd"
-                            /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                            data-fork-status-section={pinnedSectionShown ? "" : undefined}
-                            /* fork:end sidebar-v2-status-grouping */
-                            className="list-none"
+                      renderedPinnedThreads.length > 0 ? (
+                        <li
+                          key="pinned-dnd"
+                          /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+                          data-fork-status-section={pinnedSectionShown ? "" : undefined}
+                          /* fork:end sidebar-v2-status-grouping */
+                          className="list-none"
+                        >
+                          <DndContext
+                            sensors={pinnedDndSensors}
+                            collisionDetection={closestCenter}
+                            modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+                            onDragEnd={handlePinnedDragEnd}
                           >
-                            <DndContext
-                              sensors={pinnedDndSensors}
-                              collisionDetection={closestCenter}
-                              modifiers={[
-                                restrictToVerticalAxis,
-                                restrictToFirstScrollableAncestor,
-                              ]}
-                              onDragEnd={handlePinnedDragEnd}
+                            <SortableContext
+                              items={renderedPinnedThreads
+                                .map((thread) =>
+                                  scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+                                )
+                                .filter((threadKey) => reorderablePinnedKeys.has(threadKey))}
+                              strategy={verticalListSortingStrategy}
                             >
-                              <SortableContext
-                                items={renderedPinnedThreads
-                                  .map((thread) =>
-                                    scopedThreadKey(
-                                      scopeThreadRef(thread.environmentId, thread.id),
-                                    ),
-                                  )
-                                  .filter((threadKey) => reorderablePinnedKeys.has(threadKey))}
-                                strategy={verticalListSortingStrategy}
-                              >
-                                {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                               Same gap as the outer list so pinned cards sit 2px apart
                               like every other card. */}
-                                <ul
-                                  role="list"
-                                  aria-label="Pinned threads"
-                                  className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
-                                >
-                                  {/* fork:end sidebar-v2-card-rows */}
-                                  {renderedPinnedThreads.map((thread) => {
-                                    const threadKey = scopedThreadKey(
-                                      scopeThreadRef(thread.environmentId, thread.id),
-                                    );
-                                    if (!reorderablePinnedKeys.has(threadKey)) {
-                                      return renderThreadRow(thread, "pinned");
-                                    }
-                                    return (
-                                      <SortableThreadRow
-                                        key={threadKey}
-                                        id={threadKey}
-                                        environmentId={thread.environmentId}
-                                        // Renaming selects text with the pointer; a drag
-                                        // sensor on the row would eat that (#12935).
-                                        disabled={renamingThreadKey === threadKey}
-                                      >
-                                        {(bag) =>
-                                          renderThreadRow(thread, "pinned", { sortable: bag })
-                                        }
-                                      </SortableThreadRow>
-                                    );
-                                  })}
-                                </ul>
-                              </SortableContext>
-                            </DndContext>
-                          </li>
-                        ) : null,
-                      ];
-                      if (
-                        pinnedThreads.length > 0 &&
-                        /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                        !pinnedSectionShown
-                        /* fork:end sidebar-v2-status-grouping */
-                      ) {
-                        items.push(
-                          <li
-                            key="pinned-divider"
-                            aria-hidden
-                            data-testid="sidebar-v2-pinned-divider"
-                            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                              <ul
+                                role="list"
+                                aria-label="Pinned threads"
+                                className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
+                              >
+                                {/* fork:end sidebar-v2-card-rows */}
+                                {renderedPinnedThreads.map((thread) => {
+                                  const threadKey = scopedThreadKey(
+                                    scopeThreadRef(thread.environmentId, thread.id),
+                                  );
+                                  if (!reorderablePinnedKeys.has(threadKey)) {
+                                    return renderThreadRow(thread, "pinned");
+                                  }
+                                  return (
+                                    <SortableThreadRow
+                                      key={threadKey}
+                                      id={threadKey}
+                                      environmentId={thread.environmentId}
+                                      // Renaming selects text with the pointer; a drag
+                                      // sensor on the row would eat that (#12935).
+                                      disabled={renamingThreadKey === threadKey}
+                                    >
+                                      {(bag) =>
+                                        renderThreadRow(thread, "pinned", { sortable: bag })
+                                      }
+                                    </SortableThreadRow>
+                                  );
+                                })}
+                              </ul>
+                            </SortableContext>
+                          </DndContext>
+                        </li>
+                      ) : null,
+                    ];
+                    if (
+                      pinnedThreads.length > 0 &&
+                      /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+                      !pinnedSectionShown
+                      /* fork:end sidebar-v2-status-grouping */
+                    ) {
+                      items.push(
+                        <li
+                          key="pinned-divider"
+                          aria-hidden
+                          data-testid="sidebar-v2-pinned-divider"
+                          /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                          Margin derived off the list gap so halving that gap did
                          not quietly tighten this hairline too. */
+                          className={cn(
+                            "mx-2.5 h-px list-none bg-(--fork-sidebar-rule)",
+                            SIDEBAR_V2_CARD_ALIGNMENT.pinnedDividerMargin,
+                          )}
+                          /* fork:end sidebar-v2-card-rows */
+                        />,
+                      );
+                    }
+                    /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
+                    // Only the active cards sectionize. The two shelves below are
+                    // time-ordered tails whose value is that they stay short.
+                    // Flat is the one-headerless-section case, so this is the only
+                    // path either way — and it is the same sequence
+                    // orderedActiveThreads flattens.
+                    items.push(
+                      ...listSections.flatMap((section, sectionIndex) => {
+                        // Bound here rather than read off `section.header` inside the
+                        // callback below: the narrowing does not survive into a
+                        // closure, and the key the plus starts a thread from must be
+                        // the one this header was drawn for.
+                        const header = section.header;
+                        // The group gap belongs to the open section above: a
+                        // header after a closed (or empty) one sits close.
+                        // `threads` here is the painted list, so a collapsed
+                        // group that still shows the route thread counts as
+                        // open — it painted a card.
+                        const previousSection = listSections[sectionIndex - 1];
+                        const afterOpenSection =
+                          previousSection !== undefined && previousSection.threads.length > 0;
+                        /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+                        if (section.kind === "status") {
+                          // Below a Drafts or Pinned header, the first status
+                          // section takes the ordinary lead.
+                          return renderStatusSection(
+                            section,
+                            sectionIndex === 0 && !pinnedSectionShown && draftsSection === null,
+                          );
+                        }
+                        /* fork:end sidebar-v2-status-grouping */
+                        return [
+                          ...(header
+                            ? [
+                                <SidebarV2ProjectGroupHeader
+                                  key={`project-group-header:${header.projectKey}`}
+                                  label={header.displayName}
+                                  projectKey={header.projectKey}
+                                  reorderable={
+                                    projectReorderEnabled &&
+                                    header.projectKey !== UNGROUPED_PROJECT_KEY
+                                  }
+                                  isFirst={sectionIndex === 0}
+                                  afterOpenSection={afterOpenSection}
+                                  collapsed={section.collapsed}
+                                  onToggleCollapsed={() =>
+                                    toggleProjectGroupCollapsed(header.projectKey)
+                                  }
+                                  // The unresolved-project section names no project,
+                                  // so there is nowhere for its plus to start a
+                                  // thread. Keyed off the bucket's own identity
+                                  // rather than off its label being null: the label
+                                  // is a rendering detail that happens to correlate
+                                  // today, and one signal carrying two meanings is
+                                  // how it stops correlating later.
+                                  onNewThread={
+                                    header.projectKey === UNGROUPED_PROJECT_KEY
+                                      ? undefined
+                                      : () => handleNewThreadInProject(header.projectKey)
+                                  }
+                                  // Same door as the filter menu's per-project
+                                  // overflow: the project settings page.
+                                  onProjectSettings={
+                                    header.projectKey === UNGROUPED_PROJECT_KEY
+                                      ? undefined
+                                      : () => {
+                                          const group = projectGroups.find(
+                                            (candidate) =>
+                                              candidate.projectKey === header.projectKey,
+                                          );
+                                          if (group) openProjectSettings(group);
+                                        }
+                                  }
+                                  // Settle every active thread in the section —
+                                  // the multi-select "Settle (N)" path, addressed
+                                  // by project instead of by selection. Counted
+                                  // from the unfiltered section so a collapsed
+                                  // group still settles what it hides; drafts,
+                                  // already-settled rows and environments without
+                                  // settlement are left out, and the count names
+                                  // exactly what the click will touch.
+                                  settleAllCount={
+                                    settleAllKeysByProjectKey.get(header.projectKey)?.length ?? 0
+                                  }
+                                  onSettleAllThreads={
+                                    header.projectKey === UNGROUPED_PROJECT_KEY
+                                      ? undefined
+                                      : () => settleAllThreadsInProject(header.projectKey)
+                                  }
+                                  renderTrailingListControls={renderGroupingControls}
+                                />,
+                              ]
+                            : []),
+                          ...section.threads.map((thread) =>
+                            renderThreadRow(thread, "active", {
+                              underProjectHeader: header !== null,
+                            }),
+                          ),
+                        ];
+                      }),
+                    );
+                    /* fork:end sidebar-v2-project-grouping */
+                    // Working shelf (beta, upstream #13926): busy threads fold
+                    // under the inbox until they need you. Same header shape as
+                    // the two shelves below; its rows stay full cards so their
+                    // live status shows. Vanishes entirely at count 0.
+                    if (workingThreads.length > 0) {
+                      items.push(
+                        <li
+                          key="working-shelf-header"
+                          data-thread-selection-safe
+                          className="list-none"
+                        >
+                          <button
+                            type="button"
+                            onClick={toggleWorkingShelf}
+                            aria-expanded={workingShelfExpanded}
+                            data-testid="sidebar-v2-working-shelf-toggle"
+                            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                           Same margins as the snoozed and settled shelves. */
                             className={cn(
-                              "mx-2.5 h-px list-none bg-(--fork-sidebar-rule)",
-                              SIDEBAR_V2_CARD_ALIGNMENT.pinnedDividerMargin,
+                              "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
                             )}
                             /* fork:end sidebar-v2-card-rows */
-                          />,
-                        );
-                      }
-                      /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
-                      // Only the active cards sectionize. The two shelves below are
-                      // time-ordered tails whose value is that they stay short.
-                      // Flat is the one-headerless-section case, so this is the only
-                      // path either way — and it is the same sequence
-                      // orderedActiveThreads flattens.
-                      items.push(
-                        ...listSections.flatMap((section, sectionIndex) => {
-                          // Bound here rather than read off `section.header` inside the
-                          // callback below: the narrowing does not survive into a
-                          // closure, and the key the plus starts a thread from must be
-                          // the one this header was drawn for.
-                          const header = section.header;
-                          // The group gap belongs to the open section above: a
-                          // header after a closed (or empty) one sits close.
-                          // `threads` here is the painted list, so a collapsed
-                          // group that still shows the route thread counts as
-                          // open — it painted a card.
-                          const previousSection = listSections[sectionIndex - 1];
-                          const afterOpenSection =
-                            previousSection !== undefined && previousSection.threads.length > 0;
-                          /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                          if (section.kind === "status") {
-                            // Below a Drafts or Pinned header, the first status
-                            // section takes the ordinary lead.
-                            return renderStatusSection(
-                              section,
-                              sectionIndex === 0 && !pinnedSectionShown && draftsSection === null,
-                            );
-                          }
-                          /* fork:end sidebar-v2-status-grouping */
-                          return [
-                            ...(header
-                              ? [
-                                  <SidebarV2ProjectGroupHeader
-                                    key={`project-group-header:${header.projectKey}`}
-                                    label={header.displayName}
-                                    projectKey={header.projectKey}
-                                    reorderable={
-                                      projectReorderEnabled &&
-                                      header.projectKey !== UNGROUPED_PROJECT_KEY
-                                    }
-                                    isFirst={sectionIndex === 0}
-                                    afterOpenSection={afterOpenSection}
-                                    collapsed={section.collapsed}
-                                    onToggleCollapsed={() =>
-                                      toggleProjectGroupCollapsed(header.projectKey)
-                                    }
-                                    // The unresolved-project section names no project,
-                                    // so there is nowhere for its plus to start a
-                                    // thread. Keyed off the bucket's own identity
-                                    // rather than off its label being null: the label
-                                    // is a rendering detail that happens to correlate
-                                    // today, and one signal carrying two meanings is
-                                    // how it stops correlating later.
-                                    onNewThread={
-                                      header.projectKey === UNGROUPED_PROJECT_KEY
-                                        ? undefined
-                                        : () => handleNewThreadInProject(header.projectKey)
-                                    }
-                                    // Same door as the filter menu's per-project
-                                    // overflow: the project settings page.
-                                    onProjectSettings={
-                                      header.projectKey === UNGROUPED_PROJECT_KEY
-                                        ? undefined
-                                        : () => {
-                                            const group = projectGroups.find(
-                                              (candidate) =>
-                                                candidate.projectKey === header.projectKey,
-                                            );
-                                            if (group) openProjectSettings(group);
-                                          }
-                                    }
-                                    // Settle every active thread in the section —
-                                    // the multi-select "Settle (N)" path, addressed
-                                    // by project instead of by selection. Counted
-                                    // from the unfiltered section so a collapsed
-                                    // group still settles what it hides; drafts,
-                                    // already-settled rows and environments without
-                                    // settlement are left out, and the count names
-                                    // exactly what the click will touch.
-                                    settleAllCount={
-                                      settleAllKeysByProjectKey.get(header.projectKey)?.length ?? 0
-                                    }
-                                    onSettleAllThreads={
-                                      header.projectKey === UNGROUPED_PROJECT_KEY
-                                        ? undefined
-                                        : () => settleAllThreadsInProject(header.projectKey)
-                                    }
-                                    renderTrailingListControls={renderGroupingControls}
-                                  />,
-                                ]
-                              : []),
-                            ...section.threads.map((thread) =>
-                              renderThreadRow(thread, "active", {
-                                underProjectHeader: header !== null,
-                              }),
-                            ),
-                          ];
-                        }),
-                      );
-                      /* fork:end sidebar-v2-project-grouping */
-                      // Working shelf (beta, upstream #13926): busy threads fold
-                      // under the inbox until they need you. Same header shape as
-                      // the two shelves below; its rows stay full cards so their
-                      // live status shows. Vanishes entirely at count 0.
-                      if (workingThreads.length > 0) {
-                        items.push(
-                          <li
-                            key="working-shelf-header"
-                            data-thread-selection-safe
-                            className="list-none"
                           >
-                            <button
-                              type="button"
-                              onClick={toggleWorkingShelf}
-                              aria-expanded={workingShelfExpanded}
-                              data-testid="sidebar-v2-working-shelf-toggle"
-                              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-                           Same margins as the snoozed and settled shelves. */
+                            <span className="text-xs font-medium text-sidebar-muted-foreground/60">
+                              {workingShelfExpanded
+                                ? gt({ context: "sidebar section" })`Working`
+                                : `Working (${workingThreads.length})`}
+                            </span>
+                            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+                            <span className="h-px flex-1 bg-(--fork-sidebar-rule)" />
+                            {/* fork:end sidebar-v2-card-rows */}
+                            <ChevronDownIcon
+                              aria-hidden
                               className={cn(
-                                "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                                // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                                // Same derivation as the snoozed shelf below.
+                                // fork:end sidebar-v2-row-action-hit-area
+                                SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
+                                "size-3 text-sidebar-muted-foreground/60 transition-transform",
+                                workingShelfExpanded && "rotate-180",
                               )}
-                              /* fork:end sidebar-v2-card-rows */
-                            >
-                              <span className="text-xs font-medium text-sidebar-muted-foreground/60">
-                                {workingShelfExpanded
-                                  ? gt({ context: "sidebar section" })`Working`
-                                  : `Working (${workingThreads.length})`}
-                              </span>
-                              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
-                              <span className="h-px flex-1 bg-(--fork-sidebar-rule)" />
-                              {/* fork:end sidebar-v2-card-rows */}
-                              <ChevronDownIcon
-                                aria-hidden
-                                className={cn(
-                                  // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                                  // Same derivation as the snoozed shelf below.
-                                  // fork:end sidebar-v2-row-action-hit-area
-                                  SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
-                                  "size-3 text-sidebar-muted-foreground/60 transition-transform",
-                                  workingShelfExpanded && "rotate-180",
-                                )}
-                              />
-                            </button>
-                          </li>,
-                        );
-                        for (const thread of visibleWorkingThreads) {
-                          items.push(renderThreadRow(thread, "working"));
-                        }
+                            />
+                          </button>
+                        </li>,
+                      );
+                      for (const thread of visibleWorkingThreads) {
+                        items.push(renderThreadRow(thread, "working"));
                       }
-                      // Snoozed shelf: between the inbox and Settled — out of the
-                      // way, never gone. The header always renders while anything
-                      // is snoozed (the count is the whole footprint when
-                      // collapsed); rows only when expanded. Vanishes entirely at
-                      // count 0.
-                      /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+                    }
+                    // Snoozed shelf: between the inbox and Settled — out of the
+                    // way, never gone. The header always renders while anything
+                    // is snoozed (the count is the whole footprint when
+                    // collapsed); rows only when expanded. Vanishes entirely at
+                    // count 0.
+                    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
                        Same header as the status sections; the shelf's own
                        expanded flag still decides which rows paint. */
-                      if (snoozedSectionShown) {
-                        items.push(
-                          <SidebarV2StatusSectionHeader
-                            key="status-section-header:snoozed"
-                            section="snoozed"
-                            isFirst={items.every((item) => item === null)}
-                            collapsed={!snoozedShelfExpanded}
-                            onToggleCollapsed={toggleSnoozedShelf}
-                            renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
-                          />,
-                        );
-                      } else /* fork:end sidebar-v2-status-grouping */
-                      if (snoozedThreads.length > 0) {
-                        items.push(
-                          <li
-                            key="snoozed-shelf-header"
-                            data-thread-selection-safe
-                            className="list-none"
-                          >
-                            <button
-                              type="button"
-                              onClick={toggleSnoozedShelf}
-                              aria-expanded={snoozedShelfExpanded}
-                              data-testid="sidebar-v2-snoozed-shelf-toggle"
-                              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                    if (snoozedSectionShown) {
+                      items.push(
+                        <SidebarV2StatusSectionHeader
+                          key="status-section-header:snoozed"
+                          section="snoozed"
+                          isFirst={items.every((item) => item === null)}
+                          collapsed={!snoozedShelfExpanded}
+                          onToggleCollapsed={toggleSnoozedShelf}
+                          renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                        />,
+                      );
+                    } else /* fork:end sidebar-v2-status-grouping */
+                    if (snoozedThreads.length > 0) {
+                      items.push(
+                        <li
+                          key="snoozed-shelf-header"
+                          data-thread-selection-safe
+                          className="list-none"
+                        >
+                          <button
+                            type="button"
+                            onClick={toggleSnoozedShelf}
+                            aria-expanded={snoozedShelfExpanded}
+                            data-testid="sidebar-v2-snoozed-shelf-toggle"
+                            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                            Margins derived off the list gap, so halving that
                            gap left this shelf's spacing where it was. */
+                            className={cn(
+                              "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                            )}
+                            /* fork:end sidebar-v2-card-rows */
+                          >
+                            <span className="text-xs font-medium text-info-foreground">
+                              {snoozedShelfExpanded
+                                ? gt({ context: "sidebar section" })`Snoozed`
+                                : `Snoozed (${snoozedThreads.length})`}
+                            </span>
+                            <span className="h-px flex-1 bg-info/20" />
+                            <ChevronDownIcon
+                              aria-hidden
                               className={cn(
-                                "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                                // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                                // Centres the chevron on the trailing column's 24px axis;
+                                // the offset constant carries the derivation.
+                                // fork:end sidebar-v2-row-action-hit-area
+                                SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
+                                "size-3 text-info-foreground transition-transform",
+                                snoozedShelfExpanded && "rotate-180",
                               )}
-                              /* fork:end sidebar-v2-card-rows */
-                            >
-                              <span className="text-xs font-medium text-info-foreground">
-                                {snoozedShelfExpanded
-                                  ? gt({ context: "sidebar section" })`Snoozed`
-                                  : `Snoozed (${snoozedThreads.length})`}
-                              </span>
-                              <span className="h-px flex-1 bg-info/20" />
-                              <ChevronDownIcon
-                                aria-hidden
-                                className={cn(
-                                  // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                                  // Centres the chevron on the trailing column's 24px axis;
-                                  // the offset constant carries the derivation.
-                                  // fork:end sidebar-v2-row-action-hit-area
-                                  SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
-                                  "size-3 text-info-foreground transition-transform",
-                                  snoozedShelfExpanded && "rotate-180",
-                                )}
-                              />
-                            </button>
-                          </li>,
-                        );
-                      }
-                      for (const thread of visibleSnoozedThreads) {
-                        items.push(renderThreadRow(thread, "snoozed"));
-                      }
-                      /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+                            />
+                          </button>
+                        </li>,
+                      );
+                    }
+                    for (const thread of visibleSnoozedThreads) {
+                      items.push(renderThreadRow(thread, "snoozed"));
+                    }
+                    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
                        Same header as the status sections in every grouping, leaving upstream's
                        hairline shelf below unreached; the tail's expanded flag picks the rows. */
-                      if (settledSectionShown) {
-                        items.push(
-                          <SidebarV2StatusSectionHeader
-                            key="status-section-header:settled"
-                            section="settled"
-                            // First only when nothing painted above it.
-                            isFirst={items.every((item) => item === null)}
-                            collapsed={!settledShelfExpanded}
-                            onToggleCollapsed={toggleSettledShelf}
-                            renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
-                          />,
-                        );
-                      } else /* fork:end sidebar-v2-status-grouping */
-                      if (settledCount > 0) {
-                        items.push(
-                          <li
-                            key="settled-shelf-header"
-                            data-thread-selection-safe
-                            className="list-none"
-                          >
-                            <button
-                              type="button"
-                              onClick={toggleSettledShelf}
-                              aria-expanded={settledShelfExpanded}
-                              data-testid="sidebar-v2-settled-shelf-toggle"
-                              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                    if (settledSectionShown) {
+                      items.push(
+                        <SidebarV2StatusSectionHeader
+                          key="status-section-header:settled"
+                          section="settled"
+                          // First only when nothing painted above it.
+                          isFirst={items.every((item) => item === null)}
+                          collapsed={!settledShelfExpanded}
+                          onToggleCollapsed={toggleSettledShelf}
+                          renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                        />,
+                      );
+                    } else /* fork:end sidebar-v2-status-grouping */
+                    if (settledCount > 0) {
+                      items.push(
+                        <li
+                          key="settled-shelf-header"
+                          data-thread-selection-safe
+                          className="list-none"
+                        >
+                          <button
+                            type="button"
+                            onClick={toggleSettledShelf}
+                            aria-expanded={settledShelfExpanded}
+                            data-testid="sidebar-v2-settled-shelf-toggle"
+                            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                            Margins derived off the list gap, so halving that
                            gap left this shelf's spacing where it was. */
+                            className={cn(
+                              "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                            )}
+                            /* fork:end sidebar-v2-card-rows */
+                          >
+                            <span className="text-xs font-medium text-muted-foreground/50">
+                              {settledShelfExpanded
+                                ? gt({ context: "sidebar section" })`Settled`
+                                : `Settled (${settledCount})`}
+                            </span>
+                            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+                            <span className="h-px flex-1 bg-(--fork-sidebar-rule)" />
+                            {/* fork:end sidebar-v2-card-rows */}
+                            <ChevronDownIcon
+                              aria-hidden
                               className={cn(
-                                "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
-                                SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                                // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                                // Same derivation as the snoozed shelf above.
+                                // fork:end sidebar-v2-row-action-hit-area
+                                SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
+                                "size-3 text-muted-foreground/50 transition-transform",
+                                settledShelfExpanded && "rotate-180",
                               )}
-                              /* fork:end sidebar-v2-card-rows */
-                            >
-                              <span className="text-xs font-medium text-muted-foreground/50">
-                                {settledShelfExpanded
-                                  ? gt({ context: "sidebar section" })`Settled`
-                                  : `Settled (${settledCount})`}
-                              </span>
-                              {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
-                              <span className="h-px flex-1 bg-(--fork-sidebar-rule)" />
-                              {/* fork:end sidebar-v2-card-rows */}
-                              <ChevronDownIcon
-                                aria-hidden
-                                className={cn(
-                                  // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
-                                  // Same derivation as the snoozed shelf above.
-                                  // fork:end sidebar-v2-row-action-hit-area
-                                  SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
-                                  "size-3 text-muted-foreground/50 transition-transform",
-                                  settledShelfExpanded && "rotate-180",
-                                )}
-                              />
-                            </button>
-                          </li>,
-                        );
-                      }
-                      for (const thread of renderedSettledThreads) {
-                        items.push(renderThreadRow(thread, "settled"));
-                      }
-                      /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold
+                            />
+                          </button>
+                        </li>,
+                      );
+                    }
+                    for (const thread of renderedSettledThreads) {
+                      items.push(renderThreadRow(thread, "settled"));
+                    }
+                    /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold
                        The Threads row's label folds the whole list under it. */
-                      return threadsSectionCollapsed ? [] : items;
-                      /* fork:end sidebar-v2-threads-fold */
-                    })()}
-                    {settledShelfExpanded &&
-                    hiddenSettledCount > 0 &&
-                    /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
-                    !threadsSectionCollapsed ? (
-                      /* fork:end sidebar-v2-threads-fold */
-                      <li
-                        /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-                        data-fork-status-section={settledSectionShown ? "" : undefined}
-                        /* fork:end sidebar-v2-status-grouping */
-                        className="list-none"
+                    return threadsSectionCollapsed ? [] : items;
+                    /* fork:end sidebar-v2-threads-fold */
+                  })()}
+                  {settledShelfExpanded &&
+                  hiddenSettledCount > 0 &&
+                  /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
+                  !threadsSectionCollapsed ? (
+                    /* fork:end sidebar-v2-threads-fold */
+                    <li
+                      /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+                      data-fork-status-section={settledSectionShown ? "" : undefined}
+                      /* fork:end sidebar-v2-status-grouping */
+                      className="list-none"
+                    >
+                      <button
+                        type="button"
+                        aria-disabled={olderSettledShelf.loading}
+                        onClick={() => {
+                          if (olderSettledShelf.loading) return;
+                          olderSettledShelf.retry();
+                          // A failed page was already counted when it was first asked for.
+                          if (!olderSettledShelf.failed) showMoreSettled();
+                        }}
+                        className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground/55 hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default"
                       >
-                        <button
-                          type="button"
-                          aria-disabled={olderSettledShelf.loading}
-                          onClick={() => {
-                            if (olderSettledShelf.loading) return;
-                            olderSettledShelf.retry();
-                            // A failed page was already counted when it was first asked for.
-                            if (!olderSettledShelf.failed) showMoreSettled();
-                          }}
-                          className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground/55 hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default"
-                        >
-                          <PlusIcon aria-hidden className="size-4 shrink-0" />
-                          {olderSettledShelf.loading
-                            ? gt`Loading`
-                            : olderSettledShelf.failed
-                              ? gt`Could not load older threads. Retry`
-                              : gt`${plural(
-                                  { count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) },
-                                  {
-                                    one: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
-                                    other: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
-                                  },
-                                )}`}
-                        </button>
-                      </li>
-                    ) : null}
-                  </ul>
-                  {/* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */}
-                </SortableContext>
-              </DndContext>
-              {/* fork:end sidebar-v2-project-grouping */}
-            </TooltipProvider>
-          </SidebarGroup>
-          {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
-        </SidebarRowHoverCardProvider>
-        {/* fork:end fork-sidebar-row-hover-card */}
+                        <PlusIcon aria-hidden className="size-4 shrink-0" />
+                        {olderSettledShelf.loading
+                          ? gt`Loading`
+                          : olderSettledShelf.failed
+                            ? gt`Could not load older threads. Retry`
+                            : gt`${plural(
+                                { count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) },
+                                {
+                                  one: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
+                                  other: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
+                                },
+                              )}`}
+                      </button>
+                    </li>
+                  ) : null}
+                </ul>
+                {/* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */}
+              </SortableContext>
+            </DndContext>
+            {/* fork:end sidebar-v2-project-grouping */}
+          </TooltipProvider>
+        </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
     </SidebarFolderDrop>

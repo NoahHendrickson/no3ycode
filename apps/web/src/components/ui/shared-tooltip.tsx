@@ -5,6 +5,7 @@ import {
   use,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -40,6 +41,14 @@ interface SharedTooltipContent {
   readonly holdPositionOnExit?: boolean;
   readonly variant?: "default" | "glass" | "code";
   readonly className?: string;
+  /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+  readonly openDelay?: number;
+  readonly closeDelay?: number;
+  readonly instant?: boolean;
+  readonly forkNub?: boolean;
+  readonly mirrorPopupOpen?: boolean;
+  readonly popupAttributes?: Readonly<Record<`data-${string}`, string | undefined>>;
+  /* fork:end fork-sidebar-row-hover-card */
 }
 
 interface SharedTooltipState extends SharedTooltipContent {
@@ -111,7 +120,9 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SharedTooltipState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<SharedTooltipState | null>(null);
-  const lastClosedAt = useRef(0);
+  /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+  const lastClosedAt = useRef(-Infinity);
+  /* fork:end fork-sidebar-row-hover-card */
   const current = useRef<SharedTooltipState | null>(null);
   const hovered = useRef<WeakMap<HTMLElement, HoveredTrigger>>(new WeakMap());
 
@@ -146,10 +157,14 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
         anchor,
         positionAnchor: content.holdPositionOnExit ? createPositionAnchor(anchor) : undefined,
         open: true,
-        instant: active !== null && active.anchor !== anchor && !isLikePlacement(active, content),
+        instant:
+          /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+          content.instant === true ||
+          /* fork:end fork-sidebar-row-hover-card */
+          (active !== null && active.anchor !== anchor && !isLikePlacement(active, content)),
       };
       // A Root that mounts open skips Base UI's mount transition, so the popup would slide in from (0,0).
-      if (!current.current) flushSync(() => commit({ ...next, open: false }));
+      if (!current.current && !next.instant) flushSync(() => commit({ ...next, open: false }));
       const open = current.current?.open === true;
       const reopen = performance.now() - lastClosedAt.current < REOPEN_WINDOW_MS;
       if (immediate || open || reopen) {
@@ -161,7 +176,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
         const next = pending.current;
         pending.current = null;
         if (next) commit(next);
-      }, OPEN_DELAY_MS);
+      }, content.openDelay ?? OPEN_DELAY_MS);
     };
     const hover: SharedTooltipApi["hover"] = (anchor, content, onHover) => {
       hovered.current.set(anchor, { content, onHover });
@@ -177,10 +192,18 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
       // Hover-only triggers can move as soon as the pointer leaves, during the close grace period.
       current.current.positionAnchor?.freeze();
       clearTimer();
+      /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+      const closeDelay = current.current.closeDelay ?? CLOSE_GRACE_MS;
+      if (closeDelay === 0) {
+        lastClosedAt.current = performance.now();
+        commit({ ...current.current, open: false });
+        return;
+      }
+      /* fork:end fork-sidebar-row-hover-card */
       timer.current = setTimeout(() => {
         if (current.current?.open) lastClosedAt.current = performance.now();
         if (current.current) commit({ ...current.current, open: false });
-      }, CLOSE_GRACE_MS);
+      }, closeDelay);
     };
     return {
       hover,
@@ -222,9 +245,10 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
       },
       hide,
       dismiss(anchor) {
+        if (pending.current?.anchor === anchor) clearTimer();
+        if (current.current?.anchor !== anchor || !current.current.open) return;
         clearTimer();
-        if (current.current?.anchor !== anchor) return;
-        if (current.current.open) lastClosedAt.current = 0;
+        lastClosedAt.current = -Infinity;
         current.current.positionAnchor?.freeze();
         commit({ ...current.current, open: false });
       },
@@ -243,12 +267,21 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
   });
 
   const activeAnchor = state?.open ? state.anchor : null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby
-  useEffect(() => {
+  /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+  const mirrorPopupOpen = state?.open === true && state.mirrorPopupOpen === true;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the active trigger DOM element to the shared tooltip popup via aria-describedby (and data-popup-open in layout for Inlet's joined-tab row hover card)
+  useLayoutEffect(() => {
     if (!activeAnchor) return;
+    if (mirrorPopupOpen) activeAnchor.setAttribute("data-popup-open", "");
     setAriaDescribedBy(activeAnchor, popupId, true);
-    return () => setAriaDescribedBy(activeAnchor, popupId, false);
-  }, [activeAnchor, popupId]);
+    return () => {
+      if (mirrorPopupOpen) activeAnchor.removeAttribute("data-popup-open");
+      setAriaDescribedBy(activeAnchor, popupId, false);
+    };
+  }, [activeAnchor, mirrorPopupOpen, popupId]);
+
+  const hoverable = state !== null && (state.closeDelay ?? CLOSE_GRACE_MS) > 0;
+  /* fork:end fork-sidebar-row-hover-card */
 
   return (
     <SharedTooltipContext value={api}>
@@ -257,7 +290,10 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
         <Tooltip
           open={state.open}
           onOpenChange={(open) => {
-            if (!open) api.hide(state.anchor);
+            if (!open) {
+              if (hoverable) api.hide(state.anchor);
+              else api.dismiss(state.anchor);
+            }
           }}
         >
           <TooltipPopup
@@ -268,13 +304,21 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
             sideOffset={state.sideOffset ?? 4}
             variant={state.variant ?? "default"}
             instantPosition={state.instant}
-            className={cn("pointer-events-auto", state.className)}
-            onMouseEnter={() => api.holdOpen()}
-            onMouseLeave={(event) => {
-              const next = event.relatedTarget;
-              if (next instanceof Node && state.anchor.contains(next)) return;
-              api.hide(state.anchor);
-            }}
+            /* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */
+            {...(state.forkNub === undefined ? {} : { forkNub: state.forkNub })}
+            className={cn(hoverable && "pointer-events-auto", state.className)}
+            onMouseEnter={hoverable ? () => api.holdOpen() : undefined}
+            onMouseLeave={
+              hoverable
+                ? (event) => {
+                    const next = event.relatedTarget;
+                    if (next instanceof Node && state.anchor.contains(next)) return;
+                    api.hide(state.anchor);
+                  }
+                : undefined
+            }
+            {...state.popupAttributes}
+            /* fork:end fork-sidebar-row-hover-card */
           >
             {state.render()}
           </TooltipPopup>

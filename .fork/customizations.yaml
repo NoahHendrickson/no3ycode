@@ -11209,17 +11209,17 @@
 
 - id: fork-sidebar-row-hover-card
   intent: >
-    The sidebar thread list mounts one shared Base UI `<Tooltip>` and
-    `<ThreadHoverCardPopup>` via SidebarRowHoverCardProvider instead of a
-    per-row `<Tooltip>` wrapper on every SidebarThreadRow. Per-row Base UI
-    tooltips called ReactDOM.flushSync on every pointer transition and
-    unmounted/remounted a portal on every row switch, stalling the main thread
-    and desktop compositor when sweeping across rows with the right Threads
-    panel open. The shared provider swaps anchor and content in place,
-    preserves the 150ms open delay, 400ms reopen window, 0ms close delay,
-    nested tooltip-trigger suppression, scroll/pointerdown dismissal, keyboard
-    :focus-visible opening, and mirrors data-popup-open + aria-describedby onto
-    the active row element.
+    Sidebar thread rows share the app's single SharedTooltipProvider via
+    useSidebarRowHoverCard instead of mounting a per-row Base UI `<Tooltip>` on
+    every SidebarThreadRow. Per-row `<Tooltip>` roots called ReactDOM.flushSync
+    on every pointer transition and unmounted/remounted a portal on every row
+    switch, stalling the main thread and desktop compositor when sweeping across
+    rows with the right Threads panel open. Minimal per-entry options on
+    SharedTooltipContent (openDelay, closeDelay, instant, forkNub,
+    mirrorPopupOpen, popupAttributes) let sidebar rows preserve their 150ms open
+    delay, 0ms close delay, non-interactive glass popup, nested Base UI
+    tooltip-trigger suppression, and layout-phase data-popup-open mirroring
+    without duplicating SharedTooltipProvider's timer/state machine.
   tier: 4
   files:
     - apps/web/src/custom/SidebarRowHoverCard.tsx
@@ -11227,5 +11227,6 @@
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/ui/shared-tooltip.tsx
   verify:
     - apps/web/src/__fork_guards__/forkSidebarRowHoverCard.test.ts

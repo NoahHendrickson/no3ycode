@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
-import { ThreadHoverCardPopup } from "~/components/ThreadHoverCard";
+import { SharedTooltipProvider } from "~/components/ui/shared-tooltip";
 import {
   Tooltip,
   TooltipPopup,
@@ -12,7 +12,7 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 import { render } from "../../test/render";
-import { SidebarRowHoverCardProvider, useSidebarRowHoverCard } from "./SidebarRowHoverCard";
+import { useSidebarRowHoverCard } from "./SidebarRowHoverCard";
 
 function TestRow(props: {
   readonly label: string;
@@ -63,28 +63,16 @@ function Harness(props: {
   }>;
 }) {
   return (
-    <TooltipScrollDismissArea data-testid="scroll-area" className="h-40 w-60 overflow-y-auto p-2">
-      <SidebarRowHoverCardProvider
-        renderPopup={({ onOpenSplitPair, ...popupProps }) => (
-          <ThreadHoverCardPopup
-            {...popupProps}
-            side="right"
-            align="start"
-            sideOffset={4}
-            instantPosition
-            data-fork-row-hover-card=""
-            data-fork-on-open-pair={onOpenSplitPair ? "" : undefined}
-          />
-        )}
-      >
+    <SharedTooltipProvider>
+      <TooltipScrollDismissArea data-testid="scroll-area" className="h-40 w-60 overflow-y-auto p-2">
         <div className="flex flex-col gap-1">
           {props.rows.map((row) => (
             <TestRow key={row.label} {...row} />
           ))}
         </div>
         <div className="h-96" />
-      </SidebarRowHoverCardProvider>
-    </TooltipScrollDismissArea>
+      </TooltipScrollDismissArea>
+    </SharedTooltipProvider>
   );
 }
 

@@ -194,7 +194,9 @@ function isClosing(popup: HTMLElement): boolean {
   );
 }
 
-function measure(popup: HTMLElement, layer: number, z: number): CutoutHole | null {
+type MeasuredHole = Omit<CutoutHole, "z">;
+
+function measure(popup: HTMLElement, layer: number): MeasuredHole | null {
   if (isClosing(popup)) return null;
   const rect = popup.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return null;
@@ -207,7 +209,6 @@ function measure(popup: HTMLElement, layer: number, z: number): CutoutHole | nul
     height: rect.height,
     radius: Number.parseFloat(style.borderTopLeftRadius) || 0,
     layer,
-    z,
   };
 }
 
@@ -402,7 +403,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
    * Frosts the popup if it sits inside the draft card; true if it does. A
    * closing popup keeps whatever it had, so it fades out on the same frost.
    */
-  const frost = (popup: HTMLElement, hole: CutoutHole, stages: Array<DraftStage>): boolean => {
+  const frost = (popup: HTMLElement, hole: Rect, stages: Array<DraftStage>): boolean => {
     const box = { ...hole, borderLeft: popup.clientLeft, borderTop: popup.clientTop };
     let stage: DraftStage | null = null;
     let placement: Record<string, string> | null = null;
@@ -440,63 +441,55 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
       if (!popup.isConnected) frosted.delete(popup);
     }
     if (placed.length === 0 && masked.size === 0) return false;
-    const holes: Array<CutoutHole> = [];
-    let stages: Array<DraftStage> | undefined;
-    const layerZCache = new Map<number, number>();
-    const zOfLayer = (index: number): number => {
-      let z = layerZCache.get(index);
-      if (z === undefined) {
-        const element = layers[index];
-        z = element === undefined ? 0 : paintZ(element);
-        layerZCache.set(index, z);
-      }
-      return z;
-    };
-    const sidebar =
-      placed.length > 0 && mode === "sidebar" && isForkSidebarLiquidGlassApplied()
-        ? sidebarGlassRect(appRoot)
-        : null;
-    const panel = placed.length > 0 && mode === "sidebar" ? panelGlassRect(appRoot) : null;
-    for (const { popup, layer } of placed) {
-      if (mode === "sidebar") {
-        // Measure without reading z-index unless the popup actually needs a cutout hole.
-        const hole = measure(popup, layer, 0);
+    const measuredHoles: Array<MeasuredHole> = [];
+    if (placed.length > 0) {
+      let stages: Array<DraftStage> | undefined;
+      const sidebar =
+        mode === "sidebar" && isForkSidebarLiquidGlassApplied() ? sidebarGlassRect(appRoot) : null;
+      const panel = mode === "sidebar" ? panelGlassRect(appRoot) : null;
+      for (const { popup, layer } of placed) {
+        const hole = measure(popup, layer);
         // A closing popup keeps its stamp and gives its hole back, as in window mode.
         if (hole === null) continue;
-        const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
-          ? "glass"
-          : sidebar !== null && within(hole, sidebar)
+        if (mode === "sidebar") {
+          const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
             ? "glass"
-            : (sidebar !== null && overlaps(hole, sidebar)) ||
-                (panel !== null && overlaps(hole, panel))
-              ? "solid"
-              : null;
-        if (popup.getAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE) !== stamp) {
-          if (stamp === null) popup.removeAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE);
-          else popup.setAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE, stamp);
-          frostChanged = true;
+            : sidebar !== null && within(hole, sidebar)
+              ? "glass"
+              : (sidebar !== null && overlaps(hole, sidebar)) ||
+                  (panel !== null && overlaps(hole, panel))
+                ? "solid"
+                : null;
+          if (popup.getAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE) !== stamp) {
+            if (stamp === null) popup.removeAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE);
+            else popup.setAttribute(FORK_LIQUID_GLASS_POPUP_ATTRIBUTE, stamp);
+            frostChanged = true;
+          }
+          if (stamp === "glass") measuredHoles.push(hole);
+          continue;
         }
-        if (stamp === "glass") holes.push({ ...hole, z: zOfLayer(layer) });
-        continue;
-      }
-      const hole = measure(popup, layer, zOfLayer(layer));
-      if (hole === null) continue;
-      stages ??= draftStages(appRoot);
-      // The frost layer paints only on dropdown-glass (theme.custom.glass.css).
-      if (!frost(popup, hole, popup.classList.contains("dropdown-glass") ? stages : [])) {
-        holes.push(hole);
+        stages ??= draftStages(appRoot);
+        // The frost layer paints only on dropdown-glass (theme.custom.glass.css).
+        if (!frost(popup, hole, popup.classList.contains("dropdown-glass") ? stages : [])) {
+          measuredHoles.push(hole);
+        }
       }
     }
 
     const surfaces: Array<CutoutSurface<HTMLElement>> = [];
-    if (holes.length > 0) {
+    const holes: Array<CutoutHole> = [];
+    if (measuredHoles.length > 0) {
+      const zs = layers.map(paintZ);
+      for (const hole of measuredHoles) {
+        holes.push({ ...hole, z: zs[hole.layer] ?? 0 });
+      }
       const toRect = (element: Element): Rect => {
         const rect = element.getBoundingClientRect();
         return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
       };
       surfaces.push({ key: appRoot, layer: -1, z: 0, rect: toRect(appRoot) });
       layers.forEach((element, layer) =>
-        surfaces.push({ key: element, layer, z: zOfLayer(layer), rect: toRect(element) }),
+        surfaces.push({ key: element, layer, z: zs[layer] ?? 0, rect: toRect(element) }),
       );
     }
     const plan = planCutout(surfaces, holes);
