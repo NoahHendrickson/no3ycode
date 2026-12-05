@@ -88,6 +88,9 @@ function HostCounts(props: {
 /** The arm's column: the favicon's centre, where it hangs from, and where it ends, 8pt short of
     a branch's mark. */
 const RAIL_X = 8;
+/** A sprint's tile is wider than the favicons; its arm hangs from the tile's centre. */
+const SPRINT_TILE_HEIGHT = 26;
+const SPRINT_RAIL_X = (SPRINT_TILE_HEIGHT * SPRINT_TILE_ASPECT) / 2;
 const RAIL_END = 24;
 const ARM_STROKE = 1.25;
 const LINE_GAP = 8;
@@ -102,23 +105,24 @@ type Rail = "through" | "branch" | "last";
 /** One line's piece of the arm, from the gap above it: straight through, or turning into the line
     (and, for a branch with more below it, going on down). One path per line, so a translucent ink
     never doubles where pieces meet. */
-function railPath(rail: Rail, gapAbove: number, height: number): string {
+function railPath(rail: Rail, gapAbove: number, height: number, x: number): string {
   const bottom = gapAbove + height;
   const middle = gapAbove + height / 2;
-  const curve = `C ${RAIL_X} ${middle - 2.77} ${RAIL_X + 2.41} ${middle} ${RAIL_X + 5.375} ${middle} H ${RAIL_END}`;
+  const curve = `C ${x} ${middle - 2.77} ${x + 2.41} ${middle} ${x + 5.375} ${middle} H ${RAIL_END}`;
   switch (rail) {
     case "through":
-      return `M ${RAIL_X} 0 V ${bottom}`;
+      return `M ${x} 0 V ${bottom}`;
     case "branch":
-      return `M ${RAIL_X} 0 V ${bottom} M ${RAIL_X} ${middle - 6.2} ${curve}`;
+      return `M ${x} 0 V ${bottom} M ${x} ${middle - 6.2} ${curve}`;
     case "last":
-      return `M ${RAIL_X} 0 V ${middle - 6.2} ${curve}`;
+      return `M ${x} 0 V ${middle - 6.2} ${curve}`;
   }
 }
 
 /** A line under the title with its piece of the arm, drawn once the line has a height. */
 function TreeLine(props: {
   readonly rail: Rail | null;
+  readonly railX: number;
   readonly gapAbove: number;
   readonly color: string;
   readonly children: ReactNode;
@@ -134,7 +138,7 @@ function TreeLine(props: {
           style={{ position: "absolute", left: 0, top: -props.gapAbove }}
         >
           <Path
-            d={railPath(props.rail, props.gapAbove, height)}
+            d={railPath(props.rail, props.gapAbove, height, props.railX)}
             stroke={props.color}
             strokeWidth={ARM_STROKE}
             fill="none"
@@ -251,6 +255,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   const { thread, counts, tree, pullRequest, morePullRequests } = props.item;
   const counted = countsLabel(counts);
   const hasTree = tree.branches.length > 0;
+  const railX = isSprintThread(thread.source) ? SPRINT_RAIL_X : RAIL_X;
   // A row showing a message match keeps to it; the tree waits for the search to clear.
   const treeShown = hasTree && props.treeCollapsed === false && !props.searchMatch;
   const hasMeta = pullRequest !== null || counted !== "";
@@ -351,8 +356,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {isSprintThread(thread.source) ? (
-                // Sized to the 16pt favicon column other threads use, so their titles line up.
-                <No3ySprintTile sprint={thread} size={16 / SPRINT_TILE_ASPECT} />
+                <No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />
               ) : props.project === null ? (
                 <View style={{ width: 16, height: 16 }} />
               ) : (
@@ -396,6 +400,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
             {hasMeta ? (
               <TreeLine
                 rail={treeShown ? "through" : null}
+                railX={railX}
                 gapAbove={RAIL_START_GAP}
                 color={palette.metaInk}
               >
@@ -426,6 +431,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
               <TreeLine
                 key={line.key}
                 rail={index === treeLines.length - 1 ? "last" : "branch"}
+                railX={railX}
                 gapAbove={hasMeta || index > 0 ? LINE_GAP : RAIL_START_GAP}
                 color={palette.metaInk}
               >

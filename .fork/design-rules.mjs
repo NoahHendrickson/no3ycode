@@ -152,6 +152,8 @@ export const DESIGN_LINT_ALLOWLIST = [
     "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
+    // The header tile and its fill and size picker, whose swatches are the storied tile.
+    "sprints/SprintTilePicker.tsx": { SprintTilePicker: "SprintTileMark" },
     "ForkSubagentGroup.tsx": {
       ForkSubagentGroup: "ForkSubagentStartLineView",
       ForkSubagentNotice: "ForkSubagentStartLineView",

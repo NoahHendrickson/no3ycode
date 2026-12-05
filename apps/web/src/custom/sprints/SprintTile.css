@@ -11,3 +11,8 @@
   box-shadow: var(--sprint-tile-edge-dark);
   border-radius: var(--sprint-tile-radius-dark);
 }
+
+/* A sprint's row is taller around its tile, so the Flat theme's row corner grows with it. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row] {
+  --fork-flat-radius: 16px;
+}

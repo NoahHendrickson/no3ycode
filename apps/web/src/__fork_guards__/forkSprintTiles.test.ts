@@ -35,11 +35,11 @@ describe("fork guard: fork-sprint-tiles", () => {
     const rowStart = sidebar.indexOf("const SidebarThreadRow = memo(");
     const rowEnd = sidebar.indexOf("export default function Sidebar(", rowStart);
     const row = sidebar.slice(rowStart, rowEnd);
-    expect(row).toContain("isSprintThread(thread.source) ? <SprintTile");
+    expect(row).toContain("<SprintTile sprint={thread} size={26} />");
     expect(row).toContain("sprintTile ??");
     expect(row).toContain("const titleLead =");
     expect(row).toContain("{titleLead}");
-    expect(header).toContain("<SprintTile sprint={shell}");
+    expect(header).toContain("<SprintTilePicker sprint={shell} size={26}");
     expect(mobileRows).toContain("<No3ySprintTile");
   });
 

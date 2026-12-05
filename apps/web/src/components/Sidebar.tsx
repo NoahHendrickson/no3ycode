@@ -440,7 +440,10 @@ import {
   SidebarV2CompactCardLead,
   SidebarV2ThreadCardCompactMarks,
 } from "~/custom/SidebarV2ThreadCardCompactMarks";
-import { useSidebarV2CompactCards } from "~/custom/sidebarV2CompactCards";
+import {
+  useSidebarV2CompactCards,
+  useSidebarV2ListSectionCompactCards,
+} from "~/custom/sidebarV2CompactCards";
 import { WorktreeIcon } from "~/custom/icons/WorktreeIcon";
 /* fork:end sidebar-v2-compact-cards */
 /* fork:begin sidebar-v2-list-animation — see .fork/customizations.yaml#sidebar-v2-list-animation */
@@ -1666,7 +1669,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-card-rows */
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
-  const sprintTile = isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null;
+  const sprintTile = isSprintThread(thread.source) ? (
+    <SprintTile sprint={thread} size={26} />
+  ) : null;
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
      What leads a card's title: a sprint's tile, else on a compact card the project favicon (a
@@ -1747,8 +1752,18 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
              The theme's hook for both row shapes, so no rule keys on test ids. */
           data-fork-thread-row=""
           /* fork:end fork-inlet-theme */
+          /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
+          data-fork-sprint-row={sprintTile === null ? undefined : ""}
+          /* fork:end fork-sprint-tiles */
           aria-busy={isRegeneratingTitle || undefined}
-          className={cn(rowSurfaceClassName, "flex min-h-9 items-center gap-2.5 px-2.5")}
+          className={cn(
+            rowSurfaceClassName,
+            "flex min-h-9 items-center gap-2.5 px-2.5",
+            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+               The favicon's 10px above and below, around the taller tile. */
+            sprintTile !== null && "py-2.5",
+            /* fork:end fork-sprint-tiles */
+          )}
           onClick={handleClick}
           onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
@@ -1933,6 +1948,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
            The theme's hook for both row shapes, so no rule keys on test ids. */
         data-fork-thread-row=""
         /* fork:end fork-inlet-theme */
+        /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
+        data-fork-sprint-row={sprintTile === null ? undefined : ""}
+        /* fork:end fork-sprint-tiles */
         aria-busy={isRegeneratingTitle || undefined}
         className={rowSurfaceClassName}
         onClick={handleClick}
@@ -1963,6 +1981,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
               : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
             /* fork:end sidebar-v2-compact-cards */
+            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+               A sprint's tile sits as far from the card's left edge as from its top. */
+            sprintTile !== null && (props.compact === true ? "pl-1.75" : "pl-2"),
+            /* fork:end fork-sprint-tiles */
           )}
         >
           {/* fork:end sidebar-v2-card-rows */}
@@ -1975,7 +1997,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 status slot below. */}
           <div
             className={cn(
-              "flex h-sidebar-18 min-h-sidebar-18 min-w-0 items-center",
+              "flex min-h-sidebar-18 min-w-0 items-center",
+              /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+                 A sprint's tile is taller than the line, so its card grows and keeps its padding. */
+              sprintTile === null && "h-sidebar-18",
+              /* fork:end fork-sprint-tiles */
               SIDEBAR_V2_CARD_ALIGNMENT.titleGap,
             )}
           >
@@ -2285,6 +2311,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end sidebar-v2-status-grouping */
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
   const [compactCards, setCompactCards] = useSidebarV2CompactCards();
+  const [listSectionCompactCards, setListSectionCompactCards] =
+    useSidebarV2ListSectionCompactCards();
   /* fork:end sidebar-v2-compact-cards */
   const {
     settleThread,
@@ -5089,7 +5117,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
         isPinned={thread.pinnedAt != null}
         /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-        compact={compactCards}
+        compact={options.inListSection === true ? listSectionCompactCards : compactCards}
         /* fork:end sidebar-v2-compact-cards */
         /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
         onOpenSplitPair={options.onOpenSplitPair === true}
@@ -5224,14 +5252,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-     The Sprints and Coordinators headers carry only the Compact cards gear: grouping and the
-     project add, sort and scope never touch their cards. Chat shows no list settings at all. */
+     The Sprints and Coordinators headers carry only their own Compact cards gear, apart from the
+     thread list's: grouping and the project add, sort and scope never touch their cards. Chat shows no list settings at all. */
   const renderListSectionSettings = modePolicy.chat
     ? undefined
     : (onMenuOpenChange: (open: boolean) => void) => (
         <SidebarV2CardSettingsMenu
-          compactCards={compactCards}
-          onCompactCardsChange={setCompactCards}
+          compactCards={listSectionCompactCards}
+          onCompactCardsChange={setListSectionCompactCards}
           onMenuOpenChange={onMenuOpenChange}
         />
       );
