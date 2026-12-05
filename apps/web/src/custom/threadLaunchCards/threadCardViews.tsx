@@ -12,7 +12,12 @@ import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPending
 import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
 import type { ForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
-import { CheckIcon, GitMergeIcon } from "../icons/lucide-hugeicons";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  GitMergeIcon,
+} from "../icons/lucide-hugeicons";
 import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
@@ -272,5 +277,114 @@ export function ForkThreadOpenButton(props: { readonly onClick: () => void }) {
     >
       Open thread
     </button>
+  );
+}
+
+/** A merge card's line tone: merged, the one merging now, one still to come, or one that failed. */
+export type ForkMergeLineTone = "done" | "now" | "later" | "failed";
+
+const MERGE_STAGE_TONE: Record<ForkMergeLineTone, string> = {
+  done: "text-muted-foreground",
+  now: "text-foreground",
+  later: "text-muted-foreground",
+  failed: "text-destructive",
+};
+
+/** One PR of a merge card: its thread's mark, its chip, its thread's title, and where it stands. */
+export function ForkMergeCardLineView(props: {
+  readonly mark: ReactNode;
+  readonly chip: ReactNode;
+  readonly title: string;
+  readonly stage: string;
+  readonly tone: ForkMergeLineTone;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <li
+      className="flex min-w-0 items-center gap-2 border-t border-border px-3 py-1.5 text-sm first:border-t-0"
+      data-fork-merge-card-line={props.tone}
+    >
+      {props.chip}
+      <button
+        type="button"
+        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
+        onClick={props.onOpenThread}
+      >
+        {props.mark}
+        <span className="truncate">{props.title}</span>
+      </button>
+      <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+    </li>
+  );
+}
+
+/** Several PRs that merge together, as one card: a header saying what is happening, with its
+    count or action on the right, over a line per PR in merge order. A finished queue folds to its
+    header, which opens it again. */
+export function ForkMergeCardView(props: {
+  readonly kind: "queue" | "ready" | "done";
+  readonly title: string;
+  readonly aside: ReactNode;
+  /** Null while folded. */
+  readonly lines: ReactNode;
+  /** A finished queue's header opens and folds its lines. */
+  readonly onToggle?: (() => void) | undefined;
+}) {
+  const folded = props.lines === null;
+  const header =
+    props.onToggle === undefined ? (
+      <div className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+        <span className="min-w-0 truncate">{props.title}</span>
+        <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+          {props.aside}
+        </span>
+      </div>
+    ) : (
+      <button
+        type="button"
+        aria-expanded={!folded}
+        className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left text-sm outline-none hover:bg-accent/40 focus-visible:bg-accent/40"
+        onClick={props.onToggle}
+      >
+        <CheckIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 truncate">{props.title}</span>
+        <span className="ms-auto flex shrink-0 items-center text-muted-foreground">
+          {folded ? (
+            <ChevronRightIcon aria-hidden className="size-3.5" />
+          ) : (
+            <ChevronDownIcon aria-hidden className="size-3.5" />
+          )}
+        </span>
+      </button>
+    );
+  return (
+    <div
+      className={`${FORK_THREAD_CARD_SURFACE} w-full max-w-xl`}
+      data-fork-merge-card={props.kind}
+    >
+      {header}
+      {folded ? null : <ul className="border-t border-border">{props.lines}</ul>}
+    </div>
+  );
+}
+
+/** A ready group's Merge all: sends each thread its turn, then holds on "Sent to threads". */
+export function ForkMergeAllChipView(props: {
+  readonly sent: boolean;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}) {
+  const { sent } = props;
+  return (
+    <ComposerControl
+      size="xs"
+      data-fork-composer-status-chip="merge"
+      disabled={props.disabled || sent}
+      onClick={props.onClick}
+    >
+      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
+      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+      {sent ? "Sent to threads" : "Merge all in order"}
+    </ComposerControl>
   );
 }

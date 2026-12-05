@@ -107,6 +107,19 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readyCard).toContain("disabled={!canSend || !props.ready}");
   });
 
+  it("tells thread rows where every launched row sits, so merge cards stand in for them", () => {
+    // Without the key the rows never learn of a merge card and draw a row and a card per thread.
+    expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
+      "forkThreadRowPlacesKey: forkThreadRowPlacesKey(rows, activeThreadEnvironmentId),",
+    );
+    expect(readSibling("../components/chat/timelineRowContext.ts")).toContain(
+      "forkThreadRowPlacesKey?: string;",
+    );
+    expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toContain(
+      'useForkMergeCards(ctx.forkThreadRowPlacesKey ?? "")',
+    );
+  });
+
   it("answers a thread's open question or approval inline, and only inline in a sprint", () => {
     const rows = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     expect(rows).toContain("<ForkThreadRequestCard");

@@ -13,6 +13,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import {
   AuthOrchestrationOperateScope,
   type RunId,
+  type ScopedThreadRef,
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 
@@ -80,7 +81,7 @@ export function ForkThreadReadyToMerge(props: {
         offersMerge ? (
           <ForkMergeRequestChip
             disabled={!canSend || !props.ready}
-            sentKey={`${environmentId}:${thread.id}:${link.url}`}
+            sentKey={mergeSentKey(scopeThreadRef(environmentId, thread.id), link.url)}
             latestRunId={thread.latestRun?.runId ?? null}
             onSend={() =>
               tellThread(
@@ -100,17 +101,24 @@ export function ForkThreadReadyToMerge(props: {
   );
 }
 
-/** Merges sent, by `environmentId:threadId:url`, each with the thread's latest run when it was
-    sent: outside the chip, since the conversation list remounts its rows. */
-const useSentMerges = create<{ readonly sentAt: Readonly<Record<string, RunId | null>> }>(() => ({
-  sentAt: {},
-}));
+/** A sent merge's key: the thread and the PR. */
+export function mergeSentKey(threadRef: ScopedThreadRef, url: string): string {
+  return `${threadRef.environmentId}:${threadRef.threadId}:${url}`;
+}
 
-function markMergeSent(key: string, latestRunId: RunId | null): void {
+/** Merges sent, by mergeSentKey, each with the thread's latest run when it was sent: outside the
+    chip, since the conversation list remounts its rows. A merge card's Merge all marks them too. */
+export const useSentMerges = create<{ readonly sentAt: Readonly<Record<string, RunId | null>> }>(
+  () => ({
+    sentAt: {},
+  }),
+);
+
+export function markMergeSent(key: string, latestRunId: RunId | null): void {
   useSentMerges.setState((state) => ({ sentAt: { ...state.sentAt, [key]: latestRunId } }));
 }
 
-function clearMergeSent(key: string): void {
+export function clearMergeSent(key: string): void {
   useSentMerges.setState((state) => ({
     sentAt: Object.fromEntries(Object.entries(state.sentAt).filter(([sent]) => sent !== key)),
   }));
