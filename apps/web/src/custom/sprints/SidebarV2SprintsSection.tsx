@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 
-import { Package04Icon } from "../icons/lucide-hugeicons";
+import { StructureFolderIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 import type { SidebarV2SectionTrailing } from "../SidebarV2StatusSectionHeader";
 
@@ -20,7 +20,7 @@ export function SidebarV2SprintsSection(props: {
     <SidebarV2ListSection
       data-fork-sprints-row=""
       label="Projects"
-      icon={Package04Icon}
+      icon={StructureFolderIcon}
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}

@@ -6,7 +6,7 @@ import { FolderPlusIcon } from "lucide-react";
 import {
   ArrowUpDownIcon,
   CoordinatorIcon,
-  Package04Icon,
+  StructureFolderIcon,
   SettingsIcon,
 } from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
@@ -105,7 +105,7 @@ export const ListSections: Story = {
   render: (args) => (
     <Stack gap={1}>
       {[
-        { label: "Projects", testId: "sprints", icon: Package04Icon },
+        { label: "Projects", testId: "sprints", icon: StructureFolderIcon },
         { label: "Coordinators", testId: "coordinators", icon: CoordinatorIcon },
       ].map((section) => (
         <Header
