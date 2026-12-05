@@ -42,7 +42,7 @@ import { useEffect, type ComponentProps, type ReactElement, type ReactNode } fro
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { ChecksFailingMark, ChecksRunningMark } from "./No3yChecksMarks";
+import { ChecksCiPill } from "./No3yChecksMarks";
 import { AppActivityIndicator } from "../src/components/ui/AppActivityIndicator";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -619,7 +619,7 @@ function pillSpec(
 
 /**
  * The thread's pull request on its state's tinted glass (palette.prPill), a stack or several as
- * the layers glyph with how many more, and a running or failing checks mark on an open one.
+ * the layers glyph with how many more, and an open one's CI pill at its end.
  */
 function PullRequestPill(props: {
   readonly pr: ThreadPrPresentation;
@@ -636,7 +636,9 @@ function PullRequestPill(props: {
       ? ", checks running"
       : checksState === "failing"
         ? ", checks failing"
-        : "";
+        : checksState === "passing"
+          ? ", checks passing"
+          : "";
   return (
     <Pill
       accessibilityLabel={`${pr.accessibilityLabel}${checks}`}
@@ -655,8 +657,15 @@ function PullRequestPill(props: {
       {look.several && look.more > 0 ? (
         <PillText color={colors.ink}>{`${look.more}+`}</PillText>
       ) : null}
-      {checksState === "pending" ? <ChecksRunningMark color={palette.statusAttention} /> : null}
-      {checksState === "failing" ? <ChecksFailingMark color={palette.statusFailed} /> : null}
+      {checksState === null ? null : (
+        // Inset 4pt from the pill on every side it touches, corners concentric with the pill's.
+        <ChecksCiPill
+          checks={checksState}
+          ink={colors.ink}
+          palette={palette}
+          style={{ height: 24, borderRadius: 10, paddingHorizontal: 6, marginRight: -4 }}
+        />
+      )}
     </Pill>
   );
 }

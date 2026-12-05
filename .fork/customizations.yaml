@@ -10294,7 +10294,8 @@
     render only: state, the spoken label, opening and the long-press menu come
     from the upstream row's useLinkedPullRequestModel and LinkedPullRequestMenu,
     fenced in LinkedPullRequestList.tsx so both surfaces behave the same. The
-    checks marks live in fork/No3yChecksMarks.tsx, shared with the status pill.
+    checks marks live in fork/No3yChecksMarks.tsx, beside the CI pill (a dot and
+    "CI", as the Mac PR chip draws it) that the status pill and row chips share.
   tier: 4
   files:
     - apps/mobile/fork/No3yLinkedPullRequestCards.tsx

@@ -1,10 +1,15 @@
 /**
- * Pull request checks marks on no3y iOS: the status pill, the linked pull request cards and the
- * Pull requests list cards —
+ * Pull request checks on no3y iOS: the CI pill inside the status pill's and the row chips' pull
+ * request, and the marks on the linked pull request cards and the Pull requests list cards —
  * see `.fork/customizations.yaml#no3y-linked-pr-row`.
  */
+import type { PullRequestChecksState } from "@t3tools/contracts";
+import type { ViewStyle } from "react-native";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+
+import { AppText as Text } from "../src/components/ui/AppText";
+import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 
 const MARK_SIZE = 16;
 
@@ -44,6 +49,51 @@ export function ChecksFailingMark(props: { readonly color: string }) {
       <Svg width={14} height={14} viewBox="0 0 14 14">
         <Circle cx={7} cy={7} r={4} fill={props.color} />
       </Svg>
+    </View>
+  );
+}
+
+function checksColor(checks: PullRequestChecksState, palette: FlatGlassPalette): string {
+  switch (checks) {
+    case "pending":
+      return palette.statusAttention;
+    case "failing":
+      return palette.statusFailed;
+    case "passing":
+      return palette.statusWorking;
+  }
+}
+
+/** An open pull request's CI as the Mac's PR chip draws it: an inset pill on a dark wash with a
+    still dot (amber running, green passing, red failing) and "CI" in the chip's ink. Callers set
+    its height, corners and inset so it sits concentric with their chip. */
+export function ChecksCiPill(props: {
+  readonly checks: PullRequestChecksState;
+  readonly ink: string;
+  readonly palette: FlatGlassPalette;
+  readonly style: Pick<ViewStyle, "height" | "borderRadius" | "paddingHorizontal" | "marginRight">;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        backgroundColor: props.palette.checksWash,
+        ...props.style,
+      }}
+    >
+      <View
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: checksColor(props.checks, props.palette),
+        }}
+      />
+      <Text style={{ ...NO3Y_FONT.regular, fontSize: 11, lineHeight: 16, color: props.ink }}>
+        CI
+      </Text>
     </View>
   );
 }

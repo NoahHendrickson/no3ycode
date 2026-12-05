@@ -23,6 +23,7 @@ import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
 import { NO3Y_FONT, NO3Y_STATUS_MARK_SIZE, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon } from "./HugeIcon";
+import { ChecksCiPill } from "./No3yChecksMarks";
 import { no3yHostRowActivity } from "./no3yHostSheet";
 import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
@@ -83,17 +84,6 @@ export function rowChips(
   ];
 }
 
-function checksColor(checks: PullRequestChecksState, palette: FlatGlassPalette): string {
-  switch (checks) {
-    case "pending":
-      return palette.statusAttention;
-    case "failing":
-      return palette.statusFailed;
-    case "passing":
-      return palette.statusWorking;
-  }
-}
-
 /** Kit Row PR chip 28:279: 22pt, 8pt corners, the PR pill's tint and ink (a draft on the control
     surface), and an open PR's checks in an inset pill with 5pt corners. */
 export function RowPullRequestChip(props: {
@@ -120,29 +110,12 @@ export function RowPullRequestChip(props: {
         {chip.number}
       </Text>
       {chip.checks === null ? null : (
-        <View
-          style={{
-            height: 16,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 4,
-            paddingHorizontal: 4,
-            borderRadius: 5,
-            backgroundColor: "rgba(0, 0, 0, 0.25)",
-          }}
-        >
-          <View
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: checksColor(chip.checks, palette),
-            }}
-          />
-          <Text style={{ ...NO3Y_FONT.regular, fontSize: 11, lineHeight: 16, color: pill.ink }}>
-            CI
-          </Text>
-        </View>
+        <ChecksCiPill
+          checks={chip.checks}
+          ink={pill.ink}
+          palette={palette}
+          style={{ height: 16, borderRadius: 5, paddingHorizontal: 4 }}
+        />
       )}
     </View>
   );
