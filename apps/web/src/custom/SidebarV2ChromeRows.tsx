@@ -781,12 +781,11 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
 export function SidebarV2CardSettingsMenu(props: {
   readonly compactCards: boolean;
   readonly onCompactCardsChange: (compactCards: boolean) => void;
-  /** A bot Threads panel's earlier card, with the model and an arm; absent elsewhere. */
-  readonly detailedCards?: boolean;
-  readonly onDetailedCardsChange?: (detailedCards: boolean) => void;
   readonly onMenuOpenChange: (open: boolean) => void;
   /** The surface its menu takes (`data-fork-tab-menu`): the sidebar's, or a bot Threads panel's. */
   readonly tabMenu?: "sidebar" | "bot-threads";
+  /** More items after Compact cards. */
+  readonly children?: ReactNode;
 }) {
   const gt = useGT();
   const label = gt({ context: "sidebar section menu button" })`View settings`;
@@ -826,15 +825,7 @@ export function SidebarV2CardSettingsMenu(props: {
         >
           {gt({ context: "sidebar view setting" })`Compact cards`}
         </OptionCheckboxItem>
-        {props.onDetailedCardsChange === undefined ? null : (
-          <OptionCheckboxItem
-            checked={props.detailedCards === true}
-            onCheckedChange={props.onDetailedCardsChange}
-            testId="bot-threads-detailed-cards-toggle"
-          >
-            {gt({ context: "sidebar view setting" })`Detailed cards`}
-          </OptionCheckboxItem>
-        )}
+        {props.children}
       </MenuPopup>
     </Menu>
   );

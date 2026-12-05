@@ -21,7 +21,7 @@ import { render } from "../../../test/render";
 import {
   BOT_THREADS_COMPACT_CARDS_STORAGE_KEY,
   BOT_THREADS_DETAILED_CARDS_STORAGE_KEY,
-} from "../bots/botThreadsCompactCards";
+} from "../bots/botThreadsCardLayout";
 import { closeBotThreadsPanel, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
 
 // The socket is the only fake layer; see test/appScenarios.renders.tsx.

@@ -277,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "69b1dc8f4e11dfbd",
+    "hash": "0339b617db19dcac",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -352,7 +352,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "2320afd36155e672",
+    "hash": "3c82dd0b5ded0ffd",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -361,7 +361,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "c0fdd516a3ffce96",
+    "hash": "49b387377b086ad5",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -370,7 +370,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "7690405a6b8d5f6d",
+    "hash": "cf8d08eb42f556d9",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
@@ -418,7 +418,7 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "270ead424395c308",
+    "hash": "cab0fec1eea1b36d",
     "node": null,
     "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
   },

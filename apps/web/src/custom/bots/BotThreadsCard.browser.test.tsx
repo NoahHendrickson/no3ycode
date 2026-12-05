@@ -21,7 +21,8 @@ function card(props: Partial<ComponentProps<typeof BotThreadsCardView>>) {
   return (
     <ul className="w-80">
       <BotThreadsCardView
-        compact={false}
+        layout="simple"
+        question={null}
         status={null}
         seed="simple-card-test"
         title="Redesign the cart drawer"
@@ -45,6 +46,13 @@ it("ends the title line in the provider's tile, named for its model and effort",
   await using screen = await render(card({}), { router: false });
   await expect.element(screen.getByRole("img", { name: "Opus 5.5 · High" })).toBeVisible();
   expect(screen.container.querySelector("[data-fork-bot-row-detail]")).toBeNull();
+});
+
+it("draws no tile while the provider's mark cannot draw", async () => {
+  await using screen = await render(card({ model: { ...MODEL, driver: null } }), {
+    router: false,
+  });
+  expect(screen.container.querySelector("[data-fork-bot-row-provider]")).toBeNull();
 });
 
 it("says what the card is doing, else its state, else its PR's checks, else Idle", async () => {
@@ -88,7 +96,7 @@ it("shows a card's open question in place of its state, on up to two lines", asy
 });
 
 it("keeps the earlier card under Detailed cards: the model under the title, no tile", async () => {
-  await using screen = await render(card({ detailed: true, statusLine: "Running vp" }), {
+  await using screen = await render(card({ layout: "detailed", statusLine: "Running vp" }), {
     router: false,
   });
   expect(screen.container.querySelector("[data-fork-bot-row-provider]")).toBeNull();

@@ -47,7 +47,6 @@ import { useBotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsPanelControls } from "./BotThreadsPanelControls";
 import { type BotWorkGroupKey, type BotWorkRow, filterBotWork, groupBotWork } from "./botWork";
 import {
-  clearBotThreadsFilters,
   closeBotThreadsPanel,
   EMPTY_BOT_THREADS_VIEW,
   updateBotThreadsView,
@@ -167,7 +166,7 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
     botKey,
     view,
     all,
-    groups: filterBotWork(all, { ...view, query: view.query ?? "" }),
+    groups: filterBotWork(all, view),
     folded,
     toggleFolded: (key: BotWorkGroupKey) =>
       setFolded((previous) => {
@@ -229,12 +228,12 @@ export function BotThreadsSearchBar(props: {
           aria-label="Search threads"
           data-testid="bot-threads-search-input"
           placeholder="Search threads"
-          value={view.query ?? ""}
+          value={view.query}
           onChange={(event) => updateBotThreadsView(botKey, { query: event.target.value })}
           onKeyDown={(event) => {
-            if (event.key !== "Escape" || !view.query) return;
+            if (event.key !== "Escape" || view.query === "") return;
             event.stopPropagation();
-            updateBotThreadsView(botKey, { query: null });
+            updateBotThreadsView(botKey, { query: "" });
           }}
         />
       </InputGroup>
@@ -268,10 +267,7 @@ export function BotThreadsListBody(props: {
     <div className="flex flex-col items-start gap-2 px-3.5 py-3">
       <p className="text-sm text-muted-foreground">No threads match.</p>
       <Button
-        onClick={() => {
-          clearBotThreadsFilters(listing.botKey);
-          if (listing.view.query !== null) updateBotThreadsView(listing.botKey, { query: "" });
-        }}
+        onClick={() => updateBotThreadsView(listing.botKey, EMPTY_BOT_THREADS_VIEW)}
         size="xs"
         variant="outline"
       >

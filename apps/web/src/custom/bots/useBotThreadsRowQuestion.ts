@@ -1,34 +1,25 @@
 /**
- * A panel row's open question, for a card that needs input — see
+ * A panel row's open question, for a card that needs input, in the desktop app — see
  * `.fork/customizations.yaml#fork-bot-work-threads`. Only those rows read their thread's detail,
- * as the conversation's inline question cards do (childRequestControls), and a derived string
- * wakes the row only when the words change.
+ * as the conversation's inline question cards do (childRequestControls).
  */
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
 
 import { derivePendingUserInputs } from "~/session-logic";
 import { environmentThreadDetails } from "~/state/threads";
 
-const NO_QUESTION_ATOM = Atom.make<string | null>(null).pipe(
-  Atom.withLabel("fork-bot-row-question:none"),
-);
+import { botThreadsRowDetailAtom } from "./botThreadsRowDetailAtom";
 
-const questionAtomFamily = Atom.family((key: string) => {
-  const ref = parseScopedThreadKey(key);
-  // Keys come only from scopedThreadKey below.
-  if (ref === null) throw new Error(`Not a scoped thread key: ${key}`);
-  return Atom.make((get) => {
-    const requests = get(environmentThreadDetails.pendingRequestsAtom(ref));
-    if (requests === null) return null;
-    const [first] = derivePendingUserInputs(requests.userInputs);
-    return first?.questions[0]?.question ?? null;
-  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`fork-bot-row-question:${key}`));
+const questionAtom = botThreadsRowDetailAtom("fork-bot-row-question", (get, ref) => {
+  const requests = get(environmentThreadDetails.pendingRequestsAtom(ref));
+  if (requests === null) return null;
+  const [first] = derivePendingUserInputs(requests.userInputs);
+  return first?.questions[0]?.question ?? null;
 });
 
-/** The first open question's words; null unless the card needs input, and while it loads. */
+/** The first open question's words; null unless the card needs input, in a browser, and while
+    it loads (the card then says its state). */
 export function useBotThreadsRowQuestion(ref: ScopedThreadRef, needsInput: boolean): string | null {
-  return useAtomValue(needsInput ? questionAtomFamily(scopedThreadKey(ref)) : NO_QUESTION_ATOM);
+  return useAtomValue(questionAtom(ref, needsInput));
 }

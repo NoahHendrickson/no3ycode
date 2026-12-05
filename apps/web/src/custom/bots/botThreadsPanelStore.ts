@@ -128,16 +128,14 @@ export function setBotThreadsSort(sort: BotWorkSort): void {
   useBotThreadsPanelStore.setState({ sort });
 }
 
-/** What a bot's panel is searched and narrowed to. `query` is null until something is typed.
-    Held for the session only, so a filter never hides threads after a restart. */
-export interface BotThreadsView extends Omit<BotWorkFilter, "query"> {
-  readonly query: string | null;
-}
+/** What a bot's panel is searched and narrowed to. Held for the session only, so a filter never
+    hides threads after a restart. */
+export type BotThreadsView = BotWorkFilter;
 
 const NO_GROUPS: ReadonlySet<BotWorkGroupKey> = new Set();
 const NO_PROJECTS: ReadonlySet<string> = new Set();
 export const EMPTY_BOT_THREADS_VIEW: BotThreadsView = {
-  query: null,
+  query: "",
   groups: NO_GROUPS,
   projectIds: NO_PROJECTS,
 };

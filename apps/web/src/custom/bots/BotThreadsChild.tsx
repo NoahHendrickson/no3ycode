@@ -5,6 +5,7 @@
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useGT } from "gt-react";
 import { type ReactNode, useEffect } from "react";
 
 import ChatView from "~/components/ChatView";
@@ -17,7 +18,7 @@ import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
-import { SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
+import { OptionCheckboxItem, SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
 import { BotThreadsCard } from "./BotThreadsCard";
 import {
   BotThreadsCloseButton,
@@ -27,7 +28,7 @@ import {
   BotThreadsSearchBar,
   useBotThreadsListing,
 } from "./BotThreadsPanel";
-import { useBotThreadsCompactCards, useBotThreadsDetailedCards } from "./botThreadsCompactCards";
+import { useBotThreadsCardLayout } from "./botThreadsCardLayout";
 import { closeBotThreadsChild, useBotThreadsOpenChild } from "./botThreadsPanelStore";
 
 /** The header's back arrow and the open thread's title, in place of the panel's own title. */
@@ -109,8 +110,8 @@ export function BotThreadsChildPanelBody(props: {
   readonly openThread: (ref: ScopedThreadRef) => void;
 }) {
   const listing = useBotThreadsListing(props.ownerRef);
-  const [compactCards, setCompactCards] = useBotThreadsCompactCards();
-  const [detailedCards, setDetailedCards] = useBotThreadsDetailedCards();
+  const gt = useGT();
+  const [layout, setLayout] = useBotThreadsCardLayout();
   const { botKey } = listing;
   const listShown = props.content == null;
   const onOwnerPage = scopedThreadKey(props.currentThreadRef) === botKey;
@@ -143,7 +144,7 @@ export function BotThreadsChildPanelBody(props: {
         />
       ) : listShown ? (
         <>
-          <BotThreadsSearchBar listing={listing} />
+          {listing.all.length === 0 ? null : <BotThreadsSearchBar listing={listing} />}
           <div className="min-h-0 flex-1 overflow-y-auto">
             <BotThreadsListBody listing={listing} none={props.none}>
               <BotThreadsList
@@ -151,21 +152,26 @@ export function BotThreadsChildPanelBody(props: {
                 currentThreadRef={props.currentThreadRef}
                 renderTrailing={(onMenuOpenChange) => (
                   <SidebarV2CardSettingsMenu
-                    compactCards={compactCards}
-                    onCompactCardsChange={setCompactCards}
-                    detailedCards={detailedCards}
-                    onDetailedCardsChange={setDetailedCards}
+                    compactCards={layout === "compact"}
+                    onCompactCardsChange={(on) => setLayout(on ? "compact" : "simple")}
                     onMenuOpenChange={onMenuOpenChange}
                     tabMenu="bot-threads"
-                  />
+                  >
+                    <OptionCheckboxItem
+                      checked={layout === "detailed"}
+                      onCheckedChange={(on) => setLayout(on ? "detailed" : "simple")}
+                      testId="bot-threads-detailed-cards-toggle"
+                    >
+                      {gt({ context: "sidebar view setting" })`Detailed cards`}
+                    </OptionCheckboxItem>
+                  </SidebarV2CardSettingsMenu>
                 )}
                 renderRow={(row, current) => (
                   <BotThreadsCard
                     key={row.thread.id}
                     row={row}
                     current={current}
-                    compact={compactCards}
-                    detailed={detailedCards}
+                    layout={layout}
                     // On the owner's page a thread opens here; on one of its threads, in its place.
                     onOpenThread={onOwnerPage ? props.openThread : undefined}
                   />

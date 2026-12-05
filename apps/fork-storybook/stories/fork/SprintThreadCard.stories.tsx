@@ -63,7 +63,8 @@ const WORKING: CardProps = {
   pullRequests: [OPEN_CI_PENDING],
   model: NEON,
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
-  compact: false,
+  question: null,
+  layout: "simple",
   current: false,
   onOpen: noop,
 };
@@ -207,7 +208,7 @@ export const Detailed: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
-          detailed
+          layout="detailed"
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />
@@ -225,7 +226,7 @@ export const Compact: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
-          compact
+          layout="compact"
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

@@ -430,8 +430,9 @@
 
 /* A simple bot panel card's provider mark (BotThreadsCard) sits in a tile that wears the PR
    chip's glass in a neutral ink: in dark mode a white wash with the chip's top and bottom rims
-   and halo, in light mode the composer chips' fill and one hairline. The row chip's 22px height and 8px corners, 5:4 wide, the mark at 12px; it hangs over the
-   title's line box rather than growing it. */
+   and halo, in light mode the composer chips' fill and one hairline. The row chip's 22px height
+   and 8px corners, 5:4 wide, the mark at 12px; it hangs over the title's line box rather than
+   growing it. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-bot-row-provider] {
   justify-content: center;
   /* 5:4, as the project tiles are (owner). */

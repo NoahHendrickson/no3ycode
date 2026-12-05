@@ -8525,11 +8525,12 @@
     gear as in the sidebar; the list carries data-fork-bot-threads-list so the sidebar's Flat Glass
     corners and the open gear's Inlet Black surface reach it. The gear is the sidebar's card
     settings menu (SidebarV2CardSettingsMenu, its menu on the panel's "bot-threads" surface)
-    holding only Compact cards and Detailed cards, saved on the device under their own keys
-    (bots/botThreadsCompactCards), apart from the sidebar's. A compact card (bots/BotThreadsCard)
-    is its title line alone, its own pull request's mark ahead of the time in the sidebar's compact
-    marks (SidebarV2ThreadCardCompactMarks) (owner, 2026-12-02); compact wins over detailed.
-    Over the list, pinned while it scrolls, sits a search bar (BotThreadsSearchBar): a search
+    holding Compact cards and, from the panel itself, Detailed cards: one card layout, so either
+    turns the other off, saved on the device under its own keys (bots/botThreadsCardLayout),
+    apart from the sidebar's. A compact card (bots/BotThreadsCard) is its title line alone, its
+    own pull request's mark ahead of the time in the sidebar's compact marks
+    (SidebarV2ThreadCardCompactMarks) (owner, 2026-12-02).
+    Over the list, once the bot has threads, pinned while it scrolls, sits a search bar (BotThreadsSearchBar): a search
     field always open across the panel, 32px tall, then 32px filter and sort buttons
     (BotThreadsPanelControls) (owner, 2026-12-05). Search matches a title or a branch; Escape
     clears it. Filter narrows to chosen status sections and, where
@@ -8554,7 +8555,7 @@
     - apps/web/src/custom/bots/botWorkRoster.ts
     - packages/client-runtime/src/forkBotWorkRoster.ts
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
-    - apps/web/src/custom/bots/botThreadsCompactCards.ts
+    - apps/web/src/custom/bots/botThreadsCardLayout.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanelControls.tsx
     - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx
@@ -8896,7 +8897,8 @@
     under it, in text-sidebar-label, its own PR's mark and number, then what it is doing (the
     working line below), else its state's label, else its PR's checks or state, else "Idle". A
     card that needs input shows its open question there instead, up to two lines, read from its
-    thread's pending requests only for those cards (bots/useBotThreadsRowQuestion). The panel
+    thread's pending requests only for those cards and only in the desktop app, as the live line
+    is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
     gear's Detailed cards keeps the earlier card, drawn on up to three lines (mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
@@ -9008,6 +9010,9 @@
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
+    - apps/web/src/custom/bots/useBotThreadsRowQuestion.ts
+    - apps/web/src/custom/bots/botThreadsRowDetailAtom.ts
+    - apps/web/src/custom/bots/BotThreadsCard.browser.test.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.browser.test.tsx
     - apps/web/src/custom/threadRowActions.ts
