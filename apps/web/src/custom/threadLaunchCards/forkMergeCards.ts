@@ -105,13 +105,12 @@ const mergeCardsAtom = Atom.family((placesKey: string) => {
       if (shell === null) return null;
       const turn = threadRowTurnOf(resolveSidebarThreadStatus(shell));
       const live = threadRowLiveState(shell, turn);
-      const parked = turn.waiting && shell.runtime?.status === "idle";
       return {
         pullRequests: shell.pullRequests,
         branch: shell.branch,
         own: resolveThreadOwnedCurrentPullRequestLink(shell),
         readyCard: readyCardLink(live, readyCardsShown),
-        busy: !(turn.settled || parked),
+        busy: !live.idle,
       };
     });
     const { byThreadKey } = placeForkMergeCards(places, threads);

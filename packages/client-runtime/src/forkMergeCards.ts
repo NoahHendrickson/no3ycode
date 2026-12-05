@@ -148,8 +148,10 @@ function mergeOrder(
   const placed = new Set<number>();
   const order: number[] = [];
   while (pending.length > 0) {
-    const next = pending.findIndex((index) =>
-      waitsOn[index]!.every((target) => placed.has(target) || !members.includes(target)),
+    const next = pending.findIndex(
+      (index) =>
+        threads[index]!.own?.snapshot?.state === "merged" ||
+        waitsOn[index]!.every((target) => placed.has(target) || !members.includes(target)),
     );
     // A cycle never comes from a real queue; it keeps the rest as given.
     const [index] = pending.splice(next === -1 ? 0 : next, 1);

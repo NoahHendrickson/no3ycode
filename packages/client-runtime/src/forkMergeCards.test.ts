@@ -120,6 +120,13 @@ describe("forkMergeCards", () => {
     ).toEqual([]);
   });
 
+  it("lists a merged PR first even when it went before the PR it waited on", () => {
+    const first = thread(pr(1, "created"));
+    const second = thread(pr(2, "created", merged), { watches: [pr(1, "agent")] });
+
+    expect(forkMergeCards([first, second])[0]!.lines.map((line) => line.thread)).toEqual([1, 0]);
+  });
+
   it("puts a queued thread in no ready card", () => {
     const first = thread(pr(1, "created"), { ready: true });
     const second = thread(pr(2, "created"), { ready: true, watches: [pr(1, "agent")] });
