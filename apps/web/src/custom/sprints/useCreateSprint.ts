@@ -23,6 +23,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { botFolderName } from "../bots/botThreads";
 import { useBotThreadCreation } from "../bots/useBotThreadCreation";
 import { sprintSeedFiles } from "./sprintSeedFiles";
+import { keepSprintTile } from "./sprintTileMaker";
 import { useAddSprintContext } from "./useAddSprintContext";
 import {
   FORK_SPRINT_TAG,
@@ -121,6 +122,13 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
       await remove(environmentId, threadId);
       return null;
     }
+    // The sidebar's refresh leaves a sprint still being seeded alone, so its tile is made here.
+    // Not awaited: the sidebar draws the monogram until the tile lands, and a failure is retried by
+    // a later session's refresh.
+    void keepSprintTile(registry, {
+      folder: { environmentId, cwd: folderPath },
+      baseProjectId: project.id,
+    }).catch(() => {});
     // Not fatal: the toast names what was left out, and files can be added again later.
     if (contextFiles.length > 0) {
       await addContext({ environmentId, cwd: scratchRoot, folder }, contextFiles);
