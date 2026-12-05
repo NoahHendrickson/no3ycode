@@ -104,7 +104,7 @@ export type ParseProgram = (
 export interface MessageText {
   readonly start: number;
   readonly end: number;
-  /** The text as the message reads it: escapes resolved, JSX line breaks collapsed. */
+  /** The message text: string escapes resolved, JSX line breaks collapsed, JSX entities as written. */
   readonly text: string;
   /** Writes replacement text back in this piece's source syntax. */
   readonly encode: (text: string) => string;
