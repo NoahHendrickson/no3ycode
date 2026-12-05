@@ -248,7 +248,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(body).toContain("<BotThreadsChildHeading");
     expect(body).toContain("<BotThreadsCard");
     expect(body).toContain("<SidebarV2CardSettingsMenu");
-    expect(body).toContain("compact={compactCards}");
+    expect(body).toContain("layout={layout}");
     expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(
       "openThread: (ref) => openBotThreadsChild(coordinatorRef, ref),",
