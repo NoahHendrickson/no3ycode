@@ -12,6 +12,7 @@ import {
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
   type SprintTile,
+  type SprintTileChoices,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { type EnvironmentId, ProjectId } from "@t3tools/contracts";
@@ -231,37 +232,26 @@ export async function keepSprintTile(
         stored.source.revision === source.revision);
   if (current) return;
   const tile = (source === null ? null : await tileFromFavicon(source)) ?? MONOGRAM;
-  await files.write(SPRINT_TILE_FILE, JSON.stringify(withChoices(tile, stored ?? {})));
+  // Read again after the slow favicon work, so a pick made meanwhile is not written over.
+  const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+  await files.write(
+    SPRINT_TILE_FILE,
+    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale }),
+  );
   // Reading it refreshes the query every drawn tile watches.
   await files.read(SPRINT_TILE_FILE);
 }
 
-/** The owner's picks, which outlive the tile they were made on. */
-type SprintTileChoices = Pick<SprintTile, "fill" | "markScale">;
-
-function withChoices(tile: SprintTile, choices: SprintTileChoices): SprintTile {
-  const { fill: _fill, markScale: _markScale, ...rest } = tile;
-  return {
-    ...rest,
-    ...(choices.fill === undefined ? {} : { fill: choices.fill }),
-    ...(choices.markScale === undefined ? {} : { markScale: choices.markScale }),
-  };
-}
-
-/** Sets the owner's fill or mark size on the sprint's tile; null goes back to the made one. A
-    sprint with no readable tile yet gets a monogram, which the next refresh swaps for its
-    favicon's art and keeps the picks. */
+/** Sets the owner's picks on the sprint's tile; a pick set to undefined goes back to the made one
+    (JSON drops it). A sprint with no readable tile yet gets a monogram, which is what it draws
+    already; the next refresh swaps in its favicon's art and keeps the picks. */
 export async function setSprintTileChoice(
   registry: AtomRegistry.AtomRegistry,
   folder: HostFolder,
-  choice: { readonly fill: string | null } | { readonly markScale: number | null },
+  patch: SprintTileChoices,
 ): Promise<void> {
   const files = quietFolderFiles(registry, folder);
   const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE)) ?? MONOGRAM;
-  const choices: SprintTileChoices =
-    "fill" in choice
-      ? { markScale: stored.markScale, fill: choice.fill ?? undefined }
-      : { fill: stored.fill, markScale: choice.markScale ?? undefined };
-  await files.write(SPRINT_TILE_FILE, JSON.stringify(withChoices(stored, choices)));
+  await files.write(SPRINT_TILE_FILE, JSON.stringify({ ...stored, ...patch }));
   await files.read(SPRINT_TILE_FILE);
 }

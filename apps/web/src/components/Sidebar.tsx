@@ -722,6 +722,13 @@ const CARD_INTRINSIC_SIZE: Record<"card" | "compact", string> = {
   // The title line alone, 7 + 18 + 7, sidebarV2CompactCardHeight() (sidebar-v2-compact-cards).
   compact: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
 };
+/* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+   A sprint's title line is its tile, SPRINT_TILE_HEIGHT (26), not the 18px line. */
+const SPRINT_CARD_INTRINSIC_SIZE: Record<"card" | "compact", string> = {
+  card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_46px)]",
+  compact: "[contain-intrinsic-size:auto_40px]",
+};
+/* fork:end fork-sprint-tiles */
 /* fork:end sidebar-v2-card-rows */
 
 function JumpHintBadge(props: { label: string }) {
@@ -1669,9 +1676,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-card-rows */
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
-  const sprintTile = isSprintThread(thread.source) ? (
-    <SprintTile sprint={thread} size={26} />
-  ) : null;
+  const sprintTile = isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null;
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
      What leads a card's title: a sprint's tile, else on a compact card the project favicon (a
@@ -1752,18 +1757,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
              The theme's hook for both row shapes, so no rule keys on test ids. */
           data-fork-thread-row=""
           /* fork:end fork-inlet-theme */
-          /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
-          data-fork-sprint-row={sprintTile === null ? undefined : ""}
+          /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+             The row's shape, for SprintTile.css's spacing around the taller tile. */
+          data-fork-sprint-row={sprintTile === null ? undefined : "slim"}
           /* fork:end fork-sprint-tiles */
           aria-busy={isRegeneratingTitle || undefined}
-          className={cn(
-            rowSurfaceClassName,
-            "flex min-h-9 items-center gap-2.5 px-2.5",
-            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
-               The favicon's 10px above and below, around the taller tile. */
-            sprintTile !== null && "py-2.5",
-            /* fork:end fork-sprint-tiles */
-          )}
+          className={cn(rowSurfaceClassName, "flex min-h-9 items-center gap-2.5 px-2.5")}
           onClick={handleClick}
           onDoubleClick={handleDoubleClick}
           onKeyDown={handleKeyDown}
@@ -1932,7 +1931,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         "list-none [content-visibility:auto]",
         sortable?.isDragging && "z-20 opacity-80",
         /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
-        CARD_INTRINSIC_SIZE[props.compact === true ? "compact" : "card"],
+        /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
+        (sprintTile === null ? CARD_INTRINSIC_SIZE : SPRINT_CARD_INTRINSIC_SIZE)[
+          /* fork:end fork-sprint-tiles */
+          props.compact === true ? "compact" : "card"
+        ],
         /* fork:end sidebar-v2-card-rows */
       )}
     >
@@ -1949,7 +1952,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         data-fork-thread-row=""
         /* fork:end fork-inlet-theme */
         /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
-        data-fork-sprint-row={sprintTile === null ? undefined : ""}
+        data-fork-sprint-row={
+          sprintTile === null ? undefined : props.compact === true ? "compact" : "card"
+        }
         /* fork:end fork-sprint-tiles */
         aria-busy={isRegeneratingTitle || undefined}
         className={rowSurfaceClassName}
@@ -1981,10 +1986,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
               : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
             /* fork:end sidebar-v2-compact-cards */
-            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
-               A sprint's tile sits as far from the card's left edge as from its top. */
-            sprintTile !== null && (props.compact === true ? "pl-1.75" : "pl-2"),
-            /* fork:end fork-sprint-tiles */
           )}
         >
           {/* fork:end sidebar-v2-card-rows */}

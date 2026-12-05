@@ -13,6 +13,8 @@ export const SPRINT_TILE_FILE = "icon.json";
 export const SPRINT_TILE_VERSION = 1;
 /** Width over height (owner, 2026-12-05: a little wider than tall). */
 export const SPRINT_TILE_ASPECT = 1.25;
+/** The tile's height wherever a sprint is listed or headed, on every client. */
+export const SPRINT_TILE_HEIGHT = 26;
 /** How much of the tile's height its mark takes: a white glyph sits smaller than artwork. */
 export const SPRINT_TILE_MARK_SHARE = { glyph: 0.6, art: 0.69 } as const;
 /** The monogram's font size over the tile's height. */
@@ -26,15 +28,20 @@ const PngDataUrl = Schema.String.check(
   Schema.isPattern(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/),
 );
 
-/** The owner's pick of fill, drawn as it is instead of being held to the theme's band. A
-    regenerated tile keeps it. */
-const Fill = Schema.optional(HexColor);
-/** The owner's size for the mark, a multiple of its share; a regenerated tile keeps it. */
-const MarkScale = Schema.optional(
-  Schema.Number.check(
-    Schema.isBetween({ minimum: SPRINT_TILE_MARK_SCALE.min, maximum: SPRINT_TILE_MARK_SCALE.max }),
+/** The owner's picks, which a regenerated tile keeps: a fill drawn as it is instead of being held
+    to the theme's band, and the mark's size as a multiple of its share. */
+export const SprintTileChoices = Schema.Struct({
+  fill: Schema.optional(HexColor),
+  markScale: Schema.optional(
+    Schema.Number.check(
+      Schema.isBetween({
+        minimum: SPRINT_TILE_MARK_SCALE.min,
+        maximum: SPRINT_TILE_MARK_SCALE.max,
+      }),
+    ),
   ),
-);
+});
+export type SprintTileChoices = typeof SprintTileChoices.Type;
 
 /** A tile made from a favicon: `glyph` is a one-colour favicon as a white mark, `art` the
     favicon as it is. */
@@ -43,8 +50,7 @@ const FaviconTile = Schema.Struct({
   kind: Schema.Literals(["glyph", "art"]),
   /** The favicon's main colour, which the fill is drawn from; null has none (graphite). */
   color: Schema.NullOr(HexColor),
-  fill: Fill,
-  markScale: MarkScale,
+  ...SprintTileChoices.fields,
   image: PngDataUrl,
   /** The project whose favicon it was made from, and that favicon's revision. */
   source: Schema.Struct({ projectId: Schema.String, revision: Schema.String }),
@@ -54,8 +60,7 @@ const FaviconTile = Schema.Struct({
 const MonogramTile = Schema.Struct({
   version: Schema.Number,
   kind: Schema.Literal("monogram"),
-  fill: Fill,
-  markScale: MarkScale,
+  ...SprintTileChoices.fields,
 });
 
 export const SprintTile = Schema.Union([FaviconTile, MonogramTile]);
@@ -65,12 +70,7 @@ export type SprintFaviconTile = typeof FaviconTile.Type;
 /** What a client draws: a favicon tile, or the monogram on a colour hashed from the title. */
 export type SprintTileDrawn =
   | SprintFaviconTile
-  | {
-      readonly kind: "monogram";
-      readonly color: string;
-      readonly fill?: string | undefined;
-      readonly markScale?: number | undefined;
-    };
+  | ({ readonly kind: "monogram"; readonly color: string } & SprintTileChoices);
 
 const decodeTile = Schema.decodeUnknownOption(Schema.fromJsonString(SprintTile));
 
@@ -144,35 +144,29 @@ const BANDS = {
   dark: { lightness: [0.62, 0.72], yellowLightness: [0.72, 0.8], chroma: [0.08, 0.19], ramp: 0 },
 } as const;
 
+type SprintTileColored = { readonly color: string | null } & SprintTileChoices;
+
 const within = (value: number, [low, high]: readonly [number, number]) =>
   Math.min(high, Math.max(low, value));
 
-/** The fill's ends and the edge's highlight tint for a stored colour. */
-function sprintTileColors(color: string | null, scheme: SprintTileScheme, fill?: string) {
-  if (fill !== undefined) {
-    const base = hexToOklab(fill);
-    const C = oklabChroma(base);
-    const h = oklabHue(base);
-    const ramp = BANDS[scheme].ramp;
-    return {
-      top: oklabToHex(fromLch(base[0] + ramp, C, h)),
-      bottom: oklabToHex(fromLch(base[0] - ramp, C, h)),
-      ink: oklabToHex(fromLch(0.93, Math.min(C, 0.1), h)),
-    };
-  }
-  if (color === null) {
+/** The fill's ends and the edge's highlight tint for a tile. The owner's fill is drawn as it is;
+    a favicon's colour is held to the theme's band. */
+function sprintTileColors(tile: SprintTileColored, scheme: SprintTileScheme) {
+  const source = tile.fill ?? tile.color;
+  if (source === null) {
     return { top: oklabToHex([0.4, 0, 0]), bottom: oklabToHex([0.34, 0, 0]), ink: "#ececec" };
   }
-  const base = hexToOklab(color);
+  const picked = tile.fill !== undefined;
+  const base = hexToOklab(source);
   const band = BANDS[scheme];
   const h = oklabHue(base);
   const degrees = ((h * 180) / Math.PI + 360) % 360;
   const yellow = degrees > 60 && degrees < 115;
-  const L = within(base[0], yellow ? band.yellowLightness : band.lightness);
-  const C = within(oklabChroma(base), band.chroma);
+  const L = picked ? base[0] : within(base[0], yellow ? band.yellowLightness : band.lightness);
+  const C = picked ? oklabChroma(base) : within(oklabChroma(base), band.chroma);
   return {
-    top: oklabToHex(fromLch(L + band.ramp, C * 0.95, h)),
-    bottom: oklabToHex(fromLch(L - band.ramp, C * 1.03, h)),
+    top: oklabToHex(fromLch(L + band.ramp, picked ? C : C * 0.95, h)),
+    bottom: oklabToHex(fromLch(L - band.ramp, picked ? C : C * 1.03, h)),
     ink: oklabToHex(fromLch(0.93, Math.min(C, 0.1), h)),
   };
 }
@@ -203,8 +197,7 @@ export function sprintTileToDraw(
       : decodeSprintTile(file.contents);
   if (stored === null) return sprintMonogramTile(title);
   if (stored.kind !== "monogram") return stored;
-  const { version: _version, kind: _kind, ...choices } = stored;
-  return { ...sprintMonogramTile(title), ...choices };
+  return { ...sprintMonogramTile(title), fill: stored.fill, markScale: stored.markScale };
 }
 
 function withAlpha(hex: string, alpha: number): string {
@@ -241,11 +234,11 @@ function darkEdge(px: (v: number) => string): string {
 /** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
 export function sprintTileLook(
-  tile: { readonly color: string | null; readonly fill?: string | undefined },
+  tile: SprintTileColored,
   scheme: SprintTileScheme,
   height: number,
 ): { readonly background: string; readonly boxShadow: string; readonly borderRadius: number } {
-  const { top, bottom, ink } = sprintTileColors(tile.color, scheme, tile.fill);
+  const { top, bottom, ink } = sprintTileColors(tile, scheme);
   const u = height / 32;
   const px = (v: number) => `${(v * u).toFixed(2)}px`;
   if (scheme === "dark") {

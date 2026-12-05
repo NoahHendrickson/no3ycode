@@ -7,6 +7,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   SPRINT_TILE_ASPECT,
   SPRINT_TILE_FILE,
+  SPRINT_TILE_HEIGHT,
   sprintTileMarkShare,
   SPRINT_TILE_NO_FILE,
   type SprintTileDrawn,
@@ -41,19 +42,14 @@ export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {
   );
 }
 
-export function SprintTile(props: {
-  readonly sprint: TiledSprint;
-  /** Height in px; the width follows SPRINT_TILE_ASPECT. */
-  readonly size?: number;
-  readonly className?: string;
-}) {
+export function SprintTile(props: { readonly sprint: TiledSprint; readonly className?: string }) {
   const { sprint } = props;
   const tile = useSprintTileDrawn(sprint);
   return (
     <SprintTileMark
       tile={tile}
       monogram={projectMonogram(sprint.title)}
-      size={props.size ?? 16}
+      size={SPRINT_TILE_HEIGHT}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
   );

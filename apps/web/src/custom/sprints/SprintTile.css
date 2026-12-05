@@ -16,3 +16,18 @@
 :root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row] {
   --fork-flat-radius: 16px;
 }
+
+/* Around the taller tile: a slim row keeps the favicon's 10px above and below, and on a card only
+   the tile moves left, as far from the card's edge as from its top, so the repo line keeps its
+   edge. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row="slim"] {
+  padding-block: calc(var(--spacing) * 2.5);
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row="card"] [data-fork-sprint-tile] {
+  margin-left: calc(var(--spacing) * -1);
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row="compact"] [data-fork-sprint-tile] {
+  margin-left: calc(var(--spacing) * -1.25);
+}

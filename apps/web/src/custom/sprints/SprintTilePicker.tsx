@@ -4,7 +4,11 @@
  * Automatic goes back to the colour made from its favicon.
  */
 import { RegistryContext } from "@effect/atom-react";
-import { SPRINT_TILE_MARK_SCALE } from "@t3tools/client-runtime/fork-sprint-tile";
+import {
+  SPRINT_TILE_HEIGHT,
+  SPRINT_TILE_MARK_SCALE,
+  type SprintTileChoices,
+} from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import { T, useGT } from "gt-react";
@@ -37,8 +41,6 @@ const FILLS = [
 
 const SWATCH_SIZE = 20;
 
-type Choice = Parameters<typeof setSprintTileChoice>[2];
-
 /** Rounded to hundredths, so repeated presses never drift. */
 const stepScale = (scale: number, by: number) => {
   const { min, max, step } = SPRINT_TILE_MARK_SCALE;
@@ -47,7 +49,6 @@ const stepScale = (scale: number, by: number) => {
 
 export function SprintTilePicker(props: {
   readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
-  readonly size: number;
 }) {
   const { sprint } = props;
   const gt = useGT();
@@ -57,18 +58,25 @@ export function SprintTilePicker(props: {
   const [saving, setSaving] = useState(false);
   const { worktreePath } = sprint;
   if (worktreePath === null) {
-    return <SprintTileMark tile={tile} monogram={monogram} size={props.size} />;
+    return (
+      <SprintTileMark
+        tile={tile}
+        monogram={monogram}
+        size={SPRINT_TILE_HEIGHT}
+        className="mr-1.5"
+      />
+    );
   }
   const current = tile.fill ?? null;
   const scale = tile.markScale ?? 1;
 
-  const save = async (choice: Choice) => {
+  const save = async (patch: SprintTileChoices) => {
     if (saving) return;
     setSaving(true);
     await setSprintTileChoice(
       registry,
       { environmentId: sprint.environmentId, cwd: worktreePath },
-      choice,
+      patch,
     ).catch(() => {
       toastManager.add(
         stackedThreadToast({
@@ -81,11 +89,11 @@ export function SprintTilePicker(props: {
     setSaving(false);
   };
   const pick = (fill: string | null) => {
-    if (fill !== current) void save({ fill });
+    if (fill !== current) void save({ fill: fill ?? undefined });
   };
   const resize = (by: number) => {
     const next = stepScale(scale, by);
-    if (next !== scale) void save({ markScale: next === 1 ? null : next });
+    if (next !== scale) void save({ markScale: next === 1 ? undefined : next });
   };
 
   const swatch = (fill: string | null, label: string) => {
@@ -119,7 +127,7 @@ export function SprintTilePicker(props: {
         // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
         className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <SprintTileMark tile={tile} monogram={monogram} size={props.size} />
+        <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_TILE_HEIGHT} />
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" sideOffset={8} padding="compact">
         <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
