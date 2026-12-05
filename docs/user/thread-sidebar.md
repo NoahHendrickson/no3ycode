@@ -26,46 +26,46 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 ## Starting an agent
 
 **New agent** at the top of the sidebar (`mod+n`) opens an empty chat. Start writing straight
-away; nothing appears in the thread list yet. To send, choose a project from the list under the
-composer: your recent projects are listed, **All projects** shows the rest, and you can search by
+away; nothing appears in the thread list yet. To send, choose a folder from the list under the
+composer: your recent folders are listed, **All folders** shows the rest, and you can search by
 name (in a very short window, pick from the pill above the composer instead). The draft then
-takes its place under that project, and its pill appears above the composer;
-change the project from that pill before sending and the draft moves with it.
-The pill's menu searches projects by name, keeps pinned projects at the top, and sorts by
+takes its place under that folder, and its pill appears above the composer;
+change the folder from that pill before sending and the draft moves with it.
+The pill's menu searches folders by name, keeps pinned folders at the top, and sorts by
 recent use or by name.
 With more than one machine connected, a machine pill above the composer picks where the agent runs;
-choose the machine before the project, and "No project" and projects on several machines follow it.
+choose the machine before the folder, and "No folder" and folders on several machines follow it.
 Clicking **New agent** again returns to the draft you left open.
 
 Under the composer, **Start something new** suggests work from your open pull requests: fix
 failing checks, resolve conflicts, address a review, merge an approved pull request, or review one
-someone asked you to. Once you pick a project that runs in its current checkout, it also suggests
+someone asked you to. Once you pick a folder that runs in its current checkout, it also suggests
 committing or pulling changes and opening a pull request for your branch. Picking a suggestion
-chooses its project and adds the task to the composer, after anything you already wrote, for you
+chooses its folder and adds the task to the composer, after anything you already wrote, for you
 to edit and send.
 
-The **Threads** row sorts and filters the list: the sort button picks the project order, and
-the filter button picks how the list is grouped and checks off which projects it shows — tick
-as many as you like; **All projects** clears the filter. Choose **Manual**
-with grouping on to arrange projects yourself: drag a project header above or below another. Hover a project's
+The **Threads** row sorts and filters the list: the sort button picks the folder order, and
+the filter button picks how the list is grouped and checks off which folders it shows — tick
+as many as you like; **All folders** clears the filter. Choose **Manual**
+with grouping on to arrange folders yourself: drag a folder header above or below another. Hover a folder's
 section to reveal its header buttons: the three dots open a menu with **Settle all threads** (every
-active thread in that project) and **Settings**, and the plus starts a thread in it directly.
+active thread in that folder) and **Settings**, and the plus starts a thread in it directly.
 
 <!-- fork:end fork-new-agent-draft -->
 
 <!-- fork:begin fork-sidebar-scheduled-row — see .fork/customizations.yaml#fork-sidebar-scheduled-row -->
 
-**Automations** below **New sprint** opens the Automations page: every automation across your projects
+**Automations** below **New project** opens the Automations page: every automation across your folders
 and environments in one list. Open an automation to change its trigger, instructions, model, and
 workspace, or switch to **Run history** to see what it did; every run is a thread you can open
 and reply to. **All runs** lists runs from every automation, newest first; use **Older** and
-**Newer** to browse the full history. **New automation** starts one for any project. Press Escape to return to
+**Newer** to browse the full history. **New automation** starts one for any folder. Press Escape to return to
 the thread you were on.
 <!-- fork:end fork-sidebar-scheduled-row -->
 
 <!-- fork:begin fork-scheduled-runs-off-sidebar — see .fork/customizations.yaml#fork-scheduled-runs-off-sidebar -->
 
-Threads an automation starts stay out of your project groups and live on the Automations page
+Threads an automation starts stay out of your folder groups and live on the Automations page
 instead. While any are running, waiting on you, or failed and not yet opened, **Automations**
 shows how many, and clicking it opens **All runs**. To keep a run in the sidebar, open it and pin it. An automation that sends
 into a thread you chose keeps that thread where it is.
@@ -82,7 +82,7 @@ Turning it off later does not hide runs already in the sidebar; archive those yo
 
 To review new GitHub PRs automatically, choose **New automation** in Automations.
 Name the automation, write your review instructions, select **GitHub PR opened**, and select
-its repositories from your projects. Creating the automation connects those repositories to
+its repositories from your folders. Creating the automation connects those repositories to
 T3 Code. The environment needs T3 Connect remote access and GitHub access with permission to
 manage repository webhooks; the editor links to both settings.
 
@@ -117,8 +117,8 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 On web and desktop, drag a pinned card to change its place among the pins; the other pins slide
 aside to show where it will land, and the order survives a refresh. Threads do not move between
 sections by dragging — use the row's own actions (**Pin**, **Settle**, **Snooze**) or its menu
-for that. With the **Threads** row set to **Manual**, drag a project header above or below
-another to arrange the projects themselves.
+for that. With the **Threads** row set to **Manual**, drag a folder header above or below
+another to arrange the folders themselves.
 
 <!-- fork:end sidebar-v2-project-grouping -->
 

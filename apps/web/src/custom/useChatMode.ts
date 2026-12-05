@@ -51,7 +51,7 @@ export function createStartNewChat(input: {
         type: "error",
         title: "Could not start a chat",
         description:
-          "Chats run in a No-project workspace, on the primary machine or the only connected machine that has one. It is off while T3 Code's data folder is inside a git repository.",
+          "Chats run in a no-folder workspace, on the primary machine or the only connected machine that has one. It is off while T3 Code's data folder is inside a git repository.",
       });
       return;
     }

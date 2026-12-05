@@ -185,7 +185,7 @@ function TaskList(props: { readonly environments: ReadonlyArray<EnvironmentPrese
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">Automations</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Run agents on a timer or when something happens, in any of your projects. Every run is a
+            Run agents on a timer or when something happens, in any of your folders. Every run is a
             thread you can open and reply to.
           </p>
         </div>
@@ -367,7 +367,7 @@ function TaskRow(props: {
     .map(
       (projectId) =>
         projects.find((entry) => entry.environmentId === environmentId && entry.id === projectId)
-          ?.title ?? "Unknown project",
+          ?.title ?? "Unknown folder",
     )
     .join(", ");
   const canOperate = useAtomValue(

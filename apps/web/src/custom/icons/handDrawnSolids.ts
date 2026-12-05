@@ -185,30 +185,6 @@ const ArchiveArrowUp = solid(
   ],
 );
 
-// Only the box is solid: the outline's own strokes (box sides, lid, split) draw over it, so the
-// solid keeps the outline's silhouette. The fill is cut out under those strokes so translucent
-// ink paints each pixel once instead of stacking where a stroke crosses the fill.
-const PACKAGE04_SIDES =
-  "M2.49219 7.5V13.5C2.49219 17.2712 2.49219 19.1569 3.66376 20.3284C4.83533 21.5 6.72095 21.5 10.4922 21.5H13.4922C17.2634 21.5 19.149 21.5 20.3206 20.3284C21.4922 19.1569 21.4922 17.2712 21.4922 13.5V7.5";
-const Package04 = solid(
-  [body("box", `${PACKAGE04_SIDES}Z`)],
-  [
-    cut("edge", `${PACKAGE04_SIDES}Z`, SEAM_WIDTH),
-    cut("label", "M5.99219 18H10.9922M5.99219 15H8.99219", SEAM_WIDTH),
-  ],
-  [
-    ["path", { d: PACKAGE04_SIDES, key: "sides" }],
-    [
-      "path",
-      {
-        d: "M3.86128 5.31461L2.49219 7.5H21.4922L20.24 5.41303C19.3863 3.99021 18.9595 3.2788 18.2717 2.8894C17.584 2.5 16.7543 2.5 15.095 2.5H8.9459C7.32217 2.5 6.5103 2.5 5.83232 2.8753C5.15433 3.2506 4.72332 3.93861 3.86128 5.31461Z",
-        key: "lid",
-      },
-    ],
-    ["path", { d: "M11.9922 7.5V2.5", key: "split" }],
-  ],
-);
-
 const pipetteCollar = body(
   "collar",
   "M11.1675 7.79965L16.1891 12.8213C16.7834 13.4156 17.7469 13.4156 18.3412 12.8213C18.9355 12.227 18.9355 11.2635 18.3412 10.6692L13.3196 5.64751C12.7253 5.05321 11.7618 5.05321 11.1675 5.64751C10.5732 6.2418 10.5732 7.20535 11.1675 7.79965Z",
@@ -288,7 +264,6 @@ export const HAND_DRAWN: ReadonlyMap<IconSvgElement, GlyphDrawing> = new Map([
   [Hg.PackageIcon, Package],
   [Hg.ScrollTextIcon, ScrollText],
   [Hg.ArchiveArrowUpIcon, ArchiveArrowUp],
-  [Hg.Package04Icon, Package04],
   [Hg.PipetteIcon, Pipette],
   [Hg.HammerIcon, Hammer],
   [Hg.PencilRulerIcon, PencilRuler],

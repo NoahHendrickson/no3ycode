@@ -646,7 +646,7 @@
     the Vite plugin (scripts/lib/fork-brand-name.ts) in the web build and dev
     server and in both desktop pack entries (main, workers), and a Metro
     Babel-transformer wrapper (apps/mobile/fork/forkBrandNameTransformer.cjs)
-    for mobile. The web config leaves it out under Vitest so upstream tests
+    for mobile. That wrapper also runs fork-english-vocabulary's rewrite. The web config leaves it out under Vitest so upstream tests
     keep asserting upstream copy; desktop pack and Metro never run under
     Vitest.
     The whole keep-as-written policy is two lists in the core:
@@ -724,6 +724,52 @@
     - scripts/build-desktop-artifact.ts
   verify:
     - apps/web/src/__fork_guards__/forkBrandName.test.ts
+
+- id: fork-english-vocabulary
+  intent: >
+    The app calls a T3 project a "folder", and a sprint a "project" (owner,
+    2026-12-05). The rename is UI copy only: code names, file paths, storage
+    keys, testids, server and contract names, and agent-facing text (the
+    t3_project_* tools, the sprint lead's instructions, the server's CREW
+    preamble) keep "project" and "sprint"; the sprint lead's CLAUDE.md says
+    how the owner's words map to them. Fork-owned copy is written with the
+    new words. Upstream's hundreds of "project" messages are renamed at build
+    time instead of in their files, like fork-brand-name but by AST rather
+    than text (in Metro's fork-brand-name wrapper, and in a Vite plugin whose
+    transform hook is order "pre" so it reads source before Vite's JSX
+    transform and GT's compiler turn message text into calls): the
+    core (scripts/lib/fork-english-vocabulary.ts, parser passed in, vite-plus
+    parseSync) rewrites only GT message text (gt/msg/part templates,
+    msg("…"), plural/select string branches inside them, and <T> text, never
+    <Var> or <code>), so identifiers, keys and routes stay untouched.
+    REWORDED holds the messages where "folder" would collide (a project's own
+    folders); KEPT_PHRASES the "project"s that are not T3 projects (Expo,
+    GCP, Jira, path examples). Not a GT dialect catalog: GT's <T> treats every
+    en-* locale as its source language and never reads a catalog for it.
+    Decided trade-off, as with the brand name: GT hashes the renamed text, so
+    those messages show in English in other locales. Server-authored text
+    (errors, activity labels) is out of scope and keeps "project", except the
+    scratch project's unchanged default name, which client-runtime's project
+    entity and the archive panel show under the app's own label. The web
+    config leaves it out under Vitest, so upstream tests keep asserting
+    upstream copy. The guard runs the rewrite over all client source and
+    fails on any message still calling a T3 project a "project", any
+    doubled "folder", and any English catalog text the rewrite cannot see.
+  tier: 4
+  files:
+    - scripts/lib/fork-english-vocabulary.ts
+    - scripts/lib/fork-english-vocabulary-plugin.ts
+  shadows: []
+  watch:
+    - apps/web/vite.config.ts
+    - apps/web/tsconfig.json
+    - apps/mobile/metro.config.js
+    - apps/mobile/package.json
+    - apps/web/src/components/settings/ProjectSettingsPanel.tsx
+    - apps/web/src/components/settings/ArchivedThreadsPanel.tsx
+    - packages/client-runtime/src/state/projectEntities.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkEnglishVocabulary.test.ts
 
 - id: fork-no3y-tool-leaf
   intent: >
@@ -11265,3 +11311,38 @@
     - apps/web/src/components/ui/shared-tooltip.tsx
   verify:
     - apps/web/src/__fork_guards__/forkSidebarRowHoverCard.test.ts
+- id: fork-sprint-tiles
+  intent: >
+    Every sprint (a "project" in the UI) has its own tile: a rounded rectangle a
+    little wider than tall, with the PR chip's glass edge, showing its folders'
+    favicon art. A one-colour favicon becomes a white mark on its colour; busy art
+    is shown as it is. A folder with a favicon never gets an acronym; the
+    monogram is only for sprints with no favicon. The web client makes the tile
+    when the sprint is created and remakes it once a session when it is missing,
+    from an older generator, or its favicon changed. It is stored as `icon.json`
+    in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
+    stage header lead with the tile; the repo line keeps the folder favicon.
+  tier: 4
+  files:
+    - packages/client-runtime/src/forkSprintTile.ts
+    - packages/client-runtime/src/forkSprintTile.test.ts
+    - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/SprintTile.css
+    - apps/web/src/custom/sprints/sprintTileArt.ts
+    - apps/web/src/custom/sprints/sprintTileArt.test.ts
+    - apps/web/src/custom/sprints/sprintTileMaker.ts
+    - apps/mobile/fork/No3ySprintTile.tsx
+    - apps/fork-storybook/stories/fork/SprintTile.stories.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/bots/BotHeaderIcon.tsx
+    - apps/web/src/custom/sprints/useCreateSprint.ts
+    - apps/web/src/custom/sprints/useRefreshSprintRules.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.ts
+    - apps/web/src/custom/sprints/refreshSprintRules.test.ts
+    - apps/mobile/fork/No3yHostSections.tsx
+    - packages/shared/src/projectFavicon.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintTiles.test.ts

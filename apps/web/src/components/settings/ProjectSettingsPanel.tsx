@@ -353,7 +353,14 @@ function ProjectDetail({
   const hasMultipleCheckouts = group.memberProjects.length > 1;
   const canResetScratchTitle =
     group.memberProjects.every((member) => member.isScratch) &&
-    group.memberProjects.some((member) => member.title !== SCRATCH_PROJECT_TITLE);
+    group.memberProjects.some(
+      (member) =>
+        member.title !== SCRATCH_PROJECT_TITLE &&
+        /* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+        // The client shows the unchanged default under the app's label (client-runtime projectEntities).
+        member.title !== gt`No project`,
+      /* fork:end fork-english-vocabulary */
+    );
 
   const removeMembers = async (members: ReadonlyArray<SidebarProjectGroupMember>) => {
     if (checkProjectAccess(members, gt`Failed to remove project`)) return;

@@ -19,7 +19,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 13;
+export const SPRINT_RULES_VERSION = 14;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -57,6 +57,18 @@ function otherProjectLine(project: SprintOtherProject): string {
   return `- ${project.title} (id \`${project.id}\`, at \`${project.root}\`)`;
 }
 
+const OTHER_PROJECT_LINE = /^- (.+) \(id `([^`]+)`, at `([^`]+)`\)$/;
+
+/** The projects listed in `text`, one per line as otherProjectLine writes them, in order. */
+export function listedSprintProjects(text: string): SprintOtherProject[] {
+  return text.split("\n").flatMap((line) => {
+    const match = OTHER_PROJECT_LINE.exec(line);
+    return match === null
+      ? []
+      : [{ title: match[1] ?? "", id: match[2] ?? "", root: match[3] ?? "" }];
+  });
+}
+
 /** PROJECTS.md as a sprint starts with it. */
 function sprintProjectsFile(projects: ReadonlyArray<SprintOtherProject>): string {
   return `# Other projects
@@ -72,6 +84,8 @@ function instructions(sprint: SprintIdentity): string {
 # ${sprint.name}
 
 You run a sprint: one piece of work your owner is driving over days, based in the ${sprint.projectTitle} project (id \`${sprint.projectId}\`, at \`${sprint.projectRoot}\`). Your owner talks to you here, at a high level. You plan, start threads that do the work, keep track of them and report. You do not do the work yourself.
+
+In the app your owner uses, a sprint is called a *project*, and what the \`t3_project_*\` tools call a project is called a *folder*. So when your owner says "this project" they mean this sprint, and a "folder" is a project to those tools.
 
 ## Other projects
 

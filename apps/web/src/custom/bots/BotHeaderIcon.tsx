@@ -7,15 +7,16 @@ import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import { useQuietThreadShell } from "~/state/entities";
 
-import { CoordinatorIcon, Package04Icon } from "../icons/lucide-hugeicons";
+import { CoordinatorIcon } from "../icons/lucide-hugeicons";
+import { SprintTile } from "../sprints/SprintTile";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
-/** Its sidebar section's icon, at the sidebar labels' size and gap (SidebarV2SectionLabel). Other
-    threads get nothing. */
+/** A sprint's tile (fork-sprint-tiles); a coordinator's section icon, at the sidebar labels' size and
+    gap (SidebarV2SectionLabel). Other threads get nothing. */
 export function BotHeaderIcon(props: { readonly threadRef: ScopedThreadRef }) {
   const shell = useQuietThreadShell(props.threadRef);
   if (shell === null) return null;
-  if (isSprintThread(shell.source)) return <Package04Icon className="mr-1.5 size-4 shrink-0" />;
+  if (isSprintThread(shell.source)) return <SprintTile sprint={shell} className="mr-1.5" />;
   if (isForkCoordinatorThread(shell.source)) {
     return <CoordinatorIcon className="mr-1.5 size-4 shrink-0" />;
   }

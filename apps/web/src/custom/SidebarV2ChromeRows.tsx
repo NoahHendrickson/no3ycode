@@ -46,7 +46,7 @@ import {
   FoldersIcon,
   GitPullRequestIcon,
   NavigationArrowIcon,
-  Package04Icon,
+  StructureFolderIcon,
   SettingsIcon,
   ZapIcon,
 } from "./icons/lucide-hugeicons";
@@ -228,7 +228,7 @@ export function SidebarV2ChromeActionRows(props: {
   readonly newSprintDefaultProject: NewSprintDefaultProject;
 }) {
   const newThreadDisabledReason = props.newThreadDisabled
-    ? "Add a project to start an agent"
+    ? "Add a folder to start an agent"
     : undefined;
   return (
     <SidebarChromeGroup data-fork-chrome-rows="" stack>
@@ -287,9 +287,9 @@ function ChromeNewSprintRow(props: { readonly defaultProject: NewSprintDefaultPr
   return (
     <>
       <ChromeLabeledAction
-        icon={Package04Icon}
-        label="New sprint"
-        ariaLabel="New sprint"
+        icon={StructureFolderIcon}
+        label="New project"
+        ariaLabel="New project"
         testId="sidebar-v2-new-sprint"
         onClick={() => setCreating(true)}
       />
@@ -524,7 +524,7 @@ const GROUPING_TABS = [
   },
   {
     value: "project",
-    label: "Group by project",
+    label: "Group by folder",
     testId: "sidebar-v2-group-by-project-toggle",
     icon: <FoldersIcon className="size-4" />,
   },
@@ -631,12 +631,12 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
   const hasProjects = props.projectGroups.length > 0;
   const isScoped = props.projectScopeKeys.size > 0;
   const filterAriaLabel = isScoped
-    ? `Filter threads by project — showing ${props.scopedProjectDisplayName ?? "selected projects"}. Opens project filter and group-by.`
-    : "Filter threads by project and group-by";
+    ? `Filter threads by folder — showing ${props.scopedProjectDisplayName ?? "selected folders"}. Opens folder filter and group-by.`
+    : "Filter threads by folder and group-by";
   const filterTooltip = isScoped
-    ? `Showing ${props.scopedProjectDisplayName ?? "selected projects"}`
-    : "Filter projects";
-  const sortTooltip = `Sort projects — ${SORT_ORDER_LABELS[props.projectSortOrder]}`;
+    ? `Showing ${props.scopedProjectDisplayName ?? "selected folders"}`
+    : "Filter folders";
+  const sortTooltip = `Sort folders — ${SORT_ORDER_LABELS[props.projectSortOrder]}`;
 
   const handleSortMenuOpenChange = (open: boolean) => {
     setSortMenuOpen(open);
@@ -668,7 +668,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
             <SidebarChromeButton
               shape="icon"
               type="button"
-              aria-label="Add a project"
+              aria-label="Add a folder"
               data-testid="sidebar-v2-add-project"
               onClick={(event) => {
                 event.stopPropagation();
@@ -679,7 +679,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         >
           <FolderPlusIcon className="size-4 shrink-0" />
         </TooltipTrigger>
-        <TooltipPopup side="top">Add a project</TooltipPopup>
+        <TooltipPopup side="top">Add a folder</TooltipPopup>
       </Tooltip>
       {/* Sort and filter act on projects, so they wait for the first one;
           Add a project is the row's way in before then. */}
@@ -933,8 +933,8 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
           event.stopPropagation();
           target.focus();
         }}
-        placeholder="Search projects"
-        aria-label="Search projects"
+        placeholder="Search folders"
+        aria-label="Search folders"
         data-testid="sidebar-v2-project-scope-search"
       />
       <FullWidthMenuSeparator />
@@ -949,11 +949,11 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
           testId="sidebar-v2-project-scope-all"
         >
           <FolderIcon className="size-4 shrink-0" />
-          <span className="min-w-0 truncate text-sm">All projects</span>
+          <span className="min-w-0 truncate text-sm">All folders</span>
         </ScopeCheckboxItem>
         {visibleProjectGroups.length === 0 ? (
           <div className="flex h-8 items-center px-2 text-sm text-muted-foreground">
-            No matching projects
+            No matching folders
           </div>
         ) : null}
         {visibleProjectGroups.map((project) => (
@@ -965,7 +965,7 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
             <ProjectFavicon project={project} className="size-4 shrink-0" />
             <span className="min-w-0 truncate text-sm">{project.displayName}</span>
             <SidebarV2IconButton
-              aria-label={`Project actions for ${project.displayName}`}
+              aria-label={`Folder actions for ${project.displayName}`}
               // A menu row is shorter than Button's 44px coarse-pointer target, which would reach
               // into the neighbouring project's row; the visual box is the target here.
               className="ml-auto pointer-coarse:after:hidden"

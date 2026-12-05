@@ -19,7 +19,7 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
   if (rows.length === 0) {
     return (
       <p className="px-3.5 py-3 text-sm text-muted-foreground">
-        The sprint's threads have not opened any pull requests.
+        The project's threads have not opened any pull requests.
       </p>
     );
   }

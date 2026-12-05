@@ -124,7 +124,7 @@ describe("fork guard: fork-new-agent-draft", () => {
 
   it("keeps the unassigned draft out of the sidebar", () => {
     // No row until a project is chosen: a row needs a section to sit in, and
-    // "Unknown project" would claim a choice the user has not made.
+    // "Unknown folder" would claim a choice the user has not made.
     expect(draftRows).toContain("if (isUnassignedDraft(draft)) continue;");
   });
 
@@ -159,14 +159,14 @@ describe("fork guard: fork-new-agent-draft", () => {
       "const draftProjectAssignmentPending = useDraftProjectAssignmentPending(draftId) !== null;",
     );
     expect(chatView).toMatch(
-      /sendDisabledReason=\{[\s\S]{0,1400}?draftProjectAssignmentPending\s*\?\s*(?:\/\*[^*]*\*\/\s*)?"Preparing project"/u,
+      /sendDisabledReason=\{[\s\S]{0,1400}?draftProjectAssignmentPending\s*\?\s*(?:\/\*[^*]*\*\/\s*)?"Preparing folder"/u,
     );
     const choices = readSibling("../custom/useDraftProjectChoices.ts");
     const pill = readSibling("../custom/DraftProjectPill.tsx");
     expect(choices).toContain(
       "const pendingProjectKey = useDraftProjectAssignmentPending(draftId);",
     );
-    // A pending "No project" pick shows too, ahead of the draft's old project,
+    // A pending "No folder" pick shows too, ahead of the draft's old project,
     // and it is pending from the click: the scratch project opens inside the
     // pick, not before it.
     expect(choices).toContain(
@@ -229,11 +229,11 @@ describe("fork guard: fork-new-agent-draft", () => {
     // Same project list and member rule as the palette and the grouped header.
     expect(choices).toContain("buildSidebarProjectPickerEntries({");
     // Upstream's scratch folder is never listed as a project; it is offered as
-    // its own "No project" row, which points the draft at the scratch project.
+    // its own "No folder" row, which points the draft at the scratch project.
     expect(choices).toContain(
       "isScratchProject(project, scratchWorkspaceRootFor(project.environmentId))",
     );
-    expect(menu).toContain('{ value: NO_PROJECT_VALUE, label: "No project", entry: null }');
+    expect(menu).toContain('{ value: NO_PROJECT_VALUE, label: "No folder", entry: null }');
     expect(choices).toMatch(/const project = await openScratchProject\(noProjectEnvironmentId\);/u);
     // The chip and the quick picks share one menu, and every pick goes through one dispatcher.
     expect(menu).toMatch(/else if \(typeof value === "string"\) selection\.onPick\(value\);/u);

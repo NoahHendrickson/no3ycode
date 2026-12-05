@@ -33,7 +33,7 @@ const segmentedTabs = readSibling("../custom/SegmentedTabs.tsx");
 
 describe("fork guard: sidebar-v2-project-grouping", () => {
   it("offers the option from the Threads filter menu", () => {
-    expect(chromeRows).toContain("Group by project");
+    expect(chromeRows).toContain("Group by folder");
     // One radio group over the single grouping value, drawn as icon tabs.
     expect(chromeRows).toContain("props.onGroupingChange(value as SidebarV2Grouping)");
     expect(chromeRows).toContain('value: "project"');

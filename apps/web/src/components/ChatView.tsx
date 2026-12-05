@@ -4842,7 +4842,7 @@ export default function ChatView(props: ChatViewProps) {
                                                 : /* fork:begin fork-new-agent-draft */
                                                   draftProjectAssignmentPending
                                                   ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-                                                    "Preparing project"
+                                                    "Preparing folder"
                                                   : /* fork:end fork-new-agent-draft */
                                                     projectCloneSendBlockReason))
                                 }

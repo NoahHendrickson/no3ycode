@@ -96,7 +96,7 @@ export function ForkSidebarFontSizeRow() {
   return (
     <SizeRow
       title="Sidebar font size"
-      description="Thread titles, project names, and the rest of the sidebar, separate from the interface font size. Rows grow to fit. Saved on this device."
+      description="Thread titles, folder names, and the rest of the sidebar, separate from the interface font size. Rows grow to fit. Saved on this device."
       value={size}
       defaultValue={DEFAULT_FORK_SIDEBAR_FONT_SIZE}
       options={SIDEBAR_FONT_SIZES}

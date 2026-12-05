@@ -26,8 +26,8 @@ describe("fork guard: fork-draft-project-quick-picks", () => {
 
   it("picks the unassigned draft's project from the composer's chip, with work under it", () => {
     const pill = read("../custom/DraftProjectPill.tsx");
-    // Every draft, unassigned included, carries the chip; "Choose a project" until one is picked.
-    expect(pill).toContain(': "Choose a project";');
+    // Every draft, unassigned included, carries the chip; "Choose a folder" until one is picked.
+    expect(pill).toContain(': "Choose a folder";');
     // A short window has no room under its bottom-pinned composer.
     expect(launchpad).toMatch(/const shown =\s*draftId !== null &&\s*!shortWindow &&/u);
     expect(launchpad).toContain("if (!shown || draftId === null) return null;");

@@ -54,7 +54,7 @@ function OpenMenu(props: { readonly noProject: boolean }) {
       >
         <ComboboxTrigger render={<Button variant="ghost" size="sm" />}>
           <FolderIcon />
-          {value === NO_PROJECT_VALUE ? "No project" : label}
+          {value === NO_PROJECT_VALUE ? "No folder" : label}
         </ComboboxTrigger>
       </DraftProjectPicker>
     </div>
@@ -77,8 +77,8 @@ type Story = StoryObj<typeof meta>;
     the draft's project. */
 export const Playground: Story = {};
 
-/** Where no environment can hold a project-less thread, No project is left out. */
+/** Where no environment can hold a folder-less thread, No folder is left out. */
 export const ProjectsOnly: Story = {
-  name: "Projects only",
+  name: "Folders only",
   args: { noProject: false },
 };

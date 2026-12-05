@@ -6,7 +6,7 @@ import { FolderPlusIcon } from "lucide-react";
 import {
   ArrowUpDownIcon,
   CoordinatorIcon,
-  Package04Icon,
+  StructureFolderIcon,
   SettingsIcon,
 } from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
@@ -28,13 +28,13 @@ const SECTIONS = Object.keys(SIDEBAR_V2_STATUS_SECTION_LABELS) as SidebarV2Statu
 function MockTrailingControls() {
   return (
     <>
-      <SidebarChromeButton shape="icon" aria-label="Add a project">
+      <SidebarChromeButton shape="icon" aria-label="Add a folder">
         <FolderPlusIcon className="size-4 shrink-0" />
       </SidebarChromeButton>
-      <SidebarChromeButton shape="icon" aria-label="Sort projects">
+      <SidebarChromeButton shape="icon" aria-label="Sort folders">
         <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
       </SidebarChromeButton>
-      <SidebarChromeButton shape="icon" aria-label="Filter projects">
+      <SidebarChromeButton shape="icon" aria-label="Filter folders">
         <SettingsIcon className="size-4 shrink-0" />
       </SidebarChromeButton>
     </>
@@ -99,13 +99,13 @@ export const States: Story = {
   ),
 };
 
-/** The Sprints and Coordinators sections take the same header, led by their icon, with only the
-    Compact cards gear: grouping and the project add, sort and scope never touch their cards. Hovered. */
+/** The Projects and Coordinators sections take the same header, led by their icon, with only the
+    Compact cards gear: grouping and the folder add, sort and scope never touch their cards. Hovered. */
 export const ListSections: Story = {
   render: (args) => (
     <Stack gap={1}>
       {[
-        { label: "Sprints", testId: "sprints", icon: Package04Icon },
+        { label: "Projects", testId: "sprints", icon: StructureFolderIcon },
         { label: "Coordinators", testId: "coordinators", icon: CoordinatorIcon },
       ].map((section) => (
         <Header

@@ -151,6 +151,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
     "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
+    "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
     "ForkSubagentGroup.tsx": {
       ForkSubagentGroup: "ForkSubagentStartLineView",
       ForkSubagentNotice: "ForkSubagentStartLineView",

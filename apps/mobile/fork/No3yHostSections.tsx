@@ -1,6 +1,7 @@
 /**
  * Home's Sprints and Coordinators rows and headers (iOS kit Host row 29:205) — see
- * `.fork/customizations.yaml#fork-sprints` and `#no3y-home-sprint-tree`. No swipe: Archive is
+ * `.fork/customizations.yaml#fork-sprints`, `#no3y-home-sprint-tree` and `#fork-sprint-tiles` (a sprint
+ * row leads with its tile). No swipe: Archive is
  * long-press only.
  */
 import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
@@ -13,6 +14,9 @@ import { memo, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+
+import { SPRINT_TILE_ASPECT } from "@t3tools/client-runtime/fork-sprint-tile";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -32,6 +36,7 @@ import {
 } from "./no3yHostThreads";
 import { useNo3yToggleProgress } from "./no3yMotion";
 import { No3ySectionLabel } from "./No3yStatusSectionHeader";
+import { No3ySprintTile } from "./No3ySprintTile";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
 
 const COUNT_LABELS: Record<(typeof NO3Y_HOST_COUNT_BUCKETS)[number], string> = {
@@ -44,7 +49,7 @@ const SECTIONS: Record<
   No3yHostSectionKey,
   { readonly label: string; readonly icon: HugeIconData; readonly unit: string }
 > = {
-  sprints: { label: "Sprints", icon: NO3Y_HOST_ICONS.sprint, unit: "sprint" },
+  sprints: { label: "Projects", icon: NO3Y_HOST_ICONS.sprint, unit: "project" },
   coordinators: { label: "Coordinators", icon: NO3Y_HOST_ICONS.coordinator, unit: "coordinator" },
 };
 
@@ -345,7 +350,10 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
         >
           <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {props.project === null ? (
+              {isSprintThread(thread.source) ? (
+                // Sized to the 16pt favicon column other threads use, so their titles line up.
+                <No3ySprintTile sprint={thread} size={16 / SPRINT_TILE_ASPECT} />
+              ) : props.project === null ? (
                 <View style={{ width: 16, height: 16 }} />
               ) : (
                 <ProjectFavicon
