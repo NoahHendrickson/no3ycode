@@ -35,7 +35,7 @@ describe("fork guard: sidebar-section-mark-read", () => {
       "threadFamilies.familyAtom(environmentId, threadId)",
     );
     expect(read("../custom/SidebarV2ListSection.tsx")).toContain(
-      "<HostSectionEngagedContext value={engaged}>",
+      "<HostSectionEngagedContext value={hovered || focused}>",
     );
   });
 });

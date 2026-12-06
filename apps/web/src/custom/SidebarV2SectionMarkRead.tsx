@@ -10,23 +10,20 @@ import {
 } from "@t3tools/client-runtime/state/models";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import * as Effect from "effect/Effect";
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
 import { createContext, use } from "react";
 
 import { MenuItem } from "~/components/ui/menu";
 import { useAcknowledgeThreadWoke } from "~/hooks/useThreadActions";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readThreadShell } from "~/state/entities";
 import { threadFamilies } from "~/state/threads";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { MailOpenIcon } from "./icons/lucide-hugeicons";
-import {
-  readVisitAt,
-  unreadThreads,
-  withHostChildren,
-  withMissingThreads,
-} from "./markThreadsRead";
+import { hostChildren, readVisitAt, unreadThreads, withMissingThreads } from "./markThreadsRead";
 import { SidebarV2MarkReadButton } from "./SidebarV2MarkReadButton";
 
 function useMarkThreadsRead() {
@@ -109,6 +106,20 @@ const hostFamilyThreadsAtom = Atom.family((hostsKey: string) => {
   ).pipe(Atom.withLabel(`fork-host-family-threads:${hostsKey}`));
 });
 
+/** A host's family once its read arrives, or nothing when it does not. */
+const readHostFamily = ({ environmentId, id }: EnvironmentThreadShell) =>
+  Effect.runPromise(
+    AtomRegistry.getResult(appAtomRegistry, threadFamilies.familyAtom(environmentId, id), {
+      suspendOnWaiting: true,
+    }).pipe(
+      Effect.timeout("5 seconds"),
+      Effect.map((family) =>
+        family.threads.map((thread) => scopeThreadShell(environmentId, thread)),
+      ),
+      Effect.orElseSucceed(() => []),
+    ),
+  );
+
 /** For the Projects and Coordinators headers: their cards and every thread under them. The
     families are read here, not merged into the shell rows, so a hover re-renders this alone. */
 export function SidebarV2HostsMarkRead(props: {
@@ -118,15 +129,32 @@ export function SidebarV2HostsMarkRead(props: {
 }) {
   const { hosts, threads } = props;
   const engaged = use(HostSectionEngagedContext);
+  const markRead = useMarkThreadsRead();
   const familyThreads = useAtomValue(
     hostFamilyThreadsAtom(
       JSON.stringify(engaged ? hosts.map((host) => [host.environmentId, host.id]) : []),
     ),
   );
+  const known = withMissingThreads(threads, familyThreads);
   return (
     <SidebarV2SectionMarkRead
-      threads={withHostChildren(hosts, withMissingThreads(threads, familyThreads))}
+      threads={[...hosts, ...hostChildren(hosts, known)]}
       now={props.now}
+      // A click can beat the family reads, so children it did not know yet are marked as they arrive.
+      onMarkRead={() => {
+        for (const host of hosts) {
+          void readHostFamily(host).then((family) => {
+            const late = withMissingThreads(known, family).slice(known.length);
+            markRead(
+              unreadThreads(
+                hostChildren([host], late),
+                useUiStateStore.getState().threadLastVisitedAtById,
+                props.now,
+              ),
+            );
+          });
+        }
+      }}
     />
   );
 }

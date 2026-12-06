@@ -75,21 +75,22 @@ export function SidebarV2ListSection(props: {
     children,
     ...data
   } = props;
-  const [engaged, setEngaged] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   return (
     <SidebarChromeGroup
       {...data}
       className={sidebarV2SectionLead(followsSection)}
-      onPointerEnter={() => setEngaged(true)}
-      onPointerLeave={() => setEngaged(false)}
-      onFocus={() => setEngaged(true)}
-      onBlur={() => setEngaged(false)}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
       {/* The thread list's tooltip timing, so a card's hover card opens like a thread's. */}
       <TooltipProvider delay={150} closeDelay={0} timeout={400}>
         {/* The status sections' header and list gap, so these sections read as one of them. */}
         <ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>
-          <HostSectionEngagedContext value={engaged}>
+          <HostSectionEngagedContext value={hovered || focused}>
             <SidebarV2StatusSectionHeader
               section={{ label, testId, icon }}
               isFirst

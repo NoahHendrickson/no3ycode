@@ -50,19 +50,16 @@ export function withMissingThreads(
   ];
 }
 
-/** Projects or coordinators, and the threads their Threads panels list. */
-export function withHostChildren(
+/** The threads the hosts' (projects' or coordinators') Threads panels list. */
+export function hostChildren(
   hosts: ReadonlyArray<EnvironmentThreadShell>,
   threads: ReadonlyArray<EnvironmentThreadShell>,
 ): ReadonlyArray<EnvironmentThreadShell> {
-  return [
-    ...hosts,
-    ...threads.filter((thread) =>
-      hosts.some((host) =>
-        isHostChild(thread, { environmentId: host.environmentId, threadId: host.id }),
-      ),
+  return threads.filter((thread) =>
+    hosts.some((host) =>
+      isHostChild(thread, { environmentId: host.environmentId, threadId: host.id }),
     ),
-  ];
+  );
 }
 
 /** The visit that reads a thread: its last activity, as opening it records, or a later wake. */
