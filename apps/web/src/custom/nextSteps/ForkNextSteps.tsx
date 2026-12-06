@@ -65,6 +65,8 @@ function ForkNextStepsCard(props: {
   };
   return (
     <ForkNextStepsCardView
+      // A new offer in the same place starts with nothing to confirm.
+      key={offer.id}
       steps={offer.steps}
       sent={sent}
       disabled={!canSend}

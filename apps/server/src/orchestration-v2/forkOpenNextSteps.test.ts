@@ -32,8 +32,12 @@ const wake = {
   notification: { source: { kind: "command" }, outcome: "completed", summary: "Tests passed" },
 } as const;
 
-/** A tagged thread whose first turn was asked for and offered next steps. */
-const offeringThread = Effect.fnUntraced(function* (name: string, tag = "bot-work:lead") {
+/** A tagged thread whose first turn, still running, offered next steps. */
+const offeringThread = Effect.fnUntraced(function* (
+  name: string,
+  tag = "bot-work:lead",
+  prompt: Partial<OrchestrationV2ConversationMessage> = {},
+) {
   const store = yield* ProjectionStore.ProjectionStoreV2;
   const start = yield* DateTime.now;
   const at = (seconds: number) => DateTime.add(start, { seconds });
@@ -173,7 +177,7 @@ const offeringThread = Effect.fnUntraced(function* (name: string, tag = "bot-wor
     }),
   );
   yield* thread(null);
-  yield* turn(1, "running");
+  yield* turn(1, "running", prompt);
   yield* offer(1);
   return { store, threadId, at, thread, message, run, turn, offer, open };
 });
@@ -193,6 +197,10 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
       yield* thread(at(30));
       assert.isNull(yield* open);
 
+      // A thread no one has written to yet.
+      const woken = yield* offeringThread("woken", "bot", wake);
+      yield* woken.run(1, "completed");
+      assert.equal(yield* woken.open, 1);
       const interrupted = yield* offeringThread("interrupted");
       yield* interrupted.run(1, "interrupted");
       assert.isNull(yield* interrupted.open);

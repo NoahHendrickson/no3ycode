@@ -16,10 +16,6 @@ import {
 import type * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
 
-/** How many of a thread's newest turns an offer is looked for in, which keeps each shell read
-    bounded on a lead its threads woke all night. */
-const FORK_OPEN_NEXT_STEPS_LOOKBACK = 200;
-
 /** The shell query's column: the turn item of the offer thread `t` has open, or null.
     An offer opens once its turn completes. Any message answers it, from its owner or another agent,
     unless it was taken back (its turn rewound, or removed from the queue). Notices and idle
@@ -48,25 +44,22 @@ export function forkOpenNextStepsColumn(
   THEN (
     SELECT item.payload_json
     FROM (
-      -- The turn of the last answer, joined so it is found once and not for each turn below.
-      SELECT answered.ordinal
-      FROM orchestration_v2_projection_runs answered
-      JOIN orchestration_v2_projection_messages prompt
-        ON prompt.message_id = json_extract(answered.payload_json, '$.userMessageId')
-      WHERE answered.thread_id = t.thread_id AND ${answers("prompt", "answered")}
-      ORDER BY answered.ordinal DESC
-      LIMIT 1
+      -- The last answer's turn, 0 for none; joined so it is found once, not for each turn below.
+      SELECT COALESCE(MAX(ordinal), 0) AS ordinal
+      FROM (
+        SELECT answered.ordinal
+        FROM orchestration_v2_projection_runs answered
+        JOIN orchestration_v2_projection_messages prompt
+          ON prompt.message_id = json_extract(answered.payload_json, '$.userMessageId')
+        WHERE answered.thread_id = t.thread_id AND ${answers("prompt", "answered")}
+        ORDER BY answered.ordinal DESC
+        LIMIT 1
+      )
     ) last_answer
-    CROSS JOIN (
-      SELECT recent.run_id, recent.ordinal, recent.status
-      FROM orchestration_v2_projection_runs recent
-      WHERE recent.thread_id = t.thread_id
-      ORDER BY recent.ordinal DESC
-      LIMIT ${FORK_OPEN_NEXT_STEPS_LOOKBACK}
-    ) offering
+    CROSS JOIN orchestration_v2_projection_runs offering
     CROSS JOIN orchestration_v2_projection_turn_items item
       INDEXED BY orchestration_v2_projection_turn_items_run_ordinal_idx
-    WHERE offering.status = 'completed'
+    WHERE offering.thread_id = t.thread_id AND offering.status = 'completed'
       AND offering.ordinal >= last_answer.ordinal
       AND item.run_id = offering.run_id
       AND item.type = 'dynamic_tool' AND item.status = 'completed'
