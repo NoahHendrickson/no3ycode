@@ -253,7 +253,7 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "bcf330a5e0936009",
+    "hash": "4ba1159961a1f9c7",
     "node": "318:655"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
@@ -355,7 +355,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "b366a0c6e50fc281",
+    "hash": "872cf89112070ad9",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -364,7 +364,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "3e9d0a76f416bc85",
+    "hash": "07502b9618e5391e",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -373,7 +373,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "cf8d08eb42f556d9",
+    "hash": "ae8b85ffb0eacecc",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -413,7 +413,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "0acd4afbab1e7571",
+    "hash": "a2629d74b1456651",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
