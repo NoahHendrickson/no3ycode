@@ -9,6 +9,9 @@ import {
 } from "./composerFocusRedirect";
 import { resolveTimelineIsAtEnd } from "./MessagesTimeline.logic";
 import { createUpwardScrollDetector, isTimelineScrollTarget } from "./timelineScrollTarget";
+/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+import type { ForkAnsweringHold } from "~/custom/threadLaunchCards/forkAnsweringHold";
+/* fork:end fork-thread-launch-cards */
 
 /**
  * Which thread the mounted timeline list opened on. LegendList's
@@ -60,6 +63,10 @@ export interface TimelineViewport {
   /** Follow announces letting go, so the list can remember it is reading history. */
   readonly followReleased: () => void;
   readonly onFollowReleased: (listener: () => void) => () => void;
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+  /** Keeps a question card still while the owner answers it; follow waits for it. */
+  forkAnswering?: ForkAnsweringHold;
+  /* fork:end fork-thread-launch-cards */
 }
 
 const UP_KEYS = new Set(["PageUp", "Home", "ArrowUp"]);

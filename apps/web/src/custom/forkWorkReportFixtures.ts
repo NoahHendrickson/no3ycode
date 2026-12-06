@@ -10,6 +10,9 @@ import * as DateTime from "effect/DateTime";
 
 import type { TimelineEntry } from "~/session-logic";
 
+/** A timeline's host that answers inline, as a sprint does. */
+export const SPRINT_HOST = { delegatedQuestionOf: () => null };
+
 const AT = "2026-11-27T10:00:00.000Z";
 
 /** A thread's work report notice, as the server writes it (fork-bot-work-reports): a finished

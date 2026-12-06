@@ -25,7 +25,7 @@ export function forkWorkReportOfWorkEntry(entry: WorkLogEntry): ForkWorkReport |
     question where the host answers it inline (a coordinator, fork-coordinator-threads). */
 export function forkReportOfWorkEntry(
   entry: WorkLogEntry,
-  host: ForkThreadHost | null,
+  host: Pick<ForkThreadHost, "delegatedQuestionOf"> | null,
 ): ForkWorkReport | null {
   const item = entry.projectedItem?.item;
   if (item?.type !== "notification") return null;

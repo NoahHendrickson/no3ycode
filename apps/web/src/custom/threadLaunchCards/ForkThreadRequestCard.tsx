@@ -17,6 +17,7 @@ import {
   useChildQuestion,
   useChildRequestPending,
 } from "../childRequestControls";
+import { ForkAnswering } from "./ForkAnswering";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import {
   DECISION_WORDS,
@@ -130,26 +131,28 @@ export function ThreadQuestion(props: {
   if (controls === null) return null;
   const { question, answers, canAnswer, setDraft, advance } = controls;
   return (
-    <ForkThreadQuestionCardView
-      {...controls.panel}
-      inStack={props.inStack}
-      afterOptions={
-        question === undefined || question.allowCustomAnswer === false ? null : (
-          <ForkThreadTypedAnswer
-            disabled={!canAnswer}
-            value={answers[question.id]?.customAnswer ?? ""}
-            onChange={(value) =>
-              setDraft(
-                question.id,
-                setPendingUserInputCustomAnswer(question, answers[question.id], value),
-              )
-            }
-            onSubmit={advance}
-          />
-        )
-      }
-      afterActions={<ForkThreadOpenButton onClick={openThread} />}
-    />
+    <ForkAnswering>
+      <ForkThreadQuestionCardView
+        {...controls.panel}
+        inStack={props.inStack}
+        afterOptions={
+          question === undefined || question.allowCustomAnswer === false ? null : (
+            <ForkThreadTypedAnswer
+              disabled={!canAnswer}
+              value={answers[question.id]?.customAnswer ?? ""}
+              onChange={(value) =>
+                setDraft(
+                  question.id,
+                  setPendingUserInputCustomAnswer(question, answers[question.id], value),
+                )
+              }
+              onSubmit={advance}
+            />
+          )
+        }
+        afterActions={<ForkThreadOpenButton onClick={openThread} />}
+      />
+    </ForkAnswering>
   );
 }
 
@@ -172,8 +175,10 @@ export function ThreadApproval(props: {
     props.requestId,
   );
   return controls === null ? null : (
-    <ForkThreadApprovalCardView>
-      <ComposerBannerStack items={[controls.notice()]} />
-    </ForkThreadApprovalCardView>
+    <ForkAnswering>
+      <ForkThreadApprovalCardView>
+        <ComposerBannerStack items={[controls.notice()]} />
+      </ForkThreadApprovalCardView>
+    </ForkAnswering>
   );
 }

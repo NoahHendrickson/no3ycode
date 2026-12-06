@@ -19,7 +19,9 @@ import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.log
 import type { TimelineEntry } from "~/session-logic";
 
 import { readTimelineEntry } from "../bots/quietBotWakes";
-import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
+import { forkReportOfWorkEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
+import { isForkGroupDetail, isForkLiveRow } from "../forkWorkingRowLast";
+import type { ForkThreadHost } from "./forkThreadHost";
 
 const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
 
@@ -166,7 +168,7 @@ interface ReplyPlace {
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
 
 /** A work row's finished reports, all from one run, when it holds nothing else. A question or
-    approval report is its card, which stays where its run starts. */
+    approval report is its card, which placeRequestCardsAfterReplies places. */
 function finishedReports(row: WorkRow): { runId: RunId; reports: ForkThreadRow[] } | null {
   const runId = row.groupedEntries[0]?.runId;
   if (runId == null) return null;
@@ -376,6 +378,49 @@ export function placeThreadRowsUnderReplies(
     );
   });
   return out;
+}
+
+/** Where the host answers a question or approval inline, its card comes after everything its wake
+    says, so what it asks about reads first. With no reply (a quiet wake, or one still working) the
+    card shows all the same; the live activity row and its open details stay below it. */
+export function placeRequestCardsAfterReplies(
+  rows: MessagesTimelineRow[],
+  host: Pick<ForkThreadHost, "delegatedQuestionOf"> | null,
+  timelineEntries: ReadonlyArray<TimelineEntry>,
+): MessagesTimelineRow[] {
+  if (host === null) return rows;
+  const isCard = (row: MessagesTimelineRow) =>
+    row.kind === "work" &&
+    row.groupedEntries[0] !== undefined &&
+    forkReportOfWorkEntry(row.groupedEntries[0], host)?.requestKind != null;
+  const moved = new Set(rows.filter((row) => isCard(row) && rowRunId(row) != null));
+  if (moved.size === 0) return rows;
+  // These rows leave out the run their entries name.
+  const outputRuns = new Map<string, RunId | null>();
+  for (const entry of timelineEntries) {
+    if (entry.kind === "html-render" || entry.kind === "sent-message" || entry.kind === "mcp-app") {
+      outputRuns.set(entry.id, entry.runId);
+    }
+  }
+  const lastOfRun = new Map<RunId, number>();
+  let runId: RunId | null | undefined;
+  let inLiveGroup = false;
+  rows.forEach((row, index) => {
+    inLiveGroup = isForkLiveRow(row) || (inLiveGroup && isForkGroupDetail(row));
+    // Viewed images follow the tool group that opened them.
+    if (row.kind === "proposed-plan") runId = row.proposedPlan.runId;
+    else if (row.kind !== "viewed-images") runId = rowRunId(row) ?? outputRuns.get(row.id);
+    if (runId != null && !inLiveGroup) lastOfRun.set(runId, index);
+  });
+  const cardsAfter = new Map<number, MessagesTimelineRow[]>();
+  for (const card of moved) {
+    const at = lastOfRun.get(rowRunId(card)!)!;
+    cardsAfter.set(at, [...(cardsAfter.get(at) ?? []), card]);
+  }
+  return rows.flatMap((row, index) => [
+    ...(moved.has(row) ? [] : [row]),
+    ...(cardsAfter.get(index) ?? []),
+  ]);
 }
 
 /** The thread a launch row opens, scoped to its machine; null while its launch is pending. */

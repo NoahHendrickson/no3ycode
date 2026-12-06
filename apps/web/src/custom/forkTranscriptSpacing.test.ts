@@ -74,6 +74,8 @@ describe("forkSpaceTranscript request cards", () => {
     ],
     ["all of it above a plain thread row", [report("question"), report()], [["0px", "24px"], none]],
     ["all of it under a plain thread row", [report(), report("question")], [none, ["24px", "0px"]]],
+    ["48px above the next turn's reply", [report("question"), reply()], [["0px", "24px"], none]],
+    ["48px above the owner's next message", [report("question"), user], [["0px", "48px"], none]],
     ["nothing to a run of plain thread rows", [report(), report()], [none, none]],
     ["nothing where the row's own gap reaches 24px", [reply(), report("question")], [none, none]],
   ])("gives %s", (_, rows, expected) => {

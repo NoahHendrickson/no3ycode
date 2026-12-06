@@ -32,6 +32,9 @@ import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./Messages
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
+/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+import type { ForkAnsweringHold } from "~/custom/threadLaunchCards/forkAnsweringHold";
+/* fork:end fork-thread-launch-cards */
 
 /**
  * Where an expanded row reads an item's detail and a command's output. The owner's rows read them
@@ -82,6 +85,8 @@ export interface TimelineRowSharedState {
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
   /** Where the launched threads' rows sit (forkMergeCardPlacesKey), so merge cards find them. */
   forkMergeCardPlacesKey: string;
+  /** Keeps a question card still while the owner answers it. */
+  forkAnsweringHold: ForkAnsweringHold;
   /* fork:end fork-thread-launch-cards */
   /**
    * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page

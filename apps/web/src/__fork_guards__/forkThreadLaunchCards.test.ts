@@ -26,7 +26,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain('entry.kind === "fork-thread-launch" ||');
     expect(logic).toContain('case "fork-thread-launch":');
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "<ForkThreadRowList rows={row.launches} />",
+      "<ForkThreadRowList listId={row.id} rows={row.launches} />",
     );
   });
 
@@ -73,14 +73,35 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain("if (forkUnshownEntryIds.has(timelineEntry.id)) continue;");
   });
 
+  it("holds a question card still while the owner answers it", () => {
+    const timeline = readSibling("../components/chat/MessagesTimeline.tsx");
+    expect(timeline).toContain("if (viewport) viewport.forkAnswering = forkAnsweringHold;");
+    // Last in the footer, or it would push the lead's own pending approvals off screen.
+    expect(timeline).toMatch(
+      /<ForkAnsweringRoom rows=\{rows\} hold=\{forkAnsweringHold\} \/>\}\s*\{\/\* fork:end fork-thread-launch-cards \*\/\}\s*<\/TimelineListFooter>/u,
+    );
+    const follow = readSibling("../components/chat/useTimelineFollow.ts");
+    // The composer growing, the footer growing and a turn's first tool each scroll to the end.
+    expect(follow.match(/\bfollowEndStable\(\);/gu)).toHaveLength(3);
+    expect(follow).toContain(
+      "if (viewportRef.current?.forkAnswering?.held() == null) scrollToEnd();",
+    );
+    expect(follow).toContain(
+      "if (viewportRef.current?.forkAnswering?.answers(navigation)) return;",
+    );
+    expect(follow).toContain("viewport.forkAnswering?.onReleased(forkResumeEndStable)");
+  });
+
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
     // Finished reports join their wake's reply (a quiet wake's, the reply before) in the same pass,
     // above the reply's actions, never above its work log or under its actions.
-    expect(logic).toContain("const result = placeThreadRowsUnderReplies(");
+    expect(logic).toContain(
+      "const result = placeRequestCardsAfterReplies(\n    placeThreadRowsUnderReplies(",
+    );
     expect(logic).toContain("forkLaunched,");
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
-      "<ForkThreadRowList rows={row.forkThreadRows}",
+      "<ForkThreadRowList listId={row.id} rows={row.forkThreadRows}",
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
@@ -113,13 +134,13 @@ describe("fork guard: fork-thread-launch-cards", () => {
   it("tells thread rows where every launched row sits, so merge cards stand in for them", () => {
     // Without the key the rows never learn of a merge card and draw a row and a card per thread.
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),",
+      "forkMergeCardPlacesKey(rows, activeThreadEnvironmentId);",
     );
     expect(readSibling("../components/chat/timelineRowContext.ts")).toContain(
       "forkMergeCardPlacesKey: string;",
     );
-    expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toContain(
-      "useForkTimelineCards(ctx.forkMergeCardPlacesKey,",
+    expect(readSibling("../custom/threadLaunchCards/forkMergeCards.ts")).toContain(
+      "const { forkMergeCardPlacesKey: placesKey, forkAnsweringHold: hold } = use(TimelineRowCtx);",
     );
   });
 
@@ -136,7 +157,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "(options.keepRequestReports && isRequestReport(fact))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkHosted: forkThreadHost !== null,",
+      "forkHost: forkThreadHost,",
     );
   });
 

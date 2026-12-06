@@ -34,6 +34,18 @@ describe("createTimelineRowMotion", () => {
     expect(motion.takeEntrance("w")).toBe(false);
   });
 
+  it("enters a reply landing above its wake's question card", () => {
+    const card = {
+      kind: "work",
+      id: "card",
+      groupedEntries: [{ projectedItem: { item: { type: "notification" } } }],
+    } as unknown as MessagesTimelineRow;
+    const motion = primed([message("a"), card, live]);
+    motion.observe([message("a"), message("b"), card, live], "thread", true);
+    expect(motion.takeEntrance("b")).toBe(true);
+    expect(motion.takeEntrance("a")).toBe(false);
+  });
+
   it("keeps prepended history still", () => {
     const motion = primed([message("b")]);
     motion.observe([message("a"), message("b")], "thread", true);

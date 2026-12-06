@@ -41,6 +41,14 @@ function carriedLiveId(row: MessagesTimelineRow | undefined): string | undefined
 function isOpenGroupRow(row: MessagesTimelineRow): boolean {
   return (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
 }
+// A question card is a notice row that its wake's reply lands above (placeRequestCardsAfterReplies).
+function isNoticeRow(row: MessagesTimelineRow): boolean {
+  return (
+    row.kind === "work" &&
+    !row.isExpandedToolGroup &&
+    row.groupedEntries[0]?.projectedItem?.item.type === "notification"
+  );
+}
 // Settled work rows replace the live line in place, so sliding them in would
 // read as a flicker; only content that is genuinely new enters.
 const ENTERING_ROW_KINDS: ReadonlySet<MessagesTimelineRow["kind"]> = new Set([
@@ -92,7 +100,7 @@ export function createTimelineRowMotion(): TimelineRowMotion {
         return;
       }
 
-      // Rows only arrive at the tail, so walk back to the last settled row that
+      // Rows only arrive at the tail, or just above a question card there, so walk back to the last settled row that
       // was already there and stop: this runs on every streamed update and must
       // not grow with the thread. An expanded live group puts its details row
       // after the live line; start from the live line so that row is skipped.
@@ -121,7 +129,10 @@ export function createTimelineRowMotion(): TimelineRowMotion {
           if (!thread.liveIds.has(row.id)) arrived.push(row);
           continue;
         }
-        if (thread.known.has(row.id)) break;
+        if (thread.known.has(row.id)) {
+          if (isNoticeRow(row)) continue;
+          break;
+        }
         thread.known.add(row.id);
         arrived.push(row);
       }
