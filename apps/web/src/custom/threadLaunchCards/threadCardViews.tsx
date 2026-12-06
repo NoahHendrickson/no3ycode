@@ -455,7 +455,14 @@ export function ForkNeedsYouRequestView(props: {
   return (
     <li
       // Empty while the thread's request loads.
-      className={cn("border-t border-border empty:hidden", props.request === "approval" && "p-2")}
+      className={cn(
+        "empty:hidden",
+        props.request === "question"
+          ? "border-t border-border"
+          : // The approval is a composer notice; here it continues its line, so it drops the card it draws over the
+            // composer and sits its shield under the line's mark.
+            "ps-2 pb-2 [&_[data-composer-banner-surface]]:before:hidden [&_[data-composer-banner-surface]]:after:hidden [&_[data-slot=composer-banner-attachment]]:m-0 [&_[data-slot=composer-banner-attachment]]:w-full",
+      )}
       data-fork-needs-you-request={props.request}
     >
       {props.children}
