@@ -1,7 +1,7 @@
 /**
  * One of a sprint's files, read and edited in its Threads panel — see
  * `.fork/customizations.yaml#fork-sprints`. The file is read again whenever one of the sprint's
- * runs starts or ends, since the sprint writes these files too. The Goal tab edits one line of
+ * runs starts or ends, since the sprint writes these files too. The goal edits one line of
  * PLAN.md through the same hook, with a lens.
  */
 import { RegistryContext, useAtomValue } from "@effect/atom-react";

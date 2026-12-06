@@ -8974,10 +8974,13 @@
     (custom/sprints/SprintPullRequests:
     every PR of the threads the Threads tab lists, failing checks and merge-ready first, each
     with its stage and thread, one PR once however its URL is written (isSameChangeRequest); a row
-    opens the PR; client-runtime forkSprintPullRequests), Goal
-    (custom/sprints/SprintGoal: the owner edits the goal; it and the Threads tab's model row each
-    read PLAN.md fresh and rewrite only their Goal or Thread model line, withSprintGoal /
-    withSprintThreadModel, and drop the PLAN.md owner-edit marker), Library, Instructions and Memory, modelled on Claude Projects' one "Project
+    opens the PR; client-runtime forkSprintPullRequests) and Context (custom/sprints/SprintContext;
+    owner, 2026-12-05: one tab in place of Goal, Library, Instructions and Memory). Context lists
+    the goal (its text under it), Instructions and Memory, then the library's files; each opens
+    in the tab with a "Context" back button. The goal is custom/sprints/SprintGoal (the owner edits
+    the goal; it and the Threads tab's model row each read PLAN.md fresh and rewrite only their
+    Goal or Thread model line, withSprintGoal / withSprintThreadModel, and drop the PLAN.md
+    owner-edit marker). Instructions and Memory are modelled on Claude Projects' one "Project
     instructions" field and shared MEMORY.md (maintainer's request, 2026-11-27). Instructions is
     CREW.md: the server adds it to every launched thread's first message, and CLAUDE.md imports
     it with `@CREW.md`, so the sprint and its threads read one text and the generated rules stay
@@ -8995,7 +8998,7 @@
     instead, in full: Claude Code rereads imports from disk at session start and after compaction
     (tested on 2.1.332, a 20 KB import), though not mid-session, which the turn hook covers.
     SessionStart lists only the newest library names; the fork-sprints guard runs the hooks on an
-    oversized folder. The file tabs are one editor (custom/sprints/SprintFileEditor); Memory and Instructions opt in
+    oversized folder. Context's files share one editor (custom/sprints/SprintFileEditor); Memory and Instructions opt in
     (`markdown`) to open on a rendered Preview with a Raw switch (owner, 2026-12-02), while Library
     files, of any type, keep the plain text. The editor reads the file again when a run starts or ends, keeps the owner's draft and says when the sprint
     rewrote the file under it (client-runtime forkSprintFileEditor). A save reads the file fresh
@@ -9012,11 +9015,11 @@
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
     shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
     muted line (bots/BotThreadsCard, shared with fork-coordinator-threads; owner, 2026-12-05):
-    mark, title, time, then the provider's mark (12px) in a 5:4 glass tile hung over the title's
-    line (ComposerShell.css [data-fork-bot-row-provider]), whose tooltip says the model and effort;
-    under it, in text-sidebar-label, its own PR's mark and number, then what it is doing (the
-    working line below), else its state's label, else its PR's checks or state, else "Idle". A
-    card that needs input shows its open question there instead, up to two lines, read from its
+    mark, title and time, no provider mark (owner); under it, in text-sidebar-label, its own PR's
+    mark and number, then what it is doing (the working line below), else its state's label, else
+    its open PR's checks; never what the mark, dot or section already says (no Done, Merged or
+    Idle; owner, 2026-12-05), so a card with none of these is one line. A card that needs input shows its open question there
+    instead, up to two lines, its PR's mark on a third line below (owner, 2026-12-05), read from its
     thread's pending requests only for those cards and only in the desktop app, as the live line
     is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
     gear's Detailed cards keeps the earlier card, drawn on up to three lines (mark, title and time; then
@@ -9070,13 +9073,13 @@
     line, and reads it back for the settled card (sprintAnswersFor). Every owner write to a sprint
     file (the Goal, Instructions and ANSWERS.md) goes through custom/sprints/sprintFiles
     writeSprintFile, which drops the owner-edit marker (sprintOwnerEditMarker, `/` written `__`,
-    which the turn hook turns back). The Goal and file tabs share one editor hook
+    which the turn hook turns back). The goal and the files share one editor hook
     (SprintFileEditor useSprintFile and its footer); the Goal is a lens on PLAN.md. A creation
     seeds the folder only once the thread is made and tagged (bots/useBotThreadCreation), so a
     failed one leaves no folder behind.
 
     The library, like a Claude Project's knowledge, holds files the owner adds in the dialog or
-    from the Library tab (custom/sprints/SprintContext, drop or Add files; a text file opens in
+    from Context's library (custom/sprints/SprintContext, drop or Add files; a text file opens in
     the same editor, an image or PDF says it cannot be shown) and outputs its threads save,
     copied into context/ in its folder (the folder keeps its first name so existing sprints'
     hooks and paths hold; custom/sprints/sprintContextFiles: text up to 1 MB as UTF-8, anything

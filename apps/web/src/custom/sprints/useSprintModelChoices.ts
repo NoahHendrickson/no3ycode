@@ -1,5 +1,5 @@
 /**
- * The models a sprint can pick, for the New sprint dialog and the Goal tab's thread model — see
+ * The models a sprint can pick, for the New sprint dialog and the Threads tab's thread model — see
  * `.fork/customizations.yaml#fork-sprints`. Ultrathink's prompt-prefix levels are left out:
  * there is no prompt to carry them.
  */
