@@ -337,7 +337,10 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function workLogEntryIsToolLike(entry: WorkLogPresentationEntry): boolean {
+/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+export /* fork:end fork-turn-fold-summary */ function workLogEntryIsToolLike(
+  entry: WorkLogPresentationEntry,
+): boolean {
   if (entry.tone === "tool" || entry.tone === "thinking" || entry.tone === "error") return true;
   if (entry.command !== undefined && entry.command.trim().length > 0) return true;
   if (entry.requestKind !== undefined) return true;

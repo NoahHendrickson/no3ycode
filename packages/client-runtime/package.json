@@ -711,6 +711,10 @@
       "types": "./src/forkNextSteps.ts",
       "default": "./src/forkNextSteps.ts"
     },
+    "./fork-turn-fold-summary": {
+      "types": "./src/forkTurnFoldSummary.ts",
+      "default": "./src/forkTurnFoldSummary.ts"
+    },
     "./fork-work-reports": {
       "types": "./src/forkWorkReports.ts",
       "default": "./src/forkWorkReports.ts"

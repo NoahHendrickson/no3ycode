@@ -294,6 +294,9 @@ import {
   useFeedFollowingEnd,
 } from "../../../fork/threadFeedStableEnd";
 /* fork:end mobile-feed-stable-end */
+/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+import { No3yTurnFoldLabel } from "../../../fork/No3yTurnFoldLabel";
+/* fork:end fork-turn-fold-summary */
 /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
 import {
   no3yThreadLinkCustomization,
@@ -409,6 +412,9 @@ import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useOpenThreadLink } from "./useOpenThreadLink";
 import {
   MarkdownImageAvailableWidthContext,
+  /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+  MarkdownImageThumbnailContext,
+  /* fork:end fork-viewed-image-thumbnails */
   ThreadMarkdownImage,
   ThreadMarkdownImageUnavailable,
   ThreadMarkdownImageView,
@@ -2108,19 +2114,21 @@ function RunFoldButton({
         className="min-h-11 min-w-0 flex-1 flex-row items-center gap-2"
         style={{ minHeight: Math.max(TURN_FOLD_HEIGHT - 3.5, rowSizing.estimatedRowHeight) }}
       >
-        <Text
+        {/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */}
+        {/* Upstream: <Text>{entry.label}{error}</Text>, which No3yTurnFoldLabel keeps without a summary. */}
+        <No3yTurnFoldLabel
           key={rowSizing.textSizeKey}
-          numberOfLines={1}
+          label={entry.label}
+          summary={entry.forkSummary}
+          error={error}
           className={cn(
-            "shrink text-sm tabular-nums text-foreground-muted",
+            "text-sm tabular-nums text-foreground-muted",
             /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
             no3y ? NO3Y_WORK_TEXT_CLASS : "font-t3-medium",
             /* fork:end no3y-mobile-redesign */
           )}
-        >
-          {entry.label}
-          {error ? ` · ${error}` : ""}
-        </Text>
+        />
+        {/* fork:end fork-turn-fold-summary */}
         <ThreadDisclosureChevron
           expanded={entry.expanded}
           collapsedDirection="right"
@@ -2394,26 +2402,35 @@ function renderFeedEntry(
   }
 
   if (entry.type === "viewed-images") {
-    const thumbnailWidth = Math.floor((props.contentWidth - VIEWED_IMAGE_GAP) / 2);
     return (
-      <View className="flex-row flex-wrap pb-2" style={{ gap: VIEWED_IMAGE_GAP }}>
-        {entry.images.map(({ path, pending }) => (
-          <View key={path} style={{ width: thumbnailWidth }}>
-            {pending ? (
-              // The running Read may not have written the file yet, so hold its frame unrequested.
-              <ThreadMarkdownImageView
-                uri={null}
-                sourceKey={path}
-                unavailable={false}
-                alt={null}
-                onPressPreview={props.onPressPreview}
-              />
-            ) : (
-              props.renderViewedImage({ href: path, alt: null, title: null })
-            )}
+      /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+      // Upstream draws these two to a row, each half the feed wide.
+      <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
+        <MarkdownImageThumbnailContext value>
+          <View
+            className="flex-row flex-wrap pb-2 pt-1"
+            style={{ gap: VIEWED_IMAGE_GAP, paddingHorizontal: ASSISTANT_ROW_HORIZONTAL_PADDING }}
+          >
+            {entry.images.map(({ path, pending }) => (
+              <View key={path}>
+                {pending ? (
+                  // The running Read may not have written the file yet, so hold its frame unrequested.
+                  <ThreadMarkdownImageView
+                    uri={null}
+                    sourceKey={path}
+                    unavailable={false}
+                    alt={null}
+                    onPressPreview={props.onPressPreview}
+                  />
+                ) : (
+                  props.renderViewedImage({ href: path, alt: null, title: null })
+                )}
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </MarkdownImageThumbnailContext>
+      </MarkdownImageAvailableWidthContext>
+      /* fork:end fork-viewed-image-thumbnails */
     );
   }
 
@@ -2450,6 +2467,11 @@ function renderFeedEntry(
         hasFailure={entry.hasFailure}
         shimmer={entry.shimmer}
         thought={entry.thought}
+        /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
+        openedTime={
+          entry.expanded && !entry.live ? props.formatMessageTime(entry.createdAt) : undefined
+        }
+        /* fork:end fork-trail-summary */
         onToggle={() => props.onToggleWorkGroup(entry.groupId, entry.id)}
       />
     );

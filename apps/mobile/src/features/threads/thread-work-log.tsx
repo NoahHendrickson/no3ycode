@@ -1589,6 +1589,10 @@ export function ThreadWorkGroupToggle(props: {
   readonly hasFailure: boolean;
   readonly shimmer: boolean;
   readonly thought?: string | undefined;
+  /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
+  /** When the group's work began, shown only while it is open. */
+  readonly openedTime?: string | undefined;
+  /* fork:end fork-trail-summary */
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
@@ -1638,7 +1642,11 @@ export function ThreadWorkGroupToggle(props: {
           <WorkLogPressable
             accessibilityRole="button"
             accessibilityState={{ expanded: props.expanded }}
-            accessibilityLabel={accessibilityLabel}
+            /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
+            accessibilityLabel={
+              props.openedTime ? `${accessibilityLabel}, ${props.openedTime}` : accessibilityLabel
+            }
+            /* fork:end fork-trail-summary */
             accessibilityHint={
               props.expanded
                 ? gt`${plural(
@@ -1689,6 +1697,17 @@ export function ThreadWorkGroupToggle(props: {
                 <WorkLogLabel>{props.summary}</WorkLogLabel>
               </>
             )}
+            {/* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */}
+            {props.openedTime ? (
+              <Text
+                key={props.rowSizing.textSizeKey}
+                numberOfLines={1}
+                className="shrink-0 text-xs tabular-nums text-foreground-muted opacity-70"
+              >
+                {props.openedTime}
+              </Text>
+            ) : null}
+            {/* fork:end fork-trail-summary */}
             <ThreadDisclosureChevron
               expanded={props.expanded}
               collapsedDirection="down"

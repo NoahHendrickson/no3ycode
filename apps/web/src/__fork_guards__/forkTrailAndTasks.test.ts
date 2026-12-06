@@ -47,6 +47,18 @@ describe("fork guard: fork-trail-summary", () => {
     expect(rows).toContain("<div data-fork-trace-group>");
   });
 
+  it("shows an iOS group's time only while it is open", () => {
+    const threads = "../../../mobile/src/features/threads";
+    expect(readSibling(`${threads}/ThreadFeed.tsx`)).toMatch(
+      /openedTime=\{\s*entry\.expanded && !entry\.live \? props\.formatMessageTime\(entry\.createdAt\)/u,
+    );
+    expect(readSibling(`${threads}/thread-work-log.tsx`)).toContain("{props.openedTime ? (");
+    // The time is the first listed call's, not the start of the group it was split from.
+    expect(readSibling("../../../../packages/client-runtime/src/work-log/threadFeed.ts")).toMatch(
+      /type: "work-toggle",[\s\S]{0,400}createdAt: activities\[0\]!\.createdAt,/u,
+    );
+  });
+
   it("hangs an opened group on a 2px rounded rail, without a scrollbar", () => {
     const css = readSibling("../theme.custom.css");
     // The rail is the list's own background: a 2px bar between two 2px round caps.
