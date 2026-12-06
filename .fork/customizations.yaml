@@ -6248,6 +6248,29 @@
     alone keeps its inline card. An ask counts only while it is the thread's pending request (the
     report key's request id against shell.source.pendingRuntimeRequest), so an answered or
     superseded one leaves. iOS has no inline child cards and keeps its rows.
+    Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
+    thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
+    never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews
+    ForkMergeStripView, the card surface, full width) holds every such thread of that row list, a
+    line each in row order, linked in the text or not, as a ready card shows. A line is the
+    composer's own PR chip for that PR alone (ForkLinkPullRequestChip, shared with the ready card),
+    the PR's title, truncating, then the thread's mark and a muted slice of its title capped at
+    min(10rem, 30%) (the whole title in a tooltip; a click opens the thread), then the diff as the
+    turn diff stat draws it (DiffStatLabel inline), which hides below a 28rem strip so the titles
+    keep the room (owner's picks, 2026-12-06: single line, the composer's chip, the PR title not
+    "merged into custom", some of the thread title, the diff gives way). A thread that failed or
+    works in the background since its merge says so in the diff's place; an archived one keeps its
+    diff. A merged thread draws only that line, under the first reply about it after the merge, so
+    later replies that link it (a recap) neither move nor repeat it (linked threads draw no row,
+    #670): placeThreadRowsUnderReplies leaves a merge-only row in each earlier reply about a
+    launched thread with the stretch of time that reply answers for, and forkThreadRowItems checks
+    the PR's mergedAt against it. The row list learns which threads merged from one atom per list
+    (forkMergeStrips); a thread in a merge card stays on its card, while one that asks in the
+    "needs you" card keeps its strip line too. A finished report outside a reply
+    (ForkWorkReportRow) draws its merged thread as a one-line strip; a question or approval report
+    never does. A report from an older server that names its thread only in its key keeps its row.
+    The row comes back if the thread's current PR is no longer a merged one. iOS draws its rows as
+    before.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6267,6 +6290,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkNeedsYouCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
+    - apps/web/src/custom/threadLaunchCards/forkMergeStrips.ts
     - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
     - packages/client-runtime/src/forkThreadLaunches.ts

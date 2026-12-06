@@ -195,6 +195,8 @@ export const DESIGN_LINT_ALLOWLIST = [
       // Holds Merge PR's sent state.
       ForkMergeRequestChip: "ForkMergeRequestChipView",
       MergeRequestChip: "ForkMergeRequestChipView",
+      // One PR of a thread as the composer's chip, read live.
+      ForkLinkPullRequestChip: "PullRequestChipControl",
     },
     "bots/BotThreadsPanel.tsx": { BotThreadsCloseButton: "StagePanelCloseButton" },
     "coordinator/CoordinatorDraftToggle.tsx": { CoordinatorDraftToggle: "CheckboxPill" },
