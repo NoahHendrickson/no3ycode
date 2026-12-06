@@ -133,7 +133,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     // mark only for a null slot.
     expect(sidebarV2).toContain("projectIconSlot={projectIcon}");
     expect(sidebarV2).toMatch(
-      /const projectIcon =[^;]*?<ProjectFavicon\s+project=\{props\.project\}\s+className="size-4"\s+\/>/u,
+      /const projectIcon =[^;]*?<ProjectFavicon\s+project=\{props\.project\}\s+fallbackProjects=\{projectIconFallbacks\}\s+className="size-4"\s+\/>/u,
     );
     const meta = readSibling("../custom/SidebarV2ThreadCardMeta.tsx");
     expect(meta).toMatch(

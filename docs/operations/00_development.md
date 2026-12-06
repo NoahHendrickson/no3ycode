@@ -68,7 +68,7 @@ Restart `vp run dev --share` and open its printed pairing URL once per browser p
 
 ## Checks
 
-- `vp run check:changed` — CI's fast checks for your branch (format, lint, knip, affected typechecks, nearby tests, and React Compiler coverage).
+- `vp run check:changed` — CI's fast checks for your branch (format, lint, knip, i18n catalogs, affected typechecks, nearby tests, and React Compiler coverage).
 
 <!-- fork:begin ci-on-custom — see .fork/customizations.yaml#ci-on-custom -->
 

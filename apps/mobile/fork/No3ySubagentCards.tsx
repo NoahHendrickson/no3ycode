@@ -23,14 +23,12 @@ import { type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import type { ThreadFeedActivity } from "../src/lib/threadActivity";
+import type { ThreadFeedActivity } from "@t3tools/client-runtime/work-log/thread-feed";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { subagentCardElapsed } from "../src/features/threads/subagent-card-presentation";
 import { useOpenThreadInspector } from "../src/features/threads/thread-inspector-navigation";
-import {
-  resolveSubagentRowPresentation,
-  subagentThreadTarget,
-} from "../src/features/threads/threadAgentsPresentation";
+import { subagentThreadTarget } from "@t3tools/client-runtime/state/thread-subagents";
+import { resolveSubagentRowPresentation } from "../src/features/threads/threadAgentsPresentation";
 import { useVisibleSecondClock } from "../src/features/threads/use-visible-second-clock";
 import { WorkLogBlock } from "../src/features/threads/work-log-layout";
 import { useLinkedThreadReach } from "../src/state/linkedThread";

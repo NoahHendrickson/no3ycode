@@ -11,7 +11,8 @@ import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/cont
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { type MouseEvent, useState } from "react";
 
-import { resolveSidebarThreadSection, useSnoozeWakeClock } from "~/components/Sidebar.logic";
+import { resolveThreadListSection } from "@t3tools/client-runtime/state/thread-list";
+import { useSnoozeWakeClock } from "~/components/Sidebar.logic";
 import type { SnoozePreset } from "~/components/Sidebar.snooze";
 import { useClientSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
@@ -49,7 +50,7 @@ export function BotThreadRowTrailing(props: {
   const settlementSupported = capabilities?.threadSettlement === true;
   const snoozeSupported = capabilities?.threadSnooze === true;
   const isPinned = thread.pinnedAt != null;
-  const section = resolveSidebarThreadSection({
+  const section = resolveThreadListSection({
     snoozed:
       snoozeSupported && effectiveSnoozed(thread, { now: new Date(wakeClockMs).toISOString() }),
     settled: settlementSupported && thread.settledOverride === "settled",

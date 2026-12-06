@@ -16,7 +16,7 @@ import {
   buildThreadFeed,
   deriveThreadFeedPresentation,
   type ThreadFeedLatestRun,
-} from "../src/lib/threadActivity";
+} from "@t3tools/client-runtime/work-log/thread-feed";
 import type { No3yHostKind } from "./no3yHostSheet";
 import { no3yQuietFeed } from "./no3yQuietTranscript";
 import { createNo3yThreadRowPlacer } from "./no3yThreadRows";

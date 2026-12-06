@@ -134,6 +134,19 @@ describe("fork guard: fork-english-vocabulary", () => {
     }
     expect(leftovers).toEqual([]);
 
+    // apps/mobile's catalog also carries upstream's mobile-nitro app, which the fork neither ships
+    // nor rewrites: its texts count as seen without being renamed.
+    for (const path of NodeChildProcess.execFileSync("git", ["ls-files", "apps/mobile-nitro/src"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter((path) => /\.tsx?$/u.test(path) && !/\.test\.|\.d\.ts$/u.test(path))) {
+      const code = read(path);
+      if (!/project/iu.test(code)) continue;
+      for (const piece of messageTexts(code, parseSync(path, code).program)) seen.add(piece.text);
+    }
+
     // The rewrite reads every message form GT does: each catalog text naming a project was seen.
     const catalog = new Set<string>();
     for (const app of ["apps/web", "apps/mobile"]) {

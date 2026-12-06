@@ -19,7 +19,7 @@ import {
   failedFeedRunIds,
   type ThreadFeedActivity,
   type ThreadFeedEntry,
-} from "../src/lib/threadActivity";
+} from "@t3tools/client-runtime/work-log/thread-feed";
 import type { No3yHostKind } from "./no3yHostSheet";
 
 /** One feed entry, or one activity of a work group: a group can hold several launches. */

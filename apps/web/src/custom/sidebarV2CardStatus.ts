@@ -27,9 +27,9 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 
 import {
   hasUnseenCompletion,
-  resolveSidebarThreadStatus,
-  type SidebarThreadStatus,
-} from "~/components/Sidebar.logic";
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import { parseTimestampDate } from "~/timestampFormat";
 
 import { hasUnreadBotReport, isBotThread } from "./bots/botThreads";
@@ -60,7 +60,7 @@ export type SidebarV2CardTopStatus =
   | null;
 
 export interface SidebarV2CardStatus {
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly kind: SidebarV2CardStatusKind | null;
@@ -79,7 +79,7 @@ export interface SidebarV2CardStatus {
  * roster can outlive the unread turn.
  */
 export function resolveSidebarV2CardStatusKind(input: {
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly hasPendingBackgroundTasks: boolean;
@@ -143,7 +143,7 @@ export function resolveSidebarV2CardStatus(
   thread: EnvironmentThreadShell,
   input: { readonly lastVisitedAt: string | undefined; readonly wokeAt: string | null },
 ): SidebarV2CardStatus {
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   // A bot is unread while its latest report (never a quiet wake) is newer than your last visit.
   const isUnread = isBotThread(thread.source)
     ? hasUnreadBotReport(thread.source, input.lastVisitedAt)

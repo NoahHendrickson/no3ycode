@@ -52,5 +52,5 @@ export const DEFERRED_LINT_RULES = [
   // +11 for fork-typography-settings: the font presets, their aria label and the two size rows.
   // +3 for the draft project picker: its search and pin labels.
   // +98 for fork-sprints, fork-thread-launch-cards and fork-coordinator-threads: menus, panels, cards.
-  ["t3code/no-untranslated-copy", 897], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
+  ["t3code/no-untranslated-copy", 893], // -4: tests upstream deleted in the 2026-12-05 sync.
 ];

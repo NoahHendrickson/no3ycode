@@ -551,7 +551,6 @@
     - apps/desktop/src/main.ts
     # SSH remotes download the upstream release the fork is synced to.
     - apps/desktop/src/ssh/DesktopSshEnvironment.ts
-    - apps/desktop/src/ssh/DesktopSshEnvironment.test.ts
     - apps/desktop/src/app/DesktopStartupRecovery.ts
     # The launcher's ownership marker (the fork's must not contain upstream's)
     # and its moved notice, which names the fork.
@@ -566,9 +565,6 @@
     # Upstream asserts its own V2 profile name on the packaged-Windows bridge
     # path; fenced to the fork's.
     - apps/desktop/src/app/DesktopClerk.test.ts
-    # Upstream's Windows profile migration test names its own legacy and V2
-    # directories; fenced to the fork's pair.
-    - apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts
     - apps/desktop/src/wsl/DesktopWslEnvironment.test.ts
     - apps/desktop/src/app/DesktopLegacyLocalStorage.ts
     - apps/desktop/src/legacyLocalStorageMerge.ts
@@ -3016,8 +3012,6 @@
   watch:
     # Fenced: writes the text scale instead of the root font size.
     - apps/web/src/appearanceFonts.ts
-    # Fenced: the composer-size case loads the sheet and the fork root marker.
-    - apps/web/src/appearanceFonts.browser.test.ts
     # Fenced: rem font sizes multiply the scale.
     - apps/web/src/index.css
     # Fenced: the arbitrary rem text classes multiply the scale.
@@ -3241,7 +3235,6 @@
   files: []
   shadows: []
   watch:
-    - apps/web/src/components/usage/UsageLimitsPooled.browser.test.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
     - apps/web/src/components/usage/UsagePage.tsx
     - apps/web/src/components/sidebar/mainAppLocation.ts
@@ -3411,6 +3404,7 @@
     its peek sheet.
   tier: 4
   files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - apps/web/src/custom/scheduledRunsOffSidebar.ts
     - apps/web/src/custom/scheduledRunActivity.ts
     - apps/web/src/custom/SidebarV2AutomationsHoverCard.tsx
@@ -3434,6 +3428,34 @@
     - apps/web/src/__fork_guards__/forkScheduledRunsOffSidebar.test.ts
     - apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
     - apps/server/src/orchestration-v2/ThreadForkService.test.ts
+
+- id: fork-sidebar-visible-threads
+  intent: >
+    One roster rule for every sidebar list: custom/forkSidebarVisibleThreads.ts
+    (filterSidebarV2VisibleThreads) drops automation runs, sprints,
+    coordinators and listed bots' work, keeps the open mode's threads, then
+    hands the rest to upstream's filterVisibleThreadListThreads. The fork
+    exclusions run first so upstream's moved-copy rule only hides a source
+    whose continuation is still listed. Upstream moved its filter into
+    client-runtime (#48707); the fork rules stay out of that package because
+    apps/mobile-nitro compiles it. Sidebar.logic's project ordering and
+    recent-project ranking, routeReveal's scope widening and the sidebar's own
+    partition call the wrapper, never upstream's filter directly.
+  tier: 4
+  files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.logic.ts
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/sidebar/routeReveal.ts
+    - packages/client-runtime/src/state/threadList.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkScheduledRunsOffSidebar.test.ts
+    - apps/web/src/__fork_guards__/forkBots.test.ts
+    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+    - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
 
 - id: fork-automation-runs-in-sidebar
   intent: >
@@ -3717,8 +3739,6 @@
     - apps/web/src/components/WorkspacePageHeader.tsx
     # Defines .drag-region itself — the class the release rule overrides.
     - apps/web/src/index.css
-    # Fenced: upstream pins its 640px reserve in the narrow viewport.
-    - apps/web/src/components/threadSidebarWidth.test.ts
   verify:
     - apps/web/src/__fork_guards__/narrowWorkspaceLayout.test.ts
 
@@ -4067,9 +4087,8 @@
     - apps/web/src/components/chat/ChatComposer.tsx
     # Exports its shell reader for the background-work list's command gist.
     - packages/client-runtime/src/work-log/commandLabel.ts
-    # The prompt's default size when fonts are not set separately, and its test.
+    # The prompt's default size when fonts are not set separately.
     - apps/web/src/appearanceFonts.ts
-    - apps/web/src/appearanceFonts.browser.test.ts
     # Centers the draft composer with the launchpad below it and docks it once
     # the thread starts, passes BranchToolbar as contextStrip (with monitoring
     # trailing), and keeps that strip mounted when the thread's worktree
@@ -4128,8 +4147,6 @@
     - docs/user/appearance.md
     - apps/web/src/components/chat/ComposerFooterControls.tsx
     - apps/web/src/components/chat/useThreadLifecycle.tsx
-    # Fenced: the empty composer reads the fork placeholder.
-    - apps/web/src/components/ChatView.citationDraft.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/forkComposerShell.test.ts
 
@@ -5398,8 +5415,6 @@
   shadows:
     - apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
   watch:
-    # Upstream's RTL test, fenced to the fork card (no header or collapse, radio rows).
-    - apps/web/src/components/chat/ComposerPendingUserInputPanel.direction.browser.test.tsx
     # In question mode the composer keeps only a round arrow (data-fork-pending-user-input-action
     # "advance"); Previous and Submit moved into the card.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
@@ -5609,9 +5624,7 @@
   watch:
     # Upstream's model-pick test picks a menu item, not an option row.
     - apps/web/src/components/ChatView.modelPick.browser.test.tsx
-    # Upstream's picker tests, fenced to the fork's menu-item rows and search label;
-    # the docked effort column case is removed (the composer uses ComposerModelPicker).
-    - apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx
+    # Upstream's composition test, fenced to the fork's picker.
     - apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx
     # Supplies the Menu, item and separator primitives the pages render.
     # MenuPopup must pass collisionAvoidance to its Positioner so the
@@ -7575,7 +7588,8 @@
     - apps/mobile/fork/No3yStatusPill.tsx
     # iOS: the pill's prompt in place of the draft's text, and sends learned at the enqueue.
     - apps/mobile/src/state/use-thread-composer-state.ts
-    # iOS: hasComposerDraftOperations, so a tap waits out a paste still converting.
+    # iOS: upstream's hasComposerDraftOperations (the fork's own copy dropped once upstream
+    # shipped one), so a tap waits out a paste still converting.
     - apps/mobile/src/state/composerDraftOperations.ts
   verify:
     - apps/web/src/__fork_guards__/forkComposerNextStep.test.ts
@@ -8289,6 +8303,7 @@
     and mobile are not mode-aware.
   tier: 4
   files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - apps/web/src/custom/chatMode.ts
     - apps/web/src/custom/chatTagging.ts
     - apps/web/src/custom/useChatMode.ts
@@ -8475,6 +8490,7 @@
     (never settled, quiet wakes hidden). iOS lists it the same way (no3y-mobile-redesign).
   tier: 4
   files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - packages/shared/src/forkBotTags.ts
     - apps/web/src/custom/bots/botThreads.ts
     - apps/web/src/custom/bots/botFailureAlerts.ts
@@ -8623,6 +8639,7 @@
     Mobile is not aware of any of it.
   tier: 4
   files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - packages/shared/src/forkBotTags.ts
     - apps/server/src/orchestration-v2/forkBotWork.ts
     - apps/web/src/custom/bots/botWork.ts
@@ -10177,16 +10194,25 @@
     change; environments with none selected are skipped. Selected projects go
     first into pullRequestFilterProjects, whose dedup keeps the first project
     per repository, so every selected one stays in the menu. Saved views
-    compare the set regardless of tick order.
+    compare the set regardless of tick order. Upstream moved the list logic
+    and the controls schema to @t3tools/client-runtime/pull-request-list,
+    which apps/mobile-nitro also compiles, so the fork leaves it untouched:
+    fork/no3yPullRequestProjects.ts extends the controls and saved-view
+    schemas with `projects` and owns the set-aware scratch pruning, project
+    choices, local filter (a pre-filter around upstream's) and saved-view
+    match (upstream's plus the set); the mobile modules re-export those in
+    place of upstream's.
   tier: 4
   files:
     - apps/mobile/fork/no3yPullRequestProjects.ts
     - apps/mobile/fork/no3yPullRequestProjects.test.ts
   shadows: []
   watch:
-    # The `projects` field on the saved list controls.
+    # Upstream's controls schema and list logic the fork module extends and wraps.
+    - packages/client-runtime/src/pullRequestList.ts
+    # The fork's `projects` controls schema, and the set built as preferences load.
     - apps/mobile/src/persistence/mobile-preferences.ts
-    # Scratch pruning, project choices, list input and local filtering.
+    # The fork's scratch pruning, project choices and local filter re-exported; list input.
     - apps/mobile/src/features/pull-requests/pullRequestList.ts
     # The toggle, count and Project menu.
     - apps/mobile/src/features/pull-requests/PullRequestListFilters.tsx
@@ -10195,8 +10221,7 @@
     - apps/mobile/src/features/pull-requests/PullRequestsScreen.tsx
     # The label and author search scopes to the same projects.
     - apps/mobile/src/features/pull-requests/PullRequestFilterSearchScreen.tsx
-    # Upstream tests that scoped to one project now pass a one-project set.
-    - apps/mobile/src/features/pull-requests/pullRequestList.test.ts
+    # The saved-view fixture carries a one-project set.
     - apps/mobile/src/features/pull-requests/pullRequestSavedViews.test.ts
   verify:
     - apps/mobile/fork/no3yPullRequestProjects.test.ts
@@ -10358,10 +10383,11 @@
   files: []
   shadows: []
   watch:
-    # staysOutOfFold keeps only failed notifications in view.
-    - apps/mobile/src/lib/threadActivity.ts
+    # staysOutOfFold keeps only failed notifications in view (moved from apps/mobile's
+    # threadActivity.ts in upstream #49141).
+    - packages/client-runtime/src/work-log/threadFeed.ts
   verify:
-    - apps/mobile/src/lib/threadActivity.test.ts
+    - packages/client-runtime/src/work-log/threadFeed.test.ts
     - apps/web/src/__fork_guards__/no3yNotificationInFold.test.ts
 
 - id: no3y-linked-pr-row
@@ -10783,6 +10809,7 @@
     Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - packages/client-runtime/src/forkCoordinatorThreads.ts
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
     - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
@@ -10995,7 +11022,7 @@
     # Fenced: the host kind, the quieted feed the presentation folds, and the placer's quiet runs.
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     # The feed shapes the iPhone reading walks (message, activity-group, activity).
-    - apps/mobile/src/lib/threadActivity.ts
+    - packages/client-runtime/src/work-log/threadFeed.ts
     - packages/client-runtime/package.json
   verify:
     - packages/client-runtime/src/forkQuietTranscript.test.ts

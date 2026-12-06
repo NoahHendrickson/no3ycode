@@ -14,13 +14,13 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import { resolveThreadListSection } from "@t3tools/client-runtime/state/thread-list";
 import {
-  filterSidebarV2VisibleThreads,
   hasUnseenCompletion,
-  resolveSidebarThreadSection,
-  resolveSidebarThreadStatus,
-  type SidebarThreadStatus,
-} from "../components/Sidebar.logic";
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import {
   isBotWorkOffSidebar as webIsBotWorkOffSidebar,
   listedBotKeys as webListedBotKeys,
@@ -63,7 +63,7 @@ interface MobileStatusGroupingModule {
   readonly SIDEBAR_V2_STATUS_BUCKET_ORDER: readonly SidebarV2StatusBucket[];
   readonly SIDEBAR_V2_STATUS_SECTION_LABELS: Record<SidebarV2StatusHeaderKey, string>;
   readonly resolveSidebarV2CardStatusKind: (input: {
-    readonly status: SidebarThreadStatus;
+    readonly status: ThreadListStatus;
     readonly isUnread: boolean;
     readonly isWoke: boolean;
     readonly hasPendingBackgroundTasks: boolean;
@@ -235,7 +235,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
 
     expect(grouping.SIDEBAR_V2_STATUS_SECTION_LABELS).toEqual(WEB_STATUS_SECTION_LABELS);
 
-    const baseStatuses: readonly SidebarThreadStatus[] = [
+    const baseStatuses: readonly ThreadListStatus[] = [
       "approval",
       "input",
       "request",
@@ -308,7 +308,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const mobileBuckets = new Map<string, SidebarV2StatusBucket>();
     for (const thread of activeThreads) {
       const key = `${thread.environmentId}:${thread.id}`;
-      const baseStatus = resolveSidebarThreadStatus(thread);
+      const baseStatus = resolveThreadListStatus(thread);
       const kind = grouping.resolveSidebarV2CardStatusKind({
         status: baseStatus,
         isUnread: baseStatus === "ready" && hasUnseenCompletion(thread),
@@ -437,7 +437,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       settled: [] as ThreadId[],
     };
     for (const thread of fixtures) {
-      const section = resolveSidebarThreadSection({
+      const section = resolveThreadListSection({
         snoozed: effectiveSnoozed(thread, { now: NOW }),
         settled: thread.settledOverride === "settled",
         pinned: thread.pinnedAt != null,

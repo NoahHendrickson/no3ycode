@@ -3,7 +3,6 @@ import {
   ProviderInstanceId,
   type ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
-import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -94,33 +93,4 @@ it("keeps composition keys out of model selection and dismissal", async () => {
   await expect.element(search).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await expect.element(search).not.toBeInTheDocument();
-});
-
-it("keeps composing keys from triggering model jump shortcuts", async () => {
-  const keybindings = compileResolvedKeybindingsConfig([
-    { key: "enter", command: "modelPicker.jump.1", when: "modelPickerOpen" },
-  ]);
-  await using screen = await render(<Picker keybindings={keybindings} />);
-  await page.getByRole("button", { name: "Choose model" }).click();
-  // fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
-  // The fork's picker labels its search "Search models" and its rows as menu items.
-  const search = page.getByPlaceholder("Search models", { exact: true });
-  await search.fill("Target");
-  await expect.element(page.getByRole("menuitem", { name: /Target model/ })).toBeVisible();
-  // fork:end fork-model-picker
-
-  for (const nativeEvent of [{ isComposing: true }, { keyCode: 229 }]) {
-    const event = new KeyboardEvent("keydown", {
-      key: "Enter",
-      ...nativeEvent,
-      bubbles: true,
-      cancelable: true,
-    });
-    await act(() => search.element().dispatchEvent(event));
-    expect(event.defaultPrevented).toBe(false);
-    await expect.element(search).toBeVisible();
-    await expect
-      .element(screen.getByRole("status", { name: "Selected model" }))
-      .toHaveTextContent("original");
-  }
 });

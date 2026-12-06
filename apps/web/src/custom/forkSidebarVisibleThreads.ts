@@ -1,0 +1,47 @@
+/**
+ * The fork sidebar's roster: its exclusions, then upstream's filterVisibleThreadListThreads (kept
+ * out of client-runtime, which mobile-nitro compiles). Exclusions run first so upstream's
+ * moved-copy rule sees the final roster: only a listed continuation hides its source.
+ */
+import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
+import {
+  filterVisibleThreadListThreads,
+  type VisibleThreadListThread,
+} from "@t3tools/client-runtime/state/thread-list";
+
+import type { BotShell } from "./bots/botThreads";
+import { isBotWorkOffSidebar, listedBotKeys } from "./bots/botWorkRoster";
+import { isScheduledRunOffSidebar, type ScheduledRunRosterFields } from "./scheduledRunsOffSidebar";
+
+export type ForkSidebarVisibleThread = VisibleThreadListThread &
+  ScheduledRunRosterFields & { readonly source: Pick<BotShell, "tags"> };
+
+/**
+ * `delegatedUnderParent` holds the tasks linked environments run for a thread
+ * the sidebar lists, by thread key; they show under that thread, as subagents do.
+ * `listedInMode` keeps the open sidebar mode's threads: Chat's, or Code's.
+ */
+export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread>(
+  threads: readonly T[],
+  scopedProjectKeys: ReadonlySet<string> | null,
+  delegatedUnderParent: ReadonlySet<string>,
+  listedInMode: (thread: T) => boolean = () => true,
+): T[] {
+  const listedBots = listedBotKeys(threads);
+  return filterVisibleThreadListThreads(
+    threads.filter(
+      (thread) =>
+        listedInMode(thread) &&
+        // Automation runs live on the Automations page unless pinned.
+        !isScheduledRunOffSidebar(thread) &&
+        // A sprint lists in its own section, never among the threads.
+        !isSprintThread(thread.source) &&
+        // Coordinators list in the sidebar's Coordinators section.
+        !isListedCoordinator(thread) &&
+        // While its bot lists, a bot's work lists in the bot's Threads panel unless pinned.
+        !isBotWorkOffSidebar(thread, listedBots),
+    ),
+    { scopedProjectKeys, delegatedUnderParent },
+  );
+}

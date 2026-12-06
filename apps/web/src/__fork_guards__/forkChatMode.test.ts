@@ -17,7 +17,7 @@ describe("fork guard: fork-chat-mode", () => {
     expect(sidebar).toMatch(
       /delegatedUnderParent,\s*\/\* fork:begin fork-chat-mode[^*]*\*\/\s*modePolicy\.listsThread,/u,
     );
-    expect(read("../components/Sidebar.logic.ts")).toContain("listedInMode(thread) &&");
+    expect(read("../custom/forkSidebarVisibleThreads.ts")).toContain("listedInMode(thread) &&");
     expect(sidebar).toContain(".filter((row) => modePolicy.listsThread(row.shell))");
     expect(read("../custom/sidebarV2DraftRows.ts")).toContain("if (isChatDraft(draft)) continue;");
     expect(sidebar).toContain("const grouping = modePolicy.grouping(storedGrouping);");

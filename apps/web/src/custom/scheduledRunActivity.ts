@@ -9,11 +9,11 @@
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
-import { resolveSidebarThreadStatus } from "~/components/Sidebar.logic";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { SidebarV2TopStatusMark } from "./SidebarV2StatusIndicator";
 import { isScheduledRunOffSidebar, type ScheduledRunRosterFields } from "./scheduledRunsOffSidebar";
 
-type ScheduledRunActivityShell = Parameters<typeof resolveSidebarThreadStatus>[0] &
+type ScheduledRunActivityShell = Parameters<typeof resolveThreadListStatus>[0] &
   Pick<EnvironmentThreadShell, "archivedAt" | "latestRun" | "lastVisitedAt"> &
   ScheduledRunRosterFields;
 
@@ -62,7 +62,7 @@ export function listScheduledRunActivity<T extends ScheduledRunActivityShell>(
   const runs: Array<ScheduledRunActivityEntry<T>> = [];
   for (const thread of threads) {
     if (thread.archivedAt !== null || !isScheduledRunOffSidebar(thread)) continue;
-    const status = resolveSidebarThreadStatus(thread);
+    const status = resolveThreadListStatus(thread);
     if (status === "working") runs.push({ thread, kind: "working" });
     else if (status === "approval" || status === "input") runs.push({ thread, kind: "needsYou" });
     else if ((status === "failed" || status === "limited") && failureUnseen(thread)) {

@@ -191,11 +191,9 @@ function isSymbolicated(
 }
 
 /**
- * What survives when the host could not trust the location: the file (if it was well-formed)
- * and the component name, and NEVER a position. `line`/`column` are typed `never` rather than
- * omitted so the two arms of `ResolvedDesignSource` cannot be confused — a hint carrying a
- * line would be exactly the bug this whole path exists to prevent, and it now fails to compile
- * instead of relying on a comment to hold the invariant.
+ * What survives when the host could not trust the location: the file (if well-formed) and the
+ * component name, NEVER a position. `line`/`column` are typed `never`, not omitted, so a hint
+ * carrying a line fails to compile instead of confusing the two arms of `ResolvedDesignSource`.
  */
 export interface DesignSourceHint {
   file?: string;

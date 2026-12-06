@@ -19,11 +19,11 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import {
-  resolveSubagentRowPresentation,
   resolveSubagentStopTarget,
   subagentThreadTarget,
   type SubagentThreadTarget,
-} from "../src/features/threads/threadAgentsPresentation";
+} from "@t3tools/client-runtime/state/thread-subagents";
+import { resolveSubagentRowPresentation } from "../src/features/threads/threadAgentsPresentation";
 import { subagentCardElapsed } from "../src/features/threads/subagent-card-presentation";
 import { useVisibleSecondClock } from "../src/features/threads/use-visible-second-clock";
 import { useLinkedThreadReach } from "../src/state/linkedThread";
