@@ -92,5 +92,12 @@ describe("fork guard: fork-turn-fold-summary", () => {
       /<ForkTurnFoldLabel label=\{row\.label\} summary=\{row\.forkSummary\}/u,
     );
     expect(foldRow).toContain('className="flex min-w-0 cursor-pointer');
+    const feed = NodeFS.readFileSync(
+      NodeURL.fileURLToPath(
+        new URL("../../../mobile/src/features/threads/ThreadFeed.tsx", import.meta.url),
+      ),
+      "utf8",
+    );
+    expect(feed).toMatch(/<No3yTurnFoldLabel[\s\S]{0,120}summary=\{entry\.forkSummary\}/u);
   });
 });

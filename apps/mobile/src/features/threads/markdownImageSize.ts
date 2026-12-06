@@ -1,6 +1,12 @@
 export const MARKDOWN_IMAGE_MAX_WIDTH = 480;
 const MARKDOWN_IMAGE_MAX_HEIGHT = 480;
 
+/* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+export const MARKDOWN_IMAGE_THUMBNAIL_HEIGHT = 80;
+/** A phone screenshot is 37pt wide at that height; a full-page capture would be a sliver. */
+const MARKDOWN_IMAGE_THUMBNAIL_MIN_WIDTH = 36;
+/* fork:end fork-viewed-image-thumbnails */
+
 export interface MarkdownImageDisplaySize {
   readonly width: number;
   readonly height: number;
@@ -59,6 +65,9 @@ export function resolveMarkdownImageDisplaySize(input: {
   readonly sourceWidth: number;
   readonly sourceHeight: number;
   readonly availableWidth: number;
+  /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+  readonly thumbnail?: boolean;
+  /* fork:end fork-viewed-image-thumbnails */
 }): MarkdownImageDisplaySize | null {
   if (
     !Number.isFinite(input.sourceWidth) ||
@@ -75,11 +84,19 @@ export function resolveMarkdownImageDisplaySize(input: {
     1,
     input.availableWidth / input.sourceWidth,
     MARKDOWN_IMAGE_MAX_WIDTH / input.sourceWidth,
-    MARKDOWN_IMAGE_MAX_HEIGHT / input.sourceHeight,
+    /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+    (input.thumbnail ? MARKDOWN_IMAGE_THUMBNAIL_HEIGHT : MARKDOWN_IMAGE_MAX_HEIGHT) /
+      /* fork:end fork-viewed-image-thumbnails */
+      input.sourceHeight,
   );
 
   return {
-    width: input.sourceWidth * scale,
+    /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+    width: Math.max(
+      input.thumbnail ? MARKDOWN_IMAGE_THUMBNAIL_MIN_WIDTH : 0,
+      input.sourceWidth * scale,
+    ),
+    /* fork:end fork-viewed-image-thumbnails */
     height: input.sourceHeight * scale,
   };
 }

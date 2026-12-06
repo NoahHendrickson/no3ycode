@@ -33,7 +33,10 @@ import {
 } from "~/custom/forkQuietCompaction.logic";
 /* fork:end fork-quiet-live-turn */
 /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "~/custom/forkTurnFoldSummary.logic";
+import {
+  type ForkTurnFoldSummary,
+  forkTurnFoldSummary,
+} from "@t3tools/client-runtime/fork-turn-fold-summary";
 /* fork:end fork-turn-fold-summary */
 import {
   commandDisplayText,

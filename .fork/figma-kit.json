@@ -450,9 +450,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/TurnFoldLabel.stories.tsx": {
-    "hash": "32d8ac9defd5b575",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "8092b5588364c40c",
+    "node": "352:396"
   },
   "apps/fork-storybook/stories/fork/UpdateDownloadRing.stories.tsx": {
     "hash": "c08ff20127130f57",

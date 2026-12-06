@@ -36,6 +36,9 @@ import {
   type WorkLogToolLifecycleStatus,
   workEntryHiddenByToolCallVisibility,
 } from "./presentation.ts";
+/* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "../forkTurnFoldSummary.ts";
+/* fork:end fork-turn-fold-summary */
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import {
   resolveT3McpToolDefinition,
@@ -266,6 +269,9 @@ type ThreadFeedEntryContent =
       readonly runId: RunId;
       readonly label: string;
       readonly expanded: boolean;
+      /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+      readonly forkSummary?: ForkTurnFoldSummary;
+      /* fork:end fork-turn-fold-summary */
     }
   | {
       readonly type: "thinking";
@@ -1148,6 +1154,9 @@ interface ThreadFeedRunFold {
   readonly hiddenEntryIds: ReadonlySet<string>;
   readonly historyEndOrdinal: number | undefined;
   readonly label: string;
+  /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+  readonly forkSummary?: ForkTurnFoldSummary;
+  /* fork:end fork-turn-fold-summary */
 }
 
 export function failedFeedRunIds(
@@ -1461,6 +1470,13 @@ function deriveThreadFeedRunFolds(
       : duration
         ? resolve(msg`Worked for ${{ duration }}`)
         : resolve(msg("Worked"));
+    /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+    // Beside the whole turn's time, the top row's summary covers only its first segment.
+    const firstSteer = group.steerSegments[0]?.steer;
+    const firstSegmentMs = firstSteer
+      ? computeElapsedMs(group.startBoundary ?? firstEntry.createdAt, firstSteer.createdAt)
+      : elapsedMs;
+    /* fork:end fork-turn-fold-summary */
     // The top row keeps the whole turn's time. Work after a steer folds under
     // its own row below that steer, keyed apart so each segment opens alone.
     const segments = [
@@ -1468,6 +1484,9 @@ function deriveThreadFeedRunFolds(
         runId,
         entries: group.entries.slice(0, group.steerSegments[0]?.startIndex),
         label,
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        forkMs: firstSegmentMs,
+        /* fork:end fork-turn-fold-summary */
       },
       ...group.steerSegments.map(({ startIndex, steer }, index) => {
         const entries = group.entries.slice(startIndex, group.steerSegments[index + 1]?.startIndex);
@@ -1484,6 +1503,9 @@ function deriveThreadFeedRunFolds(
             segmentMs !== null
               ? resolve(msg`Continued for ${{ duration: formatDuration(segmentMs, resolve) }}`)
               : resolve(msg("Continued")),
+          /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+          forkMs: segmentMs,
+          /* fork:end fork-turn-fold-summary */
         };
       }),
     ];
@@ -1500,6 +1522,20 @@ function deriveThreadFeedRunFolds(
             )
           : [],
       );
+      /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+      // A turn you stopped keeps saying so, and deferred work can't be named until it loads.
+      const forkText =
+        interrupted || deferredWorkItemIds.length > 0
+          ? null
+          : forkTurnFoldSummary(
+              segment.entries.flatMap((entry) =>
+                entry.type === "activity-group" && hiddenEntryIds.has(entry.id)
+                  ? entry.activities.map((activity) => activity.workEntry)
+                  : [],
+              ),
+              resolve,
+            );
+      /* fork:end fork-turn-fold-summary */
       foldsByAnchorId.set(firstHiddenEntry.id, {
         ...(deferredWorkItemIds.length > 0 ? { deferredWorkItemIds } : {}),
         runId: segment.runId,
@@ -1509,6 +1545,16 @@ function deriveThreadFeedRunFolds(
           segment.entries.flatMap((entry) => (hiddenEntryIds.has(entry.id) ? [entry.id] : [])),
         ),
         label: segment.label,
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        ...(forkText === null
+          ? {}
+          : {
+              forkSummary: {
+                text: forkText,
+                duration: segment.forkMs === null ? null : formatDuration(segment.forkMs, resolve),
+              },
+            }),
+        /* fork:end fork-turn-fold-summary */
       });
     }
   }
@@ -2009,6 +2055,10 @@ export function deriveThreadFeedPresentation(
         row.historyEndOrdinal !== historyEndOrdinal ||
         row.label !== fold.label ||
         row.expanded !== expanded ||
+        /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+        row.forkSummary?.text !== fold.forkSummary?.text ||
+        row.forkSummary?.duration !== fold.forkSummary?.duration ||
+        /* fork:end fork-turn-fold-summary */
         row.deferredWorkItemIds?.join("|") !== fold.deferredWorkItemIds?.join("|")
       ) {
         row = {
@@ -2020,6 +2070,9 @@ export function deriveThreadFeedPresentation(
           runId: fold.runId,
           label: fold.label,
           expanded,
+          /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+          ...(fold.forkSummary ? { forkSummary: fold.forkSummary } : {}),
+          /* fork:end fork-turn-fold-summary */
         };
         runFoldRowsCache.set(entry, row);
       }
