@@ -10275,9 +10275,10 @@
     links to ordinary or archived threads never trigger one). A cached family row is stale
     when the shell removed the child after the read, or when it is still live while the shell
     has dropped the child: the chip shows the idle mark and that family is re-read once. On web, links
-    to ordinary threads in an assistant message read as the reply's own text, underlined, after the
-    thread icon and never the project's (ContextChip shape="link"; owner, 2026-12-05: "just use the
-    like thread icon ... make it like a link and underline it"). User
+    to ordinary threads in an assistant message read as an underlined link after the thread icon,
+    never the project's (ContextChip shape="link"; owner, 2026-12-05: "just use the like thread
+    icon ... make it like a link and underline it"), all in the reply's link blue
+    (fork-file-link-ink's --info-foreground; owner, 2026-12-06: "let's make these blue"). User
     messages, tool output, PR bodies, file previews and the composer are unchanged: on web only
     TimelineAssistantRows opts in; on mobile the reply, sent-message and reasoning rows pass
     their thread. Mobile's native pill reads only the label and link text, so screen readers
