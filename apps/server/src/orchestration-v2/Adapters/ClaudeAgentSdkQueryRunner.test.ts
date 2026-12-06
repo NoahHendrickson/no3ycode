@@ -425,7 +425,18 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
 
   // A Bash call's shell leads its own group and exits at once, so its `nohup … &` job is
   // re-parented, in the dead shell's group, before a poll records it.
-  it.effect("stops a job the CLI detached before a poll saw it when the session closes", () =>
+  /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+     macOS 27's `ps -E` hides the environment of Apple's own binaries, such as this job's `sleep`,
+     so the runner cannot find the job's marker there. The trailing `:` keeps sh from exec'ing ps. */
+  const psHidesEnvironment =
+    HostProcess.Platform.defaultValue() === "darwin" &&
+    !NodeChildProcess.execFileSync("/bin/sh", ["-c", "ps -Eww -o command= -p $$; :"], {
+      encoding: "utf8",
+    }).includes(" PATH=");
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- host-only: macOS 27 ps hides platform binaries' environment
+  const itPsEnv = psHidesEnvironment ? it.effect.skip : it.effect;
+  itPsEnv("stops a job the CLI detached before a poll saw it when the session closes", () =>
+    /* fork:end fork-commit-checks */
     Effect.gen(function* () {
       const cli = fakeClaudeCli(
         [

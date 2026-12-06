@@ -273,14 +273,17 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
           ),
         ),
       );
-      const packs = (yield* fs.readDirectory(path.join(objectDirectory, "pack"))).filter(
-        (name) => name.startsWith("tmp_pack_") && name !== "tmp_pack_other_operation",
+      /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+         macOS and Windows fsync in batches, which nests the pack under tmp_objdir-bulk-fsync-*. */
+      const packs = (yield* fs.readDirectory(objectDirectory, { recursive: true })).filter((name) =>
+        path.basename(name).startsWith("tmp_pack_"),
       );
       assert.strictEqual(packs.length, 1);
       assert.isAbove(
-        Number((yield* fs.stat(path.join(objectDirectory, "pack", packs[0]!))).size),
+        Number((yield* fs.stat(path.join(objectDirectory, packs[0]!))).size),
         1024 * 1024,
       );
+      /* fork:end fork-commit-checks */
       // An overlapping capture publishes the same large blob while the first
       // still owns an unfinished pack. Its objects/ref must survive either exit.
       const concurrentRef = CheckpointRef.make("refs/t3/checkpoints/concurrent");
@@ -322,7 +325,9 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
         sharedPackBytes,
       );
       assert.strictEqual((yield* git(["rev-parse", concurrentRef])).stdout, concurrentOid);
-      assert.isFalse(yield* fs.exists(path.join(objectDirectory, "pack", packs[0]!)));
+      // fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+      assert.isFalse(yield* fs.exists(path.join(objectDirectory, packs[0]!)));
+      // fork:end fork-commit-checks
       assert.isFalse(yield* fs.exists(objectDirectory));
       assert.strictEqual(yield* fs.readFileString(sharedPack), "owned by another Git operation");
       if (stop !== "success")

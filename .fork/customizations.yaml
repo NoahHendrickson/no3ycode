@@ -224,6 +224,14 @@
     # Fenced: the Ctrl+wheel pan case is skipped on macOS (fails there on pristine upstream),
     # so a pre-push touching the file can pass on the Mac. CI runs it on Linux.
     - apps/web/src/components/chat/ExpandedImageDialog.browser.test.tsx
+    # Fenced: upstream server tests that fail on this Mac on pristine upstream, fixed at the cause:
+    # TMPDIR realpath (test setup), batch-fsync pack nesting, a test-clock spawn race, the real
+    # ~/.gemini leaking into Antigravity profiles, and macOS 27 ps hiding platform binaries' env.
+    - apps/server/src/testUtils/managedServiceEnv.setup.ts
+    - apps/server/src/vcs/GitVcsDriver.test.ts
+    - apps/server/src/vcs/GitVcsDriverCore.test.ts
+    - apps/server/src/provider/Drivers/AntigravityDriver.test.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
   verify:
     - apps/web/src/__fork_guards__/forkCommitChecks.test.ts
 

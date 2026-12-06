@@ -179,7 +179,10 @@ it.effect("runs background Git in its own lane so user commands never queue behi
     }).pipe(Effect.forkChild);
 
     yield* TestClock.adjust("2 seconds");
-    const started = yield* Queue.takeAll(starts);
+    // fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+    // Spawns follow real filesystem work the test clock cannot advance, so wait for all six.
+    const started = yield* Queue.takeN(starts, 6);
+    // fork:end fork-commit-checks
     assert.deepStrictEqual([...started].toSorted(), [
       "background",
       "background",

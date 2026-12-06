@@ -298,6 +298,10 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       { name: "GOOGLE_GENAI_USE_VERTEXAI", value: "true" },
       { name: "GEMINI_HOME", value: "/must-not-be-used" },
       { name: "BROWSER", value: "must-not-run" },
+      // fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+      // The profile links MCP servers from $HOME/.gemini; the developer's real ones disable text generation.
+      { name: "HOME", value: path.join(root, "home") },
+      // fork:end fork-commit-checks
       ...(options.environment ?? []),
     ].map((variable) => ({ ...variable, sensitive: false })),
   }).pipe(
