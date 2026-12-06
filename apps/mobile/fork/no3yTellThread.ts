@@ -28,6 +28,7 @@ export async function tellNo3yThread(
         runtimeMode: shell.runtimeMode,
         interactionMode: shell.interactionMode,
         dispatchMode: "queue",
+        creationSource: "mobile",
         createdAt: new Date().toISOString(),
       },
     },

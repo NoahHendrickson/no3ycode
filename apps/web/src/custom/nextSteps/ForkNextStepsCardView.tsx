@@ -2,7 +2,11 @@
  * The next steps an agent offers, as drawn — see `.fork/customizations.yaml#fork-next-steps`. Plain
  * props only, so Storybook draws it on its own.
  */
-import { forkConfirmLabel } from "@t3tools/client-runtime/fork-next-steps";
+import {
+  type ForkPickedStep,
+  forkConfirmLabel,
+  forkPickedLabel,
+} from "@t3tools/client-runtime/fork-next-steps";
 import type { ForkNextStepsOffer } from "@t3tools/contracts";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,8 +18,8 @@ import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/threadCardViews";
 /** One row per step, its button on the right; a risky step's button asks once more first. */
 export function ForkNextStepsCardView(props: {
   readonly steps: ForkNextStepsOffer["steps"];
-  /** The step already sent, by its place; null while the offer is open. */
-  readonly sent: number | null;
+  /** The step picked already; undefined while the offer is open. */
+  readonly picked: ForkPickedStep | undefined;
   readonly disabled: boolean;
   readonly onPick: (index: number) => void;
   /** The risky step first shown as asking to confirm, for Storybook. */
@@ -39,8 +43,13 @@ export function ForkNextStepsCardView(props: {
       data-fork-next-steps=""
     >
       {props.steps.map((step, index) => {
-        const sent = props.sent === index;
-        const confirms = confirming === index && props.sent === null;
+        const confirms = confirming === index && props.picked === undefined;
+        const label =
+          props.picked?.index === index
+            ? forkPickedLabel(props.picked)
+            : confirms
+              ? forkConfirmLabel(step.button)
+              : step.button;
         return (
           <li
             key={step.label}
@@ -59,8 +68,8 @@ export function ForkNextStepsCardView(props: {
               size="sm"
               variant={confirms ? "destructive" : index === 0 ? "default" : "outline"}
               className="min-w-20 @max-sm:self-end"
-              aria-label={`${confirms ? forkConfirmLabel(step.button) : sent ? "Sent" : step.button}: ${step.label}`}
-              disabled={props.disabled || props.sent !== null}
+              aria-label={`${label}: ${step.label}`}
+              disabled={props.disabled || props.picked !== undefined}
               onBlur={() => setConfirming(null)}
               // A held Enter clicks again and again, which must not confirm.
               onKeyDown={(event) => {
@@ -69,12 +78,12 @@ export function ForkNextStepsCardView(props: {
               onClick={(event) => {
                 // Nor may the second click of a double-click.
                 if (event.detail > 1) return;
-                if (step.risky === true && !confirms) setConfirming(index);
-                else props.onPick(index);
+                const arms = step.risky === true && !confirms;
+                setConfirming(arms ? index : null);
+                if (!arms) props.onPick(index);
               }}
             >
-              {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-              {sent ? "Sent" : confirms ? forkConfirmLabel(step.button) : step.button}
+              {label}
             </Button>
           </li>
         );

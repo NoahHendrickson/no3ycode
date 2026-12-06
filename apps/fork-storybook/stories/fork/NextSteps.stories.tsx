@@ -22,14 +22,14 @@ const STEPS: ForkNextSteps = [
 ];
 
 function Card(props: Partial<ComponentProps<typeof ForkNextStepsCardView>>) {
-  const [sent, setSent] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   return (
     <div className="w-2xl max-w-full">
       <ForkNextStepsCardView
         steps={STEPS}
-        sent={sent}
+        picked={picked === null ? undefined : { index: picked, sent: true }}
         disabled={false}
-        onPick={setSent}
+        onPick={setPicked}
         {...props}
       />
     </div>
@@ -39,7 +39,7 @@ function Card(props: Partial<ComponentProps<typeof ForkNextStepsCardView>>) {
 const meta = {
   title: "Fork/Next steps",
   component: ForkNextStepsCardView,
-  args: { steps: STEPS, sent: null, disabled: false, onPick: () => {} },
+  args: { steps: STEPS, picked: undefined, disabled: false, onPick: () => {} },
 } satisfies Meta<typeof ForkNextStepsCardView>;
 
 export default meta;
@@ -55,7 +55,7 @@ export const States: Story = {
         <Card defaultConfirming={1} />
       </Row>
       <Row label="Sent">
-        <Card sent={0} />
+        <Card picked={{ index: 0, sent: true }} />
       </Row>
     </Stack>
   ),

@@ -6,7 +6,13 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { forkConfirmLabel } from "@t3tools/client-runtime/fork-next-steps";
+import {
+  FORK_STEP_UNCONFIRMED,
+  forkConfirmLabel,
+  forkPickedLabel,
+  forkPickedStepsAtom,
+  sendForkNextStep,
+} from "@t3tools/client-runtime/fork-next-steps";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
@@ -14,8 +20,7 @@ import {
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
@@ -23,26 +28,10 @@ import { useAppearancePreferences } from "../src/features/settings/appearance/Ap
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { useEnvironmentScope } from "../src/state/session";
 import { environmentThreadShells } from "../src/state/threads";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
 import { No3yGlassCard, no3yCardDivider } from "./No3yGlassCard";
+import { No3yPillButton } from "./No3yPillButton";
 import { tellNo3yThread } from "./no3yTellThread";
-
-/** How long a sent step reads "Sent" while the thread's shell catches up and closes the offer. */
-const SENT_MS = 5_000;
-const BUTTON_HEIGHT = 36;
-
-/** The step sent from each offer, by its place: outside the cards, since the feed remounts its
-    rows and an offer can show in two threads. */
-const sentStepsAtom = Atom.make<Readonly<Record<string, number>>>({}).pipe(
-  Atom.keepAlive,
-  Atom.withLabel("no3y-next-steps:sent"),
-);
-
-function forgetSentStep(offerId: string) {
-  appAtomRegistry.update(sentStepsAtom, (sent) =>
-    Object.fromEntries(Object.entries(sent).filter(([id]) => id !== offerId)),
-  );
-}
 
 type OfferThread = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
@@ -53,62 +42,16 @@ function openOffer(thread: OfferThread): ForkNextStepsOffer | undefined {
 }
 
 async function sendStep(thread: OfferThread, offer: ForkNextStepsOffer, index: number) {
-  // Read here, not from the render: two taps can land before the first one draws, and the offer
-  // can close while its alert is up.
-  if (appAtomRegistry.get(sentStepsAtom)[offer.id] !== undefined) return;
-  if (openOffer(thread)?.id !== offer.id) return;
-  appAtomRegistry.update(sentStepsAtom, (sent) => ({ ...sent, [offer.id]: index }));
-  if (await tellNo3yThread(thread, offer.steps[index]!.label)) {
-    setTimeout(() => forgetSentStep(offer.id), SENT_MS);
-    return;
-  }
-  forgetSentStep(offer.id);
-  Dialog.alert("Could not send that step", "Try again, or type it in the composer.");
+  const confirmed = await sendForkNextStep(appAtomRegistry, offer.id, index, () =>
+    tellNo3yThread(thread, offer.steps[index]!.label),
+  );
+  if (!confirmed) Dialog.alert(FORK_STEP_UNCONFIRMED.title, FORK_STEP_UNCONFIRMED.description);
 }
 
-function StepButton(props: {
-  readonly palette: FlatGlassPalette;
-  readonly label: string;
-  readonly step: string;
-  readonly primary: boolean;
-  readonly disabled: boolean;
-  readonly onPress: () => void;
-}) {
-  const { palette } = props;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${props.label}: ${props.step}`}
-      accessibilityState={{ disabled: props.disabled }}
-      disabled={props.disabled}
-      hitSlop={4}
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        alignSelf: "flex-end",
-        height: BUTTON_HEIGHT,
-        minWidth: 88,
-        paddingHorizontal: 16,
-        borderRadius: BUTTON_HEIGHT / 2,
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: props.primary ? 0 : StyleSheet.hairlineWidth,
-        borderColor: palette.faintInk,
-        backgroundColor: props.primary ? palette.primaryFill : "transparent",
-        opacity: props.disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Text
-        numberOfLines={1}
-        style={{
-          ...NO3Y_FONT.medium,
-          fontSize: 15,
-          color: props.primary ? palette.primaryInk : palette.foreground,
-        }}
-      >
-        {props.label}
-      </Text>
-    </Pressable>
-  );
+/** The offer can close while its alert is up, such as when the owner answers on the Mac. */
+function confirmStep(thread: OfferThread, offer: ForkNextStepsOffer, index: number) {
+  if (openOffer(thread)?.id === offer.id) void sendStep(thread, offer, index);
+  else Dialog.alert("Nothing was sent", "Those steps closed before you confirmed.");
 }
 
 function NextStepsCard(props: {
@@ -119,7 +62,7 @@ function NextStepsCard(props: {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const canSend = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const sent = useAtomValue(sentStepsAtom, (steps) => steps[offer.id]);
+  const picked = useAtomValue(forkPickedStepsAtom, (steps) => steps[offer.id]);
   const pick = (index: number) => {
     const step = offer.steps[index]!;
     if (step.risky !== true) {
@@ -131,53 +74,60 @@ function NextStepsCard(props: {
       message: step.detail,
       confirmText: forkConfirmLabel(step.button),
       destructive: true,
-      onConfirm: () => void sendStep(thread, offer, index),
+      onConfirm: () => confirmStep(thread, offer, index),
     });
   };
   return (
     <No3yGlassCard palette={palette}>
-      {offer.steps.map((step, index) => (
-        <View
-          key={step.label}
-          style={[
-            { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
-            no3yCardDivider(palette, index > 0),
-          ]}
-        >
-          <View style={{ gap: 2 }}>
-            <Text
-              style={{
-                ...NO3Y_FONT.regular,
-                fontSize: 16,
-                lineHeight: 22,
-                color: palette.foreground,
-              }}
-            >
-              {step.label}
-            </Text>
-            {step.detail === undefined ? null : (
+      {offer.steps.map((step, index) => {
+        const label = picked?.index === index ? forkPickedLabel(picked) : step.button;
+        return (
+          <View
+            key={step.label}
+            style={[
+              { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+              no3yCardDivider(palette, index > 0),
+            ]}
+          >
+            <View style={{ gap: 2 }}>
               <Text
                 style={{
                   ...NO3Y_FONT.regular,
-                  fontSize: 15,
-                  lineHeight: 20,
-                  color: palette.metaInk,
+                  fontSize: 16,
+                  lineHeight: 22,
+                  color: palette.foreground,
                 }}
               >
-                {step.detail}
+                {step.label}
               </Text>
-            )}
+              {step.detail === undefined ? null : (
+                <Text
+                  style={{
+                    ...NO3Y_FONT.regular,
+                    fontSize: 15,
+                    lineHeight: 20,
+                    color: palette.metaInk,
+                  }}
+                >
+                  {step.detail}
+                </Text>
+              )}
+            </View>
+            <View style={{ alignSelf: "flex-end" }}>
+              <No3yPillButton
+                compact
+                palette={palette}
+                label={label}
+                accessibilityLabel={`${label}: ${step.label}`}
+                primary={index === 0}
+                outline={palette.faintInk}
+                disabled={!canSend || picked !== undefined}
+                onPress={() => pick(index)}
+              />
+            </View>
           </View>
-          <StepButton
-            palette={palette}
-            label={sent === index ? "Sent" : step.button}
-            step={step.label}
-            primary={index === 0}
-            disabled={!canSend || sent !== undefined}
-            onPress={() => pick(index)}
-          />
-        </View>
-      ))}
+        );
+      })}
     </No3yGlassCard>
   );
 }
