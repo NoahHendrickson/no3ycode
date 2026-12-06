@@ -33,8 +33,7 @@ import {
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
-import { forkThreadRowItems, useForkTimelineCards } from "./forkMergeCards";
-import { useMergedThreads } from "./forkMergeStrips";
+import { useForkTimelineCards, useMergedThreads } from "./forkMergeCards";
 import { ForkNeedsYouCard } from "./ForkNeedsYouCard";
 import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
@@ -49,6 +48,7 @@ import {
   type ForkThreadLaunch,
   threadLaunchActivityLine,
 } from "@t3tools/client-runtime/fork-thread-launches";
+import { forkThreadRowItems } from "@t3tools/client-runtime/fork-timeline-cards";
 import { type ForkThreadRow, forkThreadRowRef, launchThreadRef } from "./threadLaunch.logic";
 import {
   ForkMergeStripLineView,
@@ -187,7 +187,7 @@ export function ForkThreadRowList(props: {
     props.rows,
     useForkTimelineCards(),
     useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),
-    ctx.activeThreadEnvironmentId,
+    (row) => forkThreadRowRef(row, ctx.activeThreadEnvironmentId),
   );
   if (items.length === 0) return null;
   return (

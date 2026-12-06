@@ -51,6 +51,70 @@ function forkMergeSettled(link: ThreadPullRequestLink): boolean {
   return link.snapshot?.state === "merged" || link.snapshot?.state === "closed";
 }
 
+const stageSettled = ({ kind }: ForkMergeStage) => kind === "merged" || kind === "closed";
+
+/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
+export function forkMergeStageLabel(stage: ForkMergeStage): string {
+  switch (stage.kind) {
+    case "merged":
+      return "Merged";
+    case "closed":
+      return "Closed";
+    case "after":
+      return `After #${stage.number}`;
+    case "checks-failing":
+      return "Checks failing";
+    case "conflicts":
+      return "Conflicts";
+    case "working":
+      return "Working";
+    case "checks-running":
+      return "Checks running";
+    case "ready":
+      return "Ready";
+    case "open":
+      return "Open";
+  }
+}
+
+/** A merge card's header and how far it is: `aside`, a queue's count while it runs; `done`, a queue
+    with nothing left to merge, which folds; `now`, the queue's line under way. */
+export function forkMergeCardProgress<Line extends { readonly stage: ForkMergeStage }>(card: {
+  readonly kind: "queue" | "ready";
+  readonly base: string | null;
+  readonly lines: ReadonlyArray<Line>;
+}): {
+  readonly title: string;
+  readonly aside: string | null;
+  readonly done: boolean;
+  readonly now: Line | null;
+} {
+  const into = card.base === null ? "" : ` into ${card.base}`;
+  const count = card.lines.length;
+  if (card.kind === "ready") {
+    return { title: `${count} ready to merge${into}`, aside: null, done: false, now: null };
+  }
+  const merged = card.lines.filter((line) => line.stage.kind === "merged").length;
+  const now = card.lines.find((line) => !stageSettled(line.stage)) ?? null;
+  if (now !== null) {
+    return { title: `Merging${into}`, aside: `${merged} of ${count} merged`, done: false, now };
+  }
+  const of = merged === count ? count : `${merged} of ${count}`;
+  return { title: `Merged ${of} PRs${into}`, aside: null, done: true, now };
+}
+/* oxlint-enable t3code/no-untranslated-copy */
+
+/** A merge card's line tone: merged, the one merging now, one still to come, or one that failed. */
+export type ForkMergeLineTone = "done" | "now" | "later" | "failed";
+
+export function forkMergeLineTone(stage: ForkMergeStage, now: boolean): ForkMergeLineTone {
+  if (stage.kind === "merged") return "done";
+  if (stage.kind === "closed" || stage.kind === "checks-failing" || stage.kind === "conflicts") {
+    return "failed";
+  }
+  return now ? "now" : "later";
+}
+
 /** One line's stage: the PR it waits on first, then what holds the PR itself, then the thread. */
 export function forkMergeStage(
   own: ThreadPullRequestLink,

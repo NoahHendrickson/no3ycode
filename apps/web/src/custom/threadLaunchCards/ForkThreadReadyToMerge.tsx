@@ -5,6 +5,7 @@
  * thread to merge (it checks once more first), and an outlined Go to thread chip.
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ReactNode } from "react";
 import {
@@ -18,7 +19,7 @@ import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useEnvironmentScope } from "~/state/session";
 
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
-import { type MergeRequest, useMergeSent, useOffersMerge, useSendMerges } from "./mergeRequests";
+import { useMergeSent, useOffersMerge, useSendMerges } from "./mergeRequests";
 import { ForkMergeRequestChipView, ForkThreadReadyToMergeView } from "./threadCardViews";
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still

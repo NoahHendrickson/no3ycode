@@ -120,7 +120,8 @@ function feedOf(items: ReadonlyArray<OrchestrationV2TurnItem>) {
   );
 }
 
-/** Each row as its id, with a reply's thread rows (`thread:<id>`, or `label:<words>`). */
+/** Each row as its id, with a reply's thread rows (`thread:<id>`, or `label:<words>`); a row an
+    earlier reply keeps only for its merge strip reads `merge:<id>`. */
 function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | null = null) {
   const feed = feedOf(items);
   const latestRun = live === null ? null : liveRun(live);
@@ -155,7 +156,9 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
       ? label
       : `${label} [${threadRows
           .map((thread) =>
-            "thread" in thread ? `thread:${thread.thread.threadId}` : `label:${thread.label}`,
+            "thread" in thread
+              ? `${thread.mergeOnly === true ? "merge" : "thread"}:${thread.thread.threadId}`
+              : `label:${thread.label}`,
           )
           .join(", ")}]`;
   });
@@ -185,7 +188,7 @@ describe("placeNo3yThreadRows", () => {
       ]),
     ).toEqual([
       "message-user-run-1",
-      "message-reply-run-1 [thread:child-b]",
+      "message-reply-run-1 [merge:child-a, thread:child-b]",
       "message-reply-run-2 [thread:child-a]",
     ]);
   });
@@ -205,7 +208,7 @@ describe("placeNo3yThreadRows", () => {
       ]),
     ).toEqual([
       "message-user-run-1",
-      "message-reply-run-1",
+      "message-reply-run-1 [merge:child-a]",
       "message-user-run-2",
       "message-reply-run-2 [thread:child-a]",
     ]);

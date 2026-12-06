@@ -695,6 +695,14 @@
       "types": "./src/forkMergeCards.ts",
       "default": "./src/forkMergeCards.ts"
     },
+    "./fork-merge-requests": {
+      "types": "./src/forkMergeRequests.ts",
+      "default": "./src/forkMergeRequests.ts"
+    },
+    "./fork-timeline-cards": {
+      "types": "./src/forkTimelineCards.ts",
+      "default": "./src/forkTimelineCards.ts"
+    },
     "./fork-thread-row-live-state": {
       "types": "./src/forkThreadRowLiveState.ts",
       "default": "./src/forkThreadRowLiveState.ts"

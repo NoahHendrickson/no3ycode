@@ -1,11 +1,14 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
+import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
+
 import { render } from "../../../test/render";
 import { MergeRequestChip } from "./ForkThreadReadyToMerge";
-import { type MergeRequest, sendMerges } from "./mergeRequests";
+import { sendMerges } from "./mergeRequests";
 
 const request = (thread: string, latestRunId: string | null = null): MergeRequest => ({
   threadRef: scopeThreadRef(EnvironmentId.make("env"), ThreadId.make(thread)),
@@ -15,11 +18,13 @@ const request = (thread: string, latestRunId: string | null = null): MergeReques
 
 /** The chip as the card draws it, sending through the real send with `tell` as the thread. */
 const chip = (merge: MergeRequest, tell: () => Promise<boolean>) => (
-  <MergeRequestChip
-    request={merge}
-    disabled={false}
-    onSend={() => sendMerges([merge], "squash", tell)}
-  />
+  <AppAtomRegistryProvider>
+    <MergeRequestChip
+      request={merge}
+      disabled={false}
+      onSend={() => sendMerges([merge], "squash", tell)}
+    />
+  </AppAtomRegistryProvider>
 );
 
 describe("MergeRequestChip", () => {

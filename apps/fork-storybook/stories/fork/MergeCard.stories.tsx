@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
+import type { ComponentProps } from "react";
 
 import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
@@ -7,7 +8,6 @@ import {
   ForkMergeCardLineView,
   ForkMergeRequestChipView,
   ForkMergeCardView,
-  type ForkMergeLineTone,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
 
@@ -37,7 +37,7 @@ const PRS = {
 function Line(props: {
   readonly pr: Pr;
   readonly stage: string;
-  readonly tone: ForkMergeLineTone;
+  readonly tone: ComponentProps<typeof ForkMergeCardLineView>["tone"];
   readonly working?: boolean;
   /** The line offers its own Merge PR. */
   readonly merge?: boolean;

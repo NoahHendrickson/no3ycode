@@ -12,6 +12,10 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
 import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
+import {
+  type ForkMergeWindow,
+  forkMergeWindows,
+} from "@t3tools/client-runtime/fork-timeline-cards";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, RunId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 
@@ -128,13 +132,6 @@ export function forkLaunchedThreads(
 /** Before grouping, every launch row carries the single `t3_thread_launch` call it came from. */
 function launchThreadId(row: LaunchRow): ThreadId | null {
   return row.launches[0]!.launch.threadId;
-}
-
-/** When a thread's merge has to land for this reply to hold its merge strip line: after the reply
-    about the thread before this one, up to this one. An open end is null. */
-export interface ForkMergeWindow {
-  readonly after: string | null;
-  readonly until: string | null;
 }
 
 /** A thread's hooked row inside a reply: a launch from the turn, or a finished work report.
@@ -305,22 +302,10 @@ export function placeThreadRowsUnderReplies(
       ];
       if (replies.length === 0) return;
       moved.add(rowIndex);
-      replies.forEach((reply, at) => {
-        const last = at === replies.length - 1;
-        const mergeWindow = {
-          after: replies[at - 1]?.createdAt ?? null,
-          until: last ? null : reply.createdAt,
-        };
+      forkMergeWindows(replies).forEach((merge, at) => {
         moves.push({
-          reply: reply.index,
-          items:
-            replies.length === 1
-              ? row.launches
-              : row.launches.map((item) => ({
-                  ...item,
-                  mergeWindow,
-                  ...(last ? {} : { mergeOnly: true }),
-                })),
+          reply: replies[at]!.index,
+          items: row.launches.map((item) => ({ ...item, ...merge })),
         });
       });
       return;

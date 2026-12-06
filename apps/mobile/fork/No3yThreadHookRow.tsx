@@ -3,33 +3,30 @@
  * (iOS kit Hook row 31:311, the Mac's ForkThreadHookRow). Shell data only, so no row opens a detail
  * stream.
  */
-import { useAtomValue } from "@effect/atom-react";
-import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
-import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
+import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { useEnvironmentServerConfig } from "../src/state/entities";
-import { environmentThreadShells } from "../src/state/threads";
 import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { useThreadPr } from "../src/state/use-thread-pr";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
-import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
-import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
-import { no3yHostRowActivity } from "./no3yHostSheet";
 import { rowChips, RowPullRequestChip } from "./No3yHostThreadRow";
-import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
+import {
+  No3yMergeCard,
+  No3yMergeStrip,
+  No3yReadyToMergeCard,
+  useNo3yReadyCard,
+} from "./No3yMergeCards";
 import { No3yNextSteps } from "./No3yNextSteps";
-import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
+import { statusAccessibilityLabel } from "./No3yStatusMark";
+import { No3yThreadMark, useNo3yOpenThread, useNo3yThreadRead } from "./No3yThreadParts";
 import type { No3yThreadRow } from "./no3yThreadRows";
-
-const MARK = 16;
+import { useNo3yThreadRowItems } from "./no3yTimelineCards";
 
 /** The arm from the reply above, turning into the row (kit Hook row 31:258). */
 function Arm(props: { readonly color: string }) {
@@ -53,57 +50,6 @@ function Arm(props: { readonly color: string }) {
   );
 }
 
-/** The provider's mark with the status in a 12pt badge at its corner; the status alone until the
-    provider is known. */
-function Mark(props: {
-  readonly environmentId: EnvironmentId;
-  readonly providerInstanceId: string | null;
-  readonly status: SidebarV2CardStatusKind | null;
-  readonly palette: FlatGlassPalette;
-}) {
-  const { palette } = props;
-  const config = useEnvironmentServerConfig(props.environmentId);
-  const provider =
-    props.providerInstanceId === null
-      ? undefined
-      : config?.providers.find((candidate) => candidate.instanceId === props.providerInstanceId);
-  if (
-    provider === undefined ||
-    (!hasNo3yProviderMark(provider.driver) && provider.iconUrl == null)
-  ) {
-    return <No3yStatusMark kind={props.status} palette={palette} size={MARK} />;
-  }
-  return (
-    <View style={{ width: MARK, height: MARK }}>
-      <No3yProviderMark provider={provider.driver} iconUrl={provider.iconUrl} size={MARK} />
-      <View
-        style={{
-          position: "absolute",
-          left: 7,
-          top: 7,
-          width: 12,
-          height: 12,
-          borderRadius: 6,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: palette.stageBackground,
-        }}
-      >
-        <No3yStatusMark kind={props.status} palette={palette} size={10} />
-      </View>
-    </View>
-  );
-}
-
-function useOpenThread() {
-  const navigation = useNavigation();
-  return (environmentId: EnvironmentId, threadId: ThreadId) => {
-    const params = { environmentId: String(environmentId), threadId: String(threadId) };
-    startOpeningDetail({ name: "Thread", params });
-    navigation.dispatch(StackActions.push("Thread", params));
-  };
-}
-
 /** The thread's own pull request, its state read as the Threads sheet reads it. */
 function ThreadChip(props: {
   readonly thread: EnvironmentThreadShell;
@@ -114,44 +60,26 @@ function ThreadChip(props: {
 }
 
 function HookRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
+  readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
   readonly palette: FlatGlassPalette;
 }) {
-  const { palette } = props;
-  const openThread = useOpenThread();
-  const thread = useAtomValue(
-    environmentThreadShells.threadShellAtom(scopeThreadRef(props.environmentId, props.threadId)),
-  );
-  // Woke only moves a thread between Completed and Idle, so no clock is needed here.
-  const status =
-    thread === null ? null : resolveNo3yThreadCardStatusKind(thread, { now: "", wokeAt: null });
+  const { palette, threadRef } = props;
+  const openThread = useNo3yOpenThread();
+  const { thread, status, activity } = useNo3yThreadRead(threadRef);
   const title = thread?.title ?? props.fallbackTitle ?? "Thread";
-  const activity =
-    thread === null
-      ? null
-      : thread.archivedAt !== null
-        ? "Archived"
-        : status === "failed"
-          ? threadLaunchActivityLine(thread.source.lastError)
-          : no3yHostRowActivity(thread, status);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${statusAccessibilityLabel(status)}`}
-      onPress={() => openThread(props.environmentId, props.threadId)}
+      onPress={() => openThread(threadRef)}
       style={({ pressed }) => ({ gap: 2, opacity: pressed ? 0.6 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Arm color={palette.metaInk} />
-        <Mark
-          environmentId={props.environmentId}
-          providerInstanceId={
-            thread === null
-              ? null
-              : (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId)
-          }
+        <No3yThreadMark
+          environmentId={threadRef.environmentId}
+          thread={thread}
           status={status}
           palette={palette}
         />
@@ -187,8 +115,29 @@ function HookRow(props: {
   );
 }
 
-/** A reply's thread rows, or a turn's rows standing on their own, one hooked row each. */
+/** A thread's row with the next steps it offers; a launched thread's ready-to-merge card instead,
+    once its PR reads ready. */
+function ThreadRow(props: {
+  readonly row: Extract<No3yThreadRow, { readonly thread: object }>;
+  readonly palette: FlatGlassPalette;
+}) {
+  const { row, palette } = props;
+  const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.threadId);
+  const ready = useNo3yReadyCard(row.kind === "launch" ? threadRef : null);
+  if (ready !== null) return <No3yReadyToMergeCard {...ready} palette={palette} />;
+  return (
+    <View>
+      <HookRow threadRef={threadRef} fallbackTitle={row.fallbackTitle} palette={palette} />
+      {row.offers ? <No3yNextSteps {...row.thread} /> : null}
+    </View>
+  );
+}
+
+/** A reply's thread rows, or a turn's rows standing on their own: one hooked row each, or the
+    merge cards and the merge strip that stand for them. */
 export function No3yThreadRowList(props: {
+  /** The feed entry the list sits in. */
+  readonly listId: string;
   readonly rows: ReadonlyArray<No3yThreadRow>;
   readonly standing?: boolean;
 }) {
@@ -196,29 +145,32 @@ export function No3yThreadRowList(props: {
   const palette = flatGlassPalette(themeAppearance);
   // PR reads poll; a host screen left under a child thread stops asking until it shows again.
   const focused = useIsFocused();
+  const items = useNo3yThreadRowItems(props.listId, props.rows);
+  if (items.length === 0) return null;
   return (
     <ThreadPrDemandProvider visible={focused}>
       <View style={{ gap: 6, marginTop: props.standing ? 0 : 8, marginBottom: 4 }}>
-        {props.rows.map((row) =>
-          "thread" in row ? (
-            <View key={row.id}>
-              <HookRow
-                environmentId={row.thread.environmentId}
-                threadId={row.thread.threadId}
-                fallbackTitle={row.fallbackTitle}
-                palette={palette}
-              />
-              {row.offers ? <No3yNextSteps {...row.thread} /> : null}
-            </View>
+        {items.map((item) => {
+          if (item.kind === "card") {
+            return item.card.kind === "needs-you" ? null : (
+              <No3yMergeCard key={item.id} card={item.card} palette={palette} />
+            );
+          }
+          if (item.kind === "strip") {
+            return <No3yMergeStrip key={item.id} threadRefs={item.threadRefs} palette={palette} />;
+          }
+          const { row } = item;
+          return "thread" in row ? (
+            <ThreadRow key={item.id} row={row} palette={palette} />
           ) : (
             <Text
-              key={row.id}
+              key={item.id}
               style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
             >
               {row.label}
             </Text>
-          ),
-        )}
+          );
+        })}
       </View>
     </ThreadPrDemandProvider>
   );

@@ -36,9 +36,10 @@ describe("no3y-sprint-transcript-rows", () => {
 
   it("draws a reply's rows before its actions, and standing rows on their own", () => {
     expect(feed).toMatch(
-      /<No3yThreadRowList rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,800}<ReplyActionsReveal/u,
+      /<No3yThreadRowList listId=\{entry\.id\} rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,800}<ReplyActionsReveal/u,
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
     expect(pending).toMatch(/\|\s*No3yThreadRowsFeedEntry;/u);
+    expect(feed).toMatch(/return withNo3yThreadPlaces\(\s*presentedFeed,/u);
   });
 });

@@ -264,6 +264,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
 import { createNo3yThreadRowPlacer, no3yWorkGroup } from "../../../fork/no3yThreadRows";
+import { withNo3yThreadPlaces } from "../../../fork/no3yTimelineCards";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { No3yNextSteps } from "../../../fork/No3yNextSteps";
@@ -2257,7 +2258,7 @@ function renderFeedEntry(
 
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   if (entry.type === "no3y-thread-rows") {
-    return <No3yThreadRowList rows={entry.rows} standing />;
+    return <No3yThreadRowList listId={entry.id} rows={entry.rows} standing />;
   }
   /* fork:end no3y-sprint-transcript-rows */
 
@@ -3035,7 +3036,7 @@ function renderFeedEntry(
         />
         {/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */}
         {entry.no3yThreadRows === undefined ? null : (
-          <No3yThreadRowList rows={entry.no3yThreadRows} />
+          <No3yThreadRowList listId={entry.id} rows={entry.no3yThreadRows} />
         )}
         {/* fork:end no3y-sprint-transcript-rows */}
         {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
@@ -4997,7 +4998,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     );
   }
 
-  return (
+  return withNo3yThreadPlaces(
+    presentedFeed,
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
       <View className="flex-1" onLayout={handleViewportLayout}>
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
@@ -5198,7 +5200,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           </View>
         ) : null}
       </View>
-    </PresentationSource>
+    </PresentationSource>,
   );
 });
 

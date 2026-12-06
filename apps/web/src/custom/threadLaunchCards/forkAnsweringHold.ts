@@ -4,16 +4,16 @@
  * to useTimelineFollow, which waits for it and returns to the end after.
  */
 import type { LegendListRef } from "@legendapp/list/react";
+import type {
+  ForkHeldCards,
+  ForkTimelinePlaces,
+} from "@t3tools/client-runtime/fork-timeline-cards";
 import { type RefObject, useState } from "react";
 
 import type { TimelineNavigation } from "~/components/chat/timelineViewport";
 import { useStableCallback } from "~/hooks/useStableCallback";
 
-import {
-  type ForkHeldCards,
-  type ForkTimelinePlaces,
-  readForkTimelineCards,
-} from "./forkMergeCards";
+import { readForkTimelineCards } from "./forkMergeCards";
 
 /** How long a hold outlasts the pointer or focus leaving, so a slip off the card keeps it still.
     A finger leaves after every tap, so it gets longer to make the next one. */

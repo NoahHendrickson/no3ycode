@@ -125,8 +125,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     const mergeRequests = readSibling("../custom/threadLaunchCards/mergeRequests.ts");
-    expect(mergeRequests).toContain("threadMergeRequestText(");
+    expect(mergeRequests).toContain("sendForkMerges(");
     expect(mergeRequests).not.toContain("usePullRequestActionRunner");
+    expect(readSibling("../../../../packages/client-runtime/src/forkMergeRequests.ts")).toContain(
+      "threadMergeRequestText(",
+    );
     expect(readyCard).toContain("holds={!props.ready}");
     expect(readyCard).toContain("disabled={!canSend || props.holds}");
   });

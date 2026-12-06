@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
+import { forkAutoMergeDetail } from "@t3tools/client-runtime/fork-merge-requests";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
 } from "@t3tools/client-runtime/source-control-clients";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   ProjectId,
@@ -26,9 +26,8 @@ export interface ThreadAutoMerge {
 }
 
 const selectArmed = <E>(result: AsyncResult.AsyncResult<PullRequestDetail, E>) => {
-  if (result._tag === "Initial") return "unknown" as const;
-  const detail = selectEnvironmentQueryData(result);
-  if (detail?.state !== "open" || detail.autoMergeEnabled !== true) return null;
+  const detail = forkAutoMergeDetail(result);
+  if (detail === null || detail === "unknown") return detail;
   return {
     provider: detail.provider,
     hostAllowsDisable:

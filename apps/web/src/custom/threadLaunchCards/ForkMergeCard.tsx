@@ -5,7 +5,16 @@
  * threads then wait on each other's PRs, and the card becomes the queue's checklist.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ForkMergeStage } from "@t3tools/client-runtime/fork-merge-cards";
+import {
+  forkMergeCardProgress,
+  forkMergeLineTone,
+  forkMergeStageLabel,
+} from "@t3tools/client-runtime/fork-merge-cards";
+import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
+import type {
+  ForkMergeCardLine,
+  PlacedForkMergeCard,
+} from "@t3tools/client-runtime/fork-timeline-cards";
 import {
   AuthOrchestrationOperateScope,
   type ProjectId,
@@ -18,68 +27,16 @@ import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
-import type { ForkMergeCardLine, PlacedForkMergeCard } from "./forkMergeCards";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import { ForkMergeRequestChip } from "./ForkThreadReadyToMerge";
 import {
-  type MergeRequest,
   recordReadyCardShown,
   useMergeSent,
   useOffersMerge,
   useOffersMergeAll,
   useSendMerges,
 } from "./mergeRequests";
-import {
-  ForkMergeAllChipView,
-  ForkMergeCardLineView,
-  ForkMergeCardView,
-  type ForkMergeLineTone,
-} from "./threadCardViews";
-
-/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-function stageLabel(stage: ForkMergeStage): string {
-  switch (stage.kind) {
-    case "merged":
-      return "Merged";
-    case "closed":
-      return "Closed";
-    case "after":
-      return `After #${stage.number}`;
-    case "checks-failing":
-      return "Checks failing";
-    case "conflicts":
-      return "Conflicts";
-    case "working":
-      return "Working";
-    case "checks-running":
-      return "Checks running";
-    case "ready":
-      return "Ready";
-    case "open":
-      return "Open";
-  }
-}
-
-function cardTitle(card: PlacedForkMergeCard, done: boolean, merged: number): string {
-  const into = card.base === null ? "" : ` into ${card.base}`;
-  const count = card.lines.length;
-  if (card.kind === "ready") return `${count} ready to merge${into}`;
-  if (!done) return `Merging${into}`;
-  return merged === count
-    ? `Merged ${count} PRs${into}`
-    : `Merged ${merged} of ${count} PRs${into}`;
-}
-/* oxlint-enable t3code/no-untranslated-copy */
-
-const settled = (stage: ForkMergeStage) => stage.kind === "merged" || stage.kind === "closed";
-
-function lineTone(stage: ForkMergeStage, now: boolean): ForkMergeLineTone {
-  if (stage.kind === "merged") return "done";
-  if (stage.kind === "closed" || stage.kind === "checks-failing" || stage.kind === "conflicts") {
-    return "failed";
-  }
-  return now ? "now" : "later";
-}
+import { ForkMergeAllChipView, ForkMergeCardLineView, ForkMergeCardView } from "./threadCardViews";
 
 const mergeRequestOf = (line: ForkMergeCardLine): MergeRequest => ({
   threadRef: line.threadRef,
@@ -93,11 +50,8 @@ export function ForkMergeCard(props: {
   readonly hostRef: ScopedThreadRef | null;
 }) {
   const { card } = props;
-  const merged = card.lines.filter((line) => line.stage.kind === "merged").length;
-  const done = card.kind === "queue" && card.lines.every((line) => settled(line.stage));
+  const { title, aside, done, now } = forkMergeCardProgress(card);
   const [open, setOpen] = useState(false);
-  // The queue's first PR still to merge is the one under way.
-  const now = card.kind === "queue" ? card.lines.find((line) => !settled(line.stage)) : null;
   const ready = useMergeAll(card.kind === "ready" ? card.lines : null);
   // The card holds these PRs as their own ready cards would, should checks run again.
   if (card.kind === "ready") for (const line of card.lines) recordReadyCardShown(line.pr.url);
@@ -116,14 +70,8 @@ export function ForkMergeCard(props: {
   return (
     <ForkMergeCardView
       kind={done ? "done" : card.kind}
-      title={cardTitle(card, done, merged)}
-      aside={
-        card.kind === "ready"
-          ? ready.aside
-          : done
-            ? null
-            : `${merged} of ${card.lines.length} merged`
-      }
+      title={title}
+      aside={card.kind === "ready" ? ready.aside : aside}
       lines={lines}
       onToggle={done ? () => setOpen((value) => !value) : undefined}
     />
@@ -169,7 +117,7 @@ export function MergeCardLine(props: {
         />
       }
       title={thread?.title ?? `#${pr.number}`}
-      stage={stageLabel(stage)}
+      stage={forkMergeStageLabel(stage)}
       action={
         offersMerge ? (
           <ForkMergeRequestChip
@@ -179,7 +127,7 @@ export function MergeCardLine(props: {
           />
         ) : null
       }
-      tone={lineTone(stage, props.now)}
+      tone={forkMergeLineTone(stage, props.now)}
       onOpenThread={openThread}
       stacked={props.stacked}
     />
