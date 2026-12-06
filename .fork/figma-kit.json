@@ -416,6 +416,10 @@
     "hash": "0acd4afbab1e7571",
     "node": "412:1469"
   },
+  "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
+    "hash": "4cc91fc2513c8791",
+    "node": "54:1391"
+  },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
     "hash": "cc08d2c3d0a124e9",
     "node": "563:10388"

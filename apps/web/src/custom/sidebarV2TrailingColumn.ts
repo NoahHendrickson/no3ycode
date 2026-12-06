@@ -54,6 +54,13 @@ export const SIDEBAR_V2_TRAILING_OFFSET = {
    *  ends on, which is the optical correction a round mark wants against a
    *  flat text edge rather than a compromise. */
   cardStatus: "-me-0.5",
+  /** A thread-list card's status mark (`sidebar-v2-thread-cards`), centred on the
+   *  whole card rather than in the title line, on the same axis: the card's 12px
+   *  `cardPad` less the 2px `cardStatus` pulls back, so 10px from the card's edge. */
+  threadCardStatus: "absolute end-2.5 top-1/2 -translate-y-1/2",
+  /** The trailing room a thread card's lines keep clear of that mark: its 10px
+   *  inset, the 12px status box, then the title line's 6px `trailingGap` — 28. */
+  threadCardEnd: "pe-7",
   /** Slim-row hover actions. The overlay is `absolute right-0`, which lands on
    *  the row's border box — the list's 8px inset, padding notwithstanding — so
    *  a flush 24px button centres at 20. me-1 walks it the 4px back. */
