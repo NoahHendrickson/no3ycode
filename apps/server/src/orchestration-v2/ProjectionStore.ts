@@ -469,6 +469,10 @@ export interface ProjectionRecordFilter {
   readonly turnItemRequestIds?: ReadonlyArray<RuntimeRequestId>;
   readonly turnItemTypes?: ReadonlyArray<OrchestrationV2TurnItem["type"]>;
   readonly turnItemStatuses?: ReadonlyArray<OrchestrationV2TurnItem["status"]>;
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  /** Only turn items a client draws inline (inline_work_output), leaving a run's other work unread. */
+  readonly forkInlineWorkOnly?: true;
+  /* fork:end fork-next-steps */
   readonly omitSettledLeafNodes?: boolean;
   /**
    * Skips ended subagents whose completion was acknowledged, delivered or disposed, unless their
@@ -2511,7 +2515,10 @@ const INLINE_WORK_OUTPUT = new RegExp(
   "i",
 );
 const TOOL_NAME_PREFIX = /"toolName":"/i;
-const INLINE_TOOL_NAME = /(?:delegate.task|send.to.user)"/is;
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+// Migration 095's backfill needs no twin: no call to offer_next_steps is older than this.
+const INLINE_TOOL_NAME = /(?:delegate.task|send.to.user|offer.next.steps)"/is;
+/* fork:end fork-next-steps */
 
 const isInlineWorkOutput = (payloadJson: string) => {
   if (INLINE_WORK_OUTPUT.test(payloadJson)) return true;
@@ -4004,6 +4011,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         ${filter?.turnItemRunId === undefined ? sql`` : sql`AND run_id = ${filter.turnItemRunId}`}
         ${filter?.turnItemNodeIds === undefined ? sql`` : sql`AND node_id IN (SELECT value FROM json_each(${encodeIdList(filter.turnItemNodeIds)}))`}
         ${filter?.turnItemRunIds === undefined ? sql`` : turnItemRunIdsMatch(threadId, filter.turnItemRunIds)}
+        /* fork:begin fork-next-steps: see .fork/customizations.yaml#fork-next-steps */
+        ${filter?.forkInlineWorkOnly === undefined ? sql`` : sql`AND inline_work_output = 1`}
+        /* fork:end fork-next-steps */
     `;
 
     // SQLite seeks no OR of `run_id IN (...)` and `run_id IS NULL` on the run index and walks the

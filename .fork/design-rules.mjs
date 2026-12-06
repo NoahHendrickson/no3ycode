@@ -178,6 +178,11 @@ export const DESIGN_LINT_ALLOWLIST = [
       ThreadMark: "ForkThreadRowMark",
     },
     "threadLaunchCards/ForkMergeCard.tsx": { ForkMergeCard: "ForkMergeCardView" },
+    // Send the step and place the card: under the agent's reply, or under a thread's row.
+    "nextSteps/ForkNextSteps.tsx": {
+      ForkReplyNextSteps: "ForkNextStepsCardView",
+      ForkThreadNextSteps: "ForkNextStepsCardView",
+    },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {
       ForkThreadRequestCard: "ForkThreadQuestionCardView",
       ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",

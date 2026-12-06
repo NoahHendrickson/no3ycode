@@ -5,6 +5,7 @@
  * follow. Shared by the Mac (custom/forkWorkReports reads timeline entries through it) and iOS.
  */
 import {
+  type ForkNextStepsOffer,
   type ForkWorkRequestKind,
   type OrchestrationV2NotificationSource,
   RuntimeRequestId,
@@ -89,6 +90,8 @@ export interface ForkWorkReport {
   /** Null when only the key names it: resolve it with forkWorkReportThreadId. */
   readonly threadId: ThreadId | null;
   readonly requestKind: ForkWorkRequestKind | null;
+  /** The next steps the thread has open to its owner (fork-next-steps). */
+  readonly nextSteps?: ForkNextStepsOffer;
 }
 
 /** A notification read as a work report: from the source's forkWorkReport when the server sent one
@@ -100,7 +103,7 @@ export function forkWorkReportOf(notice: {
 }): ForkWorkReport | null {
   const named = notice.source?.kind === "system" ? notice.source.forkWorkReport : undefined;
   if (named !== undefined) {
-    const { threadId, request } = named;
+    const { threadId, request, nextSteps } = named;
     return {
       key:
         request === undefined
@@ -108,6 +111,7 @@ export function forkWorkReportOf(notice: {
           : `${threadId}:${request.id}`,
       threadId,
       requestKind: request?.kind ?? null,
+      ...(nextSteps === undefined ? {} : { nextSteps }),
     };
   }
   const key = forkWorkReportKey(notice.id);

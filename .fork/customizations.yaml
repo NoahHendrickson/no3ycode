@@ -8932,6 +8932,47 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+- id: fork-next-steps
+  intent: >
+    A project's lead or one of its threads offers two to four next steps as buttons, so the owner
+    clicks one instead of typing an answer to a prose question (owner's request, 2026-12-06, who
+    picked the list card with a button per row). The offer_next_steps tool (in upstream's
+    MessageToolkit, so it needs no registration of its own) only checks who calls it: the call is
+    the offer, read from its input (@t3tools/shared/forkNextSteps), and nothing is stored or held
+    open, so typing something else is always fine. A pending user-input request was rejected for
+    that reason: it would keep the thread waiting until answered.
+    A click sends the step's label as the owner's message to the agent that offered it
+    (useTellThread). A risky step's button asks once more first; a double-click or held Enter never
+    confirms. The agent's own offer sits under the last reply of the turn that made it, once that
+    turn ends, until someone writes to the thread or it offers again; wakes leave it up.
+    A thread's offer also shows in its project's chat, under the thread's row, which turns its arm
+    down onto the card, even where the reply links the thread. The server reads it into the thread's
+    finished work report (forkWorkReport.nextSteps), carrying it through turns the thread's own work
+    started, since those answer nothing. It reports such a turn at once and never leaves it to
+    another notice. The card holds while the thread rests and its owner has sent it nothing since.
+    A ready-to-merge or merge card for the same thread wins. ProjectionStore's inline_work_output
+    marks the call, so a long turn keeps it loaded and the server reads it without the turn's other
+    tool calls.
+  tier: 3
+  files:
+    - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
+    - apps/web/src/custom/nextSteps/
+    - packages/client-runtime/src/forkNextSteps.ts
+    - packages/shared/src/forkNextSteps.ts
+  shadows: []
+  watch:
+    - apps/server/src/mcp/toolkits/message/tools.ts
+    - apps/server/src/mcp/toolkits/message/handlers.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
+    - apps/web/src/components/chat/ThreadTimeline.tsx
+    - apps/web/src/components/chat/TimelineAssistantRows.tsx
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/client-runtime/src/t3ToolSummary.ts
+    - packages/shared/src/t3McpToolPresentation.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkNextSteps.test.ts
+    - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
 - id: fork-bot-crew-rules
   intent: >
     A bot's CREW.md (seeded in its folder with the owner's default limits: no push, pull

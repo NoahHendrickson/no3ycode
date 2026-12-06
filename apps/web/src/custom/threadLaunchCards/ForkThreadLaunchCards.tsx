@@ -7,7 +7,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, use } from "react";
+import { type ComponentProps, type ReactNode, use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
@@ -19,6 +19,7 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
+import { ForkThreadNextSteps, useThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
@@ -164,7 +165,7 @@ export function ThreadMark(props: {
 }
 
 /** A reply's thread rows (or a turn's launches with no reply), one hooked row each. A thread the
-    reply's text links draws no row there; only its ready-to-merge card. */
+    reply's text links draws no row there; only its ready-to-merge card or the next steps it offers. */
 export function ForkThreadRowList(props: {
   readonly rows: ReadonlyArray<ForkThreadRow>;
   readonly className?: string;
@@ -190,13 +191,14 @@ export function ForkThreadRowList(props: {
             <ForkMergeCard card={card} hostRef={ctx.threadRef} />
           </RowItem>
         ) : row.kind === "report" ? (
-          row.linked === true ? null : (
-            <RowItem key={row.id}>
-              <ReportThreadRow report={row.report} label={row.label} />
-            </RowItem>
-          )
+          <ReportThreadRow
+            key={row.id}
+            report={row.report}
+            label={row.label}
+            linked={row.linked === true}
+          />
         ) : (
-          // Only it knows, live, whether a linked launch still draws its ready card.
+          // Only it knows, live, whether a linked launch still draws its card.
           <LaunchThreadRow key={row.id} launch={row.launch} linked={row.linked === true} />
         ),
       )}
@@ -209,6 +211,16 @@ function RowItem(props: { readonly card?: boolean; readonly children: ReactNode 
   return (
     <li className={cn("max-w-full", props.card === true && "not-last:pb-0.75")}>
       {props.children}
+    </li>
+  );
+}
+
+/** A thread's offer in a reply's row list, 4px clear of the rows around it. The card cancels the
+    list's and the reply's insets. */
+function OfferItem(props: Omit<ComponentProps<typeof ForkThreadNextSteps>, "className">) {
+  return (
+    <li className="not-first:pt-1 not-last:pb-1">
+      <ForkThreadNextSteps {...props} className="-ms-2 -me-1" />
     </li>
   );
 }
@@ -234,8 +246,8 @@ function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch; readonly li
   );
 }
 
-/** A started launch: its ready-to-merge card, headed by the thread, while its PR reads ready;
-    else its row, or nothing where the reply's text links it. */
+/** A started launch: its ready-to-merge card, headed by the thread, while its PR reads ready; else
+    the next steps it offers; else its row, or nothing where the reply's text links it. */
 function LaunchedThreadRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
@@ -247,6 +259,7 @@ function LaunchedThreadRow(props: {
     props.fallbackTitle,
     props.hostRef,
   );
+  const offer = useThreadNextSteps(thread, live.idle);
   const ready = readyCardLink(live, readyCardsShown);
   if (ready !== null && thread !== null) {
     return (
@@ -261,6 +274,15 @@ function LaunchedThreadRow(props: {
           }
         />
       </RowItem>
+    );
+  }
+  if (offer !== null) {
+    return (
+      <OfferItem
+        offer={offer}
+        threadRef={props.threadRef}
+        row={<ForkThreadHookRowView kind="started" arm="down" chips={chips} {...view} />}
+      />
     );
   }
   if (props.linked) return null;
@@ -285,19 +307,57 @@ function useForkWorkReportThread(report: ForkWorkReport) {
   return { thread, threadId, environmentId };
 }
 
-/** A finished report's thread row inside a reply; its notice when the thread is not listed. */
-function ReportThreadRow(props: { readonly report: ForkWorkReport; readonly label: string }) {
-  const ctx = use(TimelineRowCtx);
+/** A finished report's thread row inside a reply, or the next steps it offers; its notice when the
+    thread is not listed. Where the reply's text links the thread, only the next steps. */
+function ReportThreadRow(props: {
+  readonly report: ForkWorkReport;
+  readonly label: string;
+  readonly linked: boolean;
+}) {
   const { thread, environmentId } = useForkWorkReportThread(props.report);
-  if (thread === null) return <span className="text-sm text-muted-foreground">{props.label}</span>;
+  if (thread === null) {
+    return props.linked ? null : (
+      <RowItem>
+        <span className="text-sm text-muted-foreground">{props.label}</span>
+      </RowItem>
+    );
+  }
   return (
-    <ForkThreadHookRow
-      kind="report"
-      threadRef={scopeThreadRef(environmentId, thread.id)}
-      fallbackTitle={null}
-      hostRef={ctx.threadRef}
-    />
+    <ReportedThreadRow threadRef={scopeThreadRef(environmentId, thread.id)} linked={props.linked} />
   );
+}
+
+/** A reported thread in a reply's row list. */
+function ReportedThreadRow(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly linked: boolean;
+}) {
+  const { offer, row } = useReportedThread(props.threadRef);
+  if (offer !== null) return <OfferItem offer={offer} threadRef={props.threadRef} row={row} />;
+  return props.linked ? null : <RowItem>{row}</RowItem>;
+}
+
+/** A finished report's thread where no reply carries it. */
+function ReportedThread(props: { readonly threadRef: ScopedThreadRef }) {
+  const { offer, row } = useReportedThread(props.threadRef);
+  return offer === null ? (
+    row
+  ) : (
+    // The notice's own inset, cancelled so the card lines up with the composer.
+    <ForkThreadNextSteps offer={offer} threadRef={props.threadRef} row={row} className="-ms-2" />
+  );
+}
+
+/** A reported thread's row, its arm down over the next steps it offers, if any. */
+function useReportedThread(threadRef: ScopedThreadRef) {
+  const hostRef = use(TimelineRowCtx).threadRef;
+  const { thread, live, chips, view } = useForkThreadRowModel(threadRef, null, hostRef);
+  const offer = useThreadNextSteps(thread, live.idle);
+  const arm = offer === null ? "up" : "down";
+  return {
+    offer,
+    row: <ForkThreadHookRowView kind="report" arm={arm} chips={chips} {...view} />,
+  };
 }
 
 /** A work report's notice where its reply does not carry it: its thread's row, or the card of
@@ -342,12 +402,7 @@ export function ForkWorkReportRow(props: {
   return (
     <div className="ps-2">
       {request === null || host === null ? (
-        <ForkThreadHookRow
-          kind="report"
-          threadRef={scopeThreadRef(environmentId, thread.id)}
-          fallbackTitle={null}
-          hostRef={ctx.threadRef}
-        />
+        <ReportedThread threadRef={scopeThreadRef(environmentId, thread.id)} />
       ) : requestId !== null && thread.source.pendingRuntimeRequest != null ? (
         // The thread waits on something; the card checks that it is this report's request.
         <ForkThreadRequestCard

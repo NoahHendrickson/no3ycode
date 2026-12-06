@@ -463,6 +463,10 @@
       "types": "./src/devHome.ts",
       "import": "./src/devHome.ts"
     },
+    "./forkNextSteps": {
+      "types": "./src/forkNextSteps.ts",
+      "import": "./src/forkNextSteps.ts"
+    },
     "./forkBotTags": {
       "types": "./src/forkBotTags.ts",
       "import": "./src/forkBotTags.ts"

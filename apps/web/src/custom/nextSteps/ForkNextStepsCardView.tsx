@@ -1,0 +1,73 @@
+/**
+ * The next steps an agent offers, as drawn — see `.fork/customizations.yaml#fork-next-steps`. Plain
+ * props only, so Storybook draws it on its own.
+ */
+import { forkConfirmLabel } from "@t3tools/client-runtime/fork-next-steps";
+import type { ForkNextSteps } from "@t3tools/contracts";
+import { useState } from "react";
+
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+
+import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/threadCardViews";
+
+/** One row per step, its button on the right; a risky step's button asks once more first. */
+export function ForkNextStepsCardView(props: {
+  readonly steps: ForkNextSteps;
+  /** The step already sent, by its place; null while the offer is open. */
+  readonly sent: number | null;
+  readonly disabled: boolean;
+  readonly onPick: (index: number) => void;
+  /** The risky step first shown as asking to confirm, for Storybook. */
+  readonly defaultConfirming?: number;
+  readonly className?: string;
+}) {
+  const [confirming, setConfirming] = useState<number | null>(props.defaultConfirming ?? null);
+  return (
+    <ul
+      className={cn(FORK_THREAD_CARD_SURFACE, "@container", props.className)}
+      data-fork-next-steps=""
+    >
+      {props.steps.map((step, index) => {
+        const sent = props.sent === index;
+        const confirms = confirming === index && props.sent === null;
+        return (
+          <li
+            key={step.label}
+            className="flex min-w-0 items-center gap-4 border-t border-border px-4 py-2.5 first:border-t-0 @max-sm:flex-col @max-sm:items-stretch @max-sm:gap-2"
+          >
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-sm text-foreground wrap-anywhere">{step.label}</span>
+              {step.detail === undefined ? null : (
+                <span className="text-sidebar-label/5 text-muted-foreground wrap-anywhere">
+                  {step.detail}
+                </span>
+              )}
+            </div>
+            <Button
+              size="sm"
+              variant={confirms ? "destructive" : index === 0 ? "default" : "outline"}
+              className="min-w-20 @max-sm:self-end"
+              aria-label={`${confirms ? forkConfirmLabel(step.button) : sent ? "Sent" : step.button}: ${step.label}`}
+              disabled={props.disabled || props.sent !== null}
+              onBlur={() => setConfirming(null)}
+              // A held Enter clicks again and again, which must not confirm.
+              onKeyDown={(event) => {
+                if (event.repeat) event.preventDefault();
+              }}
+              onClick={(event) => {
+                // Nor may the second click of a double-click.
+                if (event.detail > 1) return;
+                if (step.risky === true && !confirms) setConfirming(index);
+                else props.onPick(index);
+              }}
+            >
+              {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+              {sent ? "Sent" : confirms ? forkConfirmLabel(step.button) : step.button}
+            </Button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
