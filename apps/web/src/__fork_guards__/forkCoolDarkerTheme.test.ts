@@ -147,16 +147,20 @@ describe("fork guard: fork-cool-darker-theme", () => {
   it("inks the opted-in sidebar chrome with the quiet ink", () => {
     const quietInk = /:\s*var\(--fork-glass-quiet-ink\);/u;
     const panel = ruleBodyFor(themeRules, DARKER_PANEL);
-    expect(panel).toMatch(new RegExp(`--fork-sidebar-card-title-receded${quietInk.source}`, "u"));
     expect(panel).toMatch(new RegExp(`--color-gray-400${quietInk.source}`, "u"));
     // The derived token: text-muted-foreground reads it, and restating
     // --muted-foreground below [data-app-sidebar] would not re-derive it.
     expect(
       ruleBodyFor(themeRules, [
         ...DARKER_PANEL,
-        ":is( [data-fork-projects-row], [data-fork-project-section-header], [data-fork-status-section-header], [data-fork-section-label], [data-fork-thread-card-meta], [data-fork-thread-card-actions], [data-fork-idle-mark] )",
+        ":is( [data-fork-projects-row], [data-fork-project-section-header], [data-fork-status-section-header], [data-fork-section-label], [data-fork-thread-card-actions], [data-fork-idle-mark] )",
       ]),
     ).toMatch(new RegExp(`--contrast-muted-foreground${quietInk.source}`, "u"));
+    // Thread cards read a step above it: idle titles at 80%, second lines at 75%.
+    expect(panel).toMatch(/\s--fork-sidebar-card-title-receded:\s*rgb\(255 255 255 \/ 80%\);/u);
+    expect(ruleBodyFor(themeRules, [...DARKER_PANEL, "[data-fork-thread-card-meta]"])).toMatch(
+      /--contrast-muted-foreground:\s*rgb\(255 255 255 \/ 75%\);/u,
+    );
     // The draft pencil is drawn at muted/70, so it takes the ink directly.
     expect(ruleBodyFor(themeRules, [...DARKER_PANEL, "[data-fork-draft-pencil]"])).toMatch(
       new RegExp(`\\scolor${quietInk.source}`, "u"),
