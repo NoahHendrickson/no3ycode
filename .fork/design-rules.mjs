@@ -132,6 +132,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "ForkSubagentLinkChip.tsx": ["ForkSubagentLinkScope"],
     "forkTimelineRowMotion.tsx": ["ForkTimelineRowFrame"],
     "voice/ForkDictationHotkeyHost.tsx": ["ForkDictationHotkeyHost"],
+    "threadLaunchCards/ForkAnswering.tsx": ["ForkAnswering", "ForkAnsweringRoom"],
     "designMode/ForkPreviewDesignMode.tsx": ["ForkPreviewDesignMode"],
     // Renders whatever the picker's host passes for a model row.
     "modelRowControl.tsx": ["RowControlSlot"],

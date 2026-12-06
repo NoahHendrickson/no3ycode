@@ -185,6 +185,8 @@ import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThr
 import { ForkThreadRowList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 import { forkMergeCardPlacesKey } from "~/custom/threadLaunchCards/forkMergeCards";
+import { ForkAnsweringRoom } from "~/custom/threadLaunchCards/ForkAnswering";
+import { useForkAnsweringHoldFor } from "~/custom/threadLaunchCards/forkAnsweringHold";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import { useNoeyLessZen } from "~/custom/noeyLessZen";
@@ -819,7 +821,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
        A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake, and shows
        the threads a turn started with its reply. */
-    forkHosted: forkThreadHost !== null,
+    forkHost: forkThreadHost,
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */
@@ -1002,6 +1004,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onSizeChanged: handleAnchorSizeChanged,
       }
     : undefined;
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+  const forkAnsweringHold = useForkAnsweringHoldFor(
+    listRef,
+    liveFollowEnabled && !anchoredEndSpace,
+  );
+  /* fork:end fork-thread-launch-cards */
   const maintainVisibleContentPosition = {
     data: true,
     size: true,
@@ -1275,6 +1283,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     /* fork:end fork-inline-turn-diff */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
     forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),
+    forkAnsweringHold,
     /* fork:end fork-thread-launch-cards */
     onOpenThread,
     renderHtmlRender,
@@ -1414,6 +1423,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
         })
       : null;
     viewportRef.current = viewport;
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    viewport?.subscribe(forkAnsweringHold.navigated);
+    /* fork:end fork-thread-launch-cards */
     const stopPreservingReadingPosition = scrollNode
       ? preserveReadingPosition(scrollNode, shouldPreserveReadingPosition)
       : undefined;
@@ -1561,6 +1573,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     >
       {gapControls(null)}
       {footer}
+      {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
+      {forkThreadHost === null ? null : <ForkAnsweringRoom rows={rows} />}
+      {/* fork:end fork-thread-launch-cards */}
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">

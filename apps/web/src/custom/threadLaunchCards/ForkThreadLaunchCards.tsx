@@ -171,7 +171,11 @@ export function ForkThreadRowList(props: {
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
-  const cards = useForkTimelineCards(ctx.forkMergeCardPlacesKey, useForkThreadHost() !== null);
+  const cards = useForkTimelineCards(
+    ctx.forkMergeCardPlacesKey,
+    useForkThreadHost() !== null,
+    ctx.forkAnsweringHold,
+  );
   // A thread in a merge card or the "needs you" card draws no row; the card stands in for them
   // all under the latest reply that holds one of their rows.
   const shown = substituteTimelineCards(props.rows, cards, ctx.activeThreadEnvironmentId);
@@ -315,11 +319,15 @@ export function ForkWorkReportRow(props: {
   const { thread, threadId, environmentId } = useForkWorkReportThread(props.report);
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
-  const { needsYou } = useForkTimelineCards(ctx.forkMergeCardPlacesKey, host !== null);
+  const { needsYou } = useForkTimelineCards(
+    ctx.forkMergeCardPlacesKey,
+    host !== null,
+    ctx.forkAnsweringHold,
+  );
   // The card stands at its report even when that thread lives on another environment.
   if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
     return (
-      <div className="ps-2">
+      <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
         <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
       </div>
     );

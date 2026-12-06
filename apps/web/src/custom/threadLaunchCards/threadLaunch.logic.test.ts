@@ -19,7 +19,7 @@ import {
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 import { forkLaunchedThreads } from "./threadLaunch.logic";
-import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
+import { legacyWorkReportEntry, SPRINT_HOST, workReportEntry } from "../forkWorkReportFixtures";
 
 describe("launch rows", () => {
   const at = "2026-11-27T10:00:00.000Z";
@@ -74,7 +74,7 @@ describe("launch rows", () => {
       isWorking: false,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkHosted,
+      forkHost: forkHosted ? SPRINT_HOST : null,
     }).flatMap((row) =>
       row.kind === "fork-thread-launch"
         ? [`launch:${row.launches.map((launch) => launch.id).join("+")}`]
@@ -274,7 +274,7 @@ describe("launch rows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
         forkQuietWakes: "bot",
-        forkHosted: true,
+        forkHost: SPRINT_HOST,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.map((entry) => `report:${entry.label}`)
@@ -287,8 +287,8 @@ describe("launch rows", () => {
               ]
             : [],
       );
-    // Reports sit inside a reply above its actions, once per thread; a question stays the card
-    // that opens its wake.
+    // Reports sit inside a reply above its actions, once per thread; a question stays
+    // its own card, after its wake's reply.
     expect(
       shown([
         workReportEntry("thread-x", "run-1"),
@@ -312,8 +312,8 @@ describe("launch rows", () => {
       "assistant:answered",
       "assistant:about-z",
       "in-reply:thread-z finished",
-      "report:thread-q has a question",
       "assistant:asking",
+      "report:thread-q has a question",
     ]);
     // While its wake runs, a report stays where the wake starts, so the row cannot move along
     // with each new reply.
@@ -363,7 +363,7 @@ describe("launch rows", () => {
         },
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHosted: flags.forkHosted ?? true,
+        forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
         forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
         forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
       }).flatMap((row) =>
@@ -400,7 +400,7 @@ describe("launch rows", () => {
         runningRunId: RunId.make(runningRunId),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHosted,
+        forkHost: forkHosted ? SPRINT_HOST : null,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.flatMap((entry) =>
@@ -475,6 +475,88 @@ describe("launch rows", () => {
     }
   });
 
+  describe("a question or approval card", () => {
+    const step = (id: string, runId: string): TimelineEntry => ({
+      id,
+      kind: "work",
+      createdAt: at,
+      entry: { id, createdAt: at, runId: RunId.make(runId), label: id, tone: "tool" },
+    });
+    const shown = (
+      timelineEntries: TimelineEntry[],
+      options: Partial<Parameters<typeof deriveMessagesTimelineRows>[0]> = {},
+    ) =>
+      deriveMessagesTimelineRows({
+        timelineEntries,
+        isWorking: false,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkQuietWakes: "bot",
+        forkHost: SPRINT_HOST,
+        ...options,
+      }).flatMap((row) => {
+        if (row.kind === "message") return [row.message.id];
+        if (row.kind !== "work") return [row.kind];
+        return row.groupedEntries.map((entry) => entry.label);
+      });
+
+    it("comes after its own wake's reply and that reply's images", () => {
+      const images: TimelineEntry = {
+        id: "mockup",
+        kind: "html-render",
+        createdAt: at,
+        runId: RunId.make("run-1"),
+        htmlRender: {} as never,
+      };
+      const entries = [
+        workReportEntry("a", "run-1", "question"),
+        reply("about a", "run-1"),
+        images,
+        workReportEntry("b", "run-2", "approval"),
+        reply("about b", "run-2"),
+      ];
+      expect(shown(entries)).toEqual([
+        "about a",
+        "html-render",
+        "a has a question",
+        "about b",
+        "b needs an approval",
+      ]);
+      // Elsewhere the notice is no card, and starts its turn.
+      expect(shown(entries, { forkHost: null })[0]).toBe("a has a question");
+    });
+
+    it("shows under a quiet wake and above a working one's status, opened or not", () => {
+      const asked = [
+        workReportEntry("a", "run-1", "question"),
+        reply("quiet", "run-1", FORK_BOT_QUIET_REPLY),
+        workReportEntry("b", "run-2", "question"),
+      ];
+      expect(shown(asked.slice(0, 2))).toEqual(["a has a question"]);
+      const live = {
+        isWorking: true,
+        runningRunId: RunId.make("run-2"),
+        forkLiveReplyHold: "all" as const,
+      };
+      const cards = ["a has a question", "b has a question", "working"];
+      const working = [...asked, reply("so far", "run-2"), step("read", "run-2")];
+      expect(shown(asked, live)).toEqual([...cards, "thinking"]);
+      expect(shown(working, live)).toEqual([...cards, "work-live"]);
+      const groupId = deriveMessagesTimelineRows({
+        timelineEntries: working,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+        forkHost: SPRINT_HOST,
+        ...live,
+      }).flatMap((row) => (row.kind === "work-live" ? [row.groupId] : []));
+      expect(shown(working, { ...live, expandedWorkGroupIds: new Set(groupId) })).toEqual([
+        ...cards,
+        "work-live",
+        "read",
+      ]);
+    });
+  });
+
   it("moves the launch row across visible wakes while quiet wakes drop launched reports and keep unlaunched latest", () => {
     const rows = deriveMessagesTimelineRows({
       timelineEntries: [
@@ -493,7 +575,7 @@ describe("launch rows", () => {
       turnDiffSummaries: [],
       supportsConversationRollback: false,
       forkQuietWakes: "bot",
-      forkHosted: true,
+      forkHost: SPRINT_HOST,
     });
     // The moved launch stays on the later reply's forkThreadRows (where ForkThreadRowList draws
     // kind="launch" and ForkThreadReadyToMerge), never on the launch reply or as a report row.

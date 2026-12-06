@@ -39,6 +39,9 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { deriveThreadActivityRun } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
 import type { TimelineEntry } from "../../session-logic";
+/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+import { isForkAnswering } from "~/custom/threadLaunchCards/forkAnsweringHold";
+/* fork:end fork-thread-launch-cards */
 
 interface TimelineAnchor {
   readonly threadKey: string | null;
@@ -331,6 +334,12 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     });
   };
   const scrollToEndStable = useStableCallback(scrollToEnd);
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+     Upstream: each automatic scroll calls scrollToEndStable. A card being answered stays still. */
+  const followEndStable = useStableCallback(() => {
+    if (!isForkAnswering(viewportRef.current?.scrollNode)) scrollToEnd();
+  });
+  /* fork:end fork-thread-launch-cards */
   // The list does not follow footer layout, so the resting composer cannot scroll it. Growth
   // above the composer (a new notice) would cover the last rows instead.
   const followedInsetRef = useRef(composerTimelineInset);
@@ -338,10 +347,20 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   useLayoutEffect(() => {
     const grew = composerTimelineInset > followedInsetRef.current;
     followedInsetRef.current = composerTimelineInset;
-    if (grew && readCurrentFollow().mode === "following") scrollToEndStable();
-  }, [composerTimelineInset, readCurrentFollow, scrollToEndStable]);
+    if (grew && readCurrentFollow().mode === "following") followEndStable();
+  }, [composerTimelineInset, followEndStable, readCurrentFollow]);
 
   const handleNavigation = (navigation: TimelineNavigation) => {
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
+       Answering a held card is no move away from the end. */
+    if (
+      navigation.source === "pointer" &&
+      !navigation.onScrollbar &&
+      isForkAnswering(viewportRef.current?.scrollNode)
+    ) {
+      return;
+    }
+    /* fork:end fork-thread-launch-cards */
     const awayFromEnd = () => resolveTimelineIsAtEnd(legendListRef.current?.getState()) === false;
     const releases = navigationReleasesFollow(navigation, {
       contentScrollsUp: timelineRealContentOverflowsViewport,
@@ -466,7 +485,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   // The list ignores footer layout, so a new queued turn or status line there would land
   // under the composer. Follow it when the reader was following the end.
   const onTimelineFooterGrow = () => {
-    if (readFollow().mode === "following") scrollToEndStable();
+    if (readFollow().mode === "following") followEndStable();
   };
   const onTimelineFooterGrowStable = useStableCallback(onTimelineFooterGrow);
 
@@ -514,12 +533,12 @@ export function useTimelineFollow(input: TimelineFollowInput) {
         timelineEntries,
       })
     ) {
-      scrollToEndStable();
+      followEndStable();
     }
   }, [
     activeRunningTurnId,
+    followEndStable,
     runningTurnHasReasoning,
-    scrollToEndStable,
     timelineAnchorMessageId,
     timelineEntries,
     timelineLiveFollowEnabled,

@@ -37,6 +37,7 @@ import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-st
 import { environmentThreadShells } from "~/state/threads";
 
 import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
+import { type ForkAnsweringHold, useForkHeldCards } from "./forkAnsweringHold";
 import { readyCardsShown } from "./mergeRequests";
 import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
 
@@ -337,9 +338,15 @@ const timelineCardsAtom = Atom.family((key: string) => {
 const EMPTY_ATOM = Atom.make(NO_CARDS);
 
 /** The merge cards and the "needs you" card of the timeline whose launched rows and request
-    reports `placesKey` lists (forkMergeCardPlacesKey). */
-export function useForkTimelineCards(placesKey: string, inline: boolean): ForkTimelineCards {
-  return useAtomValue(
+    reports `placesKey` lists (forkMergeCardPlacesKey); while the owner answers one, as they were. */
+export function useForkTimelineCards(
+  placesKey: string,
+  inline: boolean,
+  hold: ForkAnsweringHold,
+): ForkTimelineCards {
+  const held = useForkHeldCards(hold);
+  const live = useAtomValue(
     placesKey === "" ? EMPTY_ATOM : timelineCardsAtom(`${inline ? 1 : 0}\n${placesKey}`),
   );
+  return held ?? live;
 }

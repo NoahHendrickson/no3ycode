@@ -112,8 +112,10 @@ import {
   withoutHeldLaunches,
   type ForkThreadRow,
   forkThreadRowListsEqual,
+  placeRequestCardsAfterReplies,
   placeThreadRowsUnderReplies,
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
+import type { ForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import {
@@ -1852,7 +1854,7 @@ function timelineRowEntries(
     | "pendingApprovalRequestIds"
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
     | "forkQuietWakes"
-    | "forkHosted"
+    | "forkHost"
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkLiveReplyHold"
@@ -1924,7 +1926,7 @@ function forkQuietWakesOf(
     MessagesTimelineRowsInput,
     | "timelineEntries"
     | "forkQuietWakes"
-    | "forkHosted"
+    | "forkHost"
     | "latestRun"
     | "runningRunId"
     | "revealedMessageId"
@@ -1934,7 +1936,7 @@ function forkQuietWakesOf(
     unsettledRunId: deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
     failedRunIds: () => failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
     revealedMessageId: input.revealedMessageId,
-    keepRequestReports: input.forkHosted === true,
+    keepRequestReports: input.forkHost != null,
   });
 }
 /* fork:end fork-bots */
@@ -2026,9 +2028,10 @@ export function deriveMessagesTimelineRows(
     /** Whose quiet wakes stay out of the shown rows, a bot's or a coordinator's (null: none);
         each mode's policy is in client-runtime forkQuietTranscript. */
     forkQuietWakes?: ForkQuietWakeMode | null;
-    /** A sprint or coordinator hosts the timeline: it keeps a question or approval report, where
-        it answers its threads inline, and shows a turn's launches with the turn's reply. */
-    forkHosted?: boolean;
+    /** The sprint or coordinator hosting the timeline: it keeps a question or approval report,
+        where it answers its threads inline, after the wake's reply, and shows a turn's launches
+        with the turn's reply. */
+    forkHost?: Pick<ForkThreadHost, "delegatedQuestionOf"> | null;
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the
@@ -2055,7 +2058,8 @@ export function deriveMessagesTimelineRows(
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A host's launches wait while its turn's replies all do, then show with them; "chunks" shows
      some replies mid-turn, so it holds none. */
-  const forkHosted = input.forkHosted === true;
+  const forkHost = input.forkHost ?? null;
+  const forkHosted = forkHost !== null;
   const timelineEntries = withoutHeldLaunches(
     forkRowEntries,
     forkHosted && input.forkLiveReplyHold === "all" && input.forkShowLatestHeldReply !== true
@@ -2980,14 +2984,17 @@ export function deriveMessagesTimelineRows(
   }
 
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-     Upstream: the same rows without placeThreadRowsUnderReplies around them. */
-  const result = placeThreadRowsUnderReplies(
-    attachTrailingToolGroupsToAssistant(
-      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+     Upstream: the same rows without the two placing calls around them. */
+  const result = placeRequestCardsAfterReplies(
+    placeThreadRowsUnderReplies(
+      attachTrailingToolGroupsToAssistant(
+        attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+      ),
+      forkLaunched,
+      forkQuietWakes.quietRunIds,
+      deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
     ),
-    forkLaunched,
-    forkQuietWakes.quietRunIds,
-    deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
+    forkHost,
   );
   /* fork:end fork-thread-launch-cards */
   return result.map((row, index) => {

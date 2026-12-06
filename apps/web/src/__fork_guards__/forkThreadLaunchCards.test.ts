@@ -73,11 +73,23 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain("if (forkUnshownEntryIds.has(timelineEntry.id)) continue;");
   });
 
+  it("holds a question card still while the owner answers it", () => {
+    const timeline = readSibling("../components/chat/MessagesTimeline.tsx");
+    expect(timeline).toContain("viewport?.subscribe(forkAnsweringHold.navigated);");
+    expect(timeline).toContain("<ForkAnsweringRoom rows={rows} />");
+    const follow = readSibling("../components/chat/useTimelineFollow.ts");
+    // The composer growing, the footer growing and a turn's first tool each scroll to the end.
+    expect(follow.match(/\bfollowEndStable\(\);/gu)).toHaveLength(3);
+    expect(follow.match(/isForkAnswering\(viewportRef\.current\?\.scrollNode\)/gu)).toHaveLength(2);
+  });
+
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
     // Finished reports join their wake's reply (a quiet wake's, the reply before) in the same pass,
     // above the reply's actions, never above its work log or under its actions.
-    expect(logic).toContain("const result = placeThreadRowsUnderReplies(");
+    expect(logic).toContain(
+      "const result = placeRequestCardsAfterReplies(\n    placeThreadRowsUnderReplies(",
+    );
     expect(logic).toContain("forkLaunched,");
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
       "<ForkThreadRowList rows={row.forkThreadRows}",
@@ -118,8 +130,8 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readSibling("../components/chat/timelineRowContext.ts")).toContain(
       "forkMergeCardPlacesKey: string;",
     );
-    expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toContain(
-      "useForkTimelineCards(ctx.forkMergeCardPlacesKey,",
+    expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toMatch(
+      /useForkTimelineCards\(\s*ctx\.forkMergeCardPlacesKey,/u,
     );
   });
 
@@ -136,7 +148,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "(options.keepRequestReports && isRequestReport(fact))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkHosted: forkThreadHost !== null,",
+      "forkHost: forkThreadHost,",
     );
   });
 });

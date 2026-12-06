@@ -6083,7 +6083,7 @@
     already shows under the reply that launched it: each thread shows once. A quiet wake's kept
     report joins the reply before it, so no row falls under a reply's actions or above a turn's
     work log (owner's report, 2026-11-29; placeReportsUnderReplies). A question or approval
-    report stays a card where its wake starts. A launched thread's row follows the conversation about it: it hangs under the
+    report stays its own card, after its wake's reply. A launched thread's row follows the conversation about it: it hangs under the
     latest reply that links its thread chip or that its work report started, and stays under its
     launch reply when none does (maintainer's request, 2026-11-27). Under a reply whose text links
     the thread (placeThreadRowsUnderReplies marks the row linked), the link stands for it and no
@@ -6107,7 +6107,7 @@
     the entries input, so session-logic leaves a call still running or failed as the tool step it is
     (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
     incremental derive compare the flag), and deriveMessagesTimelineRows drops the launches of the
-    turn still answering from its entries (withoutHeldLaunches, under the one host flag forkHosted),
+    turn still answering from its entries (withoutHeldLaunches, where the timeline has a forkHost),
     exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
     shows some replies mid-turn, and not forkShowLatestHeldReply),
     so its steps stay one group. A plain thread keeps the Starting / Could not start rows.
@@ -6157,8 +6157,17 @@
     launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
     forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
-    but keeps the report's card (forkHosted, set where a host is), so the card is the only place.
+    but keeps the report's card (forkHost, set where a host is), so the card is the only place.
     A thread with no host draws a report as the thread's row alone, and its quiet wake goes whole.
+    The card, open or answered, comes after everything its wake says (owner, 2026-12-06: the
+    question "was sent before the screenshots, it should have been the opposite order";
+    placeRequestCardsAfterReplies), so what it asks about reads first. While the wake works it
+    sits above the status line, and a quiet wake leaves it alone in place. A reply landing above
+    the card must not move it under the owner's hand, so while they point at an open card or type
+    in it (forkAnsweringHold) the list holds its row, automatic scrolls to the end wait, the
+    merge and "needs you" cards stay as they were, and the row keeps its space above the card;
+    ForkAnsweringRoom gives the list room past its end to do it. It lets go shortly after they
+    leave, at once when they scroll or answer, and then returns to the end it followed.
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
@@ -6259,6 +6268,9 @@
     - packages/client-runtime/src/forkOwnedPullRequests.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkAnswering.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkAnswering.css
+    - apps/web/src/custom/threadLaunchCards/forkAnsweringHold.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
@@ -6281,6 +6293,7 @@
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/ThreadTimeline.tsx
     - apps/web/src/components/chat/timelineRowContext.ts
+    - apps/web/src/components/chat/useTimelineFollow.ts
     - apps/web/src/custom/bots/quietBotWakes.ts
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
@@ -7128,7 +7141,7 @@
     held reply after the last shown one still splits the steps unshown, as without the setting; the
     turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
     there and says why.
-    A sprint or coordinator (forkHosted) compacts often, and the owner doesn't want to see it
+    A sprint or coordinator (forkHost) compacts often, and the owner doesn't want to see it
     (2026-11-29): custom/forkQuietCompaction.logic adds its compaction items and idle `/compact`
     prompts to forkUnshownEntryIds, except an explicit `/compact` (one with no idle reason, whoever
     sent it), a compaction an answered "compact before continuing?" asked for, and any that
@@ -7266,6 +7279,7 @@
     `--fork-request-card-above` / `-below`, half each between two such rows,
     and only a drawn card takes it, so plain thread rows stay tight. Beside a
     request row that draws no card (settled, no answer on record) it is half.
+    Above the next turn's words it is 48px, so the card reads with its own reply.
     A row whose gap changes reaches the list as a copy carrying it as
     `forkGaps`, so its memoised content re-renders; rows whose gap holds
     keep their identity. The guard pins every padding boxOf reads, including
