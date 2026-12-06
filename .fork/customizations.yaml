@@ -7947,9 +7947,13 @@
     stroke. Only file and thread links: other chip kinds (PR state, skills)
     keep upstream's accent ink, which carries meaning. Mobile matches for
     thread links: their chip in a message takes the message's link color.
+    On Basic light, replies and sent messages set --info-foreground to azure
+    #0a6aec for their links and link-blue chips (owner, 2026-12-06: blue 700
+    is "too like dark and navy"); everything else keeps blue 700.
   tier: 3
   files:
     - apps/web/src/theme.custom.css
+    - apps/web/src/theme.custom.basic.css
   shadows: []
   watch:
     # Mobile thread chips in a message take the message's link color.
