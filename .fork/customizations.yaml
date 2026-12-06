@@ -6063,7 +6063,8 @@
     report stays a card where its wake starts. A launched thread's row follows the conversation about it: it hangs under the
     latest reply that links its thread chip or that its work report started, and stays under its
     launch reply when none does (maintainer's request, 2026-11-27). Under a reply whose text links
-    the thread, the link stands for it and no row draws; a ready-to-merge card still does (owner,
+    the thread (placeThreadRowsUnderReplies marks the row linked), the link stands for it and no
+    row draws; a ready-to-merge card still does (owner,
     2026-12-05: each thread shows once, and the row under its link read as a duplicate). Any thread
     or sprint shows them.
 
@@ -6173,7 +6174,8 @@
     only watches left counts as idle).
     Then a launch row gives way to a card sharing the answered-request card surface
     (FORK_THREAD_CARD_SURFACE; the rows and cards as drawn live in threadCardViews), headed by the
-    thread's mark, title and other PRs (ForkThreadCardHead) with no row or arm above it, containing
+    thread's row drawn without its arm (ForkThreadHookRowView arm="none": mark, title, other PRs,
+    failure and background-work lines), with no row above it, containing
     ForkThreadReadyToMerge's composer controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
     merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;

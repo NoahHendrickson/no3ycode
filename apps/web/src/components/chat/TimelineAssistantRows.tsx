@@ -29,7 +29,6 @@ import { ForkSubagentLinkScope } from "../../custom/ForkSubagentLinkChip";
 /* fork:end no3y-subagent-link-chip */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkThreadRowList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
-import { linkedThreadIds } from "@t3tools/client-runtime/fork-thread-launches";
 /* fork:end fork-thread-launch-cards */
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
@@ -93,11 +92,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         ) : null}
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
         {row.forkThreadRows === undefined ? null : (
-          <ForkThreadRowList
-            rows={row.forkThreadRows}
-            linkedThreadIds={linkedThreadIds(row.message)}
-            className="mt-2"
-          />
+          <ForkThreadRowList rows={row.forkThreadRows} className="mt-2" />
         )}
         {/* fork:end fork-thread-launch-cards */}
         {row.showAssistantMeta ? (

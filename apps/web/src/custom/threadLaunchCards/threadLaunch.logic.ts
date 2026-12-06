@@ -128,15 +128,22 @@ function launchThreadId(row: LaunchRow): ThreadId | null {
   return row.launches[0]!.launch.threadId;
 }
 
-/** A thread's hooked row inside a reply: a launch from the turn, or a finished work report. */
+/** A thread's hooked row inside a reply: a launch from the turn, or a finished work report.
+    `linked` when the reply's text links the thread, so the link stands for it there. */
 export type ForkThreadRow =
-  | { readonly kind: "launch"; readonly id: string; readonly launch: ForkThreadLaunch }
+  | {
+      readonly kind: "launch";
+      readonly id: string;
+      readonly launch: ForkThreadLaunch;
+      readonly linked?: boolean;
+    }
   | {
       readonly kind: "report";
       readonly id: string;
       readonly report: ForkWorkReport;
       /** The notice's words, shown when its thread is not on this machine's list. */
       readonly label: string;
+      readonly linked?: boolean;
     };
 
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
@@ -290,11 +297,16 @@ export function placeThreadRowsUnderReplies(
   for (const { reply, items } of moves.values()) {
     const list = threadRowsAt.get(reply) ?? [];
     const shown = shownAt.get(reply) ?? new Set<string>();
+    const replyRow = rows[reply];
+    const links = replyRow?.kind === "message" ? linkedThreadIds(replyRow.message) : undefined;
     for (const item of items) {
       const key = forkThreadRowKey(item);
       if (shown.has(key)) continue;
       shown.add(key);
-      list.push(item);
+      const threadId = item.kind === "launch" ? item.launch.threadId : item.report.threadId;
+      list.push(
+        threadId !== null && links?.has(threadId) === true ? { ...item, linked: true } : item,
+      );
     }
     threadRowsAt.set(reply, list);
     shownAt.set(reply, shown);
@@ -337,7 +349,7 @@ export function forkThreadRowListsEqual(
   if (a === undefined || b === undefined || a.length !== b.length) return false;
   return a.every((row, index) => {
     const other = b[index];
-    if (other === undefined || row.id !== other.id) return false;
+    if (other === undefined || row.id !== other.id || row.linked !== other.linked) return false;
     if (row.kind === "launch") {
       return other.kind === "launch" && forkThreadLaunchesEqual(row.launch, other.launch);
     }

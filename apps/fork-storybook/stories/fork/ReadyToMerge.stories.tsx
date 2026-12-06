@@ -8,7 +8,7 @@ import {
 import { PullRequestChipControl, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
   ForkMergeRequestChipView,
-  ForkThreadCardHead,
+  ForkThreadHookRowView,
   ForkThreadReadyToMergeView,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
@@ -59,7 +59,9 @@ function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" |
   return (
     <ForkThreadReadyToMergeView
       head={
-        <ForkThreadCardHead
+        <ForkThreadHookRowView
+          kind="started"
+          arm="none"
           mark={
             <ForkThreadRowMark
               provider={{
@@ -73,6 +75,8 @@ function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" |
           }
           title="Ready-to-merge card asks its thread"
           statusLabel="Done"
+          error={null}
+          activity={null}
           chips={[
             {
               url: "https://github.com/NoahHendrickson/no3ycode/pull/567",
@@ -117,10 +121,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A launched thread's PR, ready to merge: one card, headed by the thread's mark and title (and its
-    other PRs), holding the PR's chip, Merge PR, and Go to thread. No row or arm above it. Merge PR asks the thread to merge and holds on "Sent to thread"
-    until the thread runs; it is disabled without the operate scope, and gone while auto-merge is
-    set or the PR is stacked. */
+/** A launched thread's PR, ready to merge: one card, headed by the thread's mark and title (and
+    its other PRs), holding the PR's chip, Merge PR, and Go to thread, with no row or arm above it.
+    Merge PR asks the thread to merge and holds on "Sent to thread" until the thread runs; it is
+    disabled without the operate scope, and gone while auto-merge is set or the PR is stacked. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>

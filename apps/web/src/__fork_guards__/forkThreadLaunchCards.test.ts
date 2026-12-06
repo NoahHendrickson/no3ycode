@@ -79,25 +79,24 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // above the reply's actions, never above its work log or under its actions.
     expect(logic).toContain("const result = placeThreadRowsUnderReplies(");
     expect(logic).toContain("forkLaunched,");
-    const assistantRows = readSibling("../components/chat/TimelineAssistantRows.tsx");
-    expect(assistantRows).toContain("rows={row.forkThreadRows}");
-    // A thread the reply's text links draws no row there (owner, 2026-12-05): the link stands for it.
-    expect(assistantRows).toContain("linkedThreadIds={linkedThreadIds(row.message)}");
+    expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
+      "<ForkThreadRowList rows={row.forkThreadRows}",
+    );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     // Once shown, the card stays while its PR is open; Merge waits until it reads ready again.
-    expect(cards).toContain(
-      'const ready = props.kind === "launch" ? readyCardLink(live, readyCardsShown) : null;',
-    );
+    // Only a launch row (LaunchedThreadRow) offers the card.
+    expect(cards).toContain("const ready = readyCardLink(live, readyCardsShown);");
     expect(cards).toContain("ready={live.ready !== null}");
-    // A ready launch is its card, headed by the thread, with no row or arm above it.
+    // A ready launch is its card, headed by the thread's row with no arm, in place of the row.
     expect(cards).toContain("<ForkThreadReadyToMerge");
-    expect(cards).toContain("<ForkThreadCardHead");
-    expect(cards).toContain("if (props.linked === true) return null;");
+    expect(cards).toContain('<ForkThreadHookRowView kind="started" arm="none"');
+    // A thread the reply's text links draws no row there (owner, 2026-12-05): placement marks it.
+    expect(cards).toContain("if (props.linked) return null;");
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      "${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5",
+      '"w-fit max-w-xl px-3 py-2.5"',
     );
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
       'data-fork-composer-status-chip="outline"',

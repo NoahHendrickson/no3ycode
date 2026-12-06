@@ -91,10 +91,11 @@ export function ForkThreadRowMark(props: {
   );
 }
 
-/** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. */
+/** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. With
+    no arm it heads a card (the ready-to-merge card) rather than hanging off anything. */
 export function ForkThreadHookRowView(props: {
   readonly kind: "started" | "report" | "request";
-  readonly arm?: "up" | "down" | undefined;
+  readonly arm?: "up" | "down" | "none" | undefined;
   readonly mark: ReactNode;
   readonly title: string;
   /** Read to screen readers; null while the thread is idle. */
@@ -107,7 +108,7 @@ export function ForkThreadHookRowView(props: {
 }) {
   return (
     <div className={ROW} data-fork-thread-launch-card={props.kind}>
-      <Hook arm={props.arm} />
+      {props.arm === "none" ? null : <Hook arm={props.arm} />}
       <button
         type="button"
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
@@ -144,47 +145,10 @@ export function HookedCard(props: {
 }) {
   const { row, children, ...data } = props;
   return (
-    <div
-      {...data}
-      // Stays 4px (pb-0.75 + the list's gap-px) above the next row in a reply's row list.
-      className="flex max-w-full flex-col gap-2 [li:not(:last-child)>&]:pb-0.75"
-    >
+    <div {...data} className="flex max-w-full flex-col gap-2">
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       {children}
-    </div>
-  );
-}
-
-/** The thread a card is for, heading it: its mark wearing its status, its title, its other PRs. */
-export function ForkThreadCardHead(props: {
-  readonly mark: ReactNode;
-  readonly title: string;
-  /** Read to screen readers; null while the thread is idle. */
-  readonly statusLabel: string | null;
-  readonly chips: ReadonlyArray<BotThreadRowChip>;
-  readonly onOpenPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
-  readonly onOpenThread: () => void;
-}) {
-  return (
-    <div className={cn(ROW, "text-foreground")} data-fork-thread-card-head="">
-      <button
-        type="button"
-        className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
-        onClick={props.onOpenThread}
-      >
-        {props.mark}
-        <span className="truncate">{props.title}</span>
-        <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          {props.statusLabel ?? "Idle"}
-        </span>
-      </button>
-      <BotThreadRowChips
-        chips={props.chips}
-        onOpen={props.onOpenPullRequest}
-        className="flex shrink-0 items-center gap-1.5 text-xs"
-      />
     </div>
   );
 }
@@ -198,7 +162,9 @@ export function ForkThreadReadyToMergeView(props: {
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5 flex flex-col gap-2`}>
+    <div
+      className={cn(FORK_THREAD_CARD_SURFACE, "w-fit max-w-xl px-3 py-2.5", "flex flex-col gap-2")}
+    >
       {props.head}
       <div
         className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
