@@ -72,18 +72,22 @@ export async function sendForkMerges(
   method: PullRequestMergeMethod,
   tellThread: (threadRef: ScopedThreadRef, text: string) => Promise<boolean>,
 ): Promise<{ readonly title: string; readonly description: string } | null> {
+  // All marked before the first send: a line's own Merge PR, shown should the batch stop reading
+  // ready while it goes out, would ask its thread to merge out of order.
+  registry.update(forkSentMergesAtom, (sent) => ({
+    ...sent,
+    ...Object.fromEntries(requests.map((request) => [sentKey(request), request.latestRunId])),
+  }));
   for (const [index, request] of requests.entries()) {
-    const key = sentKey(request);
-    // Marked before the send, so a row remounted while it is in flight holds too.
-    registry.update(forkSentMergesAtom, (sent) => ({ ...sent, [key]: request.latestRunId }));
     const before = index === 0 ? null : requests[index - 1]!.link;
     const text =
       before === null
         ? threadMergeRequestText(request.link, method)
         : threadMergeAfterRequestText(request.link, before, method);
     if (await tellThread(request.threadRef, text)) continue;
+    const unsent = new Set(requests.slice(index).map(sentKey));
     registry.update(forkSentMergesAtom, (sent) =>
-      Object.fromEntries(Object.entries(sent).filter(([other]) => other !== key)),
+      Object.fromEntries(Object.entries(sent).filter(([key]) => !unsent.has(key))),
     );
     /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
     return requests.length === 1

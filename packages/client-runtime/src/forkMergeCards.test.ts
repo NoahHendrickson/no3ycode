@@ -1,6 +1,8 @@
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
+import { scopeThreadRef } from "./environment/scoped.ts";
 import {
   type ForkMergeCardThread,
   type ForkNeedsYouAsk,
@@ -8,6 +10,7 @@ import {
   forkMergeStage,
   forkNeedsYouCards,
 } from "./forkMergeCards.ts";
+import { forkMergeSent, forkSentMergesAtom, sendForkMerges } from "./forkMergeRequests.ts";
 
 function pr(
   number: number,
@@ -320,5 +323,29 @@ describe("forkNeedsYouCards", () => {
     const b = quiet(thread(pr(2, "created", { baseBranch: "main" }), { ready: true }));
     const ask = asking(thread(pr(3, "created")), "2026-12-05T08:00:00Z");
     expect(forkNeedsYouCards([a, b, ask]).needsYou?.mergeAll).toBeNull();
+  });
+});
+
+describe("sendForkMerges", () => {
+  it("holds every PR of a batch from its first send, and lets go of the ones not sent", async () => {
+    const registry = AtomRegistry.make();
+    const requests = [1, 2, 3].map((number) => ({
+      threadRef: scopeThreadRef(EnvironmentId.make("env"), ThreadId.make(`thread-${number}`)),
+      link: { number, url: `https://github.com/o/r/pull/${number}` },
+      latestRunId: null,
+    }));
+    const held = () =>
+      requests.map((request) => forkMergeSent(registry.get(forkSentMergesAtom), [request]));
+    const duringSends: boolean[][] = [];
+    const failed = await sendForkMerges(registry, requests, "squash", async (threadRef) => {
+      duringSends.push(held());
+      return threadRef.threadId !== "thread-2";
+    });
+    expect(duringSends).toEqual([
+      [true, true, true],
+      [true, true, true],
+    ]);
+    expect(failed).not.toBeNull();
+    expect(held()).toEqual([true, false, false]);
   });
 });
