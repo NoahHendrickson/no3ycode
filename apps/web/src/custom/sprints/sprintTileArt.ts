@@ -7,6 +7,7 @@ import {
   oklabChroma,
   oklabHue,
   rgbToOklab,
+  sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 
 export interface TilePixels {
@@ -29,6 +30,28 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
+
+/** Oklab distance past which two colours read as different ones, not one colour's shades. */
+const DISTINCT_COLOR = 0.1;
+/** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
+    colours: icons blend in sRGB, so only rounding and clustering move it. */
+const BLEND_SLACK = 10;
+
+const toRgb = (lab: Oklab) => {
+  const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255] as const;
+};
+
+/** Whether `p` is a mix of `a` and `b` in sRGB, as an anti-aliased edge between them is. */
+function isBlend(p: Oklab, a: Oklab, b: Oklab): boolean {
+  const [P, A, B] = [toRgb(p), toRgb(a), toRgb(b)];
+  const ab = [B[0] - A[0], B[1] - A[1], B[2] - A[2]] as const;
+  const ap = [P[0] - A[0], P[1] - A[1], P[2] - A[2]] as const;
+  const length = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+  const t = length === 0 ? 0 : (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / length;
+  if (t <= 0 || t >= 1) return false;
+  return Math.hypot(ap[0] - t * ab[0], ap[1] - t * ab[1], ap[2] - t * ab[2]) < BLEND_SLACK;
+}
 
 interface Cluster {
   readonly share: number;
@@ -114,7 +137,21 @@ export function readTileArt(pixels: TilePixels): TileArt {
   const hueGroups = new Set(
     chromatic.map((c) => Math.round((oklabHue(c.lab) + Math.PI) / (Math.PI / 4))),
   );
+  // A mark with two or more colours of its own (tones of one hue count) would lose them as one
+  // white shape. `field` is the commonest colour even with no background, so a transparent logo
+  // needs three. Clusters close together are one colour split by the clustering grid; an edge
+  // blend between the field and a mark colour is not a colour of its own.
+  const apart = significant.filter(
+    (c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR,
+  );
+  const markColors = apart.filter(
+    (c) => field === undefined || !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
+  );
+  const toned = markColors.some((c, i) =>
+    markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
+  );
   const busy =
+    toned ||
     (ownTile && !flatEdge && significant.length >= 3) ||
     hueGroups.size >= 4 ||
     (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);

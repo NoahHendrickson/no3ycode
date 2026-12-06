@@ -16,6 +16,7 @@ import type { MenuAction } from "@react-native-menu/menu";
 import { HeaderHeightContext } from "@react-navigation/elements";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import type { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import { Atom } from "effect/reactivity";
 import { useId, type ReactNode } from "react";
@@ -257,7 +258,9 @@ function useProviderUsageWindow(
 ): (NonNullable<ReturnType<typeof no3yRingUsageWindow>> & { readonly driver: string }) | null {
   const configs = useServerConfigs();
   // The ring reads limits nothing else may have fetched: keep them fresh (throttled per machine).
-  useAtomMount(usage ? limitsAutoRefreshSetAtom(String(usage.environmentId)) : IDLE_ATOM);
+  useAtomMount(
+    usage ? limitsAutoRefreshSetAtom(environmentIdsKey([usage.environmentId])) : IDLE_ATOM,
+  );
   const config = usage ? configs.get(usage.environmentId) : undefined;
   if (!config || !usage) return null;
   const instanceId = usage.providerInstanceId;

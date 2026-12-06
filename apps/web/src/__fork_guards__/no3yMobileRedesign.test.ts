@@ -577,7 +577,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     // on open, with explicit checking / offline / empty states.
     expect(stack).not.toContain('sheetAllowedDetents: "fitToContents",');
     expect(readRepoFile("apps/mobile/fork/No3yUsageSheet.tsx")).toContain("no3yUsageSheetState({");
-    expect(screenHeader).toContain("limitsAutoRefreshSetAtom(String(usage.environmentId))");
+    expect(screenHeader).toContain(
+      "limitsAutoRefreshSetAtom(environmentIdsKey([usage.environmentId]))",
+    );
     const usageSheet = readRepoFile("apps/mobile/fork/No3yUsageSheet.tsx");
     expect(usageSheet).toContain("compactTrayWindows(pool)");
     expect(usageSheet).toContain('const CALM_GREEN = "#38a169";');
