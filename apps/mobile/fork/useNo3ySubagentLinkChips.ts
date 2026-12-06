@@ -73,6 +73,9 @@ const MARK_ICONS: Record<"working" | "dot" | "half" | "idle", ImageSourcePropTyp
   idle: require("./assets/status-marks/idle.png"),
 };
 
+// The filled glyph web's links draw (Hugeicons MessagesSquareIcon), white so the link tints it.
+const THREAD_LINK_ICON: ImageSourcePropType = require("./assets/thread-link.png");
+
 function markIcon(kind: No3ySubagentChipKind | null): ImageSourcePropType {
   if (kind === "working") return MARK_ICONS.working;
   if (kind === "approval" || kind === "input") return MARK_ICONS.half;
@@ -161,6 +164,21 @@ const subagentLinkChipsAtom = Atom.family((key: string) => {
     return chips.size === 0 && staleKey === null ? NO_CHIPS : { chips, staleKey };
   }).pipe(Atom.withLabel(`no3y-subagent-link-chips:${key}`));
 });
+
+/** An ordinary thread linked in a reply: the thread icon, then its title as an underlined link. */
+export function no3yThreadLinkCustomization(
+  href: string,
+  linkColor: string,
+): MarkdownLinkCustomization | undefined {
+  return parseThreadLinkHref(href)
+    ? {
+        icon: THREAD_LINK_ICON,
+        iconTintColor: linkColor,
+        color: linkColor,
+        underline: true,
+      }
+    : undefined;
+}
 
 /** The message's markdown without the period after a chip, and each chip's capsule. */
 export function useNo3ySubagentLinkChips(

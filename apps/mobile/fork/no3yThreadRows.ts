@@ -20,6 +20,7 @@ import type {
   PendingThreadFeedEntry,
 } from "../src/features/threads/pending-thread-feed";
 import {
+  type ThreadFeedActivity,
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
@@ -60,6 +61,40 @@ interface ReadReport extends Read {
   readonly launchedThreadId: ThreadId | null;
 }
 
+function startedLaunch(activity: ThreadFeedActivity) {
+  const item = activity.projectedItem.item;
+  const launch = item.type === "dynamic_tool" ? forkThreadLaunchFromToolItem(item) : undefined;
+  return launch?.threadId == null ? null : { ...launch, threadId: launch.threadId };
+}
+
+const workGroups = new WeakMap<ThreadFeedEntry, ThreadFeedEntry | null>();
+
+/**
+ * A host's feed without its started launches, which draw as their threads' rows and so are no
+ * step of the turn's work; a launch still starting, or one that failed, stays a step.
+ */
+export function withoutNo3yLaunches(
+  feed: ReadonlyArray<ThreadFeedEntry>,
+): ReadonlyArray<ThreadFeedEntry> {
+  const out: ThreadFeedEntry[] = [];
+  let changed = false;
+  for (const entry of feed) {
+    let kept = workGroups.get(entry);
+    if (kept === undefined) {
+      kept = entry;
+      if (entry.type === "activity-group") {
+        const activities = entry.activities.filter((activity) => startedLaunch(activity) === null);
+        if (activities.length === 0) kept = null;
+        else if (activities.length < entry.activities.length) kept = { ...entry, activities };
+      }
+      workGroups.set(entry, kept);
+    }
+    if (kept !== entry) changed = true;
+    if (kept !== null) out.push(kept);
+  }
+  return changed ? out : feed;
+}
+
 /** The started launches and the reports in the feed, in feed order, with the runs whose only
     hidden work is report notices (their "Worked for" would open empty once the notices leave). */
 function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: EnvironmentId) {
@@ -89,13 +124,11 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
         item.type === "notification" && notificationChildThreadId(item.source) === undefined
           ? forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source })
           : null;
-      if (report === null) {
-        if (item.runId !== null) workRuns.add(item.runId);
-      } else if (item.runId !== null) {
-        reportRuns.add(item.runId);
+      const launch = startedLaunch(activity);
+      if (item.runId !== null && launch === null) {
+        (report === null ? workRuns : reportRuns).add(item.runId);
       }
-      const launch = item.type === "dynamic_tool" ? forkThreadLaunchFromToolItem(item) : undefined;
-      if (launch?.threadId != null) {
+      if (launch !== null) {
         const { threadId } = launch;
         launched.add(threadId);
         launches.push({
@@ -201,10 +234,9 @@ function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadR
 const NO_RUNS: ReadonlySet<RunId> = new Set();
 
 /**
- * One feed's placer, held for the feed's life, so its rows keep their identity while unchanged.
- * It hangs each thread's row once, under the latest settled reply about it; rows with no such
- * reply stand where their turn is. `feed` is the unfolded feed the presentation came from, without
- * the `quietRunIds` no3yQuietTranscript left out. Report notices leave the work rows.
+ * One feed's placer, held for the feed's life so unchanged rows keep their identity: each thread's
+ * row hangs once, under the latest settled reply about it, else stands where its turn is. `feed`
+ * is the host's unfolded feed, launches included and the `quietRunIds` left out.
  */
 export function createNo3yThreadRowPlacer() {
   const groupCopies = new WeakMap<object, { readonly ids: string; readonly row: PresentedRow }>();

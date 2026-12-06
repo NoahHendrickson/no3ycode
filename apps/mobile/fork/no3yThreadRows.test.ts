@@ -17,7 +17,7 @@ import {
   deriveThreadFeedPresentation,
   type ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import { createNo3yThreadRowPlacer } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer, withoutNo3yLaunches } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -125,7 +125,13 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
   const feed = feedOf(items);
   const latestRun = live === null ? null : liveRun(live);
   const rows = createNo3yThreadRowPlacer()(
-    deriveThreadFeedPresentation(feed, latestRun, new Set(), new Set(), latestRun?.startedAt),
+    deriveThreadFeedPresentation(
+      withoutNo3yLaunches(feed),
+      latestRun,
+      new Set(),
+      new Set(),
+      latestRun?.startedAt,
+    ),
     feed,
     latestRun,
     environmentId,
@@ -149,7 +155,7 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
 }
 
 describe("placeNo3yThreadRows", () => {
-  it("hangs launches under their turn's reply, once each", () => {
+  it("hangs launches under their turn's reply, once each, with no fold of their own", () => {
     expect(
       placed([
         prompt("run-1", 1),
@@ -157,11 +163,7 @@ describe("placeNo3yThreadRows", () => {
         launch("run-1", 3, "child-b"),
         reply("run-1", 4, "Started both"),
       ]),
-    ).toEqual([
-      "message-user-run-1",
-      "run-fold:run-1",
-      "message-reply-run-1 [thread:child-a, thread:child-b]",
-    ]);
+    ).toEqual(["message-user-run-1", "message-reply-run-1 [thread:child-a, thread:child-b]"]);
   });
 
   it("moves a launch down to the reply of a later report about it, which draws no row", () => {
@@ -176,7 +178,6 @@ describe("placeNo3yThreadRows", () => {
       ]),
     ).toEqual([
       "message-user-run-1",
-      "run-fold:run-1",
       "message-reply-run-1 [thread:child-b]",
       "message-reply-run-2 [thread:child-a]",
     ]);
@@ -197,7 +198,6 @@ describe("placeNo3yThreadRows", () => {
       ]),
     ).toEqual([
       "message-user-run-1",
-      "run-fold:run-1",
       "message-reply-run-1",
       "message-user-run-2",
       "message-reply-run-2 [thread:child-a]",
@@ -221,7 +221,6 @@ describe("placeNo3yThreadRows", () => {
       ]),
     ).toEqual([
       "message-user-run-1",
-      "run-fold:run-1",
       "message-reply-run-1 [thread:child-a]",
       "standing [thread:child-a]",
       "message-reply-run-2",
