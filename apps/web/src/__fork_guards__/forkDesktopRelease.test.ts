@@ -138,7 +138,11 @@ describe("fork guard: fork-desktop-release", () => {
     expect(buildScript).toContain(
       'ignoredOptionalDependencies: ["@yuuang/ffi-rs-win32-ia32-msvc"]',
     );
-    expect(buildScript).toContain("export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 96;");
+    // Upstream cross-builds Windows on Linux and never ships the prepared compile cache, so its
+    // 80-file budget only holds once the fork stops counting one cache entry per server chunk.
+    expect(buildScript).toContain(
+      "const fileCount = (yield* countPayloadFiles(packagedAppDir)) - compileCacheFileCount;",
+    );
   });
 
   it("publishes only after both platforms pass their gates, unless a dispatch skips Windows", () => {

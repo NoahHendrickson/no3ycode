@@ -1099,10 +1099,10 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
   ];
 }
 
+export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;
 // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
-// Upstream's 80 leaves the fork no room once the server compile cache covers the server's own
-// chunks (87 files at v0.1.87); a runaway count still trips this.
-export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 96;
+// One entry per server chunk loaded at startup; a runaway generator still trips this.
+export const WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT = 128;
 // fork:end fork-desktop-release
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
@@ -3712,7 +3712,29 @@ export const validateWindowsPackagedPayload = Effect.fn(
     }
   }
 
-  const fileCount = yield* countPayloadFiles(packagedAppDir);
+  // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
+  // Upstream cross-builds Windows on Linux, where afterPack cannot run the target engine, so its
+  // budget never saw the prepared compile cache (one entry per server chunk loaded at startup).
+  const compileCacheDir = path.join(resourcesDir, "server-compile-cache");
+  const compileCacheFileCount = (yield* fs.stat(compileCacheDir).pipe(
+    Effect.map((stat) => stat.type === "Directory"),
+    Effect.orElseSucceed(() => false),
+  ))
+    ? yield* countPayloadFiles(compileCacheDir)
+    : 0;
+  if (compileCacheFileCount > WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT) {
+    return yield* new WindowsPackagedPayloadValidationError({
+      reason: "file-limit-exceeded",
+      packagedAppDir: compileCacheDir,
+      fileCount: compileCacheFileCount,
+      fileLimit: WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT,
+    });
+  }
+  yield* Effect.log(
+    `[desktop-artifact] Server compile cache: ${String(compileCacheFileCount)} files, budgeted separately from the payload.`,
+  );
+  const fileCount = (yield* countPayloadFiles(packagedAppDir)) - compileCacheFileCount;
+  // fork:end fork-desktop-release
   if (fileCount > fileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "file-limit-exceeded",
