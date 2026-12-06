@@ -8971,7 +8971,8 @@
     muted line (bots/BotThreadsCard, shared with fork-coordinator-threads; owner, 2026-12-05):
     mark, title and time, no provider mark (owner); under it, in text-sidebar-label, its own PR's
     mark and number, then what it is doing (the working line below), else its state's label, else
-    its PR's checks or state, else "Idle". A card that needs input shows its open question there
+    its open PR's checks; never what the mark, dot or section already says (no Done, Merged or
+    Idle; owner, 2026-12-05), so a card with none of these is one line. A card that needs input shows its open question there
     instead, up to two lines, its PR's mark on a third line below (owner, 2026-12-05), read from its
     thread's pending requests only for those cards and only in the desktop app, as the live line
     is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel

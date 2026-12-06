@@ -49,7 +49,7 @@ it("draws the title line without the provider's mark or the model", async () => 
   expect(screen.getByText("Opus 5.5").query()).toBeNull();
 });
 
-it("says what the card is doing, else its state, else its PR's checks, else Idle", async () => {
+it("says what the card is doing, else its state, else its open PR's checks, and nothing more", async () => {
   const open = {
     number: 438,
     ...pullRequestLookOf({ state: "open", isDraft: false, checksState: "passing" }),
@@ -72,8 +72,20 @@ it("says what the card is doing, else its state, else its PR's checks, else Idle
     expect(lowerLine(screen.container)).toBe("Open pull request438Checks passed");
   }
   {
+    // Merged and Done repeat the PR's mark and the dot; an idle card with no PR has no line.
+    const merged = {
+      number: 659,
+      ...pullRequestLookOf({ state: "merged", isDraft: false, checksState: "passing" }),
+    };
+    await using screen = await render(
+      card({ status: { label: "Done", tone: "done", mark: "dot" }, pullRequests: [merged] }),
+      { router: false },
+    );
+    expect(lowerLine(screen.container)).toBe("Merged pull request659");
+  }
+  {
     await using screen = await render(card({}), { router: false });
-    expect(lowerLine(screen.container)).toBe("Idle");
+    expect(lowerLine(screen.container)).toBeNull();
   }
 });
 

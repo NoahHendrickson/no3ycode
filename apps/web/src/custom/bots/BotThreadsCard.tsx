@@ -96,41 +96,47 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line over the pull request's mark and what the thread is doing or its state; a
-    card that needs input shows its question, then its pull request's mark on a line below. */
+/** The title line over the pull request's mark and what the thread is doing, its state or its
+    PR's checks; a card that needs input shows its question, then its pull request's mark on a
+    line below. Nothing the mark, dot or section already says: no Done, Idle or PR state (owner). */
 function SimpleCard(props: BotThreadsCardViewProps) {
   const { question } = props;
   const own = props.pullRequests[0];
   const mark =
     own === undefined ? null : <BotPullRequestMark number={own.number} state={own.state ?? null} />;
+  const words =
+    props.statusLine ??
+    (props.status == null || ("tone" in props.status && props.status.tone === "done")
+      ? null
+      : props.status.label) ??
+    (own?.checks == null ? null : CHECKS_WORDS[own.checks]);
   return (
     <BotThreadsRowFrame
       {...props}
       detail={
-        <span
-          className={cn(
-            "flex min-w-0 text-sidebar-label text-muted-foreground",
-            question === null ? "items-center gap-1.5" : "flex-col items-start gap-1",
-          )}
-          data-fork-bot-row-status=""
-        >
-          {question === null ? (
-            <>
-              {mark}
-              <span className="min-w-0 truncate">
-                {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-                {props.statusLine ?? props.status?.label ?? pullRequestWords(own) ?? "Idle"}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
-                {question}
-              </span>
-              {mark}
-            </>
-          )}
-        </span>
+        question === null && mark === null && words === null ? null : (
+          <span
+            className={cn(
+              "flex min-w-0 text-sidebar-label text-muted-foreground",
+              question === null ? "items-center gap-1.5" : "flex-col items-start gap-1",
+            )}
+            data-fork-bot-row-status=""
+          >
+            {question === null ? (
+              <>
+                {mark}
+                {words === null ? null : <span className="min-w-0 truncate">{words}</span>}
+              </>
+            ) : (
+              <>
+                <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
+                  {question}
+                </span>
+                {mark}
+              </>
+            )}
+          </span>
+        )
       }
     />
   );
@@ -162,13 +168,6 @@ const CHECKS_WORDS = {
   pending: "Checks running",
   passing: "Checks passed",
 } as const;
-
-/** An idle card's line for its own pull request: its checks while they run or say something,
-    else its state (Open, Merged, …). */
-function pullRequestWords(own: BotThreadRowChip | undefined): string | null {
-  if (own === undefined) return null;
-  return own.checks === null ? (own.state?.label ?? null) : CHECKS_WORDS[own.checks];
-}
 
 /** The detailed card's lines under the title: its chips and model, then its status line. */
 function cardDetail(
