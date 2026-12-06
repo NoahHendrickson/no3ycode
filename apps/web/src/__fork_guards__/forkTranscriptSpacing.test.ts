@@ -19,7 +19,7 @@ describe("fork guard: fork-transcript-spacing", () => {
   it("spaces the folded rows and pads each row's root", () => {
     const timeline = readSibling("../components/chat/MessagesTimeline.tsx");
     expect(timeline).toMatch(/const foldedRows = forkLiveStatusRows\(\s*stableRows,/u);
-    expect(timeline).toContain("const rows = forkSpaceTranscript(foldedRows);");
+    expect(timeline).toContain("const rows = forkSpaceTranscript(foldedRows, forkThreadHost);");
     expect(timeline).toMatch(
       /style=\{forkTranscriptGapStyle\(row\)\}[\s\S]{0,120}data-timeline-row-id=\{row\.id\}/u,
     );
@@ -68,6 +68,9 @@ describe("fork guard: fork-transcript-spacing", () => {
     expect(sent).toContain('<div className="min-w-0 px-1 py-0.5">');
     expect(readSibling("../custom/ForkSubagentGroup.tsx")).toContain(
       "flex w-full min-w-0 flex-col items-start gap-1 py-0.5 text-sm leading-5",
+    );
+    expect(readSibling("../custom/threadLaunchCards/ForkThreadRequestCard.tsx")).toContain(
+      "pt-(--fork-request-card-above) pb-(--fork-request-card-below)",
     );
     expect(readSibling("../custom/ForkLiveStatusLine.tsx")).toContain(
       '"flex min-w-0 items-center gap-2 pb-2 pt-1"',
