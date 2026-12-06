@@ -84,10 +84,15 @@ it("says what the card is doing, else its state, else its open PR's checks, else
     expect(lowerLine(screen.container)).toBe("Merged pull request659no3ycodeOpus 5.5");
   }
   {
-    // Every card has a second line (owner, 2026-12-05): an idle card with no PR names its
-    // folder and model.
+    // An idle card with no PR names its folder and model.
     await using screen = await render(card({}), { router: false });
     expect(lowerLine(screen.container)).toBe("no3ycodeOpus 5.5");
+  }
+  {
+    // With no folder or model either, there is no empty second row.
+    await using screen = await render(card({ folder: null, model: null }), { router: false });
+    expect(lowerLine(screen.container)).toBeNull();
+    expect(screen.container.querySelector(".row-start-2")).toBeNull();
   }
 });
 
