@@ -374,7 +374,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "54829c2492e42aeb",
+    "hash": "f8a1f35d3754da52",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -418,7 +418,7 @@
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
-    "hash": "4cc91fc2513c8791",
+    "hash": "eeb85d9a2a5b8a26",
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
