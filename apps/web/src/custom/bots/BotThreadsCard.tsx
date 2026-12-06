@@ -1,15 +1,20 @@
 /**
  * A bot panel's thread card (`fork-sprints`, `fork-coordinator-threads`): title over one muted
- * line of what it is doing or its state, or its question with its pull request below. Detailed
- * cards add pull requests and model; Compact cards keep the title line alone.
+ * line of what it is doing or its state, else its folder and model, or its question with its pull
+ * request below. Detailed cards add pull requests and model; Compact cards keep the title line alone.
  */
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ComponentProps, ReactNode } from "react";
 
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
+import { useProject } from "~/state/entities";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { SidebarV2ThreadCardCompactMarks } from "../SidebarV2ThreadCardCompactMarks";
@@ -37,6 +42,9 @@ export function BotThreadsCard(props: {
   const question = useBotThreadsRowQuestion(ref, layout === "simple" && card.kind === "input");
   const rowProps = useBotThreadsRow(props.row, props.current, props.onOpenThread);
   const model = useForkThreadModel(thread);
+  const project = useProject(
+    layout === "simple" ? scopeProjectRef(thread.environmentId, thread.projectId) : null,
+  );
   const statusLine =
     layout === "compact"
       ? null
@@ -53,6 +61,7 @@ export function BotThreadsCard(props: {
     <BotThreadsCardView
       {...rowProps}
       model={model}
+      folder={project?.title ?? null}
       statusLine={statusLine}
       question={question}
       layout={layout}
@@ -68,6 +77,8 @@ type BotThreadsCardViewProps = Omit<
   /** Its own pull request, then its other merged ones, newest first. */
   readonly pullRequests: ReadonlyArray<BotThreadRowChip>;
   readonly model: ForkThreadModel | null;
+  /** Its project's folder name, which a simple card with nothing else to say shows. */
+  readonly folder?: string | null;
   /** What the thread is doing; null shows its state (simple), or no third line (detailed). */
   readonly statusLine: string | null;
   /** A simple card that needs input: its open question in place of the status, on up to two lines. */
@@ -93,7 +104,8 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line over the card's question, else its status line; alone when it has neither. */
+/** The title line over the card's question, else its status line, so every card has two lines
+    (owner, 2026-12-05). */
 function SimpleCard(props: BotThreadsCardViewProps) {
   const own = props.pullRequests[0];
   const mark =
@@ -108,8 +120,13 @@ function SimpleCard(props: BotThreadsCardViewProps) {
       detail={
         props.question !== null ? (
           <QuestionLine question={props.question} mark={mark} />
-        ) : mark === null && words === null ? null : (
-          <StatusLine mark={mark} words={words} />
+        ) : (
+          <StatusLine
+            mark={mark}
+            words={words}
+            folder={props.folder ?? null}
+            model={props.model?.label ?? null}
+          />
         )
       }
     />
@@ -123,15 +140,31 @@ function statusWords(status: BotThreadsCardViewProps["status"]): string | null {
   return status.label;
 }
 
-/** The PR's mark then what the thread is doing, its state or its PR's checks. */
-function StatusLine(props: { readonly mark: ReactNode; readonly words: string | null }) {
+/** The PR's mark then what the thread is doing, its state or its PR's checks; with none of
+    those, its folder then its model, as the sidebar's thread card reads (no provider mark). */
+function StatusLine(props: {
+  readonly mark: ReactNode;
+  readonly words: string | null;
+  readonly folder: string | null;
+  readonly model: string | null;
+}) {
   return (
     <span
       className="flex min-w-0 items-center gap-1.5 text-sidebar-label text-muted-foreground"
       data-fork-bot-row-status=""
     >
       {props.mark}
-      {props.words === null ? null : <span className="min-w-0 truncate">{props.words}</span>}
+      {props.words !== null ? (
+        <span className="min-w-0 truncate">{props.words}</span>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {props.folder ? <span className="min-w-0 truncate">{props.folder}</span> : null}
+          {/* Capped so a long model name cannot push the folder off the line. */}
+          {props.model ? (
+            <span className="max-w-9/20 min-w-0 shrink-0 truncate">{props.model}</span>
+          ) : null}
+        </span>
+      )}
     </span>
   );
 }

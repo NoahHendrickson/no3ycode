@@ -29,6 +29,7 @@ function card(props: Partial<ComponentProps<typeof BotThreadsCardView>>) {
         time="3h"
         pullRequests={[]}
         model={MODEL}
+        folder="no3ycode"
         statusLine={null}
         current={false}
         onOpen={() => {}}
@@ -42,14 +43,13 @@ const lowerLine = (root: HTMLElement) =>
   root.querySelector<HTMLElement>("[data-fork-bot-row-status]")?.textContent ?? null;
 
 // fork-sprints: the simple card is its title line over one muted line, with no provider mark.
-it("draws the title line without the provider's mark or the model", async () => {
+it("draws the title line without the provider's mark", async () => {
   await using screen = await render(card({}), { router: false });
   expect(screen.container.querySelector("[data-fork-bot-row-detail]")).toBeNull();
   expect(screen.getByRole("img", { name: "Opus 5.5 · High" }).query()).toBeNull();
-  expect(screen.getByText("Opus 5.5").query()).toBeNull();
 });
 
-it("says what the card is doing, else its state, else its open PR's checks, and nothing more", async () => {
+it("says what the card is doing, else its state, else its open PR's checks, else its folder and model", async () => {
   const open = {
     number: 438,
     ...pullRequestLookOf({ state: "open", isDraft: false, checksState: "passing" }),
@@ -72,7 +72,7 @@ it("says what the card is doing, else its state, else its open PR's checks, and 
     expect(lowerLine(screen.container)).toBe("Open pull request438Checks passed");
   }
   {
-    // Merged and Done repeat the PR's mark and the dot; an idle card with no PR has no line.
+    // Merged and Done repeat the PR's mark and the dot, so the folder and model follow it.
     const merged = {
       number: 659,
       ...pullRequestLookOf({ state: "merged", isDraft: false, checksState: "passing" }),
@@ -81,13 +81,13 @@ it("says what the card is doing, else its state, else its open PR's checks, and 
       card({ status: { label: "Done", tone: "done", mark: "dot" }, pullRequests: [merged] }),
       { router: false },
     );
-    expect(lowerLine(screen.container)).toBe("Merged pull request659");
+    expect(lowerLine(screen.container)).toBe("Merged pull request659no3ycodeOpus 5.5");
   }
   {
+    // Every card has a second line (owner, 2026-12-05): an idle card with no PR names its
+    // folder and model.
     await using screen = await render(card({}), { router: false });
-    expect(lowerLine(screen.container)).toBeNull();
-    // No empty second row either, so the card keeps a one-line height.
-    expect(screen.container.querySelector(".row-start-2")).toBeNull();
+    expect(lowerLine(screen.container)).toBe("no3ycodeOpus 5.5");
   }
 });
 
