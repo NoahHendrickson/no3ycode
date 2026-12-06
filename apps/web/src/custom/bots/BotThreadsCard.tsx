@@ -93,26 +93,23 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line over the card's question, else its status line. */
+/** The title line over the card's question, else its status line; alone when it has neither. */
 function SimpleCard(props: BotThreadsCardViewProps) {
   const own = props.pullRequests[0];
   const mark =
     own === undefined ? null : <BotPullRequestMark number={own.number} state={own.state ?? null} />;
+  const words =
+    props.statusLine ??
+    statusWords(props.status) ??
+    (own?.checks == null ? null : CHECKS_WORDS[own.checks]);
   return (
     <BotThreadsRowFrame
       {...props}
       detail={
-        props.question === null ? (
-          <StatusLine
-            mark={mark}
-            words={
-              props.statusLine ??
-              statusWords(props.status) ??
-              (own?.checks == null ? null : CHECKS_WORDS[own.checks])
-            }
-          />
-        ) : (
+        props.question !== null ? (
           <QuestionLine question={props.question} mark={mark} />
+        ) : mark === null && words === null ? null : (
+          <StatusLine mark={mark} words={words} />
         )
       }
     />
@@ -126,10 +123,8 @@ function statusWords(status: BotThreadsCardViewProps["status"]): string | null {
   return status.label;
 }
 
-/** The PR's mark then what the thread is doing, its state or its PR's checks; no line when there
-    is none of these. */
+/** The PR's mark then what the thread is doing, its state or its PR's checks. */
 function StatusLine(props: { readonly mark: ReactNode; readonly words: string | null }) {
-  if (props.mark === null && props.words === null) return null;
   return (
     <span
       className="flex min-w-0 items-center gap-1.5 text-sidebar-label text-muted-foreground"

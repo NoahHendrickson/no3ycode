@@ -86,6 +86,8 @@ it("says what the card is doing, else its state, else its open PR's checks, and 
   {
     await using screen = await render(card({}), { router: false });
     expect(lowerLine(screen.container)).toBeNull();
+    // No empty second row either, so the card keeps a one-line height.
+    expect(screen.container.querySelector(".row-start-2")).toBeNull();
   }
 });
 
