@@ -11,17 +11,21 @@ const read = (path: string) =>
 describe("fork guard: sidebar-section-mark-read", () => {
   it("gives every section header the button, over the whole section", () => {
     const sidebar = read("../components/Sidebar.tsx").replaceAll(/\s+/gu, " ");
-    expect(sidebar).toContain(
-      "withMarkRead( section.allThreads, renderGroupingControls, completedHolds.skip, )",
-    );
+    for (const threads of [
+      "section.allThreads",
+      "pinnedThreads",
+      "snoozedThreads",
+      "settledThreads",
+    ]) {
+      expect(sidebar).toContain(`<SidebarV2SectionMarkRead threads={${threads}} now={snoozeNow}`);
+    }
+    expect(sidebar).toContain("holds={completedHolds}");
     expect(sidebar).toContain(
       "markReadItem={ <SidebarV2MarkReadMenuItem threads={section.allThreads}",
     );
-    for (const threads of ["pinnedThreads", "snoozedThreads", "settledThreads"]) {
-      expect(sidebar).toMatch(new RegExp(`withMarkRead\\( ?${threads},`, "u"));
+    for (const hosts of ["sprintThreads", "coordinatorThreads"]) {
+      expect(sidebar).toContain(`<SidebarV2HostsMarkRead hosts={${hosts}} threads={threads}`);
     }
-    expect(sidebar).toContain("withHostsMarkRead(sprintThreads, renderListSectionSettings)");
-    expect(sidebar).toContain("withHostsMarkRead(coordinatorThreads, renderListSectionSettings)");
   });
 
   it("gives a Threads panel's sections the button, over the rows they list", () => {
@@ -31,11 +35,8 @@ describe("fork guard: sidebar-section-mark-read", () => {
   });
 
   it("reads each host's family, so children the shell leaves out are marked too", () => {
-    expect(read("../custom/SidebarV2SectionMarkRead.tsx")).toContain(
-      "threadFamilies.familyAtom(environmentId, threadId)",
-    );
-    expect(read("../custom/SidebarV2ListSection.tsx")).toContain(
-      "<HostSectionEngagedContext value={hovered || focused}>",
+    expect(read("../custom/hostChildThreads.ts")).toContain(
+      "threadFamilies.omittedRowsAtom(environmentId, threadId)",
     );
   });
 });

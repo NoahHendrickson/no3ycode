@@ -4,7 +4,7 @@
  * caller's children.
  */
 import * as Schema from "effect/Schema";
-import { type ComponentType, type ReactNode, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -12,9 +12,9 @@ import { cn } from "~/lib/utils";
 
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { SidebarChromeGroup } from "./SidebarChromeButton";
-import { HostSectionEngagedContext } from "./SidebarV2SectionMarkRead";
 import {
   SidebarV2StatusSectionHeader,
+  type SidebarV2SectionMarkReadSlot,
   type SidebarV2SectionTrailing,
 } from "./SidebarV2StatusSectionHeader";
 
@@ -60,6 +60,7 @@ export function SidebarV2ListSection(props: {
   readonly followsSection: boolean;
   /** The header's trailing controls, as a status header takes them. */
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
+  readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
@@ -72,33 +73,24 @@ export function SidebarV2ListSection(props: {
     onToggleCollapsed,
     followsSection,
     renderTrailing,
+    renderMarkRead,
     children,
     ...data
   } = props;
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   return (
-    <SidebarChromeGroup
-      {...data}
-      className={sidebarV2SectionLead(followsSection)}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-    >
+    <SidebarChromeGroup {...data} className={sidebarV2SectionLead(followsSection)}>
       {/* The thread list's tooltip timing, so a card's hover card opens like a thread's. */}
       <TooltipProvider delay={150} closeDelay={0} timeout={400}>
         {/* The status sections' header and list gap, so these sections read as one of them. */}
         <ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>
-          <HostSectionEngagedContext value={hovered || focused}>
-            <SidebarV2StatusSectionHeader
-              section={{ label, testId, icon }}
-              isFirst
-              collapsed={collapsed}
-              onToggleCollapsed={onToggleCollapsed}
-              renderTrailing={renderTrailing}
-            />
-          </HostSectionEngagedContext>
+          <SidebarV2StatusSectionHeader
+            section={{ label, testId, icon }}
+            isFirst
+            collapsed={collapsed}
+            onToggleCollapsed={onToggleCollapsed}
+            renderTrailing={renderTrailing}
+            renderMarkRead={renderMarkRead}
+          />
           {children}
         </ul>
       </TooltipProvider>

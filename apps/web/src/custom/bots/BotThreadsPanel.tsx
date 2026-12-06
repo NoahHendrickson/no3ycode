@@ -303,15 +303,13 @@ export function BotThreadsList(props: {
             isFirst={index === 0}
             collapsed={collapsed}
             onToggleCollapsed={() => toggleFolded(group.key)}
-            renderTrailing={(onMenuOpenChange) => (
-              <>
-                <BotThreadsSectionMarkRead
-                  unread={group.rows.flatMap(({ thread, card }) =>
-                    isUnreadMark(card.kind) ? [thread] : [],
-                  )}
-                />
-                {props.renderTrailing(onMenuOpenChange)}
-              </>
+            renderTrailing={props.renderTrailing}
+            renderMarkRead={() => (
+              <BotThreadsSectionMarkRead
+                unread={group.rows.flatMap(({ thread, card }) =>
+                  isUnreadMark(card.kind) ? [thread] : [],
+                )}
+              />
             )}
           />,
           ...(collapsed

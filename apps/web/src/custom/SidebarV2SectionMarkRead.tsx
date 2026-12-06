@@ -4,36 +4,46 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  type EnvironmentThreadShell,
-  scopeThreadShell,
-} from "@t3tools/client-runtime/state/models";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import * as Effect from "effect/Effect";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react";
-import { createContext, use } from "react";
 
 import { MenuItem } from "~/components/ui/menu";
-import { useAcknowledgeThreadWoke } from "~/hooks/useThreadActions";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readThreadShell } from "~/state/entities";
-import { threadFamilies } from "~/state/threads";
+import { threadEnvironment } from "~/state/threads";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { omittedHostChildrenAtom, readOmittedHostChildren } from "./hostChildThreads";
 import { MailOpenIcon } from "./icons/lucide-hugeicons";
-import { hostChildren, readVisitAt, unreadThreads, withMissingThreads } from "./markThreadsRead";
+import { readVisitAt, unreadThreads } from "./markThreadsRead";
 import { SidebarV2MarkReadButton } from "./SidebarV2MarkReadButton";
+import type { SidebarV2CompletedHoldTracker } from "./sidebarV2StatusGrouping";
+
+const refOf = (thread: EnvironmentThreadShell) => scopeThreadRef(thread.environmentId, thread.id);
 
 function useMarkThreadsRead() {
-  const visit = useAcknowledgeThreadWoke();
-  return (threads: ReadonlyArray<EnvironmentThreadShell>) => {
+  const visit = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
+  return (
+    threads: ReadonlyArray<EnvironmentThreadShell>,
+    holds?: SidebarV2CompletedHoldTracker,
+  ) => {
     const now = new Date().toISOString();
     for (const thread of threads) {
-      const ref = scopeThreadRef(thread.environmentId, thread.id);
-      // The lists hold quiet shells, whose updatedAt can trail the thread's.
-      visit(ref, readVisitAt(readThreadShell(ref) ?? thread, now));
+      const ref = refOf(thread);
+      const key = scopedThreadKey(ref);
+      holds?.skip(key);
+      void visit({
+        environmentId: ref.environmentId,
+        input: {
+          threadId: ref.threadId,
+          // The lists hold quiet shells, whose updatedAt can trail the thread's.
+          visitedAt: readVisitAt(readThreadShell(ref) ?? thread, now),
+        },
+      }).then((result) => {
+        if (AsyncResult.isFailure(result)) holds?.unskip(key);
+      });
     }
   };
 }
@@ -52,22 +62,14 @@ export function BotThreadsSectionMarkRead(props: {
 export function SidebarV2SectionMarkRead(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly now: string;
-  /** Told the thread keys before their visits go out. */
-  readonly onMarkRead?: ((threadKeys: ReadonlyArray<string>) => void) | undefined;
+  /** The status sections' holds, which the marked threads skip. */
+  readonly holds?: SidebarV2CompletedHoldTracker | undefined;
 }) {
   const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const markRead = useMarkThreadsRead();
   const unread = unreadThreads(props.threads, localVisits, props.now);
-  if (unread.length === 0) return null;
-  return (
-    <SidebarV2MarkReadButton
-      onClick={() => {
-        props.onMarkRead?.(
-          unread.map((thread) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
-        );
-        markRead(unread);
-      }}
-    />
+  return unread.length === 0 ? null : (
+    <SidebarV2MarkReadButton onClick={() => markRead(unread, props.holds)} />
   );
 }
 
@@ -89,69 +91,34 @@ export function SidebarV2MarkReadMenuItem(props: {
   );
 }
 
-/** Whether the pointer or focus is in a Projects or Coordinators section (SidebarV2ListSection). */
-export const HostSectionEngagedContext = createContext(false);
-
-/** The threads in each host's family. Shell snapshots leave out finished subagents and older
-    settled threads, so a fresh client knows those only from here. */
-const hostFamilyThreadsAtom = Atom.family((hostsKey: string) => {
-  const hosts = JSON.parse(hostsKey) as ReadonlyArray<readonly [EnvironmentId, ThreadId]>;
-  return Atom.make((get) =>
-    hosts.flatMap(([environmentId, threadId]) => {
-      const family = selectEnvironmentQueryData(
-        get(threadFamilies.familyAtom(environmentId, threadId)),
-      );
-      return (family?.threads ?? []).map((thread) => scopeThreadShell(environmentId, thread));
-    }),
-  ).pipe(Atom.withLabel(`fork-host-family-threads:${hostsKey}`));
-});
-
-/** A host's family once its read arrives, or nothing when it does not. */
-const readHostFamily = ({ environmentId, id }: EnvironmentThreadShell) =>
-  Effect.runPromise(
-    AtomRegistry.getResult(appAtomRegistry, threadFamilies.familyAtom(environmentId, id), {
-      suspendOnWaiting: true,
-    }).pipe(
-      Effect.timeout("5 seconds"),
-      Effect.map((family) =>
-        family.threads.map((thread) => scopeThreadShell(environmentId, thread)),
-      ),
-      Effect.orElseSucceed(() => []),
-    ),
-  );
-
-/** For the Projects and Coordinators headers: their cards and every thread under them. The
-    families are read here, not merged into the shell rows, so a hover re-renders this alone. */
+/** For the Projects and Coordinators headers: their cards and every thread under them, those the
+    shell leaves out included while the header is `engaged`. */
 export function SidebarV2HostsMarkRead(props: {
   readonly hosts: ReadonlyArray<EnvironmentThreadShell>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly now: string;
+  readonly engaged: boolean;
 }) {
-  const { hosts, threads } = props;
-  const engaged = use(HostSectionEngagedContext);
+  const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const markRead = useMarkThreadsRead();
-  const familyThreads = useAtomValue(
-    hostFamilyThreadsAtom(
-      JSON.stringify(engaged ? hosts.map((host) => [host.environmentId, host.id]) : []),
-    ),
-  );
-  const known = withMissingThreads(threads, familyThreads);
+  const hostRefs = props.hosts.map(refOf);
+  const omitted = useAtomValue(omittedHostChildrenAtom(props.engaged ? hostRefs : []));
+  const listed = props.threads.filter((thread) => hostRefs.some((ref) => isHostChild(thread, ref)));
+  const unread = [
+    ...unreadThreads(props.hosts, localVisits, props.now),
+    ...unreadThreads([...listed, ...omitted], localVisits, null),
+  ];
+  if (unread.length === 0) return null;
   return (
-    <SidebarV2SectionMarkRead
-      threads={[...hosts, ...hostChildren(hosts, known)]}
-      now={props.now}
-      // A click can beat the family reads, so children it did not know yet are marked as they arrive.
-      onMarkRead={() => {
-        for (const host of hosts) {
-          void readHostFamily(host).then((family) => {
-            const late = withMissingThreads(known, family).slice(known.length);
-            markRead(
-              unreadThreads(
-                hostChildren([host], late),
-                useUiStateStore.getState().threadLastVisitedAtById,
-                props.now,
-              ),
-            );
+    <SidebarV2MarkReadButton
+      onClick={() => {
+        markRead(unread);
+        // A click can beat the family reads, so the rest are marked as they arrive.
+        const sent = new Set(unread.map((thread) => thread.id));
+        for (const ref of hostRefs) {
+          void readOmittedHostChildren(ref).then((children) => {
+            const late = children.filter((thread) => !sent.has(thread.id));
+            markRead(unreadThreads(late, localVisits, null));
           });
         }
       }}

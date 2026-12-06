@@ -11478,23 +11478,29 @@
 
     The Projects and Coordinators headers also read the threads under their cards, so no child keeps
     a dot. Shell snapshots leave out finished subagents and older settled threads
-    (fork-panel-trimmed-children), so while the pointer or focus is in the section the button reads
-    each host's family too. It never merges those rows into the shell rows: that would re-render
-    the whole sidebar on every hover. A panel section marks the rows its search and
+    (fork-panel-trimmed-children), so while the header is hovered or has keyboard focus the button
+    reads each host's family too (custom/hostChildThreads over client-runtime's omittedRowsAtom,
+    which keeps the merge's removal rule). It never mounts those rows into the shell: that would
+    re-render the whole sidebar on every hover. A panel section marks the rows its search and
     filters show. Threads marked read in Completed skip its five-minute hold (the hold tracker's
     skip) and go to Idle at once.
   tier: 4
   files:
     - apps/web/src/custom/markThreadsRead.ts
+    - apps/web/src/custom/hostChildThreads.ts
     - apps/web/src/custom/SidebarV2MarkReadButton.tsx
     - apps/web/src/custom/SidebarV2SectionMarkRead.tsx
     - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
+    - apps/web/src/custom/SidebarV2StatusSectionHeader.tsx
     - apps/web/src/custom/SidebarV2ListSection.tsx
+    - apps/web/src/custom/sidebarV2CardStatus.ts
     - apps/web/src/custom/sidebarV2StatusGrouping.ts
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
   shadows: []
   watch:
+    - packages/client-runtime/src/state/threadFamilies.ts
+    - packages/client-runtime/src/state/threadFamilies.test.ts
     - apps/web/src/components/Sidebar.tsx
     - docs/user/thread-sidebar.md
   verify:

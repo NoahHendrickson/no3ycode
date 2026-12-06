@@ -36,6 +36,8 @@ export interface SidebarV2NamedSection {
 /** A header's trailing controls, given the callback that pins them while a menu is open. */
 export type SidebarV2SectionTrailing = (onMenuOpenChange: (open: boolean) => void) => ReactNode;
 
+export type SidebarV2SectionMarkReadSlot = (engaged: boolean) => ReactNode;
+
 export function SidebarV2StatusSectionHeader(props: {
   readonly section: SidebarV2StatusHeaderKey | SidebarV2NamedSection;
   readonly isFirst: boolean;
@@ -44,8 +46,12 @@ export function SidebarV2StatusSectionHeader(props: {
   /** Trailing list controls (add project, sort, view settings), revealed on
       hover/focus or while a menu is open. */
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
+  /** Mark all as read, ahead of them. `engaged` while the header is hovered or has keyboard focus. */
+  readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const {
     label,
     testId,
@@ -64,6 +70,10 @@ export function SidebarV2StatusSectionHeader(props: {
     <li
       data-thread-selection-safe
       data-fork-status-section-header=""
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(event) => setFocused(event.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
       className={cn(
         "group/status-header flex min-h-8 w-full list-none items-center gap-1.5 rounded-(--radius-sidebar-row) hover:bg-sidebar-row-hover",
         SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
@@ -89,7 +99,7 @@ export function SidebarV2StatusSectionHeader(props: {
           className="size-3.5 shrink-0"
         />
       </button>
-      {props.renderTrailing ? (
+      {props.renderTrailing || props.renderMarkRead ? (
         <span
           data-fork-section-actions=""
           data-fork-menu-open={menuOpen ? "" : undefined}
@@ -99,7 +109,8 @@ export function SidebarV2StatusSectionHeader(props: {
             SIDEBAR_V2_TRAILING_OFFSET.headerPlus,
           )}
         >
-          {props.renderTrailing(setMenuOpen)}
+          {props.renderMarkRead?.(hovered || focused)}
+          {props.renderTrailing?.(setMenuOpen)}
         </span>
       ) : null}
     </li>

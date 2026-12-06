@@ -23,6 +23,8 @@ export function SidebarV2MarkReadButton(props: { readonly onClick: () => void })
             data-testid="sidebar-v2-mark-read"
             onClick={(event) => {
               event.stopPropagation();
+              // The button unmounts once nothing is unread; the section's toggle keeps the focus.
+              event.currentTarget.closest("li")?.querySelector("button")?.focus();
               props.onClick();
             }}
           />

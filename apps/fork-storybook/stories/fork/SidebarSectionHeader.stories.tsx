@@ -134,12 +134,7 @@ export const Unread: Story = {
       {...args}
       section="done"
       hover
-      renderTrailing={() => (
-        <>
-          <SidebarV2MarkReadButton onClick={() => {}} />
-          <MockTrailingControls />
-        </>
-      )}
+      renderMarkRead={() => <SidebarV2MarkReadButton onClick={() => {}} />}
     />
   ),
 };

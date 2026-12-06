@@ -3,14 +3,10 @@
  * Read state is the visited watermark, so this records the visit that opening each thread would,
  * without the open.
  */
-import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 
-import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
-
-import { resolveSidebarV2CardStatus, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
+import { sidebarV2CardStatusFor, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
 
 /** The marks a visit clears: the unread Done dot and the woke mark. A thread that failed or waits
     on the owner keeps its mark. */
@@ -18,47 +14,15 @@ export function isUnreadMark(kind: SidebarV2CardStatusKind | null): boolean {
   return kind === "done" || kind === "woke";
 }
 
-/** The threads whose card draws an unread mark. */
+/** The threads whose card draws an unread mark. A null `now` is a Threads panel's card, which
+    never draws woke. */
 export function unreadThreads(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   localLastVisitedAtById: Readonly<Record<string, string>>,
-  now: string,
+  now: string | null,
 ): ReadonlyArray<EnvironmentThreadShell> {
   return threads.filter((thread) =>
-    isUnreadMark(
-      resolveSidebarV2CardStatus(thread, {
-        lastVisitedAt: resolveThreadLastVisitedAt(
-          thread.lastVisitedAt,
-          localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
-        ),
-        wokeAt: threadWokeAt(thread, { now }),
-      }).kind,
-    ),
-  );
-}
-
-/** `threads`, then the `extra` ones it lacks: a shell row is newer than any family copy. */
-export function withMissingThreads(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  extra: ReadonlyArray<EnvironmentThreadShell>,
-): ReadonlyArray<EnvironmentThreadShell> {
-  if (extra.length === 0) return threads;
-  const known = new Set(threads.map((thread) => `${thread.environmentId}:${thread.id}`));
-  return [
-    ...threads,
-    ...extra.filter((thread) => !known.has(`${thread.environmentId}:${thread.id}`)),
-  ];
-}
-
-/** The threads the hosts' (projects' or coordinators') Threads panels list. */
-export function hostChildren(
-  hosts: ReadonlyArray<EnvironmentThreadShell>,
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-): ReadonlyArray<EnvironmentThreadShell> {
-  return threads.filter((thread) =>
-    hosts.some((host) =>
-      isHostChild(thread, { environmentId: host.environmentId, threadId: host.id }),
-    ),
+    isUnreadMark(sidebarV2CardStatusFor(thread, localLastVisitedAtById, now).kind),
   );
 }
 

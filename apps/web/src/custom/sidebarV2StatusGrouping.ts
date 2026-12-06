@@ -40,11 +40,8 @@ import {
   sortInboxThreadsByReturn,
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
-import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 
-import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
-
-import { resolveSidebarV2CardStatus, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
+import { sidebarV2CardStatusFor, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
 import { useSidebarV2CollapsedKeys, type SidebarV2ActiveSection } from "./sidebarV2ProjectGrouping";
 
 const SIDEBAR_V2_COLLAPSED_STATUS_SECTIONS_STORAGE_KEY =
@@ -171,8 +168,9 @@ export function sidebarV2StatusBucketForKind(
  * one where you leave it, so the delay counts from when you stopped looking.
  * The first call is a baseline: mounting the list never holds anything.
  * `reset` forgets everything while status grouping is off.
- * `skip` names threads about to be marked read from their header: they go
+ * `skip` names a thread about to be marked read from its header: it goes
  * straight to Idle, since clearing Completed is what the click asks for.
+ * `unskip` takes that back when the visit fails.
  *
  * A hold ends only when its thread moves again or its time runs out — not
  * when the thread is missing from one call. The project scope filters the
@@ -192,8 +190,11 @@ export function createSidebarV2CompletedHoldTracker(holdMs = SIDEBAR_V2_COMPLETE
   const heldSince = new Map<string, number>();
   const skipped = new Set<string>();
   return {
-    skip(threadKeys: ReadonlyArray<string>): void {
-      for (const key of threadKeys) skipped.add(key);
+    skip(threadKey: string): void {
+      skipped.add(threadKey);
+    },
+    unskip(threadKey: string): void {
+      skipped.delete(threadKey);
     },
     apply(input: {
       readonly buckets: ReadonlyMap<string, SidebarV2StatusBucket>;
@@ -298,13 +299,7 @@ export function buildSidebarV2StatusSections(input: {
   for (const thread of input.threads) {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     keyByThread.set(thread, threadKey);
-    const { kind } = resolveSidebarV2CardStatus(thread, {
-      lastVisitedAt: resolveThreadLastVisitedAt(
-        thread.lastVisitedAt,
-        input.localLastVisitedAtById[threadKey],
-      ),
-      wokeAt: threadWokeAt(thread, { now: input.now }),
-    });
+    const { kind } = sidebarV2CardStatusFor(thread, input.localLastVisitedAtById, input.now);
     buckets.set(threadKey, sidebarV2StatusBucketForKind(kind));
   }
   // Drafts feed the tracker like any thread: a draft shell has no run, so it

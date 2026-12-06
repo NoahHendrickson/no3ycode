@@ -431,10 +431,7 @@ import {
 } from "~/custom/sidebarV2ProjectGrouping";
 /* fork:end sidebar-v2-project-grouping */
 /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-import {
-  type SidebarV2SectionTrailing,
-  SidebarV2StatusSectionHeader,
-} from "~/custom/SidebarV2StatusSectionHeader";
+import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
 /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
 import {
   SidebarV2HostsMarkRead,
@@ -5379,31 +5376,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     />
   );
   /* fork:end fork-sidebar-chrome */
-  /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
-  const withMarkRead =
-    (
-      threads: ReadonlyArray<EnvironmentThreadShell>,
-      renderTrailing: SidebarV2SectionTrailing | undefined,
-      onMarkRead?: (threadKeys: ReadonlyArray<string>) => void,
-    ): SidebarV2SectionTrailing =>
-    (onMenuOpenChange) => (
-      <>
-        <SidebarV2SectionMarkRead threads={threads} now={snoozeNow} onMarkRead={onMarkRead} />
-        {renderTrailing?.(onMenuOpenChange)}
-      </>
-    );
-  const withHostsMarkRead =
-    (
-      hosts: ReadonlyArray<EnvironmentThreadShell>,
-      renderTrailing: SidebarV2SectionTrailing | undefined,
-    ): SidebarV2SectionTrailing =>
-    (onMenuOpenChange) => (
-      <>
-        <SidebarV2HostsMarkRead hosts={hosts} threads={threads} now={snoozeNow} />
-        {renderTrailing?.(onMenuOpenChange)}
-      </>
-    );
-  /* fork:end sidebar-section-mark-read */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      The Sprints and Coordinators headers carry only their own Compact cards gear, apart from the
      thread list's: grouping and the project add, sort and scope never touch their cards. Chat shows no list settings at all. */
@@ -5426,7 +5398,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         followsSection={sprintsShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
-        renderTrailing={withHostsMarkRead(coordinatorThreads, renderListSectionSettings)}
+        renderTrailing={renderListSectionSettings}
+        /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+        renderMarkRead={(engaged) => (
+          <SidebarV2HostsMarkRead
+            hosts={coordinatorThreads}
+            threads={threads}
+            now={snoozeNow}
+            engaged={engaged}
+          />
+        )}
+        /* fork:end sidebar-section-mark-read */
       >
         {visibleSectionThreads(
           coordinatorThreads,
@@ -5442,7 +5424,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     <SidebarV2SprintsSection
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
-      renderTrailing={withHostsMarkRead(sprintThreads, renderListSectionSettings)}
+      renderTrailing={renderListSectionSettings}
+      /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+      renderMarkRead={(engaged) => (
+        <SidebarV2HostsMarkRead
+          hosts={sprintThreads}
+          threads={threads}
+          now={snoozeNow}
+          engaged={engaged}
+        />
+      )}
+      /* fork:end sidebar-section-mark-read */
     >
       {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
         (sprint) =>
@@ -5740,11 +5732,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isFirst={isFirst}
                           collapsed={section.collapsed}
                           onToggleCollapsed={() => toggleStatusSectionCollapsed(status)}
-                          renderTrailing={withMarkRead(
-                            section.allThreads,
-                            renderGroupingControls,
-                            completedHolds.skip,
+                          renderTrailing={renderGroupingControls}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead
+                              threads={section.allThreads}
+                              now={snoozeNow}
+                              holds={completedHolds}
+                            />
                           )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                         ...section.threads.map((thread) =>
                           renderThreadRow(thread, "active", { statusSection: status }),
@@ -5763,7 +5760,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isFirst={draftsSection === null}
                           collapsed={pinnedCollapsed}
                           onToggleCollapsed={() => toggleStatusSectionCollapsed("pinned")}
-                          renderTrailing={withMarkRead(pinnedThreads, renderGroupingControls)}
+                          renderTrailing={renderGroupingControls}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={pinnedThreads} now={snoozeNow} />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
                         />
                       ) : null,
                       /* fork:end sidebar-v2-status-grouping */
@@ -6025,10 +6027,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isFirst={items.every((item) => item === null)}
                           collapsed={!snoozedShelfExpanded}
                           onToggleCollapsed={toggleSnoozedShelf}
-                          renderTrailing={withMarkRead(
-                            snoozedThreads,
-                            hasGroupingHeaders ? renderGroupingControls : undefined,
+                          renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={snoozedThreads} now={snoozeNow} />
                           )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                       );
                     } else /* fork:end sidebar-v2-status-grouping */
@@ -6091,10 +6095,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isFirst={items.every((item) => item === null)}
                           collapsed={!settledShelfExpanded}
                           onToggleCollapsed={toggleSettledShelf}
-                          renderTrailing={withMarkRead(
-                            settledThreads,
-                            hasGroupingHeaders ? renderGroupingControls : undefined,
+                          renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={settledThreads} now={snoozeNow} />
                           )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                       );
                     } else /* fork:end sidebar-v2-status-grouping */
