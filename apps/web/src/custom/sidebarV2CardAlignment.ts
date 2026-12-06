@@ -88,12 +88,6 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   rowGap: "gap-1",
   /** A thread-list card's two lines, tighter (owner, 2026-12-05; sidebar-v2-thread-cards). */
   threadCardRowGap: "gap-0.5",
-  /** A thread-list card's trailing room for its centred status box: the box's 10px
-      inset, its 12px, and the 6px trailing gap before it. */
-  threadCardEnd: "pe-7",
-  /** A thread-list card's status box, centred on the card: 10px from the edge, where
-      `cardStatus` puts the full card's (12px pad pulled 2px out). */
-  threadCardStatus: "absolute end-2.5 top-1/2 -translate-y-1/2",
   /** Prompt to the trailing group (actions, pin, status mark) — the design's
       16px, which is what keeps the mark from crowding a long title. */
   titleGap: "gap-4",

@@ -51,10 +51,10 @@ describe("fork guard: fork-sprint-tiles", () => {
   it("hints a sprint card's height from the tile, so offscreen sprint rows keep the scrollbar honest", () => {
     // The card's other terms: 8 + 4 + 16 + 8 around the title line, 7 + 7 on a compact card.
     expect(sidebar).toContain(
-      `card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px)]"`,
+      `sprintCard: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px)]"`,
     );
     expect(sidebar).toContain(
-      `compact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
+      `sprintCompact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
     );
   });
 

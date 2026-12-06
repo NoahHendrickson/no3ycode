@@ -2,8 +2,9 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#sidebar-v2-thread-cards`.
  *
- * The Threads list's cards: title alone, then the folder and model, the status
- * mark centred on the card. Projects and Coordinators rows keep the full card.
+ * The Threads list's cards: the title (with the PR, terminal and cloud marks
+ * trailing it), then the project and model, the status mark centred on the
+ * card. Projects and Coordinators rows keep the full card. iOS cards follow.
  */
 
 import * as NodeFS from "node:fs";
@@ -15,6 +16,7 @@ import {
   SIDEBAR_V2_CARD_ALIGNMENT_PX,
   sidebarV2ThreadCardHeight,
 } from "../custom/sidebarV2CardAlignment";
+import { SIDEBAR_V2_TRAILING_OFFSET } from "../custom/sidebarV2TrailingColumn";
 
 function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
@@ -22,37 +24,57 @@ function readSibling(relativePath: string): string {
 
 const sidebar = readSibling("../components/Sidebar.tsx");
 const subtitle = readSibling("../custom/SidebarV2ThreadCardSubtitle.tsx");
+const mobileRow = readSibling("../../../mobile/fork/No3yThreadRow.tsx");
 
 describe("fork guard: sidebar-v2-thread-cards", () => {
-  it("tells thread cards from Projects and Coordinators rows", () => {
+  it("draws the thread card only outside the Projects and Coordinators sections", () => {
     expect(sidebar).toContain("inListSection={options.inListSection === true}");
-    expect(sidebar).toContain("const threadCard = props.inListSection !== true;");
-  });
-
-  it("leads a thread card with its title alone", () => {
+    expect(sidebar).toContain("CARD_INTRINSIC_SIZE[cardShape]");
+    // The subtitle replaces the repo line on thread cards; list-section rows keep the meta.
     expect(sidebar).toMatch(
-      /const titleLead =[^;]*?props\.inListSection !== true[^;]*?\? [^;]*?null/u,
+      /cardShape === "threadCard" \? \(\s*<SidebarV2ThreadCardSubtitle[^]*?\) : \([^]*?<SidebarV2ThreadCardMeta/u,
     );
   });
 
-  it("draws the folder and model under the title, 1px under its type", () => {
-    expect(sidebar).toMatch(/threadCard \? \(\s*<SidebarV2ThreadCardSubtitle/u);
-    expect(sidebar).toMatch(/\|\|\s*\/\*[^*]*\*\/\s*threadCard \? null : \(/u);
+  it("keeps the PR, terminal and cloud marks reachable on a full thread card", () => {
+    expect(sidebar).toMatch(
+      /props\.compact === true \|\| threadCard \? \(\s*<SidebarV2ThreadCardCompactMarks/u,
+    );
+  });
+
+  it("draws the project and model 1px under the title's type", () => {
     expect(subtitle).toContain("text-sidebar-label");
     expect(subtitle).not.toContain("justify-between");
   });
 
-  it("centres the status mark on the card", () => {
-    expect(sidebar).toContain("SIDEBAR_V2_CARD_ALIGNMENT.threadCardStatus");
-    expect(SIDEBAR_V2_CARD_ALIGNMENT.threadCardStatus).toContain("top-1/2");
-    expect(SIDEBAR_V2_CARD_ALIGNMENT.threadCardStatus).toContain("-translate-y-1/2");
+  it("centres the status mark on the card, on the trailing axis", () => {
+    expect(sidebar).toMatch(/threadCard\s*\? SIDEBAR_V2_TRAILING_OFFSET\.threadCardStatus/u);
+    expect(sidebar).toContain("SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd");
+    expect(sidebar).toContain("cardStatusClassName,");
+    const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+    const pull = Number(/-me-([\d.]+)/u.exec(SIDEBAR_V2_TRAILING_OFFSET.cardStatus)?.[1]) * 4;
+    const statusEnd = px.cardPad - pull;
+    const contentEnd = statusEnd + px.statusBoxWidth + px.trailingGap;
+    expect(SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus).toBe(
+      `absolute end-${statusEnd / 4} top-1/2 -translate-y-1/2`,
+    );
+    expect(SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd).toBe(`pe-${contentEnd / 4}`);
   });
 
   it("hints the drawn height of a thread card", () => {
     const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap).toBe(`gap-${px.threadCardRowGap / 4}`);
     expect(sidebarV2ThreadCardHeight()).toBe(52);
     expect(sidebar).toContain(
       `[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_${sidebarV2ThreadCardHeight() - px.titleLine - px.metaLine}px)]`,
     );
+  });
+
+  it("iOS cards: no folder favicon, the PR mark kept, lines 1pt under the title", () => {
+    expect(mobileRow).not.toContain("<ProjectFavicon");
+    expect(mobileRow).toContain(
+      "const CARD_META_TYPE = { fontSize: 15, lineHeight: 18 } as const;",
+    );
+    expect(mobileRow).toMatch(/"No folder"\}[^]{0,120}\{prMark\}[^]{0,80}\{providerMark \?/u);
   });
 });

@@ -1157,6 +1157,11 @@
     loose phrasing around a correct action) this label is inert text, so it
     must not name a machine the port is not on.
 
+    Only cards that draw the repo line carry the mark, and so the pulse: the
+    full cards of Projects and Coordinators rows. Compact cards and the
+    Threads list's cards (sidebar-v2-thread-cards, owner 2026-12-05) draw no
+    branch or worktree mark, so they never pulse.
+
     Attribution is the port scanner's existing terminal→thread mapping and
     nothing more: a listener counts for a row only when the scanner's
     subprocess inspection traced it to one of the thread's own T3 terminals
@@ -1503,8 +1508,10 @@
     card already opens; that hover card names the checkout as a worktree when
     it is one.
 
-    The project favicon leads a compact card's title (SidebarV2CompactCardLead),
-    since there is no repo line to name the project. It draws at 16px directly
+    On Projects and Coordinators rows the project favicon leads a compact card's
+    title (SidebarV2CompactCardLead), since there is no repo line to name the
+    project; Threads list cards lead with the title alone
+    (sidebar-v2-thread-cards). It draws at 16px directly
     beside the title. Under a project header
     (projectTitleHidden) it is left off because the header already names it.
 
@@ -1535,20 +1542,35 @@
     folder name, then the model 8px after it, in text-sidebar-label (1px under
     the 14px title), 2px under the title (52px card). The status mark is
     centred on the whole card, on the same trailing axis as before; the hover
-    actions still trail the title. Branch, PR, terminal and runtime marks are
-    left to the hover card.
+    actions still trail the title. With no repo line, a full card carries the
+    compact card's PR, terminal and cloud marks on its title line, so the PR
+    stays one click away (the hover card lists PRs only for multi-PR threads,
+    and touch has no hover card). Like a compact card, it draws no branch or
+    worktree mark, and so no dev-server pulse.
 
     Projects and Coordinators rows (inListSection) are not thread cards: they
     keep the full card (tile, repo line, status at the title line's end)
-    exactly as sidebar-v2-card-rows and fork-sprint-tiles draw it.
+    exactly as sidebar-v2-card-rows and fork-sprint-tiles draw it. Sprints are
+    listed only there, so a thread card never carries a sprint tile. The row
+    resolves its shape once (cardShape) and the size hint, second line and
+    status placement read from it.
+
+    iOS cards (apps/mobile/fork/No3yThreadRow.tsx, card variant) follow: no
+    folder favicon on line 2, which reads folder name, PR mark, provider mark
+    and model at CARD_META_TYPE (15/18, 1pt under the 16pt title), 6pt under
+    the title. iOS has no compact cards and its status mark was already
+    centred.
   tier: 4
   files:
     - apps/web/src/custom/SidebarV2ThreadCardSubtitle.tsx
     # Shared with sidebar-v2-card-rows; this entry owns only the threadCard* metrics.
     - apps/web/src/custom/sidebarV2CardAlignment.ts
+    # Shared with sidebar-v2-row-action-hit-area; this entry owns threadCardStatus/threadCardEnd.
+    - apps/web/src/custom/sidebarV2TrailingColumn.ts
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
+    - apps/mobile/fork/No3yThreadRow.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2ThreadCards.test.ts
 
@@ -9507,7 +9529,7 @@
     quiet wakes, which the Mac hides. A sprint's work stays off the list. Thread titles are pure white on every surface whatever
     their status, read state or shelf (the shared recede rule stays
     parity-guarded but never colours a mobile title). Thread cards show the
-    title, then project icon and name, PR mark, provider mark and model (a
+    title, then project name (no icon; sidebar-v2-thread-cards), PR mark, provider mark and model (a
     failed or usage-limited card puts its error there instead, on one line in
     the meta line's own type and muted ink; the mark carries the colour), with
     the status mark trailing (20pt at card size everywhere, scaled whole from

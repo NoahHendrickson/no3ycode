@@ -719,22 +719,21 @@ function threadTimeTimestamp(thread: SidebarThreadSummary): string {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
    content-visibility skips offscreen rows; each kind's drawn height keeps the scrollbar honest
    while they are skipped. The li carries no padding of its own, so it equals the drawn card. */
-const CARD_INTRINSIC_SIZE: Record<"card" | "threadCard" | "compact", string> = {
+type CardShape = "card" | "compact" | "threadCard" | "sprintCard" | "sprintCompact";
+const CARD_INTRINSIC_SIZE: Record<CardShape, string> = {
   // 8 + 18 + 4 + 16 + 8, sidebarV2CardHeight() in custom/sidebarV2CardAlignment.
   card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_20px)]",
+  // The title line alone, 7 + 18 + 7, sidebarV2CompactCardHeight() (sidebar-v2-compact-cards).
+  compact: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
   // 8 + 18 + 2 + 16 + 8, sidebarV2ThreadCardHeight() (sidebar-v2-thread-cards).
   threadCard:
     "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_18px)]",
-  // The title line alone, 7 + 18 + 7, sidebarV2CompactCardHeight() (sidebar-v2-compact-cards).
-  compact: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
+  /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+     A sprint's title line is its tile, SPRINT_TILE_HEIGHT (26), not the 18px line. */
+  sprintCard: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_46px)]",
+  sprintCompact: "[contain-intrinsic-size:auto_40px]",
+  /* fork:end fork-sprint-tiles */
 };
-/* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
-   A sprint's title line is its tile, SPRINT_TILE_HEIGHT (26), not the 18px line. */
-const SPRINT_CARD_INTRINSIC_SIZE: Record<"card" | "compact", string> = {
-  card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_46px)]",
-  compact: "[contain-intrinsic-size:auto_40px]",
-};
-/* fork:end fork-sprint-tiles */
 /* fork:end sidebar-v2-card-rows */
 
 function JumpHintBadge(props: { label: string }) {
@@ -1689,30 +1688,53 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
   const sprintTile = isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null;
   /* fork:end fork-sprint-tiles */
+  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+     The card's shape, resolved once. Projects and Coordinators rows (inListSection) keep the full
+     card; sprints are listed only there (listSidebarSprints), so a thread card has no tile. */
+  const threadCard = props.inListSection !== true;
+  const cardShape: CardShape = threadCard
+    ? props.compact === true
+      ? "compact"
+      : "threadCard"
+    : sprintTile !== null
+      ? props.compact === true
+        ? "sprintCompact"
+        : "sprintCard"
+      : props.compact === true
+        ? "compact"
+        : "card";
+  // A thread card's lines sit closer and keep the room its centred status mark needs.
+  const cardLinesClassName = threadCard
+    ? cn(SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap, SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd)
+    : SIDEBAR_V2_CARD_ALIGNMENT.rowGap;
+  const cardStatusClassName = threadCard
+    ? SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus
+    : SIDEBAR_V2_TRAILING_OFFSET.cardStatus;
+  const cardProjectTitleHidden =
+    props.projectTitleHidden === true ||
+    /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+    props.hideProjectMark === true;
+  /* fork:end fork-chat-mode */
+  // The card shows no provider icon, so the model is named the way the iconless picker
+  // trigger names it: "Opus 5.5" for Claude, "Cursor Opus 5.5" for Cursor.
+  const cardModelName = triggerModelName(modelLabel, providerEntry, { iconShown: false });
+  /* fork:end sidebar-v2-thread-cards */
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
-     What leads a card's title: a sprint's tile, else on a compact card the project favicon (a
-     compact card has no repo line; under a project header the header names it). Chat mode
+     What leads a Projects or Coordinators card's title: a sprint's tile, else on a compact card
+     the project favicon (a compact card has no repo line; under a project header the header
+     names it). Thread cards lead with the title alone (sidebar-v2-thread-cards). Chat mode
      (fork-chat-mode) shows neither, as on the slim rows. */
   const titleLead =
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
     props.hideProjectMark === true ||
     /* fork:end fork-chat-mode */
-    /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-       The thread list's cards lead with the title alone (owner, 2026-12-05). */
-    props.inListSection !== true
-      ? /* fork:end sidebar-v2-thread-cards */
-        /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-        null
-      : /* fork:end fork-chat-mode */ (sprintTile ??
+    threadCard
+      ? null
+      : (sprintTile ??
         (props.compact === true && props.projectTitleHidden !== true ? (
           <SidebarV2CompactCardLead project={props.project} />
         ) : null));
   /* fork:end sidebar-v2-compact-cards */
-  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-     The thread list's card: title over the project and model, the status mark centred on the
-     card. Projects and Coordinators rows keep the full card (owner, 2026-12-05). */
-  const threadCard = props.inListSection !== true;
-  /* fork:end sidebar-v2-thread-cards */
   const draftIndicator = hasUnsentDraft ? (
     <Tooltip>
       <TooltipTrigger
@@ -1953,15 +1975,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         "list-none [content-visibility:auto]",
         sortable?.isDragging && "z-20 opacity-80",
         /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
-        /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
-        threadCard
-          ? CARD_INTRINSIC_SIZE[props.compact === true ? "compact" : "threadCard"]
-          : /* fork:end sidebar-v2-thread-cards */
-            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
-            (sprintTile === null ? CARD_INTRINSIC_SIZE : SPRINT_CARD_INTRINSIC_SIZE)[
-              /* fork:end fork-sprint-tiles */
-              props.compact === true ? "compact" : "card"
-            ],
+        CARD_INTRINSIC_SIZE[cardShape],
         /* fork:end sidebar-v2-card-rows */
       )}
     >
@@ -1995,8 +2009,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
               Two rows: title and repo. The title line carries the prompt and,
               trailing, the hover actions and the status mark; the repo line
-              starts on the prompt's own edge. Drawn height 54; the li adds
-              nothing, so contain-intrinsic-size is that exact value. */}
+              starts on the prompt's own edge. Drawn height 54 (a thread
+              card's 52); the li adds nothing, so contain-intrinsic-size is
+              that exact value. */}
         {/* fork:end sidebar-v2-card-rows */}
         {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
               Figma 364:17299: px-12 py-8, 4px between the rows — every value
@@ -2005,15 +2020,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         <div
           className={cn(
             "relative z-10 flex flex-col",
-            /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-               Lines 2px apart, and the trailing room the centred status box sits in. */
-            threadCard
-              ? [
-                  SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
-                  SIDEBAR_V2_CARD_ALIGNMENT.threadCardEnd,
-                ]
-              : /* fork:end sidebar-v2-thread-cards */
-                SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
+            /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+            cardLinesClassName,
+            /* fork:end sidebar-v2-thread-cards */
             SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
             /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
             props.compact === true
@@ -2070,8 +2079,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {/* fork:end sidebar-v2-card-rows */}
               {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
                   The repo line's facts as marks, leading the trailing group
-                  so the title truncates against them. */}
-              {props.compact === true ? (
+                  so the title truncates against them. A thread card has no
+                  repo line either (sidebar-v2-thread-cards), so it draws them too. */}
+              {props.compact === true || threadCard ? (
                 <SidebarV2ThreadCardCompactMarks
                   isRemote={isRemote}
                   terminalSlot={terminalStatusIcon}
@@ -2086,7 +2096,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   target and it cannot fit in an 18px cell. The cell
                   is centred in the title line, so it overhangs 3px into the
                   py-2 above and through the 4px row gap below — flush with,
-                  never over, the repo line. 0px of clearance is what the
+                  never over, the repo line (a thread card's 2px gap lets the
+                  fill take the subtitle's top 1px, inside its 16px line box
+                  and above any glyph). 0px of clearance is what the
                   design's 54px leaves once the hit target holds its 24px
                   WCAG floor (see custom/sidebarV2TrailingColumn — that
                   floor is design-wide, not this cell's private call).
@@ -2154,12 +2166,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 className={cn(
                   "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
                   SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-                  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-                     A thread card's mark is centred on the whole card, on the same trailing axis. */
-                  threadCard
-                    ? SIDEBAR_V2_CARD_ALIGNMENT.threadCardStatus
-                    : /* fork:end sidebar-v2-thread-cards */
-                      SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+                  cardStatusClassName,
+                  /* fork:end sidebar-v2-thread-cards */
                   isSwept && "hidden",
                 )}
               >
@@ -2173,34 +2182,21 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {isSwept ? sweepBadge : null}
             </span>
           </div>
-          {/* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-              A thread card's second line is the project and the model; the hover
-              card keeps the rest. Named as on the full card. */}
-          {props.compact !== true && threadCard ? (
+          {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
+              The second line, by shape: none on a compact card, the project and model on a
+              thread card (sidebar-v2-thread-cards), else the full repo line. */}
+          {props.compact === true ? null : cardShape === "threadCard" ? (
             <SidebarV2ThreadCardSubtitle
               projectTitle={props.projectTitle}
-              projectTitleHidden={
-                props.projectTitleHidden === true || props.hideProjectMark === true
-              }
-              modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
+              projectTitleHidden={cardProjectTitleHidden}
+              modelLabel={cardModelName}
             />
-          ) : null}
-          {/* fork:end sidebar-v2-thread-cards */}
-          {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
-          {props.compact === true ||
-          /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
-          threadCard ? null : (
-            /* fork:end sidebar-v2-thread-cards */
+          ) : (
             /* fork:end sidebar-v2-compact-cards */
             <SidebarV2ThreadCardMeta
               projectTitle={props.projectTitle}
               /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
-              projectTitleHidden={
-                props.projectTitleHidden === true ||
-                /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                props.hideProjectMark === true
-                /* fork:end fork-chat-mode */
-              }
+              projectTitleHidden={cardProjectTitleHidden}
               /* fork:end sidebar-v2-project-grouping */
               /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The project favicon, pre-built above beside the terminal glyph. */
@@ -2226,12 +2222,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                  The PR badge, pre-built above: a link with upstream's tone and
                  click routing, so it stays on the row's side of the seam.
-                 The card shows no provider icon, so the model is named the way
-                 the iconless picker trigger names it: "Opus 5.5" for Claude,
-                 "Cursor Opus 5.5" for Cursor. The tooltip keeps modelLabel
-                 beside its icon. */
+                 The tooltip keeps modelLabel beside its icon. */
               prSlot={prBadge}
-              modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
+              modelLabel={cardModelName}
               /* fork:end sidebar-v2-card-rows */
               isRemote={isRemote}
             />

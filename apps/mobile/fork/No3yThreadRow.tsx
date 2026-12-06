@@ -68,6 +68,9 @@ import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark } from "./No3yStatusMark";
 
 /** "claude-opus-5-5" reads "Opus 5.5": the provider mark beside it already names the family. */
+/** A card's lines under its 16pt title, 1pt smaller (owner, 2026-12-05). */
+const CARD_META_TYPE = { fontSize: 15, lineHeight: 18 } as const;
+
 function no3yModelLabel(model: string): string {
   return formatModelSlugName(model).replace(/^Claude /, "");
 }
@@ -754,14 +757,13 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                 {(statusKind === "failed" || statusKind === "limited") &&
                 thread.runtime?.lastError ? (
                   // The meta line's own type and ink, as the Mac's card; the status mark carries
-                  // the warning colour. Lines under the title are 1pt smaller than it (owner).
+                  // the warning colour.
                   <Text
                     numberOfLines={1}
                     style={{
                       flex: 1,
                       ...NO3Y_FONT.regular,
-                      fontSize: 15,
-                      lineHeight: 18,
+                      ...CARD_META_TYPE,
                       color: palette.metaInk,
                     }}
                   >
@@ -783,14 +785,14 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                         style={{
                           flexShrink: 1,
                           ...NO3Y_FONT.regular,
-                          fontSize: 15,
-                          lineHeight: 18,
+                          ...CARD_META_TYPE,
                           color: palette.metaInk,
                         }}
                       >
                         {props.project?.title ?? "No folder"}
                       </Text>
                     </View>
+                    {prMark}
                     {providerMark ? (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                         {providerMark}
@@ -799,8 +801,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                           style={{
                             maxWidth: 120,
                             ...NO3Y_FONT.regular,
-                            fontSize: 15,
-                            lineHeight: 18,
+                            ...CARD_META_TYPE,
                             color: palette.metaInk,
                           }}
                         >
