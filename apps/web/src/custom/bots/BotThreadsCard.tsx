@@ -1,16 +1,13 @@
 /**
- * A bot panel's thread card — the sprint panel's (`fork-sprints`) and the coordinator's
- * (`fork-coordinator-threads`): mark, title and time over one muted line of what it is doing or
- * its state; a card that needs input shows its question there, its pull request on a line below. With Detailed cards, its pull requests and model under the title and
- * what it is doing under the mark's arm; with Compact cards, its title line alone.
+ * A bot panel's thread card (`fork-sprints`, `fork-coordinator-threads`): title over one muted
+ * line of what it is doing or its state, or its question with its pull request below. Detailed
+ * cards add pull requests and model; Compact cards keep the title line alone.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ComponentProps, ReactNode } from "react";
-
-import { cn } from "~/lib/utils";
 
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
 import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
@@ -66,7 +63,7 @@ export function BotThreadsCard(props: {
 
 type BotThreadsCardViewProps = Omit<
   ComponentProps<typeof BotThreadsRowFrame>,
-  "detail" | "arm" | "marks" | "end"
+  "detail" | "arm" | "marks"
 > & {
   /** Its own pull request, then its other merged ones, newest first. */
   readonly pullRequests: ReadonlyArray<BotThreadRowChip>;
@@ -96,49 +93,66 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line over the pull request's mark and what the thread is doing, its state or its
-    PR's checks; a card that needs input shows its question, then its pull request's mark on a
-    line below. Nothing the mark, dot or section already says: no Done, Idle or PR state (owner). */
+/** The title line over the card's question, else its status line. */
 function SimpleCard(props: BotThreadsCardViewProps) {
-  const { question } = props;
   const own = props.pullRequests[0];
   const mark =
     own === undefined ? null : <BotPullRequestMark number={own.number} state={own.state ?? null} />;
-  const words =
-    props.statusLine ??
-    (props.status == null || ("tone" in props.status && props.status.tone === "done")
-      ? null
-      : props.status.label) ??
-    (own?.checks == null ? null : CHECKS_WORDS[own.checks]);
   return (
     <BotThreadsRowFrame
       {...props}
       detail={
-        question === null && mark === null && words === null ? null : (
-          <span
-            className={cn(
-              "flex min-w-0 text-sidebar-label text-muted-foreground",
-              question === null ? "items-center gap-1.5" : "flex-col items-start gap-1",
-            )}
-            data-fork-bot-row-status=""
-          >
-            {question === null ? (
-              <>
-                {mark}
-                {words === null ? null : <span className="min-w-0 truncate">{words}</span>}
-              </>
-            ) : (
-              <>
-                <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
-                  {question}
-                </span>
-                {mark}
-              </>
-            )}
-          </span>
+        props.question === null ? (
+          <StatusLine
+            mark={mark}
+            words={
+              props.statusLine ??
+              statusWords(props.status) ??
+              (own?.checks == null ? null : CHECKS_WORDS[own.checks])
+            }
+          />
+        ) : (
+          <QuestionLine question={props.question} mark={mark} />
         )
       }
     />
+  );
+}
+
+/** A status worth its words. Done, like Idle and a PR's state, repeats what the dot, the PR's
+    mark or the section already says, so it says nothing (owner, 2026-12-05). */
+function statusWords(status: BotThreadsCardViewProps["status"]): string | null {
+  if (status == null || (status.mark === "dot" && status.tone === "done")) return null;
+  return status.label;
+}
+
+/** The PR's mark then what the thread is doing, its state or its PR's checks; no line when there
+    is none of these. */
+function StatusLine(props: { readonly mark: ReactNode; readonly words: string | null }) {
+  if (props.mark === null && props.words === null) return null;
+  return (
+    <span
+      className="flex min-w-0 items-center gap-1.5 text-sidebar-label text-muted-foreground"
+      data-fork-bot-row-status=""
+    >
+      {props.mark}
+      {props.words === null ? null : <span className="min-w-0 truncate">{props.words}</span>}
+    </span>
+  );
+}
+
+/** A card that needs input: its open question on up to two lines, then its PR's mark. */
+function QuestionLine(props: { readonly question: string; readonly mark: ReactNode }) {
+  return (
+    <span
+      className="flex min-w-0 flex-col items-start gap-1 text-sidebar-label text-muted-foreground"
+      data-fork-bot-row-status=""
+    >
+      <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
+        {props.question}
+      </span>
+      {props.mark}
+    </span>
   );
 }
 

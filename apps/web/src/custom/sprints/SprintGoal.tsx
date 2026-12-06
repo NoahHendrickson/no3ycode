@@ -1,7 +1,8 @@
 /**
- * A sprint's goal, opened from its Context tab — see `.fork/customizations.yaml#fork-sprints`. The goal is the first
- * `Goal:` line of PLAN.md. A save reads the file fresh and rewrites only that line, so the sprint's
- * own changes to the rest of the plan stay, and tells the sprint on its next message.
+ * A sprint's goal, opened from its Context tab — see `.fork/customizations.yaml#fork-sprints`.
+ * The goal is the first `Goal:` line of PLAN.md. A save reads the file fresh and rewrites only
+ * that line, so the sprint's own changes to the rest of the plan stay, and tells the sprint on its
+ * next message.
  */
 import type { ScopedThreadRef } from "@t3tools/contracts";
 

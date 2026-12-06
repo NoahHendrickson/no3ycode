@@ -379,8 +379,6 @@ export function BotThreadsRowFrame(props: {
   readonly marks?: ReactNode;
   /** The time's slot, when something more than the time fills it (a card's row actions). */
   readonly trailing?: ReactNode;
-  /** After the time's slot, at the title line's end (a simple card's provider mark). */
-  readonly end?: ReactNode;
 }) {
   const { onContextMenu } = props;
   return (
@@ -426,7 +424,6 @@ export function BotThreadsRowFrame(props: {
               {props.time}
             </span>
           )}
-          {props.end}
         </span>
         {props.arm === true ? (
           // Turns 3/8 of a status line above the detail's end: the middle of its lowercase letters.

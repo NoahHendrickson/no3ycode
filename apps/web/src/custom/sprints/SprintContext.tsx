@@ -6,20 +6,20 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import type { ProjectListEntriesResult, ScopedThreadRef } from "@t3tools/contracts";
+import { FORK_BOT_CREW_FILE } from "@t3tools/shared/forkBotTags";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { useRef, useState } from "react";
+import { type ReactElement, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
-import { SPRINT_PLAN_FILE } from "@t3tools/client-runtime/fork-sprint-threads";
+import { SPRINT_MEMORY_FILE, SPRINT_PLAN_FILE } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import { NoSprintFileAccess, SprintFileEditor, useSprintFile } from "./SprintFileEditor";
 import { GOAL_LENS, SprintGoal } from "./SprintGoal";
-import { SPRINT_CONTEXT_FILES } from "./sprintPanelState";
 import { useAddSprintContext } from "./useAddSprintContext";
 import { useSprintReadKey } from "./useSprintReadKey";
 
@@ -27,34 +27,42 @@ const NO_LIST = Atom.make(AsyncResult.initial<ProjectListEntriesResult, never>(f
   Atom.withLabel("sprint-context:none"),
 );
 
-const FILES = {
-  instructions: {
+/** The sprint's own markdown files under the goal. */
+const CONTEXT_FILES = [
+  {
+    id: "instructions",
+    // CREW.md: the server adds it to each launched thread's first message, and CLAUDE.md imports it.
+    path: FORK_BOT_CREW_FILE,
     label: "Instructions",
     description:
       "Your standing instructions. The project follows them, and every thread it starts gets them in its first message.",
     placeholder: "For example: Keep every change behind a flag.",
+    announceEdits: true,
   },
-  memory: {
+  {
+    id: "memory",
+    path: SPRINT_MEMORY_FILE,
     label: "Memory",
     description:
       "What every thread should know: decisions, constraints, gotchas. Threads read it when they start and add to it.",
     placeholder: undefined,
+    // The turn hook shows MEMORY.md whenever it changed, whoever changed it.
+    announceEdits: false,
   },
-} as const satisfies Record<keyof typeof SPRINT_CONTEXT_FILES, unknown>;
+] as const;
 
-type ContextItem =
-  | { readonly kind: "goal" }
-  | { readonly kind: keyof typeof SPRINT_CONTEXT_FILES }
-  | { readonly kind: "library"; readonly file: string };
+/** What an open item shows: its name over its editor. */
+interface OpenContext {
+  readonly title: string;
+  readonly body: ReactElement;
+}
 
 export function SprintContext(props: {
   readonly sprintRef: ScopedThreadRef;
   readonly folder: string;
 }) {
-  const [open, setOpen] = useState<ContextItem | null>(null);
+  const [open, setOpen] = useState<OpenContext | null>(null);
   if (open === null) return <SprintContextList {...props} onOpen={setOpen} />;
-  const title =
-    open.kind === "goal" ? "Goal" : open.kind === "library" ? open.file : FILES[open.kind].label;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
@@ -62,30 +70,9 @@ export function SprintContext(props: {
           <ChevronLeftIcon />
           Context
         </Button>
-        <span className="min-w-0 truncate text-sm text-foreground">{title}</span>
+        <span className="min-w-0 truncate text-sm text-foreground">{open.title}</span>
       </div>
-      {open.kind === "goal" ? (
-        <SprintGoal sprintRef={props.sprintRef} folder={props.folder} />
-      ) : open.kind === "library" ? (
-        <SprintFileEditor
-          sprintRef={props.sprintRef}
-          folder={props.folder}
-          relativePath={`${SPRINT_CONTEXT_DIRECTORY}/${open.file}`}
-          description="In the project's library. The project and its threads read it when the work touches it."
-          announceEdits={false}
-        />
-      ) : (
-        <SprintFileEditor
-          sprintRef={props.sprintRef}
-          folder={props.folder}
-          relativePath={SPRINT_CONTEXT_FILES[open.kind]}
-          description={FILES[open.kind].description}
-          placeholder={FILES[open.kind].placeholder}
-          // The turn hook shows MEMORY.md whenever it changed, whoever changed it.
-          announceEdits={open.kind === "instructions"}
-          markdown
-        />
-      )}
+      {open.body}
     </div>
   );
 }
@@ -93,21 +80,22 @@ export function SprintContext(props: {
 function SprintContextList(props: {
   readonly sprintRef: ScopedThreadRef;
   readonly folder: string;
-  readonly onOpen: (item: ContextItem) => void;
+  readonly onOpen: (open: OpenContext) => void;
 }) {
-  const { environmentId } = props.sprintRef;
+  const { sprintRef, folder, onOpen } = props;
+  const { environmentId } = sprintRef;
   const { canReadFiles } = useFilesystemReadAccess(environmentId);
   const addContext = useAddSprintContext();
   const fileInput = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
-  const readKey = useSprintReadKey(props.sprintRef);
-  const goal = useSprintFile(props.sprintRef, props.folder, SPRINT_PLAN_FILE, GOAL_LENS);
+  const readKey = useSprintReadKey(sprintRef);
+  const goal = useSprintFile(sprintRef, folder, SPRINT_PLAN_FILE, GOAL_LENS);
   // Bumped after each add, so the list reads the folder again past the query's cache.
   const [revision, setRevision] = useState(0);
   const query = canReadFiles
     ? projectEnvironment.listEntries({
         environmentId,
-        input: { cwd: props.folder, directoryPath: SPRINT_CONTEXT_DIRECTORY },
+        input: { cwd: folder, directoryPath: SPRINT_CONTEXT_DIRECTORY },
       })
     : NO_LIST;
   const result = useAtomValue(revisionedQuery(query, readKey(revision)));
@@ -122,10 +110,18 @@ function SprintContextList(props: {
   const add = async (list: FileList | null) => {
     if (list === null || list.length === 0) return;
     setAdding(true);
-    await addContext({ environmentId, cwd: props.folder, folder: "" }, Array.from(list));
+    await addContext({ environmentId, cwd: folder, folder: "" }, Array.from(list));
     setAdding(false);
     setRevision((current) => current + 1);
   };
+
+  const goalLine = goal.unreadable
+    ? "Could not read the goal."
+    : goal.disk === null
+      ? ""
+      : goal.disk === ""
+        ? "No goal yet."
+        : goal.disk;
 
   if (!canReadFiles) return <NoSprintFileAccess />;
   return (
@@ -143,17 +139,34 @@ function SprintContextList(props: {
       <ul className="-mx-1.5 flex flex-col">
         <ContextRow
           title="Goal"
-          detail={goal.disk === null ? "" : goal.view.value || "No goal yet."}
-          onOpen={() => props.onOpen({ kind: "goal" })}
+          detail={goalLine}
+          onOpen={() =>
+            onOpen({ title: "Goal", body: <SprintGoal sprintRef={sprintRef} folder={folder} /> })
+          }
           testId="sprint-context-goal"
         />
-        {(["instructions", "memory"] as const).map((kind) => (
+        {CONTEXT_FILES.map((file) => (
           <ContextRow
-            key={kind}
-            title={FILES[kind].label}
-            detail={FILES[kind].description}
-            onOpen={() => props.onOpen({ kind })}
-            testId={`sprint-context-${kind}`}
+            key={file.id}
+            title={file.label}
+            detail={file.description}
+            onOpen={() =>
+              onOpen({
+                title: file.label,
+                body: (
+                  <SprintFileEditor
+                    sprintRef={sprintRef}
+                    folder={folder}
+                    relativePath={file.path}
+                    description={file.description}
+                    placeholder={file.placeholder}
+                    announceEdits={file.announceEdits}
+                    markdown
+                  />
+                ),
+              })
+            }
+            testId={`sprint-context-${file.id}`}
           />
         ))}
       </ul>
@@ -194,7 +207,20 @@ function SprintContextList(props: {
               <button
                 type="button"
                 className="w-full truncate rounded-md px-1.5 py-1 text-left text-sm text-foreground hover:bg-accent"
-                onClick={() => props.onOpen({ kind: "library", file })}
+                onClick={() =>
+                  onOpen({
+                    title: file,
+                    body: (
+                      <SprintFileEditor
+                        sprintRef={sprintRef}
+                        folder={folder}
+                        relativePath={`${SPRINT_CONTEXT_DIRECTORY}/${file}`}
+                        description="In the project's library. The project and its threads read it when the work touches it."
+                        announceEdits={false}
+                      />
+                    ),
+                  })
+                }
               >
                 {file}
               </button>

@@ -4,6 +4,7 @@
  * title: the open tab shows its icon and name, the others their icon alone. Threads stays the
  * panel's own list.
  */
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import type { ComponentType } from "react";
@@ -103,5 +104,12 @@ export function SprintPanelTabContent(props: {
   const folder = useQuietThreadShell(props.sprintRef)?.worktreePath ?? null;
   if (props.tab === "pullRequests") return <SprintPullRequests sprintRef={props.sprintRef} />;
   if (folder === null) return null;
-  return <SprintContext sprintRef={props.sprintRef} folder={folder} />;
+  // Keyed by sprint, so an open item and its draft never carry over to another sprint's files.
+  return (
+    <SprintContext
+      key={scopedThreadKey(props.sprintRef)}
+      sprintRef={props.sprintRef}
+      folder={folder}
+    />
+  );
 }

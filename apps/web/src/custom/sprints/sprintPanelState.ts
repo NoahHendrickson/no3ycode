@@ -4,13 +4,12 @@
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { FORK_BOT_CREW_FILE } from "@t3tools/shared/forkBotTags";
 import { create } from "zustand";
 
 import { readThreadShell } from "~/state/entities";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
-import { isSprintThread, SPRINT_MEMORY_FILE } from "@t3tools/client-runtime/fork-sprint-threads";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 export const SPRINT_PANEL_TABS = [
   { id: "threads", label: "Threads" },
@@ -23,13 +22,6 @@ export const SPRINT_PANEL_TABS = [
 export const SPRINT_PANEL_DEFAULT_WIDTH = 380;
 
 export type SprintPanelTab = (typeof SPRINT_PANEL_TABS)[number]["id"];
-
-/** The file Context's Instructions and Memory open, in the sprint's folder. */
-export const SPRINT_CONTEXT_FILES = {
-  // CREW.md: the server adds it to each launched thread's first message, and CLAUDE.md imports it.
-  instructions: FORK_BOT_CREW_FILE,
-  memory: SPRINT_MEMORY_FILE,
-} as const;
 
 export function isSprintPanelTab(value: unknown): value is SprintPanelTab {
   return SPRINT_PANEL_TABS.some((tab) => tab.id === value);
