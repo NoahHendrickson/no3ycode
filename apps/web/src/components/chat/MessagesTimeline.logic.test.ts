@@ -362,7 +362,7 @@ describe("deriveMessagesTimelineRows", () => {
         activeTurnStartedAt: fixture.time(5),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHosted,
+        forkHost: forkHosted ? { delegatedQuestionOf: () => null } : null,
       });
     const dividers = (visibleTurnItems: OrchestrationV2ProjectedTurnItem[], forkHosted = true) =>
       rowsFor(visibleTurnItems, forkHosted).filter((row) => row.kind === "context-compaction");
@@ -401,7 +401,7 @@ describe("deriveMessagesTimelineRows", () => {
         activeTurnStartedAt: fixture.time(5),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHosted: true,
+        forkHost: { delegatedQuestionOf: () => null },
       }).filter((row) => row.kind === "context-compaction"),
     ).toMatchObject([{ active: true }]);
     // The owner's own /compact and any failure stay.

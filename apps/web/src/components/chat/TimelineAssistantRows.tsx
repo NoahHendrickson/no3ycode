@@ -92,7 +92,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         ) : null}
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
         {row.forkThreadRows === undefined ? null : (
-          <ForkThreadRowList rows={row.forkThreadRows} className="mt-2" />
+          <ForkThreadRowList listId={row.id} rows={row.forkThreadRows} className="mt-2" />
         )}
         {/* fork:end fork-thread-launch-cards */}
         {row.showAssistantMeta ? (

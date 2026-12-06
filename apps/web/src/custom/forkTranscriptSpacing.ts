@@ -1,8 +1,7 @@
 /**
  * Even transcript spacing — see `.fork/customizations.yaml#fork-transcript-spacing`.
- * Reply text, tool rows and the live status line sit 24px apart. Each row tops up
- * the space its upper neighbour already draws, so only the short gaps grow.
- * A thread's question or approval card keeps the same 24px from the rows around it.
+ * Rows top up the space above them to 24px; a request card keeps 24px too, and 48px above the
+ * next turn's words, so it reads with the reply over it.
  */
 import type { CSSProperties } from "react";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
@@ -10,6 +9,7 @@ import { forkReportOfWorkEntry } from "./forkWorkReports";
 import type { ForkThreadHost } from "./threadLaunchCards/forkThreadHost";
 
 const FORK_TRANSCRIPT_GAP = 24;
+const CARD_TO_NEXT_TURN_GAP = 48;
 
 type Spacing = "reply" | "work" | "live" | "other";
 
@@ -105,19 +105,27 @@ function gapBetween(above: Box | undefined, below: Box): number {
   return spaced ? Math.max(0, FORK_TRANSCRIPT_GAP - (above.bottom + below.top)) : 0;
 }
 
-/** The room a request card on one side adds to reach 24px. Two rows that may each draw one add half
+/** The room a request card on one side adds to reach `gap`. Two rows that may each draw one add half
     each, so beside a request row that ends up drawing no card the gap is half. */
-function cardRoom(above: Box | undefined, below: Box | undefined): number {
+function cardRoom(
+  above: Box | undefined,
+  below: Box | undefined,
+  gap = FORK_TRANSCRIPT_GAP,
+): number {
   if (above === undefined || below === undefined) return 0;
   const drawn = above.bottom + gapBetween(above, below) + below.top;
-  const room = Math.max(0, FORK_TRANSCRIPT_GAP - drawn);
+  const room = Math.max(0, gap - drawn);
   return above.mayDrawCard && below.mayDrawCard ? room / 2 : room;
 }
 
 function gapsOf(above: Box | undefined, box: Box, below: Box | undefined): Gaps | null {
   const top = gapBetween(above, box);
   const cardAbove = box.mayDrawCard ? cardRoom(above, box) : 0;
-  const cardBelow = box.mayDrawCard ? cardRoom(box, below) : 0;
+  // Its own turn's words all come above a card (placeRequestCardsAfterReplies).
+  const nextTurn = below?.spacing === "reply" || below?.spacing === "other";
+  const cardBelow = box.mayDrawCard
+    ? cardRoom(box, below, nextTurn ? CARD_TO_NEXT_TURN_GAP : undefined)
+    : 0;
   return top + cardAbove + cardBelow === 0 ? null : { top, cardAbove, cardBelow };
 }
 

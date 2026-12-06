@@ -185,6 +185,8 @@ import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThr
 import { ForkThreadRowList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 import { forkMergeCardPlacesKey } from "~/custom/threadLaunchCards/forkMergeCards";
+import { ForkAnsweringRoom } from "~/custom/threadLaunchCards/ForkAnswering";
+import { useForkAnsweringHoldFor } from "~/custom/threadLaunchCards/forkAnsweringHold";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import { useNoeyLessZen } from "~/custom/noeyLessZen";
@@ -819,7 +821,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
        A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake, and shows
        the threads a turn started with its reply. */
-    forkHosted: forkThreadHost !== null,
+    forkHost: forkThreadHost,
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */
@@ -1002,6 +1004,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onSizeChanged: handleAnchorSizeChanged,
       }
     : undefined;
+  /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+  const forkPlacesKey = forkMergeCardPlacesKey(rows, activeThreadEnvironmentId);
+  const forkAnsweringHold = useForkAnsweringHoldFor(listRef, listIdentityKey, {
+    placesKey: forkPlacesKey,
+    inline: forkThreadHost !== null,
+  });
+  /* fork:end fork-thread-launch-cards */
   const maintainVisibleContentPosition = {
     data: true,
     size: true,
@@ -1274,7 +1283,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onOpenTurnDiff,
     /* fork:end fork-inline-turn-diff */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-    forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),
+    forkMergeCardPlacesKey: forkPlacesKey,
+    forkAnsweringHold,
     /* fork:end fork-thread-launch-cards */
     onOpenThread,
     renderHtmlRender,
@@ -1413,6 +1423,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
           }
         })
       : null;
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    if (viewport) viewport.forkAnswering = forkAnsweringHold;
+    /* fork:end fork-thread-launch-cards */
     viewportRef.current = viewport;
     const stopPreservingReadingPosition = scrollNode
       ? preserveReadingPosition(scrollNode, shouldPreserveReadingPosition)
@@ -1574,6 +1587,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
           </div>
         </TimelineRowCtx>
       ) : null}
+      {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
+      {forkThreadHost === null ? null : <ForkAnsweringRoom rows={rows} hold={forkAnsweringHold} />}
+      {/* fork:end fork-thread-launch-cards */}
     </TimelineListFooter>
   );
 
@@ -1952,7 +1968,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "html-render" ? <HtmlRenderTimelineRow row={row} /> : null}
       {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
       {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-      {row.kind === "fork-thread-launch" ? <ForkThreadRowList rows={row.launches} /> : null}
+      {row.kind === "fork-thread-launch" ? (
+        <ForkThreadRowList listId={row.id} rows={row.launches} />
+      ) : null}
       {/* fork:end fork-thread-launch-cards */}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}

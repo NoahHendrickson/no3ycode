@@ -40,6 +40,7 @@ const thread = (id: string, list: number, own: number, waitsOn?: number) =>
   ({
     ref: ref(id),
     list,
+    listId: `list-${list}`,
     rowId: `row-${id}`,
     latestRunId: null,
     branch: `b${own}`,
@@ -54,6 +55,7 @@ const thread = (id: string, list: number, own: number, waitsOn?: number) =>
   }) as ForkMergeCardThread & {
     ref: ReturnType<typeof ref>;
     list: number;
+    listId: string;
     rowId: string;
     latestRunId: null;
   };
@@ -115,7 +117,7 @@ describe("forkThreadRowItems", () => {
   it("puts the card at its anchor row and drops its other threads' rows", () => {
     const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
     const rows = [launch("a"), launch("other"), launch("b"), launch(null)];
-    expect(drawn(rows, { merge: [card!], needsYou: null }, [], env)).toEqual([
+    expect(drawn("list-0", rows, { merge: [card!], needsYou: null }, [], env)).toEqual([
       "card:row-a",
       "row:row-other",
       "row:row-null",
@@ -126,7 +128,13 @@ describe("forkThreadRowItems", () => {
     const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
     const rows = [launch("x"), launch("a"), launch("m"), launch("y"), launch("n"), launch("m")];
     expect(
-      drawn(rows, { merge: [card!], needsYou: null }, [merged("a"), merged("m"), merged("n")], env),
+      drawn(
+        "list-0",
+        rows,
+        { merge: [card!], needsYou: null },
+        [merged("a"), merged("m"), merged("n")],
+        env,
+      ),
     ).toEqual(["row:row-x", "card:row-a", "strip:m+n", "row:row-y"]);
   });
 
@@ -137,9 +145,10 @@ describe("forkThreadRowItems", () => {
       { mergeOnly: true, mergeWindow: { after: first!, until: second! } },
       { mergeWindow: { after: second!, until: null } },
     ];
-    const replies = (...threads: Parameters<typeof forkThreadRowItems>[2]) =>
+    const replies = (...threads: Parameters<typeof forkThreadRowItems>[3]) =>
       windows.map((window) =>
         drawn(
+          "list-0",
           [{ ...launch("a"), ...window } as ForkThreadRow],
           { merge: [], needsYou: null },
           threads,
@@ -230,7 +239,7 @@ describe("needs-you placement", () => {
       waiting(thread("a", 0, 1), { askList: 1 }),
       waiting(thread("b", 4, 2), { ready: true }),
     ]);
-    expect(atRow.needsYou?.anchor).toEqual({ kind: "row", rowId: "row-b" });
+    expect(atRow.needsYou?.anchor).toEqual({ kind: "row", listId: "list-4", rowId: "row-b" });
   });
 
   it("takes its threads' rows out of a reply and stands at its anchor row", () => {
@@ -244,18 +253,54 @@ describe("needs-you placement", () => {
       waiting(thread("c", 1, 3), {}),
     ]);
     // At the same place a report wins (it is where the question is), so no row draws the card.
-    expect(drawn(rows, atReport, [], env)).toEqual(["row:row-c"]);
+    expect(drawn("list-0", rows, atReport, [], env)).toEqual(["row:row-c"]);
     const atRow = placeForkTimelineCards([
       waiting(thread("a", 0, 1), { askList: 0 }),
       waiting(thread("b", 2, 2), { askList: 0 }),
     ]);
-    expect(drawn(rows, atRow, [], env)).toEqual(["row:row-c", "card:needs-you:row-b"]);
+    expect(drawn("list-2", rows, atRow, [], env)).toEqual(["row:row-c", "card:needs-you:row-b"]);
     // A thread that asks after its PR merged keeps its merge strip line beside the card.
     const merged = [{ key: scopedThreadKey(ref("b")), mergedAt: null }];
-    expect(drawn(rows, atRow, merged, env)).toEqual([
+    expect(drawn("list-2", rows, atRow, merged, env)).toEqual([
       "row:row-c",
       "card:needs-you:row-b",
       "strip:row-b",
     ]);
+  });
+
+  it("keeps a held card's lines and place while what its ready lines say stays live", () => {
+    const asking = waiting(thread("a", 0, 1), { askList: 0 });
+    const ready = [thread("b", 2, 2), thread("c", 2, 3)].map((base) =>
+      waiting(base, { ready: true }),
+    );
+    const held = placeForkTimelineCards([asking, ...ready]);
+    expect(held.needsYou?.mergeAll).toHaveLength(2);
+    // b's row moves on to a later reply, its thread works again, and another question arrives.
+    const [b, c] = ready;
+    const moved = { ...b!, list: 5, listId: "list-5", busy: true };
+    const asked = waiting(thread("d", 6, 4), { askList: 6 });
+    const now = placeForkTimelineCards([asking, c!, moved, asked], held);
+    expect(now.needsYou?.lines.map(({ kind, threadRef }) => [kind, threadRef.threadId])).toEqual([
+      ["ask", "a"],
+      ["ready", "b"],
+      ["ready", "c"],
+    ]);
+    expect(now.needsYou?.lines.slice(1)).toMatchObject([
+      { stage: { kind: "working" } },
+      { stage: { kind: "ready" } },
+    ]);
+    expect(now.needsYou?.mergeAll?.every(({ stage }) => stage.kind === "ready")).toBe(false);
+    // b turns to another ready PR, which the card does not show, so Merge all must not take it.
+    const next = waiting(thread("b", 2, 8), { ready: true });
+    expect(placeForkTimelineCards([asking, next, c!], held).needsYou?.mergeAll).toBeNull();
+    const env = EnvironmentId.make("env");
+    const drawn = (listId: string, row: ForkThreadRow) =>
+      forkThreadRowItems(listId, [row], now, [], env).map(({ id }) => id);
+    expect(drawn("list-2", { ...launch("b"), mergeOnly: true } as ForkThreadRow)).toEqual([
+      "needs-you:row-b",
+    ]);
+    expect(drawn("list-5", launch("b"))).toEqual([]);
+    // Held with nothing stacked, a ready PR does not pull the question into a card.
+    expect(placeForkTimelineCards([asking, b!], { needsYou: null }).needsYou).toBeNull();
   });
 });

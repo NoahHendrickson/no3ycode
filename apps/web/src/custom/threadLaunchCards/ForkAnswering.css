@@ -1,0 +1,6 @@
+/* A held card's row keeps the space above the card it had when the hold began, over its inline
+   gaps (forkTranscriptSpacing) — see `.fork/customizations.yaml#fork-thread-launch-cards`. */
+[data-fork-answering-row] {
+  padding-top: var(--fork-held-top) !important;
+  --fork-request-card-above: var(--fork-held-above) !important;
+}
