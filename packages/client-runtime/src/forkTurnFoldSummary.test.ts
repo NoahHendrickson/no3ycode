@@ -1,9 +1,10 @@
-/* oxlint-disable t3code/no-untranslated-copy -- test data (fork copy stays English, fork-i18n-catalog) */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { WorkLogEntry } from "~/session-logic";
-import { forkTurnFoldSummary } from "./forkTurnFoldSummary.logic";
-import { m } from "~/i18n/messages";
+import { mFallback } from "gt-i18n";
+
+import { forkTurnFoldSummary } from "./forkTurnFoldSummary.ts";
+
+type WorkLogEntry = Parameters<typeof forkTurnFoldSummary>[0][number];
 
 let id = 0;
 const entry = (fields: Partial<WorkLogEntry>): WorkLogEntry => ({
@@ -27,7 +28,8 @@ const t3Tool = (toolName: string, input: unknown) =>
     structuredPayload: { type: "dynamic_tool", toolName, input } as never,
   });
 
-const summary = (...entries: WorkLogEntry[]) => forkTurnFoldSummary(entries, m);
+const summary = (...entries: WorkLogEntry[]) =>
+  forkTurnFoldSummary(entries, null, mFallback)?.forkSummary.text ?? null;
 
 describe("forkTurnFoldSummary", () => {
   it("leads with the last thought's heading", () => {
@@ -78,8 +80,8 @@ describe("forkTurnFoldSummary", () => {
     expect(
       summary({
         ...deferred,
-        projectedItem: {
-          item: { deferredWork: { cursor: "c", itemCount: 151, lastOrdinal: 151 } },
+        structuredPayload: {
+          deferredWork: { cursor: "c", itemCount: 151, lastOrdinal: 151 },
         } as never,
       }),
     ).toBeNull();

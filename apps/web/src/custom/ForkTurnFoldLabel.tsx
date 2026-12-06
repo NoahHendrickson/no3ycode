@@ -1,4 +1,4 @@
-import type { ForkTurnFoldSummary } from "./forkTurnFoldSummary.logic";
+import type { ForkTurnFoldSummary } from "@t3tools/client-runtime/fork-turn-fold-summary";
 
 /** A finished turn's fold label: what it did, cut to one line, and its time, which always shows.
     Without a summary it is upstream's label. See `.fork/customizations.yaml#fork-turn-fold-summary`. */
