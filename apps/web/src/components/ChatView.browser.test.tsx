@@ -548,14 +548,18 @@ it("a mounted thread view lets go of the thread structures it has replaced", asy
     await open(other.id, "Answer 2 for other.");
   }
   // The thread keeps its latest structure, and the timeline may remember the one before it.
-  // Pending work can hold an old structure briefly on a slow machine, so collect until it settles.
-  await vi.waitFor(async () => {
+  // fork:begin ci-runners — see .fork/customizations.yaml#ci-runners
+  // Pending work can hold an old structure briefly, so collect again after an idle frame. Counted,
+  // not timed: on a hosted runner one collection can outlast vi.waitFor's whole second.
+  let kept: number[] = [];
+  for (let collections = 0; collections < 3; collections++) {
+    await new Promise((resolve) => requestIdleCallback(resolve));
     await cdp().send("HeapProfiler.collectGarbage");
-    const kept = shown
-      .slice(0, -2)
-      .flatMap((structure, round) => (structure.deref() ? [round] : []));
-    expect(kept).toEqual([]);
-  });
+    kept = shown.slice(0, -2).flatMap((structure, round) => (structure.deref() ? [round] : []));
+    if (kept.length === 0) break;
+  }
+  expect(kept).toEqual([]);
+  // fork:end ci-runners
 });
 
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {
