@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import { forkSpaceTranscript, forkTranscriptGapStyle } from "./forkTranscriptSpacing";
+import type { ForkThreadHost } from "./threadLaunchCards/forkThreadHost";
 
 const row = (fields: object) => fields as unknown as MessagesTimelineRow;
 const reply = (showAssistantMeta = false) =>
@@ -18,7 +19,7 @@ const subagent = row({
 });
 
 const gaps = (rows: MessagesTimelineRow[]) =>
-  forkSpaceTranscript(rows).map((row) => forkTranscriptGapStyle(row)?.paddingTop ?? 0);
+  forkSpaceTranscript(rows, null).map((row) => forkTranscriptGapStyle(row)?.paddingTop ?? 0);
 
 describe("forkSpaceTranscript gaps", () => {
   it.each([
@@ -39,27 +40,74 @@ describe("forkSpaceTranscript gaps", () => {
   });
 });
 
+describe("forkSpaceTranscript request cards", () => {
+  const host = { delegatedQuestionOf: () => null } as unknown as ForkThreadHost;
+  const report = (request?: "question", continuesWorkLog = true) => {
+    const source = {
+      kind: "system",
+      forkWorkReport: { threadId: "t", ...(request && { request: { id: "r", kind: request } }) },
+    };
+    const item = { type: "notification", source };
+    const entry = {
+      id: "turn-item:message:message%3Afork-bot-work-report%3At%3Ar",
+      label: "t",
+      itemType: "notification",
+      projectedItem: { item },
+    };
+    return row({ kind: "work", id: "report", groupedEntries: [entry], continuesWorkLog });
+  };
+  const room = (rows: MessagesTimelineRow[], at: ForkThreadHost | null = host) =>
+    forkSpaceTranscript(rows, at).map((spaced) => {
+      const style = forkTranscriptGapStyle(spaced) as Record<string, string> | undefined;
+      return [style?.["--fork-request-card-above"], style?.["--fork-request-card-below"]];
+    });
+  const none = [undefined, undefined];
+
+  it.each([
+    [
+      "half each between two cards",
+      [report("question"), report("question")],
+      [
+        ["0px", "12px"],
+        ["12px", "0px"],
+      ],
+    ],
+    ["all of it above a plain thread row", [report("question"), report()], [["0px", "24px"], none]],
+    ["all of it under a plain thread row", [report(), report("question")], [none, ["24px", "0px"]]],
+    ["nothing to a run of plain thread rows", [report(), report()], [none, none]],
+    ["nothing where the row's own gap reaches 24px", [reply(), report("question")], [none, none]],
+  ])("gives %s", (_, rows, expected) => {
+    expect(room(rows)).toEqual(expected);
+  });
+
+  it("gives none in a chat that draws no cards", () => {
+    const rows = [report("question"), report()];
+    expect(room(rows)).not.toEqual([none, none]);
+    expect(room(rows, null)).toEqual([none, none]);
+  });
+});
+
 describe("forkSpaceTranscript", () => {
   it("copies only the rows that gain a gap, and keeps the copies while it holds", () => {
     const rows = [reply(), tool()];
-    const spaced = forkSpaceTranscript(rows);
+    const spaced = forkSpaceTranscript(rows, null);
     expect(spaced[0]).toBe(rows[0]);
     expect(spaced[1]).not.toBe(rows[1]);
     expect(forkTranscriptGapStyle(spaced[1]!)).toEqual({ paddingTop: 12 });
-    expect(forkSpaceTranscript([...rows])[1]).toBe(spaced[1]);
+    expect(forkSpaceTranscript([...rows], null)[1]).toBe(spaced[1]);
   });
 
   it("hands over a fresh copy when a row's gap changes, and the bare row when it goes", () => {
-    const first = forkSpaceTranscript([tool(), live])[1]!;
-    const moved = forkSpaceTranscript([tool(true), live])[1]!;
+    const first = forkSpaceTranscript([tool(), live], null)[1]!;
+    const moved = forkSpaceTranscript([tool(true), live], null)[1]!;
     expect(forkTranscriptGapStyle(first)).toEqual({ paddingTop: 10 });
     expect(moved).not.toBe(first);
     expect(forkTranscriptGapStyle(moved)).toEqual({ paddingTop: 18 });
-    expect(forkSpaceTranscript([live])[0]).toBe(live);
+    expect(forkSpaceTranscript([live], null)[0]).toBe(live);
   });
 
   it("returns the same array when no row needs a gap", () => {
     const rows = [user, reply()];
-    expect(forkSpaceTranscript(rows)).toBe(rows);
+    expect(forkSpaceTranscript(rows, null)).toBe(rows);
   });
 });

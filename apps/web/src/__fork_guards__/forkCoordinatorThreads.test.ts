@@ -270,9 +270,10 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(read("../../../../packages/client-runtime/src/forkQuietTranscript.ts")).toMatch(
       /coordinator: \{\s*reportedRunsOnly: true,\s*noticeStartsRun: true,\s*keepsDelegatedQuestions: true,/u,
     );
-    const row = read("../components/chat/TimelineWorkEntryRow.tsx");
     // A coordinator host only: a sprint's delegated notices stay plain notices.
-    expect(row).toContain("forkHost?.delegatedQuestionOf(item) ?? null");
+    expect(read("../custom/forkWorkReports.ts")).toContain(
+      "host?.delegatedQuestionOf(item) ?? null",
+    );
     expect(host).toContain("delegatedQuestionOf: forkDelegatedQuestionOf,");
     expect(read("../custom/sprints/sprintThreadHost.tsx")).toContain(
       "delegatedQuestionOf: () => null,",
