@@ -11405,8 +11405,10 @@
   intent: >
     Every sprint (a "project" in the UI) has its own tile: a rounded rectangle a
     little wider than tall, with the PR chip's glass edge, showing its folders'
-    favicon art. A one-colour favicon becomes a white mark on its colour; busy art
-    is shown as it is. A folder with a favicon never gets an acronym; the
+    favicon art. A one-colour favicon becomes a white mark on its colour; busy art,
+    or a mark with two or more colours of its own on its tile or disc (three on a
+    transparent favicon; tones of one hue count, anti-aliased edges don't), is
+    shown as it is. A folder with a favicon never gets an acronym; the
     monogram is only for sprints with no favicon. The web client makes the tile
     when the sprint is created and remakes it once a session when it is missing,
     from an older generator, or its favicon changed. It is stored as `icon.json`

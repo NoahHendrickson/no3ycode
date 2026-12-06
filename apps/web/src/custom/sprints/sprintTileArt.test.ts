@@ -29,6 +29,40 @@ describe("readTileArt", () => {
     expect(maskBounds(art.mask, 32)).toEqual({ x: 12, y: 12, width: 8, height: 8 });
   });
 
+  it("keeps a white mark with a faint sheen as one mark", () => {
+    const blue: Rgba = [47, 91, 255, 255];
+    const art = readTileArt(
+      image(32, (x, y) =>
+        inBox(x, y, 10, 10, 22, 22) ? (y < 16 ? [255, 255, 255, 255] : [247, 247, 247, 255]) : blue,
+      ),
+    );
+    expect(art.kind).toBe("glyph");
+  });
+
+  it("keeps a 16px white mark's anti-aliased edge out of its colours", () => {
+    // A white ring with 4×4 supersampled edges on a blue tile, read at 16× without smoothing as
+    // tiles read pixel art, so each edge blend is its own sizeable colour.
+    const blue: Rgba = [47, 91, 255, 255];
+    const coverage = (x: number, y: number) => {
+      let inside = 0;
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const r = Math.hypot(x + (sx + 0.5) / 4 - 8, y + (sy + 0.5) / 4 - 8);
+          if (r >= 2.5 && r <= 4.5) inside++;
+        }
+      }
+      return inside / 16;
+    };
+    const art = readTileArt(
+      image(256, (x, y) => {
+        const t = coverage(Math.floor(x / 16), Math.floor(y / 16));
+        const mix = (v: number) => Math.round(v + (255 - v) * t);
+        return [mix(blue[0]), mix(blue[1]), mix(blue[2]), 255];
+      }),
+    );
+    expect(art.kind).toBe("glyph");
+  });
+
   it("keeps a one-colour logo's outline", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 8, 10, 24, 22) ? [230, 80, 40, 255] : CLEAR)),
@@ -49,6 +83,38 @@ describe("readTileArt", () => {
       image(32, (x, y) =>
         inBox(x, y, 4, 4, 28, 28) ? hues[(x < 16 ? 0 : 1) + (y < 16 ? 0 : 2)]! : CLEAR,
       ),
+    );
+    expect(art.kind).toBe("art");
+  });
+
+  it("shows art in several tones of one hue as it is, not as a white mark", () => {
+    // D2 Conflux's 16×16 Oracle favicon, read at 16× without smoothing as tiles read pixel art.
+    const rows = [
+      ".......a........",
+      ".......a.a......",
+      ".......a.a......",
+      ".....a.c.a......",
+      "...a.a.c.a......",
+      "...a.aabaa.a....",
+      "...a.c.b.c.a....",
+      "..aacbbwbbca....",
+      "...a.bwwwb.a....",
+      "accbbwwwwwbbc...",
+      "...a.bwwwb.a....",
+      "...acbbwbbcaaaa.",
+      "...a.c.b.c.a....",
+      ".....a.b.a.a....",
+      ".....a.c...a....",
+      ".......c...a....",
+    ];
+    const tones: Record<string, Rgba> = {
+      a: [42, 147, 173, 255],
+      c: [95, 214, 232, 255],
+      b: [180, 243, 249, 255],
+      w: [255, 255, 255, 255],
+    };
+    const art = readTileArt(
+      image(256, (x, y) => tones[rows[Math.floor(y / 16)]![Math.floor(x / 16)]!] ?? CLEAR),
     );
     expect(art.kind).toBe("art");
   });
