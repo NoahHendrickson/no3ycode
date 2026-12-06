@@ -173,6 +173,35 @@ describe("launch rows", () => {
     expect(live).toEqual(["reply:started", "in-reply:a", "reply:narration"]);
   });
 
+  it("marks a row linked under a reply whose text links its thread, and only there", () => {
+    const linkedAt = (timelineEntries: TimelineEntry[]) =>
+      deriveMessagesTimelineRows({
+        timelineEntries,
+        isWorking: false,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+      }).flatMap((row) =>
+        row.kind === "message" && row.forkThreadRows !== undefined
+          ? row.forkThreadRows.map((item) => `${row.message.id}:${item.id}:${item.linked === true}`)
+          : [],
+      );
+    expect(
+      linkedAt([
+        launchEntry("a", "run-1"),
+        launchEntry("b", "run-1"),
+        reply("started", "run-1", "Started [a](t3-thread://v1/thread-a) and another."),
+      ]),
+    ).toEqual(["started:a:true", "started:b:false"]);
+    // Moved to a later reply that links it, the row is linked there.
+    expect(
+      linkedAt([
+        launchEntry("a", "run-1"),
+        reply("started", "run-1"),
+        reply("mentions", "run-2", "Its findings ([Land PRs](t3-thread://v1/thread-a)):"),
+      ]),
+    ).toEqual(["mentions:a:true"]);
+  });
+
   it("moves a launched thread's row to the reply its work report started", () => {
     expect(
       order([

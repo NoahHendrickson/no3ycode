@@ -64,13 +64,13 @@ function SubagentLink({
   );
 }
 
-/** An ordinary thread link in an assistant message: the real chip, as a capsule. */
+/** An ordinary thread link in an assistant message: the real chip, as an underlined link. */
 function ThreadLink({ title }: { title: string }) {
   return (
     <ThreadContextChip
       record={{ environmentId, threadId: ThreadId.make("thread-linked"), title }}
       projectId={null}
-      shape="capsule"
+      shape="link"
     />
   );
 }
@@ -115,8 +115,8 @@ type Story = StoryObj<typeof meta>;
     dot, and done does not celebrate. The label keeps the prose's weight. */
 export const Playground: Story = {};
 
-/** Every status, every provider tone, then an ordinary thread link, which takes the same neutral
-    chip with its project's icon, or the thread icon without a project. */
+/** Every status, every provider tone, then an ordinary thread link, which reads as the prose's own
+    text underlined, after the thread icon (never its project's icon). */
 export const Statuses: Story = {
   parameters: { controls: { disable: true } },
   render: () => (

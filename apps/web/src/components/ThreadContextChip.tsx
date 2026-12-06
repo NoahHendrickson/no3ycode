@@ -24,7 +24,7 @@ export function ThreadContextChip(props: {
   copyMarkdown?: string;
   unreadable?: boolean;
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-  shape?: "capsule" | undefined;
+  shape?: "link" | undefined;
   /* fork:end no3y-subagent-link-chip */
 }) {
   const gt = useGT();
@@ -91,7 +91,9 @@ export function ThreadContextChip(props: {
             data-markdown-copy={props.copyMarkdown}
             className="no-underline"
           >
-            {project ? (
+            {/* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */}
+            {project && props.shape !== "link" ? (
+              /* fork:end no3y-subagent-link-chip */
               <ProjectFavicon project={project} className="size-[1em] self-center" />
             ) : (
               <MessagesSquareIcon />

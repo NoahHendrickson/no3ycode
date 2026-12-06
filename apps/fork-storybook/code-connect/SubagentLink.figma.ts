@@ -5,7 +5,7 @@ import figma from "figma";
 
 // A link in an assistant reply to a subagent's thread; the chip reads the child's live status, and
 // only inside an assistant message's scope (the thread the message is in).
-// Thread is an ordinary thread link, which the same capsule draws (ThreadContextChip).
+// Thread is an ordinary thread link: an underlined link after the thread icon (ThreadContextChip).
 const thread = figma.selectedInstance.getEnum("Status", { Thread: true }) === true;
 const title = thread
   ? figma.selectedInstance.getString("Thread title")
@@ -13,7 +13,7 @@ const title = thread
 
 export default {
   example: thread
-    ? figma.tsx`<ThreadContextChip record={{ environmentId, threadId, title: ${JSON.stringify(title)} }} shape="capsule" />`
+    ? figma.tsx`<ThreadContextChip record={{ environmentId, threadId, title: ${JSON.stringify(title)} }} shape="link" />`
     : figma.tsx`<ForkSubagentLinkScope value={{ familyRef: messageThreadRef }}>
   <ForkSubagentLinkChip threadRef={threadRef} title={${JSON.stringify(title)}}>
     {children}
