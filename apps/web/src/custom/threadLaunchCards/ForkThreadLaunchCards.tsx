@@ -318,8 +318,9 @@ export function ForkWorkReportRow(props: {
   const { needsYou } = useForkTimelineCards(ctx.forkMergeCardPlacesKey, host !== null);
   // The card stands at its report even when that thread lives on another environment.
   if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
+    // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).
     return (
-      <div className="ps-2">
+      <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
         <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
       </div>
     );
