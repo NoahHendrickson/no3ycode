@@ -450,3 +450,17 @@
     --fork-pr-chip-fill-hover: #492a2c;
   }
 }
+
+/* A needs-you line's PR chip stands as tall as the Merge PR beside it (owner), its CI pill 4px in
+   like the composer chip's. */
+:root[data-fork="noahhendrickson-t3code"]
+  [data-fork-merge-card="needs-you"]
+  [data-fork-composer-status-chip="pull-request"][data-fork-pr-chip-variant="row"] {
+  --fork-status-chip-height: calc(var(--fork-composer-chip-text) * 2);
+
+  & > [data-fork-pr-chip-ci] {
+    height: calc(var(--fork-status-chip-height) - var(--spacing) * 2);
+    margin-inline-end: calc(var(--spacing) * -0.5);
+    border-radius: calc(var(--spacing) * 1);
+  }
+}

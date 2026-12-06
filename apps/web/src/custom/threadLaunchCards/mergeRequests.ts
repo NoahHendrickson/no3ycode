@@ -82,7 +82,7 @@ export function useOffersMerge(
 /** useOffersMerge across one project's open, unstacked PRs, for Merge all: true or false once
     known, "unknown" while auto-merge has yet to answer. */
 export function useOffersMergeAll(
-  environmentId: EnvironmentId,
+  environmentId: EnvironmentId | null,
   projectId: ProjectId | null,
   links: ReadonlyArray<Pick<ThreadPullRequestLink, "host" | "repository" | "number" | "url">>,
 ): boolean | "unknown" {

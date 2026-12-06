@@ -11,7 +11,7 @@ import {
   type ProjectId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useQuietThreadShell } from "~/state/entities";
@@ -98,18 +98,7 @@ export function ForkMergeCard(props: {
   const [open, setOpen] = useState(false);
   // The queue's first PR still to merge is the one under way.
   const now = card.kind === "queue" ? card.lines.find((line) => !settled(line.stage)) : null;
-  // A ready card's PRs share one project (forkMergeCards), the first line's.
-  const first = card.lines[0]!.threadRef;
-  const projectId = useQuietThreadShell(first)?.projectId ?? null;
-  const allReady = card.kind === "ready" && card.lines.every((line) => line.stage.kind === "ready");
-  const offersAll = useOffersMergeAll(
-    first.environmentId,
-    projectId,
-    allReady ? card.lines.map((line) => line.pr) : [],
-  );
-  // Merge all, when it can go; else each ready line offers its own Merge, so a thread at work or
-  // a queue never leaves a ready PR with nothing to click.
-  const linesMerge = card.kind === "queue" || !allReady || offersAll === false;
+  const ready = useMergeAll(card.kind === "ready" ? card.lines : null);
   // The card holds these PRs as their own ready cards would, should checks run again.
   if (card.kind === "ready") for (const line of card.lines) recordReadyCardShown(line.pr.url);
   const lines =
@@ -120,7 +109,7 @@ export function ForkMergeCard(props: {
             key={scopedThreadKey(line.threadRef)}
             line={line}
             now={line === now}
-            offersMerge={linesMerge}
+            offersMerge={ready.linesMerge}
             hostRef={props.hostRef}
           />
         ));
@@ -129,11 +118,11 @@ export function ForkMergeCard(props: {
       kind={done ? "done" : card.kind}
       title={cardTitle(card, done, merged)}
       aside={
-        card.kind === "ready" ? (
-          <MergeAll card={card} projectId={projectId} enabled={allReady && offersAll === true} />
-        ) : done ? null : (
-          `${merged} of ${card.lines.length} merged`
-        )
+        card.kind === "ready"
+          ? ready.aside
+          : done
+            ? null
+            : `${merged} of ${card.lines.length} merged`
       }
       lines={lines}
       onToggle={done ? () => setOpen((value) => !value) : undefined}
@@ -141,12 +130,14 @@ export function ForkMergeCard(props: {
   );
 }
 
-function MergeCardLine(props: {
+export function MergeCardLine(props: {
   readonly line: ForkMergeCardLine;
   readonly now: boolean;
   /** The card lets a ready line offer its own Merge. */
   readonly offersMerge: boolean;
   readonly hostRef: ScopedThreadRef | null;
+  /** In the "needs you" card (ForkMergeCardLineView's `stacked`). */
+  readonly stacked?: boolean;
 }) {
   const { threadRef, pr, stage } = props.line;
   const thread = useQuietThreadShell(threadRef);
@@ -190,18 +181,43 @@ function MergeCardLine(props: {
       }
       tone={lineTone(stage, props.now)}
       onOpenThread={openThread}
+      stacked={props.stacked}
     />
   );
 }
 
-/** Merge all, in the card's order: the first thread merges now, each later one once the PR
+/** Merge all over ready lines (null: none to merge together), and whether each line offers its
+    own Merge PR instead: whenever Merge all cannot go, so a thread at work or a queue never leaves
+    a ready PR with nothing to click. Their PRs share one project (forkMergeCards), the first's. */
+export function useMergeAll(lines: ReadonlyArray<ForkMergeCardLine> | null): {
+  readonly linesMerge: boolean;
+  readonly aside: ReactNode;
+} {
+  const first = lines?.[0]?.threadRef ?? null;
+  const projectId = useQuietThreadShell(first)?.projectId ?? null;
+  const allReady = lines !== null && lines.every((line) => line.stage.kind === "ready");
+  const offersAll = useOffersMergeAll(
+    first?.environmentId ?? null,
+    projectId,
+    allReady ? lines.map((line) => line.pr) : [],
+  );
+  return {
+    linesMerge: !allReady || offersAll === false,
+    aside:
+      lines === null ? null : (
+        <MergeAll lines={lines} projectId={projectId} enabled={allReady && offersAll === true} />
+      ),
+  };
+}
+
+/** Merge all, in the lines' order: the first thread merges now, each later one once the PR
     before it has merged. The owner's click is the approval, as Merge PR's is. */
 function MergeAll(props: {
-  readonly card: PlacedForkMergeCard;
+  readonly lines: ReadonlyArray<ForkMergeCardLine>;
   readonly projectId: ProjectId | null;
   readonly enabled: boolean;
 }) {
-  const requests = props.card.lines.map(mergeRequestOf);
+  const requests = props.lines.map(mergeRequestOf);
   const { environmentId } = requests[0]!.threadRef;
   const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const sent = useMergeSent(requests);

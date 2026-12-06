@@ -112,7 +112,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 16,
-  sha256: "1090c21d4dcc977af547e4c376677bc697ac53f8544db1801b4ee27482eb5edf",
+  sha256: "be12927dd4d7d7b5c3f2b36a8adc6c780febd0b46e000fe187be57cd1c2d02e5",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -375,6 +375,16 @@ describe("fork guard: fork-sprints", () => {
     expect(crew).toContain("Never merge a pull request");
     expect(crew).toContain("/scratch/sprints/composer-redesign-sprint/context");
     expect(seededFile("CLAUDE.md")).toContain("Merging waits for your owner's approval");
+  });
+
+  it("makes getting stuck threads to ready to merge the sprint's job, and owner calls cards", () => {
+    const rules = seededFile("CLAUDE.md");
+    expect(rules).toContain("## Keep work moving");
+    expect(rules).toContain("unsticking it is your job, at any `Pace`");
+    expect(rules).toContain("Moving a stuck thread on is not news by itself.");
+    const crew = seededFile("CREW.md");
+    expect(crew).toContain("Your work is done when your pull request is ready to merge");
+    expect(crew).toContain("never leave the question at the end of a reply");
   });
 
   it("names the other projects the sprint touches in a file its rules import", () => {
