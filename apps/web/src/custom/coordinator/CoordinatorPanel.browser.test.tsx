@@ -106,8 +106,6 @@ it("draws its cards on one line from a section header's Compact cards", async ()
   const detail = () => row.element().querySelector("[data-fork-bot-row-status]");
   await expect.element(row).toBeVisible();
   await expect.poll(detail).not.toBeNull();
-  // The simple card ends its title line with the provider mark.
-  expect(row.element().querySelector("[data-fork-bot-row-provider]")).not.toBeNull();
 
   // The gear shows while its header is hovered, as the sidebar's does.
   const header = screen.getByTestId("bot-threads-group-settled");

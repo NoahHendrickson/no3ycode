@@ -1,7 +1,7 @@
 /**
  * A bot panel's thread card — the sprint panel's (`fork-sprints`) and the coordinator's
- * (`fork-coordinator-threads`): mark, title, time and provider mark over one muted line of what
- * it is doing or its state. With Detailed cards, its pull requests and model under the title and
+ * (`fork-coordinator-threads`): mark, title and time over one muted line of what it is doing or
+ * its state; a card that needs input shows its question there, its pull request on a line below. With Detailed cards, its pull requests and model under the title and
  * what it is doing under the mark's arm; with Compact cards, its title line alone.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -10,7 +10,6 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ComponentProps, ReactNode } from "react";
 
-import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 
 import { backgroundWork } from "@t3tools/client-runtime/fork-background-work";
@@ -97,37 +96,39 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line, ending in the provider's tile, over the pull request's mark and what the
-    thread is doing, its question, or its state. */
+/** The title line over the pull request's mark and what the thread is doing or its state; a
+    card that needs input shows its question, then its pull request's mark on a line below. */
 function SimpleCard(props: BotThreadsCardViewProps) {
-  const { model, question } = props;
+  const { question } = props;
   const own = props.pullRequests[0];
+  const mark =
+    own === undefined ? null : <BotPullRequestMark number={own.number} state={own.state ?? null} />;
   return (
     <BotThreadsRowFrame
       {...props}
-      // No tile until the provider's mark can draw (providers still loading, or one removed).
-      end={model === null || model.driver === null ? null : <CardProviderMark model={model} />}
       detail={
         <span
           className={cn(
-            "flex min-w-0 gap-1.5 text-sidebar-label text-muted-foreground",
-            // Two lines of question: the PR mark stays on the first.
-            question === null ? "items-center" : "items-start",
+            "flex min-w-0 text-sidebar-label text-muted-foreground",
+            question === null ? "items-center gap-1.5" : "flex-col items-start gap-1",
           )}
           data-fork-bot-row-status=""
         >
-          {own === undefined ? null : (
-            <BotPullRequestMark number={own.number} state={own.state ?? null} />
-          )}
           {question === null ? (
-            <span className="min-w-0 truncate">
-              {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-              {props.statusLine ?? props.status?.label ?? pullRequestWords(own) ?? "Idle"}
-            </span>
+            <>
+              {mark}
+              <span className="min-w-0 truncate">
+                {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+                {props.statusLine ?? props.status?.label ?? pullRequestWords(own) ?? "Idle"}
+              </span>
+            </>
           ) : (
-            <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
-              {question}
-            </span>
+            <>
+              <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
+                {question}
+              </span>
+              {mark}
+            </>
           )}
         </span>
       }
@@ -167,28 +168,6 @@ const CHECKS_WORDS = {
 function pullRequestWords(own: BotThreadRowChip | undefined): string | null {
   if (own === undefined) return null;
   return own.checks === null ? (own.state?.label ?? null) : CHECKS_WORDS[own.checks];
-}
-
-/** The provider's mark at the card's end; hovered, the model and effort. */
-function CardProviderMark(props: { readonly model: ForkThreadModel }) {
-  const { model } = props;
-  const words = model.effort === null ? model.label : `${model.label} · ${model.effort}`;
-  return (
-    <SharedTooltipTrigger
-      label={words}
-      render={
-        <span
-          role="img"
-          aria-label={words}
-          // The title's type, so its tile hangs over the title's line box (ComposerShell.css).
-          className="flex shrink-0 items-center text-sidebar-title"
-          data-fork-bot-row-provider=""
-        />
-      }
-    >
-      <ForkThreadProviderMark provider={model} size="xs" />
-    </SharedTooltipTrigger>
-  );
 }
 
 /** The detailed card's lines under the title: its chips and model, then its status line. */

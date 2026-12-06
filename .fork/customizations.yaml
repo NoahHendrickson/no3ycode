@@ -8966,11 +8966,10 @@
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
     shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
     muted line (bots/BotThreadsCard, shared with fork-coordinator-threads; owner, 2026-12-05):
-    mark, title, time, then the provider's mark (12px) in a 5:4 glass tile hung over the title's
-    line (ComposerShell.css [data-fork-bot-row-provider]), whose tooltip says the model and effort;
-    under it, in text-sidebar-label, its own PR's mark and number, then what it is doing (the
-    working line below), else its state's label, else its PR's checks or state, else "Idle". A
-    card that needs input shows its open question there instead, up to two lines, read from its
+    mark, title and time, no provider mark (owner); under it, in text-sidebar-label, its own PR's
+    mark and number, then what it is doing (the working line below), else its state's label, else
+    its PR's checks or state, else "Idle". A card that needs input shows its open question there
+    instead, up to two lines, its PR's mark on a third line below (owner, 2026-12-05), read from its
     thread's pending requests only for those cards and only in the desktop app, as the live line
     is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
     gear's Detailed cards keeps the earlier card, drawn on up to three lines (mark, title and time; then

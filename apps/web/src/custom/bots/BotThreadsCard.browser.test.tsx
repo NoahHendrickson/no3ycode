@@ -41,18 +41,12 @@ function card(props: Partial<ComponentProps<typeof BotThreadsCardView>>) {
 const lowerLine = (root: HTMLElement) =>
   root.querySelector<HTMLElement>("[data-fork-bot-row-status]")?.textContent ?? null;
 
-// fork-sprints: the simple card is its title line over one muted line, the provider at its end.
-it("ends the title line in the provider's tile, named for its model and effort", async () => {
+// fork-sprints: the simple card is its title line over one muted line, with no provider mark.
+it("draws the title line without the provider's mark or the model", async () => {
   await using screen = await render(card({}), { router: false });
-  await expect.element(screen.getByRole("img", { name: "Opus 5.5 · High" })).toBeVisible();
   expect(screen.container.querySelector("[data-fork-bot-row-detail]")).toBeNull();
-});
-
-it("draws no tile while the provider's mark cannot draw", async () => {
-  await using screen = await render(card({ model: { ...MODEL, driver: null } }), {
-    router: false,
-  });
-  expect(screen.container.querySelector("[data-fork-bot-row-provider]")).toBeNull();
+  expect(screen.getByRole("img", { name: "Opus 5.5 · High" }).query()).toBeNull();
+  expect(screen.getByText("Opus 5.5").query()).toBeNull();
 });
 
 it("says what the card is doing, else its state, else its PR's checks, else Idle", async () => {
@@ -83,16 +77,29 @@ it("says what the card is doing, else its state, else its PR's checks, else Idle
   }
 });
 
-it("shows a card's open question in place of its state, on up to two lines", async () => {
+it("shows a card's open question in place of its state, its PR's mark on the line below", async () => {
   const question =
     "Where should the Apple Pay button sit: above the card form with cards below a divider, beside the Pay button at equal weight, or in the cart drawer too?";
+  const open = {
+    number: 438,
+    ...pullRequestLookOf({ state: "open", isDraft: false, checksState: null }),
+  };
   await using screen = await render(
-    card({ status: { label: "Needs input", tone: "input", mark: "dot" }, question }),
+    card({
+      status: { label: "Needs input", tone: "input", mark: "dot" },
+      question,
+      pullRequests: [open],
+    }),
     { router: false },
   );
   const line = screen.container.querySelector<HTMLElement>("[data-fork-bot-row-question]");
   expect(line?.textContent).toBe(question);
   expect(getComputedStyle(line!).webkitLineClamp).toBe("2");
+  const mark = line!.nextElementSibling!;
+  expect(mark.textContent).toBe("Open pull request438");
+  expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    line!.getBoundingClientRect().bottom,
+  );
 });
 
 it("keeps the earlier card under Detailed cards: the model under the title, no tile", async () => {
