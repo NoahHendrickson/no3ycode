@@ -5,7 +5,7 @@
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, use } from "react";
 
@@ -47,9 +47,9 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
 import {
+  ForkThreadCardHead,
   ForkThreadHookRowView,
   ForkThreadRowMark,
-  HookedCard,
   PendingLaunchRow,
 } from "./threadCardViews";
 
@@ -81,7 +81,8 @@ export function useOpenThreadBeside(
   };
 }
 
-/** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
+/** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. A
+    launch whose PR is ready draws as the ready-to-merge card instead, headed by the thread. */
 export function ForkThreadHookRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
@@ -90,6 +91,10 @@ export function ForkThreadHookRow(props: {
   readonly kind: "launch" | "report" | "request";
   /** Down when the row heads a card below it instead of hanging off the reply above. */
   readonly arm?: "up" | "down" | undefined;
+  /** The reply's text links the thread, so the link stands for it and only a card draws here. */
+  readonly linked?: boolean | undefined;
+  /** Drawn as an item of a reply's row list. */
+  readonly listItem?: boolean | undefined;
 }) {
   const { threadRef } = props;
   const openThread = useOpenThreadBeside(props.hostRef, threadRef);
@@ -108,38 +113,50 @@ export function ForkThreadHookRow(props: {
   // The panel row's chips. The card's PR is the thread's current link, so its own, the first chip.
   const chips = useBotThreadRowChips(thread, threadRef.environmentId);
 
-  const hasCard = ready !== null && thread !== null;
-  const row = (
-    <ForkThreadHookRowView
-      kind={props.kind === "launch" ? "started" : props.kind}
-      arm={hasCard ? "down" : props.arm}
-      mark={
-        thread === null ? (
-          <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
-        ) : (
-          <ThreadMark thread={thread} status={status} seed={threadKey} />
-        )
-      }
-      title={title}
-      statusLabel={status?.label ?? null}
-      error={error}
-      chips={ready === null ? chips : chips.slice(1)}
-      onOpenPullRequest={openPrLink}
-      activity={activity}
-      onOpenThread={openThread}
-    />
-  );
-  if (!hasCard) return row;
-  return (
-    <HookedCard row={row}>
+  const mark =
+    thread === null ? (
+      <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
+    ) : (
+      <ThreadMark thread={thread} status={status} seed={threadKey} />
+    );
+  if (ready !== null && thread !== null) {
+    const card = (
       <ForkThreadReadyToMerge
         thread={thread}
         link={ready}
         ready={live.ready !== null}
         onOpenThread={openThread}
+        head={
+          <ForkThreadCardHead
+            mark={mark}
+            title={title}
+            statusLabel={status?.label ?? null}
+            chips={chips.slice(1)}
+            onOpenPullRequest={openPrLink}
+            onOpenThread={openThread}
+          />
+        }
       />
-    </HookedCard>
+    );
+    // Stays 4px (pb-0.75 + the list's gap-px) above the next row in a reply's row list.
+    return props.listItem === true ? <li className="max-w-full not-last:pb-0.75">{card}</li> : card;
+  }
+  if (props.linked === true) return null;
+  const row = (
+    <ForkThreadHookRowView
+      kind={props.kind === "launch" ? "started" : props.kind}
+      arm={props.arm}
+      mark={mark}
+      title={title}
+      statusLabel={status?.label ?? null}
+      error={error}
+      chips={chips}
+      onOpenPullRequest={openPrLink}
+      activity={activity}
+      onOpenThread={openThread}
+    />
   );
+  return props.listItem === true ? <li className="max-w-full">{row}</li> : row;
 }
 
 /** A thread row's status, read as the sidebar card reads it, with this device's last visit. */
@@ -169,9 +186,12 @@ export function ThreadMark(props: {
   );
 }
 
-/** A reply's thread rows (or a turn's launches with no reply), one hooked row each. */
+/** A reply's thread rows (or a turn's launches with no reply), one hooked row each. A thread the
+    reply's text links draws no row there; only its ready-to-merge card. */
 export function ForkThreadRowList(props: {
   readonly rows: ReadonlyArray<ForkThreadRow>;
+  /** The threads the reply's text links (linkedThreadIds). */
+  readonly linkedThreadIds?: ReadonlySet<ThreadId> | undefined;
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
@@ -184,36 +204,57 @@ export function ForkThreadRowList(props: {
   );
   if (shown.length === 0) return null;
   return (
+    // Empty when every thread is linked in the text and none has a card; then it takes no room.
     <ul
-      className={cn("flex flex-col gap-px ps-1", props.className)}
+      className={cn("flex flex-col gap-px ps-1 empty:hidden", props.className)}
       data-fork-thread-launch-cards=""
     >
-      {shown.map(({ row, card }) => (
-        <li key={row.id} className="max-w-full">
-          {card !== null ? (
+      {shown.map(({ row, card }) =>
+        card !== null ? (
+          <li key={row.id} className="max-w-full">
             <ForkMergeCard card={card} hostRef={ctx.threadRef} />
-          ) : row.kind === "report" ? (
-            <ReportThreadRow report={row.report} label={row.label} />
-          ) : (
-            <LaunchThreadRow launch={row.launch} />
-          )}
-        </li>
-      ))}
+          </li>
+        ) : row.kind === "report" ? (
+          <ReportThreadRow
+            key={row.id}
+            report={row.report}
+            label={row.label}
+            linkedThreadIds={props.linkedThreadIds}
+          />
+        ) : (
+          <LaunchThreadRow
+            key={row.id}
+            launch={row.launch}
+            linkedThreadIds={props.linkedThreadIds}
+          />
+        ),
+      )}
     </ul>
   );
 }
 
 /** A launch's thread row; a placeholder while the launch is pending. */
-function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch }) {
+function LaunchThreadRow(props: {
+  readonly launch: ForkThreadLaunch;
+  readonly linkedThreadIds: ReadonlySet<ThreadId> | undefined;
+}) {
   const ctx = use(TimelineRowCtx);
   const threadRef = launchThreadRef(props.launch, ctx.activeThreadEnvironmentId);
-  if (threadRef === null) return <PendingLaunchRow launch={props.launch} />;
+  if (threadRef === null) {
+    return (
+      <li className="max-w-full">
+        <PendingLaunchRow launch={props.launch} />
+      </li>
+    );
+  }
   return (
     <ForkThreadHookRow
       kind="launch"
       threadRef={threadRef}
       fallbackTitle={props.launch.title}
       hostRef={ctx.threadRef}
+      linked={props.linkedThreadIds?.has(threadRef.threadId)}
+      listItem
     />
   );
 }
@@ -233,16 +274,28 @@ function useForkWorkReportThread(report: ForkWorkReport) {
 }
 
 /** A finished report's thread row inside a reply; its notice when the thread is not listed. */
-function ReportThreadRow(props: { readonly report: ForkWorkReport; readonly label: string }) {
+function ReportThreadRow(props: {
+  readonly report: ForkWorkReport;
+  readonly label: string;
+  readonly linkedThreadIds: ReadonlySet<ThreadId> | undefined;
+}) {
   const ctx = use(TimelineRowCtx);
   const { thread, environmentId } = useForkWorkReportThread(props.report);
-  if (thread === null) return <span className="text-sm text-muted-foreground">{props.label}</span>;
+  if (thread === null) {
+    return (
+      <li className="max-w-full">
+        <span className="text-sm text-muted-foreground">{props.label}</span>
+      </li>
+    );
+  }
   return (
     <ForkThreadHookRow
       kind="report"
       threadRef={scopeThreadRef(environmentId, thread.id)}
       fallbackTitle={null}
       hostRef={ctx.threadRef}
+      linked={props.linkedThreadIds?.has(thread.id)}
+      listItem
     />
   );
 }

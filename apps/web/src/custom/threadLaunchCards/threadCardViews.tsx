@@ -7,6 +7,7 @@
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
+import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 
 import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
@@ -155,14 +156,50 @@ export function HookedCard(props: {
   );
 }
 
-/** The ready-to-merge card: the PR's chip, Merge PR when the card offers it, Go to thread. */
+/** The thread a card is for, heading it: its mark wearing its status, its title, its other PRs. */
+export function ForkThreadCardHead(props: {
+  readonly mark: ReactNode;
+  readonly title: string;
+  /** Read to screen readers; null while the thread is idle. */
+  readonly statusLabel: string | null;
+  readonly chips: ReadonlyArray<BotThreadRowChip>;
+  readonly onOpenPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <div className={cn(ROW, "text-foreground")} data-fork-thread-card-head="">
+      <button
+        type="button"
+        className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
+        onClick={props.onOpenThread}
+      >
+        {props.mark}
+        <span className="truncate">{props.title}</span>
+        <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          {props.statusLabel ?? "Idle"}
+        </span>
+      </button>
+      <BotThreadRowChips
+        chips={props.chips}
+        onOpen={props.onOpenPullRequest}
+        className="flex shrink-0 items-center gap-1.5 text-xs"
+      />
+    </div>
+  );
+}
+
+/** The ready-to-merge card: the thread it is for, then the PR's chip, Merge PR when the card
+    offers it, and Go to thread. */
 export function ForkThreadReadyToMergeView(props: {
+  readonly head: ReactNode;
   readonly pullRequestChip: ReactNode;
   readonly mergeChip: ReactNode;
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
+    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5 flex flex-col gap-2`}>
+      {props.head}
       <div
         className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
         data-fork-thread-ready-to-merge=""

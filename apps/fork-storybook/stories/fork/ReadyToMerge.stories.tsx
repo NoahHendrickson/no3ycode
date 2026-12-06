@@ -8,10 +8,9 @@ import {
 import { PullRequestChipControl, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
   ForkMergeRequestChipView,
-  ForkThreadHookRowView,
+  ForkThreadCardHead,
   ForkThreadReadyToMergeView,
   ForkThreadRowMark,
-  HookedCard,
 } from "~/custom/threadLaunchCards/threadCardViews";
 
 import { Row, Stack } from "../Specimen.tsx";
@@ -54,14 +53,13 @@ function PullRequestChip() {
   );
 }
 
-/** The thread's row over its card, as a sprint's conversation draws a launch whose PR is ready. */
+/** A launched thread whose PR is ready, as a sprint's conversation draws it: the card, headed by
+    the thread. */
 function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" | "none" }) {
   return (
-    <HookedCard
-      row={
-        <ForkThreadHookRowView
-          kind="started"
-          arm="down"
+    <ForkThreadReadyToMergeView
+      head={
+        <ForkThreadCardHead
           mark={
             <ForkThreadRowMark
               provider={{
@@ -75,7 +73,6 @@ function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" |
           }
           title="Ready-to-merge card asks its thread"
           statusLabel="Done"
-          error={null}
           chips={[
             {
               url: "https://github.com/NoahHendrickson/no3ycode/pull/567",
@@ -85,25 +82,21 @@ function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" |
             },
           ]}
           onOpenPullRequest={(event) => event.preventDefault()}
-          activity={null}
           onOpenThread={noop}
         />
       }
-    >
-      <ForkThreadReadyToMergeView
-        pullRequestChip={<PullRequestChip />}
-        mergeChip={
-          props.merge === "none" ? null : (
-            <ForkMergeRequestChipView
-              sent={props.merge === "sent"}
-              disabled={props.merge === "disabled"}
-              onClick={noop}
-            />
-          )
-        }
-        onOpenThread={noop}
-      />
-    </HookedCard>
+      pullRequestChip={<PullRequestChip />}
+      mergeChip={
+        props.merge === "none" ? null : (
+          <ForkMergeRequestChipView
+            sent={props.merge === "sent"}
+            disabled={props.merge === "disabled"}
+            onClick={noop}
+          />
+        )
+      }
+      onOpenThread={noop}
+    />
   );
 }
 
@@ -124,8 +117,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A launched thread's PR, ready to merge: the row's arm drops onto a card holding the PR's chip,
-    Merge PR, and Go to thread. Merge PR asks the thread to merge and holds on "Sent to thread"
+/** A launched thread's PR, ready to merge: one card, headed by the thread's mark and title (and its
+    other PRs), holding the PR's chip, Merge PR, and Go to thread. No row or arm above it. Merge PR asks the thread to merge and holds on "Sent to thread"
     until the thread runs; it is disabled without the operate scope, and gone while auto-merge is
     set or the PR is stacked. */
 export const States: Story = {

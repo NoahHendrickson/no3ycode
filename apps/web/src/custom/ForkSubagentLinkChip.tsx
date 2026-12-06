@@ -273,9 +273,10 @@ export function forkSubagentLinkToneStyle(driver: string | undefined): CSSProper
     : undefined;
 }
 
-/** The capsule inside an assistant message, where every thread link takes it; else upstream's chip. */
-export function useForkThreadLinkShape(): "capsule" | undefined {
-  return use(ForkSubagentLinkScopeContext) === null ? undefined : "capsule";
+/** An ordinary thread linked in an assistant message reads as an underlined link with the thread
+    icon (owner, 2026-12-05); elsewhere upstream's chip. A subagent link draws its own capsule. */
+export function useForkThreadLinkShape(): "link" | undefined {
+  return use(ForkSubagentLinkScopeContext) === null ? undefined : "link";
 }
 
 /** Renders `children`, the upstream chip, unless the link names a subagent in an assistant message. */
