@@ -8,8 +8,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   SPRINT_TILE_ASPECT,
   SPRINT_TILE_FILE,
-  SPRINT_TILE_MARK_SHARE,
-  SPRINT_TILE_MONOGRAM_SHARE,
+  sprintTileMarkShare,
   SPRINT_TILE_NO_FILE,
   sprintTileLook,
   sprintTileToDraw,
@@ -62,7 +61,7 @@ export const No3ySprintTile = memo(function No3ySprintTile(props: {
           style={{
             fontWeight: "600",
             color: "#ffffff",
-            fontSize: size * SPRINT_TILE_MONOGRAM_SHARE,
+            fontSize: size * sprintTileMarkShare(tile),
             lineHeight: size,
             includeFontPadding: false,
           }}
@@ -73,8 +72,8 @@ export const No3ySprintTile = memo(function No3ySprintTile(props: {
         <Image
           source={{ uri: tile.image }}
           style={{
-            width: size * SPRINT_TILE_MARK_SHARE[tile.kind],
-            height: size * SPRINT_TILE_MARK_SHARE[tile.kind],
+            width: size * sprintTileMarkShare(tile),
+            height: size * sprintTileMarkShare(tile),
           }}
           contentFit="contain"
         />

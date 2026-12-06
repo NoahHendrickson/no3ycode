@@ -7,7 +7,11 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import { SPRINT_TILE_ASPECT, SPRINT_TILE_FILE } from "@t3tools/client-runtime/fork-sprint-tile";
+import {
+  SPRINT_TILE_ASPECT,
+  SPRINT_TILE_FILE,
+  SPRINT_TILE_HEIGHT,
+} from "@t3tools/client-runtime/fork-sprint-tile";
 import { describe, expect, it } from "vite-plus/test";
 
 function readSibling(relativePath: string): string {
@@ -35,12 +39,23 @@ describe("fork guard: fork-sprint-tiles", () => {
     const rowStart = sidebar.indexOf("const SidebarThreadRow = memo(");
     const rowEnd = sidebar.indexOf("export default function Sidebar(", rowStart);
     const row = sidebar.slice(rowStart, rowEnd);
-    expect(row).toContain("isSprintThread(thread.source) ? <SprintTile");
+    // SprintTile and the picker draw SPRINT_TILE_HEIGHT; no caller names a size.
+    expect(row).toContain("<SprintTile sprint={thread} />");
     expect(row).toContain("sprintTile ??");
     expect(row).toContain("const titleLead =");
     expect(row).toContain("{titleLead}");
-    expect(header).toContain("<SprintTile sprint={shell}");
-    expect(mobileRows).toContain("<No3ySprintTile");
+    expect(header).toContain("<SprintTilePicker sprint={shell} />");
+    expect(mobileRows).toContain("<No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />");
+  });
+
+  it("hints a sprint card's height from the tile, so offscreen sprint rows keep the scrollbar honest", () => {
+    // The card's other terms: 8 + 4 + 16 + 8 around the title line, 7 + 7 on a compact card.
+    expect(sidebar).toContain(
+      `card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px)]"`,
+    );
+    expect(sidebar).toContain(
+      `compact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
+    );
   });
 
   it("makes the tile when a sprint is created, and keeps it current on refresh", () => {

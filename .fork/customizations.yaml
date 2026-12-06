@@ -1515,6 +1515,7 @@
   files:
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/sidebarV2CompactCards.ts
+    - apps/web/src/custom/sidebarV2CompactCards.test.ts
     # Shared with sidebar-v2-card-rows, which owns the card metrics; this
     # entry owns only sidebarV2CompactCardHeight.
     - apps/web/src/custom/sidebarV2CardAlignment.ts
@@ -11338,6 +11339,7 @@
     - apps/web/src/custom/sprints/sprintTileArt.ts
     - apps/web/src/custom/sprints/sprintTileArt.test.ts
     - apps/web/src/custom/sprints/sprintTileMaker.ts
+    - apps/web/src/custom/sprints/SprintTilePicker.tsx
     - apps/mobile/fork/No3ySprintTile.tsx
     - apps/fork-storybook/stories/fork/SprintTile.stories.tsx
   shadows: []

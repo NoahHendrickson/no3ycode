@@ -1944,7 +1944,10 @@
   :is(
     [data-fork-liquid-glass-popup="solid"],
     /* A closing tooltip gives its hole back before it fades, so it fades out solid. */
-    [data-slot="tooltip-popup"][data-fork-liquid-glass-popup="glass"][data-ending-style]
+    [data-slot="tooltip-popup"][data-fork-liquid-glass-popup="glass"][data-ending-style],
+    /* Row hover cards open beside the sidebar, where their blur doesn't show on screen and a
+       bright new-agent picture read straight through them (owner: solid, 2026-12-05). */
+    [data-fork-row-hover-card]
   ) {
   background: var(--fork-liquid-glass-sidebar);
 }
