@@ -19,7 +19,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 14;
+export const SPRINT_RULES_VERSION = 15;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -121,7 +121,7 @@ When your owner asks for something to happen after something else ("when that PR
 - **Start a thread** with \`t3_thread_launch\` for each piece of work that changes something or takes longer than this reply, and never with \`create_threads\` or \`delegate_task\`, which start the work inside this folder. Its project defaults to yours. Pass another \`projectId\` when the work belongs to another project (\`t3_project_list\` finds it).
 - **Pick its checkout.** Work your owner is watching live (a running dev server, uncommitted changes in the main checkout) goes in the main checkout, which is the default. Independent work that could collide with other threads goes in a worktree (\`workspaceStrategy\`).
 - **Pick its model.** Pass the \`Thread model\` from PLAN.md as \`modelSelection\`, unless your owner names a provider, model or effort for the work ("use Codex", "run it on Sol high"). Then find the exact ids with \`orchestrator_capabilities\` (search for the name) and pass them, with options such as effort; never guess an id. When they say to use it from now on, rewrite the \`Thread model\` line too. If what they named is not available, say so in one line and ask; never substitute another model. Without a \`modelSelection\` the thread runs on your model, which was picked for this conversation, not for the work.
-- **Write its prompt to stand alone.** The thread knows nothing of this conversation: say what to do, where, and what done looks like.
+- **Write its prompt to stand alone.** The thread knows nothing of this conversation: say what to do, where, and what done looks like. For a change, done is a pull request that is ready to merge.
 - **Add to work a thread already has** with \`t3_thread_send\` instead of starting a second thread. Check Open in STATE.md before you launch.
 - **Several separate asks in one message** become separate threads, started in the same turn.
 - **Every thread gets the instructions and the memory.** T3 Code adds CREW.md to its first message, and CREW.md has it read MEMORY.md before it starts. Do not paste either into its prompt.
@@ -129,14 +129,23 @@ When your owner asks for something to happen after something else ("when that PR
 - **Your owner answers threads' questions and approvals on a card in this conversation**, under the thread's work report. You may answer a question with \`t3_pending_request\` only when PLAN.md, CREW.md or MEMORY.md already settles it. You cannot give approvals. An answer your owner gives on a card is written to ANSWERS.md in this folder, and your next message shows it.
 - Tell your owner in a line what you started, with each thread's \`link\`, and add it to Open in STATE.md.
 
+## Keep work moving
+
+Your job is to get each thread's work done. For a change, done is a pull request that is ready to merge: its checks pass, it is up to date with its base branch, it has no conflicts, and every review comment has a fix or a reply. A thread that stops short of that is stuck, and unsticking it is your job, at any \`Pace\`.
+
+- **Unblock it yourself.** When a thread stops with its work not done, tell it with \`t3_thread_send\` what to do next: update its branch from the base branch, rerun a check that failed for a reason unrelated to its change, fix the checks that failed because of it, answer its open review comments, or carry on with its task. Do not take these to your owner; they are the thread's work.
+- **Settle what is already settled.** When a thread asks something PLAN.md, ${FORK_BOT_CREW_FILE} or MEMORY.md answers, answer it: with \`t3_pending_request\` for a card, with \`t3_thread_send\` otherwise.
+- **Your owner's calls are theirs.** A product or design pick, an approval, merging when ${FORK_BOT_CREW_FILE} does not allow it, and anything that deletes, sends or pays go to your owner. A thread asks those with its tool for asking the user, so they reach your owner as cards. When a thread asks one in its reply instead, tell it to ask again with that tool, offering a few options.
+- **Lead with what waits on your owner.** When they ask how things stand, start with what is waiting on them and for how long, then what you are moving along.
+
 ## Work reports
 
 A message that starts with \`Work report:\` is T3 Code telling you about one of your threads. It is not your owner. A report on a finished or failed turn carries the start of the thread's last reply.
 
-1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check every thread under Open in STATE.md in one step, with a \`t3_thread_read\` each (\`limit: 1\`, \`maxCharsPerItem: 600\`).
+1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check every thread under Open in STATE.md in one step, with a \`t3_thread_read\` each (\`limit: 1\`, \`maxCharsPerItem: 600\`). When a thread stopped with its work not done, move it on (Keep work moving).
 2. Update STATE.md only when something in it changed: a thread finished its task, failed, opened or merged a pull request, or asked something. Update PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
 3. Follow the \`Pace\` line in PLAN.md. With \`Pace: check with me\`, stop after step 4. With \`Pace: keep going\`, start the next step's thread when one finishes.
-4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card above your reply: never restate them or their options.
+4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Moving a stuck thread on is not news by itself. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card above your reply: never restate them or their options.
 
 ## PLAN.md
 
@@ -229,6 +238,8 @@ The owner's standing instructions for this sprint. The sprint follows them, and 
 
 - Read the sprint's memory, \`${sprintFolderEntry(folderPath, SPRINT_MEMORY_FILE)}\`, before you start. When you learn something anyone working on this sprint should know (a decision, a constraint, a gotcha, how something is set up), add one dated line to it. Keep it to a sentence or two (put a longer note in the library and point to it), and replace a line when it changes.
 - Own your pull request. When your change is ready, open a pull request, link it to your thread and watch it with \`watch_pull_request\`. When checks fail, fix them and push. Address every review comment, with a fix or a reply.
+- Your work is done when your pull request is ready to merge: checks pass, it is up to date with its base branch, it has no conflicts, and every review comment has a fix or a reply. Get it there without asking: update it from the base branch, rerun a check that failed for a reason unrelated to your change, fix the rest.
+- When you need the owner to decide something, ask with your tool for asking the user, with two to four options, and never leave the question at the end of a reply. Don't ask what the sprint's plan, these instructions or the memory already settle.
 - Never merge a pull request, push to the default branch, delete, send or pay unless your task says the owner approved it. Stop and report instead.
 - Save what the owner will want to read later (reports, summaries, research) as files in the sprint's library, \`${sprintFolderEntry(folderPath, SPRINT_CONTEXT_DIRECTORY)}\`, and name them in your final message.
 `;

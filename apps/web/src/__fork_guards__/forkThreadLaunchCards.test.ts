@@ -119,7 +119,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "forkMergeCardPlacesKey: string;",
     );
     expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toContain(
-      "useForkMergeCards(ctx.forkMergeCardPlacesKey)",
+      "useForkTimelineCards(ctx.forkMergeCardPlacesKey,",
     );
   });
 

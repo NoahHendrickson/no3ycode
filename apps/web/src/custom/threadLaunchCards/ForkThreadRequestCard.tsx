@@ -94,10 +94,12 @@ export function ForkAnsweredRequestCard(props: {
   );
 }
 
-function ThreadQuestion(props: {
+/** The thread's question `requestId`, answered here; `inStack` inside a "needs you" card. */
+export function ThreadQuestion(props: {
   readonly thread: EnvironmentThreadShell;
   readonly hostRef: ScopedThreadRef | null;
   readonly requestId: RuntimeRequestId;
+  readonly inStack?: boolean;
 }) {
   const { thread } = props;
   const host = useForkThreadHost();
@@ -127,6 +129,7 @@ function ThreadQuestion(props: {
   return (
     <ForkThreadQuestionCardView
       {...controls.panel}
+      inStack={props.inStack}
       afterOptions={
         question === undefined || question.allowCustomAnswer === false ? null : (
           <ForkThreadTypedAnswer
@@ -147,7 +150,8 @@ function ThreadQuestion(props: {
   );
 }
 
-function ThreadApproval(props: {
+/** The thread's approval `requestId`, decided here. */
+export function ThreadApproval(props: {
   readonly thread: EnvironmentThreadShell;
   readonly requestId: RuntimeRequestId;
 }) {
@@ -164,9 +168,9 @@ function ThreadApproval(props: {
       ]),
     props.requestId,
   );
-  return (
+  return controls === null ? null : (
     <ForkThreadApprovalCardView>
-      {controls === null ? null : <ComposerBannerStack items={[controls.notice()]} />}
+      <ComposerBannerStack items={[controls.notice()]} />
     </ForkThreadApprovalCardView>
   );
 }

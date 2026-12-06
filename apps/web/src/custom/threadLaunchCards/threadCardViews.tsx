@@ -27,7 +27,9 @@ import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launc
 export const FORK_THREAD_CARD_SURFACE = "overflow-hidden rounded-xl border border-border";
 
 /** Ruled into sections as the Questions card above the composer is; only the question is filled. */
-const CARD = `max-w-xl ${FORK_THREAD_CARD_SURFACE} [&_[data-fork-pending-user-input-question]]:bg-card [&_[data-fork-pending-user-input-question]]:border-b [&_[data-fork-pending-user-input-question]]:border-border`;
+const QUESTION_RULES =
+  "[&_[data-fork-pending-user-input-question]]:bg-card [&_[data-fork-pending-user-input-question]]:border-b [&_[data-fork-pending-user-input-question]]:border-border";
+const CARD = `max-w-xl ${FORK_THREAD_CARD_SURFACE} ${QUESTION_RULES}`;
 
 const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
 
@@ -206,13 +208,17 @@ export function ForkMergeRequestChipView(props: {
   );
 }
 
-/** A thread's open question: the composer's Questions panel in the inline card surface. */
+/** A thread's open question: the composer's Questions panel in the inline card surface, or
+    ruled the same way but bare inside a card that already has one (`inStack`). */
 export function ForkThreadQuestionCardView(
-  props: ComponentProps<typeof ComposerPendingUserInputPanel>,
+  props: ComponentProps<typeof ComposerPendingUserInputPanel> & {
+    readonly inStack?: boolean | undefined;
+  },
 ) {
+  const { inStack, ...panel } = props;
   return (
-    <div className={CARD}>
-      <ComposerPendingUserInputPanel {...props} />
+    <div className={inStack === true ? QUESTION_RULES : CARD}>
+      <ComposerPendingUserInputPanel {...panel} />
     </div>
   );
 }
@@ -303,13 +309,22 @@ export function ForkMergeCardLineView(props: {
   readonly action?: ReactNode;
   readonly tone: ForkMergeLineTone;
   readonly onOpenThread: () => void;
+  /** Muted words before the action, e.g. how long it has waited. */
+  readonly note?: string | undefined;
+  /** A "needs you" line: inset as the request cards it opens, roomy enough for its action, and its
+      chip after the title so every thread's mark lines up. */
+  readonly stacked?: boolean | undefined;
 }) {
+  const stacked = props.stacked === true;
   return (
     <li
-      className="flex min-w-0 items-center gap-2 border-t border-border px-3 py-1.5 text-sm first:border-t-0"
+      className={cn(
+        "flex min-w-0 items-center gap-2 border-t border-border text-sm first:border-t-0",
+        stacked ? "min-h-11 px-4 py-1" : "px-3 py-1.5",
+      )}
       data-fork-merge-card-line={props.tone}
     >
-      {props.chip}
+      {stacked ? null : props.chip}
       <button
         type="button"
         className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
@@ -318,9 +333,13 @@ export function ForkMergeCardLineView(props: {
         {props.mark}
         <span className="truncate">{props.title}</span>
       </button>
+      {stacked ? props.chip : null}
+      {props.note === undefined ? null : (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
+      )}
       {props.action != null ? (
         // The chip is taller than a line's text; the line keeps its height.
-        <span className="-my-1 flex shrink-0">{props.action}</span>
+        <span className={cn("flex shrink-0", !stacked && "-my-1")}>{props.action}</span>
       ) : (
         <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
       )}
@@ -332,7 +351,7 @@ export function ForkMergeCardLineView(props: {
     count or action on the right, over a line per PR in merge order. A finished queue folds to its
     header, which opens it again. */
 export function ForkMergeCardView(props: {
-  readonly kind: "queue" | "ready" | "done";
+  readonly kind: "queue" | "ready" | "done" | "needs-you";
   readonly title: string;
   readonly aside: ReactNode;
   /** Null while folded. */
@@ -343,7 +362,12 @@ export function ForkMergeCardView(props: {
   const folded = props.lines === null;
   const header =
     props.onToggle === undefined ? (
-      <div className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2 py-2 text-sm",
+          props.kind === "needs-you" ? "px-4" : "px-3",
+        )}
+      >
         <span className="min-w-0 truncate">{props.title}</span>
         <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
           {props.aside}
@@ -396,5 +420,52 @@ export function ForkMergeAllChipView(props: {
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
       {sent ? "Sent to threads" : "Merge all in order"}
     </ComposerControl>
+  );
+}
+
+/** A "needs you" line's caret, which opens the request's card under the line and folds it again
+    (owner, 2026-12-06: "just the caret icon on the right"). */
+export function ForkNeedsYouToggleView(props: {
+  readonly request: "question" | "approval";
+  readonly open: boolean;
+  readonly onClick: () => void;
+}) {
+  const Caret = props.open ? ChevronDownIcon : ChevronRightIcon;
+  return (
+    <button
+      type="button"
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+      aria-label={props.request === "question" ? "Answer" : "Review"}
+      aria-expanded={props.open}
+      // The size of the question's own Dismiss, so the two line up.
+      className="flex size-7 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:text-foreground"
+      onClick={props.onClick}
+    >
+      <Caret aria-hidden className="size-4" />
+    </button>
+  );
+}
+
+/** The open question or approval under its "needs you" line: an approval keeps the composer's
+    notice, set in from the card's edge; a question fills the line's width, ruled as its card is. */
+export function ForkNeedsYouRequestView(props: {
+  readonly request: "question" | "approval";
+  readonly children: ReactNode;
+}) {
+  return (
+    <li
+      // Empty while the thread's request loads.
+      className={cn(
+        "empty:hidden",
+        props.request === "question"
+          ? "border-t border-border"
+          : // The approval is a composer notice; here it continues its line, so it drops the card it draws over the
+            // composer and sits its shield under the line's mark.
+            "ps-2 pb-2 [&_[data-composer-banner-surface]]:before:hidden [&_[data-composer-banner-surface]]:after:hidden [&_[data-slot=composer-banner-attachment]]:m-0 [&_[data-slot=composer-banner-attachment]]:w-full",
+      )}
+      data-fork-needs-you-request={props.request}
+    >
+      {props.children}
+    </li>
   );
 }

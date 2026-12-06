@@ -6234,6 +6234,18 @@
     forkMergeCardPlacesKey through the row context; the web forkMergeCards atom places it), so it
     follows the conversation as the rows do. A lone ready PR keeps its own card. iOS has no ready
     card and draws rows as before.
+    The "needs you" card (owner, 2026-12-06, picking the stack from
+    context/stuck-thread-prompts.md: "for once we kind of have like a stack of things"): when a
+    conversation has an open question or approval and two or more things wait on the owner, asks
+    and ready PRs, one card holds them (client-runtime forkNeedsYouCards, ForkNeedsYouCard) in the
+    merge card's chrome, under the latest reply or request report holding one of them. Asks come
+    first, oldest first, each with how long it has waited and Answer or Review, which opens the
+    thread's own question or approval card in place under its line (the oldest opens with the
+    card); ready PRs follow with Merge PR, or Merge all when one ready card covers them. The asks'
+    inline cards and the ready PRs' own cards give way to it; queues stay their own cards. One ask
+    alone keeps its inline card. An ask counts only while it is the thread's pending request (the
+    report key's request id against shell.source.pendingRuntimeRequest), so an answered or
+    superseded one leaves. iOS has no inline child cards and keeps its rows.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6251,6 +6263,7 @@
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkNeedsYouCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
     - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
@@ -9001,6 +9014,14 @@
     never merge, push to the default branch, delete, send or pay without the owner's approval;
     CLAUDE.md says the same. CREW.md also gives threads the library's absolute path to save
     reports and summaries in.
+
+    Getting stuck work to ready to merge is the sprint's job at any Pace (owner, 2026-12-06:
+    "trying to like get things unstuck and into the ready to merge spot is kind of what I think
+    your job should be kind of maintaining"; rules only, no server nudges). CLAUDE.md's "Keep work
+    moving" defines done for a change (checks pass, current with its base, no conflicts, every
+    review comment has a fix or reply), tells the sprint to move a stalled thread on itself, settle
+    what its files already answer, and send the owner's calls back as ask-tool cards rather than
+    prose; CREW.md (new sprints) tells threads the same from their side.
 
     Its Threads panel has tabs (custom/sprints/SprintPanelTabs; the open tab per sprint in
     sprintPanelState): Threads (the shared list, under a "New threads" row where the owner picks the

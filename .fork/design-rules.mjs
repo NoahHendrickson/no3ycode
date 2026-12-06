@@ -177,10 +177,18 @@ export const DESIGN_LINT_ALLOWLIST = [
       // The row's provider mark wearing the thread's status, read live.
       ThreadMark: "ForkThreadRowMark",
     },
-    "threadLaunchCards/ForkMergeCard.tsx": { ForkMergeCard: "ForkMergeCardView" },
+    "threadLaunchCards/ForkMergeCard.tsx": {
+      ForkMergeCard: "ForkMergeCardView",
+      // A merge card's line and its Merge all, which the "needs you" card draws too.
+      MergeCardLine: "ForkMergeCardLineView",
+    },
+    "threadLaunchCards/ForkNeedsYouCard.tsx": { ForkNeedsYouCard: "ForkMergeCardView" },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {
       ForkThreadRequestCard: "ForkThreadQuestionCardView",
       ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",
+      // A request card's body, which the "needs you" card opens under its line.
+      ThreadQuestion: "ForkThreadQuestionCardView",
+      ThreadApproval: "ForkThreadApprovalCardView",
     },
     "threadLaunchCards/ForkThreadReadyToMerge.tsx": {
       ForkThreadReadyToMerge: "ForkThreadReadyToMergeView",
