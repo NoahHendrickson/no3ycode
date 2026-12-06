@@ -53,6 +53,10 @@ describe("fork guard: fork-trail-summary", () => {
       /openedTime=\{\s*entry\.expanded && !entry\.live \? props\.formatMessageTime\(entry\.createdAt\)/u,
     );
     expect(readSibling(`${threads}/thread-work-log.tsx`)).toContain("{props.openedTime ? (");
+    // The time is the first listed call's, not the start of the group it was split from.
+    expect(readSibling("../../../../packages/client-runtime/src/work-log/threadFeed.ts")).toMatch(
+      /type: "work-toggle",[\s\S]{0,400}createdAt: activities\[0\]!\.createdAt,/u,
+    );
   });
 
   it("hangs an opened group on a 2px rounded rail, without a scrollbar", () => {

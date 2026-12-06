@@ -1642,7 +1642,11 @@ export function ThreadWorkGroupToggle(props: {
           <WorkLogPressable
             accessibilityRole="button"
             accessibilityState={{ expanded: props.expanded }}
-            accessibilityLabel={accessibilityLabel}
+            /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
+            accessibilityLabel={
+              props.openedTime ? `${accessibilityLabel}, ${props.openedTime}` : accessibilityLabel
+            }
+            /* fork:end fork-trail-summary */
             accessibilityHint={
               props.expanded
                 ? gt`${plural(
@@ -1696,6 +1700,7 @@ export function ThreadWorkGroupToggle(props: {
             {/* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */}
             {props.openedTime ? (
               <Text
+                key={props.rowSizing.textSizeKey}
                 numberOfLines={1}
                 className="shrink-0 text-xs tabular-nums text-foreground-muted opacity-70"
               >

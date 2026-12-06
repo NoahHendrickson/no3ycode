@@ -30,13 +30,13 @@ import {
 } from "../../lib/svgDataUrl";
 import {
   MARKDOWN_IMAGE_MAX_WIDTH,
-  /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
-  MARKDOWN_IMAGE_THUMBNAIL_HEIGHT,
-  /* fork:end fork-viewed-image-thumbnails */
   type MarkdownImageDisplaySize,
   resolveMarkdownImageDisplaySize,
   resolveSvgImageSize,
 } from "./markdownImageSize";
+/* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+import { no3yThumbnailFrame } from "../../../fork/no3yImageThumbnail";
+/* fork:end fork-viewed-image-thumbnails */
 
 /** Use known feed width immediately; later image measurement would move already-positioned rows. */
 export const MarkdownImageAvailableWidthContext = createContext(0);
@@ -125,12 +125,7 @@ export function ThreadMarkdownImageView(props: {
   /* fork:end fork-viewed-image-thumbnails */
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const availableWidth =
-    /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
-    // A thumbnail sets its own width, so that width must not cap it.
-    !thumbnail &&
-    /* fork:end fork-viewed-image-thumbnails */
-    measuredWidth > 0 &&
-    contextWidth > 0
+    measuredWidth > 0 && contextWidth > 0
       ? Math.min(contextWidth, measuredWidth)
       : contextWidth || measuredWidth;
   const svg = useAtomValue(
@@ -153,9 +148,6 @@ export function ThreadMarkdownImageView(props: {
           sourceWidth: sourceSize.width,
           sourceHeight: sourceSize.height,
           availableWidth,
-          /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
-          thumbnail,
-          /* fork:end fork-viewed-image-thumbnails */
         });
   const failed =
     props.unavailable ||
@@ -164,13 +156,13 @@ export function ThreadMarkdownImageView(props: {
   const placeholderWidth: ViewStyle["width"] =
     availableWidth > 0 ? Math.min(availableWidth, MARKDOWN_IMAGE_MAX_WIDTH) : "100%";
   /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
-  // A failed thumbnail keeps the placeholder's frame, so its message has room.
+  // A failed thumbnail keeps the placeholder's frame and only the short message, which fits it.
   const frameStyle: ViewStyle = thumbnail
-    ? ((failed ? null : displaySize) ?? {
-        height: MARKDOWN_IMAGE_THUMBNAIL_HEIGHT,
-        aspectRatio: 16 / 9,
-      })
+    ? no3yThumbnailFrame(failed ? null : sourceSize, contextWidth)
     : (displaySize ?? { width: placeholderWidth, aspectRatio: 16 / 9 });
+  const unavailableText = props.unavailableDetail
+    ? gt`Image unavailable. ${{ detail: props.unavailableDetail }}`
+    : gt`Image unavailable`;
   /* fork:end fork-viewed-image-thumbnails */
 
   return (
@@ -184,22 +176,29 @@ export function ThreadMarkdownImageView(props: {
         <MediaActionsMenu media={mediaActions}>
           <Pressable
             accessibilityRole="imagebutton"
-            accessibilityLabel={props.alt ?? gt`Markdown image`}
+            /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
+            accessibilityLabel={
+              thumbnail && failed ? unavailableText : (props.alt ?? gt`Markdown image`)
+            }
+            /* fork:end fork-viewed-image-thumbnails */
             accessibilityHint={
               mediaActions.actions.length > 0 ? gt`Touch and hold for media actions` : undefined
             }
             className="items-center justify-center rounded-[10px] bg-md-code-bg"
             style={frameStyle}
           >
+            {/* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */}
             {failed ? (
-              <Text className="px-3 text-center text-xs text-foreground-muted">
-                {props.unavailableDetail
-                  ? gt`Image unavailable. ${{ detail: props.unavailableDetail }}`
-                  : gt`Image unavailable`}
+              <Text
+                numberOfLines={thumbnail ? 2 : undefined}
+                className="px-3 text-center text-xs text-foreground-muted"
+              >
+                {thumbnail ? gt`Image unavailable` : unavailableText}
               </Text>
             ) : (
               <AppActivityIndicator />
             )}
+            {/* fork:end fork-viewed-image-thumbnails */}
           </Pressable>
         </MediaActionsMenu>
       ) : (
@@ -290,16 +289,22 @@ function ThreadMarkdownImageRequest(props: {
 function ThreadMarkdownImageLoading() {
   /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
   // A phone screenshot's thumbnail is too narrow for the words.
-  if (useContext(MarkdownImageThumbnailContext)) return null;
+  const thumbnail = useContext(MarkdownImageThumbnailContext);
   /* fork:end fork-viewed-image-thumbnails */
   return (
     <View
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}
     >
-      <Text className="text-xs text-foreground-muted">
-        <T>Loading image…</T>
-      </Text>
+      {/* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */}
+      {thumbnail ? (
+        <AppActivityIndicator />
+      ) : (
+        <Text className="text-xs text-foreground-muted">
+          <T>Loading image…</T>
+        </Text>
+      )}
+      {/* fork:end fork-viewed-image-thumbnails */}
     </View>
   );
 }

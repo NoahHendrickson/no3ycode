@@ -28,7 +28,8 @@ const t3Tool = (toolName: string, input: unknown) =>
     structuredPayload: { type: "dynamic_tool", toolName, input } as never,
   });
 
-const summary = (...entries: WorkLogEntry[]) => forkTurnFoldSummary(entries, mFallback);
+const summary = (...entries: WorkLogEntry[]) =>
+  forkTurnFoldSummary(entries, null, mFallback)?.forkSummary.text ?? null;
 
 describe("forkTurnFoldSummary", () => {
   it("leads with the last thought's heading", () => {
@@ -79,8 +80,8 @@ describe("forkTurnFoldSummary", () => {
     expect(
       summary({
         ...deferred,
-        projectedItem: {
-          item: { deferredWork: { cursor: "c", itemCount: 151, lastOrdinal: 151 } },
+        structuredPayload: {
+          deferredWork: { cursor: "c", itemCount: 151, lastOrdinal: 151 },
         } as never,
       }),
     ).toBeNull();

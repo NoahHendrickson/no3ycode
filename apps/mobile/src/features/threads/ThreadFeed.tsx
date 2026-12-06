@@ -2120,7 +2120,9 @@ function RunFoldButton({
           error={error}
           className={cn(
             "text-sm tabular-nums text-foreground-muted",
+            /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
             no3y ? NO3Y_WORK_TEXT_CLASS : "font-t3-medium",
+            /* fork:end no3y-mobile-redesign */
           )}
         />
         {/* fork:end fork-turn-fold-summary */}
@@ -2400,9 +2402,7 @@ function renderFeedEntry(
     return (
       /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
       // Upstream draws these two to a row, each half the feed wide.
-      <MarkdownImageAvailableWidthContext
-        value={props.contentWidth - 2 * ASSISTANT_ROW_HORIZONTAL_PADDING}
-      >
+      <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
         <MarkdownImageThumbnailContext value>
           <View
             className="flex-row flex-wrap pb-2 pt-1"

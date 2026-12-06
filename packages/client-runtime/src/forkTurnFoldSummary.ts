@@ -4,7 +4,7 @@
  * no model call: the last thought's heading, else its actions, else nothing (upstream's label).
  * Shared by the Mac (MessagesTimeline.logic) and iOS (work-log/threadFeed).
  */
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { resolveT3McpSummaryAction } from "@t3tools/shared/t3McpToolPresentation";
 import type { M } from "gt-i18n";
 
@@ -13,12 +13,9 @@ import {
   summarizeToolGroup,
   toolGroupAction,
   workEntryDisplayIndicatesToolFailure,
-  type WorkLogPresentationEntry,
+  workLogEntryIsToolLike,
+  type WorkLogPresentationEntry as WorkEntry,
 } from "./work-log/presentation.ts";
-
-type WorkEntry = WorkLogPresentationEntry & {
-  readonly projectedItem?: OrchestrationV2ProjectedTurnItem;
-};
 
 export interface ForkTurnFoldSummary {
   readonly text: string;
@@ -35,7 +32,18 @@ const cache = new WeakMap<
   { first: WorkEntry; count: number; resolve: M; text: string | null }
 >();
 
-export function forkTurnFoldSummary(entries: ReadonlyArray<WorkEntry>, resolve: M): string | null {
+export function forkTurnFoldSummary(
+  entries: ReadonlyArray<WorkEntry>,
+  elapsedMs: number | null,
+  resolve: M,
+): { readonly forkSummary: ForkTurnFoldSummary } | null {
+  const text = summaryText(entries, resolve);
+  if (text === null) return null;
+  const duration = elapsedMs === null ? null : formatDuration(elapsedMs, resolve);
+  return { forkSummary: { text, duration } };
+}
+
+function summaryText(entries: ReadonlyArray<WorkEntry>, resolve: M): string | null {
   const first = entries[0];
   const last = entries.at(-1);
   if (first === undefined || last === undefined) return null;
@@ -50,7 +58,7 @@ export function forkTurnFoldSummary(entries: ReadonlyArray<WorkEntry>, resolve: 
 
 function summarize(entries: ReadonlyArray<WorkEntry>, resolve: M) {
   // A long turn reaches the client as its first item plus a cursor until its work is loaded.
-  if (entries.some((entry) => entry.projectedItem?.item.deferredWork !== undefined)) return null;
+  if (entries.some((entry) => entry.structuredPayload?.deferredWork !== undefined)) return null;
   for (const entry of [...entries].reverse()) {
     if (entry.itemType !== "reasoning") continue;
     const heading = THOUGHT_HEADING.exec(entry.detail ?? "")?.[1]
@@ -70,7 +78,7 @@ function actionsLine(entries: ReadonlyArray<WorkEntry>, resolve: M) {
   const named: WorkEntry[] = [];
   for (const entry of entries) {
     if (entry.itemType === "reasoning" || entry.itemType === "todo_list") continue;
-    if (!isToolCall(entry) || workEntryDisplayIndicatesToolFailure(entry)) continue;
+    if (!workLogEntryIsToolLike(entry) || workEntryDisplayIndicatesToolFailure(entry)) continue;
     const action = toolGroupAction(entry);
     if (action === "edit") edits.push(entry);
     else if (action === "command") commands.push(entry);
@@ -96,16 +104,6 @@ function actionsLine(entries: ReadonlyArray<WorkEntry>, resolve: M) {
     )
     .join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
-}
-
-/** Notices and checkpoints are "info". So is a created thread on iOS, where the Mac calls it a tool. */
-function isToolCall(entry: WorkEntry): boolean {
-  return (
-    entry.tone !== "info" ||
-    entry.itemType === "thread_created" ||
-    entry.command !== undefined ||
-    entry.requestKind !== undefined
-  );
 }
 
 /** A T3 tool or an integration's tool, which upstream's summary names ("Created 2 threads",

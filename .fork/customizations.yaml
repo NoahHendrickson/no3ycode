@@ -7248,6 +7248,7 @@
     # Fenced: the summary row chevron in WorkGroupHeader.
     - apps/web/src/components/chat/TimelineWorkGroupRows.tsx
     # Fenced: an open group's time on iOS.
+    - packages/client-runtime/src/work-log/threadFeed.ts
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     - apps/mobile/src/features/threads/thread-work-log.tsx
     # Fenced: data-row-timestamp on TimelineRowTimestamp.
@@ -10859,6 +10860,7 @@
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/guest/GuestPage.browser.test.tsx
+    - packages/client-runtime/src/work-log/presentation.ts
     - packages/client-runtime/src/work-log/threadFeed.ts
     - packages/client-runtime/src/work-log/threadFeed.test.ts
     - apps/mobile/src/features/threads/ThreadFeed.tsx
@@ -11378,17 +11380,16 @@
     same strip (80pt, at least 36pt wide, no captions) where upstream puts two
     to a row, so a phone screenshot filled half the screen.
   tier: 4
-  files: []
+  files:
+    - apps/mobile/fork/no3yImageThumbnail.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     - apps/mobile/src/features/threads/ThreadMarkdownImage.tsx
-    - apps/mobile/src/features/threads/markdownImageSize.ts
-    - apps/mobile/src/features/threads/markdownImageSize.test.ts
   verify:
     - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
-    - apps/mobile/src/features/threads/markdownImageSize.test.ts
+    - apps/mobile/fork/no3yImageThumbnail.test.ts
 
 - id: fork-panel-trimmed-children
   intent: >

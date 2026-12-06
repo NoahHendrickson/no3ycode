@@ -1507,7 +1507,7 @@ function deriveTurnFolds(input: {
       segmentMs: number | null,
     ): Pick<TurnFold, "forkSummary"> | null => {
       if (isStoppedTurn) return null;
-      const text = forkTurnFoldSummary(
+      return forkTurnFoldSummary(
         entries.flatMap((entry) =>
           entry.kind === "work" &&
           hiddenEntryIds.has(entry.id) &&
@@ -1515,15 +1515,9 @@ function deriveTurnFolds(input: {
             ? [entry.entry]
             : [],
         ),
+        segmentMs,
         resolve,
       );
-      if (text === null) return null;
-      return {
-        forkSummary: {
-          text,
-          duration: segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
-        },
-      };
     };
     // The top row's time covers steers too; its summary covers only the first segment.
     const firstSteer = group.steerSegments[0]?.steer;

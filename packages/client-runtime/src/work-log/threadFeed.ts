@@ -1524,7 +1524,7 @@ function deriveThreadFeedRunFolds(
       );
       /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
       // A turn you stopped keeps saying so, and deferred work can't be named until it loads.
-      const forkText =
+      const forkSummary =
         interrupted || deferredWorkItemIds.length > 0
           ? null
           : forkTurnFoldSummary(
@@ -1533,6 +1533,7 @@ function deriveThreadFeedRunFolds(
                   ? entry.activities.map((activity) => activity.workEntry)
                   : [],
               ),
+              segment.forkMs,
               resolve,
             );
       /* fork:end fork-turn-fold-summary */
@@ -1546,14 +1547,7 @@ function deriveThreadFeedRunFolds(
         ),
         label: segment.label,
         /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-        ...(forkText === null
-          ? {}
-          : {
-              forkSummary: {
-                text: forkText,
-                duration: segment.forkMs === null ? null : formatDuration(segment.forkMs, resolve),
-              },
-            }),
+        ...forkSummary,
         /* fork:end fork-turn-fold-summary */
       });
     }
@@ -2526,7 +2520,10 @@ function appendToolGroupRows(
     type: "work-toggle",
     id,
     historyEndOrdinal: activities.at(-1)?.projectedItem.item.ordinal,
-    createdAt: sourceGroup.createdAt,
+    /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary */
+    // Upstream uses the source group's time, which can be before any call listed here.
+    createdAt: activities[0]!.createdAt,
+    /* fork:end fork-trail-summary */
     runId: sourceGroup.runId,
     groupId,
     hiddenCount: activities.length,
