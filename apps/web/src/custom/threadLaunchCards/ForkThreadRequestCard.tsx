@@ -168,9 +168,9 @@ export function ThreadApproval(props: {
       ]),
     props.requestId,
   );
-  return (
+  return controls === null ? null : (
     <ForkThreadApprovalCardView>
-      {controls === null ? null : <ComposerBannerStack items={[controls.notice()]} />}
+      <ComposerBannerStack items={[controls.notice()]} />
     </ForkThreadApprovalCardView>
   );
 }

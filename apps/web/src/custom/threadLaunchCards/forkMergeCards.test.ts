@@ -7,9 +7,8 @@ import {
   forkMergeCardPlacesKey,
   placeForkMergeCards,
   placeForkTimelineCards,
-  readForkAskPlaces,
-  readForkThreadRowPlaces,
-  substituteMergeCards,
+  readForkPlaces,
+  substituteTimelineCards,
 } from "./forkMergeCards";
 import type { ForkThreadRow } from "./threadLaunch.logic";
 
@@ -74,7 +73,7 @@ describe("forkMergeCardPlacesKey", () => {
       { kind: "fork-thread-launch", launches: [launch(null), launch("c", "remote")] },
       { kind: "message", forkThreadRows: [{ kind: "report" }, launch("d"), launch("a")] },
     ] as never;
-    const places = readForkThreadRowPlaces(forkMergeCardPlacesKey(rows, "local" as never));
+    const places = readForkPlaces(forkMergeCardPlacesKey(rows, "local" as never)).rows;
     expect(places.map(({ ref, list }) => [ref.environmentId, ref.threadId, list])).toEqual([
       ["local", "b", 0],
       ["remote", "c", 1],
@@ -100,14 +99,18 @@ describe("placeForkMergeCards", () => {
   });
 });
 
-describe("substituteMergeCards", () => {
+describe("substituteTimelineCards", () => {
   it("puts the card at its anchor row and drops its other threads' rows", () => {
     const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
     const rows = [launch("a"), launch("other"), launch("b"), launch(null)];
     expect(
-      substituteMergeCards(rows, [card!], EnvironmentId.make("env")).map(({ row, card }) => [
+      substituteTimelineCards(
+        rows,
+        { merge: [card!], needsYou: null },
+        EnvironmentId.make("env"),
+      ).map(({ row, card }) => [
         row.id,
-        card === null ? null : card.anchorRowId,
+        card === null || card.kind === "needs-you" ? null : card.anchorRowId,
       ]),
     ).toEqual([
       ["row-a", "row-a"],
@@ -161,21 +164,22 @@ const waiting = (
 });
 
 describe("needs-you placement", () => {
-  it("keeps request reports' places apart from thread rows'", () => {
+  it("keeps request reports' places apart from thread rows', by thread id", () => {
     const rows = [
       { kind: "message", forkThreadRows: [launch("a")] },
       askReport("a", "r1"),
-      { kind: "message", forkThreadRows: [launch("b")] },
+      // A thread launched on another environment: its report names only the thread.
+      { kind: "message", forkThreadRows: [launch("b", "remote")] },
       askReport("b", "r2", "approval"),
     ] as never;
-    const key = forkMergeCardPlacesKey(rows, "local" as never);
-    expect(readForkThreadRowPlaces(key).map(({ ref, list }) => [ref.threadId, list])).toEqual([
-      ["a", 0],
-      ["b", 2],
+    const { rows: places, asks } = readForkPlaces(forkMergeCardPlacesKey(rows, "local" as never));
+    expect(places.map(({ ref, list }) => [ref.environmentId, ref.threadId, list])).toEqual([
+      ["local", "a", 0],
+      ["remote", "b", 2],
     ]);
-    expect([...readForkAskPlaces(key).values()]).toEqual([
-      { list: 1, reportKey: "a:r1", kind: "question" },
-      { list: 3, reportKey: "b:r2", kind: "approval" },
+    expect([...asks]).toEqual([
+      ["a", { list: 1, reportKey: "a:r1", kind: "question" }],
+      ["b", { list: 3, reportKey: "b:r2", kind: "approval" }],
     ]);
   });
 
@@ -203,8 +207,8 @@ describe("needs-you placement", () => {
     ]);
     const rows = [launch("a"), launch("c"), launch("b")];
     expect(
-      substituteMergeCards(rows, merge, EnvironmentId.make("env"), needsYou).map(
-        ({ row, needsYou: card }) => [row.id, card === undefined ? null : "needs-you"],
+      substituteTimelineCards(rows, { merge, needsYou }, EnvironmentId.make("env")).map(
+        ({ row, card }) => [row.id, card?.kind ?? null],
       ),
       // At the same place a report wins (it is where the question is), so no row draws the card.
     ).toEqual([["row-c", null]]);
@@ -214,12 +218,11 @@ describe("needs-you placement", () => {
       waiting(thread("b", 2, 2), { askList: 0 }),
     ]);
     expect(
-      substituteMergeCards(
+      substituteTimelineCards(
         [launch("a"), launch("c"), launch("b")],
-        later.merge,
+        later,
         EnvironmentId.make("env"),
-        later.needsYou,
-      ).map(({ row, needsYou: card }) => [row.id, card === undefined ? null : "needs-you"]),
+      ).map(({ row, card }) => [row.id, card?.kind ?? null]),
     ).toEqual([
       ["row-c", null],
       ["row-b", "needs-you"],

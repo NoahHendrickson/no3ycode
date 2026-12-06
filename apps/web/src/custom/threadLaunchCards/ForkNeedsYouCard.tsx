@@ -12,10 +12,10 @@ import { formatRelativeTime } from "~/timestampFormat";
 
 import { useRelativeTimeTick } from "../scheduled/useRelativeTimeTick";
 import type { ForkNeedsYouCardLine, PlacedForkNeedsYouCard } from "./forkMergeCards";
-import { MergeAll, MergeCardLine } from "./ForkMergeCard";
+import { MergeCardLine, useMergeAll } from "./ForkMergeCard";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import { ThreadApproval, ThreadQuestion } from "./ForkThreadRequestCard";
-import { recordReadyCardShown, useOffersMergeAll } from "./mergeRequests";
+import { recordReadyCardShown } from "./mergeRequests";
 import {
   ForkMergeCardLineView,
   ForkMergeCardView,
@@ -25,6 +25,9 @@ import {
 
 type AskLine = Extract<ForkNeedsYouCardLine, { kind: "ask" }>;
 
+// A thread that asks while its PR is ready has a line of each kind.
+const lineKey = (line: ForkNeedsYouCardLine) => `${line.kind}:${scopedThreadKey(line.threadRef)}`;
+
 export function ForkNeedsYouCard(props: {
   readonly card: PlacedForkNeedsYouCard;
   /** The conversation the card sits in, which a thread opens beside. */
@@ -32,34 +35,23 @@ export function ForkNeedsYouCard(props: {
 }) {
   const { card } = props;
   const asks = card.lines.filter((line): line is AskLine => line.kind === "ask");
-  // The oldest ask opens with the card, so answering stays where the question is.
-  const [open, setOpen] = useState<string | null>(() =>
-    asks[0] === undefined ? null : scopedThreadKey(asks[0].threadRef),
-  );
+  // The owner's pick (null: folded by hand); until then, or once it is answered, the oldest ask.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const oldest = asks[0] === undefined ? null : lineKey(asks[0]);
+  const open =
+    chosen === undefined || (chosen !== null && !asks.some((line) => lineKey(line) === chosen))
+      ? oldest
+      : chosen;
   const nowMs = useRelativeTimeTick(60_000);
-  const mergeAll = card.mergeAll;
-  const first = mergeAll?.lines[0]?.threadRef ?? null;
-  const projectId = useQuietThreadShell(first)?.projectId ?? null;
-  // As the ready merge card: Merge all only while every one of its PRs is ready.
-  const allReady = mergeAll !== null && mergeAll.lines.every((line) => line.stage.kind === "ready");
-  const offersAll = useOffersMergeAll(
-    first?.environmentId ?? card.lines[0]!.threadRef.environmentId,
-    projectId,
-    allReady ? mergeAll.lines.map((line) => line.pr) : [],
-  );
-  const mergesAll = allReady && offersAll === true;
+  const { linesMerge, aside } = useMergeAll(card.mergeAll);
   return (
     <ForkMergeCardView
       kind="needs-you"
       // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
       title={`${card.lines.length} need you`}
-      aside={
-        mergeAll === null ? null : (
-          <MergeAll card={mergeAll} projectId={projectId} enabled={mergesAll} />
-        )
-      }
+      aside={aside}
       lines={card.lines.map((line) => {
-        const key = scopedThreadKey(line.threadRef);
+        const key = lineKey(line);
         if (line.kind === "ready") {
           // The card holds the PR as its own ready card would, should checks run again.
           recordReadyCardShown(line.pr.url);
@@ -68,7 +60,7 @@ export function ForkNeedsYouCard(props: {
               key={key}
               line={line}
               now={false}
-              offersMerge={!mergesAll}
+              offersMerge={linesMerge}
               hostRef={props.hostRef}
             />
           );
@@ -78,7 +70,7 @@ export function ForkNeedsYouCard(props: {
             key={key}
             line={line}
             open={open === key}
-            onToggle={() => setOpen((current) => (current === key ? null : key))}
+            onToggle={() => setChosen(open === key ? null : key)}
             waited={formatRelativeTime(line.since, nowMs)?.value ?? null}
             hostRef={props.hostRef}
           />

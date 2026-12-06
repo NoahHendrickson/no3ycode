@@ -181,7 +181,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkMergeCard: "ForkMergeCardView",
       // A merge card's line and its Merge all, which the "needs you" card draws too.
       MergeCardLine: "ForkMergeCardLineView",
-      MergeAll: "ForkMergeAllChipView",
     },
     "threadLaunchCards/ForkNeedsYouCard.tsx": { ForkNeedsYouCard: "ForkMergeCardView" },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {

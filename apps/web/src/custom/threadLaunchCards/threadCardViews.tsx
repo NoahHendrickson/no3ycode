@@ -440,7 +440,8 @@ export function ForkNeedsYouRequestView(props: {
 }) {
   return (
     <li
-      className={cn("border-t border-border", props.request === "approval" && "p-2")}
+      // Empty while the thread's request loads.
+      className={cn("border-t border-border empty:hidden", props.request === "approval" && "p-2")}
       data-fork-needs-you-request={props.request}
     >
       {props.children}

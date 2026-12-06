@@ -206,7 +206,8 @@ export type ForkNeedsYouLine<T> =
       readonly stage: ForkMergeStage;
     };
 
-/** Everything waiting on the owner at once: asks oldest first, then ready PRs as given. */
+/** Everything waiting on the owner at once: asks oldest first, then ready PRs as given. A thread
+    that asks while its PR is ready has a line for each. */
 export interface ForkNeedsYouCard<T> {
   readonly lines: ReadonlyArray<ForkNeedsYouLine<T>>;
   /** The ready lines' own merge card, when one Merge all can merge every one of them in order. */
@@ -237,7 +238,7 @@ export function forkNeedsYouCards<T extends ForkNeedsYouThread>(
     .flatMap((thread) => (thread.ask === null ? [] : [{ thread, ask: thread.ask }]))
     .sort((left, right) => Date.parse(left.ask.since) - Date.parse(right.ask.since));
   const ready = free.flatMap((thread) =>
-    thread.ask === null && thread.readyCard !== null ? [{ thread, link: thread.readyCard }] : [],
+    thread.readyCard === null ? [] : [{ thread, link: thread.readyCard }],
   );
   if (asks.length === 0 || asks.length + ready.length < 2) return { mergeCards, needsYou: null };
   const readyCards = mergeCards.filter((card) => card.kind === "ready");

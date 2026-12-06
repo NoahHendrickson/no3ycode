@@ -291,6 +291,20 @@ describe("forkNeedsYouCards", () => {
     expect(needsYou?.mergeAll?.lines.map((line) => line.thread)).toEqual([a, b]);
   });
 
+  it("keeps the ready PR of a thread that asks, and its Merge all", () => {
+    const a = asking(thread(pr(1, "created"), { ready: true }), "2026-12-05T08:00:00Z");
+    const b = quiet(thread(pr(2, "created"), { ready: true }));
+    const c = quiet(thread(pr(3, "created"), { ready: true }));
+    const { needsYou } = forkNeedsYouCards([a, b, c]);
+    expect(needsYou?.lines.map((line) => [line.kind, line.thread])).toEqual([
+      ["ask", a],
+      ["ready", a],
+      ["ready", b],
+      ["ready", c],
+    ]);
+    expect(needsYou?.mergeAll?.lines.map((line) => line.thread)).toEqual([a, b, c]);
+  });
+
   it("says where a kept ready PR stands, so a failed one offers no merge", () => {
     const failing = quiet(thread(pr(1, "created", { checksState: "failing" }), { ready: true }));
     const working = quiet(thread(pr(2, "created"), { ready: true, busy: true }));
