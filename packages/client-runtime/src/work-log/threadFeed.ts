@@ -1695,6 +1695,9 @@ function presentationRestart(
     previous.runlessWorkActive !== runlessWorkActive ||
     previous.display.toolCallVisibility !== display.toolCallVisibility ||
     previous.display.revealedMessageId !== display.revealedMessageId ||
+    /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+    previous.display.workGroup !== display.workGroup ||
+    /* fork:end no3y-sprint-transcript-rows */
     !setsEqual(previous.expandedRunIds, expandedRunIds) ||
     !setsEqual(previous.expandedWorkGroupIds, expandedWorkGroupIds)
   ) {
@@ -1848,6 +1851,10 @@ function liveAnswerPreview(feed: ReadonlyArray<ThreadFeedEntry>): string | null 
 export interface ThreadFeedDisplay {
   readonly toolCallVisibility: ToolCallVisibility;
   readonly revealedMessageId: MessageId | null;
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  /** A work group without the steps drawn elsewhere, or null when none are left. */
+  readonly workGroup?: (group: ThreadFeedActivityGroup) => ThreadFeedActivityGroup | null;
+  /* fork:end no3y-sprint-transcript-rows */
 }
 
 const DEFAULT_THREAD_FEED_DISPLAY: ThreadFeedDisplay = {
@@ -1943,6 +1950,13 @@ export function deriveThreadFeedPresentation(
     ) {
       continue;
     }
+    /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+    if (entry.type === "activity-group" && display.workGroup !== undefined) {
+      const shown = display.workGroup(entry);
+      if (shown === null) continue;
+      entry = shown;
+    }
+    /* fork:end no3y-sprint-transcript-rows */
     retainedFeed.push(entry);
     retainedFeedIndices.push(index);
   }
@@ -2366,7 +2380,10 @@ function appendActivityGroupRows(
   resolve: M,
 ): void {
   const groupAnchorIdByActivityId = new Map<string, string>();
-  let groupAnchorId: string | null = null;
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  // The group's own id is its first step's, so an opened group stays open when that step leaves.
+  let groupAnchorId: string | null = entry.id;
+  /* fork:end no3y-sprint-transcript-rows */
   for (const activity of entry.activities) {
     const item = activity.projectedItem.item;
     if (activity.prominent || (item.type === "error" && item.status === "failed")) {

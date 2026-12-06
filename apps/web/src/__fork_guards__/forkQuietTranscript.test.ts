@@ -22,7 +22,7 @@ describe("fork-quiet-transcript", () => {
   it("folds and places a host's quieted feed on the iPhone", () => {
     expect(feed).toMatch(/no3yQuietFeed\(\s*sourceFeed,\s*threadHost,/u);
     expect(feed).toMatch(/useThreadFeedPresentation\(\s*no3yFeedProps,/u);
-    expect(feed).toMatch(/no3yFeedProps\.feed,[\s\S]{0,120}no3yQuiet\?\.quietRunIds,/u);
+    expect(feed).toMatch(/no3yHostFeed,[\s\S]{0,120}no3yQuiet\?\.quietRunIds,/u);
   });
 
   it("reads web's quiet wakes and compactions through the shared rules", () => {

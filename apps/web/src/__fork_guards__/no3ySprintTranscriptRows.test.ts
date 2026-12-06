@@ -23,6 +23,11 @@ describe("no3y-sprint-transcript-rows", () => {
     expect(feed).toMatch(/threadHost === null\s*\?\s*no3yPresentedFeed\s*:\s*placeThreadRows\(/u);
   });
 
+  it("folds a host's feed without its launches and reports, which the placer still reads", () => {
+    expect(feed).toContain("...(no3yHost ? { workGroup: no3yWorkGroup } : {}),");
+    expect(feed).toMatch(/placeThreadRows\(\s*no3yPresentedFeed,\s*no3yHostFeed,/u);
+  });
+
   it("holds a host's thread family while its transcript is in view", () => {
     expect(feed).toContain(
       "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);",
