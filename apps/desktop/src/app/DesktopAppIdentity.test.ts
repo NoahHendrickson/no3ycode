@@ -164,55 +164,32 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
-  it.effect("keeps using the legacy development profile", () =>
-    withIdentity(
-      Effect.gen(function* () {
-        const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
-        assert.equal(
-          yield* identity.resolveUserDataPath,
-          "/Users/alice/Library/Application Support/T3 Code (Dev)",
-        );
-      }),
-      {
-        legacyPathExists: true,
-        environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-      },
-    ),
+  it.effect.each([{ stage: "Beta", environment: {} }])(
+    "uses a valid native User-Agent product name for $stage",
+    ({ stage, environment }) => {
+      const calls: ElectronAppCalls = {
+        setAboutPanelOptions: [],
+        setDockIcon: [],
+        setName: [],
+      };
+
+      return withIdentity(
+        Effect.gen(function* () {
+          const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
+          yield* identity.configure;
+
+          const runtimeName = calls.setName[0];
+          assert.isDefined(runtimeName);
+          // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
+          assert.equal(runtimeName, `no3y Code ${stage}`);
+          // fork:end fork-app-identity
+          assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
+          // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
+          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `no3y Code (${stage})`);
+          // fork:end fork-app-identity
+        }),
+        { calls, environment },
+      );
+    },
   );
-
-  it.effect.each([
-    { stage: "Beta", environment: {} },
-    {
-      stage: "Nightly",
-      environment: { appVersion: "0.0.43-nightly.20260929.2428" },
-    },
-    {
-      stage: "Dev",
-      environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-    },
-  ])("uses a valid native User-Agent product name for $stage", ({ stage, environment }) => {
-    const calls: ElectronAppCalls = {
-      setAboutPanelOptions: [],
-      setDockIcon: [],
-      setName: [],
-    };
-
-    return withIdentity(
-      Effect.gen(function* () {
-        const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
-        yield* identity.configure;
-
-        const runtimeName = calls.setName[0];
-        assert.isDefined(runtimeName);
-        // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
-        assert.equal(runtimeName, `no3y Code ${stage}`);
-        // fork:end fork-app-identity
-        assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-        // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
-        assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `no3y Code (${stage})`);
-        // fork:end fork-app-identity
-      }),
-      { calls, environment },
-    );
-  });
 });

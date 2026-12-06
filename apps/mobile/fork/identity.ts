@@ -14,7 +14,6 @@ interface UpstreamVariant {
   readonly assets: {
     readonly appIcon: string;
     readonly iosIcon: string;
-    readonly splashIcon: string;
   };
 }
 
@@ -65,7 +64,6 @@ export function no3yVariant<V extends UpstreamVariant>(
       ...upstream.assets,
       appIcon: fromRepoRoot(no3y.iconPng),
       iosIcon: fromRepoRoot(no3y.iconProject),
-      splashIcon: fromRepoRoot(no3y.iconPng),
     },
   };
 }

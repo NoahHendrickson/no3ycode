@@ -7,6 +7,7 @@ import {
 import { isSprintThread, listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
+  filterSearchableThreads,
   threadSearchMatchKey,
   threadSearchSubject,
 } from "@t3tools/client-runtime/state/thread-search";
@@ -300,6 +301,9 @@ export function buildNo3yStatusGroupedList(input: {
   }> | null;
   readonly searchQuery: string;
   readonly matchedThreadKeys?: ReadonlySet<string>;
+  /** Project titles by `environmentId:projectId` and environment names, which search also matches. */
+  readonly projectTitleByKey?: ReadonlyMap<string, string>;
+  readonly environmentLabelById?: ReadonlyMap<EnvironmentId, string>;
   readonly statusFilter: No3yStatusFilter;
   readonly sortOrder: No3yThreadSortOrder;
   readonly collapsedSections: ReadonlySet<No3yListSectionKey>;
@@ -472,12 +476,21 @@ export function buildNo3yStatusGroupedList(input: {
   // Search mode: ranked flat matches across shelves, matching Mac & upstream mobile.
   const contentOnlyThreadKeys = new Set<string>();
   if (query.length > 0) {
-    const searchable = [...listedThreads, ...sprintThreads];
+    const searchable = filterSearchableThreads([...listedThreads, ...sprintThreads]);
     const rankedMatches = rankSearchItems(searchable, (thread, options) =>
-      scoreThreadSearch(query, threadSearchSubject(thread, null), nowMs, {
-        ...options,
-        picks: false,
-      }),
+      scoreThreadSearch(
+        query,
+        threadSearchSubject(
+          thread,
+          input.projectTitleByKey?.get(`${thread.environmentId}:${thread.projectId}`) ?? null,
+          input.environmentLabelById?.get(thread.environmentId) ?? null,
+        ),
+        nowMs,
+        {
+          ...options,
+          picks: false,
+        },
+      ),
     ).map(({ item }) => item);
     const matchingSet = new Set(rankedMatches);
     const threadByKey = new Map(

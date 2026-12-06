@@ -33,7 +33,7 @@ import { DateTime, Equal } from "effect";
 import { Atom } from "effect/reactivity";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
-import { resolveSidebarThreadStatus } from "~/components/Sidebar.logic";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { environmentThreadShells } from "~/state/threads";
 
 import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
@@ -301,7 +301,7 @@ const timelineCardsAtom = Atom.family((key: string) => {
       rows.flatMap((place) => {
         const shell = get(environmentThreadShells.quietThreadShellAtom(place.ref));
         if (shell === null) return [];
-        const live = threadRowLiveState(shell, threadRowTurnOf(resolveSidebarThreadStatus(shell)));
+        const live = threadRowLiveState(shell, threadRowTurnOf(resolveThreadListStatus(shell)));
         // Only the request its report shows a card for, still open, waits on the owner here.
         const askPlace = (inline ? asks.get(place.ref.threadId) : undefined) ?? null;
         const pending = shell.source.pendingRuntimeRequest;

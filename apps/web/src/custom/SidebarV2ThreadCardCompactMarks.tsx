@@ -56,9 +56,15 @@ export function SidebarV2ThreadCardCompactMarks(props: SidebarV2ThreadCardCompac
 
 export function SidebarV2CompactCardLead(props: {
   readonly project: ProjectFaviconProject | null;
+  /** Projects whose icons a checkout without its own tries, in order. */
+  readonly fallbackProjects?: ReadonlyArray<ProjectFaviconProject>;
 }) {
   return props.project ? (
-    <ProjectFavicon project={props.project} className="size-4" />
+    <ProjectFavicon
+      project={props.project}
+      fallbackProjects={props.fallbackProjects ?? []}
+      className="size-4"
+    />
   ) : (
     <SidebarV2ProjectFolderMark className="size-4 shrink-0 text-muted-foreground" />
   );

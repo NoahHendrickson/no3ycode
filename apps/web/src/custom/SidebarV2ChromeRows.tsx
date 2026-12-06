@@ -73,6 +73,7 @@ import {
 } from "./SidebarChromeButton";
 import { useQuietThreadShells } from "~/state/entities";
 import { usePullRequestsSupported } from "~/state/environments";
+import { useHiddenNavigationEntries } from "~/hooks/useHiddenNavigationEntries";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import {
   listScheduledRunActivity,
@@ -301,15 +302,16 @@ function ChromeNewSprintRow(props: { readonly defaultProject: NewSprintDefaultPr
 }
 
 /** Upstream's footer Pull requests icon, promoted to a row. Absent where the
-    environment cannot list pull requests, as the icon was. */
+    environment cannot list pull requests, or where Settings hides the entry, as the icon was. */
 function ChromePullRequestsRow() {
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const supported = usePullRequestsSupported();
+  const [hiddenEntries] = useHiddenNavigationEntries();
   const isOnPullRequests = useLocation({
     select: (location) => location.pathname === "/pull-requests",
   });
-  if (!supported) return null;
+  if (!supported || hiddenEntries.includes("pullRequests")) return null;
   return (
     <ChromeLabeledAction
       icon={GitPullRequestIcon}

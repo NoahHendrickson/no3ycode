@@ -16,6 +16,7 @@ import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
+import { cn } from "../lib/utils";
 import { cssRules } from "./cssRules";
 
 function readSibling(relativePath: string): string {
@@ -89,5 +90,14 @@ describe("fork guard: fork-sidebar-type-size", () => {
       );
       expect(rule.selector).toContain(MARKER);
     }
+  });
+});
+
+describe("cn keeps the sidebar type sizes", () => {
+  // Upstream deleted lib/utils.test.ts (#49319); a text-sidebar-* class merged as a colour would drop the size.
+  it("keeps the sidebar label size next to a text color", () => {
+    expect(cn("text-sidebar-label text-muted-foreground")).toBe(
+      "text-sidebar-label text-muted-foreground",
+    );
   });
 });

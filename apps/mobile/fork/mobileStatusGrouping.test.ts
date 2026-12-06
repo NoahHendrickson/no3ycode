@@ -76,6 +76,34 @@ function makeDraft(key: string, title: string): PendingNewTask {
 }
 
 describe("buildNo3yStatusGroupedList", () => {
+  it("finds threads by their project's name when searching, as upstream's list does", () => {
+    const inProject = makeThread("in-project", { title: "Fix the build" });
+    const elsewhere = makeThread("elsewhere", {
+      title: "Unrelated",
+      projectId: PROJECT_SCRATCH,
+    });
+    const { items } = buildNo3yStatusGroupedList({
+      threads: [inProject, elsewhere],
+      pendingTasks: [],
+      environmentId: null,
+      projectRefs: null,
+      searchQuery: "atlas",
+      projectTitleByKey: new Map([[`${ENV_ID}:${PROJECT_A}`, "Atlas"]]),
+      statusFilter: "all",
+      sortOrder: "status",
+      collapsedSections: new Set(),
+      snoozedShelfExpanded: false,
+      settledShelfExpanded: false,
+      settledLimit: 10,
+      now: NOW,
+      openThreadKey: null,
+      holds: createSidebarV2CompletedHoldTracker(),
+    });
+    expect(items.flatMap((item) => (item.type === "no3y-thread" ? [item.key] : []))).toEqual([
+      `no3y-thread:${ENV_ID}:in-project`,
+    ]);
+  });
+
   it("orders Drafts above Pinned, then Needs input, Completed, Working, Idle, Snoozed, Settled", () => {
     const pinned = makeThread("pinned", { pinnedAt: "2026-11-22T11:00:00.000Z" });
     const needsInput = makeThread("input", { hasPendingApprovals: true });

@@ -6,7 +6,10 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
-import { resolveSidebarThreadStatus, type SidebarThreadStatus } from "~/components/Sidebar.logic";
+import {
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 
 import {
   resolveSidebarV2CardStatus,
@@ -58,7 +61,7 @@ const ATTENTION_RANK: Record<BotWorkAttention["status"], number> = {
   failed: 2,
 };
 
-function attentionStatus(status: SidebarThreadStatus): BotWorkAttention["status"] | null {
+function attentionStatus(status: ThreadListStatus): BotWorkAttention["status"] | null {
   switch (status) {
     case "approval":
       return "approval";
@@ -91,7 +94,7 @@ export interface BotWork {
 /** Running now, waiting on a thread included and a guest's message ignored: the window
     title's rule for "working". */
 function isRunning(thread: EnvironmentThreadShell): boolean {
-  switch (resolveSidebarThreadStatus({ ...thread, pendingGuestMessageCount: 0 })) {
+  switch (resolveThreadListStatus({ ...thread, pendingGuestMessageCount: 0 })) {
     case "preparing":
     case "working":
       return true;
@@ -127,7 +130,7 @@ export function botWorkByBot(
     const parent = threadParentOf(thread);
     if (parent?.kind !== "bot" || thread.pinnedAt !== null) continue;
     const owner = parent.threadId;
-    const status = attentionStatus(resolveSidebarThreadStatus(thread));
+    const status = attentionStatus(resolveThreadListStatus(thread));
     if (status === null) continue;
     if (status === "failed" && (thread.settledOverride === "settled" || !failureUnread(thread))) {
       continue;

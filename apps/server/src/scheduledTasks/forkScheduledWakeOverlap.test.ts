@@ -83,7 +83,8 @@ it.effect(
           sendToThread,
           getThreadShell,
           // No wake here is ever "queued", so upstream's queued-occurrence skip stays out of it.
-          getThreadRecords: () => Effect.succeed({ runs: [], messages: [] } as never),
+          getThreadRecords: () =>
+            Effect.succeed({ runs: [], messages: [], providerThreads: [] } as never),
         }),
         Layer.mock(SecretRequests.SecretRequests)({}),
       );

@@ -2,10 +2,15 @@ import { useRef } from "react";
 
 import { observeResize } from "~/lib/observeResize";
 
-import { filterSidebarV2VisibleThreads } from "../Sidebar.logic";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { withOwningBot } from "../../custom/bots/botWorkRoster";
 /* fork:end fork-bot-work-threads */
+/* fork:begin fork-sidebar-visible-threads — see .fork/customizations.yaml#fork-sidebar-visible-threads */
+import {
+  filterSidebarV2VisibleThreads,
+  type ForkSidebarVisibleThread,
+} from "../../custom/forkSidebarVisibleThreads";
+/* fork:end fork-sidebar-visible-threads */
 
 // AppSidebarLayout owns this so drawer and Settings remounts preserve the chosen project scope.
 // Only route changes may widen that scope; scroll position is lost on remount.
@@ -18,7 +23,7 @@ export interface SidebarRouteReveal {
   pendingInPlace?: boolean;
 }
 
-export function pendingSidebarRouteReveal(
+function pendingSidebarRouteReveal(
   reveal: SidebarRouteReveal,
   routeKey: string | null,
   inPlace = false,
@@ -32,7 +37,7 @@ export function pendingSidebarRouteReveal(
   return reveal.pendingKey;
 }
 
-export function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
+function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
   reveal.pendingKey = null;
 }
 
@@ -77,7 +82,9 @@ export function useActiveRowReveal(
   return revealRow;
 }
 
-type RevealableThread = Parameters<typeof filterSidebarV2VisibleThreads>[0][number];
+/* fork:begin fork-sidebar-visible-threads — see .fork/customizations.yaml#fork-sidebar-visible-threads */
+type RevealableThread = ForkSidebarVisibleThread;
+/* fork:end fork-sidebar-visible-threads */
 
 // Render records the route before deciding, so the first render of a new route
 // already widens the scope. Only a route reveal widens: the once-per-mount

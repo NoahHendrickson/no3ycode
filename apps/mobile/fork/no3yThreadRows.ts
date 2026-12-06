@@ -23,7 +23,7 @@ import {
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
-} from "../src/lib/threadActivity";
+} from "@t3tools/client-runtime/work-log/thread-feed";
 
 /** A thread's hooked row: the thread to show, or a report's words when its thread is unknown. */
 export type No3yThreadRow =

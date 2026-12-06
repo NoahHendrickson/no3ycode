@@ -45,6 +45,13 @@ import {
   asLaunchingThread,
   createInboxReturnTracker,
 } from "@t3tools/client-runtime/state/thread-inbox";
+import { sortWorkingThreadsBySend } from "@t3tools/client-runtime/state/thread-inbox";
+import {
+  resolveOlderSettledScopes,
+  resolveThreadListSection,
+  THREAD_LIST_SETTLED_INITIAL_COUNT,
+  THREAD_LIST_SETTLED_PAGE_COUNT,
+} from "@t3tools/client-runtime/state/thread-list";
 import {
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
      The pinned block's own drop planner. Upstream moved it out of
@@ -53,6 +60,7 @@ import {
   planPinnedReorder,
   /* fork:end sidebar-v2-project-grouping */
   resolveSettledThreadTimestamp,
+  sortActiveThreadsByOrderKey,
   sortSettledThreads,
 } from "@t3tools/client-runtime/state/thread-sort";
 import {
@@ -69,14 +77,10 @@ import {
   AuthOrchestrationOperateScope,
   type EnvironmentMachineKind,
   type ContextMenuSource,
-  ProjectId,
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import {
-  resolveListedAncestorThreadRef,
-  type OlderSettledScope,
-} from "@t3tools/client-runtime/state/threads";
+import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 
 import {
@@ -136,7 +140,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { useMatches, useRouter } from "@tanstack/react-router";
+import { type HistoryState, useMatches, useRouter } from "@tanstack/react-router";
 import { useRightPanelStore } from "../rightPanelStore";
 
 import {
@@ -170,9 +174,11 @@ import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import { useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
 /* fork:end fork-sidebar-row-hover-card */
 import {
+  buildProjectGroups,
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   getProjectOrderKey,
   /* fork:end sidebar-v2-project-grouping */
+  memberIconFallbacks,
   pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -291,27 +297,22 @@ import {
 } from "./threadActionMenu.logic";
 import {
   animateSidebarLayoutChanges,
-  filterSidebarV2VisibleThreads,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
   deleteSelectedThreadEntries,
   ADD_PROJECT_SCOPE_ITEM_VALUE,
-  firstValidTimestampMs,
   isSidebarNestedLinkClick,
   isTrailingDoubleClick,
   orderItemsByPreferredIds,
   reduceSidebarProjectScopeMenuState,
   resolveAdjacentThreadId,
   resolveSidebarSweepKeys,
-  resolveSidebarThreadSection,
   resolveSidebarRowAccessibility,
   resolveThreadLastVisitedAt,
   shouldNavigateAfterThreadPark,
   sidebarThreadKeyAtY,
   sortInboxThreadsByReturn,
   sortPinnedThreadsForSidebar,
-  sortThreadsForSidebar,
-  sortWorkingThreadsBySend,
   useRetainedValue,
   useSidebarRowSubscriptionLease,
   setFileDragActive,
@@ -320,6 +321,9 @@ import {
   useThreadJumpHintsVisible,
   type SidebarSection,
 } from "./Sidebar.logic";
+/* fork:begin fork-sidebar-visible-threads — see .fork/customizations.yaml#fork-sidebar-visible-threads */
+import { filterSidebarV2VisibleThreads } from "~/custom/forkSidebarVisibleThreads";
+/* fork:end fork-sidebar-visible-threads */
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { resolveLocalCheckoutBranchMismatch } from "./BranchToolbar.logic";
@@ -494,6 +498,7 @@ import {
 } from "~/custom/threadRowActions";
 import { useSnoozeGateNow } from "~/custom/useSnoozeGateNow";
 /* fork:end fork-sprints */
+import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import {
@@ -528,6 +533,14 @@ type SidebarProviderEntry = Pick<
   | "acpRegistryIconUrl"
   | "models"
 >;
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    sidebarFileDropId?: string;
+  }
+}
+
+let nextFileDropNavigationId = 0;
 
 function sameSidebarProviderEntries(
   left: ReadonlyMap<string, SidebarProviderEntry>,
@@ -581,8 +594,6 @@ export const sidebarProviderEntriesAtom = Atom.make((get) => {
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 
-const SETTLED_TAIL_INITIAL_COUNT = 10;
-const SETTLED_TAIL_PAGE_COUNT = 25;
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
@@ -618,6 +629,8 @@ function useSidebarLookups() {
   const serverConfigs = useServerConfigs();
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups();
+  const groupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
@@ -633,6 +646,24 @@ function useSidebarLookups() {
   );
   const projectGroupByScopeKey = new Map(
     projectGroups.map((project) => [project.projectKey, project] as const),
+  );
+  // Built from projects alone, not the sidebar's groups, which are rebuilt on every thread update
+  // and would hand every row new arrays.
+  const projectIconFallbacksByKey = new Map(
+    buildProjectGroups({
+      projects,
+      settings: groupingSettings,
+      preferredEnvironmentId: primaryEnvironmentId,
+      groupScratchProjects: true,
+    }).flatMap((group) => {
+      const members = group.members.map((member) => member.project);
+      return members.flatMap((member) => {
+        const fallbacks = memberIconFallbacks(members, group.representative, member);
+        return fallbacks.length > 0
+          ? [[`${member.environmentId}:${member.id}`, fallbacks] as const]
+          : [];
+      });
+    }),
   );
   const projectScopeItems = [
     { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: gt`Add project` },
@@ -651,25 +682,9 @@ function useSidebarLookups() {
     projectByKey,
     projectDisplayNameByKey,
     projectGroupByScopeKey,
+    projectIconFallbacksByKey,
     projectScopeItems,
   };
-}
-
-/** The sidebar's scope per environment: the scoped projects there, or every project. */
-function olderSettledScopes(
-  environmentIds: ReadonlyArray<EnvironmentId>,
-  scopedProjectKeys: ReadonlySet<string> | null,
-): ReadonlyArray<OlderSettledScope> {
-  if (scopedProjectKeys === null) {
-    return environmentIds.map((environmentId) => ({ environmentId, projectIds: null }));
-  }
-  return environmentIds.flatMap((environmentId) => {
-    const prefix = `${environmentId}:`;
-    const projectIds = [...scopedProjectKeys].flatMap((key) =>
-      key.startsWith(prefix) ? [ProjectId.make(key.slice(prefix.length))] : [],
-    );
-    return projectIds.length === 0 ? [] : [{ environmentId, projectIds }];
-  });
 }
 
 function canOperateThreads(
@@ -755,6 +770,7 @@ function terminalProcessLabel(count: number): string {
 function SidebarThreadTooltip({
   thread,
   project,
+  projectIconFallbacks,
   projectDisplayName,
   environmentLabel,
   environmentMachine,
@@ -772,6 +788,7 @@ function SidebarThreadTooltip({
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
+  projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectDisplayName: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
@@ -815,7 +832,13 @@ function SidebarThreadTooltip({
     >
       {projectDisplayName ? (
         <div className="flex min-w-0 items-center gap-2">
-          {project ? <ProjectFavicon project={project} className="size-3 shrink-0" /> : null}
+          {project ? (
+            <ProjectFavicon
+              project={project}
+              fallbackProjects={projectIconFallbacks}
+              className="size-3 shrink-0"
+            />
+          ) : null}
           <div className="min-w-0 truncate text-foreground/75">{projectDisplayName}</div>
         </div>
       ) : null}
@@ -1052,6 +1075,8 @@ type SidebarThreadRowProps = {
      carried; porting it is a card design decision, not a sync. */
   /* fork:end sidebar-v2-card-rows */
   project: EnvironmentProject | null;
+  /** Projects whose icons the row tries, in order, when its own checkout has none. */
+  projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
   projectTitle: string | null;
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   projectTitleHidden?: boolean;
@@ -1189,6 +1214,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-draft-rows */
 
   const gitCwd = thread.worktreePath ?? props.project?.workspaceRoot ?? null;
+  const projectIconFallbacks = props.projectIconFallbacks ?? [];
   const linkedPullRequestStatus = useLinkedThreadPullRequest(
     thread.environmentId,
     thread.linkedPullRequest,
@@ -1490,6 +1516,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         <SidebarThreadTooltip
           thread={thread}
           project={props.project}
+          projectIconFallbacks={projectIconFallbacks}
           projectDisplayName={props.projectTitle}
           environmentLabel={props.environmentLabel}
           environmentMachine={props.environmentMachine}
@@ -1682,7 +1709,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      triple (#10714); a thread whose project record has not landed yet hands
      the meta a null slot, which draws SidebarV2ProjectFolderMark. */
   const projectIcon =
-    props.project === null ? null : <ProjectFavicon project={props.project} className="size-4" />;
+    props.project === null ? null : (
+      <ProjectFavicon
+        project={props.project}
+        fallbackProjects={projectIconFallbacks}
+        className="size-4"
+      />
+    );
   /* fork:end sidebar-v2-card-rows */
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
@@ -1732,7 +1765,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       ? null
       : (sprintTile ??
         (props.compact === true && props.projectTitleHidden !== true ? (
-          <SidebarV2CompactCardLead project={props.project} />
+          <SidebarV2CompactCardLead
+            project={props.project}
+            fallbackProjects={projectIconFallbacks}
+          />
         ) : null));
   /* fork:end sidebar-v2-compact-cards */
   const draftIndicator = hasUnsentDraft ? (
@@ -1830,7 +1866,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 sprintTile ??
                   /* fork:end fork-sprint-tiles */
                   (props.project ? (
-                    <ProjectFavicon project={props.project} className="size-4" />
+                    <ProjectFavicon
+                      project={props.project}
+                      fallbackProjects={projectIconFallbacks}
+                      className="size-4"
+                    />
                   ) : null)
               }
             </span>
@@ -2259,6 +2299,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     providerEntriesByEnvironment,
     projectByKey,
     projectDisplayNameByKey,
+    projectIconFallbacksByKey,
   } = useSidebarLookups();
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   const projectOrder = useUiStateStore((store) => store.projectOrder);
@@ -2819,7 +2860,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const supportsSnooze =
         serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSnooze === true;
       // Snooze outranks settlement and pinning until the thread wakes.
-      const section = resolveSidebarThreadSection({
+      const section = resolveThreadListSection({
         snoozed: supportsSnooze && effectiveSnoozed(thread, { now: preciseNow }),
         settled: supportsSettlement && thread.settledOverride === "settled",
         pinned: thread.pinnedAt != null,
@@ -2869,14 +2910,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // to the user, so a thread leaving the Working shelf lands on top.
       activeThreads: workingShelfEnabled
         ? sortInboxThreadsByReturn(active, inboxObservation.returnedAt)
-        : sortThreadsForSidebar(active),
+        : sortActiveThreadsByOrderKey(active),
       // Newest send first; finishing and waking again do not move a row.
       workingThreads: sortWorkingThreadsBySend(working),
       // Soonest wake first: "what comes back next" is the shelf's question.
       snoozedThreads: snoozed.toSorted(
         (left, right) =>
-          firstValidTimestampMs(left.snoozedUntil ?? null) -
-          firstValidTimestampMs(right.snoozedUntil ?? null),
+          (Date.parse(left.snoozedUntil ?? "") || 0) - (Date.parse(right.snoozedUntil ?? "") || 0),
       ),
       settledThreads: sortSettledThreads(settled),
       snoozeNow: preciseNow,
@@ -2913,7 +2953,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // sidebar, and the common lookups are recent. Expansion resets when the
   // filter context changes so a scope/search flip never inherits a deep
   // page state.
-  const [settledVisibleCount, setSettledVisibleCount] = useState(SETTLED_TAIL_INITIAL_COUNT);
+  const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
   /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
   const settledResetKey =
     scopedProjectGroups.map((group) => group.projectKey).join("\u0000") || "all";
@@ -2921,7 +2961,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const lastSettledResetKeyRef = useRef(settledResetKey);
   if (lastSettledResetKeyRef.current !== settledResetKey) {
     lastSettledResetKeyRef.current = settledResetKey;
-    setSettledVisibleCount(SETTLED_TAIL_INITIAL_COUNT);
+    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
   }
   const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
     SETTLED_SHELF_EXPANDED_KEY,
@@ -2930,7 +2970,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
-    scopes: olderSettledScopes([...serverConfigs.keys()], scopedProjectKeys),
+    scopes: resolveOlderSettledScopes({
+      environmentIds: [...serverConfigs.keys()],
+      scopedProjectKeys,
+    }),
     expanded: settledShelfExpanded,
     visibleCount: settledVisibleCount,
   });
@@ -2972,7 +3015,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   }, [listedSettledThreads, shelfRouteThreadKey, settledThreads, settledVisibleCount]);
   const hiddenSettledCount = Math.max(0, settledCount - visibleSettledThreads.length);
   const showMoreSettled = useCallback(
-    () => setSettledVisibleCount((count) => count + SETTLED_TAIL_PAGE_COUNT),
+    () => setSettledVisibleCount((count) => count + THREAD_LIST_SETTLED_PAGE_COUNT),
     [],
   );
   const toggleSettledShelf = useCallback(
@@ -3320,7 +3363,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // history stays readable without un-settling, and sending a message or
   // starting a session un-settles server-side.
   const navigateToThread = useCallback(
-    async (threadRef: ScopedThreadRef, opts?: { readonly replace?: boolean }) => {
+    async (
+      threadRef: ScopedThreadRef,
+      opts?: { readonly replace?: boolean; readonly state?: HistoryState },
+    ) => {
       if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
         clearSelection();
       }
@@ -3334,6 +3380,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           to: "/draft/$draftId",
           params: buildDraftThreadRouteParams(draftId),
           ...(opts?.replace === true ? { replace: true } : null),
+          ...(opts?.state ? { state: opts.state } : null),
         });
         return;
       }
@@ -3342,6 +3389,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         to: "/$environmentId/$threadId",
         params: buildThreadRouteParams(threadRef),
         ...(opts?.replace === true ? { replace: true } : null),
+        ...(opts?.state ? { state: opts.state } : null),
       });
     },
     [clearSelection, isMobile, router, setOpenMobile],
@@ -3369,25 +3417,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const handleThreadFileDrop = useCallback(
     async (threadRef: ScopedThreadRef, files: File[]) => {
-      const dropId = queuePendingFileDrop({ threadRef, files });
       const landedBefore =
         router.buildLocation({
           to: "/$environmentId/$threadId",
           params: buildThreadRouteParams(threadRef),
         }).pathname === router.state.location.pathname;
-      if (landedBefore) return;
-
-      try {
-        await navigateToThread(threadRef);
-        const landed =
-          router.buildLocation({
-            to: "/$environmentId/$threadId",
-            params: buildThreadRouteParams(threadRef),
-          }).pathname === router.state.location.pathname;
-        if (!landed) clearPendingFileDrop(dropId);
-      } catch {
-        clearPendingFileDrop(dropId);
+      if (landedBefore) {
+        queuePendingFileDrop({ threadRef, files });
+        return;
       }
+
+      // Hand files to the composer only once this drop's own history entry commits. Wait on that
+      // entry, not navigate: TanStack leaves navigate pending when a blocker declines the push,
+      // and settles it early when a later navigation starts.
+      const navigationId = `sidebar-file-drop-${(nextFileDropNavigationId += 1)}`;
+      const settled = Promise.withResolvers<void>();
+      let queuedId: string | null = null;
+      const unsubscribeCommit = router.history.subscribe(({ location }) => {
+        if (location.state.sidebarFileDropId !== navigationId) return;
+        if (queuedId === null) queuedId = queuePendingFileDrop({ threadRef, files });
+        settled.resolve();
+      });
+      const unsubscribeBlocked = onNavigationBlocked(router.history, (state) => {
+        if (state.sidebarFileDropId === navigationId) settled.resolve();
+      });
+      navigateToThread(threadRef, { state: { sidebarFileDropId: navigationId } }).catch(() => {
+        if (queuedId !== null) clearPendingFileDrop(queuedId);
+        settled.resolve();
+      });
+      await settled.promise;
+      unsubscribeCommit();
+      unsubscribeBlocked();
     },
     [clearPendingFileDrop, navigateToThread, queuePendingFileDrop, router],
   );
@@ -5225,6 +5285,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
         environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
         project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
+        projectIconFallbacks={projectIconFallbacksByKey.get(
+          `${thread.environmentId}:${thread.projectId}`,
+        )}
         projectTitle={
           projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null
         }
@@ -6060,10 +6123,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           : olderSettledShelf.failed
                             ? gt`Could not load older threads. Retry`
                             : gt`${plural(
-                                { count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) },
                                 {
-                                  one: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
-                                  other: part`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`,
+                                  count: Math.min(
+                                    hiddenSettledCount,
+                                    THREAD_LIST_SETTLED_PAGE_COUNT,
+                                  ),
+                                },
+                                {
+                                  one: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
+                                  other: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
                                 },
                               )}`}
                       </button>

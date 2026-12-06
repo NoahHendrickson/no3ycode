@@ -12,10 +12,8 @@ import { useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
-import {
-  filterSidebarV2VisibleThreads,
-  resolveThreadLastVisitedAt,
-} from "~/components/Sidebar.logic";
+import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
+import { filterSidebarV2VisibleThreads } from "./forkSidebarVisibleThreads";
 import {
   ThreadPullRequestBadgeControl,
   prStatusIndicator,
