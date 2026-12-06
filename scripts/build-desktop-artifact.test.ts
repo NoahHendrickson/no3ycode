@@ -1545,6 +1545,41 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
+  it.effect("leaves the prepared server compile cache out of the file-count budget", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
+        const validate = (fileLimit?: number) =>
+          validateWindowsPackagedPayload({
+            stageDistDir: fixture.stageDistDir,
+            appExecutableName: fixture.appExecutableName,
+            targetArch: "x64",
+            appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
+            ...(fileLimit === undefined ? {} : { fileLimit }),
+          });
+        const { fileCount } = yield* validate();
+
+        const resourcesDir = path.join(fixture.packagedAppDir, "resources");
+        const cacheDir = path.join(resourcesDir, "server-compile-cache");
+        yield* fs.makeDirectory(cacheDir, { recursive: true });
+        for (const name of ["manifest.json", "0390dab2", "0a85815a", "0e456660"]) {
+          yield* fs.writeFileString(path.join(cacheDir, name), "cache");
+        }
+        assert.equal((yield* validate(fileCount)).fileCount, fileCount);
+
+        yield* fs.writeFileString(path.join(resourcesDir, "stray.dll"), "MZ");
+        const error = yield* validate(fileCount).pipe(Effect.flip);
+        assert.instanceOf(error, WindowsPackagedPayloadValidationError);
+        assert.equal(error.reason, "file-limit-exceeded");
+        assert.equal(error.fileCount, fileCount + 1);
+      }),
+    ),
+  );
+  // fork:end fork-desktop-release
+
   it.effect("rejects a sidecar whose extracted server bundle cannot resolve", () =>
     Effect.scoped(
       Effect.gen(function* () {
