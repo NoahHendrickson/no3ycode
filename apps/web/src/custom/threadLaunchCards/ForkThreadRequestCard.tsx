@@ -32,7 +32,8 @@ import {
   HookedCard,
 } from "./threadCardViews";
 
-/** The thread's row over its request card, its arm turned down onto the card. */
+/** The thread's row over its request card, its arm turned down onto the card. Set off from the rows
+    around it by the room forkTranscriptSpacing leaves it. */
 function RequestFrame(props: {
   readonly thread: EnvironmentThreadShell;
   readonly hostRef: ScopedThreadRef | null;
@@ -40,20 +41,22 @@ function RequestFrame(props: {
   readonly children: ReactNode;
 }) {
   return (
-    <HookedCard
-      data-fork-thread-request-card={props.kind}
-      row={
-        <ForkThreadHookRow
-          kind="request"
-          arm="down"
-          threadRef={scopeThreadRef(props.thread.environmentId, props.thread.id)}
-          fallbackTitle={null}
-          hostRef={props.hostRef}
-        />
-      }
-    >
-      {props.children}
-    </HookedCard>
+    <div className="pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
+      <HookedCard
+        data-fork-thread-request-card={props.kind}
+        row={
+          <ForkThreadHookRow
+            kind="request"
+            arm="down"
+            threadRef={scopeThreadRef(props.thread.environmentId, props.thread.id)}
+            fallbackTitle={null}
+            hostRef={props.hostRef}
+          />
+        }
+      >
+        {props.children}
+      </HookedCard>
+    </div>
   );
 }
 
