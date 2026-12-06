@@ -33,7 +33,10 @@ import {
 } from "~/custom/forkQuietCompaction.logic";
 /* fork:end fork-quiet-live-turn */
 /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
-import { type ForkTurnFoldSummary, forkTurnFoldSummary } from "~/custom/forkTurnFoldSummary.logic";
+import {
+  type ForkTurnFoldSummary,
+  forkTurnFoldSummary,
+} from "@t3tools/client-runtime/fork-turn-fold-summary";
 /* fork:end fork-turn-fold-summary */
 import {
   commandDisplayText,
@@ -1504,7 +1507,7 @@ function deriveTurnFolds(input: {
       segmentMs: number | null,
     ): Pick<TurnFold, "forkSummary"> | null => {
       if (isStoppedTurn) return null;
-      const text = forkTurnFoldSummary(
+      return forkTurnFoldSummary(
         entries.flatMap((entry) =>
           entry.kind === "work" &&
           hiddenEntryIds.has(entry.id) &&
@@ -1512,15 +1515,9 @@ function deriveTurnFolds(input: {
             ? [entry.entry]
             : [],
         ),
+        segmentMs,
         resolve,
       );
-      if (text === null) return null;
-      return {
-        forkSummary: {
-          text,
-          duration: segmentMs !== null ? formatDuration(segmentMs, resolve) : null,
-        },
-      };
     };
     // The top row's time covers steers too; its summary covers only the first segment.
     const firstSteer = group.steerSegments[0]?.steer;

@@ -1007,6 +1007,9 @@ describe("buildThreadFeed", () => {
       type: "run-fold",
       createdAt: "2026-06-20T00:00:01.500Z",
       label: "Worked for 2s",
+      /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
+      forkSummary: { text: "Ran 1 command", duration: "2s" },
+      /* fork:end fork-turn-fold-summary */
     });
 
     const expanded = deriveThreadFeedPresentation(feed, latestRun, new Set([runId]));

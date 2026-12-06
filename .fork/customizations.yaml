@@ -7223,7 +7223,8 @@
     chevron hugs it (WorkLogLine; the hover timestamp, tagged
     data-row-timestamp in TimelineRowParts, still sits at the far end). A
     summary row shows its timestamp only while it is open, then always, in
-    the muted ink at 70% (owner 2026-12-02); closed, it shows none. An
+    the muted ink at 70% (owner 2026-12-02); closed, it shows none. iOS
+    shows an open group's time the same way, before its chevron. An
     opened group hangs under its summary on a rail without the scrollbar or its
     gutter (theme.custom.css, `[data-tool-group-scroll]`), still height-capped
     and virtualized. The rail is one 2px line with rounded ends, drawn as the
@@ -7246,6 +7247,10 @@
     - apps/web/src/components/chat/WorkLog.tsx
     # Fenced: the summary row chevron in WorkGroupHeader.
     - apps/web/src/components/chat/TimelineWorkGroupRows.tsx
+    # Fenced: an open group's time on iOS.
+    - packages/client-runtime/src/work-log/threadFeed.ts
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    - apps/mobile/src/features/threads/thread-work-log.tsx
     # Fenced: data-row-timestamp on TimelineRowTimestamp.
     - apps/web/src/components/chat/TimelineRowParts.tsx
     # Fenced: the opened group rail on [data-tool-group-scroll].
@@ -10843,20 +10848,27 @@
     nothing to name (only plain-prose thoughts, as from Claude and Gemini), a
     turn you stopped, and a turn whose work the server deferred (over 150
     items) until opening the row loads that work. Steer segments get the same
-    treatment.
+    treatment. iOS draws the same row (No3yTurnFoldLabel) from the shared
+    reader, put on its feed's run-fold by deriveThreadFeedRunFolds. There a
+    superseded attempt's work counts, since that one row hides it too.
   tier: 4
   files:
-    - apps/web/src/custom/forkTurnFoldSummary.logic.ts
+    - packages/client-runtime/src/forkTurnFoldSummary.ts
     - apps/web/src/custom/ForkTurnFoldLabel.tsx
+    - apps/mobile/fork/No3yTurnFoldLabel.tsx
     - packages/client-runtime/src/forkBackgroundWork.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/guest/GuestPage.browser.test.tsx
+    - packages/client-runtime/src/work-log/presentation.ts
+    - packages/client-runtime/src/work-log/threadFeed.ts
+    - packages/client-runtime/src/work-log/threadFeed.test.ts
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
   verify:
     - apps/web/src/__fork_guards__/forkTurnFoldSummary.test.ts
-    - apps/web/src/custom/forkTurnFoldSummary.logic.test.ts
+    - packages/client-runtime/src/forkTurnFoldSummary.test.ts
 
 - id: fork-dev-electron-no-startup-relaunch
   intent: >
@@ -11371,14 +11383,20 @@
     80px tall, side by side and wrapping when they don't fit. Upstream draws
     them 160px tall, so a few wide screenshots stack full width down the
     running turn. Clicking a thumbnail still opens the full-size viewer; the
-    image inside an expanded tool entry keeps its upstream size.
+    image inside an expanded tool entry keeps its upstream size. iOS draws the
+    same strip (80pt, at least 36pt wide, no captions) where upstream puts two
+    to a row, so a phone screenshot filled half the screen.
   tier: 4
-  files: []
+  files:
+    - apps/mobile/fork/no3yImageThumbnail.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    - apps/mobile/src/features/threads/ThreadMarkdownImage.tsx
   verify:
     - apps/web/src/__fork_guards__/forkViewedImageThumbnails.test.ts
+    - apps/mobile/fork/no3yImageThumbnail.test.ts
 
 - id: fork-panel-trimmed-children
   intent: >
