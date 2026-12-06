@@ -20,9 +20,23 @@ const LEAVE_GRACE_MS = 600;
 const HELD = "forkAnswering";
 const HELD_ROW = "data-fork-answering-row";
 
-/** The timeline's own scrolls to the end, and clicks that read as leaving it, wait for a held card. */
+/** The timeline's own scrolls to the end wait for a held card. */
 export function isForkAnswering(scrollNode: HTMLElement | null | undefined): boolean {
   return scrollNode?.dataset[HELD] !== undefined;
+}
+
+/** A click, or Space on one of the held card's buttons: answering, not scrolling. */
+export function isForkAnsweringInput(
+  navigation: TimelineNavigation,
+  scrollNode: HTMLElement | null | undefined,
+): boolean {
+  if (!isForkAnswering(scrollNode)) return false;
+  if (navigation.source === "pointer") return !navigation.onScrollbar;
+  return (
+    navigation.source === "key" &&
+    navigation.key === " " &&
+    document.activeElement?.closest(`[${HELD_ROW}]`) != null
+  );
 }
 
 export function markForkAnsweringMoved(inside: HTMLElement) {
@@ -38,9 +52,6 @@ export interface ForkAnsweringHold {
   /** The reader scrolls the timeline themselves, which ends the hold. */
   readonly navigated: (navigation: TimelineNavigation) => void;
 }
-
-/** Keys that pick an option in a focused card rather than scroll. */
-const OPTION_KEYS = new Set(["ArrowUp", "ArrowDown", " "]);
 
 /** `resumeEnd`: after a hold, return to the end the timeline follows. */
 function createForkAnsweringHold(
@@ -126,17 +137,8 @@ function createForkAnsweringHold(
       };
     },
     navigated: (navigation) => {
-      if (held === null) return;
-      const { card } = held;
-      if (navigation.source === "pointer" && !navigation.onScrollbar) return;
-      if (
-        navigation.source === "key" &&
-        OPTION_KEYS.has(navigation.key) &&
-        card.contains(document.activeElement)
-      ) {
-        return;
-      }
-      end(card, false);
+      if (held === null || isForkAnsweringInput(navigation, list()?.getScrollableNode())) return;
+      end(held.card, false);
     },
   };
 }

@@ -40,7 +40,10 @@ import type { deriveThreadActivityRun } from "@t3tools/client-runtime/state/thre
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
 import type { TimelineEntry } from "../../session-logic";
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-import { isForkAnswering } from "~/custom/threadLaunchCards/forkAnsweringHold";
+import {
+  isForkAnswering,
+  isForkAnsweringInput,
+} from "~/custom/threadLaunchCards/forkAnsweringHold";
 /* fork:end fork-thread-launch-cards */
 
 interface TimelineAnchor {
@@ -353,13 +356,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const handleNavigation = (navigation: TimelineNavigation) => {
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
        Answering a held card is no move away from the end. */
-    if (
-      navigation.source === "pointer" &&
-      !navigation.onScrollbar &&
-      isForkAnswering(viewportRef.current?.scrollNode)
-    ) {
-      return;
-    }
+    if (isForkAnsweringInput(navigation, viewportRef.current?.scrollNode)) return;
     /* fork:end fork-thread-launch-cards */
     const awayFromEnd = () => resolveTimelineIsAtEnd(legendListRef.current?.getState()) === false;
     const releases = navigationReleasesFollow(navigation, {

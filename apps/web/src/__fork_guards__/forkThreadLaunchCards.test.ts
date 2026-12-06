@@ -80,7 +80,12 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const follow = readSibling("../components/chat/useTimelineFollow.ts");
     // The composer growing, the footer growing and a turn's first tool each scroll to the end.
     expect(follow.match(/\bfollowEndStable\(\);/gu)).toHaveLength(3);
-    expect(follow.match(/isForkAnswering\(viewportRef\.current\?\.scrollNode\)/gu)).toHaveLength(2);
+    expect(follow).toContain(
+      "if (!isForkAnswering(viewportRef.current?.scrollNode)) scrollToEnd();",
+    );
+    expect(follow).toContain(
+      "if (isForkAnsweringInput(navigation, viewportRef.current?.scrollNode))",
+    );
   });
 
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
