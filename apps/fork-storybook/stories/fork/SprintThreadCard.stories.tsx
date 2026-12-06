@@ -62,6 +62,7 @@ const WORKING: CardProps = {
   time: "17m",
   pullRequests: [OPEN_CI_PENDING],
   model: NEON,
+  folder: "no3ycode",
   statusLine: "I'm looking for where the prompt row is rendered, the part that pads it",
   question: null,
   layout: "simple",
@@ -182,7 +183,7 @@ export const Playground: Story = {};
 
 /** A sprint's (and a coordinator's) threads as their panel lists them: status, title and age;
     under the title one muted line, its PR's mark then what it is doing, its state, or its PR's
-    checks. A card that needs input shows its open question (up to two lines), its PR's mark on a
+    checks, else its folder and model. A card that needs input shows its open question (up to two lines), its PR's mark on a
     line below. Hovered, the age gives way to the sidebar row's actions. */
 export const States: Story = {
   render: () => (
