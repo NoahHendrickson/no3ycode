@@ -39,7 +39,7 @@ export function MarkdownThreadLink(props: {
   const messages = useMessages();
   const navigate = useNavigate();
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-  const capsule = useForkThreadLinkShape();
+  const linkShape = useForkThreadLinkShape();
   /* fork:end no3y-subagent-link-chip */
   const trigger = useSideThreadTrigger();
   const panelRef = props.threadRef ?? null;
@@ -100,7 +100,7 @@ export function MarkdownThreadLink(props: {
           <ContextChip
             kind="thread"
             /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-            shape={capsule}
+            shape={linkShape}
             /* fork:end no3y-subagent-link-chip */
             render={
               <button
@@ -153,7 +153,7 @@ export function MarkdownThreadLink(props: {
         projectId={resolved?.metadata.projectId ?? null}
         copyMarkdown={formatHostedThreadLink(ref, title, configuredHostedAppUrl())}
         /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-        shape={capsule}
+        shape={linkShape}
         /* fork:end no3y-subagent-link-chip */
       />
       {/* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */}

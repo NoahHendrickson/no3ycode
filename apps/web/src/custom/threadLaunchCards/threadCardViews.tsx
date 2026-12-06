@@ -7,6 +7,7 @@
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
+import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 
 import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
@@ -90,10 +91,11 @@ export function ForkThreadRowMark(props: {
   );
 }
 
-/** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. */
+/** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. With
+    no arm it heads a card (the ready-to-merge card) rather than hanging off anything. */
 export function ForkThreadHookRowView(props: {
   readonly kind: "started" | "report" | "request";
-  readonly arm?: "up" | "down" | undefined;
+  readonly arm?: "up" | "down" | "none" | undefined;
   readonly mark: ReactNode;
   readonly title: string;
   /** Read to screen readers; null while the thread is idle. */
@@ -106,7 +108,7 @@ export function ForkThreadHookRowView(props: {
 }) {
   return (
     <div className={ROW} data-fork-thread-launch-card={props.kind}>
-      <Hook arm={props.arm} />
+      {props.arm === "none" ? null : <Hook arm={props.arm} />}
       <button
         type="button"
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
@@ -143,11 +145,7 @@ export function HookedCard(props: {
 }) {
   const { row, children, ...data } = props;
   return (
-    <div
-      {...data}
-      // Stays 4px (pb-0.75 + the list's gap-px) above the next row in a reply's row list.
-      className="flex max-w-full flex-col gap-2 [li:not(:last-child)>&]:pb-0.75"
-    >
+    <div {...data} className="flex max-w-full flex-col gap-2">
       {/* Set in from the card's edge, so the arm drops onto the card rather than its corner. */}
       <div className="ps-3">{row}</div>
       {children}
@@ -155,14 +153,19 @@ export function HookedCard(props: {
   );
 }
 
-/** The ready-to-merge card: the PR's chip, Merge PR when the card offers it, Go to thread. */
+/** The ready-to-merge card: the thread it is for, then the PR's chip, Merge PR when the card
+    offers it, and Go to thread. */
 export function ForkThreadReadyToMergeView(props: {
+  readonly head: ReactNode;
   readonly pullRequestChip: ReactNode;
   readonly mergeChip: ReactNode;
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div className={`${FORK_THREAD_CARD_SURFACE} w-fit max-w-xl px-3 py-2.5`}>
+    <div
+      className={cn(FORK_THREAD_CARD_SURFACE, "w-fit max-w-xl px-3 py-2.5", "flex flex-col gap-2")}
+    >
+      {props.head}
       <div
         className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
         data-fork-thread-ready-to-merge=""

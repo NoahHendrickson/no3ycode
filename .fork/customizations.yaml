@@ -2061,12 +2061,18 @@
 
     The sidebar's project chrome — the Projects row, the recent-projects
     strip's + marks, each project and status section header, and each
-    thread card's meta line and hover actions — rests on white at 65% rather
-    than the panel's opaque #8a8a8a muted ink (a status section's count stays
-    a step fainter at muted/60). The footer's icons (Settings, Pull Requests,
-    the update pill at rest), the draft pencil, the idle circle, receded card
-    titles and Gray project icons (the server's "No project" default) take
-    the same white.
+    thread card's hover actions — rests on white at 65% rather than the
+    panel's opaque #8a8a8a muted ink (a status section's count stays a step
+    fainter at muted/60). The footer's icons (Settings, Pull Requests, the
+    update pill at rest), the draft pencil, the idle circle and Gray project
+    icons (the server's "No project" default) take the same white. Thread
+    cards read a step brighter: receded (Idle, Done) titles at 80% and every
+    card's second line at 75% (owner, 2026-12-05).
+
+    On Flat (glass-3d off), search placeholders — the threads panel's bar and
+    every menu or combobox search, such as "Search folders" — are white at
+    50%, the composer's whisper, where other fields keep the opaque #8a8a8a.
+    The card inks above apply on Full 3D too, like the rest of the quiet ink.
 
     The thread you are on is a pane of glass (Figma 532:6527): a hairline
     glint on the top and bottom runs, a dark 1px halo, soft inner sheens, and
@@ -6077,8 +6083,11 @@
     work log (owner's report, 2026-11-29; placeReportsUnderReplies). A question or approval
     report stays a card where its wake starts. A launched thread's row follows the conversation about it: it hangs under the
     latest reply that links its thread chip or that its work report started, and stays under its
-    launch reply when none does (maintainer's request, 2026-11-27). Any thread or sprint
-    shows them.
+    launch reply when none does (maintainer's request, 2026-11-27). Under a reply whose text links
+    the thread (placeThreadRowsUnderReplies marks the row linked), the link stands for it and no
+    row draws; a ready-to-merge card still does (owner,
+    2026-12-05: each thread shows once, and the row under its link read as a duplicate). Any thread
+    or sprint shows them.
 
     Launches: session-logic lifts each `t3_thread_launch` call out of the work stream into a
     "fork-thread-launch" entry (client-runtime forkThreadLaunches: the wire keeps only
@@ -6184,10 +6193,11 @@
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
-    Then a launch row hands that PR to a card below it sharing the answered-request card surface
-    (FORK_THREAD_CARD_SURFACE, with the row's connector arm turned down into the card through
-    HookedCard's ps-3 inset; the rows and cards as drawn live in threadCardViews), containing ForkThreadReadyToMerge's composer
-    controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
+    Then a launch row gives way to a card sharing the answered-request card surface
+    (FORK_THREAD_CARD_SURFACE; the rows and cards as drawn live in threadCardViews), headed by the
+    thread's row drawn without its arm (ForkThreadHookRowView arm="none": mark, title, other PRs,
+    failure and background-work lines), with no row above it, containing
+    ForkThreadReadyToMerge's composer controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
     merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
     threadMergeRequestText through useTellThread, no confirm: the click is the approval and
@@ -9043,7 +9053,8 @@
     mark, title and time, no provider mark (owner); under it, in text-sidebar-label, its own PR's
     mark and number, then what it is doing (the working line below), else its state's label, else
     its open PR's checks; never what the mark, dot or section already says (no Done, Merged or
-    Idle; owner, 2026-12-05), so a card with none of these is one line. A card that needs input shows its open question there
+    Idle; owner, 2026-12-05); a card with none of these shows its folder then its model there, as
+    the sidebar's thread card does, so every card has two lines (owner, 2026-12-05). A card that needs input shows its open question there
     instead, up to two lines, its PR's mark on a third line below (owner, 2026-12-05), read from its
     thread's pending requests only for those cards and only in the desktop app, as the live line
     is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
@@ -10137,8 +10148,9 @@
     links to ordinary or archived threads never trigger one). A cached family row is stale
     when the shell removed the child after the read, or when it is still live while the shell
     has dropped the child: the chip shows the idle mark and that family is re-read once. On web, links
-    to ordinary threads in an assistant message take the same capsule (ContextChip shape="capsule")
-    around upstream's project icon and title. User
+    to ordinary threads in an assistant message read as the reply's own text, underlined, after the
+    thread icon and never the project's (ContextChip shape="link"; owner, 2026-12-05: "just use the
+    like thread icon ... make it like a link and underline it"). User
     messages, tool output, PR bodies, file previews and the composer are unchanged: on web only
     TimelineAssistantRows opts in; on mobile the reply, sent-message and reasoning rows pass
     their thread. Mobile's native pill reads only the label and link text, so screen readers

@@ -35,6 +35,7 @@ function card(
         time="1m"
         pullRequests={[]}
         model={null}
+        folder={null}
         statusLine={null}
         current={false}
         onOpen={onOpen}

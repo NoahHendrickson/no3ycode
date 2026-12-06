@@ -14,6 +14,19 @@ export function SidebarV2ThreadCardSubtitle(props: {
       data-fork-thread-card-meta=""
       className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
     >
+      <ThreadCardProjectModel {...props} />
+    </div>
+  );
+}
+
+/** The project then the model, shared by the sidebar's thread card and the bot panel's card. */
+export function ThreadCardProjectModel(props: {
+  readonly projectTitle: string | null;
+  readonly projectTitleHidden: boolean;
+  readonly modelLabel: string | null;
+}) {
+  return (
+    <>
       {!props.projectTitle ? null : props.projectTitleHidden ? (
         <span className="sr-only">{props.projectTitle}</span>
       ) : (
@@ -23,6 +36,6 @@ export function SidebarV2ThreadCardSubtitle(props: {
       {!props.modelLabel ? null : (
         <span className="min-w-0 max-w-9/20 truncate">{props.modelLabel}</span>
       )}
-    </div>
+    </>
   );
 }

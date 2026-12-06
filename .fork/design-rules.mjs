@@ -228,6 +228,8 @@ export const DESIGN_LINT_ALLOWLIST = [
       ThreadRowPinnedMark: "BotThreadsCardView",
     },
     "SidebarSnoozeMenuButton.tsx": { SnoozeMenuButton: "BotThreadsCardView" },
+    // The project and model, the sidebar thread card's second line and a panel card's fallback.
+    "SidebarV2ThreadCardSubtitle.tsx": { ThreadCardProjectModel: "SidebarV2ThreadCardSubtitle" },
   }),
 ];
 
