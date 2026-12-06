@@ -26,7 +26,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain('entry.kind === "fork-thread-launch" ||');
     expect(logic).toContain('case "fork-thread-launch":');
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "<ForkThreadRowList rows={row.launches} />",
+      "<ForkThreadRowList listId={row.id} rows={row.launches} />",
     );
   });
 
@@ -75,17 +75,21 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("holds a question card still while the owner answers it", () => {
     const timeline = readSibling("../components/chat/MessagesTimeline.tsx");
-    expect(timeline).toContain("viewport?.subscribe(forkAnsweringHold.navigated);");
-    expect(timeline).toContain("<ForkAnsweringRoom rows={rows} />");
+    expect(timeline).toContain("if (viewport) viewport.forkAnswering = forkAnsweringHold;");
+    // Last in the footer, or it would push the lead's own pending approvals off screen.
+    expect(timeline).toMatch(
+      /<ForkAnsweringRoom rows=\{rows\} hold=\{forkAnsweringHold\} \/>\}\s*\{\/\* fork:end fork-thread-launch-cards \*\/\}\s*<\/TimelineListFooter>/u,
+    );
     const follow = readSibling("../components/chat/useTimelineFollow.ts");
     // The composer growing, the footer growing and a turn's first tool each scroll to the end.
     expect(follow.match(/\bfollowEndStable\(\);/gu)).toHaveLength(3);
     expect(follow).toContain(
-      "if (!isForkAnswering(viewportRef.current?.scrollNode)) scrollToEnd();",
+      "if (viewportRef.current?.forkAnswering?.held() == null) scrollToEnd();",
     );
     expect(follow).toContain(
-      "if (isForkAnsweringInput(navigation, viewportRef.current?.scrollNode))",
+      "if (viewportRef.current?.forkAnswering?.answers(navigation)) return;",
     );
+    expect(follow).toContain("viewport.forkAnswering?.onReleased(forkResumeEndStable)");
   });
 
   it("hangs a turn's launches under its last reply, or the latest reply about the thread", () => {
@@ -97,7 +101,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     expect(logic).toContain("forkLaunched,");
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
-      "<ForkThreadRowList rows={row.forkThreadRows}",
+      "<ForkThreadRowList listId={row.id} rows={row.forkThreadRows}",
     );
     // Launch rows (including moved ones) keep kind="launch" so ForkThreadReadyToMerge moves with them.
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
@@ -130,13 +134,13 @@ describe("fork guard: fork-thread-launch-cards", () => {
   it("tells thread rows where every launched row sits, so merge cards stand in for them", () => {
     // Without the key the rows never learn of a merge card and draw a row and a card per thread.
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),",
+      "forkMergeCardPlacesKey(rows, activeThreadEnvironmentId);",
     );
     expect(readSibling("../components/chat/timelineRowContext.ts")).toContain(
       "forkMergeCardPlacesKey: string;",
     );
-    expect(readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx")).toMatch(
-      /useForkTimelineCards\(\s*ctx\.forkMergeCardPlacesKey,/u,
+    expect(readSibling("../custom/threadLaunchCards/forkMergeCards.ts")).toContain(
+      "const { forkMergeCardPlacesKey: placesKey, forkAnsweringHold: hold } = use(TimelineRowCtx);",
     );
   });
 

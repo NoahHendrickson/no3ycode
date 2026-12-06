@@ -175,17 +175,16 @@ export function ThreadMark(props: {
 /** A reply's thread rows (or a turn's launches with no reply), one hooked row each. A thread the
     reply's text links draws no row there; only its ready-to-merge card. */
 export function ForkThreadRowList(props: {
+  /** The timeline row the list sits in. */
+  readonly listId: string;
   readonly rows: ReadonlyArray<ForkThreadRow>;
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
   const items = forkThreadRowItems(
+    props.listId,
     props.rows,
-    useForkTimelineCards(
-      ctx.forkMergeCardPlacesKey,
-      useForkThreadHost() !== null,
-      ctx.forkAnsweringHold,
-    ),
+    useForkTimelineCards(),
     useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),
     ctx.activeThreadEnvironmentId,
   );
@@ -389,11 +388,7 @@ export function ForkWorkReportRow(props: {
   const { thread, threadId, environmentId } = useForkWorkReportThread(props.report);
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
-  const { needsYou } = useForkTimelineCards(
-    ctx.forkMergeCardPlacesKey,
-    host !== null,
-    ctx.forkAnsweringHold,
-  );
+  const { needsYou } = useForkTimelineCards();
   // The card stands at its report even when that thread lives on another environment.
   if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
     // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).

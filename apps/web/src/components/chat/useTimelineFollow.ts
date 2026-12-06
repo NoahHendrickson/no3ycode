@@ -39,12 +39,6 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import type { deriveThreadActivityRun } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentThreadStatus } from "@t3tools/client-runtime/state/threads";
 import type { TimelineEntry } from "../../session-logic";
-/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-import {
-  isForkAnswering,
-  isForkAnsweringInput,
-} from "~/custom/threadLaunchCards/forkAnsweringHold";
-/* fork:end fork-thread-launch-cards */
 
 interface TimelineAnchor {
   readonly threadKey: string | null;
@@ -340,7 +334,11 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      Upstream: each automatic scroll calls scrollToEndStable. A card being answered stays still. */
   const followEndStable = useStableCallback(() => {
-    if (!isForkAnswering(viewportRef.current?.scrollNode)) scrollToEnd();
+    if (viewportRef.current?.forkAnswering?.held() == null) scrollToEnd();
+  });
+  // A hold let go: back to the end, unless a new turn is still anchored near the top.
+  const forkResumeEndStable = useStableCallback(() => {
+    if (readFollow().mode === "following" && timelineAnchorMessageId === null) scrollToEnd(true);
   });
   /* fork:end fork-thread-launch-cards */
   // The list does not follow footer layout, so the resting composer cannot scroll it. Growth
@@ -356,7 +354,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const handleNavigation = (navigation: TimelineNavigation) => {
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
        Answering a held card is no move away from the end. */
-    if (isForkAnsweringInput(navigation, viewportRef.current?.scrollNode)) return;
+    if (viewportRef.current?.forkAnswering?.answers(navigation)) return;
     /* fork:end fork-thread-launch-cards */
     const awayFromEnd = () => resolveTimelineIsAtEnd(legendListRef.current?.getState()) === false;
     const releases = navigationReleasesFollow(navigation, {
@@ -373,6 +371,9 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const attachTimelineViewport = (viewport: TimelineViewport) => {
     viewportRef.current = viewport;
     const unsubscribe = viewport.subscribe(handleNavigationStable);
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    const forkStopResuming = viewport.forkAnswering?.onReleased(forkResumeEndStable);
+    /* fork:end fork-thread-launch-cards */
     const controller = createPageScrollController({
       getContainer: () => viewport.scrollNode,
       getScrollPaddingBottomPx: followStore.readComposerOverlayHeight,
@@ -381,6 +382,9 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     pageScrollControllerRef.current = controller;
     return () => {
       unsubscribe();
+      /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+      forkStopResuming?.();
+      /* fork:end fork-thread-launch-cards */
       controller.dispose();
       if (pageScrollControllerRef.current === controller) pageScrollControllerRef.current = null;
       if (viewportRef.current === viewport) viewportRef.current = null;

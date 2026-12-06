@@ -2995,6 +2995,7 @@ export function deriveMessagesTimelineRows(
       deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
     ),
     forkHost,
+    timelineEntries,
   );
   /* fork:end fork-thread-launch-cards */
   return result.map((row, index) => {

@@ -30,11 +30,11 @@ const foldedWhileYielding = new WeakMap<MessagesTimelineRow[], MessagesTimelineR
 const mergedByWorking = new WeakMap<WorkingRow, ForkStatusLineRow>();
 const settledTools = new WeakMap<WorkLiveRow, ForkSettledToolRow>();
 
-const isLive = (row: MessagesTimelineRow): row is ForkLiveRow =>
+export const isForkLiveRow = (row: MessagesTimelineRow): row is ForkLiveRow =>
   row.kind === "thinking" || (row.kind === "work-live" && row.active);
 
 // Upstream follows the live group with its open details and thumbnails; those stay in place.
-const isGroupDetail = (row: MessagesTimelineRow) =>
+export const isForkGroupDetail = (row: MessagesTimelineRow) =>
   (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
 
 // Upstream keeps the latest tool as the active live row after it succeeds; out of
@@ -79,13 +79,13 @@ function fold(rows: MessagesTimelineRow[], lineYields: boolean): MessagesTimelin
   if (working?.kind !== "working") return rows;
   const rest = rows.toSpliced(workingIndex, 1);
   // Upstream derives at most one live activity row, at the turn's tail.
-  const liveIndex = rest.findLastIndex(isLive);
+  const liveIndex = rest.findLastIndex(isForkLiveRow);
   const live = liveIndex < 0 ? undefined : (rest[liveIndex] as ForkLiveRow);
   if (lineYields || working.compacting === true || live === undefined) {
     return workingIndex === rows.length - 1 ? rows : [...rest, working];
   }
   const shown = live.kind === "thinking" ? live : settled(live);
-  if (rest.slice(liveIndex + 1).every(isGroupDetail)) {
+  if (rest.slice(liveIndex + 1).every(isForkGroupDetail)) {
     const above = rest.toSpliced(liveIndex, 1);
     const seed = rowSeed(live.kind === "thinking" ? above.at(-1) : live);
     return [...above, mergedWorkingRow(working, shown, seed)];

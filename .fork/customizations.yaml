@@ -6164,10 +6164,11 @@
     placeRequestCardsAfterReplies), so what it asks about reads first. While the wake works it
     sits above the status line, and a quiet wake leaves it alone in place. A reply landing above
     the card must not move it under the owner's hand, so while they point at an open card or type
-    in it (forkAnsweringHold) the list holds its row, automatic scrolls to the end wait, the
-    merge and "needs you" cards stay as they were, and the row keeps its space above the card;
-    ForkAnsweringRoom gives the list room past its end to do it. It lets go shortly after they
-    leave, at once when they scroll or answer, and then returns to the end it followed.
+    in it (forkAnsweringHold) the list holds its row, the "needs you" card keeps its lines and
+    place (or none forms) while what the lines say stays live, and the row keeps its space above
+    the card; ForkAnsweringRoom gives the list room past its end to do it. The timeline viewport
+    carries the hold to useTimelineFollow, whose automatic scrolls wait for it. It lets go shortly
+    after they leave, at once when they scroll or answer, and follow then returns to its end.
 
     A row (custom/threadLaunchCards/ForkThreadLaunchCards ForkThreadHookRow) reads the thread
     live: a hook, the provider mark the bot panel rows show (ForkThreadProviderMark; owner, 2026-11-28),
@@ -6318,6 +6319,7 @@
     - apps/web/src/components/chat/ThreadTimeline.tsx
     - apps/web/src/components/chat/timelineRowContext.ts
     - apps/web/src/components/chat/useTimelineFollow.ts
+    - apps/web/src/components/chat/timelineViewport.ts
     - apps/web/src/custom/bots/quietBotWakes.ts
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx

@@ -547,18 +547,19 @@ describe("launch rows", () => {
         return row.groupedEntries.map((entry) => entry.label);
       });
 
+    const mockup = (runId: string): TimelineEntry => ({
+      id: `mockup-${runId}`,
+      kind: "html-render",
+      createdAt: at,
+      runId: RunId.make(runId),
+      htmlRender: {} as never,
+    });
+
     it("comes after its own wake's reply and that reply's images", () => {
-      const images: TimelineEntry = {
-        id: "mockup",
-        kind: "html-render",
-        createdAt: at,
-        runId: RunId.make("run-1"),
-        htmlRender: {} as never,
-      };
       const entries = [
         workReportEntry("a", "run-1", "question"),
         reply("about a", "run-1"),
-        images,
+        mockup("run-1"),
         workReportEntry("b", "run-2", "approval"),
         reply("about b", "run-2"),
       ];
@@ -568,6 +569,14 @@ describe("launch rows", () => {
         "a has a question",
         "about b",
         "b needs an approval",
+      ]);
+      // The next wake's picture, with nothing drawn between, is not this question's.
+      const next = [mockup("run-2"), reply("about z", "run-2")];
+      expect(shown([...entries.slice(0, 2), ...next])).toEqual([
+        "about a",
+        "a has a question",
+        "html-render",
+        "about z",
       ]);
       // Elsewhere the notice is no card, and starts its turn.
       expect(shown(entries, { forkHost: null })[0]).toBe("a has a question");
@@ -589,6 +598,9 @@ describe("launch rows", () => {
       const working = [...asked, reply("so far", "run-2"), step("read", "run-2")];
       expect(shown(asked, live)).toEqual([...cards, "thinking"]);
       expect(shown(working, live)).toEqual([...cards, "work-live"]);
+      // A picture it shows meanwhile already reads first.
+      const pictured = shown([...asked, mockup("run-2")], live);
+      expect(pictured.indexOf("html-render")).toBeLessThan(pictured.indexOf("b has a question"));
       const groupId = deriveMessagesTimelineRows({
         timelineEntries: working,
         turnDiffSummaries: [],

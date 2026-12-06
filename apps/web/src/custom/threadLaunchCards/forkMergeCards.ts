@@ -10,6 +10,7 @@ import {
   type ForkMergeStage,
   type ForkNeedsYouThread,
   forkMergeCards,
+  forkMergeStage,
   forkNeedsYouCards,
 } from "@t3tools/client-runtime/fork-merge-cards";
 import { forkWorkReportRequestId } from "@t3tools/client-runtime/fork-work-reports";
@@ -30,14 +31,17 @@ import {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { DateTime, Equal } from "effect";
+import { use, useSyncExternalStore } from "react";
 import { Atom } from "effect/reactivity";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadShells } from "~/state/threads";
 
 import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
-import { type ForkAnsweringHold, useForkHeldCards } from "./forkAnsweringHold";
+import { useForkThreadHost } from "./forkThreadHost";
 import { readyCardsShown } from "./mergeRequests";
 import type { MergedThread } from "./forkMergeStrips";
 import {
@@ -65,10 +69,12 @@ export interface PlacedForkMergeCard {
   readonly anchorRowId: string;
 }
 
-/** Where a launched thread's row sits: its list counts the timeline's row lists in order. */
+/** Where a launched thread's row sits: its list counts the timeline's row lists in order, and
+    `listId` is the timeline row that holds it. */
 interface ForkThreadRowPlace {
   readonly ref: ScopedThreadRef;
   readonly list: number;
+  readonly listId: string;
   readonly rowId: string;
 }
 
@@ -93,7 +99,7 @@ export function forkMergeCardPlacesKey(
       if (item.kind !== "launch" || item.mergeOnly === true) continue;
       const ref = launchThreadRef(item.launch, activeEnvironmentId);
       if (ref === null) continue;
-      lines.push(`${ref.environmentId}\t${ref.threadId}\t${list}\t${item.id}`);
+      lines.push(`${ref.environmentId}\t${ref.threadId}\t${list}\t${row.id}\t${item.id}`);
       placed = true;
     }
     // A question or approval's report, where its card is drawn: a "needs you" card can stand there.
@@ -132,12 +138,13 @@ export function readForkPlaces(placesKey: string): {
       asks.set(threadId, { list: Number(list), reportKey, kind });
       continue;
     }
-    const [environmentId, threadId, list, rowId] = fields;
-    if (environmentId === undefined || threadId === undefined || rowId === undefined) continue;
+    const [environmentId, threadId, list, listId, rowId] = fields;
+    if (environmentId === undefined || threadId === undefined) continue;
+    if (listId === undefined || rowId === undefined) continue;
     const ref = scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId));
     const key = scopedThreadKey(ref);
     rows.delete(key);
-    rows.set(key, { ref, list: Number(list), rowId });
+    rows.set(key, { ref, list: Number(list), listId, rowId });
   }
   return { rows: [...rows.values()], asks };
 }
@@ -167,7 +174,7 @@ export interface PlacedForkNeedsYouCard {
   readonly mergeAll: ReadonlyArray<ForkMergeCardLine> | null;
   /** Where it stands: the latest of its threads' rows, or of their open requests' reports. */
   readonly anchor:
-    | { readonly kind: "row"; readonly rowId: string }
+    | { readonly kind: "row"; readonly listId: string; readonly rowId: string }
     | { readonly kind: "report"; readonly reportKey: string };
 }
 
@@ -175,6 +182,10 @@ export interface ForkTimelineCards {
   readonly merge: ReadonlyArray<PlacedForkMergeCard>;
   readonly needsYou: PlacedForkNeedsYouCard | null;
 }
+
+/** What stays put while the owner answers a question (forkAnsweringHold): the "needs you" card's
+    lines and place, or, at null, that nothing stacks. What its lines say stays live. */
+export type ForkHeldCards = Pick<ForkTimelineCards, "needsYou">;
 
 type PlaceableThread = ForkNeedsYouThread &
   ForkThreadRowPlace & {
@@ -199,15 +210,58 @@ const placedLineOf = <T extends PlaceableThread>(line: {
   latestRunId: line.thread.latestRunId,
 });
 
+/** A held "needs you" card, brought up to date. A line reads ready only while its thread still
+    offers that PR, so nothing merges on what the card said when the hold began. */
+function placeHeldCards(
+  threads: ReadonlyArray<PlaceableThread>,
+  { needsYou }: ForkHeldCards,
+): ForkTimelineCards {
+  if (needsYou === null) return { merge: placeForkMergeCards(threads), needsYou };
+  const stacked = new Set(needsYou.lines.map((line) => scopedThreadKey(line.threadRef)));
+  const inStack = new Map<string, PlaceableThread>();
+  const others: PlaceableThread[] = [];
+  for (const thread of threads) {
+    const key = scopedThreadKey(thread.ref);
+    if (stacked.has(key)) inStack.set(key, thread);
+    else others.push(thread);
+  }
+  const lines = needsYou.lines.map((line): ForkNeedsYouCardLine => {
+    if (line.kind === "ask") return line;
+    const thread = inStack.get(scopedThreadKey(line.threadRef));
+    const link = thread?.pullRequests.find(({ url }) => url === line.pr.url);
+    if (thread === undefined || link === undefined) return { ...line, stage: { kind: "open" } };
+    const stage = forkMergeStage(link, null, thread.busy);
+    const offered = stage.kind !== "ready" || thread.readyCard?.url === link.url;
+    return {
+      kind: "ready",
+      ...placedLineOf({ thread, link, stage: offered ? stage : { kind: "open" } }),
+    };
+  });
+  const readyCards = forkMergeCards([...inStack.values()]).filter(({ kind }) => kind === "ready");
+  const [only] = readyCards;
+  const all =
+    readyCards.length === 1 &&
+    only?.lines.length === lines.filter(({ kind }) => kind === "ready").length;
+  return {
+    merge: placeForkMergeCards(others),
+    needsYou: { ...needsYou, lines, mergeAll: all ? only.lines.map(placedLineOf) : null },
+  };
+}
+
 /** The merge cards and the "needs you" card among the loaded threads, given in place order. */
-export function placeForkTimelineCards(threads: ReadonlyArray<PlaceableThread>): ForkTimelineCards {
+export function placeForkTimelineCards(
+  threads: ReadonlyArray<PlaceableThread>,
+  held: ForkHeldCards | null = null,
+): ForkTimelineCards {
+  if (held !== null) return placeHeldCards(threads, held);
   const { mergeCards, needsYou } = forkNeedsYouCards(threads);
   const merge = placeCards(threads, mergeCards);
   if (needsYou === null) return { merge, needsYou: null };
   // The latest place of any of its threads, an ask's report before a row on a tie.
   const { anchor } = needsYou.lines
     .flatMap(({ kind, thread }) => {
-      const row = { list: thread.list, anchor: { kind: "row", rowId: thread.rowId } as const };
+      const { listId, rowId } = thread;
+      const row = { list: thread.list, anchor: { kind: "row", listId, rowId } as const };
       const report = kind === "ask" ? thread.askPlace : null;
       if (report === null) return [row];
       const at = { kind: "report", reportKey: report.reportKey } as const;
@@ -288,11 +342,12 @@ function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow
   return (after === null || at > Date.parse(after)) && (until === null || at <= Date.parse(until));
 }
 
-/** A reply's thread rows as drawn. A carded thread's rows give way to its card, at the card's
-    anchor row. A merged thread draws no row anywhere: it is one line of the strip at the list's
-    first merge, under the first reply about it after the merge, even while it asks in the
-    "needs you" card, whose ask line says nothing of the merge. */
+/** A reply's thread rows as drawn, in the timeline row `listId`. A carded thread's rows give way
+    to its card; a held "needs you" card stays in its list when its anchor row moves on. A merged
+    thread is one line of the strip at the list's first merge, under the first reply about it after
+    the merge, even while it asks in the "needs you" card, whose ask line says nothing of it. */
 export function forkThreadRowItems(
+  listId: string,
   rows: ReadonlyArray<ForkThreadRow>,
   { merge, needsYou }: ForkTimelineCards,
   mergedThreads: ReadonlyArray<MergedThread>,
@@ -318,8 +373,8 @@ export function forkThreadRowItems(
     const inStack = launch !== null && key !== null && stacked.has(key);
     if (
       inStack &&
-      launch.mergeOnly !== true &&
       needsYou?.anchor.kind === "row" &&
+      needsYou.anchor.listId === listId &&
       needsYou.anchor.rowId === id
     ) {
       // Its own id: the row's strip can stand beside it.
@@ -347,62 +402,77 @@ export function forkThreadRowItems(
 
 const NO_CARDS: ForkTimelineCards = { merge: [], needsYou: null };
 
-/** `inline`: the conversation answers its threads' questions and approvals in place (a sprint),
-    so they can stack in a "needs you" card. */
-const timelineCardsAtom = Atom.family((key: string) => {
-  const inline = key.startsWith("1");
-  const placesKey = key.slice(2);
-  const { rows, asks } = readForkPlaces(placesKey);
-  return Atom.make((get) =>
-    placeForkTimelineCards(
-      rows.flatMap((place) => {
-        const shell = get(environmentThreadShells.quietThreadShellAtom(place.ref));
-        if (shell === null) return [];
-        const live = threadRowLiveState(shell, threadRowTurnOf(resolveThreadListStatus(shell)));
-        // Only the request its report shows a card for, still open, waits on the owner here.
-        const askPlace = (inline ? asks.get(place.ref.threadId) : undefined) ?? null;
-        const pending = shell.source.pendingRuntimeRequest;
-        const asked =
-          askPlace !== null &&
-          pending !== null &&
-          forkWorkReportRequestId(askPlace.reportKey, shell.id) === pending.id;
-        return [
-          {
-            ...place,
-            pullRequests: shell.pullRequests,
-            branch: shell.branch,
-            own: resolveThreadOwnedCurrentPullRequestLink(shell),
-            readyCard: shownReadyCardLink(live, readyCardsShown),
-            busy: !live.idle,
-            scope: `${shell.environmentId}\t${shell.projectId}`,
-            latestRunId: shell.latestRun?.runId ?? null,
-            askPlace: asked ? askPlace : null,
-            ask: asked
-              ? {
-                  id: pending.id,
-                  kind: askPlace.kind,
-                  since: DateTime.formatIso(pending.createdAt),
-                }
-              : null,
-          },
-        ];
-      }),
-    ),
-  ).pipe(Atom.withEquality<ForkTimelineCards>(Equal.equals), Atom.withLabel("fork-timeline-cards"));
-});
+export interface ForkTimelinePlaces {
+  /** forkMergeCardPlacesKey */
+  readonly placesKey: string;
+  /** The conversation answers its threads' questions and approvals in place (a sprint), so they
+      can stack in a "needs you" card. */
+  readonly inline: boolean;
+}
+
+// Keyed by value: Effect compares plain objects structurally.
+const timelineCardsAtom = Atom.family(
+  (key: ForkTimelinePlaces & { held: ForkHeldCards | null }) => {
+    const { placesKey, inline, held } = key;
+    const { rows, asks } = readForkPlaces(placesKey);
+    return Atom.make((get) =>
+      placeForkTimelineCards(
+        rows.flatMap((place) => {
+          const shell = get(environmentThreadShells.quietThreadShellAtom(place.ref));
+          if (shell === null) return [];
+          const live = threadRowLiveState(shell, threadRowTurnOf(resolveThreadListStatus(shell)));
+          // Only the request its report shows a card for, still open, waits on the owner here.
+          const askPlace = (inline ? asks.get(place.ref.threadId) : undefined) ?? null;
+          const pending = shell.source.pendingRuntimeRequest;
+          const asked =
+            askPlace !== null &&
+            pending !== null &&
+            forkWorkReportRequestId(askPlace.reportKey, shell.id) === pending.id;
+          return [
+            {
+              ...place,
+              pullRequests: shell.pullRequests,
+              branch: shell.branch,
+              own: resolveThreadOwnedCurrentPullRequestLink(shell),
+              readyCard: shownReadyCardLink(live, readyCardsShown),
+              busy: !live.idle,
+              scope: `${shell.environmentId}\t${shell.projectId}`,
+              latestRunId: shell.latestRun?.runId ?? null,
+              askPlace: asked ? askPlace : null,
+              ask: asked
+                ? {
+                    id: pending.id,
+                    kind: askPlace.kind,
+                    since: DateTime.formatIso(pending.createdAt),
+                  }
+                : null,
+            },
+          ];
+        }),
+        held,
+      ),
+    ).pipe(
+      Atom.withEquality<ForkTimelineCards>(Equal.equals),
+      Atom.withLabel("fork-timeline-cards"),
+    );
+  },
+);
 
 const EMPTY_ATOM = Atom.make(NO_CARDS);
 
-/** The merge cards and the "needs you" card of the timeline whose launched rows and request
-    reports `placesKey` lists (forkMergeCardPlacesKey); while the owner answers one, as they were. */
-export function useForkTimelineCards(
-  placesKey: string,
-  inline: boolean,
-  hold: ForkAnsweringHold,
-): ForkTimelineCards {
-  const held = useForkHeldCards(hold);
-  const live = useAtomValue(
-    placesKey === "" ? EMPTY_ATOM : timelineCardsAtom(`${inline ? 1 : 0}\n${placesKey}`),
-  );
-  return held ?? live;
+const cardsAtom = ({ placesKey, inline }: ForkTimelinePlaces, held: ForkHeldCards | null) =>
+  placesKey === "" ? EMPTY_ATOM : timelineCardsAtom({ placesKey, inline, held });
+
+/** The cards a timeline shows now, as a hold begins. */
+export function readForkTimelineCards(places: ForkTimelinePlaces): ForkHeldCards {
+  return { needsYou: appAtomRegistry.get(cardsAtom(places, null)).needsYou };
+}
+
+/** The merge cards and the "needs you" card of the timeline around, the latter kept as it was
+    while the owner answers a question. */
+export function useForkTimelineCards(): ForkTimelineCards {
+  const { forkMergeCardPlacesKey: placesKey, forkAnsweringHold: hold } = use(TimelineRowCtx);
+  const inline = useForkThreadHost() !== null;
+  const held = useSyncExternalStore(hold.subscribe, hold.held);
+  return useAtomValue(cardsAtom({ placesKey, inline }, held));
 }

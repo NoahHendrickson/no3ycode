@@ -1005,10 +1005,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
       }
     : undefined;
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  const forkAnsweringHold = useForkAnsweringHoldFor(
-    listRef,
-    liveFollowEnabled && !anchoredEndSpace,
-  );
+  const forkPlacesKey = forkMergeCardPlacesKey(rows, activeThreadEnvironmentId);
+  const forkAnsweringHold = useForkAnsweringHoldFor(listRef, listIdentityKey, {
+    placesKey: forkPlacesKey,
+    inline: forkThreadHost !== null,
+  });
   /* fork:end fork-thread-launch-cards */
   const maintainVisibleContentPosition = {
     data: true,
@@ -1282,7 +1283,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onOpenTurnDiff,
     /* fork:end fork-inline-turn-diff */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-    forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),
+    forkMergeCardPlacesKey: forkPlacesKey,
     forkAnsweringHold,
     /* fork:end fork-thread-launch-cards */
     onOpenThread,
@@ -1422,10 +1423,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
           }
         })
       : null;
-    viewportRef.current = viewport;
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-    viewport?.subscribe(forkAnsweringHold.navigated);
+    if (viewport) viewport.forkAnswering = forkAnsweringHold;
     /* fork:end fork-thread-launch-cards */
+    viewportRef.current = viewport;
     const stopPreservingReadingPosition = scrollNode
       ? preserveReadingPosition(scrollNode, shouldPreserveReadingPosition)
       : undefined;
@@ -1573,9 +1574,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     >
       {gapControls(null)}
       {footer}
-      {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-      {forkThreadHost === null ? null : <ForkAnsweringRoom rows={rows} />}
-      {/* fork:end fork-thread-launch-cards */}
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">
@@ -1589,6 +1587,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
           </div>
         </TimelineRowCtx>
       ) : null}
+      {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
+      {forkThreadHost === null ? null : <ForkAnsweringRoom rows={rows} hold={forkAnsweringHold} />}
+      {/* fork:end fork-thread-launch-cards */}
     </TimelineListFooter>
   );
 
@@ -1967,7 +1968,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "html-render" ? <HtmlRenderTimelineRow row={row} /> : null}
       {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
       {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
-      {row.kind === "fork-thread-launch" ? <ForkThreadRowList rows={row.launches} /> : null}
+      {row.kind === "fork-thread-launch" ? (
+        <ForkThreadRowList listId={row.id} rows={row.launches} />
+      ) : null}
       {/* fork:end fork-thread-launch-cards */}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}
