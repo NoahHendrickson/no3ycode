@@ -30,6 +30,9 @@ import { ForkSubagentLinkScope } from "../../custom/ForkSubagentLinkChip";
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkThreadRowList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
 /* fork:end fork-thread-launch-cards */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { ForkReplyNextSteps } from "../../custom/nextSteps/ForkNextSteps";
+/* fork:end fork-next-steps */
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -95,6 +98,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           <ForkThreadRowList listId={row.id} rows={row.forkThreadRows} className="mt-2" />
         )}
         {/* fork:end fork-thread-launch-cards */}
+        {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+        {row.showAssistantMeta ? <ForkReplyNextSteps runId={row.message.runId} /> : null}
+        {/* fork:end fork-next-steps */}
         {row.showAssistantMeta ? (
           <AssistantMessageMeta
             className="mt-1.5"
@@ -208,6 +214,9 @@ export function AssistantMetaTimelineRow({
 }) {
   return (
     <div className="px-1">
+      {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+      <ForkReplyNextSteps runId={row.message.runId} />
+      {/* fork:end fork-next-steps */}
       <AssistantMessageMeta
         className="mt-0.5"
         projectedItem={row.projectedItem}

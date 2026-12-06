@@ -18,6 +18,8 @@ export interface MergedThread {
   readonly key: string;
   /** Null until the PR's snapshot says when. */
   readonly mergedAt: string | null;
+  /** It has next steps open to its owner (fork-next-steps). */
+  readonly offers: boolean;
 }
 
 const NO_MERGED: ReadonlyArray<MergedThread> = [];
@@ -31,7 +33,13 @@ const mergedThreadsAtom = Atom.family((threadKeys: string) => {
       const link = shell === null ? null : threadRowMergedPullRequest(shell);
       return link === null
         ? []
-        : [{ key: scopedThreadKey(ref), mergedAt: link.snapshot?.mergedAt ?? null }];
+        : [
+            {
+              key: scopedThreadKey(ref),
+              mergedAt: link.snapshot?.mergedAt ?? null,
+              offers: shell?.source.forkNextSteps !== undefined,
+            },
+          ];
     }),
   ).pipe(
     Atom.withEquality<ReadonlyArray<MergedThread>>(Equal.equals),

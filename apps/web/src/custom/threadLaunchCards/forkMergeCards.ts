@@ -323,8 +323,8 @@ function placeCards<
   });
 }
 
-/** What a row list draws: a merge or "needs you" card, the list's one merge strip, or a thread's
-    own row. */
+/** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
+    row, or only the next steps a merged thread offers. */
 type ForkThreadRowItem =
   | {
       readonly kind: "card";
@@ -336,7 +336,7 @@ type ForkThreadRowItem =
       readonly id: string;
       readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
     }
-  | { readonly kind: "row"; readonly id: string; readonly row: ForkThreadRow };
+  | { readonly kind: "row" | "offer"; readonly id: string; readonly row: ForkThreadRow };
 
 /** Whether a merge falls in a reply's window. One with no known time counts as the latest. */
 function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow): boolean {
@@ -345,10 +345,10 @@ function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow
   return (after === null || at > Date.parse(after)) && (until === null || at <= Date.parse(until));
 }
 
-/** A reply's thread rows as drawn, in the timeline row `listId`. A carded thread's rows give way
-    to its card; a held "needs you" card stays in its list when its anchor row moves on. A merged
-    thread is one line of the strip at the list's first merge, under the first reply about it after
-    the merge, even while it asks in the "needs you" card, whose ask line says nothing of it. */
+/** A reply's thread rows as drawn, in the timeline row `listId`. A carded thread's rows give way to
+    its card; a held "needs you" card stays in its list when its anchor row moves on. A merged thread
+    is a line of the strip at the list's first merge, under the first reply about it after the merge,
+    even while in the "needs you" card; its offer goes under the latest reply, unless in that card. */
 export function forkThreadRowItems(
   listId: string,
   rows: ReadonlyArray<ForkThreadRow>,
@@ -360,7 +360,7 @@ export function forkThreadRowItems(
   for (const card of merge) {
     for (const line of card.lines) cardOf.set(scopedThreadKey(line.threadRef), card);
   }
-  const mergedAtOf = new Map(mergedThreads.map(({ key, mergedAt }) => [key, mergedAt]));
+  const mergedOf = new Map(mergedThreads.map((thread) => [thread.key, thread]));
   const stacked = new Set(needsYou?.lines.map((line) => scopedThreadKey(line.threadRef)) ?? []);
   const items: ForkThreadRowItem[] = [];
   // By thread, since a replayed launch call gives one thread two rows.
@@ -372,7 +372,7 @@ export function forkThreadRowItems(
     const ref = forkThreadRowRef(row, activeEnvironmentId);
     const key = ref === null ? null : scopedThreadKey(ref);
     const card = launch === null || key === null ? undefined : cardOf.get(key);
-    const mergedAt = key === null ? undefined : mergedAtOf.get(key);
+    const merged = key === null ? undefined : mergedOf.get(key);
     const inStack = launch !== null && key !== null && stacked.has(key);
     if (
       inStack &&
@@ -387,11 +387,15 @@ export function forkThreadRowItems(
       if (launch?.mergeOnly !== true && card.anchorRowId === id) {
         items.push({ kind: "card", id, card });
       }
-    } else if (ref !== null && key !== null && mergedAt !== undefined) {
+    } else if (ref !== null && key !== null && merged !== undefined) {
       const mergeWindow = launch?.mergeWindow;
-      if (mergeWindow !== undefined && !mergedWithin(mergedAt, mergeWindow)) continue;
-      stripAt ??= { index: items.length, id };
-      strip.set(key, ref);
+      if (mergeWindow === undefined || mergedWithin(merged.mergedAt, mergeWindow)) {
+        stripAt ??= { index: items.length, id };
+        strip.set(key, ref);
+      }
+      if (merged.offers && !inStack && launch?.mergeOnly !== true) {
+        items.push({ kind: "offer", id: `offer:${id}`, row });
+      }
     } else if (!inStack && launch?.mergeOnly !== true) {
       items.push({ kind: "row", id, row });
     }

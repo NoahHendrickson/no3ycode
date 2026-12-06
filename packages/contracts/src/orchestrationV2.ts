@@ -1558,6 +1558,49 @@ export const ForkWorkRequestKind = Schema.Literals(["question", "approval"]);
 export type ForkWorkRequestKind = typeof ForkWorkRequestKind.Type;
 /* fork:end fork-bot-work-reports */
 
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+const ForkNextStep = Schema.Struct({
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(100)).annotate({
+    description: 'The step as the user would tell you to do it, e.g. "Merge #12".',
+  }),
+  button: TrimmedNonEmptyString.check(Schema.isMaxLength(20)).annotate({
+    description: 'One or two words for its button, e.g. "Merge".',
+  }),
+  detail: Schema.optional(
+    TrimmedNonEmptyString.check(Schema.isMaxLength(160)).annotate({
+      description: "What it leads to, in under 12 words.",
+    }),
+  ),
+  risky: Schema.optional(
+    Schema.Boolean.annotate({
+      description: "Hard to undo, or skips a check: the user confirms with a second click.",
+    }),
+  ),
+});
+/** What an agent offers its owner to do next, as buttons (offer_next_steps). */
+export const ForkNextSteps = Schema.Array(ForkNextStep).check(
+  Schema.isMinLength(2),
+  Schema.isMaxLength(4),
+);
+export type ForkNextSteps = typeof ForkNextSteps.Type;
+
+/** A thread's open offer, as its shell carries it: plain, so the tool's limits can change. */
+export const ForkNextStepsOffer = Schema.Struct({
+  /** The offering call's turn item, and its turn. */
+  id: TurnItemId,
+  runId: RunId,
+  steps: Schema.Array(
+    Schema.Struct({
+      label: Schema.String,
+      button: Schema.String,
+      detail: Schema.optional(Schema.String),
+      risky: Schema.optional(Schema.Boolean),
+    }),
+  ),
+});
+export type ForkNextStepsOffer = typeof ForkNextStepsOffer.Type;
+/* fork:end fork-next-steps */
+
 /** Encode legacy background_command/background_task shapes first so older clients accept command/subagent sources. */
 export const OrchestrationV2NotificationSource = kindUnionWithFallback(
   [
@@ -2603,6 +2646,10 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   latestUserMessageAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Excludes wakes and agent messages that advance latestUserMessageAt through the user role. */
   latestUserAuthoredMessageAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  /** The next steps the thread has open to its owner; absent for none. */
+  forkNextSteps: Schema.optional(ForkNextStepsOffer),
+  /* fork:end fork-next-steps */
   hasActionableProposedPlan: Schema.Boolean,
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestrationV2PendingBackgroundTask)).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),

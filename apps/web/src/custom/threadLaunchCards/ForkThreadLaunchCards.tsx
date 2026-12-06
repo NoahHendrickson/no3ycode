@@ -7,7 +7,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, use } from "react";
+import { type ComponentProps, type ReactNode, use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
@@ -19,6 +19,7 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
+import { ForkThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { morphSplitPairs } from "../splitThreads/splitMorph";
@@ -48,7 +49,7 @@ import {
   type ForkThreadLaunch,
   threadLaunchActivityLine,
 } from "@t3tools/client-runtime/fork-thread-launches";
-import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
+import { type ForkThreadRow, forkThreadRowRef, launchThreadRef } from "./threadLaunch.logic";
 import {
   ForkMergeStripLineView,
   ForkMergeStripView,
@@ -173,7 +174,7 @@ export function ThreadMark(props: {
 }
 
 /** A reply's thread rows (or a turn's launches with no reply), one hooked row each. A thread the
-    reply's text links draws no row there; only its ready-to-merge card. */
+    reply's text links draws no row there; only its ready-to-merge card or the next steps it offers. */
 export function ForkThreadRowList(props: {
   /** The timeline row the list sits in. */
   readonly listId: string;
@@ -215,6 +216,8 @@ export function ForkThreadRowList(props: {
             );
           case "row":
             return <ThreadRow key={item.id} row={item.row} />;
+          case "offer":
+            return <MergedThreadOffer key={item.id} row={item.row} />;
         }
       })}
     </ul>
@@ -222,14 +225,12 @@ export function ForkThreadRowList(props: {
 }
 
 function ThreadRow({ row }: { readonly row: ForkThreadRow }) {
-  // Only a launch's row knows, live, whether a linked thread still draws its ready card.
-  if (row.kind === "launch") {
-    return <LaunchThreadRow launch={row.launch} linked={row.linked === true} />;
-  }
-  return row.linked === true ? null : (
-    <RowItem>
-      <ReportThreadRow report={row.report} label={row.label} />
-    </RowItem>
+  // Only the row knows, live, whether a linked thread still draws a card.
+  const linked = row.linked === true;
+  return row.kind === "launch" ? (
+    <LaunchThreadRow launch={row.launch} linked={linked} />
+  ) : (
+    <ReportThreadRow report={row.report} label={row.label} linked={linked} />
   );
 }
 
@@ -308,8 +309,8 @@ function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch; readonly li
   );
 }
 
-/** A started launch: its ready-to-merge card, headed by the thread, while its PR reads ready;
-    else its row, or nothing where the reply's text links it. */
+/** A started launch: its ready-to-merge card, headed by the thread, while its PR reads ready; else
+    the next steps it offers; else its row, or nothing where the reply's text links it. */
 function LaunchedThreadRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
@@ -321,6 +322,7 @@ function LaunchedThreadRow(props: {
     props.fallbackTitle,
     props.hostRef,
   );
+  const offer = thread?.source.forkNextSteps;
   const ready = readyCardLink(live, readyCardsShown);
   if (ready !== null && thread !== null) {
     return (
@@ -335,6 +337,15 @@ function LaunchedThreadRow(props: {
           }
         />
       </RowItem>
+    );
+  }
+  if (offer !== undefined) {
+    return (
+      <OfferItem
+        offer={offer}
+        threadRef={props.threadRef}
+        row={<ForkThreadHookRowView kind="started" arm="down" chips={chips} {...view} />}
+      />
     );
   }
   if (props.linked) return null;
@@ -359,18 +370,81 @@ function useForkWorkReportThread(report: ForkWorkReport) {
   return { thread, threadId, environmentId };
 }
 
-/** A finished report's thread row inside a reply; its notice when the thread is not listed. */
-function ReportThreadRow(props: { readonly report: ForkWorkReport; readonly label: string }) {
-  const ctx = use(TimelineRowCtx);
+/** A finished report's thread row inside a reply, or the next steps it offers; its notice when the
+    thread is not listed. Where the reply's text links the thread, only the next steps. */
+function ReportThreadRow(props: {
+  readonly report: ForkWorkReport;
+  readonly label: string;
+  readonly linked: boolean;
+}) {
   const { thread, environmentId } = useForkWorkReportThread(props.report);
-  if (thread === null) return <span className="text-sm text-muted-foreground">{props.label}</span>;
+  if (thread === null) {
+    return props.linked ? null : (
+      <RowItem>
+        <span className="text-sm text-muted-foreground">{props.label}</span>
+      </RowItem>
+    );
+  }
   return (
-    <ForkThreadHookRow
-      kind="report"
+    <ThreadOfferOrRow
       threadRef={scopeThreadRef(environmentId, thread.id)}
-      fallbackTitle={null}
-      hostRef={ctx.threadRef}
+      kind="report"
+      without={props.linked ? "nothing" : "row"}
+      place="list"
     />
+  );
+}
+
+/** What a merged thread offers next: its row there is the strip. */
+function MergedThreadOffer({ row }: { readonly row: ForkThreadRow }) {
+  const threadRef = forkThreadRowRef(row, use(TimelineRowCtx).activeThreadEnvironmentId);
+  return threadRef === null ? null : (
+    <ThreadOfferOrRow
+      threadRef={threadRef}
+      kind={row.kind === "launch" ? "started" : "report"}
+      without="nothing"
+      place="list"
+    />
+  );
+}
+
+/** The next steps a thread offers, headed by its row; `without` an offer, the row or nothing. */
+function ThreadOfferOrRow(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly kind: "started" | "report";
+  readonly without: "row" | "nothing";
+  /** A reply's row list, or a notice of its own. */
+  readonly place: "list" | "notice";
+}) {
+  const { threadRef, kind, place } = props;
+  const hostRef = use(TimelineRowCtx).threadRef;
+  const { thread, chips, view } = useForkThreadRowModel(threadRef, null, hostRef);
+  const offer = thread?.source.forkNextSteps;
+  if (offer === undefined && props.without === "nothing") return null;
+  const row = (
+    <ForkThreadHookRowView
+      kind={kind}
+      arm={offer === undefined ? "up" : "down"}
+      chips={chips}
+      {...view}
+    />
+  );
+  if (offer === undefined) return place === "list" ? <RowItem>{row}</RowItem> : row;
+  return place === "list" ? (
+    <OfferItem offer={offer} threadRef={threadRef} row={row} />
+  ) : (
+    // The notice's own inset, cancelled so the card lines up with the composer.
+    <ForkThreadNextSteps offer={offer} threadRef={threadRef} row={row} className="-ms-2" />
+  );
+}
+
+/** A thread's offer in a reply's row list, 4px clear of the rows around it. The card cancels the
+    list's and the reply's insets. */
+function OfferItem(props: Omit<ComponentProps<typeof ForkThreadNextSteps>, "className">) {
+  return (
+    <li className="not-first:pt-1 not-last:pb-1">
+      <ForkThreadNextSteps {...props} className="-ms-2 -me-1" />
+    </li>
   );
 }
 
@@ -409,6 +483,7 @@ export function ForkWorkReportRow(props: {
       hostRef={ctx.threadRef}
     />
   );
+  const notice = { threadRef, kind: "report", place: "notice" } as const;
   const requestId = forkWorkReportRequestId(key, thread.id);
   // This report's request waits in the "needs you" card: the report is the thread's row, its
   // question answered in the card.
@@ -439,8 +514,14 @@ export function ForkWorkReportRow(props: {
   return (
     <div className="ps-2">
       {request === null && threadRowMergedPullRequest(thread) !== null ? (
-        <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
-      ) : request === null || host === null ? (
+        <>
+          <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
+          <ThreadOfferOrRow {...notice} without="nothing" />
+        </>
+      ) : request === null ? (
+        // The thread's only finished report drawn (forkLaunchedThreads), so its offer shows once.
+        <ThreadOfferOrRow {...notice} without="row" />
+      ) : host === null ? (
         threadRow
       ) : requestId !== null && thread.source.pendingRuntimeRequest != null ? (
         // The thread waits on something; the card checks that it is this report's request.

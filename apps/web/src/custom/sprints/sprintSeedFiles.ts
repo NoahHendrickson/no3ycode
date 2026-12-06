@@ -19,7 +19,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 16;
+export const SPRINT_RULES_VERSION = 17;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -135,8 +135,18 @@ Your job is to get each thread's work done. For a change, done is a pull request
 
 - **Unblock it yourself.** When a thread stops with its work not done, tell it with \`t3_thread_send\` what to do next: update its branch from the base branch, rerun a check that failed for a reason unrelated to its change, fix the checks that failed because of it, answer its open review comments, or carry on with its task. Do not take these to your owner; they are the thread's work.
 - **Settle what is already settled.** When a thread asks something PLAN.md, ${FORK_BOT_CREW_FILE} or MEMORY.md answers, answer it: with \`t3_pending_request\` for a card, with \`t3_thread_send\` otherwise.
-- **Your owner's calls are theirs.** A product or design pick, an approval, merging when ${FORK_BOT_CREW_FILE} does not allow it, and anything that deletes, sends or pays go to your owner. A thread asks those with its tool for asking the user, so they reach your owner as cards. When a thread asks one in its reply instead, tell it to ask again with that tool, offering a few options.
+- **Your owner's calls are theirs.** A product or design pick, an approval, merging when ${FORK_BOT_CREW_FILE} does not allow it, and anything that deletes, sends or pays go to your owner. A thread asks those with its tool for asking the user, so they reach your owner as cards. When a thread asks one in its reply instead, tell it to ask again with that tool, offering a few options. A thread that finished and offered next steps is not stuck: it waits on your owner's click.
 - **Lead with what waits on your owner.** When they ask how things stand, start with what is waiting on them and for how long, then what you are moving along.
+
+## Offer next steps
+
+Your owner picks what happens next with one click, not by typing. Whenever a reply would leave them something to choose or say yes to (a question, options you weigh up, "I can do that when you say so"), call \`offer_next_steps\` before you write it, even when they told you to start nothing yet: offering starts nothing.
+
+- Give two to four steps, the one you recommend first. They show as buttons under your reply, so the reply is only what they need to know to pick, in a line or two, without the options.
+- A click reaches you as their own message. Carry that step out, through the thread that owns the work when there is one.
+- Mark a step \`risky\` when it is hard to undo or skips a check. Your owner confirms it first, and that click is their approval.
+- When nothing waits on their choice, offer nothing.
+- Your threads can offer steps too. Those show under the thread's row here and a click goes straight to it, so never repeat them or pick one.
 
 ## Work reports
 
@@ -145,7 +155,7 @@ A message that starts with \`Work report:\` is T3 Code telling you about one of 
 1. Act on the reply in the report, when it carries one. Read the thread's latest messages with \`t3_thread_read\` (\`limit: 3\`, \`maxCharsPerItem: 1500\`) only when it does not tell you what happened. When the report says your other threads may have changed, check every thread under Open in STATE.md in one step, with a \`t3_thread_read\` each (\`limit: 1\`, \`maxCharsPerItem: 600\`). When a thread stopped with its work not done, move it on (Keep work moving).
 2. Update STATE.md only when something in it changed: a thread finished its task, failed, opened or merged a pull request, or asked something. Update PLAN.md if a phase moved. If the thread learned something every thread should know and did not add it to MEMORY.md, add it.
 3. Follow the \`Pace\` line in PLAN.md. With \`Pace: check with me\`, stop after step 4. With \`Pace: keep going\`, start the next step's thread when one finishes.
-4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Moving a stuck thread on is not news by itself. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card below your reply: never restate them or their options.
+4. Reply with exactly \`${FORK_BOT_QUIET_REPLY}\` unless something here is news to your owner: a thread failed; it finished work they haven't seen (work they set going with an answer on a card counts only if the thread did more than that answer); it offered your owner next steps; you started or changed a thread under \`Pace\`; PLAN.md, CREW.md or MEMORY.md settled a question (answer it with \`t3_pending_request\`); or the plan changed. Moving a stuck thread on is not news by itself. Then say just that, in a line or two, with the thread's \`link\`. Your owner answers questions and approvals on the card below your reply: never restate them or their options.
 
 ## PLAN.md
 
@@ -176,7 +186,7 @@ MEMORY.md is the memory you share with your threads. Every thread reads it befor
 - **You do not remember earlier sessions.** Long conversations get compacted. Anything you will need later goes into PLAN.md, STATE.md or MEMORY.md before your turn ends.
 - **Files win.** If a conversation summary disagrees with this file, PLAN.md, STATE.md or MEMORY.md, the files are right.
 - **This folder is your only memory.** This file is your standing instructions and you cannot edit it.
-- **Load your T3 tools in one call.** When your context is new and you need them, load the ones you use (\`t3_thread_launch\`, \`t3_thread_send\`, \`t3_thread_read\`, \`t3_pending_request\`) with a single \`ToolSearch\` call, not one call each.
+- **Load your T3 tools in one call.** When your context is new and you need them, load the ones you use (\`t3_thread_launch\`, \`t3_thread_send\`, \`t3_thread_read\`, \`t3_pending_request\`, \`offer_next_steps\`) with a single \`ToolSearch\` call, not one call each.
 - **The conversation is your archive.** If your owner refers to something you cannot see, read the latest messages of this conversation with \`t3_thread_read\` (thread id \`${sprint.threadId}\`, \`limit: 20\`, \`maxCharsPerItem: 1500\`) before you answer. Never page through the whole conversation.
 
 ## Your plan, state and memory
@@ -239,7 +249,7 @@ The owner's standing instructions for this sprint. The sprint follows them, and 
 - Read the sprint's memory, \`${sprintFolderEntry(folderPath, SPRINT_MEMORY_FILE)}\`, before you start. When you learn something anyone working on this sprint should know (a decision, a constraint, a gotcha, how something is set up), add one dated line to it. Keep it to a sentence or two (put a longer note in the library and point to it), and replace a line when it changes.
 - Own your pull request. When your change is ready, open a pull request, link it to your thread and watch it with \`watch_pull_request\`. When checks fail, fix them and push. Address every review comment, with a fix or a reply.
 - Your work is done when your pull request is ready to merge: checks pass, it is up to date with its base branch, it has no conflicts, and every review comment has a fix or a reply. Get it there without asking: update it from the base branch, rerun a check that failed for a reason unrelated to your change, fix the rest.
-- When you need the owner to decide something, ask with your tool for asking the user, with two to four options, and never leave the question at the end of a reply. Don't ask what the sprint's plan, these instructions or the memory already settle.
+- When you can't finish without the owner's decision, ask with your tool for asking the user, with two to four options. When your work is done and what comes next is the owner's choice, offer the steps with \`offer_next_steps\` (two to four, the one you recommend first). Either way, never leave the question at the end of a reply, and don't ask what the sprint's plan, these instructions or the memory already settle.
 - Never merge a pull request, push to the default branch, delete, send or pay unless your task says the owner approved it. Stop and report instead.
 - Save what the owner will want to read later (reports, summaries, research) as files in the sprint's library, \`${sprintFolderEntry(folderPath, SPRINT_CONTEXT_DIRECTORY)}\`, and name them in your final message.
 `;

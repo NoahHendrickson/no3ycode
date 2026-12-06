@@ -346,6 +346,11 @@
     "node": null,
     "reason": "predates kit node recording"
   },
+  "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
+    "hash": "4129fccbe2c1dec7",
+    "node": null,
+    "reason": "New card built from the kit's Button; the kit has no next steps card yet"
+  },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
     "hash": "dee63e94e9336ff1",
     "node": null,

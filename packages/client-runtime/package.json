@@ -699,6 +699,10 @@
       "types": "./src/forkThreadRowLiveState.ts",
       "default": "./src/forkThreadRowLiveState.ts"
     },
+    "./fork-next-steps": {
+      "types": "./src/forkNextSteps.ts",
+      "default": "./src/forkNextSteps.ts"
+    },
     "./fork-work-reports": {
       "types": "./src/forkWorkReports.ts",
       "default": "./src/forkWorkReports.ts"

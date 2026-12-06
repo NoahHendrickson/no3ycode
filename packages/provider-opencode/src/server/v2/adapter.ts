@@ -81,6 +81,9 @@ import {
   SEND_TO_USER_TOOL_NAME,
   sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { FORK_OFFER_NEXT_STEPS_TOOL_NAME } from "@t3tools/shared/forkNextSteps";
+/* fork:end fork-next-steps */
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
@@ -111,6 +114,9 @@ import { OPENCODE_PROVIDER, openCodePermissionRequestKind } from "../adapter.ts"
 import {
   openCodeCodeModeHtmlRenders,
   openCodeCodeModeSentMessages,
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  openCodeCodeModeNextSteps,
+  /* fork:end fork-next-steps */
   openCodeCommandFailed,
   openCodeToolTurnItem,
   stripOpenCodeReturnedSentMessage,
@@ -1621,6 +1627,17 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           output: { htmlRender: page },
         });
       }
+      /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+      for (const { index, input } of openCodeCodeModeNextSteps(result?.metadata, mcpServerName)) {
+        recoveredItems.push({
+          index,
+          id: `${nativeId}:${FORK_OFFER_NEXT_STEPS_TOOL_NAME}:${index}`,
+          toolName: `t3-code.${FORK_OFFER_NEXT_STEPS_TOOL_NAME}`,
+          input,
+          output: {},
+        });
+      }
+      /* fork:end fork-next-steps */
       recoveredItems.sort((left, right) => left.index - right.index);
       for (const item of recoveredItems) {
         yield* emitNode(state, turn, item.id, "tool_call", "completed", startedAt, updatedAt);

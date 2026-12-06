@@ -1136,6 +1136,11 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+    case "next-steps":
+      label = done ? "Offered next steps" : "Tried to offer next steps";
+      break;
+    /* fork:end fork-next-steps */
     case "send-to-user": {
       const count = selected.length;
       label = done

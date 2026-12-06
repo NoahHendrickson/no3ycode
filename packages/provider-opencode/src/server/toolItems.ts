@@ -2,6 +2,9 @@ import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { parseGrepOutput } from "@t3tools/shared/grepOutput";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { FORK_OFFER_NEXT_STEPS_TOOL_NAME } from "@t3tools/shared/forkNextSteps";
+/* fork:end fork-next-steps */
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivity";
 import {
@@ -182,6 +185,20 @@ export function openCodeCodeModeSentMessages(
 ): ReadonlyArray<{ readonly index: number; readonly input: Record<string, unknown> }> {
   return openCodeCodeModeToolCalls(completedMetadata, mcpServerName, SEND_TO_USER_TOOL_NAME);
 }
+
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+/** Nested offers of next steps, which clients read from the call's input alone. */
+export function openCodeCodeModeNextSteps(
+  completedMetadata: unknown,
+  mcpServerName: string,
+): ReadonlyArray<{ readonly index: number; readonly input: Record<string, unknown> }> {
+  return openCodeCodeModeToolCalls(
+    completedMetadata,
+    mcpServerName,
+    FORK_OFFER_NEXT_STEPS_TOOL_NAME,
+  );
+}
+/* fork:end fork-next-steps */
 
 const MAX_JSON_STRING_UNWRAP_DEPTH = 4;
 

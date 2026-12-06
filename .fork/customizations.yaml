@@ -8993,6 +8993,53 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+- id: fork-next-steps
+  intent: >
+    A project's lead or one of its threads offers two to four next steps as buttons, so the owner
+    clicks one instead of typing an answer to a prose question (owner's request, 2026-12-06, who
+    picked the list card with a button per row). The offer_next_steps tool (in upstream's
+    MessageToolkit, so it needs no registration of its own) only checks who calls it: the call is
+    the offer, read from its input (@t3tools/shared/forkNextSteps), and nothing is stored or held
+    open, so typing something else is always fine. A pending user-input request was rejected for
+    that reason: it would keep the thread waiting until answered.
+    A click sends the step's label as the owner's message to the agent that offered it
+    (useTellThread). A risky step's button asks once more first; a double-click or held Enter never
+    confirms.
+    Only the server decides whether an offer is open (orchestration-v2/forkOpenNextSteps, a column
+    of ProjectionStore's shell query) and puts it on the thread's shell (forkNextSteps): from the end
+    of the turn that made it until someone writes to the thread, it offers again, or it is settled
+    or archived. Wakes and idle compactions answer nothing, nor does a message taken back. Clients
+    hold no rule of their own, since each copy of it drifted from the others.
+    The agent's own offer sits under the last reply of the turn that made it. A thread's offer also
+    shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
+    where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
+    ready-to-merge or merge card for the same thread wins. The lead hears of a new offer at once, in
+    a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
+    finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
+    its adapter lifts the offer out, as it does send_to_user.
+  tier: 3
+  files:
+    - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
+    - apps/web/src/custom/nextSteps/
+    - packages/client-runtime/src/forkNextSteps.ts
+    - packages/shared/src/forkNextSteps.ts
+  shadows: []
+  watch:
+    - apps/server/src/mcp/toolkits/message/tools.ts
+    - apps/server/src/mcp/toolkits/message/handlers.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
+    - apps/web/src/components/chat/TimelineAssistantRows.tsx
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/client-runtime/src/t3ToolSummary.ts
+    - packages/provider-opencode/src/server/toolItems.ts
+    - packages/provider-opencode/src/server/v2/adapter.ts
+    - packages/shared/src/t3McpToolPresentation.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkNextSteps.test.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
+    - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
 - id: fork-bot-crew-rules
   intent: >
     A bot's CREW.md (seeded in its folder with the owner's default limits: no push, pull

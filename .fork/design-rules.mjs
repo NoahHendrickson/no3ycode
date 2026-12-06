@@ -189,6 +189,11 @@ export const DESIGN_LINT_ALLOWLIST = [
       MergeCardLine: "ForkMergeCardLineView",
     },
     "threadLaunchCards/ForkNeedsYouCard.tsx": { ForkNeedsYouCard: "ForkMergeCardView" },
+    // Send the step and place the card: under the agent's reply, or under a thread's row.
+    "nextSteps/ForkNextSteps.tsx": {
+      ForkReplyNextSteps: "ForkNextStepsCardView",
+      ForkThreadNextSteps: "ForkNextStepsCardView",
+    },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {
       ForkThreadRequestCard: "ForkThreadQuestionCardView",
       ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",
