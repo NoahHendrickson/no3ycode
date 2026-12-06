@@ -219,6 +219,15 @@
   background-color: var(--basic-shade);
 }
 
+/* A reply's links and link-blue chips (fork-file-link-ink, fork-inline-code-chip): blue 700 reads
+   as navy on the light page. This is --fork-question-accent deepened to 4.5:1 there (4.0:1 on the chips, accepted by the
+   owner so they match). */
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"]:not(.dark)
+  :is([data-message-role="assistant"], [data-timeline-row-kind="sent-message"])
+  .chat-markdown {
+  --info-foreground: #0a6aec;
+}
+
 /* An unchecked box or radio is the surface it sits on, behind its line: upstream
    fills it with the page, which reads as a pale disc on a menu. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"]
