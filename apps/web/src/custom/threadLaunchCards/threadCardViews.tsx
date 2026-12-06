@@ -7,6 +7,8 @@
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
+import { DiffStatLabel } from "~/components/chat/DiffStatLabel";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 
@@ -396,5 +398,64 @@ export function ForkMergeAllChipView(props: {
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
       {sent ? "Sent to threads" : "Merge all in order"}
     </ComposerControl>
+  );
+}
+
+/** Merged PRs under a reply, as one strip: a line each, ruled apart. The strip is a size container,
+    so a line's diff gives way when the reply is narrow. */
+export function ForkMergeStripView(props: { readonly children: ReactNode }) {
+  return (
+    <ul
+      className={cn(FORK_THREAD_CARD_SURFACE, "@container w-full divide-y divide-border")}
+      data-fork-merge-strip=""
+    >
+      {props.children}
+    </ul>
+  );
+}
+
+/** One merged PR: its composer chip, its title, the thread that merged it (mark and a slice of
+    its title, the whole title on hover), then its diff, which hides first when the line is tight. */
+export function ForkMergeStripLineView(props: {
+  readonly pullRequestChip: ReactNode;
+  readonly title: string;
+  readonly mark: ReactNode;
+  readonly threadTitle: string;
+  readonly additions: number | null;
+  readonly deletions: number | null;
+  readonly onOpenThread: () => void;
+}) {
+  const { additions, deletions } = props;
+  return (
+    <li className="flex min-w-0 items-center gap-2 px-2 py-1.5 text-sm">
+      {props.pullRequestChip}
+      <span className="min-w-0 flex-1 truncate text-foreground">{props.title}</span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+              aria-label={`Open ${props.threadTitle}`}
+              // oxlint-disable-next-line shadcn/no-arbitrary-values -- the slice is 10rem or 30% of the line, whichever is less; no token is a min()
+              className="flex min-w-0 max-w-[min(10rem,30%)] shrink items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
+              onClick={props.onOpenThread}
+            />
+          }
+        >
+          <span className="flex shrink-0">{props.mark}</span>
+          <span className="truncate">{props.threadTitle}</span>
+        </TooltipTrigger>
+        <TooltipPopup>{props.threadTitle}</TooltipPopup>
+      </Tooltip>
+      {additions === null || deletions === null || (additions === 0 && deletions === 0) ? null : (
+        <DiffStatLabel
+          additions={additions}
+          deletions={deletions}
+          layout="inline"
+          className="hidden shrink-0 pe-1 text-xs @md:inline-flex"
+        />
+      )}
+    </li>
   );
 }

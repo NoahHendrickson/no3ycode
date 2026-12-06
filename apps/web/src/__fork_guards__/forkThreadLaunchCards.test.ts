@@ -139,4 +139,14 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "forkHosted: forkThreadHost !== null,",
     );
   });
+
+  it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
+    const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
+    expect(cards).toContain("const merged = useMergedThreadKeys(refs);");
+    expect(cards).toContain("<ForkMergeStrip threadRefs={mergedRefs} hostRef={ctx.threadRef} />");
+    expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
+    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
+      'className="hidden shrink-0 pe-1 text-xs @md:inline-flex"',
+    );
+  });
 });
