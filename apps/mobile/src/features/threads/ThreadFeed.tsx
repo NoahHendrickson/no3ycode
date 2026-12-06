@@ -265,6 +265,9 @@ import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadH
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
 import { createNo3yThreadRowPlacer } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { No3yNextSteps } from "../../../fork/No3yNextSteps";
+/* fork:end fork-next-steps */
 /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript */
 import { no3yQuietFeed } from "../../../fork/no3yQuietTranscript";
 /* fork:end fork-quiet-transcript */
@@ -3033,6 +3036,15 @@ function renderFeedEntry(
           <No3yThreadRowList rows={entry.no3yThreadRows} />
         )}
         {/* fork:end no3y-sprint-transcript-rows */}
+        {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+        {showAssistantMeta ? (
+          <No3yNextSteps
+            environmentId={props.environmentId}
+            threadId={props.threadId}
+            runId={message.runId}
+          />
+        ) : null}
+        {/* fork:end fork-next-steps */}
         {/* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */}
         <ReplyActionsReveal
           shown={showAssistantMeta}

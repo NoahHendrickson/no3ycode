@@ -32,6 +32,8 @@ export type No3yThreadRow =
       readonly key: string;
       readonly thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
       readonly fallbackTitle: string | null;
+      /** The one row of its thread that carries the next steps it offers (fork-next-steps). */
+      readonly offers: boolean;
     }
   | { readonly id: string; readonly key: string; readonly label: string };
 
@@ -105,6 +107,7 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
             key: threadId,
             thread: { environmentId: launch.environmentId ?? environmentId, threadId },
             fallbackTitle: launch.title,
+            offers: true,
           },
         });
       }
@@ -124,9 +127,19 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
                 key: threadId,
                 thread: { environmentId, threadId },
                 fallbackTitle: item.summary,
+                offers: false,
               },
       });
     }
+  }
+  // A thread not launched here draws a row per finished report; its latest one carries its offer.
+  const offered = new Set<string>();
+  for (let index = reports.length - 1; index >= 0; index -= 1) {
+    const read = reports[index]!;
+    if (read.request || read.launchedThreadId !== null || !("thread" in read.row)) continue;
+    if (offered.has(read.row.key)) continue;
+    offered.add(read.row.key);
+    reports[index] = { ...read, row: { ...read.row, offers: true } };
   }
   const reportOnlyRuns = new Set([...reportRuns].filter((runId) => !workRuns.has(runId)));
   return { launches, reports, launched, reportOnlyRuns };
@@ -188,7 +201,8 @@ function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadR
         ? "thread" in other &&
             row.thread.environmentId === other.thread.environmentId &&
             row.thread.threadId === other.thread.threadId &&
-            row.fallbackTitle === other.fallbackTitle
+            row.fallbackTitle === other.fallbackTitle &&
+            row.offers === other.offers
         : "label" in other && row.label === other.label;
     })
   );
@@ -374,12 +388,15 @@ export function createNo3yThreadRowPlacer() {
       }
       const threadRows = underReply.get(index);
       if (threadRows === undefined) return row;
-      const seen = new Set<string>();
-      const rows = threadRows.filter((candidate) => {
-        if (seen.has(candidate.key)) return false;
-        seen.add(candidate.key);
-        return true;
-      });
+      const rowByKey = new Map<string, No3yThreadRow>();
+      for (const candidate of threadRows) {
+        const first = rowByKey.get(candidate.key);
+        if (first === undefined) rowByKey.set(candidate.key, candidate);
+        else if ("thread" in first && "thread" in candidate && candidate.offers) {
+          rowByKey.set(candidate.key, { ...first, offers: true });
+        }
+      }
+      const rows = [...rowByKey.values()];
       const copy = replyCopies.get(row);
       if (copy !== undefined && rowsEqual(copy.rows, rows)) return copy.row;
       const next = { ...row, no3yThreadRows: rows };

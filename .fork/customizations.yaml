@@ -9017,8 +9017,14 @@
     a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
     finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
+    The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
+    asks in a native alert. no3yThreadRows marks the one row of each thread that carries its offer
+    (the launch row, or the latest finished report of a thread not launched there). No merge cards
+    there, so nothing overrides it.
   tier: 3
   files:
+    - apps/mobile/fork/No3yNextSteps.tsx
+    - apps/mobile/fork/no3yTellThread.ts
     - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
     - apps/web/src/custom/nextSteps/
@@ -9026,6 +9032,8 @@
     - packages/shared/src/forkNextSteps.ts
   shadows: []
   watch:
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    - apps/mobile/src/lib/filePreview.test.ts
     - apps/server/src/mcp/toolkits/message/tools.ts
     - apps/server/src/mcp/toolkits/message/handlers.ts
     - apps/server/src/orchestration-v2/ProjectionStore.ts
@@ -9037,6 +9045,7 @@
     - packages/provider-opencode/src/server/v2/adapter.ts
     - packages/shared/src/t3McpToolPresentation.ts
   verify:
+    - apps/mobile/fork/no3yThreadRows.test.ts
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts

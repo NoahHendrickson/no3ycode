@@ -25,6 +25,7 @@ import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 import { no3yHostRowActivity } from "./no3yHostSheet";
 import { rowChips, RowPullRequestChip } from "./No3yHostThreadRow";
 import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
+import { No3yNextSteps } from "./No3yNextSteps";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
 import type { No3yThreadRow } from "./no3yThreadRows";
 
@@ -200,13 +201,15 @@ export function No3yThreadRowList(props: {
       <View style={{ gap: 6, marginTop: props.standing ? 0 : 8, marginBottom: 4 }}>
         {props.rows.map((row) =>
           "thread" in row ? (
-            <HookRow
-              key={row.id}
-              environmentId={row.thread.environmentId}
-              threadId={row.thread.threadId}
-              fallbackTitle={row.fallbackTitle}
-              palette={palette}
-            />
+            <View key={row.id}>
+              <HookRow
+                environmentId={row.thread.environmentId}
+                threadId={row.thread.threadId}
+                fallbackTitle={row.fallbackTitle}
+                palette={palette}
+              />
+              {row.offers ? <No3yNextSteps {...row.thread} /> : null}
+            </View>
           ) : (
             <Text
               key={row.id}

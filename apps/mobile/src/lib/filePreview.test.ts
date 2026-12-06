@@ -291,6 +291,9 @@ vi.mock("../../fork/useNo3yThreadHost", () => ({
   useNo3yHostFamily: () => {},
 }));
 /* fork:end no3y-sprint-transcript-rows */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+vi.mock("../../fork/No3yNextSteps", () => ({ No3yNextSteps: () => null }));
+/* fork:end fork-next-steps */
 vi.mock("../native/useMarkdownImageSource", () => ({ useMarkdownImageSource: () => vi.fn() }));
 vi.mock("../native/useEnrichedLinkVariants", () => ({
   enrichedThreadLinkCustomization: () => undefined,

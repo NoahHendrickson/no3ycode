@@ -31,7 +31,7 @@ describe("no3y-sprint-transcript-rows", () => {
 
   it("draws a reply's rows before its actions, and standing rows on their own", () => {
     expect(feed).toMatch(
-      /<No3yThreadRowList rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,400}<ReplyActionsReveal/u,
+      /<No3yThreadRowList rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,800}<ReplyActionsReveal/u,
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
     expect(pending).toMatch(/\|\s*No3yThreadRowsFeedEntry;/u);
