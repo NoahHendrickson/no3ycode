@@ -15,9 +15,12 @@ import {
 import {
   type ForkMergeWindow,
   forkMergeWindows,
+  forkRepliesAbout,
+  type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
 import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import * as Equal from "effect/Equal";
 
 import type {
   PendingFoldFeedEntry,
@@ -68,12 +71,6 @@ interface Read {
   readonly runId: RunId | null;
   readonly createdAt: string;
   readonly row: No3yThreadRow;
-}
-
-/** A reply a thread's row can sit under, by its row index. */
-interface Reply {
-  readonly index: number;
-  readonly createdAt: string;
 }
 
 interface ReadReport extends Read {
@@ -221,26 +218,6 @@ function addTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
   else list.push(value);
 }
 
-function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadRow>): boolean {
-  return (
-    a.length === b.length &&
-    a.every((row, index) => {
-      const other = b[index]!;
-      if (row.id !== other.id || row.key !== other.key) return false;
-      return "thread" in row
-        ? "thread" in other &&
-            row.thread.environmentId === other.thread.environmentId &&
-            row.thread.threadId === other.thread.threadId &&
-            row.fallbackTitle === other.fallbackTitle &&
-            row.linked === other.linked &&
-            row.mergeOnly === other.mergeOnly &&
-            row.mergeWindow?.after === other.mergeWindow?.after &&
-            row.mergeWindow?.until === other.mergeWindow?.until
-        : "label" in other && row.label === other.label;
-    })
-  );
-}
-
 const NO_RUNS: ReadonlySet<RunId> = new Set();
 
 /**
@@ -284,34 +261,24 @@ export function createNo3yThreadRowPlacer() {
 
     // A launched thread's finished report draws no row: its launch row reads it live and moves
     // down to the report's wake. A question or approval keeps its own row in its wake.
-    const reportThreadsByRun = new Map<RunId, ThreadId[]>();
-    const inlineThreadsByRun = new Map<RunId, ThreadId[]>();
+    const reportThreadsByRun = new Map<RunId, Set<ThreadId>>();
+    const inlineThreadsByRun = new Map<RunId, Set<ThreadId>>();
     for (const read of reports) {
       if (read.launchedThreadId === null || read.runId === null) continue;
-      addTo(
-        read.request ? inlineThreadsByRun : reportThreadsByRun,
-        read.runId,
-        read.launchedThreadId,
-      );
+      const byRun = read.request ? inlineThreadsByRun : reportThreadsByRun;
+      byRun.set(read.runId, (byRun.get(read.runId) ?? new Set()).add(read.launchedThreadId));
     }
 
     // The settled replies about each launched thread, in order.
-    const repliesAbout = new Map<ThreadId, Reply[]>();
-    if (launched.size > 0) {
-      for (const [runId, { index, settled }] of replyByRun) {
+    const repliesAbout = forkRepliesAbout(
+      [...replyByRun].flatMap(([runId, { index, settled }]) => {
         const row = presented[index];
-        if (!settled || row?.type !== "message") continue;
-        const inline = inlineThreadsByRun.get(runId);
-        for (const threadId of new Set([
-          ...(reportThreadsByRun.get(runId) ?? []),
-          ...linkedThreadIds(row.message),
-        ])) {
-          if (launched.has(threadId) && !inline?.includes(threadId)) {
-            addTo(repliesAbout, threadId, { index, createdAt: row.createdAt });
-          }
-        }
-      }
-    }
+        return settled && row?.type === "message"
+          ? [{ runId, index, message: row.message, createdAt: row.createdAt }]
+          : [];
+      }),
+      { launched, reportThreadsByRun, inlineThreadsByRun },
+    );
 
     const underReply = new Map<number, No3yThreadRow[]>();
     const before = new Map<number, Read[]>();
@@ -326,7 +293,7 @@ export function createNo3yThreadRowPlacer() {
         (read.runId === null ? undefined : firstIndexByRun.get(read.runId)) ??
         indexAfter(presented, read.createdAt);
       // Its own turn's reply, then each later one about it: the last holds its row.
-      const replies: Reply[] = [
+      const replies: ForkReplyPlace[] = [
         ...(own?.settled === true
           ? [{ index: own.index, createdAt: presented[own.index]!.createdAt }]
           : []),
@@ -397,7 +364,7 @@ export function createNo3yThreadRowPlacer() {
         previous !== undefined &&
         previous.createdAt === first.createdAt &&
         previous.runId === first.runId &&
-        rowsEqual(previous.rows, rows)
+        Equal.equals(previous.rows, rows)
           ? previous
           : {
               type: "no3y-thread-rows" as const,
@@ -424,7 +391,7 @@ export function createNo3yThreadRowPlacer() {
           : [candidate];
       });
       const copy = replyCopies.get(row);
-      if (copy !== undefined && rowsEqual(copy.rows, rows)) return copy.row;
+      if (copy !== undefined && Equal.equals(copy.rows, rows)) return copy.row;
       const next = { ...row, no3yThreadRows: rows };
       replyCopies.set(row, { rows, row: next });
       return next;

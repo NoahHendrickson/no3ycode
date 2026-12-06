@@ -28,9 +28,9 @@ describe("no3y-sprint-transcript-rows", () => {
     expect(feed).toMatch(/placeThreadRows\(\s*no3yPresentedFeed,\s*no3yHostFeed,/u);
   });
 
-  it("holds a host's thread family while its transcript is in view", () => {
+  it("holds a host's thread family for as long as its feed is mounted", () => {
     expect(feed).toContain(
-      "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);",
+      "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null);",
     );
   });
 
@@ -40,6 +40,6 @@ describe("no3y-sprint-transcript-rows", () => {
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
     expect(pending).toMatch(/\|\s*No3yThreadRowsFeedEntry;/u);
-    expect(feed).toMatch(/return withNo3yThreadPlaces\(\s*presentedFeed,/u);
+    expect(feed).toMatch(/return withNo3yThreadPlaces\(\s*no3yThreadPlaces,/u);
   });
 });

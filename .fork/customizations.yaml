@@ -6334,6 +6334,7 @@
     - packages/client-runtime/src/forkWorkReports.test.ts
     - packages/client-runtime/src/forkBackgroundWork.test.ts
     - packages/client-runtime/src/forkMergeCards.test.ts
+    - packages/client-runtime/src/forkTimelineCards.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -11165,10 +11166,10 @@
     row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
     (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
-    thinking word, the error of a failed thread, "Archived"), from the shell only. While the screen
-    is in view the feed holds the host's thread family (useNo3yHostFamily, shared with the Threads
-    sheet), since the shell leaves out older settled children and idle subagents and their rows
-    would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the
+    thinking word, the error of a failed thread, "Archived"), from the shell only. The feed
+    holds the host's thread family (useNo3yHostFamily, shared with the Threads sheet), since the
+    shell leaves out older settled children and idle subagents and their rows would lose their
+    thread; under another screen too, or its cards would come apart and back. A tap pushes the thread's full screen. A thread shows once, under the
     latest settled reply about it: a launch under its turn's last reply once that settles (the live
     turn's launches wait), or under a later reply that links it or answers one of its reports; a
     thread not launched here under its latest finished report's settled reply. A question or

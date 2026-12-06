@@ -6,6 +6,7 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import {
+  createForkMergeRules,
   forkHostMerges,
   forkMergeSent,
   forkSentMergesAtom,
@@ -19,14 +20,19 @@ import type {
   ScopedThreadRef,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 
 import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
 import { toastManager } from "~/components/ui/toast";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { useAutoMergeOnAny, useThreadAutoMerge } from "../threadAutoMerge";
+import { useThreadAutoMerge } from "../threadAutoMerge";
 import { useTellThread } from "../useTellThread";
+
+const mergeRules = createForkMergeRules(pullRequestEnvironment.detail);
+const NOT_OFFERED = Atom.make<boolean | "unknown">(false);
 
 /** PRs whose ready-to-merge card has shown, so a remounted row (or a card) keeps it. */
 export const readyCardsShown = new Set<string>();
@@ -58,9 +64,11 @@ export function useOffersMergeAll(
   projectId: ProjectId | null,
   links: ReadonlyArray<Pick<ThreadPullRequestLink, "host" | "repository" | "number" | "url">>,
 ): boolean | "unknown" {
-  const autoMerge = useAutoMergeOnAny(environmentId, projectId, links);
-  if (links.length === 0 || !links.every(forkHostMerges) || autoMerge === "on") return false;
-  return autoMerge === "off" ? true : "unknown";
+  return useAtomValue(
+    environmentId === null || projectId === null
+      ? NOT_OFFERED
+      : mergeRules.offersAtom({ environmentId, projectId, links }),
+  );
 }
 
 /** Asks threads of one project to merge, in order: the first now, each later one once the PR
@@ -71,21 +79,26 @@ export function useSendMerges(
 ): (requests: ReadonlyArray<MergeRequest>) => Promise<void> {
   const tellThread = useTellThread();
   const resolveProjectDefault = usePullRequestDefaultMergeMethodResolver(environmentId, projectId);
-  return (requests) =>
-    sendMerges(
+  return (requests) => {
+    // The PR list's choice: the project default, else the method last used there.
+    const preferred = [resolveProjectDefault(), useUiStateStore.getState().pullRequestMergeMethod];
+    return sendMerges(
       requests,
-      // The PR list's choice: the project default, else the method last used there.
-      resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod,
+      ({ link }) =>
+        projectId === null
+          ? (preferred.find((method) => method !== undefined) ?? "squash")
+          : mergeRules.method(appAtomRegistry, { environmentId, projectId }, link, preferred),
       tellThread,
     );
+  };
 }
 
 /** useSendMerges' sending, with a toast for what could not be sent. */
 export async function sendMerges(
   requests: ReadonlyArray<MergeRequest>,
-  method: PullRequestMergeMethod,
+  methodOf: (request: MergeRequest) => PullRequestMergeMethod,
   tellThread: (threadRef: ScopedThreadRef, text: string) => Promise<boolean>,
 ): Promise<void> {
-  const failed = await sendForkMerges(appAtomRegistry, requests, method, tellThread);
+  const failed = await sendForkMerges(appAtomRegistry, requests, methodOf, tellThread);
   if (failed !== null) toastManager.add({ type: "error", ...failed });
 }

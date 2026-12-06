@@ -15,6 +15,8 @@ import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript
 import {
   type ForkMergeWindow,
   forkMergeWindows,
+  forkRepliesAbout,
+  type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, RunId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
@@ -156,12 +158,6 @@ export type ForkThreadRow =
       readonly linked?: boolean;
     };
 
-/** A reply a thread's row can sit under, by its row index. */
-interface ReplyPlace {
-  readonly index: number;
-  readonly createdAt: string;
-}
-
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
 
 /** A work row's finished reports, all from one run, when it holds nothing else. A question or
@@ -267,23 +263,13 @@ export function placeThreadRowsUnderReplies(
     }
   });
   // The settled replies about each launched thread, in order.
-  const repliesAbout = new Map<ThreadId, ReplyPlace[]>();
-  if (launchedThreadIds.size > 0) {
-    for (const [runId, { index, message, settled }] of replyByRun) {
-      // Wait until a later turn settles so mid-turn narration cannot pull a row back and forth.
-      if (!settled) continue;
-      const inline = launched.inlineThreadsByRun.get(runId);
-      for (const threadId of new Set([
-        ...(launched.reportThreadsByRun.get(runId) ?? []),
-        ...linkedThreadIds(message),
-      ])) {
-        if (!launchedThreadIds.has(threadId) || inline?.has(threadId)) continue;
-        const replies = repliesAbout.get(threadId) ?? [];
-        replies.push({ index, createdAt: message.createdAt });
-        repliesAbout.set(threadId, replies);
-      }
-    }
-  }
+  const repliesAbout = forkRepliesAbout(
+    // Wait until a later turn settles so mid-turn narration cannot pull a row back and forth.
+    [...replyByRun].flatMap(([runId, { index, message, settled }]) =>
+      settled ? [{ runId, index, message, createdAt: message.createdAt }] : [],
+    ),
+    { ...launched, launched: launchedThreadIds },
+  );
   // The rows that move into replies, and what each reply gets of them, in row order.
   const moved = new Set<number>();
   const moves: Array<{ readonly reply: number; readonly items: ReadonlyArray<ForkThreadRow> }> = [];
@@ -294,7 +280,7 @@ export function placeThreadRowsUnderReplies(
       const later = (threadId === null ? undefined : repliesAbout.get(threadId))?.filter(
         ({ index }) => index >= rowIndex && (ownReply === undefined || index > ownReply.index),
       );
-      const replies: ReplyPlace[] = [
+      const replies: ForkReplyPlace[] = [
         ...(ownReply === undefined
           ? []
           : [{ index: ownReply.index, createdAt: ownReply.message.createdAt }]),

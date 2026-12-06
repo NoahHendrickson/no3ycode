@@ -19,8 +19,8 @@ import { rowChips, RowPullRequestChip } from "./No3yHostThreadRow";
 import {
   No3yMergeCard,
   No3yMergeStrip,
+  no3yReadyCard,
   No3yReadyToMergeCard,
-  useNo3yReadyCard,
 } from "./No3yMergeCards";
 import { No3yNextSteps } from "./No3yNextSteps";
 import { statusAccessibilityLabel } from "./No3yStatusMark";
@@ -59,14 +59,15 @@ function ThreadChip(props: {
   return chip === undefined ? null : <RowPullRequestChip chip={chip} palette={props.palette} />;
 }
 
-function HookRow(props: {
-  readonly threadRef: ScopedThreadRef;
-  readonly fallbackTitle: string | null;
-  readonly palette: FlatGlassPalette;
-}) {
-  const { palette, threadRef } = props;
+function HookRow(
+  props: ReturnType<typeof useNo3yThreadRead> & {
+    readonly threadRef: ScopedThreadRef;
+    readonly fallbackTitle: string | null;
+    readonly palette: FlatGlassPalette;
+  },
+) {
+  const { palette, threadRef, thread, status, activity } = props;
   const openThread = useNo3yOpenThread();
-  const { thread, status, activity } = useNo3yThreadRead(threadRef);
   const title = thread?.title ?? props.fallbackTitle ?? "Thread";
   return (
     <Pressable
@@ -123,11 +124,28 @@ function ThreadRow(props: {
 }) {
   const { row, palette } = props;
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.threadId);
-  const ready = useNo3yReadyCard(row.kind === "launch" ? threadRef : null);
-  if (ready !== null) return <No3yReadyToMergeCard {...ready} palette={palette} />;
+  const read = useNo3yThreadRead(threadRef);
+  const { thread, status, activity } = read;
+  const ready = row.kind === "launch" && thread !== null ? no3yReadyCard(thread) : null;
+  if (ready !== null && thread !== null) {
+    return (
+      <No3yReadyToMergeCard
+        {...ready}
+        thread={thread}
+        status={status}
+        activity={activity}
+        palette={palette}
+      />
+    );
+  }
   return (
     <View>
-      <HookRow threadRef={threadRef} fallbackTitle={row.fallbackTitle} palette={palette} />
+      <HookRow
+        {...read}
+        threadRef={threadRef}
+        fallbackTitle={row.fallbackTitle}
+        palette={palette}
+      />
       {row.offers ? <No3yNextSteps {...row.thread} /> : null}
     </View>
   );

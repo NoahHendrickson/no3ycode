@@ -264,7 +264,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
 import { createNo3yThreadRowPlacer, no3yWorkGroup } from "../../../fork/no3yThreadRows";
-import { withNo3yThreadPlaces } from "../../../fork/no3yTimelineCards";
+import { no3yPlacesKey, withNo3yThreadPlaces } from "../../../fork/no3yTimelineCards";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { No3yNextSteps } from "../../../fork/No3yNextSteps";
@@ -4412,7 +4412,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   /* fork:end no3y-mobile-redesign */
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   // A sprint's or coordinator's launches and work reports draw as its threads' rows.
-  useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null && focused);
+  // Held under another screen too: without its older threads a card would come apart and back.
+  useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null);
   const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const presentedFeed = appendGuestPendingMessages(
     threadHost === null
@@ -4428,6 +4429,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     guestShare,
     m,
   );
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  const no3yThreadPlaces = no3yPlacesKey(presentedFeed);
+  /* fork:end no3y-sprint-transcript-rows */
   const pendingFoldMessageId =
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
   const jumpRunId =
@@ -5020,8 +5024,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     );
   }
 
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  // The closing line adds the call's comma and parenthesis to upstream's own.
   return withNo3yThreadPlaces(
-    presentedFeed,
+    no3yThreadPlaces,
+    /* fork:end no3y-sprint-transcript-rows */
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
       <View className="flex-1" onLayout={handleViewportLayout}>
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native

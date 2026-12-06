@@ -12,7 +12,7 @@ import { sendMerges } from "./mergeRequests";
 
 const request = (thread: string, latestRunId: string | null = null): MergeRequest => ({
   threadRef: scopeThreadRef(EnvironmentId.make("env"), ThreadId.make(thread)),
-  link: { number: 1, url: "https://github.com/o/r/pull/1" },
+  link: { host: "github.com", repository: "o/r", number: 1, url: "https://github.com/o/r/pull/1" },
   latestRunId: latestRunId === null ? null : RunId.make(latestRunId),
 });
 
@@ -22,7 +22,7 @@ const chip = (merge: MergeRequest, tell: () => Promise<boolean>) => (
     <MergeRequestChip
       request={merge}
       disabled={false}
-      onSend={() => sendMerges([merge], "squash", tell)}
+      onSend={() => sendMerges([merge], () => "squash", tell)}
     />
   </AppAtomRegistryProvider>
 );
@@ -76,9 +76,14 @@ describe("sendMerges", () => {
     const tell = vi.fn((_ref: unknown, _text: string) => Promise.resolve(true));
     const second = {
       ...request("second"),
-      link: { number: 2, url: "https://github.com/o/r/pull/2" },
+      link: {
+        host: "github.com",
+        repository: "o/r",
+        number: 2,
+        url: "https://github.com/o/r/pull/2",
+      },
     };
-    await sendMerges([request("first"), second], "squash", tell);
+    await sendMerges([request("first"), second], () => "squash", tell);
     expect(tell.mock.calls.map(([, text]) => text.slice(0, 40))).toEqual([
       "Merge PR #1 (https://github.com/o/r/pull",
       "Merge PR #2 (https://github.com/o/r/pull",
@@ -90,7 +95,7 @@ describe("sendMerges", () => {
 
   it("stops at a failed send, leaving the later threads unasked", async () => {
     const tell = vi.fn(() => Promise.resolve(false));
-    await sendMerges([request("a"), request("b"), request("c")], "squash", tell);
+    await sendMerges([request("a"), request("b"), request("c")], () => "squash", tell);
     expect(tell).toHaveBeenCalledTimes(1);
   });
 });

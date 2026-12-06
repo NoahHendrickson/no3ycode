@@ -1,5 +1,11 @@
-import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@t3tools/contracts";
-import { AtomRegistry } from "effect/reactivity";
+import {
+  EnvironmentId,
+  ProjectId,
+  type PullRequestDetail,
+  ThreadId,
+  type ThreadPullRequestLink,
+} from "@t3tools/contracts";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { scopeThreadRef } from "./environment/scoped.ts";
@@ -10,7 +16,12 @@ import {
   forkMergeStage,
   forkNeedsYouCards,
 } from "./forkMergeCards.ts";
-import { forkMergeSent, forkSentMergesAtom, sendForkMerges } from "./forkMergeRequests.ts";
+import {
+  createForkMergeRules,
+  forkMergeSent,
+  forkSentMergesAtom,
+  sendForkMerges,
+} from "./forkMergeRequests.ts";
 
 function pr(
   number: number,
@@ -326,21 +337,52 @@ describe("forkNeedsYouCards", () => {
   });
 });
 
+describe("createForkMergeRules", () => {
+  it("merges by the first preferred method the repository allows, else one it does", () => {
+    const methodOf = (allowed: ReadonlyArray<string>, preferred: "merge" | "rebase" | null) => {
+      const detail = {
+        capabilities: { mergeMethods: ["merge", "squash", "rebase"] },
+        mergeCapabilities: Object.fromEntries(allowed.map((method) => [method, true])),
+      } as unknown as PullRequestDetail;
+      return createForkMergeRules(() => Atom.make(AsyncResult.success(detail))).method(
+        AtomRegistry.make(),
+        { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make("project") },
+        pr(1, "created"),
+        [preferred, null],
+      );
+    };
+    expect(methodOf(["merge"], null)).toBe("merge");
+    expect(methodOf(["merge"], "rebase")).toBe("merge");
+    expect(methodOf(["merge", "squash"], null)).toBe("squash");
+    expect(methodOf(["merge", "squash"], "merge")).toBe("merge");
+  });
+});
+
 describe("sendForkMerges", () => {
   it("holds every PR of a batch from its first send, and lets go of the ones not sent", async () => {
     const registry = AtomRegistry.make();
     const requests = [1, 2, 3].map((number) => ({
       threadRef: scopeThreadRef(EnvironmentId.make("env"), ThreadId.make(`thread-${number}`)),
-      link: { number, url: `https://github.com/o/r/pull/${number}` },
+      link: {
+        host: "github.com",
+        repository: "o/r",
+        number,
+        url: `https://github.com/o/r/pull/${number}`,
+      },
       latestRunId: null,
     }));
     const held = () =>
       requests.map((request) => forkMergeSent(registry.get(forkSentMergesAtom), [request]));
     const duringSends: boolean[][] = [];
-    const failed = await sendForkMerges(registry, requests, "squash", async (threadRef) => {
-      duringSends.push(held());
-      return threadRef.threadId !== "thread-2";
-    });
+    const failed = await sendForkMerges(
+      registry,
+      requests,
+      () => "squash",
+      async (threadRef) => {
+        duringSends.push(held());
+        return threadRef.threadId !== "thread-2";
+      },
+    );
     expect(duringSends).toEqual([
       [true, true, true],
       [true, true, true],

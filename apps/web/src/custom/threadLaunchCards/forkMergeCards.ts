@@ -9,9 +9,9 @@ import {
   type ForkHeldCards,
   type ForkPlaceList,
   forkPlacesKey,
+  type ForkRowThread,
   type ForkTimelineCards,
   type ForkTimelinePlaces,
-  type MergedThread,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { use, useSyncExternalStore } from "react";
@@ -60,7 +60,7 @@ export function forkMergeCardPlacesKey(
   );
 }
 
-const { cardsAtom, mergedThreadsAtom } = createForkTimelineCardAtoms(
+const { cardsAtom, rowThreadsAtom } = createForkTimelineCardAtoms(
   environmentThreadShells.quietThreadShellAtom,
   readyCardsShown,
 );
@@ -79,12 +79,12 @@ export function useForkTimelineCards(): ForkTimelineCards {
   return useAtomValue(cardsAtom({ placesKey, inline }, held));
 }
 
-/** The threads of these rows whose own current PR has merged. */
-export function useMergedThreads(
+/** These rows' threads, as far as how they draw goes. */
+export function useForkRowThreads(
   rows: ReadonlyArray<ForkThreadRow>,
   activeEnvironmentId: EnvironmentId,
-): ReadonlyArray<MergedThread> {
+): ReadonlyArray<ForkRowThread> {
   return useAtomValue(
-    mergedThreadsAtom(rows.flatMap((row) => forkThreadRowRef(row, activeEnvironmentId) ?? [])),
+    rowThreadsAtom(rows.flatMap((row) => forkThreadRowRef(row, activeEnvironmentId) ?? [])),
   );
 }

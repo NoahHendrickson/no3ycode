@@ -10,7 +10,11 @@ import {
   forkMergeLineTone,
   forkMergeStageLabel,
 } from "@t3tools/client-runtime/fork-merge-cards";
-import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
+import {
+  forkAllReady,
+  forkMergeAllGate,
+  forkMergeRequestOf,
+} from "@t3tools/client-runtime/fork-merge-requests";
 import type {
   ForkMergeCardLine,
   PlacedForkMergeCard,
@@ -37,12 +41,6 @@ import {
   useSendMerges,
 } from "./mergeRequests";
 import { ForkMergeAllChipView, ForkMergeCardLineView, ForkMergeCardView } from "./threadCardViews";
-
-const mergeRequestOf = (line: ForkMergeCardLine): MergeRequest => ({
-  threadRef: line.threadRef,
-  link: line.pr,
-  latestRunId: line.latestRunId,
-});
 
 export function ForkMergeCard(props: {
   readonly card: PlacedForkMergeCard;
@@ -121,7 +119,7 @@ export function MergeCardLine(props: {
       action={
         offersMerge ? (
           <ForkMergeRequestChip
-            request={mergeRequestOf(props.line)}
+            request={forkMergeRequestOf(props.line)}
             projectId={projectId}
             holds={false}
           />
@@ -135,26 +133,24 @@ export function MergeCardLine(props: {
 }
 
 /** Merge all over ready lines (null: none to merge together), and whether each line offers its
-    own Merge PR instead: whenever Merge all cannot go, so a thread at work or a queue never leaves
-    a ready PR with nothing to click. Their PRs share one project (forkMergeCards), the first's. */
+    own Merge PR instead (forkMergeAllGate). Their PRs share one project (forkMergeCards), the
+    first's. */
 export function useMergeAll(lines: ReadonlyArray<ForkMergeCardLine> | null): {
   readonly linesMerge: boolean;
   readonly aside: ReactNode;
 } {
   const first = lines?.[0]?.threadRef ?? null;
   const projectId = useQuietThreadShell(first)?.projectId ?? null;
-  const allReady = lines !== null && lines.every((line) => line.stage.kind === "ready");
   const offersAll = useOffersMergeAll(
     first?.environmentId ?? null,
     projectId,
-    allReady ? lines.map((line) => line.pr) : [],
+    forkAllReady(lines) ? lines.map((line) => line.pr) : [],
   );
+  const { enabled, linesMerge } = forkMergeAllGate(lines, offersAll);
   return {
-    linesMerge: !allReady || offersAll === false,
+    linesMerge,
     aside:
-      lines === null ? null : (
-        <MergeAll lines={lines} projectId={projectId} enabled={allReady && offersAll === true} />
-      ),
+      lines === null ? null : <MergeAll lines={lines} projectId={projectId} enabled={enabled} />,
   };
 }
 
@@ -165,7 +161,7 @@ function MergeAll(props: {
   readonly projectId: ProjectId | null;
   readonly enabled: boolean;
 }) {
-  const requests = props.lines.map(mergeRequestOf);
+  const requests = props.lines.map(forkMergeRequestOf);
   const { environmentId } = requests[0]!.threadRef;
   const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const sent = useMergeSent(requests);

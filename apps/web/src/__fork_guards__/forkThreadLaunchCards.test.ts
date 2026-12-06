@@ -113,7 +113,9 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain("<ForkThreadReadyToMerge");
     expect(cards).toContain('<ForkThreadHookRowView kind="started" arm="none"');
     // A thread the reply's text links draws no row there (owner, 2026-12-05): placement marks it.
-    expect(cards).toContain("if (props.linked) return null;");
+    expect(readSibling("../../../../packages/client-runtime/src/forkTimelineCards.ts")).toContain(
+      "row.linked !== true ||",
+    );
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
@@ -166,7 +168,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain("useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),");
+    expect(cards).toContain("useForkRowThreads(props.rows, ctx.activeThreadEnvironmentId),");
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );

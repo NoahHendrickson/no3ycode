@@ -13,16 +13,24 @@ import {
   forkMergeLineTone,
   forkMergeStageLabel,
 } from "@t3tools/client-runtime/fork-merge-cards";
-import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
+import {
+  forkAllReady,
+  forkMergeAllGate,
+  forkMergeRequestOf,
+  type MergeRequest,
+} from "@t3tools/client-runtime/fork-merge-requests";
 import {
   readyCardLink,
+  threadRowLiveState,
   threadRowMergedPullRequest,
+  threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type {
   ForkMergeCardLine,
   PlacedForkMergeCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { ProjectId, ScopedThreadRef, ThreadPullRequestLink } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
@@ -40,19 +48,13 @@ import { useNo3yOffersMerge, useNo3ySendMerges } from "./no3yMergeRequests";
 import { No3yPillButton } from "./No3yPillButton";
 import { statusAccessibilityLabel } from "./No3yStatusMark";
 import { No3yThreadMark, useNo3yOpenThread, useNo3yThreadRead } from "./No3yThreadParts";
-import { readyCardsShown, threadLiveState } from "./no3yTimelineCards";
+import { readyCardsShown } from "./no3yTimelineCards";
 
 const LINE = { ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20 } as const;
 const NOTE = { ...NO3Y_FONT.regular, fontSize: 13, lineHeight: 16 } as const;
 const PADDING = 14;
 
 const NO_THREAD = Atom.make<EnvironmentThreadShell | null>(null);
-
-const mergeRequestOf = (line: ForkMergeCardLine): MergeRequest => ({
-  threadRef: line.threadRef,
-  link: line.pr,
-  latestRunId: line.latestRunId,
-});
 
 /** The app's glass card, as far from a row below it as from one above. */
 function TranscriptCard(props: ComponentProps<typeof No3yGlassCard>) {
@@ -126,32 +128,29 @@ function MergeButton(props: {
   );
 }
 
-/** A launched thread whose PR has read ready, for its card; null for any other. */
-export function useNo3yReadyCard(threadRef: ScopedThreadRef | null) {
-  const thread = useAtomValue(
-    threadRef === null ? NO_THREAD : environmentThreadShells.quietThreadShellAtom(threadRef),
-  );
-  if (thread === null) return null;
-  const live = threadLiveState(thread);
+/** A launched thread's PR that has read ready, for its card; null when it has none. */
+export function no3yReadyCard(thread: EnvironmentThreadShell) {
+  const live = threadRowLiveState(thread, threadRowTurnOf(resolveThreadListStatus(thread)));
   const link = readyCardLink(live, readyCardsShown);
-  return link === null ? null : { thread, link, ready: live.ready !== null };
+  return link === null ? null : { link, ready: live.ready !== null };
 }
 
 /** The ready-to-merge card, headed by its thread: once shown it stays while the PR is open, and
     Merge waits while its chip says why. A stacked PR is left to its PR page. */
 export function No3yReadyToMergeCard(props: {
   readonly thread: EnvironmentThreadShell;
+  readonly status: ReturnType<typeof useNo3yThreadRead>["status"];
+  readonly activity: string | null;
   readonly link: ThreadPullRequestLink;
   readonly ready: boolean;
   readonly palette: FlatGlassPalette;
 }) {
-  const { link, palette } = props;
-  const threadRef = scopeThreadRef(props.thread.environmentId, props.thread.id);
+  const { thread, activity, link, palette } = props;
+  const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const openThread = useNo3yOpenThread();
-  const { thread, status, activity } = useNo3yThreadRead(threadRef);
   const offers = useNo3yOffersMerge(
     threadRef.environmentId,
-    props.thread.projectId,
+    thread.projectId,
     link.stack === null ? [link] : [],
   );
   return (
@@ -162,13 +161,13 @@ export function No3yReadyToMergeCard(props: {
             <No3yThreadMark
               environmentId={threadRef.environmentId}
               thread={thread}
-              status={status}
+              status={props.status}
               palette={palette}
             />
             <Text numberOfLines={1} style={{ flex: 1, ...LINE, color: palette.foreground }}>
-              {props.thread.title}
+              {thread.title}
             </Text>
-            <PullRequestChip link={link} thread={props.thread} palette={palette} />
+            <PullRequestChip link={link} thread={thread} palette={palette} />
           </View>
           {activity === null ? null : (
             <Text numberOfLines={1} style={{ paddingLeft: 24, ...NOTE, color: palette.faintInk }}>
@@ -181,14 +180,14 @@ export function No3yReadyToMergeCard(props: {
             compact
             palette={palette}
             label="Go to thread"
-            accessibilityLabel={`Go to thread: ${props.thread.title}`}
+            accessibilityLabel={`Go to thread: ${thread.title}`}
             outline={palette.faintInk}
             onPress={() => openThread(threadRef)}
           />
           {offers === true ? (
             <MergeButton
-              requests={[{ threadRef, link, latestRunId: props.thread.latestRun?.runId ?? null }]}
-              projectId={props.thread.projectId}
+              requests={[{ threadRef, link, latestRunId: thread.latestRun?.runId ?? null }]}
+              projectId={thread.projectId}
               holds={!props.ready}
               palette={palette}
             />
@@ -274,7 +273,7 @@ function MergeLine(props: {
       </Pressable>
       {offers === true ? (
         <MergeButton
-          requests={[mergeRequestOf(line)]}
+          requests={[forkMergeRequestOf(line)]}
           projectId={thread?.projectId ?? null}
           holds={false}
           palette={palette}
@@ -288,25 +287,20 @@ function MergeLine(props: {
   );
 }
 
-/** Merge all over ready lines, and whether each line offers its own Merge PR instead: whenever
-    Merge all cannot go, so a ready PR always has something to tap. Their PRs share one project. */
+/** Merge all over ready lines, and whether each line offers its own Merge PR instead
+    (forkMergeAllGate). Their PRs share one project. */
 function useMergeAll(lines: ReadonlyArray<ForkMergeCardLine> | null) {
   const first = lines?.[0]?.threadRef ?? null;
   const projectId = useAtomValue(
     first === null ? NO_THREAD : environmentThreadShells.quietThreadShellAtom(first),
     (thread) => thread?.projectId ?? null,
   );
-  const allReady = lines !== null && lines.every((line) => line.stage.kind === "ready");
   const offers = useNo3yOffersMerge(
     first?.environmentId ?? null,
     projectId,
-    allReady ? lines.map((line) => line.pr) : [],
+    forkAllReady(lines) ? lines.map((line) => line.pr) : [],
   );
-  return {
-    projectId,
-    enabled: allReady && offers === true,
-    linesMerge: !allReady || offers === false,
-  };
+  return { projectId, ...forkMergeAllGate(lines, offers) };
 }
 
 /** Several PRs that merge together: what is happening, a line each in merge order, and, while they
@@ -345,7 +339,7 @@ export function No3yMergeCard(props: {
         <CardFooter palette={palette}>
           <MergeButton
             all
-            requests={card.lines.map(mergeRequestOf)}
+            requests={card.lines.map(forkMergeRequestOf)}
             projectId={mergeAll.projectId}
             holds={!mergeAll.enabled}
             palette={palette}

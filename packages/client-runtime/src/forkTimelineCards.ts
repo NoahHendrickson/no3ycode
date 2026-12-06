@@ -27,6 +27,7 @@ import {
   forkNeedsYouCards,
 } from "./forkMergeCards.ts";
 import { resolveThreadOwnedCurrentPullRequestLink } from "./forkOwnedPullRequests.ts";
+import { linkedThreadIds, type MessageText } from "./forkThreadLaunches.ts";
 import {
   shownReadyCardLink,
   threadRowLiveState,
@@ -308,6 +309,41 @@ interface ForkPlacedThreadRow {
   readonly mergeWindow?: ForkMergeWindow;
   /** An earlier reply about the thread, whose row has moved on: it draws only a merge strip. */
   readonly mergeOnly?: boolean;
+  /** The reply's text links the thread, so the link stands for its row there. */
+  readonly linked?: boolean;
+}
+
+/** A settled reply, by the index of its row. */
+export interface ForkReplyPlace {
+  readonly index: number;
+  readonly createdAt: string;
+}
+
+/** The settled replies about each launched thread, in the order given: those whose wake it reported
+    in, or whose text links it. A reply whose wake answers the thread inline is not one. */
+export function forkRepliesAbout(
+  replies: Iterable<ForkReplyPlace & { readonly runId: RunId; readonly message: MessageText }>,
+  threads: {
+    readonly launched: ReadonlySet<ThreadId>;
+    readonly reportThreadsByRun: ReadonlyMap<RunId, ReadonlySet<ThreadId>>;
+    readonly inlineThreadsByRun: ReadonlyMap<RunId, ReadonlySet<ThreadId>>;
+  },
+): ReadonlyMap<ThreadId, ReadonlyArray<ForkReplyPlace>> {
+  const about = new Map<ThreadId, ForkReplyPlace[]>();
+  if (threads.launched.size === 0) return about;
+  for (const { runId, message, index, createdAt } of replies) {
+    const inline = threads.inlineThreadsByRun.get(runId);
+    for (const threadId of new Set([
+      ...(threads.reportThreadsByRun.get(runId) ?? []),
+      ...linkedThreadIds(message),
+    ])) {
+      if (!threads.launched.has(threadId) || inline?.has(threadId)) continue;
+      const places = about.get(threadId) ?? [];
+      places.push({ index, createdAt });
+      about.set(threadId, places);
+    }
+  }
+  return about;
 }
 
 /** What each reply about a launched thread, in order, says of its row: the last one holds it, the
@@ -325,14 +361,16 @@ export function forkMergeWindows(
   });
 }
 
-/** A thread whose own current PR has merged. */
-export interface MergedThread {
+/** A listed thread, as far as its row under a reply goes. */
+export interface ForkRowThread {
   /** Its scopedThreadKey. */
   readonly key: string;
-  /** Null until the PR's snapshot says when. */
-  readonly mergedAt: string | null;
+  /** Set once its own current PR has merged; `at` is null until the PR's snapshot says when. */
+  readonly merged: { readonly at: string | null } | null;
   /** It has next steps open to its owner (fork-next-steps). */
   readonly offers: boolean;
+  /** Its launch row is its ready-to-merge card. */
+  readonly readyCard: boolean;
 }
 
 /** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
@@ -359,20 +397,20 @@ function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow
 
 /** A reply's thread rows as drawn, in the timeline row `listId`. A carded thread's rows give way to
     its card; a held "needs you" card stays in its list when its anchor row moves on. A merged thread
-    is a line of the strip at the list's first merge, under the first reply about it after the merge,
-    even while in the "needs you" card; its offer goes under the latest reply, unless in that card. */
+    is a line of the strip under the first reply about it after the merge, even while in the "needs
+    you" card; its offer goes under the latest reply, unless in that card. */
 export function forkThreadRowItems<Row extends ForkPlacedThreadRow>(
   listId: string,
   rows: ReadonlyArray<Row>,
   { merge, needsYou }: ForkTimelineCards,
-  mergedThreads: ReadonlyArray<MergedThread>,
+  threads: ReadonlyArray<ForkRowThread>,
   refOf: (row: Row) => ScopedThreadRef | null,
 ): ReadonlyArray<ForkThreadRowItem<Row>> {
   const cardOf = new Map<string, PlacedForkMergeCard>();
   for (const card of merge) {
     for (const line of card.lines) cardOf.set(scopedThreadKey(line.threadRef), card);
   }
-  const mergedOf = new Map(mergedThreads.map((thread) => [thread.key, thread]));
+  const threadOf = new Map(threads.map((thread) => [thread.key, thread]));
   const stacked = new Set(needsYou?.lines.map((line) => scopedThreadKey(line.threadRef)) ?? []);
   const items: ForkThreadRowItem<Row>[] = [];
   // By thread, since a replayed launch call gives one thread two rows.
@@ -384,7 +422,7 @@ export function forkThreadRowItems<Row extends ForkPlacedThreadRow>(
     const ref = refOf(row);
     const key = ref === null ? null : scopedThreadKey(ref);
     const card = launch === null || key === null ? undefined : cardOf.get(key);
-    const merged = key === null ? undefined : mergedOf.get(key);
+    const thread = key === null ? undefined : threadOf.get(key);
     const inStack = launch !== null && key !== null && stacked.has(key);
     if (
       inStack &&
@@ -399,17 +437,20 @@ export function forkThreadRowItems<Row extends ForkPlacedThreadRow>(
       if (launch?.mergeOnly !== true && card.anchorRowId === id) {
         items.push({ kind: "card", id, card });
       }
-    } else if (ref !== null && key !== null && merged !== undefined) {
+    } else if (ref !== null && key !== null && thread?.merged != null) {
       const mergeWindow = launch?.mergeWindow;
-      if (mergeWindow === undefined || mergedWithin(merged.mergedAt, mergeWindow)) {
+      if (mergeWindow === undefined || mergedWithin(thread.merged.at, mergeWindow)) {
         stripAt ??= { index: items.length, id };
         strip.set(key, ref);
       }
-      if (merged.offers && !inStack && launch?.mergeOnly !== true) {
+      if (thread.offers && !inStack && launch?.mergeOnly !== true) {
         items.push({ kind: "offer", id: `offer:${id}`, row });
       }
     } else if (!inStack && launch?.mergeOnly !== true) {
-      items.push({ kind: "row", id, row });
+      // A linked thread's link stands for its row, not for a card or an offer.
+      const drawn =
+        row.linked !== true || thread?.offers === true || (launch !== null && thread?.readyCard);
+      if (drawn === true) items.push({ kind: "row", id, row });
     }
   }
   if (stripAt !== null) {
@@ -421,7 +462,7 @@ export function forkThreadRowItems<Row extends ForkPlacedThreadRow>(
 
 const NO_CARDS: ForkTimelineCards = { merge: [], needsYou: null };
 const NO_CARDS_ATOM = Atom.make(NO_CARDS);
-const NO_MERGED_ATOM = Atom.make<ReadonlyArray<MergedThread>>([]);
+const NO_THREADS_ATOM = Atom.make<ReadonlyArray<ForkRowThread>>([]);
 
 export interface ForkTimelinePlaces {
   /** forkPlacesKey */
@@ -431,7 +472,7 @@ export interface ForkTimelinePlaces {
   readonly inline: boolean;
 }
 
-/** A client's live cards and merges, read from its thread shells; `readyCardsShown` holds the PRs
+/** A client's live cards and rows, read from its thread shells; `readyCardsShown` holds the PRs
     whose ready-to-merge card it has drawn. */
 export function createForkTimelineCardAtoms(
   threadShellAtom: (ref: ScopedThreadRef) => Atom.Atom<EnvironmentThreadShell | null>,
@@ -483,26 +524,27 @@ export function createForkTimelineCardAtoms(
     );
   });
 
-  // Compared by value, so a list re-renders only when one of its threads merges.
-  const merged = Atom.family((threadKeys: string) => {
+  // Compared by value, so a list re-renders only when what one of its rows draws changes.
+  const rowThreads = Atom.family((threadKeys: string) => {
     const refs = threadKeys.split("\n").flatMap((key) => parseScopedThreadKey(key) ?? []);
     return Atom.make((get) =>
-      refs.flatMap((ref): MergedThread[] => {
+      refs.flatMap((ref): ForkRowThread[] => {
         const shell = get(threadShellAtom(ref));
-        const link = shell === null ? null : threadRowMergedPullRequest(shell);
-        return link === null
-          ? []
-          : [
-              {
-                key: scopedThreadKey(ref),
-                mergedAt: link.snapshot?.mergedAt ?? null,
-                offers: shell?.source.forkNextSteps !== undefined,
-              },
-            ];
+        if (shell === null) return [];
+        const link = threadRowMergedPullRequest(shell);
+        const live = threadRowLiveState(shell, threadRowTurnOf(resolveThreadListStatus(shell)));
+        return [
+          {
+            key: scopedThreadKey(ref),
+            merged: link === null ? null : { at: link.snapshot?.mergedAt ?? null },
+            offers: shell.source.forkNextSteps !== undefined,
+            readyCard: shownReadyCardLink(live, readyCardsShown) !== null,
+          },
+        ];
       }),
     ).pipe(
-      Atom.withEquality<ReadonlyArray<MergedThread>>(Equal.equals),
-      Atom.withLabel("fork-merge-strips"),
+      Atom.withEquality<ReadonlyArray<ForkRowThread>>(Equal.equals),
+      Atom.withLabel("fork-row-threads"),
     );
   });
 
@@ -510,8 +552,8 @@ export function createForkTimelineCardAtoms(
     /** The cards a timeline shows; `held`, what they keep while the owner answers a question. */
     cardsAtom: ({ placesKey, inline }: ForkTimelinePlaces, held: ForkHeldCards | null) =>
       placesKey === "" ? NO_CARDS_ATOM : cards({ placesKey, inline, held }),
-    /** Which of these threads' own current PRs have merged. */
-    mergedThreadsAtom: (refs: ReadonlyArray<ScopedThreadRef>) =>
-      refs.length === 0 ? NO_MERGED_ATOM : merged(refs.map(scopedThreadKey).join("\n")),
+    /** What decides how these threads' rows draw; a thread not listed is left out. */
+    rowThreadsAtom: (refs: ReadonlyArray<ScopedThreadRef>) =>
+      refs.length === 0 ? NO_THREADS_ATOM : rowThreads(refs.map(scopedThreadKey).join("\n")),
   };
 }
