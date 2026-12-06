@@ -7,7 +7,10 @@ import type { ReactNode } from "react";
 
 import { CoordinatorIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
-import type { SidebarV2SectionTrailing } from "../SidebarV2StatusSectionHeader";
+import type {
+  SidebarV2SectionMarkReadSlot,
+  SidebarV2SectionTrailing,
+} from "../SidebarV2StatusSectionHeader";
 
 export function SidebarV2CoordinatorsSection(props: {
   readonly collapsed: boolean;
@@ -15,6 +18,7 @@ export function SidebarV2CoordinatorsSection(props: {
   readonly followsSection: boolean;
   /** The header's trailing controls: the Compact cards gear. */
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
+  readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
 }) {
   return (
@@ -26,6 +30,7 @@ export function SidebarV2CoordinatorsSection(props: {
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
       renderTrailing={props.renderTrailing}
+      renderMarkRead={props.renderMarkRead}
       followsSection={props.followsSection}
     >
       {props.children}

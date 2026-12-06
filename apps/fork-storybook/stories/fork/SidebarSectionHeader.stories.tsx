@@ -12,6 +12,7 @@ import {
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
 import { SidebarV2CardSettingsMenu } from "~/custom/SidebarV2ChromeRows";
+import { SidebarV2MarkReadButton } from "~/custom/SidebarV2MarkReadButton";
 import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
 import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
@@ -123,6 +124,18 @@ export const ListSections: Story = {
         />
       ))}
     </Stack>
+  ),
+};
+
+/** A section with something unread leads its hover controls with Mark all as read. Hovered. */
+export const Unread: Story = {
+  render: (args) => (
+    <Header
+      {...args}
+      section="done"
+      hover
+      renderMarkRead={() => <SidebarV2MarkReadButton onClick={() => {}} />}
+    />
   ),
 };
 

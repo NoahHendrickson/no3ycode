@@ -14,6 +14,7 @@ import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2Card
 import { SidebarChromeGroup } from "./SidebarChromeButton";
 import {
   SidebarV2StatusSectionHeader,
+  type SidebarV2SectionMarkReadSlot,
   type SidebarV2SectionTrailing,
 } from "./SidebarV2StatusSectionHeader";
 
@@ -59,6 +60,7 @@ export function SidebarV2ListSection(props: {
   readonly followsSection: boolean;
   /** The header's trailing controls, as a status header takes them. */
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
+  readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
@@ -71,6 +73,7 @@ export function SidebarV2ListSection(props: {
     onToggleCollapsed,
     followsSection,
     renderTrailing,
+    renderMarkRead,
     children,
     ...data
   } = props;
@@ -86,6 +89,7 @@ export function SidebarV2ListSection(props: {
             collapsed={collapsed}
             onToggleCollapsed={onToggleCollapsed}
             renderTrailing={renderTrailing}
+            renderMarkRead={renderMarkRead}
           />
           {children}
         </ul>
