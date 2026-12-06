@@ -15,7 +15,7 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
-import { SPRINT_TILE_ASPECT } from "@t3tools/client-runtime/fork-sprint-tile";
+import { SPRINT_TILE_ASPECT, SPRINT_TILE_HEIGHT } from "@t3tools/client-runtime/fork-sprint-tile";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
@@ -88,6 +88,9 @@ function HostCounts(props: {
 /** The arm's column: the favicon's centre, where it hangs from, and where it ends, 8pt short of
     a branch's mark. */
 const RAIL_X = 8;
+/** A sprint's tile is wider than the favicons; its arm hangs from the tile's centre, and the lines
+    under it move right by as much, so every gap stays a favicon row's. */
+const SPRINT_RAIL_SHIFT = (SPRINT_TILE_HEIGHT * SPRINT_TILE_ASPECT) / 2 - RAIL_X;
 const RAIL_END = 24;
 const ARM_STROKE = 1.25;
 const LINE_GAP = 8;
@@ -102,23 +105,25 @@ type Rail = "through" | "branch" | "last";
 /** One line's piece of the arm, from the gap above it: straight through, or turning into the line
     (and, for a branch with more below it, going on down). One path per line, so a translucent ink
     never doubles where pieces meet. */
-function railPath(rail: Rail, gapAbove: number, height: number): string {
+function railPath(rail: Rail, gapAbove: number, height: number, shift: number): string {
+  const x = RAIL_X + shift;
   const bottom = gapAbove + height;
   const middle = gapAbove + height / 2;
-  const curve = `C ${RAIL_X} ${middle - 2.77} ${RAIL_X + 2.41} ${middle} ${RAIL_X + 5.375} ${middle} H ${RAIL_END}`;
+  const curve = `C ${x} ${middle - 2.77} ${x + 2.41} ${middle} ${x + 5.375} ${middle} H ${RAIL_END + shift}`;
   switch (rail) {
     case "through":
-      return `M ${RAIL_X} 0 V ${bottom}`;
+      return `M ${x} 0 V ${bottom}`;
     case "branch":
-      return `M ${RAIL_X} 0 V ${bottom} M ${RAIL_X} ${middle - 6.2} ${curve}`;
+      return `M ${x} 0 V ${bottom} M ${x} ${middle - 6.2} ${curve}`;
     case "last":
-      return `M ${RAIL_X} 0 V ${middle - 6.2} ${curve}`;
+      return `M ${x} 0 V ${middle - 6.2} ${curve}`;
   }
 }
 
 /** A line under the title with its piece of the arm, drawn once the line has a height. */
 function TreeLine(props: {
   readonly rail: Rail | null;
+  readonly shift: number;
   readonly gapAbove: number;
   readonly color: string;
   readonly children: ReactNode;
@@ -129,12 +134,12 @@ function TreeLine(props: {
       {props.rail === null || height === 0 ? null : (
         <Svg
           pointerEvents="none"
-          width={RAIL_END + ARM_STROKE}
+          width={RAIL_END + props.shift + ARM_STROKE}
           height={height + props.gapAbove}
           style={{ position: "absolute", left: 0, top: -props.gapAbove }}
         >
           <Path
-            d={railPath(props.rail, props.gapAbove, height)}
+            d={railPath(props.rail, props.gapAbove, height, props.shift)}
             stroke={props.color}
             strokeWidth={ARM_STROKE}
             fill="none"
@@ -149,6 +154,7 @@ function TreeLine(props: {
 /** A child on the arm: its status mark, title and own PR chip. A tap opens it. */
 function BranchRow(props: {
   readonly branch: No3yHostBranch;
+  readonly shift: number;
   readonly palette: FlatGlassPalette;
   readonly onOpen: (thread: EnvironmentThreadShell) => void;
 }) {
@@ -164,7 +170,7 @@ function BranchRow(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        paddingLeft: BRANCH_INSET,
+        paddingLeft: BRANCH_INSET + props.shift,
         opacity: pressed ? 0.65 : 1,
       })}
     >
@@ -251,6 +257,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   const { thread, counts, tree, pullRequest, morePullRequests } = props.item;
   const counted = countsLabel(counts);
   const hasTree = tree.branches.length > 0;
+  const shift = isSprintThread(thread.source) ? SPRINT_RAIL_SHIFT : 0;
   // A row showing a message match keeps to it; the tree waits for the search to clear.
   const treeShown = hasTree && props.treeCollapsed === false && !props.searchMatch;
   const hasMeta = pullRequest !== null || counted !== "";
@@ -258,7 +265,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
     ? [
         ...tree.branches.map((branch) => ({
           key: branch.thread.id,
-          node: <BranchRow branch={branch} palette={palette} onOpen={props.onOpen} />,
+          node: <BranchRow branch={branch} shift={shift} palette={palette} onOpen={props.onOpen} />,
         })),
         ...(tree.more > 0
           ? [
@@ -270,7 +277,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                     accessibilityLabel={`${tree.more} more threads, open the Threads sheet`}
                     onPress={() => props.onOpenThreads(thread)}
                     style={({ pressed }) => ({
-                      paddingLeft: BRANCH_INSET,
+                      paddingLeft: BRANCH_INSET + shift,
                       opacity: pressed ? 0.65 : 1,
                     })}
                   >
@@ -351,8 +358,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {isSprintThread(thread.source) ? (
-                // Sized to the 16pt favicon column other threads use, so their titles line up.
-                <No3ySprintTile sprint={thread} size={16 / SPRINT_TILE_ASPECT} />
+                <No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />
               ) : props.project === null ? (
                 <View style={{ width: 16, height: 16 }} />
               ) : (
@@ -396,6 +402,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
             {hasMeta ? (
               <TreeLine
                 rail={treeShown ? "through" : null}
+                shift={shift}
                 gapAbove={RAIL_START_GAP}
                 color={palette.metaInk}
               >
@@ -404,7 +411,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 12,
-                    paddingLeft: META_INSET,
+                    paddingLeft: META_INSET + shift,
                   }}
                 >
                   {pullRequest === null ? null : (
@@ -426,6 +433,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
               <TreeLine
                 key={line.key}
                 rail={index === treeLines.length - 1 ? "last" : "branch"}
+                shift={shift}
                 gapAbove={hasMeta || index > 0 ? LINE_GAP : RAIL_START_GAP}
                 color={palette.metaInk}
               >

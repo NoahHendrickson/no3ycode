@@ -7,8 +7,8 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   SPRINT_TILE_ASPECT,
   SPRINT_TILE_FILE,
-  SPRINT_TILE_MARK_SHARE,
-  SPRINT_TILE_MONOGRAM_SHARE,
+  SPRINT_TILE_HEIGHT,
+  sprintTileMarkShare,
   SPRINT_TILE_NO_FILE,
   type SprintTileDrawn,
   sprintTileLook,
@@ -24,13 +24,10 @@ import { projectEnvironment } from "~/state/projects";
 
 import "./SprintTile.css";
 
-export function SprintTile(props: {
-  readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
-  /** Height in px; the width follows SPRINT_TILE_ASPECT. */
-  readonly size?: number;
-  readonly className?: string;
-}) {
-  const { sprint } = props;
+type TiledSprint = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
+
+/** The sprint's tile as `icon.json` has it, else its monogram. */
+export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {
   const result = useAtomValue(
     sprint.worktreePath === null
       ? SPRINT_TILE_NO_FILE
@@ -39,14 +36,20 @@ export function SprintTile(props: {
           input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
         }),
   );
+  return sprintTileToDraw(
+    AsyncResult.getOrElse(result, () => null),
+    sprint.title,
+  );
+}
+
+export function SprintTile(props: { readonly sprint: TiledSprint; readonly className?: string }) {
+  const { sprint } = props;
+  const tile = useSprintTileDrawn(sprint);
   return (
     <SprintTileMark
-      tile={sprintTileToDraw(
-        AsyncResult.getOrElse(result, () => null),
-        sprint.title,
-      )}
+      tile={tile}
       monogram={projectMonogram(sprint.title)}
-      size={props.size ?? 16}
+      size={SPRINT_TILE_HEIGHT}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
   );
@@ -84,7 +87,7 @@ export function SprintTileMark(props: {
       {tile.kind === "monogram" ? (
         <span
           className="font-semibold text-white leading-none select-none"
-          style={{ fontSize: size * SPRINT_TILE_MONOGRAM_SHARE }}
+          style={{ fontSize: size * sprintTileMarkShare(tile) }}
         >
           {props.monogram}
         </span>
@@ -94,8 +97,8 @@ export function SprintTileMark(props: {
           alt=""
           draggable={false}
           style={{
-            maxWidth: size * SPRINT_TILE_MARK_SHARE[tile.kind],
-            maxHeight: size * SPRINT_TILE_MARK_SHARE[tile.kind],
+            maxWidth: size * sprintTileMarkShare(tile),
+            maxHeight: size * sprintTileMarkShare(tile),
             filter:
               tile.kind === "glyph"
                 ? `drop-shadow(0 ${size * 0.015}px ${size * 0.04}px rgba(0, 0, 0, 0.22))`

@@ -12,6 +12,7 @@ import {
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
   type SprintTile,
+  type SprintTileChoices,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { type EnvironmentId, ProjectId } from "@t3tools/contracts";
@@ -231,7 +232,26 @@ export async function keepSprintTile(
         stored.source.revision === source.revision);
   if (current) return;
   const tile = (source === null ? null : await tileFromFavicon(source)) ?? MONOGRAM;
-  await files.write(SPRINT_TILE_FILE, JSON.stringify(tile));
+  // Read again after the slow favicon work, so a pick made meanwhile is not written over.
+  const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+  await files.write(
+    SPRINT_TILE_FILE,
+    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale }),
+  );
   // Reading it refreshes the query every drawn tile watches.
+  await files.read(SPRINT_TILE_FILE);
+}
+
+/** Sets the owner's picks on the sprint's tile; a pick set to undefined goes back to the made one
+    (JSON drops it). A sprint with no readable tile yet gets a monogram, which is what it draws
+    already; the next refresh swaps in its favicon's art and keeps the picks. */
+export async function setSprintTileChoice(
+  registry: AtomRegistry.AtomRegistry,
+  folder: HostFolder,
+  patch: SprintTileChoices,
+): Promise<void> {
+  const files = quietFolderFiles(registry, folder);
+  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE)) ?? MONOGRAM;
+  await files.write(SPRINT_TILE_FILE, JSON.stringify({ ...stored, ...patch }));
   await files.read(SPRINT_TILE_FILE);
 }

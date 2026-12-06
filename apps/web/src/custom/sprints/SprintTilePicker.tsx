@@ -1,0 +1,191 @@
+/**
+ * Choosing a sprint tile's fill and mark size — see `.fork/customizations.yaml#fork-sprint-tiles`.
+ * The tile in the stage header opens it. Each swatch shows the sprint's own tile in that fill;
+ * Automatic goes back to the colour made from its favicon.
+ */
+import { RegistryContext } from "@effect/atom-react";
+import {
+  SPRINT_TILE_HEIGHT,
+  SPRINT_TILE_MARK_SCALE,
+  type SprintTileChoices,
+} from "@t3tools/client-runtime/fork-sprint-tile";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import { T, useGT } from "gt-react";
+import { useContext, useState } from "react";
+
+import { Button } from "~/components/ui/button";
+import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { cn } from "~/lib/utils";
+
+import { MinusIcon, PlusIcon } from "../icons/lucide-hugeicons";
+import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
+import { setSprintTileChoice } from "./sprintTileMaker";
+
+/** Deep enough to carry a white mark in both themes. */
+const FILLS = [
+  "#102a4c",
+  "#1d4ed8",
+  "#4338ca",
+  "#7e22ce",
+  "#be185d",
+  "#b91c1c",
+  "#c2410c",
+  "#b45309",
+  "#4d7c0f",
+  "#15803d",
+  "#0f766e",
+  "#3f3f46",
+] as const;
+
+const SWATCH_SIZE = 20;
+
+/** Rounded to hundredths, so repeated presses never drift. */
+const stepScale = (scale: number, by: number) => {
+  const { min, max, step } = SPRINT_TILE_MARK_SCALE;
+  return Math.min(max, Math.max(min, Math.round((scale + by * step) * 100) / 100));
+};
+
+export function SprintTilePicker(props: {
+  readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
+}) {
+  const { sprint } = props;
+  const gt = useGT();
+  const registry = useContext(RegistryContext);
+  const tile = useSprintTileDrawn(sprint);
+  const monogram = projectMonogram(sprint.title);
+  const [saving, setSaving] = useState(false);
+  const { worktreePath } = sprint;
+  if (worktreePath === null) {
+    return (
+      <SprintTileMark
+        tile={tile}
+        monogram={monogram}
+        size={SPRINT_TILE_HEIGHT}
+        className="mr-1.5"
+      />
+    );
+  }
+  const current = tile.fill ?? null;
+  const scale = tile.markScale ?? 1;
+
+  const save = async (patch: SprintTileChoices) => {
+    if (saving) return;
+    setSaving(true);
+    await setSprintTileChoice(
+      registry,
+      { environmentId: sprint.environmentId, cwd: worktreePath },
+      patch,
+    ).catch(() => {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not change the tile`,
+          description: gt`Try again.`,
+        }),
+      );
+    });
+    setSaving(false);
+  };
+  const pick = (fill: string | null) => {
+    if (fill !== current) void save({ fill: fill ?? undefined });
+  };
+  const resize = (by: number) => {
+    const next = stepScale(scale, by);
+    if (next !== scale) void save({ markScale: next === 1 ? undefined : next });
+  };
+
+  const swatch = (fill: string | null, label: string) => {
+    const { fill: _current, ...base } = tile;
+    return (
+      <button
+        key={fill ?? "automatic"}
+        type="button"
+        aria-label={label}
+        aria-pressed={current === fill}
+        disabled={saving}
+        className={cn(
+          "flex items-center justify-center rounded-md p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          current === fill && "bg-accent",
+        )}
+        onClick={() => pick(fill)}
+      >
+        <SprintTileMark
+          tile={fill === null ? base : { ...base, fill }}
+          monogram={monogram}
+          size={SWATCH_SIZE}
+        />
+      </button>
+    );
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label={gt`Change the tile`}
+        // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
+        className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_TILE_HEIGHT} />
+      </PopoverTrigger>
+      <PopoverPopup side="bottom" align="start" sideOffset={8} padding="compact">
+        <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
+          <T>Tile colour</T>
+        </p>
+        <div className="flex items-center gap-1 pb-1">
+          {swatch(null, gt`Automatic`)}
+          <span className="px-1 text-xs text-muted-foreground">
+            <T>Automatic</T>
+          </span>
+        </div>
+        <div className="grid grid-cols-6 gap-0.5" role="group" aria-label={gt`Tile colours`}>
+          {FILLS.map((fill) => swatch(fill, fill))}
+        </div>
+        <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs text-muted-foreground hover:bg-accent">
+          <input
+            ref={(input) => {
+              // React's onChange fires on every move in the system colour panel; the native
+              // change event fires once, when the pick is made.
+              if (input === null) return;
+              const commit = () => pick(input.value);
+              input.addEventListener("change", commit);
+              return () => input.removeEventListener("change", commit);
+            }}
+            type="color"
+            className="size-5 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+            defaultValue={current ?? FILLS[0]}
+            disabled={saving}
+          />
+          <T>Custom colour…</T>
+        </label>
+        <div className="mt-2 flex items-center gap-1 pl-1">
+          <span className="flex-1 text-xs font-medium text-muted-foreground">
+            <T>Art size</T>
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={gt`Smaller art`}
+            disabled={saving || scale <= SPRINT_TILE_MARK_SCALE.min}
+            onClick={() => resize(-1)}
+          >
+            <MinusIcon />
+          </Button>
+          <span className="w-9 text-center text-xs tabular-nums select-none">
+            {Math.round(scale * 100)}%
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={gt`Bigger art`}
+            disabled={saving || scale >= SPRINT_TILE_MARK_SCALE.max}
+            onClick={() => resize(1)}
+          >
+            <PlusIcon />
+          </Button>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}

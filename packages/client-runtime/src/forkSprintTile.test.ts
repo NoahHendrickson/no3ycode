@@ -5,6 +5,8 @@ import {
   SPRINT_TILE_VERSION,
   sprintMonogramTile,
   sprintTileLook,
+  SPRINT_TILE_MARK_SHARE,
+  sprintTileMarkShare,
   sprintTileToDraw,
 } from "./forkSprintTile.ts";
 
@@ -57,7 +59,25 @@ describe("sprint tile file", () => {
     const light = sprintTileLook(tile, "light", 16);
     const dark = sprintTileLook(tile, "dark", 16);
     expect(light.background).not.toBe(dark.background);
-    expect(dark.boxShadow).toContain("#000000");
+    expect(dark.boxShadow).toContain("rgba(255, 255, 255, 0.12)");
+    expect(dark.boxShadow).toContain("0 0.50px 0.50px rgba(0, 0, 0, 0.6)");
     expect(sprintTileLook({ color: null }, "dark", 16).background).toMatch(/^linear-gradient/);
+  });
+
+  it("draws a hand-picked fill as it is, past the theme's band", () => {
+    const dark = sprintTileLook({ color: "#2a93ad", fill: "#102a4c" }, "dark", 16);
+    expect(dark.background).toBe("linear-gradient(#102a4c, #102a4c)");
+    const banded = sprintTileLook({ color: "#102a4c" }, "dark", 16);
+    expect(banded.background).not.toBe(dark.background);
+  });
+
+  it("keeps the owner's mark size on every kind, within its range", () => {
+    expect(sprintTileMarkShare(GLYPH)).toBe(SPRINT_TILE_MARK_SHARE.glyph);
+    const bigger = { ...GLYPH, markScale: 1.2 };
+    expect(decodeSprintTile(JSON.stringify(bigger))).toEqual(bigger);
+    expect(sprintTileMarkShare(bigger)).toBeCloseTo(SPRINT_TILE_MARK_SHARE.glyph * 1.2);
+    expect(decodeSprintTile(JSON.stringify({ ...GLYPH, markScale: 2 }))).toBeNull();
+    const monogram = { version: SPRINT_TILE_VERSION, kind: "monogram", markScale: 0.8 };
+    expect(sprintTileToDraw(read(JSON.stringify(monogram)), "Launch").markScale).toBe(0.8);
   });
 });
