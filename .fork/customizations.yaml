@@ -6234,6 +6234,21 @@
     forkMergeCardPlacesKey through the row context; the web forkMergeCards atom places it), so it
     follows the conversation as the rows do. A lone ready PR keeps its own card. iOS has no ready
     card and draws rows as before.
+    Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
+    thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
+    never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews
+    ForkMergeStripView, the card surface, full width) holds every such thread of that row list, a
+    line each in row order, linked in the text or not, as a ready card shows. A line is the
+    composer's own PR chip for that PR alone (ForkLinkPullRequestChip, shared with the ready card),
+    the PR's title, truncating, then the thread's mark and a muted slice of its title capped at
+    min(10rem, 30%) (the whole title in a tooltip; a click opens the thread), then the diff as the
+    turn diff stat draws it (DiffStatLabel inline), which hides below a 28rem strip so the titles
+    keep the room (owner's picks, 2026-12-06: single line, the composer's chip, the PR title not
+    "merged into custom", some of the thread title, the diff gives way). The row list learns which
+    threads merged from one atom per list (forkMergeStrips); a thread in a merge card stays on its
+    card. A report outside a reply (ForkWorkReportRow) draws its merged thread as a one-line strip.
+    A report from an older server that names its thread only in its key keeps its row. The row
+    comes back if the thread's current PR is no longer a merged one. iOS draws its rows as before.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6252,6 +6267,7 @@
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
+    - apps/web/src/custom/threadLaunchCards/forkMergeStrips.ts
     - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
     - packages/client-runtime/src/forkThreadLaunches.ts

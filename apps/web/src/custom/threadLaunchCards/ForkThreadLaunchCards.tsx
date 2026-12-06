@@ -33,12 +33,14 @@ import {
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
 import { substituteMergeCards, useForkMergeCards } from "./forkMergeCards";
-import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
+import { useMergedThreadKeys } from "./forkMergeStrips";
+import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import { readyCardsShown } from "./mergeRequests";
 import {
   readyCardLink,
   threadRowLiveState,
+  threadRowMergedPullRequest,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import {
@@ -46,7 +48,13 @@ import {
   threadLaunchActivityLine,
 } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
-import { ForkThreadHookRowView, ForkThreadRowMark, PendingLaunchRow } from "./threadCardViews";
+import {
+  ForkMergeStripLineView,
+  ForkMergeStripView,
+  ForkThreadHookRowView,
+  ForkThreadRowMark,
+  PendingLaunchRow,
+} from "./threadCardViews";
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -177,6 +185,19 @@ export function ForkThreadRowList(props: {
     useForkMergeCards(ctx.forkMergeCardPlacesKey),
     ctx.activeThreadEnvironmentId,
   );
+  // A thread whose own PR merged draws no row; one strip at the first of them holds them all,
+  // linked in the text or not, as a ready card shows.
+  const refs = shown.flatMap(({ row, card }) => {
+    const ref = card === null ? forkThreadRowRef(row, ctx.activeThreadEnvironmentId) : null;
+    return ref === null ? [] : [ref];
+  });
+  const merged = useMergedThreadKeys(refs);
+  const mergedRefs = refs.filter((ref) => merged.has(scopedThreadKey(ref)));
+  const isMerged = (row: ForkThreadRow) => {
+    const ref = forkThreadRowRef(row, ctx.activeThreadEnvironmentId);
+    return ref !== null && merged.has(scopedThreadKey(ref));
+  };
+  const stripRowId = shown.find(({ row, card }) => card === null && isMerged(row))?.row.id;
   if (shown.length === 0) return null;
   return (
     // Empty when every thread is linked in the text and none has a card; then it takes no room.
@@ -189,6 +210,12 @@ export function ForkThreadRowList(props: {
           <RowItem key={row.id}>
             <ForkMergeCard card={card} hostRef={ctx.threadRef} />
           </RowItem>
+        ) : isMerged(row) ? (
+          row.id === stripRowId ? (
+            <RowItem key={row.id} card>
+              <ForkMergeStrip threadRefs={mergedRefs} hostRef={ctx.threadRef} />
+            </RowItem>
+          ) : null
         ) : row.kind === "report" ? (
           row.linked === true ? null : (
             <RowItem key={row.id}>
@@ -201,6 +228,60 @@ export function ForkThreadRowList(props: {
         ),
       )}
     </ul>
+  );
+}
+
+/** The thread a row is about, once known. A report from an older server that names its thread only
+    in its key keeps its row. */
+function forkThreadRowRef(
+  row: ForkThreadRow,
+  environmentId: ScopedThreadRef["environmentId"],
+): ScopedThreadRef | null {
+  if (row.kind === "launch") return launchThreadRef(row.launch, environmentId);
+  return row.report.threadId === null ? null : scopeThreadRef(environmentId, row.report.threadId);
+}
+
+/** Merged PRs as one strip, a line per thread, in the order their rows would have drawn. */
+function ForkMergeStrip(props: {
+  readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
+  readonly hostRef: ScopedThreadRef | null;
+}) {
+  return (
+    <ForkMergeStripView>
+      {props.threadRefs.map((threadRef) => (
+        <MergeStripLine
+          key={scopedThreadKey(threadRef)}
+          threadRef={threadRef}
+          hostRef={props.hostRef}
+        />
+      ))}
+    </ForkMergeStripView>
+  );
+}
+
+/** A thread's merged PR: the composer's chip, the PR's title, the thread, the diff. */
+function MergeStripLine(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly hostRef: ScopedThreadRef | null;
+}) {
+  const thread = useQuietThreadShell(props.threadRef);
+  const openThread = useOpenThreadBeside(props.hostRef, props.threadRef);
+  const threadKey = scopedThreadKey(props.threadRef);
+  const status = useForkThreadRowStatus(thread, threadKey)?.topStatus ?? null;
+  const link = thread === null ? null : threadRowMergedPullRequest(thread);
+  if (thread === null || link === null) return null;
+  return (
+    <ForkMergeStripLineView
+      pullRequestChip={
+        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={openThread} />
+      }
+      title={link.snapshot?.title ?? thread.title}
+      mark={<ThreadMark thread={thread} status={status} seed={threadKey} />}
+      threadTitle={thread.title}
+      additions={link.snapshot?.additions ?? null}
+      deletions={link.snapshot?.deletions ?? null}
+      onOpenThread={openThread}
+    />
   );
 }
 
@@ -341,7 +422,12 @@ export function ForkWorkReportRow(props: {
   // as a reply's text is, so its hook lines up with the launch rows.
   return (
     <div className="ps-2">
-      {request === null || host === null ? (
+      {(request === null || host === null) && threadRowMergedPullRequest(thread) !== null ? (
+        <ForkMergeStrip
+          threadRefs={[scopeThreadRef(environmentId, thread.id)]}
+          hostRef={ctx.threadRef}
+        />
+      ) : request === null || host === null ? (
         <ForkThreadHookRow
           kind="report"
           threadRef={scopeThreadRef(environmentId, thread.id)}

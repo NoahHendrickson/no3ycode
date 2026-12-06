@@ -142,3 +142,13 @@ export function shownReadyCardLink(
   if (live.ready !== null) return live.ready;
   return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
+
+/** The thread's current PR, among those it owns, once it has merged: a merge strip stands in for
+    the thread's row while this holds. A PR it only watches is never its merge. */
+export function threadRowMergedPullRequest(thread: {
+  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+  readonly branch: string | null;
+}): ThreadPullRequestLink | null {
+  const current = resolveThreadOwnedCurrentPullRequestLink(thread);
+  return current?.snapshot?.state === "merged" ? current : null;
+}
