@@ -2,9 +2,12 @@
  * Even transcript spacing — see `.fork/customizations.yaml#fork-transcript-spacing`.
  * Reply text, tool rows and the live status line sit 24px apart. Each row tops up
  * the space its upper neighbour already draws, so only the short gaps grow.
+ * A thread's question or approval card keeps the same 24px from whatever it sits between.
  */
+import { forkDelegatedQuestionOf } from "@t3tools/client-runtime/fork-work-reports";
 import type { CSSProperties } from "react";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
+import { forkWorkReportOfWorkEntry } from "./forkWorkReports";
 
 const FORK_TRANSCRIPT_GAP = 24;
 
@@ -17,7 +20,14 @@ interface Box {
   readonly bottom: number;
 }
 
-type SpacedRow = MessagesTimelineRow & { readonly forkGapTop: number };
+/** A row's top-up, and the room a request card in it takes above and below. */
+interface Gaps {
+  readonly top: number;
+  readonly cardAbove: number;
+  readonly cardBelow: number;
+}
+
+type SpacedRow = MessagesTimelineRow & { readonly forkGaps: Gaps };
 
 // Mirrors upstream's paddings, each pinned by the fork-transcript-spacing guard:
 // TimelineRowContent's pb-* chain, WorkLogBlock's pb-*, a reply's or ungrouped
@@ -83,15 +93,52 @@ function gapAbove(row: MessagesTimelineRow, previous: MessagesTimelineRow | unde
   return spaced ? Math.max(0, FORK_TRANSCRIPT_GAP - (above.bottom + below.top)) : 0;
 }
 
+/** Whether a row can draw a thread's request card; only the live row knows if it does. */
+function mayDrawRequestCard(row: MessagesTimelineRow): boolean {
+  if (row.kind !== "work" || row.isExpandedToolGroup) return false;
+  return row.groupedEntries.some((entry) => {
+    const item = entry.projectedItem?.item;
+    if (item?.type !== "notification") return false;
+    const report = forkWorkReportOfWorkEntry(entry) ?? forkDelegatedQuestionOf(item);
+    return report !== null && report.requestKind !== null;
+  });
+}
+
+/** What a request card adds between two rows to sit 24px from its neighbour. Between two that may
+    each draw one, each adds half, so neither has to know what the other drew. */
+function cardRoom(above: MessagesTimelineRow, below: MessagesTimelineRow): number {
+  const drawn = boxOf(above).bottom + gapAbove(below, above) + boxOf(below).top;
+  const room = Math.max(0, FORK_TRANSCRIPT_GAP - drawn);
+  return mayDrawRequestCard(above) && mayDrawRequestCard(below) ? room / 2 : room;
+}
+
+function gapsOf(
+  row: MessagesTimelineRow,
+  previous: MessagesTimelineRow | undefined,
+  next: MessagesTimelineRow | undefined,
+): Gaps | null {
+  const top = gapAbove(row, previous);
+  const card = mayDrawRequestCard(row);
+  const cardAbove = card && previous !== undefined ? cardRoom(previous, row) : 0;
+  const cardBelow = card && next !== undefined ? cardRoom(row, next) : 0;
+  return top + cardAbove + cardBelow === 0 ? null : { top, cardAbove, cardBelow };
+}
+
 // A row whose gap changes is handed to the list as a copy, so its memoised
 // content re-renders; rows whose gap holds keep their identity.
 const spacedRows = new WeakMap<MessagesTimelineRow[], MessagesTimelineRow[]>();
 const copies = new WeakMap<MessagesTimelineRow, SpacedRow>();
 
-function spacedRow(row: MessagesTimelineRow, gap: number): SpacedRow {
+function spacedRow(row: MessagesTimelineRow, gaps: Gaps): SpacedRow {
   const copy = copies.get(row);
-  if (copy?.forkGapTop === gap) return copy;
-  const next = { ...row, forkGapTop: gap };
+  if (
+    copy?.forkGaps.top === gaps.top &&
+    copy.forkGaps.cardAbove === gaps.cardAbove &&
+    copy.forkGaps.cardBelow === gaps.cardBelow
+  ) {
+    return copy;
+  }
+  const next = { ...row, forkGaps: gaps };
   copies.set(row, next);
   return next;
 }
@@ -103,8 +150,8 @@ export function forkSpaceTranscript(rows: MessagesTimelineRow[]): MessagesTimeli
   let result: MessagesTimelineRow[] | null = null;
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index]!;
-    const gap = gapAbove(row, rows[index - 1]);
-    const next = gap === 0 ? row : spacedRow(row, gap);
+    const gaps = gapsOf(row, rows[index - 1], rows[index + 1]);
+    const next = gaps === null ? row : spacedRow(row, gaps);
     if (next !== row && result === null) result = rows.slice(0, index);
     result?.push(next);
   }
@@ -114,5 +161,13 @@ export function forkSpaceTranscript(rows: MessagesTimelineRow[]): MessagesTimeli
 }
 
 export function forkTranscriptGapStyle(row: MessagesTimelineRow): CSSProperties | undefined {
-  return "forkGapTop" in row ? { paddingTop: (row as SpacedRow).forkGapTop } : undefined;
+  if (!("forkGaps" in row)) return undefined;
+  const { top, cardAbove, cardBelow } = (row as SpacedRow).forkGaps;
+  if (cardAbove + cardBelow === 0) return { paddingTop: top };
+  // Read by the card's frame (ForkThreadRequestCard), so a row that draws none takes no room.
+  return {
+    paddingTop: top,
+    "--fork-request-card-above": `${cardAbove}px`,
+    "--fork-request-card-below": `${cardBelow}px`,
+  } as CSSProperties;
 }

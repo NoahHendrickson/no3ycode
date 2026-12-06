@@ -7246,8 +7246,12 @@
     padding on the row's root. Only reply-to-tool, tool-to-reply and
     anything-to-live-line gaps are spaced (a send_to_user sent message counts
     as a reply); user bubbles and every other row keep upstream's spacing.
+    A thread's question or approval card (fork-thread-launch-cards) sits 24px
+    from every neighbour: the pass hands its row the missing room as
+    `--fork-request-card-above` / `-below`, half each between two such rows,
+    and only a drawn card takes it, so plain thread rows stay tight.
     A row whose gap changes reaches the list as a copy carrying it as
-    `forkGapTop`, so its memoised content re-renders; rows whose gap holds
+    `forkGaps`, so its memoised content re-renders; rows whose gap holds
     keep their identity. The guard pins every padding boxOf reads, including
     the list of kinds upstream gives pb-2. All palettes.
   tier: 3
