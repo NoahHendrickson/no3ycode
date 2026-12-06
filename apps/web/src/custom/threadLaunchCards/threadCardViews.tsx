@@ -410,24 +410,25 @@ export function ForkMergeAllChipView(props: {
   );
 }
 
-/** A "needs you" line's Answer (a question) or Review (an approval), which opens the request's
-    card under the line and folds it again. */
+/** A "needs you" line's caret, which opens the request's card under the line and folds it again
+    (owner, 2026-12-06: "just the caret icon on the right"). */
 export function ForkNeedsYouToggleView(props: {
   readonly request: "question" | "approval";
   readonly open: boolean;
   readonly onClick: () => void;
 }) {
+  const Caret = props.open ? ChevronDownIcon : ChevronRightIcon;
   return (
-    <ComposerControl
-      size="xs"
-      data-fork-composer-status-chip="outline"
+    <button
+      type="button"
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+      aria-label={props.request === "question" ? "Answer" : "Review"}
       aria-expanded={props.open}
+      className="flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:text-foreground"
       onClick={props.onClick}
     >
-      {props.open ? <ChevronDownIcon aria-hidden /> : <ChevronRightIcon aria-hidden />}
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-      {props.request === "question" ? "Answer" : "Review"}
-    </ComposerControl>
+      <Caret aria-hidden className="size-3.5" />
+    </button>
   );
 }
 
