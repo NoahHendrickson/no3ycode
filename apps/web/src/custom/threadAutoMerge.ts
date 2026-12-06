@@ -99,12 +99,12 @@ const autoMergeOnAnyAtom = Atom.family((key: AutoMergeOnAnyKey) =>
 /** Auto-merge across open PRs, as useThreadAutoMerge reads one: "on" when any has it on,
  * "unknown" until each answers, else "off". Merge all holds unless it is "off", as Merge does. */
 export function useAutoMergeOnAny(
-  environmentId: EnvironmentId,
+  environmentId: EnvironmentId | null,
   projectId: ProjectId | null,
   pullRequests: ReadonlyArray<ThreadPullRequestKey>,
 ): "on" | "off" | "unknown" {
   return useAtomValue(
-    projectId === null || pullRequests.length === 0
+    environmentId === null || projectId === null || pullRequests.length === 0
       ? AUTO_MERGE_OFF
       : autoMergeOnAnyAtom({
           environmentId,

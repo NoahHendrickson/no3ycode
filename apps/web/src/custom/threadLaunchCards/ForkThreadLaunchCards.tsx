@@ -32,8 +32,9 @@ import {
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
-import { forkThreadRowItems, useForkMergeCards } from "./forkMergeCards";
+import { forkThreadRowItems, useForkTimelineCards } from "./forkMergeCards";
 import { useMergedThreads } from "./forkMergeStrips";
+import { ForkNeedsYouCard } from "./ForkNeedsYouCard";
 import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import { readyCardsShown } from "./mergeRequests";
@@ -180,7 +181,7 @@ export function ForkThreadRowList(props: {
   const ctx = use(TimelineRowCtx);
   const items = forkThreadRowItems(
     props.rows,
-    useForkMergeCards(ctx.forkMergeCardPlacesKey),
+    useForkTimelineCards(ctx.forkMergeCardPlacesKey, useForkThreadHost() !== null),
     useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),
     ctx.activeThreadEnvironmentId,
   );
@@ -196,7 +197,11 @@ export function ForkThreadRowList(props: {
           case "card":
             return (
               <RowItem key={item.id}>
-                <ForkMergeCard card={item.card} hostRef={ctx.threadRef} />
+                {item.card.kind === "needs-you" ? (
+                  <ForkNeedsYouCard card={item.card} hostRef={ctx.threadRef} />
+                ) : (
+                  <ForkMergeCard card={item.card} hostRef={ctx.threadRef} />
+                )}
               </RowItem>
             );
           case "strip":
@@ -380,6 +385,16 @@ export function ForkWorkReportRow(props: {
   const { thread, threadId, environmentId } = useForkWorkReportThread(props.report);
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
+  const { needsYou } = useForkTimelineCards(ctx.forkMergeCardPlacesKey, host !== null);
+  // The card stands at its report even when that thread lives on another environment.
+  if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
+    // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).
+    return (
+      <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
+        <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
+      </div>
+    );
+  }
   if (thread === null) return props.fallback;
   const request = props.report.requestKind;
   const threadRef = scopeThreadRef(environmentId, thread.id);
@@ -392,6 +407,18 @@ export function ForkWorkReportRow(props: {
     />
   );
   const requestId = forkWorkReportRequestId(key, thread.id);
+  // This report's request waits in the "needs you" card: the report is the thread's row, its
+  // question answered in the card.
+  const stacked =
+    request !== null &&
+    needsYou !== null &&
+    needsYou.lines.some(
+      (line) =>
+        line.kind === "ask" &&
+        line.requestId === requestId &&
+        line.threadRef.threadId === thread.id,
+    );
+  if (stacked) return <div className="ps-2">{threadRow}</div>;
   const answered =
     request === null || host === null ? null : (
       <host.AnsweredRequest

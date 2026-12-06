@@ -277,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "6516aa2b2e3c2e28",
+    "hash": "9940e608f6d1e80a",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -327,12 +327,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "d6614bb97ef2f38a",
+    "hash": "86eb5c6e7b849567",
     "node": null,
-    "reason": "New card (2026-12-05); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
+    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "fce1182b7452cdfd",
+    "hash": "bcc2ef00bdc4b2ed",
     "node": null,
     "reason": "New strip (2026-12-06); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -347,9 +347,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "56b539332122252e",
+    "hash": "dee63e94e9336ff1",
     "node": null,
-    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar"
+    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar. Unchanged by the needs-you card (2026-12-06)"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
     "hash": "6375b002f2311f8a",
@@ -427,11 +427,11 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "7d0692f3f05dd924",
+    "hash": "a57cc7d4c39a4794",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "ddb2386af81d3dbb",
+    "hash": "0641f82b9f2dcacb",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
