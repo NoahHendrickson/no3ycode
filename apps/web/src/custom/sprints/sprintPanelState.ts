@@ -15,10 +15,8 @@ import { isSprintThread, SPRINT_MEMORY_FILE } from "@t3tools/client-runtime/fork
 export const SPRINT_PANEL_TABS = [
   { id: "threads", label: "Threads" },
   { id: "pullRequests", label: "Pull requests" },
-  { id: "goal", label: "Goal" },
-  { id: "library", label: "Library" },
-  { id: "instructions", label: "Instructions" },
-  { id: "memory", label: "Memory" },
+  // The goal, instructions, memory and library in one place (owner, 2026-12-05).
+  { id: "context", label: "Context" },
 ] as const;
 
 /** Room for the tabs and, on Threads, search, filter and sort beside the close button. */
@@ -26,12 +24,12 @@ export const SPRINT_PANEL_DEFAULT_WIDTH = 380;
 
 export type SprintPanelTab = (typeof SPRINT_PANEL_TABS)[number]["id"];
 
-/** The file each editing tab opens, in the sprint's folder. */
-export const SPRINT_PANEL_TAB_FILES = {
+/** The file Context's Instructions and Memory open, in the sprint's folder. */
+export const SPRINT_CONTEXT_FILES = {
   // CREW.md: the server adds it to each launched thread's first message, and CLAUDE.md imports it.
   instructions: FORK_BOT_CREW_FILE,
   memory: SPRINT_MEMORY_FILE,
-} as const satisfies Partial<Record<SprintPanelTab, string>>;
+} as const;
 
 export function isSprintPanelTab(value: unknown): value is SprintPanelTab {
   return SPRINT_PANEL_TABS.some((tab) => tab.id === value);

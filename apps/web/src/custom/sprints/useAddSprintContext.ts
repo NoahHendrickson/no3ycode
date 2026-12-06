@@ -1,6 +1,6 @@
 /**
  * Copies files into a sprint's library, its `context/` folder — see
- * `.fork/customizations.yaml#fork-sprints`. Used by the New sprint dialog and the Library tab.
+ * `.fork/customizations.yaml#fork-sprints`. Used by the New sprint dialog and the Context tab's library.
  */
 import { RegistryContext } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";

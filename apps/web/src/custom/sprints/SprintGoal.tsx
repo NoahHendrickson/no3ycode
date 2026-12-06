@@ -1,5 +1,5 @@
 /**
- * A sprint's Goal tab — see `.fork/customizations.yaml#fork-sprints`. The goal is the first
+ * A sprint's goal, opened from its Context tab — see `.fork/customizations.yaml#fork-sprints`. The goal is the first
  * `Goal:` line of PLAN.md. A save reads the file fresh and rewrites only that line, so the sprint's
  * own changes to the rest of the plan stay, and tells the sprint on its next message.
  */
@@ -20,7 +20,7 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-threads";
 
 /** PLAN.md's goal line: the editor shows the goal alone. */
-const GOAL_LENS: SprintFileLens = {
+export const GOAL_LENS: SprintFileLens = {
   read: (plan) => parseSprintGoal(plan) ?? "",
   write: withSprintGoal,
 };
