@@ -4,6 +4,12 @@
  * project's chat. Both draw the offer the thread's shell has open. A click sends the step as the
  * owner's message to the agent that offered it.
  */
+import { useAtomValue } from "@effect/atom-react";
+import {
+  FORK_STEP_UNCONFIRMED,
+  forkPickedStepsAtom,
+  sendForkNextStep,
+} from "@t3tools/client-runtime/fork-next-steps";
 import {
   AuthOrchestrationOperateScope,
   type ForkNextStepsOffer,
@@ -11,31 +17,15 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { type ReactNode, use } from "react";
-import { create } from "zustand";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { toastManager } from "~/components/ui/toast";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 
 import { useTellThread } from "../useTellThread";
 import { ForkNextStepsCardView } from "./ForkNextStepsCardView";
-
-/** How long a sent step reads "Sent" while the thread's shell catches up and closes the offer. After
-    that, an offer still drawn is open again: its owner took the message back. */
-const SENT_MS = 5_000;
-
-/** The step sent from each offer, by its place: outside the cards, since the conversation list
-    remounts its rows and an offer can show in two places. */
-const useSentSteps = create<{ readonly sent: Readonly<Record<string, number>> }>(() => ({
-  sent: {},
-}));
-
-function forgetSentStep(offerId: string) {
-  useSentSteps.setState((state) => ({
-    sent: Object.fromEntries(Object.entries(state.sent).filter(([id]) => id !== offerId)),
-  }));
-}
 
 function ForkNextStepsCard(props: {
   readonly offer: ForkNextStepsOffer;
@@ -44,31 +34,20 @@ function ForkNextStepsCard(props: {
 }) {
   const { offer, threadRef } = props;
   const canSend = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
-  const sent = useSentSteps((state) => state.sent[offer.id] ?? null);
+  const picked = useAtomValue(forkPickedStepsAtom, (steps) => steps[offer.id]);
   const tellThread = useTellThread();
   const pick = async (index: number) => {
-    // Read here, not from the render: two clicks can land before the first one draws.
-    if (useSentSteps.getState().sent[offer.id] !== undefined) return;
-    useSentSteps.setState((state) => ({ sent: { ...state.sent, [offer.id]: index } }));
-    if (await tellThread(threadRef, offer.steps[index]!.label)) {
-      setTimeout(() => forgetSentStep(offer.id), SENT_MS);
-      return;
-    }
-    forgetSentStep(offer.id);
-    /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-    toastManager.add({
-      type: "error",
-      title: "Could not send that step",
-      description: "Try again, or type it in the composer.",
-    });
-    /* oxlint-enable t3code/no-untranslated-copy */
+    const confirmed = await sendForkNextStep(appAtomRegistry, offer.id, index, () =>
+      tellThread(threadRef, offer.steps[index]!.label),
+    );
+    if (!confirmed) toastManager.add({ type: "error", ...FORK_STEP_UNCONFIRMED });
   };
   return (
     <ForkNextStepsCardView
       // A new offer in the same place starts with nothing to confirm.
       key={offer.id}
       steps={offer.steps}
-      sent={sent}
+      picked={picked}
       disabled={!canSend}
       onPick={(index) => void pick(index)}
       className={props.className}

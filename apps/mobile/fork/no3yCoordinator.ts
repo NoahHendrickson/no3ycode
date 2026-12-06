@@ -21,7 +21,6 @@ import {
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
-  MessageId,
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -29,10 +28,10 @@ import { FORK_COORDINATOR_TAG, isForkCoordinatorThread } from "@t3tools/shared/f
 import { Atom } from "effect/reactivity";
 
 import type { AppBarMenuItem } from "../src/components/ui/AppBar.types";
-import { uuidv4 } from "../src/lib/uuid";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { readEnvironmentScope, useEnvironmentScope } from "../src/state/session";
 import { environmentThreadShells, threadEnvironment } from "../src/state/threads";
+import { tellNo3yThread } from "./no3yTellThread";
 
 type CoordinatorThread = {
   readonly environmentId: EnvironmentId;
@@ -58,33 +57,8 @@ export async function toggleNo3yCoordinator(thread: CoordinatorThread): Promise<
         },
         { label: threadEnvironment.setTag.label, reportFailure: true },
       ),
-    tell: async () => {
-      // As web's useTellThread: an archived thread is never told, so its tag goes back.
-      if (shell.archivedAt !== null) return false;
-      const result = await runAtomCommand(
-        appAtomRegistry,
-        threadEnvironment.startTurn,
-        {
-          environmentId: thread.environmentId,
-          input: {
-            threadId: thread.threadId,
-            message: {
-              messageId: MessageId.make(uuidv4()),
-              role: "user",
-              text: on ? COORDINATOR_START_MESSAGE : COORDINATOR_STOP_MESSAGE,
-              attachments: [],
-            },
-            runtimeMode: shell.runtimeMode,
-            interactionMode: shell.interactionMode,
-            // Behind whatever the thread is doing, never into it.
-            dispatchMode: "queue",
-            createdAt: new Date().toISOString(),
-          },
-        },
-        { label: threadEnvironment.startTurn.label, reportFailure: true },
-      );
-      return result._tag === "Success";
-    },
+    // An archived thread is never told, so its tag goes back.
+    tell: () => tellNo3yThread(thread, on ? COORDINATOR_START_MESSAGE : COORDINATOR_STOP_MESSAGE),
   });
 }
 

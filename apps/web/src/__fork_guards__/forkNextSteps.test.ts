@@ -21,6 +21,15 @@ describe("fork guard: fork-next-steps", () => {
     );
   });
 
+  it("draws both offers on the phone, above the reply's actions", () => {
+    expect(readSibling("../../../mobile/src/features/threads/ThreadFeed.tsx")).toMatch(
+      /\{showAssistantMeta \? \(\s*<No3yNextSteps[\s\S]{0,600}<ReplyActionsReveal/u,
+    );
+    expect(readSibling("../../../mobile/fork/No3yThreadHookRow.tsx")).toContain(
+      "{row.offers ? <No3yNextSteps {...row.thread} /> : null}",
+    );
+  });
+
   it("serves the tool and keeps its call loaded in a long turn", () => {
     const server = "../../../server/src";
     expect(readSibling(`${server}/mcp/toolkits/message/tools.ts`)).toContain(

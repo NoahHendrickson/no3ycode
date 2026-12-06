@@ -46,6 +46,7 @@ import {
 import { HugeIcon } from "./HugeIcon";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
+import { No3yPillButton } from "./No3yPillButton";
 import { no3yQuestionAfterSelect, no3yQuestionFooter } from "./no3yQuestionPaging";
 
 const CARD_RADIUS = 28;
@@ -130,46 +131,6 @@ function OptionControl(props: {
         )
       ) : null}
     </View>
-  );
-}
-
-function FooterButton(props: {
-  readonly palette: FlatGlassPalette;
-  readonly label: string;
-  readonly primary?: boolean;
-  readonly disabled?: boolean;
-  readonly outline: string;
-  readonly onPress: () => void;
-}) {
-  const { palette } = props;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: props.disabled }}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        height: NO3Y_CONTROL_SIZE,
-        paddingHorizontal: 20,
-        borderRadius: NO3Y_CONTROL_SIZE / 2,
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: props.primary ? 0 : StyleSheet.hairlineWidth,
-        borderColor: props.outline,
-        backgroundColor: props.primary ? palette.primaryFill : "transparent",
-        opacity: props.disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Text
-        style={{
-          ...NO3Y_FONT.medium,
-          fontSize: 15,
-          color: props.primary ? palette.primaryInk : palette.foreground,
-        }}
-      >
-        {props.label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -450,7 +411,7 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
         </ScrollView>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {footer.previous ? (
-            <FooterButton
+            <No3yPillButton
               palette={palette}
               label="Previous"
               outline={ink(0.24)}
@@ -459,14 +420,14 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
           ) : null}
           <View style={{ flex: 1 }} />
           {footer.primary === "next" ? (
-            <FooterButton
+            <No3yPillButton
               palette={palette}
               label="Next"
               outline={ink(0.24)}
               onPress={() => setIndex(Math.min(questionCount - 1, activeIndex + 1))}
             />
           ) : (
-            <FooterButton
+            <No3yPillButton
               palette={palette}
               label={isResponding ? "Submitting…" : "Submit"}
               primary

@@ -32,6 +32,8 @@ export type No3yThreadRow =
       readonly key: string;
       readonly thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
       readonly fallbackTitle: string | null;
+      /** Carries the next steps its thread offers (fork-next-steps); never a question's row. */
+      readonly offers: boolean;
     }
   | { readonly id: string; readonly key: string; readonly label: string };
 
@@ -105,6 +107,7 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
             key: threadId,
             thread: { environmentId: launch.environmentId ?? environmentId, threadId },
             fallbackTitle: launch.title,
+            offers: true,
           },
         });
       }
@@ -124,6 +127,7 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
                 key: threadId,
                 thread: { environmentId, threadId },
                 fallbackTitle: item.summary,
+                offers: report.requestKind === null,
               },
       });
     }
@@ -295,10 +299,19 @@ export function createNo3yThreadRowPlacer() {
       placedLaunches.add(read.threadId);
     }
 
+    // A thread not launched here shows only its latest finished report, as on the Mac.
+    const latestFinished = new Map(
+      reports.filter((read) => !read.request).map((read) => [read.row.key, read]),
+    );
     const reportIds = new Set<string>();
     for (const read of reports) {
       reportIds.add(read.row.id);
-      if (!read.request && read.launchedThreadId !== null) continue;
+      if (
+        !read.request &&
+        (read.launchedThreadId !== null || latestFinished.get(read.row.key) !== read)
+      ) {
+        continue;
+      }
       const own = read.runId === null ? undefined : replyByRun.get(read.runId);
       if (!read.request && own?.settled === true) {
         addTo(underReply, own.index, read.row);

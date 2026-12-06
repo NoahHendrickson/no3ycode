@@ -228,6 +228,38 @@ describe("placeNo3yThreadRows", () => {
     ]);
   });
 
+  it("marks one row of each thread to carry its next steps, never a question's", () => {
+    const feed = feedOf([
+      prompt("run-1", 1),
+      launch("run-1", 2, "child-a"),
+      reply("run-1", 3),
+      report("run-2", 4, "child-a", "question"),
+      report("run-2", 5, "child-x"),
+      reply("run-2", 6),
+      report("run-3", 7, "child-x"),
+      { ...report("run-3", 8, "child-x"), id: TurnItemId.make("report-again") },
+      reply("run-3", 9),
+    ]);
+    const rows = createNo3yThreadRowPlacer()(
+      deriveThreadFeedPresentation(feed, null, new Set()),
+      feed,
+      null,
+      environmentId,
+    );
+    const offering = rows.flatMap((row) => {
+      const threadRows =
+        row.type === "no3y-thread-rows"
+          ? row.rows
+          : "no3yThreadRows" in row
+            ? (row.no3yThreadRows ?? [])
+            : [];
+      return threadRows.flatMap((thread) =>
+        "thread" in thread && thread.offers ? [`${row.id} ${thread.thread.threadId}`] : [],
+      );
+    });
+    expect(offering).toEqual(["message-reply-run-1 child-a", "message-reply-run-3 child-x"]);
+  });
+
   it("holds the live turn's launches until it replies, and stands its reports before it", () => {
     const live = placed(
       [prompt("run-1", 1), launch("run-1", 2, "child-a"), reply("run-1", 3, "Starting", true)],

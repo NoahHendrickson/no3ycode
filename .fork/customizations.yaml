@@ -9017,8 +9017,16 @@
     a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
     finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
+    The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
+    asks in a native alert. The row that carries a thread's offer there is its launch row, or the
+    latest finished report of a thread not launched there. No merge cards there, so nothing
+    overrides it. Both apps send through client-runtime sendForkNextStep: "Sending…" until the
+    server has the step, and a failure never claims it did not arrive, since its reply can be lost.
   tier: 3
   files:
+    - apps/mobile/fork/No3yNextSteps.tsx
+    - apps/mobile/fork/No3yPillButton.tsx
+    - apps/mobile/fork/no3yTellThread.ts
     - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
     - apps/web/src/custom/nextSteps/
@@ -9026,6 +9034,8 @@
     - packages/shared/src/forkNextSteps.ts
   shadows: []
   watch:
+    - apps/mobile/src/features/threads/ThreadFeed.tsx
+    - apps/mobile/src/lib/filePreview.test.ts
     - apps/server/src/mcp/toolkits/message/tools.ts
     - apps/server/src/mcp/toolkits/message/handlers.ts
     - apps/server/src/orchestration-v2/ProjectionStore.ts
@@ -9037,6 +9047,7 @@
     - packages/provider-opencode/src/server/v2/adapter.ts
     - packages/shared/src/t3McpToolPresentation.ts
   verify:
+    - apps/mobile/fork/no3yThreadRows.test.ts
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
@@ -11144,7 +11155,7 @@
     would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the
     latest settled reply about it: a launch under its turn's last reply once that settles (the live
     turn's launches wait), or under a later reply that links it or answers one of its reports; a
-    finished report of a thread not launched here under its wake's settled reply. A question or
+    thread not launched here under its latest finished report's settled reply. A question or
     approval report, a report whose wake has not replied yet, and a launch whose settled turn never
     replied stand on their own in the feed. Report notices leave the work rows in a host, so they no
     longer fold into "Worked for"; plain threads keep no3y-notification-in-fold. Placement is web's
