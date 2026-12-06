@@ -900,6 +900,8 @@ export function HomeScreen(props: HomeScreenProps) {
         searchIsPending={threadSearch.isPending}
         searchMatchByKey={threadSearchMatchByKey}
         searchMatchedQuery={threadSearch.query}
+        searchProjectTitleByKey={searchProjectTitleByKey}
+        searchEnvironmentLabelById={searchEnvironmentLabelById}
         selectedEnvironmentId={props.selectedEnvironmentId}
         selectedProjectKey={props.selectedProjectKey}
         statusFilter={props.statusFilter}

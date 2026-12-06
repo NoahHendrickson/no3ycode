@@ -76,6 +76,8 @@ export function useNo3yStatusGroupedList(input: {
   }> | null;
   readonly searchQuery: string;
   readonly searchMatches: ReadonlyMap<string, unknown>;
+  readonly projectTitleByKey: ReadonlyMap<string, string>;
+  readonly environmentLabelById: ReadonlyMap<EnvironmentId, string> | undefined;
   readonly statusFilter: No3yStatusFilter;
   readonly sortOrder: No3yThreadSortOrder;
   readonly settlementEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -188,6 +190,10 @@ export function useNo3yStatusGroupedList(input: {
         projectRefs: input.projectRefs,
         searchQuery: input.searchQuery,
         matchedThreadKeys: new Set(input.searchMatches.keys()),
+        projectTitleByKey: input.projectTitleByKey,
+        ...(input.environmentLabelById === undefined
+          ? {}
+          : { environmentLabelById: input.environmentLabelById }),
         statusFilter: input.statusFilter,
         sortOrder: input.sortOrder,
         collapsedSections,
@@ -226,6 +232,8 @@ export function useNo3yStatusGroupedList(input: {
       input.projectRefs,
       input.searchQuery,
       input.searchMatches,
+      input.projectTitleByKey,
+      input.environmentLabelById,
       input.statusFilter,
       input.sortOrder,
       collapsedSections,
