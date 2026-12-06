@@ -12,12 +12,9 @@ function readSibling(relativePath: string): string {
 }
 
 describe("fork guard: fork-next-steps", () => {
-  it("draws the offer under a settled reply, from the timeline's entries", () => {
-    expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
-      "<ForkNextStepsProvider",
-    );
+  it("draws the offer under the last reply of a settled turn", () => {
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
-      "{row.assistantCopyStreaming ? null : <ForkReplyNextSteps messageId={row.message.id} />}",
+      "{row.showAssistantMeta ? <ForkReplyNextSteps runId={row.message.runId} /> : null}",
     );
   });
 

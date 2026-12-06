@@ -18,9 +18,6 @@ import {
 import { ForkThreadHostProvider } from "../../custom/threadLaunchCards/ForkThreadHostProvider";
 import { forkLaunchedThreadIds } from "../../custom/threadLaunchCards/threadLaunch.logic";
 /* fork:end fork-thread-launch-cards */
-/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { ForkNextStepsProvider } from "../../custom/nextSteps/ForkNextSteps";
-/* fork:end fork-next-steps */
 
 /**
  * The timeline with the streamed text. ChatView reads the thread through its quiet
@@ -80,20 +77,7 @@ export function ThreadTimeline({
     <ForkThreadHostProvider host={forkThreadHost}>
       <ForkLaunchedThreadIdsContext value={forkLaunchedThreadIds(displayedEntries)}>
         {/* fork:end fork-thread-launch-cards */}
-        {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
-        <ForkNextStepsProvider
-          entries={displayedEntries}
-          threadId={threadDetailRef?.threadId ?? null}
-        >
-          {/* fork:end fork-next-steps */}
-          <MessagesTimeline
-            {...timelineProps}
-            syncing={syncing}
-            timelineEntries={displayedEntries}
-          />
-          {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
-        </ForkNextStepsProvider>
-        {/* fork:end fork-next-steps */}
+        <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
         {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
       </ForkLaunchedThreadIdsContext>
     </ForkThreadHostProvider>

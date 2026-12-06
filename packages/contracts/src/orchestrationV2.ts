@@ -1584,12 +1584,19 @@ export const ForkNextSteps = Schema.Array(ForkNextStep).check(
 );
 export type ForkNextSteps = typeof ForkNextSteps.Type;
 
-/** A thread's open offer, as its work report carries it. */
+/** A thread's open offer, as its shell carries it: plain, so the tool's limits can change. */
 export const ForkNextStepsOffer = Schema.Struct({
-  /** The offering call's turn item. */
+  /** The offering call's turn item, and its turn. */
   id: TurnItemId,
-  offeredAt: IsoDateTime,
-  steps: ForkNextSteps,
+  runId: RunId,
+  steps: Schema.Array(
+    Schema.Struct({
+      label: Schema.String,
+      button: Schema.String,
+      detail: Schema.optional(Schema.String),
+      risky: Schema.optional(Schema.Boolean),
+    }),
+  ),
 });
 export type ForkNextStepsOffer = typeof ForkNextStepsOffer.Type;
 /* fork:end fork-next-steps */
@@ -1641,9 +1648,6 @@ export const OrchestrationV2NotificationSource = kindUnionWithFallback(
           request: Schema.optional(
             Schema.Struct({ id: RuntimeRequestId, kind: ForkWorkRequestKind }),
           ),
-          /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-          nextSteps: Schema.optional(ForkNextStepsOffer),
-          /* fork:end fork-next-steps */
         }),
       ),
       /* fork:end fork-bot-work-reports */
@@ -2642,6 +2646,10 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   latestUserMessageAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Excludes wakes and agent messages that advance latestUserMessageAt through the user role. */
   latestUserAuthoredMessageAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  /** The next steps the thread has open to its owner; absent for none. */
+  forkNextSteps: Schema.optional(ForkNextStepsOffer),
+  /* fork:end fork-next-steps */
   hasActionableProposedPlan: Schema.Boolean,
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestrationV2PendingBackgroundTask)).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),

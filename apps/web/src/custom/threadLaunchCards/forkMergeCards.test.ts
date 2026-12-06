@@ -100,9 +100,10 @@ describe("placeForkMergeCards", () => {
 
 describe("forkThreadRowItems", () => {
   const env = EnvironmentId.make("env");
-  const merged = (id: string, mergedAt: string | null = null) => ({
+  const merged = (id: string, mergedAt: string | null = null, offers = false) => ({
     key: scopedThreadKey(ref(id)),
     mergedAt,
+    offers,
   });
   const drawn = (...args: Parameters<typeof forkThreadRowItems>) =>
     forkThreadRowItems(...args).map((item) =>
@@ -120,7 +121,8 @@ describe("forkThreadRowItems", () => {
   it("draws the list's merges once each in one strip at the first, a carded thread on its card", () => {
     const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
     const rows = [launch("x"), launch("a"), launch("m"), launch("y"), launch("n"), launch("m")];
-    expect(drawn(rows, [card!], [merged("a"), merged("m"), merged("n")], env)).toEqual([
+    // What a carded thread offers gives way to its card too.
+    expect(drawn(rows, [card!], [merged("a", null, true), merged("m"), merged("n")], env)).toEqual([
       "row:row-x",
       "card:row-a",
       "strip:m+n",
@@ -142,6 +144,13 @@ describe("forkThreadRowItems", () => {
     expect(replies()).toEqual([[], [], ["row:row-a"]]);
     expect(replies(merged("a", "2026-12-06T10:01:30Z"))).toEqual([[], ["strip:a"], []]);
     expect(replies(merged("a", third))).toEqual([[], [], ["strip:a"]]);
+    // What it offers next goes under the latest reply about it, after a strip there.
+    expect(replies(merged("a", "2026-12-06T10:01:30Z", true))).toEqual([
+      [],
+      ["strip:a"],
+      ["offer:offer:row-a"],
+    ]);
+    expect(replies(merged("a", third, true))).toEqual([[], [], ["strip:a", "offer:offer:row-a"]]);
     // No time known yet: the latest reply about it.
     expect(replies(merged("a"))).toEqual([[], [], ["strip:a"]]);
   });

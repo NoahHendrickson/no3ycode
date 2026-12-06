@@ -8974,19 +8974,23 @@
     that reason: it would keep the thread waiting until answered.
     A click sends the step's label as the owner's message to the agent that offered it
     (useTellThread). A risky step's button asks once more first; a double-click or held Enter never
-    confirms. The agent's own offer sits under the last reply of the turn that made it, once that
-    turn ends, until someone writes to the thread or it offers again; wakes leave it up.
-    A thread's offer also shows in its project's chat, under the thread's row, which turns its arm
-    down onto the card, even where the reply links the thread. The server reads it into the thread's
-    finished work report (forkWorkReport.nextSteps), carrying it through turns the thread's own work
-    started, since those answer nothing. It reports such a turn at once and never leaves it to
-    another notice. The card holds while the thread rests and its owner has sent it nothing since.
-    A ready-to-merge or merge card for the same thread wins. ProjectionStore's inline_work_output
-    marks the call, so a long turn keeps it loaded and the server reads it without the turn's other
-    tool calls.
+    confirms.
+    Only the server decides whether an offer is open (orchestration-v2/forkOpenNextSteps, a column
+    of ProjectionStore's shell query) and puts it on the thread's shell (forkNextSteps): from the end
+    of the turn that made it until someone writes to the thread, it offers again, or it is settled
+    or archived. Wakes and idle compactions answer nothing, nor does a message taken back. Clients
+    hold no rule of their own, since each copy of it drifted from the others.
+    The agent's own offer sits under the last reply of the turn that made it. A thread's offer also
+    shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
+    where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
+    ready-to-merge or merge card for the same thread wins. The lead hears of a new offer at once, in
+    a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
+    finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
+    its adapter lifts the offer out, as it does send_to_user.
   tier: 3
   files:
     - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
     - apps/web/src/custom/nextSteps/
     - packages/client-runtime/src/forkNextSteps.ts
     - packages/shared/src/forkNextSteps.ts
@@ -8996,14 +9000,16 @@
     - apps/server/src/mcp/toolkits/message/handlers.ts
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
-    - apps/web/src/components/chat/ThreadTimeline.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
     - packages/contracts/src/orchestrationV2.ts
     - packages/client-runtime/src/t3ToolSummary.ts
+    - packages/provider-opencode/src/server/toolItems.ts
+    - packages/provider-opencode/src/server/v2/adapter.ts
     - packages/shared/src/t3McpToolPresentation.ts
   verify:
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
-    - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
+    - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
 - id: fork-bot-crew-rules
   intent: >
     A bot's CREW.md (seeded in its folder with the owner's default limits: no push, pull

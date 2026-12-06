@@ -99,7 +99,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         )}
         {/* fork:end fork-thread-launch-cards */}
         {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
-        {row.assistantCopyStreaming ? null : <ForkReplyNextSteps messageId={row.message.id} />}
+        {row.showAssistantMeta ? <ForkReplyNextSteps runId={row.message.runId} /> : null}
         {/* fork:end fork-next-steps */}
         {row.showAssistantMeta ? (
           <AssistantMessageMeta

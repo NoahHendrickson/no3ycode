@@ -1,7 +1,7 @@
 /**
  * The next steps an agent offers its owner as buttons — see
  * `.fork/customizations.yaml#fork-next-steps`. An offer is the `offer_next_steps` call itself, read
- * from its input: the server puts a thread's offer on its work report, and the clients draw it.
+ * from its input: the server puts a thread's open offer on its shell, and the clients draw it.
  */
 import { ForkNextSteps, type OrchestrationV2TurnItemStatus } from "@t3tools/contracts";
 import * as Option from "effect/Option";

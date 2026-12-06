@@ -142,7 +142,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain("useMergedThreads(props.rows, ctx.activeThreadEnvironmentId)");
+    expect(cards).toContain("useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),");
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );

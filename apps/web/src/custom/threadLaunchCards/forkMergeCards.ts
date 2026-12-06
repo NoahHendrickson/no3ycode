@@ -133,7 +133,8 @@ export function placeForkMergeCards<
   });
 }
 
-/** What a row list draws: a merge card, the list's one merge strip, or a thread's own row. */
+/** What a row list draws: a merge card, the list's one merge strip, a thread's own row, or only
+    the next steps a merged thread offers. */
 type ForkThreadRowItem =
   | { readonly kind: "card"; readonly id: string; readonly card: PlacedForkMergeCard }
   | {
@@ -141,7 +142,7 @@ type ForkThreadRowItem =
       readonly id: string;
       readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
     }
-  | { readonly kind: "row"; readonly id: string; readonly row: ForkThreadRow };
+  | { readonly kind: "row" | "offer"; readonly id: string; readonly row: ForkThreadRow };
 
 /** Whether a merge falls in a reply's window. One with no known time counts as the latest. */
 function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow): boolean {
@@ -152,7 +153,8 @@ function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow
 
 /** A reply's thread rows as drawn. A carded thread's rows give way to its card, at the card's
     anchor row. A merged thread draws no row anywhere: it is one line of the strip at the list's
-    first merge, under the first reply about it after the merge. */
+    first merge, under the first reply about it after the merge. What it offers next goes under the
+    latest reply about it. */
 export function forkThreadRowItems(
   rows: ReadonlyArray<ForkThreadRow>,
   cards: ReadonlyArray<PlacedForkMergeCard>,
@@ -163,7 +165,7 @@ export function forkThreadRowItems(
   for (const card of cards) {
     for (const line of card.lines) cardOf.set(scopedThreadKey(line.threadRef), card);
   }
-  const mergedAtOf = new Map(mergedThreads.map(({ key, mergedAt }) => [key, mergedAt]));
+  const mergedOf = new Map(mergedThreads.map((thread) => [thread.key, thread]));
   const items: ForkThreadRowItem[] = [];
   // By thread, since a replayed launch call gives one thread two rows.
   const strip = new Map<string, ScopedThreadRef>();
@@ -174,16 +176,20 @@ export function forkThreadRowItems(
     const ref = forkThreadRowRef(row, activeEnvironmentId);
     const key = ref === null ? null : scopedThreadKey(ref);
     const card = launch === null || key === null ? undefined : cardOf.get(key);
-    const mergedAt = key === null ? undefined : mergedAtOf.get(key);
+    const merged = key === null ? undefined : mergedOf.get(key);
     if (card !== undefined) {
       if (launch?.mergeOnly !== true && card.anchorRowId === id) {
         items.push({ kind: "card", id, card });
       }
-    } else if (ref !== null && key !== null && mergedAt !== undefined) {
+    } else if (ref !== null && key !== null && merged !== undefined) {
       const mergeWindow = launch?.mergeWindow;
-      if (mergeWindow !== undefined && !mergedWithin(mergedAt, mergeWindow)) continue;
-      stripAt ??= { index: items.length, id };
-      strip.set(key, ref);
+      if (mergeWindow === undefined || mergedWithin(merged.mergedAt, mergeWindow)) {
+        stripAt ??= { index: items.length, id };
+        strip.set(key, ref);
+      }
+      if (merged.offers && launch?.mergeOnly !== true) {
+        items.push({ kind: "offer", id: `offer:${id}`, row });
+      }
     } else if (launch?.mergeOnly !== true) {
       items.push({ kind: "row", id, row });
     }

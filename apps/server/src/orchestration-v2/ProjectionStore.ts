@@ -153,6 +153,9 @@ import {
 } from "./forkBotReport.ts";
 import { FORK_BOT_QUIET_REPLIES, FORK_BOT_THREAD_TAG } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-bots */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { forkNextStepsOfferOf, forkOpenNextStepsColumn } from "./forkOpenNextSteps.ts";
+/* fork:end fork-next-steps */
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import {
   FORK_BOT_WORK_TAG_PREFIX,
@@ -469,10 +472,6 @@ export interface ProjectionRecordFilter {
   readonly turnItemRequestIds?: ReadonlyArray<RuntimeRequestId>;
   readonly turnItemTypes?: ReadonlyArray<OrchestrationV2TurnItem["type"]>;
   readonly turnItemStatuses?: ReadonlyArray<OrchestrationV2TurnItem["status"]>;
-  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  /** Only turn items a client draws inline (inline_work_output), leaving a run's other work unread. */
-  readonly forkInlineWorkOnly?: true;
-  /* fork:end fork-next-steps */
   readonly omitSettledLeafNodes?: boolean;
   /**
    * Skips ended subagents whose completion was acknowledged, delivered or disposed, unless their
@@ -1384,6 +1383,9 @@ type ShellThreadRow = {
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
   readonly fork_bot_report_json: string | null;
   /* fork:end fork-bots */
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  readonly fork_next_steps_payload_json: string | null;
+  /* fork:end fork-next-steps */
 };
 
 type ShellRunRow = {
@@ -2285,6 +2287,9 @@ type ShellThreadState = {
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
   readonly forkBotReport: OrchestrationV2ThreadShell["latestVisibleMessage"];
   /* fork:end fork-bots */
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  readonly forkNextSteps: OrchestrationV2ThreadShell["forkNextSteps"] | null;
+  /* fork:end fork-next-steps */
   readonly goal: OrchestrationV2ThreadShell["goal"];
   readonly itemCount: number;
   readonly runlessItemCount: number;
@@ -2469,6 +2474,9 @@ function shellFromState(input: {
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
     latestVisibleMessage: input.state.forkBotReport,
     /* fork:end fork-bots */
+    /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+    ...(input.state.forkNextSteps == null ? {} : { forkNextSteps: input.state.forkNextSteps }),
+    /* fork:end fork-next-steps */
     latestUserMessageAt: input.state.latestUserMessageAt,
     latestUserAuthoredMessageAt: input.state.latestUserAuthoredMessageAt,
     hasActionableProposedPlan: input.state.hasActionableProposedPlan,
@@ -4011,9 +4019,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         ${filter?.turnItemRunId === undefined ? sql`` : sql`AND run_id = ${filter.turnItemRunId}`}
         ${filter?.turnItemNodeIds === undefined ? sql`` : sql`AND node_id IN (SELECT value FROM json_each(${encodeIdList(filter.turnItemNodeIds)}))`}
         ${filter?.turnItemRunIds === undefined ? sql`` : turnItemRunIdsMatch(threadId, filter.turnItemRunIds)}
-        /* fork:begin fork-next-steps: see .fork/customizations.yaml#fork-next-steps */
-        ${filter?.forkInlineWorkOnly === undefined ? sql`` : sql`AND inline_work_output = 1`}
-        /* fork:end fork-next-steps */
     `;
 
     // SQLite seeks no OR of `run_id IN (...)` and `run_id IS NULL` on the run index and walks the
@@ -9359,6 +9364,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 LIMIT 1
               ) END AS fork_bot_report_json
               -- fork:end fork-bots
+              -- fork:begin fork-next-steps
+              , ${forkOpenNextStepsColumn(sql, isIdleCompactionMessage)} AS fork_next_steps_payload_json
+              -- fork:end fork-next-steps
             FROM orchestration_v2_projection_threads t
             LEFT JOIN orchestration_v2_projection_runs active ON active.run_id = (
               SELECT r.run_id
@@ -10205,6 +10213,14 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
           forkBotReport: yield* forkBotReportFromRow(row.fork_bot_report_json),
           /* fork:end fork-bots */
+          /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+          forkNextSteps:
+            row.fork_next_steps_payload_json === null
+              ? null
+              : forkNextStepsOfferOf(
+                  yield* decodeTurnItemPayload(row.fork_next_steps_payload_json),
+                ),
+          /* fork:end fork-next-steps */
           runningSubagentCount,
           providerInstanceHistory: providerInstanceHistoryForShell({
             threadId: thread.id,

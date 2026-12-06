@@ -3,8 +3,8 @@
  * props only, so Storybook draws it on its own.
  */
 import { forkConfirmLabel } from "@t3tools/client-runtime/fork-next-steps";
-import type { ForkNextSteps } from "@t3tools/contracts";
-import { useState } from "react";
+import type { ForkNextStepsOffer } from "@t3tools/contracts";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
@@ -13,7 +13,7 @@ import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/threadCardViews";
 
 /** One row per step, its button on the right; a risky step's button asks once more first. */
 export function ForkNextStepsCardView(props: {
-  readonly steps: ForkNextSteps;
+  readonly steps: ForkNextStepsOffer["steps"];
   /** The step already sent, by its place; null while the offer is open. */
   readonly sent: number | null;
   readonly disabled: boolean;
@@ -23,6 +23,16 @@ export function ForkNextStepsCardView(props: {
   readonly className?: string;
 }) {
   const [confirming, setConfirming] = useState<number | null>(props.defaultConfirming ?? null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens on the document for a press elsewhere, which disarms: Safari focuses no clicked button, so its blur never comes
+  useEffect(() => {
+    if (confirming === null) return;
+    const disarm = (event: PointerEvent) => {
+      if (!confirmRef.current?.contains(event.target as Node)) setConfirming(null);
+    };
+    document.addEventListener("pointerdown", disarm, true);
+    return () => document.removeEventListener("pointerdown", disarm, true);
+  }, [confirming]);
   return (
     <ul
       className={cn(FORK_THREAD_CARD_SURFACE, "@container", props.className)}
@@ -45,6 +55,7 @@ export function ForkNextStepsCardView(props: {
               )}
             </div>
             <Button
+              ref={confirming === index ? confirmRef : undefined}
               size="sm"
               variant={confirms ? "destructive" : index === 0 ? "default" : "outline"}
               className="min-w-20 @max-sm:self-end"
