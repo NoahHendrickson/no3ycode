@@ -1,11 +1,12 @@
 /**
  * A launched thread's PR, ready to merge, acted on from the conversation that started it — see
- * `.fork/customizations.yaml#fork-thread-launch-cards`. One slim line under the thread's row, made
- * of the composer's own controls: its PR chip, a merge chip that asks the owning thread to merge
- * (it checks once more first), and an outlined Go to thread chip.
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. A card headed by the thread, in place of
+ * its row, holding the composer's own controls: its PR chip, a merge chip that asks the owning
+ * thread to merge (it checks once more first), and an outlined Go to thread chip.
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type { ReactNode } from "react";
 import {
   AuthOrchestrationOperateScope,
   type ProjectId,
@@ -29,6 +30,8 @@ export function ForkThreadReadyToMerge(props: {
   readonly link: ThreadPullRequestLink;
   readonly ready: boolean;
   readonly onOpenThread: () => void;
+  /** The thread the card is for, heading it. */
+  readonly head: ReactNode;
 }) {
   const { thread, link } = props;
   const { environmentId } = thread;
@@ -45,6 +48,7 @@ export function ForkThreadReadyToMerge(props: {
   const offersMerge = useOffersMerge(environmentId, thread.projectId, link);
   return (
     <ForkThreadReadyToMergeView
+      head={props.head}
       pullRequestChip={
         <ThreadPullRequestChip
           pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}

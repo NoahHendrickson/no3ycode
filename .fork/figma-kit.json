@@ -327,7 +327,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "9a83682f1bb3fc10",
+    "hash": "b66db825b7f8debc",
     "node": null,
     "reason": "New card (2026-12-05); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
   },
@@ -342,8 +342,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "74dcfb028b142482",
-    "node": "563:10497"
+    "hash": "da479299f4632058",
+    "node": null,
+    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
     "hash": "6375b002f2311f8a",
@@ -398,9 +399,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "683b62fcc4113056",
+    "hash": "5b50075297700ebc",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "Kit set 327:732's Thread link is still the neutral chip; the underlined link with the thread icon (owner, 2026-12-05) needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": {
     "hash": "b82ad6c866452318",
@@ -421,11 +422,11 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "cc08d2c3d0a124e9",
+    "hash": "d34978a4a5343987",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "4d74b7d475cba61c",
+    "hash": "dedb9b76a60f1ef8",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

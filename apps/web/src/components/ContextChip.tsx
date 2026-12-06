@@ -45,6 +45,9 @@ const contextChipVariants = cva(
         capsule:
           // oxlint-disable-next-line shadcn/no-arbitrary-values -- the reply's inline code chip (theme.custom.css#fork-inline-code-chip) in the --fork-chip-* tone, else neutral
           "gap-[0.3em] rounded-[5px] bg-[color-mix(in_srgb,var(--fork-chip-hue,var(--foreground))_12%,transparent)] px-1.5 leading-[1.3] font-[weight:inherit] no-underline [font-size:0.95em] [--context-chip-ink:var(--fork-chip-ink-light,var(--foreground))] dark:bg-[color-mix(in_srgb,var(--fork-chip-hue,var(--foreground))_16%,transparent)] dark:not-data-[state=invalid]:[--context-chip-ink:var(--fork-chip-ink-dark,var(--foreground))]",
+        // An ordinary thread linked in a reply: the reply's text as a link, its underline always shown.
+        // oxlint-disable-next-line shadcn/no-arbitrary-values -- keeps the prose's own weight, as the capsule does
+        link: "font-[weight:inherit] not-data-[state=invalid]:[--context-chip-ink:currentColor] [&_svg]:opacity-60 [&>[data-slot=context-chip-label]]:decoration-current/40",
         /* fork:end no3y-subagent-link-chip */
       },
       state: {
@@ -62,7 +65,7 @@ interface ContextChipProps extends useRender.ComponentProps<"span"> {
   kind?: ContextChipKind;
   state?: "unresolved" | "invalid";
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
-  shape?: "inline" | "bubble" | "capsule" | undefined;
+  shape?: "inline" | "bubble" | "capsule" | "link" | undefined;
   /* fork:end no3y-subagent-link-chip */
 }
 
