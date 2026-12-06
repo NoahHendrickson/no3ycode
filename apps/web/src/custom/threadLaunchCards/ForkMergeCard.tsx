@@ -136,6 +136,8 @@ export function MergeCardLine(props: {
   /** The card lets a ready line offer its own Merge. */
   readonly offersMerge: boolean;
   readonly hostRef: ScopedThreadRef | null;
+  /** In the "needs you" card (ForkMergeCardLineView's `stacked`). */
+  readonly stacked?: boolean;
 }) {
   const { threadRef, pr, stage } = props.line;
   const thread = useQuietThreadShell(threadRef);
@@ -179,6 +181,7 @@ export function MergeCardLine(props: {
       }
       tone={lineTone(stage, props.now)}
       onOpenThread={openThread}
+      stacked={props.stacked}
     />
   );
 }

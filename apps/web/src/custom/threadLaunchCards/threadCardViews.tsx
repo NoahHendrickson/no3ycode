@@ -311,13 +311,20 @@ export function ForkMergeCardLineView(props: {
   readonly onOpenThread: () => void;
   /** Muted words before the action, e.g. how long it has waited. */
   readonly note?: string | undefined;
+  /** A "needs you" line: inset as the request cards it opens, roomy enough for its action, and its
+      chip after the title so every thread's mark lines up. */
+  readonly stacked?: boolean | undefined;
 }) {
+  const stacked = props.stacked === true;
   return (
     <li
-      className="flex min-w-0 items-center gap-2 border-t border-border px-3 py-1.5 text-sm first:border-t-0"
+      className={cn(
+        "flex min-w-0 items-center gap-2 border-t border-border text-sm first:border-t-0",
+        stacked ? "min-h-11 px-4 py-1" : "px-3 py-1.5",
+      )}
       data-fork-merge-card-line={props.tone}
     >
-      {props.chip}
+      {stacked ? null : props.chip}
       <button
         type="button"
         className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
@@ -326,12 +333,13 @@ export function ForkMergeCardLineView(props: {
         {props.mark}
         <span className="truncate">{props.title}</span>
       </button>
+      {stacked ? props.chip : null}
       {props.note === undefined ? null : (
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
       )}
       {props.action != null ? (
         // The chip is taller than a line's text; the line keeps its height.
-        <span className="-my-1 flex shrink-0">{props.action}</span>
+        <span className={cn("flex shrink-0", !stacked && "-my-1")}>{props.action}</span>
       ) : (
         <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
       )}
@@ -354,7 +362,12 @@ export function ForkMergeCardView(props: {
   const folded = props.lines === null;
   const header =
     props.onToggle === undefined ? (
-      <div className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2 py-2 text-sm",
+          props.kind === "needs-you" ? "px-4" : "px-3",
+        )}
+      >
         <span className="min-w-0 truncate">{props.title}</span>
         <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
           {props.aside}
@@ -424,10 +437,11 @@ export function ForkNeedsYouToggleView(props: {
       // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
       aria-label={props.request === "question" ? "Answer" : "Review"}
       aria-expanded={props.open}
-      className="flex size-6 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:text-foreground"
+      // The size of the question's own Dismiss, so the two line up.
+      className="flex size-7 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:text-foreground"
       onClick={props.onClick}
     >
-      <Caret aria-hidden className="size-3.5" />
+      <Caret aria-hidden className="size-4" />
     </button>
   );
 }

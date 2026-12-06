@@ -62,6 +62,7 @@ export function ForkNeedsYouCard(props: {
               now={false}
               offersMerge={linesMerge}
               hostRef={props.hostRef}
+              stacked
             />
           );
         }
@@ -108,6 +109,7 @@ function AskLineItem(props: {
         }
         tone="now"
         onOpenThread={openThread}
+        stacked
       />
       {props.open && thread !== null ? (
         <ForkNeedsYouRequestView request={request}>

@@ -156,6 +156,7 @@ function AskLine(props: {
       action={<ForkNeedsYouToggleView request={props.request} open={props.open} onClick={noop} />}
       tone="now"
       onOpenThread={noop}
+      stacked
     />
   );
 }
@@ -190,6 +191,7 @@ function NeedsYouCard() {
             action={<ForkMergeRequestChipView sent={false} disabled={false} onClick={noop} />}
             tone="later"
             onOpenThread={noop}
+            stacked
           />
         </>
       }
