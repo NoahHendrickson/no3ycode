@@ -838,7 +838,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   /* fork:end fork-working-row-last */
   /* fork:begin fork-transcript-spacing — see .fork/customizations.yaml#fork-transcript-spacing */
-  const rows = forkSpaceTranscript(foldedRows);
+  const rows = forkSpaceTranscript(foldedRows, forkThreadHost);
   /* fork:end fork-transcript-spacing */
   /* fork:begin fork-transcript-row-motion — see .fork/customizations.yaml#fork-transcript-row-motion */
   const rowMotion = useTimelineRowMotion(rows, listIdentityKey, forkTimelineSynced);
