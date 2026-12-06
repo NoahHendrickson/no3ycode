@@ -76,8 +76,8 @@ function ForkNextStepsCard(props: {
   );
 }
 
-/** The conversation's own offer, under the last reply of the turn that made it; lined up with the
-    composer, so it cancels the reply's inset. */
+/** The conversation's own offer, under the last reply of the turn that made it, or under the tool
+    calls that follow that reply. Lined up with the composer, so it cancels the reply's inset. */
 export function ForkReplyNextSteps(props: { readonly runId: RunId | null }) {
   const threadRef = use(TimelineRowCtx).threadRef ?? null;
   const offer = useQuietThreadShell(threadRef)?.source.forkNextSteps;

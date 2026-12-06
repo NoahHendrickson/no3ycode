@@ -214,6 +214,9 @@ export function AssistantMetaTimelineRow({
 }) {
   return (
     <div className="px-1">
+      {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+      <ForkReplyNextSteps runId={row.message.runId} />
+      {/* fork:end fork-next-steps */}
       <AssistantMessageMeta
         className="mt-0.5"
         projectedItem={row.projectedItem}

@@ -12,7 +12,10 @@ function readSibling(relativePath: string): string {
 }
 
 describe("fork guard: fork-next-steps", () => {
-  it("draws the offer under the last reply of a settled turn", () => {
+  it("draws the offer under the last reply of a settled turn, or the tool calls after it", () => {
+    expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
+      "\n      <ForkReplyNextSteps runId={row.message.runId} />",
+    );
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
       "{row.showAssistantMeta ? <ForkReplyNextSteps runId={row.message.runId} /> : null}",
     );
