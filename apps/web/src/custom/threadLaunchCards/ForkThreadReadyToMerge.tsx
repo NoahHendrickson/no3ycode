@@ -5,30 +5,19 @@
  * (it checks once more first), and an outlined Go to thread chip.
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  sourceControlClients,
-  UNKNOWN_SOURCE_CONTROL_CLIENT,
-} from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   AuthOrchestrationOperateScope,
-  type RunId,
+  type ProjectId,
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 
-import { create } from "zustand";
-
-import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
-import { toastManager } from "~/components/ui/toast";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useEnvironmentScope } from "~/state/session";
-import { useUiStateStore } from "~/uiStateStore";
 
-import { useTellThread } from "../useTellThread";
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
-import { useThreadAutoMerge } from "../threadAutoMerge";
-import { threadMergeRequestText } from "@t3tools/client-runtime/fork-thread-launches";
+import { type MergeRequest, useMergeSent, useOffersMerge, useSendMerges } from "./mergeRequests";
 import { ForkMergeRequestChipView, ForkThreadReadyToMergeView } from "./threadCardViews";
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
@@ -51,19 +40,9 @@ export function ForkThreadReadyToMerge(props: {
     linkedPullRequest: null,
     branchPullRequest: null,
   });
-  const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
-  const tellThread = useTellThread();
-  const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const resolveProjectDefault = usePullRequestDefaultMergeMethodResolver(
-    environmentId,
-    thread.projectId,
-  );
-  // Merge holds while the host is set to merge it on its own, as the composer's pill does.
-  const autoMerge = useThreadAutoMerge(environmentId, thread.projectId, link);
-  const host =
-    sourceControlClients.findByChangeRequestUrl(link.url) ?? UNKNOWN_SOURCE_CONTROL_CLIENT;
-  const offersMerge =
-    autoMerge === null && link.stack === null && host.changeRequestActions.has("merge");
+  const threadRef = scopeThreadRef(environmentId, thread.id);
+  const openPrLink = useOpenPrLink(threadRef);
+  const offersMerge = useOffersMerge(environmentId, thread.projectId, link);
   return (
     <ForkThreadReadyToMergeView
       pullRequestChip={
@@ -79,19 +58,9 @@ export function ForkThreadReadyToMerge(props: {
       mergeChip={
         offersMerge ? (
           <ForkMergeRequestChip
-            disabled={!canSend || !props.ready}
-            sentKey={`${environmentId}:${thread.id}:${link.url}`}
-            latestRunId={thread.latestRun?.runId ?? null}
-            onSend={() =>
-              tellThread(
-                scopeThreadRef(environmentId, thread.id),
-                // The PR list's choice: the project default, else the method last used there.
-                threadMergeRequestText(
-                  link,
-                  resolveProjectDefault() ?? useUiStateStore.getState().pullRequestMergeMethod,
-                ),
-              )
-            }
+            request={{ threadRef, link, latestRunId: thread.latestRun?.runId ?? null }}
+            projectId={thread.projectId}
+            holds={!props.ready}
           />
         ) : null
       }
@@ -100,48 +69,37 @@ export function ForkThreadReadyToMerge(props: {
   );
 }
 
-/** Merges sent, by `environmentId:threadId:url`, each with the thread's latest run when it was
-    sent: outside the chip, since the conversation list remounts its rows. */
-const useSentMerges = create<{ readonly sentAt: Readonly<Record<string, RunId | null>> }>(() => ({
-  sentAt: {},
-}));
-
-function markMergeSent(key: string, latestRunId: RunId | null): void {
-  useSentMerges.setState((state) => ({ sentAt: { ...state.sentAt, [key]: latestRunId } }));
-}
-
-function clearMergeSent(key: string): void {
-  useSentMerges.setState((state) => ({
-    sentAt: Object.fromEntries(Object.entries(state.sentAt).filter(([sent]) => sent !== key)),
-  }));
-}
-
-/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up (a new
-    latest run), on a remounted row too, and a failed send offers it again. */
+/** Merge PR for `request`, held while the PR is not ready (`holds`) or this viewer may not ask. */
 export function ForkMergeRequestChip(props: {
-  readonly disabled: boolean;
-  readonly sentKey: string;
-  readonly latestRunId: RunId | null;
-  readonly onSend: () => Promise<boolean>;
+  readonly request: MergeRequest;
+  readonly projectId: ProjectId | null;
+  readonly holds: boolean;
 }) {
-  const { sentKey, latestRunId } = props;
-  const sent = useSentMerges(
-    (state) => sentKey in state.sentAt && state.sentAt[sentKey] === latestRunId,
-  );
-  const send = async () => {
-    // Marked before the send, so a row remounted while it is in flight holds too.
-    markMergeSent(sentKey, latestRunId);
-    if (await props.onSend()) return;
-    clearMergeSent(sentKey);
-    toastManager.add({
-      type: "error",
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-      title: "Could not send the merge to the thread",
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-      description: "Try again, or open the thread and ask it there.",
-    });
-  };
+  const { environmentId } = props.request.threadRef;
+  const canSend = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const send = useSendMerges(environmentId, props.projectId);
   return (
-    <ForkMergeRequestChipView sent={sent} disabled={props.disabled} onClick={() => void send()} />
+    <MergeRequestChip
+      request={props.request}
+      disabled={!canSend || props.holds}
+      onSend={() => send([props.request])}
+    />
+  );
+}
+
+/** Merge PR, sent once: it holds "Sent to thread" until the thread picks the message up, on a
+    remounted row too, and a failed send offers it again. */
+export function MergeRequestChip(props: {
+  readonly request: MergeRequest;
+  readonly disabled: boolean;
+  readonly onSend: () => Promise<void>;
+}) {
+  const sent = useMergeSent([props.request]);
+  return (
+    <ForkMergeRequestChipView
+      sent={sent}
+      disabled={props.disabled}
+      onClick={() => void props.onSend()}
+    />
   );
 }

@@ -183,6 +183,7 @@ import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThr
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkThreadRowList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
+import { forkMergeCardPlacesKey } from "~/custom/threadLaunchCards/forkMergeCards";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import { useNoeyLessZen } from "~/custom/noeyLessZen";
@@ -1257,6 +1258,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */
     onOpenTurnDiff,
     /* fork:end fork-inline-turn-diff */
+    /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
+    forkMergeCardPlacesKey: forkMergeCardPlacesKey(rows, activeThreadEnvironmentId),
+    /* fork:end fork-thread-launch-cards */
     onOpenThread,
     renderHtmlRender,
     turnItemSource,

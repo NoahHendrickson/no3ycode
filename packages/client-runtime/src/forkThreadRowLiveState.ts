@@ -89,9 +89,13 @@ export function threadRowLiveState(
   readonly activity: string | null;
   readonly ready: ThreadPullRequestLink | null;
   readonly open: ThreadPullRequestLink | null;
+  /** Its turn has settled or parked on its PR, and no background work that could change the PR runs. */
+  readonly idle: boolean;
 } {
-  if (thread === null) return { activity: null, ready: null, open: null };
-  if (thread.archivedAt != null) return { activity: "Archived", ready: null, open: null };
+  if (thread === null) return { activity: null, ready: null, open: null, idle: false };
+  if (thread.archivedAt != null) {
+    return { activity: "Archived", ready: null, open: null, idle: false };
+  }
   const { activity, busy } = backgroundWork(
     thread.pendingBackgroundTasks.filter((task) => !isPullRequestWatchTask(task)),
   );
@@ -101,6 +105,7 @@ export function threadRowLiveState(
   const current = resolveThreadOwnedCurrentPullRequestLink(thread);
   return {
     activity,
+    idle,
     ready:
       idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
         ? current
@@ -122,9 +127,18 @@ export function readyCardLink(
   },
   seen: Set<string>,
 ): ThreadPullRequestLink | null {
-  if (live.ready !== null) {
-    seen.add(live.ready.url);
-    return live.ready;
-  }
+  if (live.ready !== null) seen.add(live.ready.url);
+  return shownReadyCardLink(live, seen);
+}
+
+/** readyCardLink without recording the PR as shown, for a derive that must not write. */
+export function shownReadyCardLink(
+  live: {
+    readonly ready: ThreadPullRequestLink | null;
+    readonly open: ThreadPullRequestLink | null;
+  },
+  seen: ReadonlySet<string>,
+): ThreadPullRequestLink | null {
+  if (live.ready !== null) return live.ready;
   return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }

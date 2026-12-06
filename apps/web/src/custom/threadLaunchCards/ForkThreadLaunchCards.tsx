@@ -31,24 +31,27 @@ import {
   forkWorkReportThreadIds,
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
+import { ForkMergeCard } from "./ForkMergeCard";
+import { substituteMergeCards, useForkMergeCards } from "./forkMergeCards";
 import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
+import { readyCardsShown } from "./mergeRequests";
 import {
   readyCardLink,
   threadRowLiveState,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import { threadLaunchActivityLine } from "@t3tools/client-runtime/fork-thread-launches";
-import { type ForkThreadRow } from "./threadLaunch.logic";
+import {
+  type ForkThreadLaunch,
+  threadLaunchActivityLine,
+} from "@t3tools/client-runtime/fork-thread-launches";
+import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
 import {
   ForkThreadHookRowView,
   ForkThreadRowMark,
   HookedCard,
   PendingLaunchRow,
 } from "./threadCardViews";
-
-/** PRs whose ready-to-merge card has shown, so a remounted row keeps it. */
-const readyCardsShown = new Set<string>();
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -93,14 +96,7 @@ export function ForkThreadHookRow(props: {
   const openPrLink = useOpenPrLink(threadRef);
   const thread = useQuietThreadShell(threadRef);
   const threadKey = scopedThreadKey(threadRef);
-  const localVisit = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
-  const cardStatus =
-    thread === null
-      ? null
-      : resolveSidebarV2CardStatus(thread, {
-          lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisit),
-          wokeAt: null,
-        });
+  const cardStatus = useForkThreadRowStatus(thread, threadKey);
   const status = cardStatus?.topStatus ?? null;
   const title = thread?.title ?? props.fallbackTitle ?? "Thread";
   const error =
@@ -146,9 +142,20 @@ export function ForkThreadHookRow(props: {
   );
 }
 
+/** A thread row's status, read as the sidebar card reads it, with this device's last visit. */
+export function useForkThreadRowStatus(thread: EnvironmentThreadShell | null, threadKey: string) {
+  const localVisit = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
+  return thread === null
+    ? null
+    : resolveSidebarV2CardStatus(thread, {
+        lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisit),
+        wokeAt: null,
+      });
+}
+
 /** The provider the thread runs on, ahead of its name, wearing the thread's status; the status
     alone until the provider is known. */
-function ThreadMark(props: {
+export function ThreadMark(props: {
   readonly thread: EnvironmentThreadShell;
   readonly status: SidebarV2TopStatusMark | null;
   readonly seed: string;
@@ -168,31 +175,46 @@ export function ForkThreadRowList(props: {
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
+  // A thread in a merge card draws no row; the card stands in for them all under the latest
+  // reply that holds one of their rows.
+  const shown = substituteMergeCards(
+    props.rows,
+    useForkMergeCards(ctx.forkMergeCardPlacesKey),
+    ctx.activeThreadEnvironmentId,
+  );
+  if (shown.length === 0) return null;
   return (
     <ul
       className={cn("flex flex-col gap-px ps-1", props.className)}
       data-fork-thread-launch-cards=""
     >
-      {props.rows.map((row) => (
+      {shown.map(({ row, card }) => (
         <li key={row.id} className="max-w-full">
-          {row.kind === "report" ? (
+          {card !== null ? (
+            <ForkMergeCard card={card} hostRef={ctx.threadRef} />
+          ) : row.kind === "report" ? (
             <ReportThreadRow report={row.report} label={row.label} />
-          ) : row.launch.threadId === null ? (
-            <PendingLaunchRow launch={row.launch} />
           ) : (
-            <ForkThreadHookRow
-              kind="launch"
-              threadRef={scopeThreadRef(
-                row.launch.environmentId ?? ctx.activeThreadEnvironmentId,
-                row.launch.threadId,
-              )}
-              fallbackTitle={row.launch.title}
-              hostRef={ctx.threadRef}
-            />
+            <LaunchThreadRow launch={row.launch} />
           )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A launch's thread row; a placeholder while the launch is pending. */
+function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch }) {
+  const ctx = use(TimelineRowCtx);
+  const threadRef = launchThreadRef(props.launch, ctx.activeThreadEnvironmentId);
+  if (threadRef === null) return <PendingLaunchRow launch={props.launch} />;
+  return (
+    <ForkThreadHookRow
+      kind="launch"
+      threadRef={threadRef}
+      fallbackTitle={props.launch.title}
+      hostRef={ctx.threadRef}
+    />
   );
 }
 

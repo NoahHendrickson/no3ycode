@@ -125,3 +125,21 @@ export function threadMergeRequestText(
     "of merging."
   );
 }
+
+/** What a ready group's Merge all sends each thread after the first: wait for the PR before it,
+    which the owner approved merging first, then bring its own up to date and merge it. Watching
+    the earlier PR is also what lets the conversation show the queue (forkMergeCards). */
+export function threadMergeAfterRequestText(
+  link: { readonly number: number; readonly url: string },
+  after: { readonly number: number; readonly url: string },
+  method: PullRequestMergeMethod,
+): string {
+  return (
+    `Merge PR #${link.number} (${link.url}) once PR #${after.number} (${after.url}) has merged. ` +
+    "The owner approved merging them in that order. Watch the earlier PR with " +
+    "watch_pull_request so you wake when it merges. Then update your branch from its base, fix " +
+    "any conflicts, and wait for the required checks. Do one last check first: checks green, " +
+    "review comments answered, mergeable and up to date with its base. If all is good, merge it " +
+    `(merge method: ${method}); if not, fix what you can or report back instead of merging.`
+  );
+}
