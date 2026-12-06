@@ -31,3 +31,12 @@
 :root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row="compact"] [data-fork-sprint-tile] {
   margin-left: calc(var(--spacing) * -1.25);
 }
+
+/* The stage header's title chevron hides until hover upstream; after a sprint's tile it always
+   shows, so the project name reads as the menu it opens. */
+:root[data-fork="noahhendrickson-t3code"]
+  :is([data-fork-sprint-header-tile], [data-fork-sprint-tile])
+  ~ *
+  [data-thread-title-chevron] {
+  opacity: 1;
+}

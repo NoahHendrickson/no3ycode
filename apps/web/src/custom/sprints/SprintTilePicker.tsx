@@ -123,6 +123,7 @@ export function SprintTilePicker(props: {
   return (
     <Popover>
       <PopoverTrigger
+        data-fork-sprint-header-tile
         aria-label={gt`Change the tile`}
         // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
         className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"

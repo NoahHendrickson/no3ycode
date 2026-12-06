@@ -24,6 +24,8 @@ const header = readSibling("../custom/bots/BotHeaderIcon.tsx");
 const create = readSibling("../custom/sprints/useCreateSprint.ts");
 const refresh = readSibling("../custom/sprints/useRefreshSprintRules.ts");
 const mobileRows = readSibling("../../../mobile/fork/No3yHostSections.tsx");
+const chatView = readSibling("../components/ChatView.tsx");
+const tileCss = readSibling("../custom/sprints/SprintTile.css");
 
 describe("fork guard: fork-sprint-tiles", () => {
   it("is registered in the manifest", () => {
@@ -56,6 +58,11 @@ describe("fork guard: fork-sprint-tiles", () => {
     expect(sidebar).toContain(
       `compact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
     );
+  });
+
+  it("keeps a sprint's stage header tight to its edges, with the title chevron always shown", () => {
+    expect(chatView).toContain('forkSprintRef !== null && "px-3 sm:px-3"');
+    expect(tileCss).toContain("[data-thread-title-chevron]");
   });
 
   it("makes the tile when a sprint is created, and keeps it current on refresh", () => {
