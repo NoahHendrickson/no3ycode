@@ -19,7 +19,7 @@ import {
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import type { No3yHostKind } from "./no3yHostSheet";
 import { no3yQuietFeed } from "./no3yQuietTranscript";
-import { createNo3yThreadRowPlacer } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer, no3yWorkGroup } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -156,7 +156,20 @@ function shown(
   );
   const { feed } = quiet;
   const rows = createNo3yThreadRowPlacer()(
-    deriveThreadFeedPresentation(feed, latestRun, new Set(), new Set(), latestRun?.startedAt),
+    deriveThreadFeedPresentation(
+      feed,
+      latestRun,
+      new Set(),
+      new Set(),
+      latestRun?.startedAt,
+      false,
+      undefined,
+      {
+        toolCallVisibility: "showAll",
+        revealedMessageId: null,
+        workGroup: no3yWorkGroup,
+      },
+    ),
     feed,
     latestRun,
     environmentId,
@@ -194,7 +207,7 @@ describe("no3yQuietFeed", () => {
         ...quietWake("wake-2", 6, "child-a"),
         ...quietWake("wake-3", 8, "child-a"),
       ]),
-    ).toEqual(["message-user-run-1", "run-fold:run-1", "message-reply-run-1 [child-a]"]);
+    ).toEqual(["message-user-run-1", "message-reply-run-1 [child-a]"]);
   });
 
   it("keeps a wake that had news, and its report joins that reply", () => {
@@ -207,12 +220,7 @@ describe("no3yQuietFeed", () => {
         report("wake-2", 6, "child-a"),
         reply("wake-2", 7, "The build is green"),
       ]),
-    ).toEqual([
-      "message-user-run-1",
-      "run-fold:run-1",
-      "message-reply-run-1",
-      "message-reply-wake-2 [child-a]",
-    ]);
+    ).toEqual(["message-user-run-1", "message-reply-run-1", "message-reply-wake-2 [child-a]"]);
   });
 
   it("keeps an unlaunched thread's latest report as its row, under the reply before", () => {

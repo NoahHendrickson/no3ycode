@@ -23,10 +23,8 @@ describe("no3y-sprint-transcript-rows", () => {
     expect(feed).toMatch(/threadHost === null\s*\?\s*no3yPresentedFeed\s*:\s*placeThreadRows\(/u);
   });
 
-  it("folds a host's feed without its started launches, which the placer still reads", () => {
-    expect(feed).toContain(
-      "threadHost === null ? no3yHostFeed : withoutNo3yLaunches(no3yHostFeed)",
-    );
+  it("folds a host's feed without its launches and reports, which the placer still reads", () => {
+    expect(feed).toContain("...(no3yHost ? { workGroup: no3yWorkGroup } : {}),");
     expect(feed).toMatch(/placeThreadRows\(\s*no3yPresentedFeed,\s*no3yHostFeed,/u);
   });
 

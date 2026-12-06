@@ -17,7 +17,7 @@ import {
   deriveThreadFeedPresentation,
   type ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import { createNo3yThreadRowPlacer, withoutNo3yLaunches } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer, no3yWorkGroup } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -126,11 +126,18 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
   const latestRun = live === null ? null : liveRun(live);
   const rows = createNo3yThreadRowPlacer()(
     deriveThreadFeedPresentation(
-      withoutNo3yLaunches(feed),
+      feed,
       latestRun,
       new Set(),
       new Set(),
       latestRun?.startedAt,
+      false,
+      undefined,
+      {
+        toolCallVisibility: "showAll",
+        revealedMessageId: null,
+        workGroup: no3yWorkGroup,
+      },
     ),
     feed,
     latestRun,
@@ -272,12 +279,20 @@ describe("placeNo3yThreadRows", () => {
     ]);
   });
 
-  it("takes report notices out of the work rows it draws them for", () => {
-    const feed = feedOf([report("run-1", 1, "child-x"), reply("run-1", 2)]);
-    const expanded = deriveThreadFeedPresentation(feed, null, new Set([RunId.make("run-1")]));
-    expect(expanded.some((row) => row.type === "activity-group")).toBe(true);
-    const rows = createNo3yThreadRowPlacer()(expanded, feed, null, environmentId);
-    expect(rows.some((row) => row.type === "activity-group")).toBe(false);
+  it("folds the text before a launch, and keeps a launch that holds the turn's unloaded work", () => {
+    const plan = { ...reply("run-1", 2, "The plan. ".repeat(29)), id: TurnItemId.make("plan") };
+    const first = { ...plan, messageId: MessageId.make("message-plan") };
+    expect(
+      placed([prompt("run-1", 1), first, launch("run-1", 3, "child-a"), reply("run-1", 4)]),
+    ).toEqual(["message-user-run-1", "run-fold:run-1", "message-reply-run-1 [thread:child-a]"]);
+    const deferredWork = { cursor: "rest", itemCount: 200, lastOrdinal: 400 };
+    expect(
+      placed([
+        prompt("run-1", 1),
+        { ...launch("run-1", 2, "child-a"), deferredWork },
+        reply("run-1", 3),
+      ]),
+    ).toEqual(["message-user-run-1", "run-fold:run-1", "message-reply-run-1 [thread:child-a]"]);
   });
 
   it("returns the presentation untouched with no launches or reports", () => {

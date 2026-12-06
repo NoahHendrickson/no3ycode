@@ -263,7 +263,7 @@ import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
 import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
-import { createNo3yThreadRowPlacer, withoutNo3yLaunches } from "../../../fork/no3yThreadRows";
+import { createNo3yThreadRowPlacer, no3yWorkGroup } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { No3yNextSteps } from "../../../fork/No3yNextSteps";
@@ -1509,7 +1509,6 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
     });
   };
   const models = useModelMentions(props.environmentId, props.markdown);
-  const threadIcons = useThreadChipIcons(props.environmentId, liveMarkdown);
   const withGallery = useFilePreviewGallery();
   const onImagePress = props.linkHandlers.onImagePress;
   const linkHandlers: MarkdownLinkHandlers = {
@@ -1521,9 +1520,8 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
     linkCustomization: (href) =>
       /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
       subagentChips.customization(href) ??
-      no3yThreadLinkCustomization(href, props.markdownStyles.nativeTextStyle.linkColor) ??
-      /* fork:end no3y-subagent-link-chip */
-      withChipIcon(props.linkHandlers.linkCustomization?.(href), threadIcons.get(href)),
+      no3yThreadLinkCustomization(href, props.markdownStyles.nativeTextStyle.linkColor),
+    /* fork:end no3y-subagent-link-chip */
   };
 
   return (
@@ -3374,6 +3372,9 @@ function useThreadFeedPresentation(
   expandedTurnIds: ReadonlySet<RunId>,
   expandedWorkGroups: Record<string, boolean>,
   revealedMessageId: MessageId | null,
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  no3yHost: boolean,
+  /* fork:end no3y-sprint-transcript-rows */
 ) {
   const [feedCache] = useState(createThreadFeedCache);
   const messages = useMessages();
@@ -3392,7 +3393,12 @@ function useThreadFeedPresentation(
     props.activeWorkStartedAt,
     props.runlessWorkActive ?? false,
     feedCache,
-    { toolCallVisibility: props.toolCallVisibility ?? "showAll", revealedMessageId },
+    {
+      toolCallVisibility: props.toolCallVisibility ?? "showAll",
+      revealedMessageId,
+      // A host's launches and reports draw as thread rows (no3y-sprint-transcript-rows).
+      ...(no3yHost ? { workGroup: no3yWorkGroup } : {}),
+    },
     messages,
     locale,
   );
@@ -4355,11 +4361,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     [sourceFeed, threadHost, no3yUnsettledRunId, no3yFailedRunId, revealedMessageId],
   );
   const no3yHostFeed = no3yQuiet?.feed ?? sourceFeed;
-  const no3yWorkFeed = useMemo(
-    () => (threadHost === null ? no3yHostFeed : withoutNo3yLaunches(no3yHostFeed)),
-    [no3yHostFeed, threadHost],
-  );
-  const no3yFeedProps = no3yWorkFeed === sourceFeed ? props : { ...props, feed: no3yWorkFeed };
+  const no3yFeedProps = no3yHostFeed === sourceFeed ? props : { ...props, feed: no3yHostFeed };
   /* fork:end fork-quiet-transcript */
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   // As on web, setup still running after the agent took the turn rides on the live Working row.
@@ -4373,6 +4375,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       expandedTurnIds,
       expandedWorkGroups,
       revealedMessageId,
+      threadHost !== null,
     ),
     { zen: props.toolCallVisibility === "zen" },
     m,
