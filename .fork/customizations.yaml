@@ -390,9 +390,8 @@
     which fails the release above upstream's 80. Upstream cross-builds
     Windows on Linux, where afterPack cannot run the target engine, so its
     budget never saw the prepared cache; the fork builds on Windows and ships
-    one cache entry per server chunk loaded at startup, which grew from 9 to
-    39 (102 files) and kept v0.1.120 to v0.1.126 macOS only. Without the
-    cache the payload is 63 files.
+    one cache entry per server chunk loaded at startup, so the cache has a
+    separate fork ceiling and the rest keeps upstream's budget.
   tier: 1
   files:
     - .github/workflows/fork-release.yml

@@ -45,6 +45,7 @@ import {
   resolveMacFileExclusions,
   // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
   createStageWorkspaceConfig,
+  WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT,
   // fork:end fork-desktop-release
   resolveMacWebAuthnEntitlements,
   resolveMacPasskeySigningConfiguration,
@@ -1546,21 +1547,21 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   );
 
   // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
-  it.effect("leaves the prepared server compile cache out of the file-count budget", () =>
+  it.effect("budgets the prepared server compile cache apart from the payload", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
-        const validate = (fileLimit?: number) =>
+        const validate = (fileLimit: number) =>
           validateWindowsPackagedPayload({
             stageDistDir: fixture.stageDistDir,
             appExecutableName: fixture.appExecutableName,
             targetArch: "x64",
             appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
-            ...(fileLimit === undefined ? {} : { fileLimit }),
+            fileLimit,
           });
-        const { fileCount } = yield* validate();
+        const { fileCount } = yield* validate(WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT);
 
         const resourcesDir = path.join(fixture.packagedAppDir, "resources");
         const cacheDir = path.join(resourcesDir, "server-compile-cache");
@@ -1575,8 +1576,16 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.instanceOf(error, WindowsPackagedPayloadValidationError);
         assert.equal(error.reason, "file-limit-exceeded");
         assert.equal(error.fileCount, fileCount + 1);
+
+        for (let index = 3; index < WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT; index += 1) {
+          yield* fs.writeFileString(path.join(cacheDir, `entry-${String(index)}`), "cache");
+        }
+        const cacheError = yield* validate(fileCount + 1).pipe(Effect.flip);
+        assert.instanceOf(cacheError, WindowsPackagedPayloadValidationError);
+        assert.equal(cacheError.reason, "file-limit-exceeded");
+        assert.equal(cacheError.fileCount, WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT + 1);
       }),
-    ),
+    ).pipe(Effect.provideService(HostProcess.Platform, "linux")),
   );
   // fork:end fork-desktop-release
 
