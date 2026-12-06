@@ -142,4 +142,13 @@ describe("fork guard: no3y-subagent-link-chip wiring", () => {
       "if (link.capsule) {",
     );
   });
+
+  it("underlines an ordinary thread's link in a reply on mobile", () => {
+    expect(readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx")).toMatch(
+      /subagentChips\.customization\(href\) \?\?\s*no3yThreadLinkCustomization\(/u,
+    );
+    expect(readRepoFile("apps/mobile/src/native/useEnrichedLinkVariants.ts")).toContain(
+      "underline: link.underline === true,",
+    );
+  });
 });

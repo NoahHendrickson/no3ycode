@@ -20,6 +20,7 @@ import type {
   PendingThreadFeedEntry,
 } from "../src/features/threads/pending-thread-feed";
 import {
+  type ThreadFeedActivity,
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
@@ -60,42 +61,58 @@ interface ReadReport extends Read {
   readonly launchedThreadId: ThreadId | null;
 }
 
-/** The started launches and the reports in the feed, in feed order, with the runs whose only
-    hidden work is report notices (their "Worked for" would open empty once the notices leave). */
+function startedLaunch(activity: ThreadFeedActivity) {
+  const item = activity.projectedItem.item;
+  const launch = item.type === "dynamic_tool" ? forkThreadLaunchFromToolItem(item) : undefined;
+  return launch?.threadId == null ? null : { ...launch, threadId: launch.threadId };
+}
+
+function workReport(activity: ThreadFeedActivity) {
+  const item = activity.projectedItem.item;
+  return item.type === "notification" && notificationChildThreadId(item.source) === undefined
+    ? forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source })
+    : null;
+}
+
+type WorkGroup = Extract<ThreadFeedEntry, { readonly type: "activity-group" }>;
+
+const workGroups = new WeakMap<WorkGroup, WorkGroup | null>();
+
+/**
+ * A host's work group without its started launches and its reports, which draw as their threads'
+ * rows and so are no step of the turn's work. One holding the turn's unloaded work stays: it is
+ * the only way to load the rest.
+ */
+export function no3yWorkGroup(group: WorkGroup): WorkGroup | null {
+  const cached = workGroups.get(group);
+  if (cached !== undefined) return cached;
+  const activities = group.activities.filter(
+    (activity) =>
+      activity.projectedItem.item.deferredWork !== undefined ||
+      (startedLaunch(activity) === null && workReport(activity) === null),
+  );
+  const shown =
+    activities.length === 0
+      ? null
+      : activities.length === group.activities.length
+        ? group
+        : { ...group, activities };
+  workGroups.set(group, shown);
+  return shown;
+}
+
+/** The started launches and the reports in the feed, in feed order. */
 function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: EnvironmentId) {
   const launches: Array<Read & { readonly threadId: ThreadId }> = [];
   const reports: ReadReport[] = [];
   const launched = new Set<ThreadId>();
-  const reportRuns = new Set<RunId>();
-  const workRuns = new Set<RunId>();
-  const lastReplyByRun = new Map<RunId, string>();
   for (const entry of feed) {
-    if (entry.type === "message") {
-      const { runId, role } = entry.message;
-      if (runId === null || role !== "assistant") continue;
-      const previous = lastReplyByRun.get(runId);
-      // A reply before the run's last one folds away with its work.
-      if (previous !== undefined) workRuns.add(runId);
-      lastReplyByRun.set(runId, entry.id);
-      continue;
-    }
-    if (entry.type !== "activity-group") {
-      if (entry.runId !== null) workRuns.add(entry.runId);
-      continue;
-    }
+    if (entry.type !== "activity-group") continue;
     for (const activity of entry.activities) {
       const item = activity.projectedItem.item;
-      const report =
-        item.type === "notification" && notificationChildThreadId(item.source) === undefined
-          ? forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source })
-          : null;
-      if (report === null) {
-        if (item.runId !== null) workRuns.add(item.runId);
-      } else if (item.runId !== null) {
-        reportRuns.add(item.runId);
-      }
-      const launch = item.type === "dynamic_tool" ? forkThreadLaunchFromToolItem(item) : undefined;
-      if (launch?.threadId != null) {
+      const report = workReport(activity);
+      const launch = startedLaunch(activity);
+      if (launch !== null) {
         const { threadId } = launch;
         launched.add(threadId);
         launches.push({
@@ -132,8 +149,7 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
       });
     }
   }
-  const reportOnlyRuns = new Set([...reportRuns].filter((runId) => !workRuns.has(runId)));
-  return { launches, reports, launched, reportOnlyRuns };
+  return { launches, reports, launched };
 }
 
 function rowRunId(row: PresentedRow): RunId | null {
@@ -201,13 +217,11 @@ function rowsEqual(a: ReadonlyArray<No3yThreadRow>, b: ReadonlyArray<No3yThreadR
 const NO_RUNS: ReadonlySet<RunId> = new Set();
 
 /**
- * One feed's placer, held for the feed's life, so its rows keep their identity while unchanged.
- * It hangs each thread's row once, under the latest settled reply about it; rows with no such
- * reply stand where their turn is. `feed` is the unfolded feed the presentation came from, without
- * the `quietRunIds` no3yQuietTranscript left out. Report notices leave the work rows.
+ * One feed's placer, held for the feed's life so unchanged rows keep their identity: each thread's
+ * row hangs once, under the latest settled reply about it, else stands where its turn is. `feed`
+ * is the host's unfolded feed, with the `quietRunIds` left out.
  */
 export function createNo3yThreadRowPlacer() {
-  const groupCopies = new WeakMap<object, { readonly ids: string; readonly row: PresentedRow }>();
   const replyCopies = new WeakMap<
     object,
     { readonly rows: ReadonlyArray<No3yThreadRow>; readonly row: PresentedRow }
@@ -221,7 +235,7 @@ export function createNo3yThreadRowPlacer() {
     environmentId: EnvironmentId,
     quietRunIds: ReadonlySet<RunId> = NO_RUNS,
   ): ReadonlyArray<PresentedRow | No3yThreadRowsFeedEntry> => {
-    const { launches, reports, launched, reportOnlyRuns } = readFeed(feed, environmentId);
+    const { launches, reports, launched } = readFeed(feed, environmentId);
     if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =
@@ -303,9 +317,7 @@ export function createNo3yThreadRowPlacer() {
     const latestFinished = new Map(
       reports.filter((read) => !read.request).map((read) => [read.row.key, read]),
     );
-    const reportIds = new Set<string>();
     for (const read of reports) {
-      reportIds.add(read.row.id);
       if (
         !read.request &&
         (read.launchedThreadId !== null || latestFinished.get(read.row.key) !== read)
@@ -337,7 +349,6 @@ export function createNo3yThreadRowPlacer() {
       }
       addTo(before, first ?? indexAfter(presented, read.createdAt), read);
     }
-    const reportIdsKey = [...reportIds].join("\n");
 
     const nextStanding = new Map<string, No3yThreadRowsFeedEntry>();
     const standing = (reads: ReadonlyArray<Read>): No3yThreadRowsFeedEntry => {
@@ -362,29 +373,8 @@ export function createNo3yThreadRowPlacer() {
       return entry;
     };
 
-    /** The row as shown: a work group without its report notices, a reply carrying its threads'
-        rows (each thread once), or null for a group or fold the notices alone filled. */
-    const shown = (row: PresentedRow, index: number): PresentedRow | null => {
-      if (
-        (row.type === "run-fold" && row.workingSince === undefined) ||
-        (row.type === "work-toggle" && !row.live)
-      ) {
-        return row.runId !== null && reportOnlyRuns.has(row.runId) ? null : row;
-      }
-      if (row.type === "activity-group") {
-        if (!row.activities.some((activity) => reportIds.has(activity.projectedItem.item.id))) {
-          return row;
-        }
-        const activities = row.activities.filter(
-          (activity) => !reportIds.has(activity.projectedItem.item.id),
-        );
-        if (activities.length === 0) return null;
-        const copy = groupCopies.get(row);
-        if (copy?.ids === reportIdsKey) return copy.row;
-        const next = { ...row, activities };
-        groupCopies.set(row, { ids: reportIdsKey, row: next });
-        return next;
-      }
+    /** The row as shown: a reply carries its threads' rows, each thread once. */
+    const shown = (row: PresentedRow, index: number): PresentedRow => {
       const threadRows = underReply.get(index);
       if (threadRows === undefined) return row;
       const seen = new Set<string>();
@@ -406,8 +396,7 @@ export function createNo3yThreadRowPlacer() {
       if (ahead !== undefined) out.push(standing(ahead));
       const row = presented[index];
       if (row === undefined) break;
-      const next = shown(row, index);
-      if (next !== null) out.push(next);
+      out.push(shown(row, index));
       const behind = after.get(index);
       if (behind !== undefined) out.push(standing(behind));
     }

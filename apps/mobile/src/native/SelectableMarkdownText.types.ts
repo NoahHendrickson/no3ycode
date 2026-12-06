@@ -94,6 +94,8 @@ export interface MarkdownLinkCustomization {
   /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
   /** Inline code's chip in its own wash, and ink (else the body's). */
   readonly capsule?: { readonly surface: string; readonly ink: string | undefined };
+  /** Underlines a link that shows its own text. */
+  readonly underline?: true;
   /* fork:end no3y-subagent-link-chip */
 }
 

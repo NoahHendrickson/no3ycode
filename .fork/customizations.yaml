@@ -10274,9 +10274,10 @@
     read from the family of the thread the message is in (one cached read per thread, so
     links to ordinary or archived threads never trigger one). A cached family row is stale
     when the shell removed the child after the read, or when it is still live while the shell
-    has dropped the child: the chip shows the idle mark and that family is re-read once. On web, links
+    has dropped the child: the chip shows the idle mark and that family is re-read once. Links
     to ordinary threads in an assistant message read as an underlined link after the thread icon,
-    never the project's (ContextChip shape="link"; owner, 2026-12-05: "just use the like thread
+    never the project's (web ContextChip shape="link", mobile no3yThreadLinkCustomization, which
+    wraps with the text; owner, 2026-12-05: "just use the like thread
     icon ... make it like a link and underline it"), all in the reply's link blue
     (fork-file-link-ink's --info-foreground; owner, 2026-12-06: "let's make these blue"). User
     messages, tool output, PR bodies, file previews and the composer are unchanged: on web only
@@ -10291,14 +10292,15 @@
     - apps/mobile/fork/assets/status-marks/dot.png
     - apps/mobile/fork/assets/status-marks/half.png
     - apps/mobile/fork/assets/status-marks/idle.png
+    - apps/mobile/fork/assets/thread-link.png
     - apps/web/src/custom/forkSubagentLinkLogic.ts
     - apps/web/src/custom/ForkSubagentLinkChip.tsx
     - apps/web/src/__fork_guards__/forkSubagentLinkChip.test.ts
   shadows: []
   watch:
-    # The capsule field on MarkdownLinkCustomization.
+    # The capsule and underline fields on MarkdownLinkCustomization.
     - apps/mobile/src/native/SelectableMarkdownText.types.ts
-    # The capsule's pill style.
+    # The capsule's pill style, and an ordinary thread link's underline.
     - apps/mobile/src/native/useEnrichedLinkVariants.ts
     # Assistant markdown reads the chips and the trimmed text.
     - apps/mobile/src/features/threads/ThreadFeed.tsx
@@ -11158,8 +11160,11 @@
     turn's launches wait), or under a later reply that links it or answers one of its reports; a
     thread not launched here under its latest finished report's settled reply. A question or
     approval report, a report whose wake has not replied yet, and a launch whose settled turn never
-    replied stand on their own in the feed. Report notices leave the work rows in a host, so they no
-    longer fold into "Worked for"; plain threads keep no3y-notification-in-fold. Placement is web's
+    replied stand on their own in the feed. Report notices and started launches are no
+    step of a host's work, so neither folds into "Worked for"; plain threads keep
+    no3y-notification-in-fold, and a launch still starting or failed stays a step. They leave the
+    work groups inside the fold (no3yWorkGroup, the feed display's workGroup), after it picks the
+    replies that stay in view: there they still count as work, as on web. Placement is web's
     placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings.
     The feed arrives without its quiet wakes (fork-quiet-transcript), so a report a quiet wake kept
     joins the reply before it, as web's replyBeforeQuietReport does.
@@ -11173,6 +11178,8 @@
   watch:
     # Places the rows in a host's presented feed and draws them under replies and standing.
     - apps/mobile/src/features/threads/ThreadFeed.tsx
+    # Fenced: the display's workGroup, read after the retained replies, and the group anchor.
+    - packages/client-runtime/src/work-log/threadFeed.ts
     # The reply's rows field and the standing entry in the feed's row union.
     - apps/mobile/src/features/threads/pending-thread-feed.ts
     # Standing rows space as a tool row.

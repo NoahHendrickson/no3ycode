@@ -270,7 +270,9 @@ export function useEnrichedLinkVariants(
               fontFamily: chipForeground ? fontFamilies.medium : textStyle.fontFamily,
               /* fork:end no3y-mobile-interface-font */
               color: chipForeground ?? link.color ?? textStyle.fileTextColor,
-              underline: false,
+              /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
+              underline: link.underline === true,
+              /* fork:end no3y-subagent-link-chip */
               backgroundColor: "transparent",
             },
           ];
