@@ -35,6 +35,8 @@ import { useUiStateStore } from "~/uiStateStore";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { SearchIcon } from "../icons/lucide-hugeicons";
 import { ListItem } from "../ListItem";
+import { isUnreadMark } from "../markThreadsRead";
+import { BotThreadsSectionMarkRead } from "../SidebarV2SectionMarkRead";
 import {
   type SidebarV2SectionTrailing,
   SidebarV2StatusSectionHeader,
@@ -278,7 +280,8 @@ export function BotThreadsListBody(props: {
 }
 
 /** The groups in one list, each under the sidebar's status section header, which folds it and
-    shows `renderTrailing` (the card settings gear) on hover, as the sidebar's headers do. */
+    shows Mark all as read and `renderTrailing` (the card settings gear) on hover, as the
+    sidebar's headers do. */
 export function BotThreadsList(props: {
   readonly listing: BotThreadsListing;
   readonly currentThreadRef: ScopedThreadRef;
@@ -301,6 +304,13 @@ export function BotThreadsList(props: {
             collapsed={collapsed}
             onToggleCollapsed={() => toggleFolded(group.key)}
             renderTrailing={props.renderTrailing}
+            renderMarkRead={() => (
+              <BotThreadsSectionMarkRead
+                unread={group.rows.flatMap(({ thread, card }) =>
+                  isUnreadMark(card.kind) ? [thread] : [],
+                )}
+              />
+            )}
           />,
           ...(collapsed
             ? []
