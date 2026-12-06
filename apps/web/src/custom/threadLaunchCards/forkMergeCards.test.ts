@@ -290,6 +290,9 @@ describe("needs-you placement", () => {
       { stage: { kind: "ready" } },
     ]);
     expect(now.needsYou?.mergeAll?.every(({ stage }) => stage.kind === "ready")).toBe(false);
+    // b turns to another ready PR, which the card does not show, so Merge all must not take it.
+    const next = waiting(thread("b", 2, 8), { ready: true });
+    expect(placeForkTimelineCards([asking, next, c!], held).needsYou?.mergeAll).toBeNull();
     const env = EnvironmentId.make("env");
     const drawn = (listId: string, row: ForkThreadRow) =>
       forkThreadRowItems(listId, [row], now, [], env).map(({ id }) => id);

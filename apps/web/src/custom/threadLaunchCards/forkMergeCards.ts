@@ -239,9 +239,12 @@ function placeHeldCards(
   });
   const readyCards = forkMergeCards([...inStack.values()]).filter(({ kind }) => kind === "ready");
   const [only] = readyCards;
+  // Merge all takes exactly the PRs the lines show: a thread may have moved on to another.
+  const shown = new Set(lines.flatMap((line) => (line.kind === "ready" ? [line.pr.url] : [])));
   const all =
     readyCards.length === 1 &&
-    only?.lines.length === lines.filter(({ kind }) => kind === "ready").length;
+    only?.lines.length === shown.size &&
+    only.lines.every(({ link }) => shown.has(link.url));
   return {
     merge: placeForkMergeCards(others),
     needsYou: { ...needsYou, lines, mergeAll: all ? only.lines.map(placedLineOf) : null },
