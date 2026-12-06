@@ -114,6 +114,8 @@ export function SidebarV2ProjectGroupHeader(props: {
       rather than hiding it, so the menu keeps its shape. */
   readonly settleAllCount?: number | undefined;
   readonly onSettleAllThreads?: (() => void) | undefined;
+  /** Mark all as read, after Settle all threads (`sidebar-section-mark-read`). */
+  readonly markReadItem?: ReactNode;
   /** Trailing list controls (add project, sort, view settings) revealed
       beside the project's actions on hover/focus or while a menu is open. */
   readonly renderTrailingListControls?:
@@ -271,6 +273,7 @@ export function SidebarV2ProjectGroupHeader(props: {
                       ? `Settle all threads (${settleAllCount})`
                       : "Settle all threads"}
                   </MenuItem>
+                  {props.markReadItem}
                   <MenuItem onClick={() => props.onProjectSettings?.()}>
                     <SettingsIcon />
                     Settings

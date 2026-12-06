@@ -30,6 +30,9 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
+import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
 import { parseTimestampDate } from "~/timestampFormat";
 
 import { hasUnreadBotReport, isBotThread } from "./bots/botThreads";
@@ -168,4 +171,19 @@ export function resolveSidebarV2CardStatus(
     kind,
     topStatus: sidebarV2CardTopStatus(kind, { goalActive: thread.goal?.status === "active" }),
   };
+}
+
+/** A thread's card status from the client's read state. A null `now` leaves out the woke mark. */
+export function sidebarV2CardStatusFor(
+  thread: EnvironmentThreadShell,
+  localLastVisitedAtById: Readonly<Record<string, string>>,
+  now: string | null,
+): SidebarV2CardStatus {
+  return resolveSidebarV2CardStatus(thread, {
+    lastVisitedAt: resolveThreadLastVisitedAt(
+      thread.lastVisitedAt,
+      localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
+    ),
+    wokeAt: now === null ? null : threadWokeAt(thread, { now }),
+  });
 }

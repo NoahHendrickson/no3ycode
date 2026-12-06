@@ -75,7 +75,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
       "const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;",
     );
     expect(sidebar).toMatch(
-      /if \(snoozedSectionShown\) \{[\s\S]{0,600}?\} else[\s\S]{0,120}?if \(snoozedThreads\.length > 0\) \{/u,
+      /if \(snoozedSectionShown\) \{[\s\S]{0,1000}?\} else[\s\S]{0,120}?if \(snoozedThreads\.length > 0\) \{/u,
     );
     expect(sidebar).toContain('section="snoozed"');
     expect(sidebar).toContain("collapsed={!snoozedShelfExpanded}");

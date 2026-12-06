@@ -147,6 +147,17 @@ threads sit under a **Settled** group in the same style whatever the grouping. T
 
 <!-- fork:end sidebar-v2-status-grouping -->
 
+<!-- fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read -->
+
+### Mark a section as read
+
+Hover a section header with unread threads and click **Mark all as read** (grouped by folder, it's in
+the folder's menu). On **Projects** and
+**Coordinators** this also covers the threads under them. Threads that failed or need your input
+keep their marks. To bring one back, choose **Mark unread** from its menu.
+
+<!-- fork:end sidebar-section-mark-read -->
+
 <!-- fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards -->
 
 ### Compact cards

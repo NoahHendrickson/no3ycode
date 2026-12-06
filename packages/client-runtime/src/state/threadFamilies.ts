@@ -249,7 +249,34 @@ export function createThreadFamilyAtoms<R, ER, E>(
     }).pipe(Atom.withLabel(`environment-snapshot-with-families:${environmentId}`));
   });
 
+  /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+  const omittedRowsAtom = Atom.family((key: string) => {
+    const [environmentId] = JSON.parse(key) as [EnvironmentId, ThreadId];
+    let previous: ReadonlyArray<OrchestrationV2ThreadShell> = [];
+    return Atom.make((get) => {
+      const family = selectEnvironmentQueryData(get(familyAtom(key)));
+      const state = shellStateValue(get(shellStateAtom(environmentId)));
+      const snapshot = get(snapshotAtom(environmentId));
+      const next =
+        family === null || state === null || snapshot === null
+          ? []
+          : threadFamilyRowsMissingFromShell({
+              shellThreads: snapshot.threads,
+              removedAt: state.removedAt,
+              families: [family],
+            });
+      if (!arrayElementsEqual(previous, next)) previous = next;
+      return previous;
+    }).pipe(Atom.withLabel(`environment-thread-family-omitted:${key}`));
+  });
+  /* fork:end sidebar-section-mark-read */
+
   return {
+    /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+    /** A family's rows the merged shell lacks, without mounting them into it. */
+    omittedRowsAtom: (environmentId: EnvironmentId, threadId: ThreadId) =>
+      omittedRowsAtom(familyKey(environmentId, threadId)),
+    /* fork:end sidebar-section-mark-read */
     /** The shell snapshot plus the rows of every mounted family. */
     snapshotAtom,
     /** The current generation's family read, for decisions that need a settled answer. */

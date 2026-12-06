@@ -11509,3 +11509,45 @@
     - packages/shared/src/projectFavicon.ts
   verify:
     - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
+
+- id: sidebar-section-mark-read
+  intent: >
+    A section header leads its hover controls with Mark all as read (owner, 2026-12-06), shown only
+    while the section has a thread drawing an unread mark: the Done dot or the woke mark. It covers
+    the status sections, Pinned, Snoozed, Settled, Projects, Coordinators and the sections of a
+    project's or coordinator's Threads panel. A folder header has it in its menu instead, since a
+    sixth button left no room for the folder's name. The flat list's Threads row has none.
+    Folded rows count. Failed threads and ones waiting on the owner keep their marks. Marking read
+    records the visit opening the thread would (thread.visit at its last activity), without the
+    open, so it needs no server change and syncs.
+
+    The Projects and Coordinators headers also read the threads under their cards, so no child keeps
+    a dot. Shell snapshots leave out finished subagents and older settled threads
+    (fork-panel-trimmed-children), so while the header is hovered or has keyboard focus the button
+    reads each host's family too (custom/hostChildThreads over client-runtime's omittedRowsAtom,
+    which keeps the merge's removal rule). It never mounts those rows into the shell: that would
+    re-render the whole sidebar on every hover. A panel section marks the rows its search and
+    filters show. Threads marked read in Completed skip its five-minute hold (the hold tracker's
+    skip) and go to Idle at once.
+  tier: 4
+  files:
+    - apps/web/src/custom/markThreadsRead.ts
+    - apps/web/src/custom/hostChildThreads.ts
+    - apps/web/src/custom/SidebarV2MarkReadButton.tsx
+    - apps/web/src/custom/SidebarV2SectionMarkRead.tsx
+    - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
+    - apps/web/src/custom/SidebarV2StatusSectionHeader.tsx
+    - apps/web/src/custom/SidebarV2ListSection.tsx
+    - apps/web/src/custom/sidebarV2CardStatus.ts
+    - apps/web/src/custom/sidebarV2StatusGrouping.ts
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
+  shadows: []
+  watch:
+    - packages/client-runtime/src/state/threadFamilies.ts
+    - packages/client-runtime/src/state/threadFamilies.test.ts
+    - apps/web/src/components/Sidebar.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
+    - apps/web/src/custom/sidebarV2StatusGrouping.test.ts

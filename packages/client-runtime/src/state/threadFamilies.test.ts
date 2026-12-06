@@ -163,7 +163,7 @@ describe("createThreadFamilyAtoms", () => {
         Effect.tap(() => Effect.yieldNow),
       );
       registry.mount(families.snapshotAtom(TARGET.environmentId));
-      families.mount(registry, TARGET.environmentId, parent.id);
+      const release = families.mount(registry, TARGET.environmentId, parent.id);
 
       // A cached shell from before this session's first snapshot reads nothing.
       expect(threadFamilyRead(registry.get(family))).toBe("pending");
@@ -194,6 +194,20 @@ describe("createThreadFamilyAtoms", () => {
       yield* settle;
       expect(threadFamilyRead(registry.get(family))).toBe("settled");
       expect(mergedIds()).toEqual(["parent", "idle-child"]);
+
+      /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+      // Unmounted, the child is an omitted row until the shell removes it after the read.
+      const omitted = families.omittedRowsAtom(TARGET.environmentId, parent.id);
+      registry.mount(omitted);
+      expect(registry.get(omitted)).toEqual([]);
+      release();
+      expect(registry.get(omitted)).toEqual([child]);
+      registry.set(
+        shellState,
+        AsyncResult.success({ ...shellAt(2), removedAt: new Map([[child.id, 6]]) }),
+      );
+      expect(registry.get(omitted)).toEqual([]);
+      /* fork:end sidebar-section-mark-read */
     }),
   );
 });
