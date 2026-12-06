@@ -243,7 +243,7 @@
   /* The panel's quiet ink where it should tint with the glass under it. The
      opaque #8a8a8a above stays the default; named elements opt in below. */
   --fork-glass-quiet-ink: rgb(255 255 255 / 65%);
-  /* Idle and Done titles sit a step above the quiet ink (owner, 2026-12-05). */
+  /* Idle and Done titles sit a step above the quiet ink. */
   --fork-sidebar-card-title-receded: rgb(255 255 255 / 80%);
   /* Gray project icons (the server's "No project" default) would otherwise
      be the one flat grey left among them. gray-400 is only that colour's
@@ -593,7 +593,7 @@
 }
 
 /* Every thread card's second line (project, branch, model) reads a step
-   above the quiet ink, under the 80% idle title (owner, 2026-12-05). */
+   above the quiet ink, under the 80% idle title. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-sidebar-version="v2"]
   [data-fork-thread-card-meta] {
@@ -604,7 +604,12 @@
    opaque #8a8a8a other fields keep: the threads panel's bar and every
    menu or combobox search ("Search folders"). */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  :is([data-fork-bot-threads-search-bar], [data-slot="menu-popup"], [data-slot="combobox-popup"]) {
+  :is(
+    [data-fork-bot-threads-search-bar],
+    [data-slot="menu-popup"],
+    [data-slot="menu-sub-content"],
+    [data-slot="combobox-popup"]
+  ) {
   --contrast-placeholder: var(--fork-white-50);
 }
 
