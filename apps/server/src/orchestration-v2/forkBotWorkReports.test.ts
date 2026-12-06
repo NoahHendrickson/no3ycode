@@ -764,8 +764,8 @@ it.effect("carries a thread's offer of next steps until someone answers it", () 
     const second = (yield* reportsOf(botId)).find(({ message }) => message.id.includes(wakeRun.id));
     assert.deepEqual(stepsIn(second), offered);
 
-    // The lead telling the thread what to do settles it.
-    yield* cancelQueued;
+    // The lead telling the thread what to do settles it, and the queued notice about the wake
+    // does not cover the report that says so.
     yield* send(workId, "told", "agent");
     const third = yield* settle("told");
     assert.isDefined(third);

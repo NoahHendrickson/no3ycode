@@ -36,8 +36,19 @@ export function ForkNextStepsProvider(props: {
   readonly threadId: ThreadId | null;
   readonly children: ReactNode;
 }) {
-  const key = nextStepsKey(props.entries, props.threadId);
-  return <NextStepsContext value={readNextStepsKey(key)}>{props.children}</NextStepsContext>;
+  return (
+    <NextStepsFromKey stepsKey={nextStepsKey(props.entries, props.threadId)}>
+      {props.children}
+    </NextStepsFromKey>
+  );
+}
+
+/** Its own component, so the compiler keeps the context value for as long as the key stays equal;
+    beside nextStepsKey it would memoize both on the entries, which change with each delta. */
+function NextStepsFromKey(props: { readonly stepsKey: string; readonly children: ReactNode }) {
+  return (
+    <NextStepsContext value={readNextStepsKey(props.stepsKey)}>{props.children}</NextStepsContext>
+  );
 }
 
 /** The step sent from each offer, by its place: outside the cards, since the conversation list

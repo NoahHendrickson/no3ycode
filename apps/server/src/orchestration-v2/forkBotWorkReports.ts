@@ -200,21 +200,23 @@ interface Notice {
   };
 }
 
-/** A thread's open offer of next steps (fork-next-steps); `fresh` when the reported turn made it. */
-interface OpenOffer {
+/** A thread's latest offer of next steps (fork-next-steps): "fresh" when the reported turn made it,
+    "open" while only the thread's own work has started turns since, "closed" once another agent
+    has. Only the report of that turn takes the buttons down in the project chat. */
+interface LatestOffer {
   readonly offer: ForkNextStepsOffer;
-  readonly fresh: boolean;
+  readonly state: "fresh" | "open" | "closed";
 }
 
-/** How many turns back, through the thread's own wakes, an offer still open is looked for. */
-const OPEN_OFFER_RUNS = 10;
+/** How many turns back an offer is looked for. */
+const LATEST_OFFER_RUNS = 10;
 
 /** What a notice says of the thread's offer, which the owner sees as buttons under the reply. */
-function offerLine(open: OpenOffer | null): string {
-  if (open === null) return "";
-  const labels = open.offer.steps.map((step) => `"${step.label}"`).join(", ");
+function offerLine(latest: LatestOffer | null): string {
+  if (latest === null || latest.state === "closed") return "";
+  const labels = latest.offer.steps.map((step) => `"${step.label}"`).join(", ");
   /* oxlint-disable t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy */
-  return open.fresh
+  return latest.state === "fresh"
     ? `\n\nIt offered your owner next steps, shown as buttons under your reply: ${labels}. A click goes straight to the thread. Say in a line what it finished, with its link, and do not repeat or pick a step.`
     : `\n\nThe next steps it offered earlier are still open to your owner as buttons: ${labels}.`;
   /* oxlint-enable t3code/no-untranslated-copy */
@@ -296,7 +298,7 @@ function notice(
   report: Report,
   sweeps: boolean,
   reply: string | null,
-  open: OpenOffer | null,
+  latest: LatestOffer | null,
 ): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
   const words = noticeWords(sweeps);
@@ -307,9 +309,12 @@ function notice(
       return {
         prefix: loud,
         command: FORK_BOT_WORK_REPORT_PREFIX,
-        // A failure or an offer is always said outright, never left to a notice about other work.
-        coveredBy: failed || open?.fresh === true ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLine(open)}\n\n${words.handle}`,
+        // A failure, or an offer made or closed, is never left to a notice about other work.
+        coveredBy:
+          failed || (latest !== null && latest.state !== "open")
+            ? []
+            : [FORK_BOT_WORK_REPORT_PREFIX],
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLine(latest)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
@@ -321,7 +326,7 @@ function notice(
         command: FORK_BOT_WORK_SEEN_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy:
-          open?.fresh === true ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
+          latest?.state === "fresh" ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
         text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${words.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
@@ -418,20 +423,25 @@ const make = Effect.gen(function* () {
     } satisfies ForkNextStepsOffer;
   });
 
-  /** The thread's offer still open as `run` ends: the turn's own, or one from before it when only
-      the thread's own work (or an idle compaction) has started a turn since. */
-  const openOffer = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+  /** The thread's latest offer as `run` ends, or null once its owner has written since: clients
+      take an offer down on their own then (isForkThreadOfferOpen). */
+  const latestOffer = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
     const { runs } = yield* projections.getThreadRecords(threadId, ["runs"], {
-      latestRunLimit: OPEN_OFFER_RUNS,
+      latestRunLimit: LATEST_OFFER_RUNS,
     });
     const back = runs
       .filter((candidate) => candidate.ordinal <= run.ordinal)
       .toSorted((left, right) => right.ordinal - left.ordinal);
+    let closed = false;
     for (const candidate of back) {
       const offer = yield* offerOf(threadId, candidate);
-      if (offer !== null) return { offer, fresh: candidate.id === run.id } satisfies OpenOffer;
+      if (offer !== null) {
+        const state = candidate.id === run.id ? "fresh" : closed ? "closed" : "open";
+        return { offer, state } satisfies LatestOffer;
+      }
       const { by } = yield* turnStart(threadId, candidate);
-      if (by === "owner" || by === "other") return null;
+      if (by === "owner") return null;
+      if (by === "other") closed = true;
     }
     return null;
   });
@@ -526,9 +536,9 @@ const make = Effect.gen(function* () {
     // different command ids), and the restart pass and the live handler can decide differently.
     if (value.kind !== "request" && (yield* noticed(botId, key))) return;
     const sweeps = bot.runs.length > 0;
-    const open = value.kind === "request" ? null : yield* openOffer(work.id, value.run);
+    const latest = value.kind === "request" ? null : yield* latestOffer(work.id, value.run);
     // What covers a notice never depends on the reply, so a covered one reads none.
-    const { coveredBy } = notice(work, value, sweeps, null, open);
+    const { coveredBy } = notice(work, value, sweeps, null, latest);
     if (
       bot.runs.some(
         (run) =>
@@ -543,7 +553,7 @@ const make = Effect.gen(function* () {
       value,
       sweeps,
       value.kind === "request" ? null : yield* lastReply(work.id, value.run),
-      open,
+      latest,
     );
     yield* engine.dispatch({
       type: "message.dispatch",
@@ -557,7 +567,7 @@ const make = Effect.gen(function* () {
           forkWorkReport: {
             threadId: work.id,
             ...(next.request === undefined ? {} : { request: next.request }),
-            ...(open === null ? {} : { nextSteps: open.offer }),
+            ...(latest === null || latest.state === "closed" ? {} : { nextSteps: latest.offer }),
           },
         },
         outcome: next.outcome,
