@@ -4,9 +4,15 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
+import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
 import {
   ForkAnsweredRequestCardView,
+  ForkMergeCardLineView,
+  ForkMergeCardView,
+  ForkMergeRequestChipView,
+  ForkNeedsYouRequestView,
+  ForkNeedsYouToggleView,
   ForkThreadApprovalCardView,
   ForkThreadHookRowView,
   ForkThreadOpenButton,
@@ -84,10 +90,11 @@ function ThreadRow(props: { readonly title: string; readonly waiting: boolean })
 type QuestionAnswers = ComponentProps<typeof ComposerPendingUserInputPanel>["answers"];
 
 /** The thread's question, answered here: its options, a typed answer, Submit and Open thread. */
-function LiveQuestion() {
+function LiveQuestion(props: { readonly inStack?: boolean }) {
   const [answers, setAnswers] = useState<QuestionAnswers>({});
   return (
     <ForkThreadQuestionCardView
+      inStack={props.inStack}
       pendingUserInputs={[QUESTION]}
       cwd={undefined}
       threadRef={{ environmentId, threadId: ThreadId.make("story-copy") }}
@@ -111,6 +118,81 @@ function LiveQuestion() {
         />
       }
       afterActions={<ForkThreadOpenButton onClick={noop} />}
+    />
+  );
+}
+
+function Mark(props: { readonly seed: string; readonly waiting: boolean }) {
+  return (
+    <ForkThreadRowMark
+      provider={{
+        environmentId,
+        instanceId: "claudeAgent",
+        driver: ProviderDriverKind.make("claudeAgent"),
+      }}
+      status={
+        props.waiting
+          ? { label: "Needs input", tone: "input", mark: "dot" }
+          : { label: "Waiting", mark: "monitoring" }
+      }
+      seed={props.seed}
+    />
+  );
+}
+
+function AskLine(props: {
+  readonly title: string;
+  readonly request: "question" | "approval";
+  readonly waited: string;
+  readonly open: boolean;
+}) {
+  return (
+    <ForkMergeCardLineView
+      mark={<Mark seed={props.title} waiting />}
+      chip={null}
+      title={props.title}
+      stage=""
+      note={props.waited}
+      action={<ForkNeedsYouToggleView request={props.request} open={props.open} onClick={noop} />}
+      tone="now"
+      onOpenThread={noop}
+    />
+  );
+}
+
+/** Two or more asks, or asks and ready PRs, at once: one card holds them, oldest ask first and
+    open under its line, then each ready PR with its Merge PR. */
+function NeedsYouCard() {
+  return (
+    <ForkMergeCardView
+      kind="needs-you"
+      title="3 need you"
+      aside={null}
+      lines={
+        <>
+          <AskLine title="Write the onboarding copy" request="question" waited="4h" open />
+          <ForkNeedsYouRequestView request="question">
+            <LiveQuestion inStack />
+          </ForkNeedsYouRequestView>
+          <AskLine title="Bump the web dependencies" request="approval" waited="25m" open={false} />
+          <ForkMergeCardLineView
+            mark={<Mark seed="Project icons from favicons" waiting={false} />}
+            chip={
+              <PullRequestRowChip
+                number={659}
+                prTitle="Project icons from favicons"
+                {...pullRequestLookOf({ state: "open", isDraft: false, checksState: "passing" })}
+                onClick={noop}
+              />
+            }
+            title="Project icons from favicons"
+            stage="Ready"
+            action={<ForkMergeRequestChipView sent={false} disabled={false} onClick={noop} />}
+            tone="later"
+            onOpenThread={noop}
+          />
+        </>
+      }
     />
   );
 }
@@ -149,8 +231,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** A started thread's question or approval, answered from the sprint's conversation: the thread's
-    row heads the card with its arm turned down. Once settled, the card keeps each question and
-    its answer. */
+    row heads the card with its arm turned down. When two or more things wait on the owner at once,
+    one "needs you" card holds them. Once settled, the card keeps each question and its answer. */
 export const States: Story = {
   args: { kind: "question", title: "Write the onboarding copy", waiting: true, children: null },
   render: () => (
@@ -176,6 +258,11 @@ export const States: Story = {
             />
           </ForkThreadApprovalCardView>
         </RequestCard>
+      </Row>
+      <Row label="Needs you">
+        <Frame>
+          <NeedsYouCard />
+        </Frame>
       </Row>
       <Row label="Answered">
         <RequestCard kind="question" title="Write the onboarding copy" waiting={false}>

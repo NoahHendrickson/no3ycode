@@ -141,7 +141,7 @@ export function ForkMergeCard(props: {
   );
 }
 
-function MergeCardLine(props: {
+export function MergeCardLine(props: {
   readonly line: ForkMergeCardLine;
   readonly now: boolean;
   /** The card lets a ready line offer its own Merge. */
@@ -196,7 +196,7 @@ function MergeCardLine(props: {
 
 /** Merge all, in the card's order: the first thread merges now, each later one once the PR
     before it has merged. The owner's click is the approval, as Merge PR's is. */
-function MergeAll(props: {
+export function MergeAll(props: {
   readonly card: PlacedForkMergeCard;
   readonly projectId: ProjectId | null;
   readonly enabled: boolean;

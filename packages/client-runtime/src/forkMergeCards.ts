@@ -183,3 +183,81 @@ function sharedBase(links: ReadonlyArray<ThreadPullRequestLink>): string | null 
   const [base] = bases;
   return bases.size === 1 && base != null ? base : null;
 }
+
+/** A thread's open question or approval, by its request id; `since`, when it was asked. */
+export interface ForkNeedsYouAsk {
+  readonly id: string;
+  readonly kind: "question" | "approval";
+  readonly since: string;
+}
+
+export interface ForkNeedsYouThread extends ForkMergeCardThread {
+  /** What it waits on the owner for, where the conversation answers inline; else null. */
+  readonly ask: ForkNeedsYouAsk | null;
+}
+
+export type ForkNeedsYouLine<T> =
+  | { readonly kind: "ask"; readonly thread: T; readonly ask: ForkNeedsYouAsk }
+  | {
+      readonly kind: "ready";
+      readonly thread: T;
+      readonly link: ThreadPullRequestLink;
+      /** A ready card keeps its PR after checks fail or the thread resumes; this says so. */
+      readonly stage: ForkMergeStage;
+    };
+
+/** Everything waiting on the owner at once: asks oldest first, then ready PRs as given. */
+export interface ForkNeedsYouCard<T> {
+  readonly lines: ReadonlyArray<ForkNeedsYouLine<T>>;
+  /** The ready lines' own merge card, when one Merge all can merge every one of them in order. */
+  readonly mergeAll: ForkMergeCard<T> | null;
+}
+
+/**
+ * A conversation's cards: forkMergeCards, unless two or more things wait on the owner and one of
+ * them is a question or approval. Then they stack in one "needs you" card, which takes in the
+ * ready PRs' cards; a queue stays its own card, its threads out of the stack. One ask alone keeps
+ * its own card, and ready PRs alone keep forkMergeCards' cards.
+ */
+export function forkNeedsYouCards<T extends ForkNeedsYouThread>(
+  threads: ReadonlyArray<T>,
+): {
+  readonly mergeCards: ReadonlyArray<ForkMergeCard<T>>;
+  readonly needsYou: ForkNeedsYouCard<T> | null;
+} {
+  const mergeCards = forkMergeCards(threads);
+  const queued = new Set(
+    mergeCards.flatMap((card) =>
+      card.kind === "queue" ? card.lines.map((line) => line.thread) : [],
+    ),
+  );
+  const free = threads.filter((thread) => !queued.has(thread));
+  // Hermes has no toSorted; flatMap returns this call's own array.
+  const asks = free
+    .flatMap((thread) => (thread.ask === null ? [] : [{ thread, ask: thread.ask }]))
+    .sort((left, right) => Date.parse(left.ask.since) - Date.parse(right.ask.since));
+  const ready = free.flatMap((thread) =>
+    thread.ask === null && thread.readyCard !== null ? [{ thread, link: thread.readyCard }] : [],
+  );
+  if (asks.length === 0 || asks.length + ready.length < 2) return { mergeCards, needsYou: null };
+  const readyCards = mergeCards.filter((card) => card.kind === "ready");
+  const [only] = readyCards;
+  return {
+    mergeCards: mergeCards.filter((card) => card.kind === "queue"),
+    needsYou: {
+      lines: [
+        ...asks.map(({ thread, ask }) => ({ kind: "ask" as const, thread, ask })),
+        ...ready.map(({ thread, link }) => ({
+          kind: "ready" as const,
+          thread,
+          link,
+          stage: forkMergeStage(link, null, thread.busy),
+        })),
+      ],
+      mergeAll:
+        readyCards.length === 1 && only !== undefined && only.lines.length === ready.length
+          ? only
+          : null,
+    },
+  };
+}

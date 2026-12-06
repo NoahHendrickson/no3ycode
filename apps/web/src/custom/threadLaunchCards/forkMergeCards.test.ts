@@ -6,6 +6,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   forkMergeCardPlacesKey,
   placeForkMergeCards,
+  placeForkTimelineCards,
+  readForkAskPlaces,
   readForkThreadRowPlaces,
   substituteMergeCards,
 } from "./forkMergeCards";
@@ -67,7 +69,7 @@ describe("forkMergeCardPlacesKey", () => {
   it("reads back each launched thread's latest row and the row list it sits in", () => {
     const rows = [
       { kind: "message", forkThreadRows: [launch("a"), launch("b")] },
-      { kind: "work" },
+      { kind: "work", groupedEntries: [] },
       { kind: "message" },
       { kind: "fork-thread-launch", launches: [launch(null), launch("c", "remote")] },
       { kind: "message", forkThreadRows: [{ kind: "report" }, launch("d"), launch("a")] },
@@ -111,6 +113,116 @@ describe("substituteMergeCards", () => {
       ["row-a", "row-a"],
       ["row-other", null],
       ["row-null", null],
+    ]);
+  });
+});
+
+/** A work row holding thread `threadId`'s question or approval report, `request`. */
+const askReport = (threadId: string, request: string, kind = "question") => ({
+  kind: "work",
+  groupedEntries: [
+    {
+      id: `notice-${request}`,
+      itemType: "notification",
+      label: "report",
+      projectedItem: {
+        item: {
+          type: "notification",
+          source: { kind: "system", forkWorkReport: { threadId, request: { id: request, kind } } },
+        },
+      },
+    },
+  ],
+});
+
+/** `thread` waiting on the owner: asking (`askList`, its request's report list) or ready. */
+const waiting = (
+  base: ReturnType<typeof thread>,
+  wait: { readonly askList?: number; readonly since?: string; readonly ready?: boolean },
+) => ({
+  ...base,
+  readyCard: wait.ready === true ? base.own : null,
+  ask:
+    wait.askList === undefined
+      ? null
+      : {
+          id: `request-${base.rowId}`,
+          kind: "question" as const,
+          since: wait.since ?? "2026-12-05T08:00:00Z",
+        },
+  askPlace:
+    wait.askList === undefined
+      ? null
+      : {
+          list: wait.askList,
+          reportKey: `${base.ref.threadId}:request-${base.rowId}`,
+          kind: "question" as const,
+        },
+});
+
+describe("needs-you placement", () => {
+  it("keeps request reports' places apart from thread rows'", () => {
+    const rows = [
+      { kind: "message", forkThreadRows: [launch("a")] },
+      askReport("a", "r1"),
+      { kind: "message", forkThreadRows: [launch("b")] },
+      askReport("b", "r2", "approval"),
+    ] as never;
+    const key = forkMergeCardPlacesKey(rows, "local" as never);
+    expect(readForkThreadRowPlaces(key).map(({ ref, list }) => [ref.threadId, list])).toEqual([
+      ["a", 0],
+      ["b", 2],
+    ]);
+    expect([...readForkAskPlaces(key).values()]).toEqual([
+      { list: 1, reportKey: "a:r1", kind: "question" },
+      { list: 3, reportKey: "b:r2", kind: "approval" },
+    ]);
+  });
+
+  it("stands at the latest place of its threads, a report or a row", () => {
+    const atReport = placeForkTimelineCards([
+      waiting(thread("a", 0, 1), { askList: 3 }),
+      waiting(thread("b", 2, 2), { ready: true }),
+    ]);
+    expect(atReport.merge).toEqual([]);
+    expect(atReport.needsYou?.anchor).toEqual({ kind: "report", reportKey: "a:request-row-a" });
+    expect(atReport.needsYou?.lines.map((line) => line.kind)).toEqual(["ask", "ready"]);
+
+    const atRow = placeForkTimelineCards([
+      waiting(thread("a", 0, 1), { askList: 1 }),
+      waiting(thread("b", 4, 2), { ready: true }),
+    ]);
+    expect(atRow.needsYou?.anchor).toEqual({ kind: "row", rowId: "row-b" });
+  });
+
+  it("takes its threads' rows out of a reply and stands at its anchor row", () => {
+    const { merge, needsYou } = placeForkTimelineCards([
+      waiting(thread("a", 0, 1), { askList: 0 }),
+      waiting(thread("b", 0, 2), { askList: 0, since: "2026-12-05T09:00:00Z" }),
+      waiting(thread("c", 1, 3), {}),
+    ]);
+    const rows = [launch("a"), launch("c"), launch("b")];
+    expect(
+      substituteMergeCards(rows, merge, EnvironmentId.make("env"), needsYou).map(
+        ({ row, needsYou: card }) => [row.id, card === undefined ? null : "needs-you"],
+      ),
+      // At the same place a report wins (it is where the question is), so no row draws the card.
+    ).toEqual([["row-c", null]]);
+    // Anchored at c's later row instead, the stacked rows give way and c keeps its own row.
+    const later = placeForkTimelineCards([
+      waiting(thread("a", 0, 1), { askList: 0 }),
+      waiting(thread("b", 2, 2), { askList: 0 }),
+    ]);
+    expect(
+      substituteMergeCards(
+        [launch("a"), launch("c"), launch("b")],
+        later.merge,
+        EnvironmentId.make("env"),
+        later.needsYou,
+      ).map(({ row, needsYou: card }) => [row.id, card === undefined ? null : "needs-you"]),
+    ).toEqual([
+      ["row-c", null],
+      ["row-b", "needs-you"],
     ]);
   });
 });

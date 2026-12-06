@@ -1,7 +1,13 @@
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type ForkMergeCardThread, forkMergeCards, forkMergeStage } from "./forkMergeCards.ts";
+import {
+  type ForkMergeCardThread,
+  type ForkNeedsYouAsk,
+  forkMergeCards,
+  forkMergeStage,
+  forkNeedsYouCards,
+} from "./forkMergeCards.ts";
 
 function pr(
   number: number,
@@ -235,5 +241,70 @@ describe("forkMergeStage", () => {
     ],
   ] as const)("reads %s", (_name, own, after, busy, stage) => {
     expect(forkMergeStage(own, after, busy)).toEqual(stage);
+  });
+});
+
+const asking = (
+  base: ForkMergeCardThread,
+  since: string,
+  kind: ForkNeedsYouAsk["kind"] = "question",
+) => ({ ...base, ask: { id: `request-${since}`, kind, since } });
+const quiet = (base: ForkMergeCardThread) => ({ ...base, ask: null });
+
+describe("forkNeedsYouCards", () => {
+  it("stacks two or more asks and ready PRs in one card, asks oldest first, ready PRs after", () => {
+    const later = asking(thread(pr(1, "created")), "2026-12-05T12:00:00Z");
+    const ready = quiet(thread(pr(2, "created"), { ready: true }));
+    const earlier = asking(thread(pr(3, "created")), "2026-12-05T08:00:00Z", "approval");
+    const { mergeCards, needsYou } = forkNeedsYouCards([later, ready, earlier]);
+    expect(mergeCards).toEqual([]);
+    expect(needsYou?.lines.map((line) => [line.kind, line.thread])).toEqual([
+      ["ask", earlier],
+      ["ask", later],
+      ["ready", ready],
+    ]);
+    expect(needsYou?.mergeAll).toBeNull();
+  });
+
+  it("leaves one ask alone to its own card, and ready PRs alone to their merge card", () => {
+    const one = asking(thread(pr(1, "created")), "2026-12-05T08:00:00Z");
+    expect(forkNeedsYouCards([one, quiet(thread(pr(2, "created")))]).needsYou).toBeNull();
+    const readies = [1, 2].map((n) => quiet(thread(pr(n, "created"), { ready: true })));
+    const { mergeCards, needsYou } = forkNeedsYouCards(readies);
+    expect(needsYou).toBeNull();
+    expect(mergeCards.map((card) => card.kind)).toEqual(["ready"]);
+  });
+
+  it("takes in the ready card and keeps its Merge all, but leaves a queue its own card", () => {
+    const a = quiet(thread(pr(1, "created"), { ready: true }));
+    const b = quiet(thread(pr(2, "created"), { ready: true }));
+    const ask = asking(thread(pr(3, "created")), "2026-12-05T08:00:00Z");
+    const first = quiet(thread(pr(4, "created", merged)));
+    // Asks while it waits its turn in a queue: the queue's card shows it, not the stack.
+    const queuedAsk = asking(
+      thread(pr(5, "created"), { watches: [pr(4, "agent", merged)] }),
+      "2026-12-05T07:00:00Z",
+    );
+    const { mergeCards, needsYou } = forkNeedsYouCards([a, b, ask, first, queuedAsk]);
+    expect(mergeCards.map((card) => card.kind)).toEqual(["queue"]);
+    expect(needsYou?.lines.map((line) => line.thread)).toEqual([ask, a, b]);
+    expect(needsYou?.mergeAll?.lines.map((line) => line.thread)).toEqual([a, b]);
+  });
+
+  it("says where a kept ready PR stands, so a failed one offers no merge", () => {
+    const failing = quiet(thread(pr(1, "created", { checksState: "failing" }), { ready: true }));
+    const working = quiet(thread(pr(2, "created"), { ready: true, busy: true }));
+    const ask = asking(thread(pr(3, "created")), "2026-12-05T08:00:00Z");
+    const { needsYou } = forkNeedsYouCards([failing, working, ask]);
+    expect(
+      needsYou?.lines.flatMap((line) => (line.kind === "ready" ? [line.stage.kind] : [])),
+    ).toEqual(["checks-failing", "working"]);
+  });
+
+  it("offers no Merge all when the ready PRs merge into different bases", () => {
+    const a = quiet(thread(pr(1, "created"), { ready: true }));
+    const b = quiet(thread(pr(2, "created", { baseBranch: "main" }), { ready: true }));
+    const ask = asking(thread(pr(3, "created")), "2026-12-05T08:00:00Z");
+    expect(forkNeedsYouCards([a, b, ask]).needsYou?.mergeAll).toBeNull();
   });
 });
