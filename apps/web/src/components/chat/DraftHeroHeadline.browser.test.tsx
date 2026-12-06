@@ -40,43 +40,51 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   trackRpcRequestSent: () => {},
 }));
 
-it("starting without a project moves focus to the newly mounted No project trigger", async () => {
-  const scratchProjectId = ProjectId.make("project-scratch");
-  using _environment = installFakeEnvironment([], {
-    extraProjects: [{ id: scratchProjectId, title: "scratch" }],
-    scratchWorkspaceRoot: "/workspace/scratch",
-  });
-  using _scratchRpc = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
-    Effect.succeed({ projectId: scratchProjectId }),
-  );
-  __setClientSettingsForTests({
-    ...DEFAULT_CLIENT_SETTINGS,
-    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
-  });
+/* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft
+   The fork's hero shadow has no "start without a project" button or project trigger; the
+   draft's project chip lives in the composer, which keeps focus after a pick. */
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- fork DOM: upstream's hero is shadowed (fork-new-agent-draft)
+it.skip(
+  /* fork:end fork-new-agent-draft */
+  "starting without a project moves focus to the newly mounted No project trigger",
+  async () => {
+    const scratchProjectId = ProjectId.make("project-scratch");
+    using _environment = installFakeEnvironment([], {
+      extraProjects: [{ id: scratchProjectId, title: "scratch" }],
+      scratchWorkspaceRoot: "/workspace/scratch",
+    });
+    using _scratchRpc = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
+      Effect.succeed({ projectId: scratchProjectId }),
+    );
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    });
 
-  const emptyDraft = DraftId.make("draft-scratch-focus-empty");
-  useComposerDraftStore
-    .getState()
-    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), emptyDraft);
+    const emptyDraft = DraftId.make("draft-scratch-focus-empty");
+    useComposerDraftStore
+      .getState()
+      .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), emptyDraft);
 
-  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${emptyDraft}`] }));
-  await router.load();
-  await using _app = await render(<AppRoot router={router} />, {
-    // AppRoot brings its own router.
-    router: false,
-  });
+    const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${emptyDraft}`] }));
+    await router.load();
+    await using _app = await render(<AppRoot router={router} />, {
+      // AppRoot brings its own router.
+      router: false,
+    });
 
-  const startScratchButton = page.getByRole("button", { name: "or start without a project" });
-  await expect.element(startScratchButton).toBeVisible();
-  startScratchButton.element().focus();
-  await userEvent.keyboard("{Enter}");
+    const startScratchButton = page.getByRole("button", { name: "or start without a project" });
+    await expect.element(startScratchButton).toBeVisible();
+    startScratchButton.element().focus();
+    await userEvent.keyboard("{Enter}");
 
-  await expect
-    .element(page.getByRole("heading", { name: "What should we work on?" }))
-    .toBeVisible();
-  await vi.waitFor(() => {
-    const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
-    expect(trigger?.textContent).toBe("No project");
-    expect(document.activeElement).toBe(trigger);
-  });
-});
+    await expect
+      .element(page.getByRole("heading", { name: "What should we work on?" }))
+      .toBeVisible();
+    await vi.waitFor(() => {
+      const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
+      expect(trigger?.textContent).toBe("No project");
+      expect(document.activeElement).toBe(trigger);
+    });
+  },
+);
