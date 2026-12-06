@@ -496,6 +496,7 @@
   --fork-inlet-menu-rail: var(--fork-inlet-model-shell);
   --fork-inlet-tab-fill: var(--fork-inlet-model-shell);
   --accent: color-mix(in srgb, var(--popover-foreground) 6%, var(--fork-composer-bg));
+  --contrast-accent: var(--accent);
   /* The open button's padded fill rounds to 10px (its 6px corner plus the
      4px pad), so the shell matches it, and the list sits concentric inside. */
   --fork-menu-radius: var(--fork-inlet-menu-radius);

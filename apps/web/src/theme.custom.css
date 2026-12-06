@@ -2721,8 +2721,11 @@
      that run edge to edge, split by full-width hairlines. */
   & :is([data-fork-queued-runs-banner], [data-composer-stash-drawer]) {
     /* Row highlights and ghost buttons fill with --accent, which on Flat Glass is the card's
-       own lift; the composer's control hover reads on it. */
+       own lift; the composer's control hover reads on it. bg-accent reads --contrast-accent,
+       resolved on :root and [data-app-sidebar], so any deeper scope that sets --accent (or a
+       --sidebar-row-* fill) restates its --contrast-* twin. */
     --accent: var(--fork-composer-control-hover);
+    --contrast-accent: var(--accent);
     padding: 0;
     overflow: clip;
     border-radius: var(--fork-composer-radius);
@@ -2783,6 +2786,7 @@
     --chat-composer-attached-seam: transparent;
     /* The active row fills with --accent. Arrow keys move it, so it reads a step above a hover. */
     --accent: color-mix(in srgb, var(--foreground) 7%, transparent);
+    --contrast-accent: var(--accent);
     /* The menu's rows set text-xs; here it reads at the chat stream size, like the queue's rows. */
     --text-xs: calc(1rem * var(--fork-chat-text-scale, 1) * var(--fork-interface-text-scale, 1));
     margin-bottom: calc(var(--spacing) * 6 + 1px);
@@ -3725,6 +3729,7 @@
     --muted-foreground: var(--fork-music-muted);
     --contrast-muted-foreground: var(--fork-music-muted);
     --accent: var(--fork-music-step);
+    --contrast-accent: var(--accent);
     --muted: var(--fork-music-step);
     --border: var(--fork-music-step);
     --contrast-border: var(--fork-music-step);
