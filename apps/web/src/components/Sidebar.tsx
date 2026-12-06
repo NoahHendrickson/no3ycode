@@ -350,6 +350,9 @@ import {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
+/* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+import { SidebarV2ThreadCardSubtitle } from "~/custom/SidebarV2ThreadCardSubtitle";
+/* fork:end sidebar-v2-thread-cards */
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "~/custom/sidebarV2CardAlignment";
 import { triggerModelName } from "~/custom/modelPickerDisplayName";
 import {
@@ -713,9 +716,12 @@ function threadTimeTimestamp(thread: SidebarThreadSummary): string {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
    content-visibility skips offscreen rows; each kind's drawn height keeps the scrollbar honest
    while they are skipped. The li carries no padding of its own, so it equals the drawn card. */
-const CARD_INTRINSIC_SIZE: Record<"card" | "compact", string> = {
+const CARD_INTRINSIC_SIZE: Record<"card" | "threadCard" | "compact", string> = {
   // 8 + 18 + 4 + 16 + 8, sidebarV2CardHeight() in custom/sidebarV2CardAlignment.
   card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_20px)]",
+  // 8 + 18 + 2 + 16 + 8, sidebarV2ThreadCardHeight() (sidebar-v2-thread-cards).
+  threadCard:
+    "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_18px)]",
   // The title line alone, 7 + 18 + 7, sidebarV2CompactCardHeight() (sidebar-v2-compact-cards).
   compact: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_14px)]",
 };
@@ -1061,6 +1067,11 @@ type SidebarThreadRowProps = {
   // header lights its caret while the row is hovered.
   inStatusSection?: boolean;
   /* fork:end sidebar-v2-status-grouping */
+  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+  // A Projects or Coordinators row, which keeps the full card; the thread list's
+  // cards are the title over the project and model.
+  inListSection?: boolean;
+  /* fork:end sidebar-v2-thread-cards */
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   timestampFormat: TimestampFormat;
   onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
@@ -1674,13 +1685,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      (fork-chat-mode) shows neither, as on the slim rows. */
   const titleLead =
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-    props.hideProjectMark === true
-      ? null
+    props.hideProjectMark === true ||
+    /* fork:end fork-chat-mode */
+    /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+       The thread list's cards lead with the title alone (owner, 2026-12-05). */
+    props.inListSection !== true
+      ? /* fork:end sidebar-v2-thread-cards */
+        /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+        null
       : /* fork:end fork-chat-mode */ (sprintTile ??
         (props.compact === true && props.projectTitleHidden !== true ? (
           <SidebarV2CompactCardLead project={props.project} />
         ) : null));
   /* fork:end sidebar-v2-compact-cards */
+  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+     The thread list's card: title over the project and model, the status mark centred on the
+     card. Projects and Coordinators rows keep the full card (owner, 2026-12-05). */
+  const threadCard = props.inListSection !== true;
+  /* fork:end sidebar-v2-thread-cards */
   const draftIndicator = hasUnsentDraft ? (
     <Tooltip>
       <TooltipTrigger
@@ -1917,7 +1939,15 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         "list-none [content-visibility:auto]",
         sortable?.isDragging && "z-20 opacity-80",
         /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
-        CARD_INTRINSIC_SIZE[props.compact === true ? "compact" : "card"],
+        CARD_INTRINSIC_SIZE[
+          props.compact === true
+            ? "compact"
+            : /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+              threadCard
+              ? "threadCard"
+              : /* fork:end sidebar-v2-thread-cards */
+                "card"
+        ],
         /* fork:end sidebar-v2-card-rows */
       )}
     >
@@ -1956,7 +1986,15 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         <div
           className={cn(
             "relative z-10 flex flex-col",
-            SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
+            /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+               Lines 2px apart, and the trailing room the centred status box sits in. */
+            threadCard
+              ? [
+                  SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
+                  SIDEBAR_V2_CARD_ALIGNMENT.threadCardEnd,
+                ]
+              : /* fork:end sidebar-v2-thread-cards */
+                SIDEBAR_V2_CARD_ALIGNMENT.rowGap,
             SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
             /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
             props.compact === true
@@ -2093,7 +2131,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 className={cn(
                   "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
                   SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-                  SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+                     A thread card's mark is centred on the whole card, on the same trailing axis. */
+                  threadCard
+                    ? SIDEBAR_V2_CARD_ALIGNMENT.threadCardStatus
+                    : /* fork:end sidebar-v2-thread-cards */
+                      SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
                   isSwept && "hidden",
                 )}
               >
@@ -2107,8 +2150,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {isSwept ? sweepBadge : null}
             </span>
           </div>
+          {/* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
+              A thread card's second line is the project and the model; the hover
+              card keeps the rest. Named as on the full card. */}
+          {props.compact !== true && threadCard ? (
+            <SidebarV2ThreadCardSubtitle
+              projectTitle={props.projectTitle}
+              projectTitleHidden={
+                props.projectTitleHidden === true || props.hideProjectMark === true
+              }
+              modelLabel={triggerModelName(modelLabel, providerEntry, { iconShown: false })}
+            />
+          ) : null}
+          {/* fork:end sidebar-v2-thread-cards */}
           {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */}
-          {props.compact === true ? null : (
+          {props.compact === true ||
+          /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+          threadCard ? null : (
+            /* fork:end sidebar-v2-thread-cards */
             /* fork:end sidebar-v2-compact-cards */
             <SidebarV2ThreadCardMeta
               projectTitle={props.projectTitle}
@@ -5105,6 +5164,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           /* fork:end fork-sprints */
         }
         /* fork:end sidebar-v2-status-grouping */
+        /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+        inListSection={options.inListSection === true}
+        /* fork:end sidebar-v2-thread-cards */
         sortable={sortable}
         sweepAction={actionSweep?.keys.has(threadKey) ? actionSweep.action : null}
         /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */

@@ -19,7 +19,6 @@ import { memo, useCallback, useMemo, useState, type ComponentProps } from "react
 import { Platform, Pressable, useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
-import { ProjectFavicon } from "../src/components/ProjectFavicon";
 import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
 import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -723,7 +722,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
       case "card":
         return (
           <>
-            <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <Text
                 numberOfLines={1}
                 style={{
@@ -747,22 +746,22 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: 12,
-                  height: 16,
+                  gap: 8,
+                  height: 18,
                   overflow: "hidden",
                 }}
               >
                 {(statusKind === "failed" || statusKind === "limited") &&
                 thread.runtime?.lastError ? (
                   // The meta line's own type and ink, as the Mac's card; the status mark carries
-                  // the warning colour.
+                  // the warning colour. Lines under the title are 1pt smaller than it (owner).
                   <Text
                     numberOfLines={1}
                     style={{
                       flex: 1,
                       ...NO3Y_FONT.regular,
-                      fontSize: 14,
-                      lineHeight: 16,
+                      fontSize: 15,
+                      lineHeight: 18,
                       color: palette.metaInk,
                     }}
                   >
@@ -779,30 +778,19 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                         gap: 4,
                       }}
                     >
-                      {props.project ? (
-                        <ProjectFavicon
-                          environmentId={thread.environmentId}
-                          faviconPath={props.project.faviconPath}
-                          projectIcon={props.project.projectIcon}
-                          size={14}
-                          projectTitle={props.project.title}
-                          workspaceRoot={props.project.workspaceRoot}
-                        />
-                      ) : null}
                       <Text
                         numberOfLines={1}
                         style={{
                           flexShrink: 1,
                           ...NO3Y_FONT.regular,
-                          fontSize: 14,
-                          lineHeight: 16,
+                          fontSize: 15,
+                          lineHeight: 18,
                           color: palette.metaInk,
                         }}
                       >
                         {props.project?.title ?? "No folder"}
                       </Text>
                     </View>
-                    {prMark}
                     {providerMark ? (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                         {providerMark}
@@ -811,8 +799,8 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                           style={{
                             maxWidth: 120,
                             ...NO3Y_FONT.regular,
-                            fontSize: 14,
-                            lineHeight: 15,
+                            fontSize: 15,
+                            lineHeight: 18,
                             color: palette.metaInk,
                           }}
                         >

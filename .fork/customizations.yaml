@@ -1527,6 +1527,30 @@
   verify:
     - apps/web/src/__fork_guards__/sidebarV2CompactCards.test.ts
 
+- id: sidebar-v2-thread-cards
+  intent: >
+    The Threads list's cards (owner, 2026-12-05) lead with the title alone: no
+    folder favicon before it, full or compact. A full card's second line is the
+    folder name, then the model 8px after it, in text-sidebar-label (1px under
+    the 14px title), 2px under the title (52px card). The status mark is
+    centred on the whole card, on the same trailing axis as before; the hover
+    actions still trail the title. Branch, PR, terminal and runtime marks are
+    left to the hover card.
+
+    Projects and Coordinators rows (inListSection) are not thread cards: they
+    keep the full card (tile, repo line, status at the title line's end)
+    exactly as sidebar-v2-card-rows and fork-sprint-tiles draw it.
+  tier: 4
+  files:
+    - apps/web/src/custom/SidebarV2ThreadCardSubtitle.tsx
+    # Shared with sidebar-v2-card-rows; this entry owns only the threadCard* metrics.
+    - apps/web/src/custom/sidebarV2CardAlignment.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+  verify:
+    - apps/web/src/__fork_guards__/sidebarV2ThreadCards.test.ts
+
 - id: sidebar-v2-list-animation
   intent: >
     Sidebar V2's thread list animates whenever its rows are added, removed or

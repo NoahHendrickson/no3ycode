@@ -86,6 +86,14 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   compactCardPadY: "py-[7px]",
   /** Title row to repo row. */
   rowGap: "gap-1",
+  /** A thread-list card's two lines, tighter (owner, 2026-12-05; sidebar-v2-thread-cards). */
+  threadCardRowGap: "gap-0.5",
+  /** A thread-list card's trailing room for its centred status box: the box's 10px
+      inset, its 12px, and the 6px trailing gap before it. */
+  threadCardEnd: "pe-7",
+  /** A thread-list card's status box, centred on the card: 10px from the edge, where
+      `cardStatus` puts the full card's (12px pad pulled 2px out). */
+  threadCardStatus: "absolute end-2.5 top-1/2 -translate-y-1/2",
   /** Prompt to the trailing group (actions, pin, status mark) — the design's
       16px, which is what keeps the mark from crowding a long title. */
   titleGap: "gap-4",
@@ -140,6 +148,7 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   cardPadY: 8,
   compactCardPadY: 7,
   rowGap: 4,
+  threadCardRowGap: 2,
   titleLine: 18,
   metaLine: 16,
   titleGap: 16,
@@ -187,6 +196,13 @@ export function sidebarV2HeaderMarkEdge(): number {
 export function sidebarV2CardHeight(): number {
   const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
   return px.cardPadY * 2 + px.titleLine + px.rowGap + px.metaLine;
+}
+
+/** A thread-list card's drawn height (`sidebar-v2-thread-cards`): its lines sit
+    `threadCardRowGap` apart. */
+export function sidebarV2ThreadCardHeight(): number {
+  const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+  return px.cardPadY * 2 + px.titleLine + px.threadCardRowGap + px.metaLine;
 }
 
 /** A compact card's drawn height: the title line alone in its 7px vertical padding
