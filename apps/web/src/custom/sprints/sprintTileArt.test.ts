@@ -53,6 +53,38 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("art");
   });
 
+  it("shows art in several tones of one hue as it is, not as a white mark", () => {
+    // D2 Conflux's 16×16 Oracle favicon, read at 16× without smoothing as tiles read pixel art.
+    const rows = [
+      ".......a........",
+      ".......a.a......",
+      ".......a.a......",
+      ".....a.c.a......",
+      "...a.a.c.a......",
+      "...a.aabaa.a....",
+      "...a.c.b.c.a....",
+      "..aacbbwbbca....",
+      "...a.bwwwb.a....",
+      "accbbwwwwwbbc...",
+      "...a.bwwwb.a....",
+      "...acbbwbbcaaaa.",
+      "...a.c.b.c.a....",
+      ".....a.b.a.a....",
+      ".....a.c...a....",
+      ".......c...a....",
+    ];
+    const tones: Record<string, Rgba> = {
+      a: [42, 147, 173, 255],
+      c: [95, 214, 232, 255],
+      b: [180, 243, 249, 255],
+      w: [255, 255, 255, 255],
+    };
+    const art = readTileArt(
+      image(256, (x, y) => tones[rows[Math.floor(y / 16)]![Math.floor(x / 16)]!] ?? CLEAR),
+    );
+    expect(art.kind).toBe("art");
+  });
+
   it("gives a black-and-white logo no colour, which the tile draws graphite", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 10, 10, 22, 22) ? [255, 255, 255, 255] : [14, 14, 17, 255])),
