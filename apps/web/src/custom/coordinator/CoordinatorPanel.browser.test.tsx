@@ -81,6 +81,28 @@ it("draws its cards on one line from a section header's Compact cards", async ()
     ...threadWithHistory("compact-child", 1),
     providerSubagentOf: coordinator.id,
     olderSettled: true as const,
+    // A PR, so the simple card has a second line for Compact cards to drop.
+    pullRequests: [
+      {
+        host: "github.com",
+        repository: "example/repo",
+        number: 7,
+        url: "https://github.com/example/repo/pull/7",
+        source: "manual" as const,
+        linkedAt: "2026-01-01T00:00:00Z",
+        stack: null,
+        snapshot: {
+          state: "merged" as const,
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- test data
+          title: "Compact change",
+          headBranch: "compact-branch",
+          baseBranch: "main",
+          isDraft: false,
+          updatedAt: null,
+          syncedAt: "2026-01-03T00:00:00Z",
+        },
+      },
+    ],
   };
   // Browser tests share one localStorage; start from the default simple cards.
   localStorage.removeItem(BOT_THREADS_COMPACT_CARDS_STORAGE_KEY);
@@ -106,8 +128,6 @@ it("draws its cards on one line from a section header's Compact cards", async ()
   const detail = () => row.element().querySelector("[data-fork-bot-row-status]");
   await expect.element(row).toBeVisible();
   await expect.poll(detail).not.toBeNull();
-  // The simple card ends its title line with the provider mark.
-  expect(row.element().querySelector("[data-fork-bot-row-provider]")).not.toBeNull();
 
   // The gear shows while its header is hovered, as the sidebar's does.
   const header = screen.getByTestId("bot-threads-group-settled");

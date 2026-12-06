@@ -148,7 +148,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     // Both known painters really are descendants carrying that exact class: the
     // chat header, and ChatView's own root that fills the inset edge to edge.
     const chatView = readSibling("../components/ChatView.tsx");
-    expect(chatView).toMatch(/data-chat-header[\s\S]{0,200}bg-background/u);
+    expect(chatView).toMatch(/data-chat-header[\s\S]{0,400}bg-background/u);
     expect(chatView).toMatch(/className="relative flex min-h-0[^"]*bg-background"/u);
     const switchComponent = readSibling("../components/ui/switch.tsx");
     const switchThumb = /<SwitchPrimitive\.Thumb([\s\S]*?)\/>/u.exec(switchComponent)?.[1];

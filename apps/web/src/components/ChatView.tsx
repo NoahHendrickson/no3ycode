@@ -4429,6 +4429,9 @@ export default function ChatView(props: ChatViewProps) {
           <header
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
+            /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
+            data-fork-sprint-header={forkSprintRef !== null ? "" : undefined}
+            /* fork:end fork-sprint-tiles */
             className={cn(
               "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
               isElectron
@@ -4449,6 +4452,11 @@ export default function ChatView(props: ChatViewProps) {
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
                 : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+              /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
+                 A sprint's header leads with its tile, so it sits as close to the edge as the Threads
+                 panel's controls; the web gutter keeps its safe-area term (SprintTile.css). */
+              isElectron && forkSprintRef !== null && "sm:px-3",
+              /* fork:end fork-sprint-tiles */
               /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
               // The traffic lights sit over the left pane only.
               splitPane.leading &&

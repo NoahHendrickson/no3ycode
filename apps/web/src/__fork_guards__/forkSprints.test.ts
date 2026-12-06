@@ -401,10 +401,12 @@ describe("fork guard: fork-sprints", () => {
     );
   });
 
-  it("has Pull requests and Library tabs, and binary library files reach the disk", () => {
-    expect(SPRINT_PANEL_TABS.map((tab) => tab.label)).toEqual(
-      expect.arrayContaining(["Pull requests", "Library"]),
-    );
+  it("has Pull requests and Context tabs, and binary library files reach the disk", () => {
+    expect(SPRINT_PANEL_TABS.map((tab) => tab.label)).toEqual([
+      "Threads",
+      "Pull requests",
+      "Context",
+    ]);
     expect(readSibling("../custom/sprints/useAddSprintContext.ts")).toContain(
       "encoding: file.encoding",
     );

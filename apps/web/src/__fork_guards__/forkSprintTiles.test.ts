@@ -24,6 +24,8 @@ const header = readSibling("../custom/bots/BotHeaderIcon.tsx");
 const create = readSibling("../custom/sprints/useCreateSprint.ts");
 const refresh = readSibling("../custom/sprints/useRefreshSprintRules.ts");
 const mobileRows = readSibling("../../../mobile/fork/No3yHostSections.tsx");
+const chatView = readSibling("../components/ChatView.tsx");
+const tileCss = readSibling("../custom/sprints/SprintTile.css");
 
 describe("fork guard: fork-sprint-tiles", () => {
   it("is registered in the manifest", () => {
@@ -51,11 +53,17 @@ describe("fork guard: fork-sprint-tiles", () => {
   it("hints a sprint card's height from the tile, so offscreen sprint rows keep the scrollbar honest", () => {
     // The card's other terms: 8 + 4 + 16 + 8 around the title line, 7 + 7 on a compact card.
     expect(sidebar).toContain(
-      `card: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px)]"`,
+      `sprintCard: "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px)]"`,
     );
     expect(sidebar).toContain(
-      `compact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
+      `sprintCompact: "[contain-intrinsic-size:auto_${SPRINT_TILE_HEIGHT + 14}px]"`,
     );
+  });
+
+  it("keeps a sprint's stage header tight to its edges, with the title chevron always shown", () => {
+    expect(chatView).toContain('isElectron && forkSprintRef !== null && "sm:px-3"');
+    expect(tileCss).toContain("[data-fork-sprint-header] [data-thread-title-chevron]");
+    expect(tileCss).toContain("env(safe-area-inset-right) + var(--spacing) * 3");
   });
 
   it("makes the tile when a sprint is created, and keeps it current on refresh", () => {
