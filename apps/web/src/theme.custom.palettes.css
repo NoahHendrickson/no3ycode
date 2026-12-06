@@ -244,7 +244,7 @@
      opaque #8a8a8a above stays the default; named elements opt in below. */
   --fork-glass-quiet-ink: rgb(255 255 255 / 65%);
   /* Idle and Done titles sit a step above the quiet ink. */
-  --fork-sidebar-card-title-receded: rgb(255 255 255 / 80%);
+  --fork-sidebar-card-title-receded: var(--fork-white-80);
   /* Gray project icons (the server's "No project" default) would otherwise
      be the one flat grey left among them. gray-400 is only that colour's
      dark ink in apps/web; the Glass guard holds that. */
@@ -550,8 +550,8 @@
 }
 
 /* Project chrome — the Projects row, the recent-projects strip, every project
-   and status section header, each thread card's hover actions (pin, snooze, settle) and the idle
-   circle — rests on the quiet ink instead of the panel's #8a8a8a, so the
+   and status section header, each thread card's hover actions (pin, snooze,
+   settle) and the idle circle — rests on the quiet ink instead of the panel's #8a8a8a, so the
    labels, marks, carets and icon buttons tint with the surface under them.
    This is an allowlist: anything not named here or below keeps the opaque
    ink. The Bots row is the Projects row's twin, so it rests on the same ink.
@@ -593,17 +593,17 @@
 }
 
 /* Every thread card's second line (project, branch, model) reads a step
-   above the quiet ink, under the 80% idle title. */
+   above the quiet ink, under the idle title. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-sidebar-version="v2"]
   [data-fork-thread-card-meta] {
-  --contrast-muted-foreground: rgb(255 255 255 / 75%);
+  --contrast-muted-foreground: var(--fork-white-75);
 }
 
-/* Search placeholders are white at 50%, the composer's whisper, not the
-   opaque #8a8a8a other fields keep: the threads panel's bar and every
-   menu or combobox search ("Search folders"). */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
+/* On Flat Glass, search placeholders take the composer's whisper (below)
+   rather than the opaque #8a8a8a other fields keep: the threads panel's bar
+   and every menu or combobox search ("Search folders"). */
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
   :is(
     [data-fork-bot-threads-search-bar],
     [data-slot="menu-popup"],

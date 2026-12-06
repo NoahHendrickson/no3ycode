@@ -2065,9 +2065,10 @@
     cards read a step brighter: receded (Idle, Done) titles at 80% and every
     card's second line at 75% (owner, 2026-12-05).
 
-    Search placeholders — the threads panel's bar and every menu or combobox
-    search, such as "Search folders" — are white at 50%, the composer's
-    whisper, where other fields keep the opaque #8a8a8a.
+    On Flat (glass-3d off), search placeholders — the threads panel's bar and
+    every menu or combobox search, such as "Search folders" — are white at
+    50%, the composer's whisper, where other fields keep the opaque #8a8a8a.
+    The card inks above apply on Full 3D too, like the rest of the quiet ink.
 
     The thread you are on is a pane of glass (Figma 532:6527): a hairline
     glint on the top and bottom runs, a dark 1px halo, soft inner sheens, and

@@ -157,9 +157,9 @@ describe("fork guard: fork-cool-darker-theme", () => {
       ]),
     ).toMatch(new RegExp(`--contrast-muted-foreground${quietInk.source}`, "u"));
     // Thread cards read a step above it: idle titles at 80%, second lines at 75%.
-    expect(panel).toMatch(/\s--fork-sidebar-card-title-receded:\s*rgb\(255 255 255 \/ 80%\);/u);
+    expect(panel).toMatch(/\s--fork-sidebar-card-title-receded:\s*var\(--fork-white-80\);/u);
     expect(ruleBodyFor(themeRules, [...DARKER_PANEL, "[data-fork-thread-card-meta]"])).toMatch(
-      /--contrast-muted-foreground:\s*rgb\(255 255 255 \/ 75%\);/u,
+      /--contrast-muted-foreground:\s*var\(--fork-white-75\);/u,
     );
     // The draft pencil is drawn at muted/70, so it takes the ink directly.
     expect(ruleBodyFor(themeRules, [...DARKER_PANEL, "[data-fork-draft-pencil]"])).toMatch(
