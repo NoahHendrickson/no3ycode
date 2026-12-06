@@ -115,12 +115,15 @@ export function readTileArt(pixels: TilePixels): TileArt {
     chromatic.map((c) => Math.round((oklabHue(c.lab) + Math.PI) / (Math.PI / 4))),
   );
   // A mark with two or more colours of its own (tones of one hue count) would lose them as one
-  // white shape.
+  // white shape. Two clusters close together are one colour split by the clustering grid.
   const markColors = significant.filter(
     (c) => field === undefined || distance(c.lab, field.lab) > 0.1,
   );
+  const toned = markColors.some((c, i) =>
+    markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > 0.1),
+  );
   const busy =
-    markColors.length >= 2 ||
+    toned ||
     (ownTile && !flatEdge && significant.length >= 3) ||
     hueGroups.size >= 4 ||
     (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);

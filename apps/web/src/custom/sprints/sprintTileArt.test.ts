@@ -29,6 +29,16 @@ describe("readTileArt", () => {
     expect(maskBounds(art.mask, 32)).toEqual({ x: 12, y: 12, width: 8, height: 8 });
   });
 
+  it("keeps a white mark with a faint sheen as one mark", () => {
+    const blue: Rgba = [47, 91, 255, 255];
+    const art = readTileArt(
+      image(32, (x, y) =>
+        inBox(x, y, 10, 10, 22, 22) ? (y < 16 ? [255, 255, 255, 255] : [247, 247, 247, 255]) : blue,
+      ),
+    );
+    expect(art.kind).toBe("glyph");
+  });
+
   it("keeps a one-colour logo's outline", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 8, 10, 24, 22) ? [230, 80, 40, 255] : CLEAR)),
