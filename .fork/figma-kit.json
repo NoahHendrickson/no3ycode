@@ -327,9 +327,14 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "2174d4e720cc4848",
+    "hash": "86eb5c6e7b849567",
     "node": null,
     "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
+  },
+  "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
+    "hash": "bcc2ef00bdc4b2ed",
+    "node": null,
+    "reason": "New strip (2026-12-06); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
     "hash": "e64f0c9708addaaf",
@@ -342,7 +347,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "77c404a989dae011",
+    "hash": "dee63e94e9336ff1",
     "node": null,
     "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar. Unchanged by the needs-you card (2026-12-06)"
   },
@@ -356,7 +361,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "872cf89112070ad9",
+    "hash": "cf2c3e67a5baf517",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -365,7 +370,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "07502b9618e5391e",
+    "hash": "c4a795e1a058d259",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -422,15 +427,15 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "2b9c4ec456a1c9e3",
+    "hash": "a57cc7d4c39a4794",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "3e47efcdafb2271a",
+    "hash": "0641f82b9f2dcacb",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "b6b275f17f8faaf7",
+    "hash": "1934c914b39c2f0a",
     "node": null,
     "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
   },

@@ -6257,6 +6257,29 @@
     alone keeps its inline card. An ask counts only while it is the thread's pending request (the
     report key's request id against shell.source.pendingRuntimeRequest), so an answered or
     superseded one leaves. iOS has no inline child cards and keeps its rows.
+    Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
+    thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
+    never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews
+    ForkMergeStripView, the card surface, full width) holds every such thread of that row list, a
+    line each in row order, linked in the text or not, as a ready card shows. A line is the
+    composer's own PR chip for that PR alone (ForkLinkPullRequestChip, shared with the ready card),
+    the PR's title, truncating, then the thread's mark and a muted slice of its title capped at
+    min(10rem, 30%) (the whole title in a tooltip; a click opens the thread), then the diff as the
+    turn diff stat draws it (DiffStatLabel inline), which hides below a 28rem strip so the titles
+    keep the room (owner's picks, 2026-12-06: single line, the composer's chip, the PR title not
+    "merged into custom", some of the thread title, the diff gives way). A thread that failed or
+    works in the background since its merge says so in the diff's place; an archived one keeps its
+    diff. A merged thread draws only that line, under the first reply about it after the merge, so
+    later replies that link it (a recap) neither move nor repeat it (linked threads draw no row,
+    #670): placeThreadRowsUnderReplies leaves a merge-only row in each earlier reply about a
+    launched thread with the stretch of time that reply answers for, and forkThreadRowItems checks
+    the PR's mergedAt against it. The row list learns which threads merged from one atom per list
+    (forkMergeStrips); a thread in a merge card stays on its card, while one that asks in the
+    "needs you" card keeps its strip line too. A finished report outside a reply
+    (ForkWorkReportRow) draws its merged thread as a one-line strip; a question or approval report
+    never does. A report from an older server that names its thread only in its key keeps its row.
+    The row comes back if the thread's current PR is no longer a merged one. iOS draws its rows as
+    before.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6279,6 +6302,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkNeedsYouCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
+    - apps/web/src/custom/threadLaunchCards/forkMergeStrips.ts
     - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
     - packages/client-runtime/src/forkThreadLaunches.ts
@@ -11499,3 +11523,45 @@
     - packages/shared/src/projectFavicon.ts
   verify:
     - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
+
+- id: sidebar-section-mark-read
+  intent: >
+    A section header leads its hover controls with Mark all as read (owner, 2026-12-06), shown only
+    while the section has a thread drawing an unread mark: the Done dot or the woke mark. It covers
+    the status sections, Pinned, Snoozed, Settled, Projects, Coordinators and the sections of a
+    project's or coordinator's Threads panel. A folder header has it in its menu instead, since a
+    sixth button left no room for the folder's name. The flat list's Threads row has none.
+    Folded rows count. Failed threads and ones waiting on the owner keep their marks. Marking read
+    records the visit opening the thread would (thread.visit at its last activity), without the
+    open, so it needs no server change and syncs.
+
+    The Projects and Coordinators headers also read the threads under their cards, so no child keeps
+    a dot. Shell snapshots leave out finished subagents and older settled threads
+    (fork-panel-trimmed-children), so while the header is hovered or has keyboard focus the button
+    reads each host's family too (custom/hostChildThreads over client-runtime's omittedRowsAtom,
+    which keeps the merge's removal rule). It never mounts those rows into the shell: that would
+    re-render the whole sidebar on every hover. A panel section marks the rows its search and
+    filters show. Threads marked read in Completed skip its five-minute hold (the hold tracker's
+    skip) and go to Idle at once.
+  tier: 4
+  files:
+    - apps/web/src/custom/markThreadsRead.ts
+    - apps/web/src/custom/hostChildThreads.ts
+    - apps/web/src/custom/SidebarV2MarkReadButton.tsx
+    - apps/web/src/custom/SidebarV2SectionMarkRead.tsx
+    - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
+    - apps/web/src/custom/SidebarV2StatusSectionHeader.tsx
+    - apps/web/src/custom/SidebarV2ListSection.tsx
+    - apps/web/src/custom/sidebarV2CardStatus.ts
+    - apps/web/src/custom/sidebarV2StatusGrouping.ts
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
+  shadows: []
+  watch:
+    - packages/client-runtime/src/state/threadFamilies.ts
+    - packages/client-runtime/src/state/threadFamilies.test.ts
+    - apps/web/src/components/Sidebar.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
+    - apps/web/src/custom/sidebarV2StatusGrouping.test.ts

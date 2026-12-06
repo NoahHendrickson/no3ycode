@@ -18,8 +18,14 @@ import {
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
-import { forkLaunchedThreads } from "./threadLaunch.logic";
+import { type ForkThreadRow, forkLaunchedThreads } from "./threadLaunch.logic";
 import { legacyWorkReportEntry, SPRINT_HOST, workReportEntry } from "../forkWorkReportFixtures";
+
+/** A reply's thread rows, less the ones an earlier reply keeps only for a merge strip. */
+function drawnRows(row: { readonly forkThreadRows?: ReadonlyArray<ForkThreadRow> }) {
+  const rows = row.forkThreadRows?.filter((item) => item.kind !== "launch" || !item.mergeOnly);
+  return rows?.length === 0 ? undefined : rows;
+}
 
 describe("launch rows", () => {
   const at = "2026-11-27T10:00:00.000Z";
@@ -81,10 +87,12 @@ describe("launch rows", () => {
         : row.kind === "message"
           ? [
               `reply:${row.message.id}`,
-              ...(row.forkThreadRows === undefined
+              ...(drawnRows(row) === undefined
                 ? []
                 : [
-                    `in-reply:${row.forkThreadRows.map((item) => (item.kind === "launch" ? item.id : item.label)).join("+")}`,
+                    `in-reply:${drawnRows(row)!
+                      .map((item) => (item.kind === "launch" ? item.id : item.label))
+                      .join("+")}`,
                   ]),
             ]
           : row.kind === "assistant-meta"
@@ -162,10 +170,12 @@ describe("launch rows", () => {
       row.kind === "message"
         ? [
             `reply:${row.message.id}`,
-            ...(row.forkThreadRows === undefined
+            ...(drawnRows(row) === undefined
               ? []
               : [
-                  `in-reply:${row.forkThreadRows.map((item) => (item.kind === "launch" ? item.id : item.label)).join("+")}`,
+                  `in-reply:${drawnRows(row)!
+                    .map((item) => (item.kind === "launch" ? item.id : item.label))
+                    .join("+")}`,
                 ]),
           ]
         : [],
@@ -181,8 +191,8 @@ describe("launch rows", () => {
         turnDiffSummaries: [],
         supportsConversationRollback: false,
       }).flatMap((row) =>
-        row.kind === "message" && row.forkThreadRows !== undefined
-          ? row.forkThreadRows.map((item) => `${row.message.id}:${item.id}:${item.linked === true}`)
+        row.kind === "message" && drawnRows(row) !== undefined
+          ? drawnRows(row)!.map((item) => `${row.message.id}:${item.id}:${item.linked === true}`)
           : [],
       );
     expect(
@@ -200,6 +210,43 @@ describe("launch rows", () => {
         reply("mentions", "run-2", "Its findings ([Land PRs](t3-thread://v1/thread-a)):"),
       ]),
     ).toEqual(["mentions:a:true"]);
+  });
+
+  it("leaves each earlier reply about a thread the stretch of time its merge strip answers for", () => {
+    const replyAt = (id: string, runId: string, createdAt: string, text: string): TimelineEntry => {
+      const entry = reply(id, runId, text);
+      return entry.kind === "message"
+        ? { ...entry, createdAt, message: { ...entry.message, createdAt } }
+        : entry;
+    };
+    const link = "[a](t3-thread://v1/thread-a)";
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        launchEntry("a", "run-1"),
+        replyAt("started", "run-1", "2026-11-27T10:01:00.000Z", "Started."),
+        replyAt("merged", "run-2", "2026-11-27T10:02:00.000Z", `${link} merged.`),
+        replyAt("other", "run-3", "2026-11-27T10:03:00.000Z", "Unrelated."),
+        replyAt("recap", "run-4", "2026-11-27T10:04:00.000Z", `As ${link} did.`),
+      ],
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(
+      rows.flatMap((row) =>
+        row.kind !== "message"
+          ? []
+          : (row.forkThreadRows ?? []).flatMap((item) =>
+              item.kind === "launch"
+                ? [[row.message.id, item.mergeOnly === true, item.mergeWindow]]
+                : [],
+            ),
+      ),
+    ).toEqual([
+      ["started", true, { after: null, until: "2026-11-27T10:01:00.000Z" }],
+      ["merged", true, { after: "2026-11-27T10:01:00.000Z", until: "2026-11-27T10:02:00.000Z" }],
+      ["recap", false, { after: "2026-11-27T10:02:00.000Z", until: null }],
+    ]);
   });
 
   it("moves a launched thread's row to the reply its work report started", () => {
@@ -281,7 +328,7 @@ describe("launch rows", () => {
           : row.kind === "message"
             ? [
                 `${row.message.role}:${row.message.id}`,
-                ...(row.forkThreadRows ?? []).map((item) =>
+                ...(drawnRows(row) ?? []).map((item) =>
                   item.kind === "report" ? `in-reply:${item.label}` : `in-reply:${item.id}`,
                 ),
               ]
@@ -370,7 +417,7 @@ describe("launch rows", () => {
         row.kind === "fork-thread-launch"
           ? row.launches.map((launch) => launch.id)
           : row.kind === "message"
-            ? (row.forkThreadRows?.map((launch) => launch.id) ?? [])
+            ? (drawnRows(row)?.map((launch) => launch.id) ?? [])
             : row.kind === "work" || row.kind === "work-live"
               ? ["steps"]
               : [],
@@ -407,7 +454,7 @@ describe("launch rows", () => {
               entry.itemType === "notification" ? [entry.label] : [],
             )
           : row.kind === "message"
-            ? (row.forkThreadRows?.map((launch) => launch.id) ?? [])
+            ? (drawnRows(row)?.map((launch) => launch.id) ?? [])
             : row.kind === "turn-fold" || row.kind === "working"
               ? [row.id]
               : [],
@@ -582,9 +629,9 @@ describe("launch rows", () => {
     const startedRow = rows.find((row) => row.kind === "message" && row.message.id === "started");
     const readyRow = rows.find((row) => row.kind === "message" && row.message.id === "ready");
     const launchesOf = (row: (typeof rows)[number] | undefined) =>
-      row?.kind === "message" ? row.forkThreadRows?.filter((item) => item.kind === "launch") : null;
+      row?.kind === "message" ? drawnRows(row)?.filter((item) => item.kind === "launch") : null;
     expect(launchesOf(startedRow)).toEqual([]);
-    expect(launchesOf(readyRow)).toEqual([
+    expect(launchesOf(readyRow)).toMatchObject([
       {
         kind: "launch",
         id: "a",
@@ -604,7 +651,7 @@ describe("launch rows", () => {
             entry.itemType === "notification" ? [entry.id] : [],
           )
         : row.kind === "message"
-          ? (row.forkThreadRows ?? []).flatMap((item) =>
+          ? (drawnRows(row) ?? []).flatMap((item) =>
               item.kind === "report" ? [`${row.message.id}:${item.id}`] : [],
             )
           : [],
@@ -837,7 +884,7 @@ describe("a host's launch calls in the entries", () => {
         : row.kind === "message"
           ? [
               `${row.kind}:${row.message.id}`,
-              ...(row.forkThreadRows ?? []).map((l) => `in-reply:${l.id}`),
+              ...(drawnRows(row) ?? []).map((l) => `in-reply:${l.id}`),
             ]
           : row.kind === "fork-thread-launch"
             ? row.launches.map((l) => `launch:${l.id}`)

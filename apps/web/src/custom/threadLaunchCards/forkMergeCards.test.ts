@@ -1,14 +1,14 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ForkMergeCardThread } from "@t3tools/client-runtime/fork-merge-cards";
 import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   forkMergeCardPlacesKey,
+  forkThreadRowItems,
   placeForkMergeCards,
   placeForkTimelineCards,
   readForkPlaces,
-  substituteTimelineCards,
 } from "./forkMergeCards";
 import type { ForkThreadRow } from "./threadLaunch.logic";
 
@@ -99,24 +99,58 @@ describe("placeForkMergeCards", () => {
   });
 });
 
-describe("substituteTimelineCards", () => {
+describe("forkThreadRowItems", () => {
+  const env = EnvironmentId.make("env");
+  const merged = (id: string, mergedAt: string | null = null) => ({
+    key: scopedThreadKey(ref(id)),
+    mergedAt,
+  });
+  const drawn = (...args: Parameters<typeof forkThreadRowItems>) =>
+    forkThreadRowItems(...args).map((item) =>
+      item.kind === "strip"
+        ? `strip:${item.threadRefs.map((threadRef) => threadRef.threadId).join("+")}`
+        : `${item.kind}:${item.id}`,
+    );
+
   it("puts the card at its anchor row and drops its other threads' rows", () => {
     const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
     const rows = [launch("a"), launch("other"), launch("b"), launch(null)];
-    expect(
-      substituteTimelineCards(
-        rows,
-        { merge: [card!], needsYou: null },
-        EnvironmentId.make("env"),
-      ).map(({ row, card }) => [
-        row.id,
-        card === null || card.kind === "needs-you" ? null : card.anchorRowId,
-      ]),
-    ).toEqual([
-      ["row-a", "row-a"],
-      ["row-other", null],
-      ["row-null", null],
+    expect(drawn(rows, { merge: [card!], needsYou: null }, [], env)).toEqual([
+      "card:row-a",
+      "row:row-other",
+      "row:row-null",
     ]);
+  });
+
+  it("draws the list's merges once each in one strip at the first, a carded thread on its card", () => {
+    const [card] = placeForkMergeCards([thread("a", 0, 1), thread("b", 0, 2, 1)]);
+    const rows = [launch("x"), launch("a"), launch("m"), launch("y"), launch("n"), launch("m")];
+    expect(
+      drawn(rows, { merge: [card!], needsYou: null }, [merged("a"), merged("m"), merged("n")], env),
+    ).toEqual(["row:row-x", "card:row-a", "strip:m+n", "row:row-y"]);
+  });
+
+  it("draws a merge under the first reply about its thread after it, and nowhere else", () => {
+    const [first, second, third] = [1, 2, 3].map((minute) => `2026-12-06T10:0${minute}:00.000Z`);
+    const windows = [
+      { mergeOnly: true, mergeWindow: { after: null, until: first! } },
+      { mergeOnly: true, mergeWindow: { after: first!, until: second! } },
+      { mergeWindow: { after: second!, until: null } },
+    ];
+    const replies = (...threads: Parameters<typeof forkThreadRowItems>[2]) =>
+      windows.map((window) =>
+        drawn(
+          [{ ...launch("a"), ...window } as ForkThreadRow],
+          { merge: [], needsYou: null },
+          threads,
+          env,
+        ),
+      );
+    expect(replies()).toEqual([[], [], ["row:row-a"]]);
+    expect(replies(merged("a", "2026-12-06T10:01:30Z"))).toEqual([[], ["strip:a"], []]);
+    expect(replies(merged("a", third))).toEqual([[], [], ["strip:a"]]);
+    // No time known yet: the latest reply about it.
+    expect(replies(merged("a"))).toEqual([[], [], ["strip:a"]]);
   });
 });
 
@@ -200,32 +234,28 @@ describe("needs-you placement", () => {
   });
 
   it("takes its threads' rows out of a reply and stands at its anchor row", () => {
-    const { merge, needsYou } = placeForkTimelineCards([
+    const env = EnvironmentId.make("env");
+    const drawn = (...args: Parameters<typeof forkThreadRowItems>) =>
+      forkThreadRowItems(...args).map(({ kind, id }) => `${kind}:${id}`);
+    const rows = [launch("a"), launch("c"), launch("b")];
+    const atReport = placeForkTimelineCards([
       waiting(thread("a", 0, 1), { askList: 0 }),
       waiting(thread("b", 0, 2), { askList: 0, since: "2026-12-05T09:00:00Z" }),
       waiting(thread("c", 1, 3), {}),
     ]);
-    const rows = [launch("a"), launch("c"), launch("b")];
-    expect(
-      substituteTimelineCards(rows, { merge, needsYou }, EnvironmentId.make("env")).map(
-        ({ row, card }) => [row.id, card?.kind ?? null],
-      ),
-      // At the same place a report wins (it is where the question is), so no row draws the card.
-    ).toEqual([["row-c", null]]);
-    // Anchored at c's later row instead, the stacked rows give way and c keeps its own row.
-    const later = placeForkTimelineCards([
+    // At the same place a report wins (it is where the question is), so no row draws the card.
+    expect(drawn(rows, atReport, [], env)).toEqual(["row:row-c"]);
+    const atRow = placeForkTimelineCards([
       waiting(thread("a", 0, 1), { askList: 0 }),
       waiting(thread("b", 2, 2), { askList: 0 }),
     ]);
-    expect(
-      substituteTimelineCards(
-        [launch("a"), launch("c"), launch("b")],
-        later,
-        EnvironmentId.make("env"),
-      ).map(({ row, card }) => [row.id, card?.kind ?? null]),
-    ).toEqual([
-      ["row-c", null],
-      ["row-b", "needs-you"],
+    expect(drawn(rows, atRow, [], env)).toEqual(["row:row-c", "card:needs-you:row-b"]);
+    // A thread that asks after its PR merged keeps its merge strip line beside the card.
+    const merged = [{ key: scopedThreadKey(ref("b")), mergedAt: null }];
+    expect(drawn(rows, atRow, merged, env)).toEqual([
+      "row:row-c",
+      "card:needs-you:row-b",
+      "strip:row-b",
     ]);
   });
 });

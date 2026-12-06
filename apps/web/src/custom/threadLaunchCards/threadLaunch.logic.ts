@@ -129,6 +129,13 @@ function launchThreadId(row: LaunchRow): ThreadId | null {
   return row.launches[0]!.launch.threadId;
 }
 
+/** When a thread's merge has to land for this reply to hold its merge strip line: after the reply
+    about the thread before this one, up to this one. An open end is null. */
+export interface ForkMergeWindow {
+  readonly after: string | null;
+  readonly until: string | null;
+}
+
 /** A thread's hooked row inside a reply: a launch from the turn, or a finished work report.
     `linked` when the reply's text links the thread, so the link stands for it there. */
 export type ForkThreadRow =
@@ -137,6 +144,10 @@ export type ForkThreadRow =
       readonly id: string;
       readonly launch: ForkThreadLaunch;
       readonly linked?: boolean;
+      /** Set when several replies are about the thread. */
+      readonly mergeWindow?: ForkMergeWindow;
+      /** An earlier reply about the thread, whose row has moved on: it draws only a merge strip. */
+      readonly mergeOnly?: boolean;
     }
   | {
       readonly kind: "report";
@@ -146,6 +157,12 @@ export type ForkThreadRow =
       readonly label: string;
       readonly linked?: boolean;
     };
+
+/** A reply a thread's row can sit under, by its row index. */
+interface ReplyPlace {
+  readonly index: number;
+  readonly createdAt: string;
+}
 
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
 
@@ -215,9 +232,9 @@ function forkThreadRowKey(row: ForkThreadRow): string {
 }
 
 /** Hangs thread rows in replies above their actions, once per thread: a launch on its turn's last
-    reply or a later settled reply about its thread; a finished report on its settled wake's reply
-    or, for a quiet wake, the reply before. Rows with no such reply stay put; launch rows come one
-    per call, and this is the only place they group. */
+    reply or a later settled one about its thread, a finished report on its settled wake's reply or
+    the one before a quiet wake; others stay put. Each earlier reply about a launched thread keeps a
+    merge-only row, so a merge stays with the reply that told of it. */
 export function placeThreadRowsUnderReplies(
   rows: ReadonlyArray<MessagesTimelineRow>,
   launched: ForkLaunchedThreads,
@@ -227,7 +244,11 @@ export function placeThreadRowsUnderReplies(
   const launchedThreadIds = new Set<ThreadId>();
   const replyByRun = new Map<
     RunId,
-    { readonly index: number; readonly message: MessageText; readonly settled: boolean }
+    {
+      readonly index: number;
+      readonly message: MessageText & { readonly createdAt: string };
+      readonly settled: boolean;
+    }
   >();
   rows.forEach((row, index) => {
     if (row.kind === "fork-thread-launch") {
@@ -247,36 +268,60 @@ export function placeThreadRowsUnderReplies(
       });
     }
   });
-  const latestAbout = new Map<ThreadId, { readonly runId: RunId; readonly index: number }>();
+  // The settled replies about each launched thread, in order.
+  const repliesAbout = new Map<ThreadId, ReplyPlace[]>();
   if (launchedThreadIds.size > 0) {
     for (const [runId, { index, message, settled }] of replyByRun) {
       // Wait until a later turn settles so mid-turn narration cannot pull a row back and forth.
       if (!settled) continue;
       const inline = launched.inlineThreadsByRun.get(runId);
-      for (const threadId of [
+      for (const threadId of new Set([
         ...(launched.reportThreadsByRun.get(runId) ?? []),
         ...linkedThreadIds(message),
-      ]) {
-        if (launchedThreadIds.has(threadId) && !inline?.has(threadId)) {
-          latestAbout.set(threadId, { runId, index });
-        }
+      ])) {
+        if (!launchedThreadIds.has(threadId) || inline?.has(threadId)) continue;
+        const replies = repliesAbout.get(threadId) ?? [];
+        replies.push({ index, createdAt: message.createdAt });
+        repliesAbout.set(threadId, replies);
       }
     }
   }
-  // Row index → the reply it moves into, with its thread rows; in row order.
-  const moves = new Map<number, { readonly reply: number; readonly items: ForkThreadRow[] }>();
+  // The rows that move into replies, and what each reply gets of them, in row order.
+  const moved = new Set<number>();
+  const moves: Array<{ readonly reply: number; readonly items: ReadonlyArray<ForkThreadRow> }> = [];
   rows.forEach((row, rowIndex) => {
     if (row.kind === "fork-thread-launch") {
       const threadId = launchThreadId(row);
-      const later = threadId === null ? undefined : latestAbout.get(threadId);
       const ownReply = row.runId === null ? undefined : replyByRun.get(row.runId);
-      const reply =
-        later !== undefined &&
-        later.index >= rowIndex &&
-        (ownReply === undefined || later.index >= ownReply.index)
-          ? later.index
-          : ownReply?.index;
-      if (reply !== undefined) moves.set(rowIndex, { reply, items: [...row.launches] });
+      const later = (threadId === null ? undefined : repliesAbout.get(threadId))?.filter(
+        ({ index }) => index >= rowIndex && (ownReply === undefined || index > ownReply.index),
+      );
+      const replies: ReplyPlace[] = [
+        ...(ownReply === undefined
+          ? []
+          : [{ index: ownReply.index, createdAt: ownReply.message.createdAt }]),
+        ...(later ?? []),
+      ];
+      if (replies.length === 0) return;
+      moved.add(rowIndex);
+      replies.forEach((reply, at) => {
+        const last = at === replies.length - 1;
+        const mergeWindow = {
+          after: replies[at - 1]?.createdAt ?? null,
+          until: last ? null : reply.createdAt,
+        };
+        moves.push({
+          reply: reply.index,
+          items:
+            replies.length === 1
+              ? row.launches
+              : row.launches.map((item) => ({
+                  ...item,
+                  mergeWindow,
+                  ...(last ? {} : { mergeOnly: true }),
+                })),
+        });
+      });
       return;
     }
     if (row.kind !== "work") return;
@@ -291,11 +336,13 @@ export function placeThreadRowsUnderReplies(
         : quietRunIds.has(found.runId)
           ? replyBeforeQuietReport(rows, rowIndex, quietRunIds)
           : -1;
-    if (reply >= 0) moves.set(rowIndex, { reply, items: found.reports });
+    if (reply < 0) return;
+    moved.add(rowIndex);
+    moves.push({ reply, items: found.reports });
   });
   const threadRowsAt = new Map<number, ForkThreadRow[]>();
   const shownAt = new Map<number, Set<string>>();
-  for (const { reply, items } of moves.values()) {
+  for (const { reply, items } of moves) {
     const list = threadRowsAt.get(reply) ?? [];
     const shown = shownAt.get(reply) ?? new Set<string>();
     const replyRow = rows[reply];
@@ -314,7 +361,7 @@ export function placeThreadRowsUnderReplies(
   }
   const out: MessagesTimelineRow[] = [];
   rows.forEach((row, index) => {
-    if (moves.has(index)) return;
+    if (moved.has(index)) return;
     if (row.kind === "fork-thread-launch") {
       const previous = out.at(-1);
       if (previous?.kind === "fork-thread-launch" && sameLaunchGroup(previous, row)) {
@@ -389,6 +436,18 @@ export function launchThreadRef(
     : scopeThreadRef(launch.environmentId ?? activeEnvironmentId, launch.threadId);
 }
 
+/** The thread a row is about, once known. A report from an older server that names its thread only
+    in its key has none. */
+export function forkThreadRowRef(
+  row: ForkThreadRow,
+  activeEnvironmentId: EnvironmentId,
+): ScopedThreadRef | null {
+  if (row.kind === "launch") return launchThreadRef(row.launch, activeEnvironmentId);
+  return row.report.threadId === null
+    ? null
+    : scopeThreadRef(activeEnvironmentId, row.report.threadId);
+}
+
 export function forkThreadRowListsEqual(
   a: ReadonlyArray<ForkThreadRow> | undefined,
   b: ReadonlyArray<ForkThreadRow> | undefined,
@@ -399,7 +458,13 @@ export function forkThreadRowListsEqual(
     const other = b[index];
     if (other === undefined || row.id !== other.id || row.linked !== other.linked) return false;
     if (row.kind === "launch") {
-      return other.kind === "launch" && forkThreadLaunchesEqual(row.launch, other.launch);
+      return (
+        other.kind === "launch" &&
+        row.mergeOnly === other.mergeOnly &&
+        row.mergeWindow?.after === other.mergeWindow?.after &&
+        row.mergeWindow?.until === other.mergeWindow?.until &&
+        forkThreadLaunchesEqual(row.launch, other.launch)
+      );
     }
     return (
       other.kind === "report" &&

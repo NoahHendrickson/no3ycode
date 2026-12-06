@@ -432,6 +432,13 @@ import {
 /* fork:end sidebar-v2-project-grouping */
 /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
 import { SidebarV2StatusSectionHeader } from "~/custom/SidebarV2StatusSectionHeader";
+/* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+import {
+  SidebarV2HostsMarkRead,
+  SidebarV2MarkReadMenuItem,
+  SidebarV2SectionMarkRead,
+} from "~/custom/SidebarV2SectionMarkRead";
+/* fork:end sidebar-section-mark-read */
 import { resolveSidebarV2CardStatus } from "~/custom/sidebarV2CardStatus";
 import {
   buildSidebarV2StatusSections,
@@ -3161,6 +3168,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return {
           ...section,
           collapsed,
+          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+          allThreads: section.threads,
+          /* fork:end sidebar-section-mark-read */
           threads: threadsVisibleInProjectSection({
             threads: section.threads,
             collapsed,
@@ -5389,6 +5399,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
         renderTrailing={renderListSectionSettings}
+        /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+        renderMarkRead={(engaged) => (
+          <SidebarV2HostsMarkRead
+            hosts={coordinatorThreads}
+            threads={threads}
+            now={snoozeNow}
+            engaged={engaged}
+          />
+        )}
+        /* fork:end sidebar-section-mark-read */
       >
         {visibleSectionThreads(
           coordinatorThreads,
@@ -5405,6 +5425,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
       renderTrailing={renderListSectionSettings}
+      /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+      renderMarkRead={(engaged) => (
+        <SidebarV2HostsMarkRead
+          hosts={sprintThreads}
+          threads={threads}
+          now={snoozeNow}
+          engaged={engaged}
+        />
+      )}
+      /* fork:end sidebar-section-mark-read */
     >
       {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
         (sprint) =>
@@ -5703,6 +5733,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           collapsed={section.collapsed}
                           onToggleCollapsed={() => toggleStatusSectionCollapsed(status)}
                           renderTrailing={renderGroupingControls}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead
+                              threads={section.allThreads}
+                              now={snoozeNow}
+                              holds={completedHolds}
+                            />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                         ...section.threads.map((thread) =>
                           renderThreadRow(thread, "active", { statusSection: status }),
@@ -5722,6 +5761,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           collapsed={pinnedCollapsed}
                           onToggleCollapsed={() => toggleStatusSectionCollapsed("pinned")}
                           renderTrailing={renderGroupingControls}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={pinnedThreads} now={snoozeNow} />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
                         />
                       ) : null,
                       /* fork:end sidebar-v2-status-grouping */
@@ -5895,6 +5939,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                       ? undefined
                                       : () => settleAllThreadsInProject(header.projectKey)
                                   }
+                                  /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                                  markReadItem={
+                                    <SidebarV2MarkReadMenuItem
+                                      threads={section.allThreads}
+                                      now={snoozeNow}
+                                    />
+                                  }
+                                  /* fork:end sidebar-section-mark-read */
                                   renderTrailingListControls={renderGroupingControls}
                                 />,
                               ]
@@ -5976,6 +6028,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           collapsed={!snoozedShelfExpanded}
                           onToggleCollapsed={toggleSnoozedShelf}
                           renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={snoozedThreads} now={snoozeNow} />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                       );
                     } else /* fork:end sidebar-v2-status-grouping */
@@ -6039,6 +6096,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           collapsed={!settledShelfExpanded}
                           onToggleCollapsed={toggleSettledShelf}
                           renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={settledThreads} now={snoozeNow} />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
                         />,
                       );
                     } else /* fork:end sidebar-v2-status-grouping */
