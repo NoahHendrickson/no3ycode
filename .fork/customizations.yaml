@@ -10860,6 +10860,7 @@
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/guest/GuestPage.browser.test.tsx
     - packages/client-runtime/src/work-log/threadFeed.ts
+    - packages/client-runtime/src/work-log/threadFeed.test.ts
     - apps/mobile/src/features/threads/ThreadFeed.tsx
   verify:
     - apps/web/src/__fork_guards__/forkTurnFoldSummary.test.ts
