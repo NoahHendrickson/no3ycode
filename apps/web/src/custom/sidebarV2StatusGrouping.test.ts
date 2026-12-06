@@ -79,6 +79,18 @@ describe("createSidebarV2CompletedHoldTracker", () => {
     expect(apply(tracker, { a: "working" }, 3_000).get("a")).toBe("working");
   });
 
+  it("lets threads marked read from their header go straight to Idle, once", () => {
+    const tracker = createSidebarV2CompletedHoldTracker(HOLD_MS);
+    apply(tracker, { a: "done", b: "done" }, 0);
+    tracker.skip(["a"]);
+    // Rebuilt before the visit lands: still skipped when it does.
+    apply(tracker, { a: "done", b: "done" }, 500);
+    const painted = apply(tracker, { a: "idle", b: "idle" }, 1_000);
+    expect([painted.get("a"), painted.get("b")]).toEqual(["idle", "done"]);
+    apply(tracker, { a: "done" }, 2_000);
+    expect(apply(tracker, { a: "idle" }, 3_000).get("a")).toBe("done");
+  });
+
   it("does not start a hold for an idle thread you merely open", () => {
     const tracker = createSidebarV2CompletedHoldTracker(HOLD_MS);
     apply(tracker, { a: "idle" }, 0);

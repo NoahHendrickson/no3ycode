@@ -75,7 +75,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
       "const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;",
     );
     expect(sidebar).toMatch(
-      /if \(snoozedSectionShown\) \{[\s\S]{0,600}?\} else[\s\S]{0,120}?if \(snoozedThreads\.length > 0\) \{/u,
+      /if \(snoozedSectionShown\) \{[\s\S]{0,700}?\} else[\s\S]{0,120}?if \(snoozedThreads\.length > 0\) \{/u,
     );
     expect(sidebar).toContain('section="snoozed"');
     expect(sidebar).toContain("collapsed={!snoozedShelfExpanded}");
@@ -93,9 +93,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
     );
     expect(sidebar).toContain('section="settled"');
     expect(sidebar).toContain("collapsed={!settledShelfExpanded}");
-    expect(sidebar).toContain(
-      "renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}",
-    );
+    expect(sidebar).toContain("hasGroupingHeaders ? renderGroupingControls : undefined,");
     const statusHeader = readSibling("../custom/SidebarV2StatusSectionHeader.tsx");
     expect(statusHeader).not.toContain("props.count");
   });

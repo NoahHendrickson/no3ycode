@@ -4,7 +4,7 @@
  * caller's children.
  */
 import * as Schema from "effect/Schema";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -12,6 +12,7 @@ import { cn } from "~/lib/utils";
 
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { SidebarChromeGroup } from "./SidebarChromeButton";
+import { HostSectionEngagedContext } from "./SidebarV2SectionMarkRead";
 import {
   SidebarV2StatusSectionHeader,
   type SidebarV2SectionTrailing,
@@ -74,19 +75,29 @@ export function SidebarV2ListSection(props: {
     children,
     ...data
   } = props;
+  const [engaged, setEngaged] = useState(false);
   return (
-    <SidebarChromeGroup {...data} className={sidebarV2SectionLead(followsSection)}>
+    <SidebarChromeGroup
+      {...data}
+      className={sidebarV2SectionLead(followsSection)}
+      onPointerEnter={() => setEngaged(true)}
+      onPointerLeave={() => setEngaged(false)}
+      onFocus={() => setEngaged(true)}
+      onBlur={() => setEngaged(false)}
+    >
       {/* The thread list's tooltip timing, so a card's hover card opens like a thread's. */}
       <TooltipProvider delay={150} closeDelay={0} timeout={400}>
         {/* The status sections' header and list gap, so these sections read as one of them. */}
         <ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>
-          <SidebarV2StatusSectionHeader
-            section={{ label, testId, icon }}
-            isFirst
-            collapsed={collapsed}
-            onToggleCollapsed={onToggleCollapsed}
-            renderTrailing={renderTrailing}
-          />
+          <HostSectionEngagedContext value={engaged}>
+            <SidebarV2StatusSectionHeader
+              section={{ label, testId, icon }}
+              isFirst
+              collapsed={collapsed}
+              onToggleCollapsed={onToggleCollapsed}
+              renderTrailing={renderTrailing}
+            />
+          </HostSectionEngagedContext>
           {children}
         </ul>
       </TooltipProvider>

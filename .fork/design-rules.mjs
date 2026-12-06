@@ -150,6 +150,11 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
     "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
+    "SidebarV2SectionMarkRead.tsx": {
+      BotThreadsSectionMarkRead: "SidebarV2MarkReadButton",
+      SidebarV2HostsMarkRead: "SidebarV2MarkReadButton",
+      SidebarV2SectionMarkRead: "SidebarV2MarkReadButton",
+    },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
     // The header tile and its fill and size picker, whose swatches are the storied tile.
@@ -206,6 +211,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "scheduled/ScheduledRunsTable.tsx": { ScheduledRunRows: "TableRow" },
     "SubagentRowHoverCardPopup.tsx": { SubagentRowHoverCardPopup: "ThreadHoverCardPopup" },
     "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },
+    "SidebarV2SectionMarkRead.tsx": { SidebarV2MarkReadMenuItem: "MenuItem" },
     "ComposerModelPicker.tsx": { ComposerModelPicker: "ProviderModelPicker" },
     "DraftMachineChip.tsx": { DraftMachineChip: "BranchToolbarEnvironmentSelector" },
     "EmbeddedThreadPullRequestsPanel.tsx": {

@@ -171,6 +171,8 @@ export function sidebarV2StatusBucketForKind(
  * one where you leave it, so the delay counts from when you stopped looking.
  * The first call is a baseline: mounting the list never holds anything.
  * `reset` forgets everything while status grouping is off.
+ * `skip` names threads about to be marked read from their header: they go
+ * straight to Idle, since clearing Completed is what the click asks for.
  *
  * A hold ends only when its thread moves again or its time runs out — not
  * when the thread is missing from one call. The project scope filters the
@@ -188,7 +190,11 @@ export function createSidebarV2CompletedHoldTracker(holdMs = SIDEBAR_V2_COMPLETE
   let previous: ReadonlyMap<string, SidebarV2StatusBucket> | null = null;
   let previousOpenThreadKey: string | null = null;
   const heldSince = new Map<string, number>();
+  const skipped = new Set<string>();
   return {
+    skip(threadKeys: ReadonlyArray<string>): void {
+      for (const key of threadKeys) skipped.add(key);
+    },
     apply(input: {
       readonly buckets: ReadonlyMap<string, SidebarV2StatusBucket>;
       readonly openThreadKey: string | null;
@@ -197,8 +203,11 @@ export function createSidebarV2CompletedHoldTracker(holdMs = SIDEBAR_V2_COMPLETE
       for (const [key, bucket] of input.buckets) {
         if (bucket !== "idle") {
           heldSince.delete(key);
+          // Until the visit lands the thread is still Completed; anything else is new work.
+          if (bucket !== "done") skipped.delete(key);
           continue;
         }
+        if (skipped.delete(key)) continue;
         const before = previous?.get(key);
         if (before !== undefined && before !== "idle") heldSince.set(key, input.nowMs);
       }
@@ -223,6 +232,7 @@ export function createSidebarV2CompletedHoldTracker(holdMs = SIDEBAR_V2_COMPLETE
       previous = null;
       previousOpenThreadKey = null;
       heldSince.clear();
+      skipped.clear();
     },
   };
 }
