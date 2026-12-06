@@ -131,6 +131,8 @@ export function No3yThreadsListView(props: {
   readonly searchQuery: string;
   readonly searchIsPending: boolean;
   readonly searchMatchByKey: ReadonlyMap<string, EnvironmentThreadSearchMatch>;
+  readonly searchProjectTitleByKey: ReadonlyMap<string, string>;
+  readonly searchEnvironmentLabelById: ReadonlyMap<EnvironmentId, string> | undefined;
   readonly searchMatchedQuery: string;
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly selectedProjectKey: string | null;
@@ -236,6 +238,8 @@ export function No3yThreadsListView(props: {
       projectRefs: props.scopedProjectGroup === null ? null : props.scopedProjectGroup.projectRefs,
       searchQuery: props.searchQuery,
       searchMatches: props.searchMatchByKey,
+      projectTitleByKey: props.searchProjectTitleByKey,
+      environmentLabelById: props.searchEnvironmentLabelById,
       statusFilter: props.statusFilter,
       sortOrder: props.sortOrder,
       settlementEnvironmentIds: props.settlementEnvironmentIds,

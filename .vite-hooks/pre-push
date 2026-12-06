@@ -7,4 +7,6 @@ while read -r _local_ref local_sha _remote_ref _remote_sha; do
   case "$local_sha" in *[!0]*) pushes=1 ;; esac
 done
 [ -n "$pushes" ] || exit 0
+# git exports GIT_DIR to hooks; a test's `git -C <tmp> config` would then rewrite the shared repo config.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
 exec vp run check:changed

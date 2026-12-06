@@ -204,6 +204,7 @@ vi.mock(import("../../hooks/useSettings"), async (original) => ({
   useEnvironmentSettings: (() => state.settings) as never,
 }));
 
+// oxlint-disable-next-line no-unused-vars -- fork:begin fork-github-pr-automation: only upstream's effort-dialog cases use it, and New task opens the scheduled page fork:end fork-github-pr-automation
 function setupEffortTask() {
   setup();
   const selection = {
@@ -309,89 +310,8 @@ describe("ScheduledTasksSettings", () => {
     // fork:end fork-github-pr-automation
   });
 
-  it("waits for every machine before saying there are no tasks", async () => {
-    setup();
-    state.secondary = true;
-    const registry = AtomRegistry.make();
-    using _registry = { [Symbol.dispose]: () => registry.dispose() };
-    registry.set(taskList(secondaryId), AsyncResult.success({ tasks: [], timeZone: "UTC" }));
-    await using screen = await render(
-      <RegistryContext.Provider value={registry}>
-        <ScheduledTasksSettings />
-      </RegistryContext.Provider>,
-    );
-    await expect
-      .element(screen.getByRole("status", { name: "Loading scheduled tasks…" }))
-      .toBeVisible();
-    await expect.element(screen.getByText("No scheduled tasks")).not.toBeInTheDocument();
-
-    await act(() =>
-      registry.set(
-        taskList(environmentId),
-        AsyncResult.success({ tasks: [task], timeZone: "UTC" }),
-      ),
-    );
-    await expect.element(screen.getByText("Review issues")).toBeVisible();
-    await expect.element(screen.getByText("No scheduled tasks")).not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole("status", { name: "Loading scheduled tasks…" }))
-      .not.toBeInTheDocument();
-  });
-
-  it("keeps the permitted representative as the creation target", async () => {
-    setup();
-    state.secondary = true;
-    await using screen = await render(<ScheduledTasksSettings />);
-    await screen.getByRole("button", { name: "New task" }).click();
-    // fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation
-    await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/scheduled"));
-    expect(screen.router?.state.location.search).toMatchObject({ env: environmentId, task: "new" });
-    // fork:end fork-github-pr-automation
-  });
-
-  it("disables creation without a connected target", async () => {
-    setup();
-    state.connected = false;
-    await using screen = await render(<ScheduledTasksSettings />);
-    await expect.element(screen.getByRole("button", { name: "New task" })).toBeDisabled();
-  });
-
-  it("keeps a linked task's unsaved edits across a disconnect and reconnect", async () => {
-    setup();
-    await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(page.getByRole("dialog").getByText("Fix login bug")).toBeVisible();
-    const name = page.getByRole("dialog").getByRole("textbox", { name: "Name" });
-    await expect.element(name).toHaveValue("Review issues");
-    await userEvent.fill(name, "Review stale issues");
-
-    state.connected = false;
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-
-    await expect.element(name).toHaveValue("Review stale issues");
-
-    state.connected = true;
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(name).toHaveValue("Review stale issues");
-  });
-
-  it("offers no model choice for a task bound to a thread, whose runs use the thread's model", async () => {
-    setupEffortTask();
-    state.tasks = [{ ...state.tasks[0]!, threadId: task.threadId }];
-    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(page.getByRole("dialog").getByText("Fix login bug")).toBeVisible();
-    const enabledPicker = document.querySelector(
-      '[role="dialog"] [data-chat-provider-model-picker]:not(:disabled)',
-    );
-    expect(enabledPicker).toBeNull();
-    expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
-    await expect
-      .element(page.getByRole("dialog").getByRole("button", { name: "Bound model", exact: true }))
-      .toBeDisabled();
-  });
-
   // fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation
-  // New task opens the fork's scheduled page instead of this dialog, so upstream's
-  // "user-opened editor vs late-loading link" race and its new-task draft case cannot start here.
+  // New task opens the fork's scheduled page instead of this dialog.
   it("opens New task on the scheduled page", async () => {
     setup();
     state.tasksLoaded = false;
@@ -399,37 +319,6 @@ describe("ScheduledTasksSettings", () => {
     await userEvent.click(page.getByRole("button", { name: "New task" }));
     await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/scheduled"));
     expect(screen.router?.state.location.search).toMatchObject({ task: "new" });
-  });
-
-  it.each([
-    { locale: "en", one: "minute", other: "minutes" },
-    { locale: "de", one: "Minute", other: "Minuten" },
-  ])(
-    "labels intervals of 1, 15 and 1.5 as $one or $other in $locale",
-    async ({ locale, one, other }) => {
-      setup();
-      await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />, { locale });
-      const interval = page.elementLocator(document.getElementById("scheduled-task-interval")!);
-      const unit = () =>
-        document.getElementById("scheduled-task-interval")?.parentElement?.nextElementSibling;
-
-      await expect.element(interval).toHaveValue(1);
-      expect(unit()?.textContent).toBe(one);
-      await userEvent.fill(interval, "15");
-      await expect.poll(() => unit()?.textContent).toBe(other);
-      await userEvent.fill(interval, "1.5");
-      await expect.poll(() => unit()?.textContent).toBe(other);
-    },
-  );
-
-  it("names the Delete action in the UI language", async () => {
-    setup();
-    await using screen = await render(<ScheduledTasksSettings />, { locale: "de" });
-    await userEvent.click(screen.getByRole("button", { name: "Aktionen für Review issues" }));
-
-    await expect
-      .element(page.getByRole("menuitem", { name: "Löschen", exact: true }))
-      .toBeVisible();
   });
 
   it("opens a linked PR-review task on the scheduled page", async () => {

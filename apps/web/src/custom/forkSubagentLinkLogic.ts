@@ -28,7 +28,7 @@ export function forkSubagentLinkKind(
     | "latestRun"
   >,
 ): ForkSubagentLinkKind | null {
-  // Mirrors resolveSidebarThreadStatus, including requests from the child's own children.
+  // Mirrors resolveThreadListStatus, including requests from the child's own children.
   if (shell.hasPendingApprovals || shell.pendingSubagentRequest === "approval") return "approval";
   if (shell.hasPendingUserInput || shell.pendingSubagentRequest === "user_input") return "input";
   const status = shell.runtime?.status;

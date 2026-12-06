@@ -13,6 +13,7 @@
         ".coderabbit.config.ts",
         ".github/scripts/thread-transfer-report.cjs",
         ".github/scripts/pr-limits.cjs",
+        ".github/scripts/test-delta.cjs",
       ],
       "vite": { "entry": [".github/**/*.test.cjs"] },
       "vitest": { "entry": [".github/**/*.test.cjs"] },
@@ -34,6 +35,7 @@
         "fixtures/*/*.js",
         "knip-schemas.ts",
         "linux-after-pack.ts",
+        "mobile-behavior/fake-fx.ts",
         "mobile-behavior/run.ts",
         "mobile-native-client.ts",
         // e2e loads its config and the scenarios by path, and starts the app script.
@@ -48,9 +50,7 @@
       ],
       "ignoreDependencies": ["esbuild"],
       // The `t3` npm package's files: copied into the package, never imported.
-      // knip-schemas.test.ts writes a throwaway project to .knip-test-*, which a
-      // knip run beside it in check:changed must not report.
-      "ignore": ["npm-launcher/**", ".knip-test-*/**"],
+      "ignore": ["npm-launcher/**"],
     },
     "apps/server": {
       // Vite+ pack entries and the launcher used by installed background services.
@@ -126,6 +126,8 @@
       // cleanly instead of re-resolving a deleted file.
       "ignore": [
         "src/components/sidebar/SidebarThreadHeader.tsx",
+        // Upstream's search history store; only the unmounted header above reads it.
+        "src/searchQueryHistoryStore.ts",
         // fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
         // The fork's sidebar keeps its two DndContexts and never adopted
         // upstream's context-drag-to-composer, so nothing mounts the drag
@@ -180,6 +182,8 @@
         "src/components/SidebarStageBackdrop.tsx": ["exports"],
         "src/lib/sidebarTree.ts": ["exports"],
         "src/sidebarProjectGrouping.ts": ["exports"],
+        // Only upstream's Sidebar.tsx reads a folder's stored expansion this way.
+        "src/uiStateStore.ts": ["exports"],
         // fork:end sidebar-v2-card-rows
         // fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
         // Only upstream's controls bar and bottom toolbar (unrendered here) call these.
@@ -218,6 +222,10 @@
       // `astro check` runs from the typecheck task in vite.config.ts, which knip does not read.
       // The build task in vite.config.ts depends on @t3tools/docs#build and copies its output.
       "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
+    },
+    "apps/mobile-nitro": {
+      // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.
+      "ignore": ["src/ui/EnvironmentConnectionNotice.tsx"],
     },
     "apps/mobile": {
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.

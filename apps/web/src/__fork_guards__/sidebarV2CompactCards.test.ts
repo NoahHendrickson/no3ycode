@@ -49,9 +49,9 @@ describe("fork guard: sidebar-v2-compact-cards", () => {
     );
     // One line has no room for a mark nearly every thread carries.
     expect(marks).not.toContain("<SidebarV2CheckoutMark");
-    expect(sidebar).toContain("<SidebarV2CompactCardLead project={props.project} />");
+    expect(sidebar).toMatch(/<SidebarV2CompactCardLead\s+project=\{props\.project\}/u);
     expect(marks).toMatch(
-      /return props\.project \? \(\s*<ProjectFavicon project=\{props\.project\} className="size-4" \/>\s*\) : \(\s*<SidebarV2ProjectFolderMark className="size-4 shrink-0 text-muted-foreground" \/>/u,
+      /return props\.project \? \(\s*<ProjectFavicon\s+project=\{props\.project\}[^>]*className="size-4"\s*\/>\s*\) : \(\s*<SidebarV2ProjectFolderMark className="size-4 shrink-0 text-muted-foreground" \/>/u,
     );
   });
 

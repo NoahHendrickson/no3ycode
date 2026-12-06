@@ -57,7 +57,7 @@ function MenuPopup({
         alignOffset={alignOffset}
         anchor={anchor}
         collisionAvoidance={collisionAvoidance}
-        className="z-[130]"
+        className="z-[130] data-anchor-hidden:pointer-events-none data-anchor-hidden:opacity-0"
         data-slot="menu-positioner"
         render={renderClosingPositioner}
         side={side}
@@ -224,10 +224,13 @@ function MenuCheckboxItem({
   children,
   checked,
   variant = "default",
+  indicatorPlacement = "start",
   ...props
 }: MenuPrimitive.CheckboxItem.Props & {
   variant?: "default" | "icon" | "switch";
+  indicatorPlacement?: "start" | "end";
 }) {
+  const trailingIndicator = variant !== "switch" && indicatorPlacement === "end";
   return (
     <MenuPrimitive.CheckboxItem
       checked={checked}
@@ -237,8 +240,10 @@ function MenuCheckboxItem({
         /* fork:end fork-design-primitives */
         variant === "switch"
           ? "grid-cols-[1fr_auto] gap-4 pe-1.5"
-          : "grid-cols-[1rem_minmax(0,1fr)] pe-4",
-        variant === "icon" && "grid-cols-[0.625rem_minmax(0,1fr)]",
+          : trailingIndicator
+            ? "grid-cols-[minmax(0,1fr)_1rem] gap-3 pe-2"
+            : "grid-cols-[1rem_minmax(0,1fr)] pe-4",
+        variant === "icon" && !trailingIndicator && "grid-cols-[0.625rem_minmax(0,1fr)]",
         className,
       )}
       data-slot="menu-checkbox-item"
@@ -257,7 +262,10 @@ function MenuCheckboxItem({
       ) : (
         <>
           <MenuPrimitive.CheckboxItemIndicator
-            className={cn("col-start-1", variant === "icon" && "-mx-0.5")}
+            className={cn(
+              trailingIndicator ? "col-start-2 flex items-center justify-center" : "col-start-1",
+              variant === "icon" && !trailingIndicator && "-mx-0.5",
+            )}
           >
             <svg
               className={variant === "icon" ? "size-3.5" : undefined}
@@ -276,7 +284,9 @@ function MenuCheckboxItem({
               {/* fork:end phosphor-duotone-icons */}
             </svg>
           </MenuPrimitive.CheckboxItemIndicator>
-          <span className="col-start-2">{children}</span>
+          <span className={trailingIndicator ? "col-start-1 row-start-1" : "col-start-2"}>
+            {children}
+          </span>
         </>
       )}
     </MenuPrimitive.CheckboxItem>

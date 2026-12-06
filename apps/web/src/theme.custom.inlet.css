@@ -365,6 +365,7 @@
   --foreground: var(--fork-inlet-frame-ink);
   --muted-foreground: var(--fork-inlet-frame-muted);
   --accent: var(--fork-inlet-frame-accent);
+  --contrast-accent: var(--accent);
   --accent-foreground: var(--fork-inlet-frame-ink);
   --contrast-foreground: var(--fork-inlet-frame-ink);
   --contrast-muted-foreground: var(--fork-inlet-frame-muted);

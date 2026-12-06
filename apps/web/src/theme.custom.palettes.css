@@ -713,6 +713,16 @@
   --sidebar-v2-status-input: #f59e0b;
 }
 
+/* The sidebar itself keeps upstream's recomputed contrast (it is [data-app-sidebar]); the
+   deeper scopes that share its colours restate theirs. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="cream"]
+  [data-fork-thread-tabs] {
+  --contrast-accent: var(--accent);
+  --contrast-sidebar-row-hover: var(--sidebar-row-hover);
+  --contrast-sidebar-row-active: var(--sidebar-row-active);
+  --contrast-sidebar-row-selected: var(--sidebar-row-selected);
+}
+
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"] {
   --background: #141414;
   --app-chrome-background: #141414;
@@ -819,6 +829,20 @@
   --fork-inlet-tooltip-foreground: #1c1c1a;
 }
 
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
+  [data-fork-thread-tabs],
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
+  [data-thread-details-card],
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
+  :is(
+    [data-slot="menu-popup"]:has([data-fork-model-picker]),
+    [data-slot="menu-popup"]:has([data-composer-permissions]),
+    [data-slot="popover-popup"][data-fork-tab-menu],
+    [data-slot="menu-popup"][data-fork-tab-menu="bot-threads"]
+  ) {
+  --contrast-accent: var(--accent);
+}
+
 /* The cream surfaces set into those (the open row, a lit chrome row, the open
    tab) take the ink tooltips back; an open row whose hover card is out, and
    the card itself, are charcoal again. */
@@ -896,6 +920,13 @@
   --sidebar-v2-status-approval: #ffcd59;
   --sidebar-v2-status-input: #ffcd59;
   --sidebar-v2-status-failed: #ff6b60;
+}
+
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
+  [data-fork-thread-tabs] {
+  --contrast-sidebar-row-hover: var(--sidebar-row-hover);
+  --contrast-sidebar-row-active: var(--sidebar-row-active);
+  --contrast-sidebar-row-selected: var(--sidebar-row-selected);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1138,6 +1169,7 @@
   --fork-design-field: rgb(255 255 255 / 12%);
   --muted: rgb(255 255 255 / 12%);
   --accent: rgb(255 255 255 / 8%);
+  --contrast-accent: var(--accent);
 }
 
 /* The Scheduled page's cards (custom/scheduled/scheduledPageChrome.tsx) paint
@@ -1645,6 +1677,7 @@
     --contrast-border: var(--fork-composer-border);
     --contrast-foreground: #fff;
     --accent: var(--fork-composer-control-hover);
+    --contrast-accent: var(--accent);
     --contrast-accent-foreground: #fff;
   }
 
@@ -2033,15 +2066,20 @@
     box-shadow: inset 0 -1px 0 var(--fork-white-16);
     --border: var(--fork-white-12);
     --sidebar-row-hover: var(--fork-white-6);
+    --contrast-sidebar-row-hover: var(--sidebar-row-hover);
     --sidebar-row-active: var(--fork-white-10);
+    --contrast-sidebar-row-active: var(--sidebar-row-active);
     --sidebar-row-selected: var(--fork-white-8);
+    --contrast-sidebar-row-selected: var(--sidebar-row-selected);
     --accent: var(--fork-white-10);
+    --contrast-accent: var(--accent);
   }
 
   /* The floating sidebar toggle sits on the same glass, outside the strip; it hovers with the
      docked toggle's wash. */
   & [data-sidebar-control] {
     --accent: rgb(255 255 255 / 6%);
+    --contrast-accent: var(--accent);
   }
 }
 
@@ -2066,10 +2104,14 @@
     --secondary: var(--fork-white-8);
     --muted: var(--fork-white-8);
     --accent: var(--fork-white-8);
+    --contrast-accent: var(--accent);
     --sidebar-control-surface: var(--fork-white-8);
     --sidebar-row-hover: var(--fork-white-4);
+    --contrast-sidebar-row-hover: var(--sidebar-row-hover);
     --sidebar-row-active: var(--fork-white-8);
+    --contrast-sidebar-row-active: var(--sidebar-row-active);
     --sidebar-row-selected: var(--fork-white-8);
+    --contrast-sidebar-row-selected: var(--sidebar-row-selected);
     --fork-pill-hover: var(--fork-white-8);
     --fork-context-chip-bg: var(--fork-white-12);
     --fork-context-chip-bg-hover: var(--fork-white-16);
@@ -2226,6 +2268,7 @@
     /* Folder glyphs: the glass's quiet ink, so they tint with the picture under the card. */
     --contrast-icon-muted: rgb(255 255 255 / 65%);
     --accent: rgb(255 255 255 / 10%);
+    --contrast-accent: var(--accent);
     --contrast-accent-foreground: #ffffff;
   }
 

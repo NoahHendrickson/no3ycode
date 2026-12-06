@@ -17,7 +17,7 @@ import {
 } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 
-import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
+import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import { resolveSidebarRouteReveal } from "../components/sidebar/routeReveal";
 import {
   botThreadsPanelBotId,

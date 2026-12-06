@@ -12,10 +12,13 @@ import {
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
-import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
+import {
+  ComposerBannerStack,
+  type ComposerBannerStackItem,
+} from "~/components/chat/ComposerBannerStack";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { branchMismatchBannerItem } from "~/components/chat/ThreadActivityBanners";
-import { usageLimitRecoveryBannerItem } from "~/components/chat/UsageLimitRecoveryBanner";
+import { useUsageLimitRecoveryBannerItem } from "~/components/chat/UsageLimitRecoveryBanner";
 import { ComposerQueuedChip } from "~/custom/ComposerQueuedChip";
 import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
 import { ForkQueuedRunsBanner } from "~/custom/ForkQueuedRunsBanner";
@@ -55,13 +58,23 @@ function Composer(props: { banners?: ReactNode; statusChips?: ReactNode }) {
 /** ChatComposer's notice stack: each item its own attached card, joined to the next. */
 const RUN = RunId.make("run-story");
 
-function usageLimit(errorCode: string | null, scheduled: boolean) {
-  const resetAt = minutesFromNow(95);
-  return usageLimitRecoveryBannerItem({
+/** Upstream keeps the item builder private, so the story goes through its hook. */
+function UsageLimitStack({
+  errorCode = null,
+  scheduled = false,
+  extra = [],
+}: {
+  readonly errorCode?: string | null;
+  readonly scheduled?: boolean;
+  readonly extra?: ReadonlyArray<ComposerBannerStackItem>;
+}) {
+  const [resetAt] = useState(() => minutesFromNow(95));
+  const [stoppedAt] = useState(() => new Date().toISOString());
+  const item = useUsageLimitRecoveryBannerItem({
     runId: RUN,
     errorCode,
     resetAt,
-    stoppedAt: new Date().toISOString(),
+    stoppedAt,
     settled: false,
     requestPending: false,
     snoozedUntil: null,
@@ -69,6 +82,7 @@ function usageLimit(errorCode: string | null, scheduled: boolean) {
     timestampFormat: "locale",
     onChange: respond,
   });
+  return <ComposerBannerStack items={item === null ? extra : [item, ...extra]} />;
 }
 
 const BRANCH_MISMATCH = branchMismatchBannerItem({
@@ -374,14 +388,10 @@ export const NoticeCards: Story = {
   name: "Notices",
   render: () => (
     <Stack gap={4}>
-      <Composer banners={<ComposerBannerStack items={[usageLimit(null, false)]} />} />
-      <Composer banners={<ComposerBannerStack items={[usageLimit(null, true)]} />} />
+      <Composer banners={<UsageLimitStack />} />
+      <Composer banners={<UsageLimitStack scheduled />} />
       <Composer
-        banners={
-          <ComposerBannerStack
-            items={[usageLimit("subscription_sharing_usage_limit_exceeded", false)]}
-          />
-        }
+        banners={<UsageLimitStack errorCode="subscription_sharing_usage_limit_exceeded" />}
       />
       <Composer banners={<ComposerBannerStack items={[BRANCH_MISMATCH]} />} />
       <ResumeCompactionNotice compactDisabledReason={null} />
@@ -472,9 +482,7 @@ export const Stacked: Story = {
       <Composer
         banners={
           <>
-            <ComposerBannerStack
-              items={[usageLimit(null, false), approval(APPROVALS.command, 2)]}
-            />
+            <UsageLimitStack extra={[approval(APPROVALS.command, 2)]} />
             <AppAtomRegistryProvider>
               <ForkQueuedRunsBanner
                 environmentId={environmentId}

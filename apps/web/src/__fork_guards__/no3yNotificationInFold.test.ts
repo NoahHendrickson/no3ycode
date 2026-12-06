@@ -11,7 +11,9 @@ import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
 const threadActivity = NodeFS.readFileSync(
-  NodeURL.fileURLToPath(new URL("../../../mobile/src/lib/threadActivity.ts", import.meta.url)),
+  NodeURL.fileURLToPath(
+    new URL("../../../../packages/client-runtime/src/work-log/threadFeed.ts", import.meta.url),
+  ),
   "utf8",
 );
 const staysOutOfFold = /function staysOutOfFold\([^)]*\)[^{]*\{([\s\S]*?)\n\}/u.exec(

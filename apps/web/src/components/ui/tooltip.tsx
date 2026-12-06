@@ -18,6 +18,8 @@ const COLLISION_PADDING = 5;
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
+export type TooltipVariant = "default" | "glass" | "code" | "path";
+
 type TooltipActionsRef = RefObject<TooltipPrimitive.Root.Actions | null>;
 
 // The compiler freezes context values; update hovered tooltips through calls instead of shared ref writes.
@@ -184,6 +186,18 @@ import { isInletActive } from "~/custom/forkActivePalette";
 const FORK_TOOLTIP_NUB_DEPTH = 7;
 /* fork:end fork-inlet-theme */
 
+function TooltipPath({ children }: { children: string }) {
+  return (
+    <span dir="ltr" className="whitespace-pre-wrap">
+      {Array.from(children.matchAll(/[^\\/]*[\\/]+|[^\\/]+/gu), (segment) => (
+        <span key={segment.index} className="inline-block max-w-full align-top">
+          {segment[0]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function TooltipPopup({
   className,
   align = "center",
@@ -201,7 +215,7 @@ function TooltipPopup({
   align?: TooltipPrimitive.Positioner.Props["align"];
   side?: TooltipPrimitive.Positioner.Props["side"];
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
-  variant?: "default" | "glass" | "code";
+  variant?: TooltipVariant;
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
   /** Inlet's nub and its standoff; a card that hangs as a tab (the row hover card) opts out. */
@@ -242,11 +256,14 @@ function TooltipPopup({
             variant === "glass"
               ? "dropdown-glass shadow-xl shadow-black/25 before:hidden"
               : "border bg-popover not-dark:bg-clip-padding shadow-md/5",
-            variant === "code"
-              ? "max-w-120 wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
+            variant === "code" || variant === "path"
+              ? "wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
               : /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
                 "max-w-80 wrap-anywhere whitespace-normal leading-(--fork-tooltip-line-height,var(--leading-snug))",
             /* fork:end fork-design-primitives */
+            variant === "code" && "max-w-120",
+            variant === "path" &&
+              "max-w-[min(30rem,var(--available-width))] data-open:pointer-events-auto",
             className,
           )}
           data-slot="tooltip-popup"
@@ -258,7 +275,11 @@ function TooltipPopup({
             data-slot="tooltip-viewport"
           >
             {/* fork:end fork-design-primitives */}
-            {children}
+            {variant === "path" && typeof children === "string" ? (
+              <TooltipPath>{children}</TooltipPath>
+            ) : (
+              children
+            )}
           </div>
           {/* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
               Hidden here; Inlet draws it as the nub that points at the trigger. */}
@@ -280,6 +301,7 @@ export {
   Tooltip,
   TooltipTrigger,
   TooltipPopup,
+  TooltipPath,
   TooltipScrollDismissArea,
   useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,

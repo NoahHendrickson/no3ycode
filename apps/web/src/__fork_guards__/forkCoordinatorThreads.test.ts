@@ -13,7 +13,7 @@ import {
 import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import { describe, expect, it } from "vite-plus/test";
 
-import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
+import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import {
   canStartCoordinating,
   COORDINATOR_MENU_ID,

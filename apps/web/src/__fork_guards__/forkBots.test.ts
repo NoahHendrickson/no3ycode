@@ -12,7 +12,7 @@ import { FORK_BOT_THREAD_TAG, FORK_SPRINT_TAG, forkBotWorkTag } from "@t3tools/s
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
+import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import {
   createThreadNotificationGate,
   type ThreadNotificationObservation,

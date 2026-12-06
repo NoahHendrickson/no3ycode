@@ -124,6 +124,7 @@
     --border: rgb(28 28 26 / 14%);
     --contrast-border: rgb(28 28 26 / 14%);
     --accent: rgb(28 28 26 / 8%);
+    --contrast-accent: var(--accent);
   }
 
   /* Inlet Black's message links are the new-agent texture's blue, deepened
@@ -197,6 +198,7 @@
 
   & [data-slot="menu-popup"][data-fork-tab-menu="sidebar"] {
     --accent: var(--fork-inlet-black-cream-step);
+    --contrast-accent: var(--accent);
 
     & [data-slot="menu-radio-item"][data-checked] {
       background-color: var(--fork-inlet-black-cream-step);
@@ -318,6 +320,7 @@
     ) {
     --popover: var(--fork-context-chip-bg);
     --accent: var(--fork-context-chip-bg-hover);
+    --contrast-accent: var(--accent);
   }
 
   /* A provider's package icon (Grok's) fills for the app's appearance, but the

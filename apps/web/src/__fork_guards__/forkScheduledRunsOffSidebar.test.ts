@@ -14,7 +14,7 @@ import * as NodeURL from "node:url";
 import { ProviderInstanceId, RunId, ScheduledTaskId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { filterSidebarV2VisibleThreads } from "../components/Sidebar.logic";
+import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import {
   listScheduledRunActivity,
   summarizeScheduledRunActivity,
