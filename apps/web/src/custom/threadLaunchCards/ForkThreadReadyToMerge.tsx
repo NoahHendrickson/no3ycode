@@ -35,29 +35,13 @@ export function ForkThreadReadyToMerge(props: {
 }) {
   const { thread, link } = props;
   const { environmentId } = thread;
-  // Scoped to this PR alone: with the thread's other PRs the badge would read as a stack or "+N".
-  const onlyLink = [link];
-  const pr = useThreadDisplayedPullRequest(environmentId, {
-    projectId: thread.projectId,
-    pullRequests: onlyLink,
-    linkedPullRequest: null,
-    branchPullRequest: null,
-  });
   const threadRef = scopeThreadRef(environmentId, thread.id);
-  const openPrLink = useOpenPrLink(threadRef);
   const offersMerge = useOffersMerge(environmentId, thread.projectId, link);
   return (
     <ForkThreadReadyToMergeView
       head={props.head}
       pullRequestChip={
-        <ThreadPullRequestChip
-          pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
-          environmentId={environmentId}
-          projectId={thread.projectId}
-          pullRequests={onlyLink}
-          onOpenList={props.onOpenThread}
-          onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
-        />
+        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={props.onOpenThread} />
       }
       mergeChip={
         offersMerge ? (
@@ -69,6 +53,35 @@ export function ForkThreadReadyToMerge(props: {
         ) : null
       }
       onOpenThread={props.onOpenThread}
+    />
+  );
+}
+
+/** One PR of a thread as the composer's own chip, scoped to that PR alone: with the thread's other
+    PRs the badge would read as a stack or "+N". */
+export function ForkLinkPullRequestChip(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly link: ThreadPullRequestLink;
+  readonly onOpenThread: () => void;
+}) {
+  const { thread, link } = props;
+  const { environmentId } = thread;
+  const onlyLink = [link];
+  const pr = useThreadDisplayedPullRequest(environmentId, {
+    projectId: thread.projectId,
+    pullRequests: onlyLink,
+    linkedPullRequest: null,
+    branchPullRequest: null,
+  });
+  const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
+  return (
+    <ThreadPullRequestChip
+      pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
+      environmentId={environmentId}
+      projectId={thread.projectId}
+      pullRequests={onlyLink}
+      onOpenList={props.onOpenThread}
+      onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
     />
   );
 }

@@ -17,7 +17,9 @@ export interface ConversationNextSteps {
     readonly steps: ForkNextSteps;
   } | null;
   /** Each thread's offer, as its latest finished work report carries it. */
-  readonly threads: Readonly<Record<ThreadId, ForkNextStepsOffer>>;
+  readonly threads: Readonly<
+    Record<ThreadId, { readonly reportKey: string; readonly offer: ForkNextStepsOffer }>
+  >;
 }
 
 export const NO_NEXT_STEPS: ConversationNextSteps = { own: null, threads: {} };
@@ -62,13 +64,13 @@ function ownNextSteps(
 }
 
 function threadNextSteps(entries: ReadonlyArray<TimelineEntry>): ConversationNextSteps["threads"] {
-  const threads: Record<ThreadId, ForkNextStepsOffer> = {};
+  const threads: Record<ThreadId, ConversationNextSteps["threads"][ThreadId]> = {};
   for (const entry of entries) {
     if (entry.kind !== "work") continue;
     const report = forkWorkReportOfWorkEntry(entry.entry);
     if (report === null || report.threadId === null || report.requestKind !== null) continue;
     if (report.nextSteps === undefined) delete threads[report.threadId];
-    else threads[report.threadId] = report.nextSteps;
+    else threads[report.threadId] = { reportKey: report.key, offer: report.nextSteps };
   }
   return threads;
 }

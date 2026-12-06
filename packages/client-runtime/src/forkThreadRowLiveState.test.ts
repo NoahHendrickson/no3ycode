@@ -5,7 +5,11 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 
-import { threadPullRequestStage, threadRowLiveState } from "./forkThreadRowLiveState.ts";
+import {
+  threadPullRequestStage,
+  threadRowLiveState,
+  threadRowMergedPullRequest,
+} from "./forkThreadRowLiveState.ts";
 
 describe("threadPullRequestStage", () => {
   const open = { state: "open", isDraft: false } as const;
@@ -55,5 +59,30 @@ describe("threadRowLiveState", () => {
     expect(
       threadRowLiveState(thread([tests as OrchestrationV2PendingBackgroundTask]), settled),
     ).toMatchObject({ idle: false, ready: null });
+  });
+});
+
+describe("threadRowMergedPullRequest", () => {
+  const link = (number: number, source: ThreadPullRequestLink["source"], state: string) =>
+    ({
+      host: "github.com",
+      repository: "o/r",
+      url: `https://github.com/o/r/pull/${number}`,
+      number,
+      source,
+      linkedAt: "2026-12-06T00:00:00.000Z",
+      stack: null,
+      snapshot: { state, title: "PR", isDraft: false, headBranch: `t3/other-${number}` },
+    }) as unknown as ThreadPullRequestLink;
+
+  it("is the thread's own current PR once merged, never one it only watches", () => {
+    const own = link(1, "created", "merged");
+    expect(threadRowMergedPullRequest({ pullRequests: [own], branch: null })).toBe(own);
+    expect(
+      threadRowMergedPullRequest({ pullRequests: [link(2, "agent", "merged")], branch: null }),
+    ).toBeNull();
+    expect(
+      threadRowMergedPullRequest({ pullRequests: [link(3, "created", "open")], branch: null }),
+    ).toBeNull();
   });
 });

@@ -110,16 +110,18 @@ export function ForkReplyNextSteps(props: { readonly messageId: string }) {
   );
 }
 
-/** The offer a thread's row here heads: its latest report's, while it is still open. */
+/** The offer a thread's row here heads: its latest report's, while it is still open. Of a thread's
+    report rows, only that report's (`reportKey`; null for a launch's row) heads it. */
 export function useThreadNextSteps(
   thread: EnvironmentThreadShell | null,
   idle: boolean,
+  reportKey: string | null,
 ): ForkNextStepsOffer | null {
   const { threads } = use(NextStepsContext);
-  const offer = thread === null ? undefined : threads[thread.id];
-  return thread !== null && offer !== undefined && isForkThreadOfferOpen(offer, thread, idle)
-    ? offer
-    : null;
+  const latest = thread === null ? undefined : threads[thread.id];
+  if (thread === null || latest === undefined) return null;
+  if (reportKey !== null && reportKey !== latest.reportKey) return null;
+  return isForkThreadOfferOpen(latest.offer, thread, idle) ? latest.offer : null;
 }
 
 /** A thread's row over the steps it offers, its arm dropping onto the card. */

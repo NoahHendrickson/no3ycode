@@ -63,7 +63,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a work report's notice as the reporting thread's row", () => {
     const row = readSibling("../components/chat/TimelineWorkEntryRow.tsx");
-    expect(row).toContain("forkWorkReportOfWorkEntry(props.workEntry)");
+    expect(row).toContain("forkReportOfWorkEntry(props.workEntry, forkHost)");
     expect(row).toContain("<ForkWorkReportRow");
   });
 
@@ -137,6 +137,18 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
       "forkHosted: forkThreadHost !== null,",
+    );
+  });
+
+  it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
+    const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
+    expect(cards).toContain("useMergedThreads(props.rows, ctx.activeThreadEnvironmentId)");
+    expect(cards).toContain(
+      "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
+    );
+    expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
+    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
+      'className="hidden shrink-0 pe-1 text-xs @md:inline-flex"',
     );
   });
 });
