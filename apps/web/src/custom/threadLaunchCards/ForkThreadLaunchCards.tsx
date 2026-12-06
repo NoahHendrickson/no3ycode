@@ -32,13 +32,15 @@ import {
 } from "@t3tools/client-runtime/fork-work-reports";
 import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
-import { substituteMergeCards, useForkMergeCards } from "./forkMergeCards";
-import { ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
+import { forkThreadRowItems, useForkMergeCards } from "./forkMergeCards";
+import { useMergedThreads } from "./forkMergeStrips";
+import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import { readyCardsShown } from "./mergeRequests";
 import {
   readyCardLink,
   threadRowLiveState,
+  threadRowMergedPullRequest,
   threadRowTurnOf,
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import {
@@ -46,7 +48,13 @@ import {
   threadLaunchActivityLine,
 } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
-import { ForkThreadHookRowView, ForkThreadRowMark, PendingLaunchRow } from "./threadCardViews";
+import {
+  ForkMergeStripLineView,
+  ForkMergeStripView,
+  ForkThreadHookRowView,
+  ForkThreadRowMark,
+  PendingLaunchRow,
+} from "./threadCardViews";
 
 /** Opens a thread in a split beside the conversation, or goes to it where there is no room. */
 export function useOpenThreadBeside(
@@ -170,37 +178,95 @@ export function ForkThreadRowList(props: {
   readonly className?: string;
 }) {
   const ctx = use(TimelineRowCtx);
-  // A thread in a merge card draws no row; the card stands in for them all under the latest
-  // reply that holds one of their rows.
-  const shown = substituteMergeCards(
+  const items = forkThreadRowItems(
     props.rows,
     useForkMergeCards(ctx.forkMergeCardPlacesKey),
+    useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),
     ctx.activeThreadEnvironmentId,
   );
-  if (shown.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     // Empty when every thread is linked in the text and none has a card; then it takes no room.
     <ul
       className={cn("flex flex-col gap-px ps-1 empty:hidden", props.className)}
       data-fork-thread-launch-cards=""
     >
-      {shown.map(({ row, card }) =>
-        card !== null ? (
-          <RowItem key={row.id}>
-            <ForkMergeCard card={card} hostRef={ctx.threadRef} />
-          </RowItem>
-        ) : row.kind === "report" ? (
-          row.linked === true ? null : (
-            <RowItem key={row.id}>
-              <ReportThreadRow report={row.report} label={row.label} />
-            </RowItem>
-          )
-        ) : (
-          // Only it knows, live, whether a linked launch still draws its ready card.
-          <LaunchThreadRow key={row.id} launch={row.launch} linked={row.linked === true} />
-        ),
-      )}
+      {items.map((item) => {
+        switch (item.kind) {
+          case "card":
+            return (
+              <RowItem key={item.id}>
+                <ForkMergeCard card={item.card} hostRef={ctx.threadRef} />
+              </RowItem>
+            );
+          case "strip":
+            return (
+              <RowItem key={item.id} card>
+                <ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />
+              </RowItem>
+            );
+          case "row":
+            return <ThreadRow key={item.id} row={item.row} />;
+        }
+      })}
     </ul>
+  );
+}
+
+function ThreadRow({ row }: { readonly row: ForkThreadRow }) {
+  // Only a launch's row knows, live, whether a linked thread still draws its ready card.
+  if (row.kind === "launch") {
+    return <LaunchThreadRow launch={row.launch} linked={row.linked === true} />;
+  }
+  return row.linked === true ? null : (
+    <RowItem>
+      <ReportThreadRow report={row.report} label={row.label} />
+    </RowItem>
+  );
+}
+
+/** Merged PRs as one strip, a line per thread, in the order their rows would have drawn. */
+function ForkMergeStrip(props: {
+  readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
+  readonly hostRef: ScopedThreadRef | null;
+}) {
+  return (
+    <ForkMergeStripView>
+      {props.threadRefs.map((threadRef) => (
+        <MergeStripLine
+          key={scopedThreadKey(threadRef)}
+          threadRef={threadRef}
+          hostRef={props.hostRef}
+        />
+      ))}
+    </ForkMergeStripView>
+  );
+}
+
+/** A thread's merged PR: the composer's chip, the PR's title, the thread, then the diff, or what
+    the thread is up to since (its failure, its background work). */
+function MergeStripLine(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly hostRef: ScopedThreadRef | null;
+}) {
+  const { thread, view } = useForkThreadRowModel(props.threadRef, null, props.hostRef);
+  const link = thread === null ? null : threadRowMergedPullRequest(thread);
+  if (thread === null || link === null) return null;
+  return (
+    <ForkMergeStripLineView
+      pullRequestChip={
+        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
+      }
+      title={link.snapshot?.title ?? thread.title}
+      mark={view.mark}
+      threadTitle={view.title}
+      statusLabel={view.statusLabel}
+      // A merged thread is usually archived next, which says nothing the merge doesn't.
+      note={view.error ?? (thread.archivedAt === null ? view.activity : null)}
+      additions={link.snapshot?.additions ?? null}
+      deletions={link.snapshot?.deletions ?? null}
+      onOpenThread={view.onOpenThread}
+    />
   );
 }
 
@@ -301,7 +367,8 @@ function ReportThreadRow(props: { readonly report: ForkWorkReport; readonly labe
 }
 
 /** A work report's notice where its reply does not carry it: its thread's row, or the card of
-    the question or approval it waits on. The plain notice shows when its thread is not on this
+    the question or approval it waits on, or its merge strip once its PR merged (a finished
+    report only). The plain notice shows when its thread is not on this
     machine's list. */
 export function ForkWorkReportRow(props: {
   readonly report: ForkWorkReport;
@@ -315,6 +382,15 @@ export function ForkWorkReportRow(props: {
   const launchedHere = threadId !== null && launched.has(threadId);
   if (thread === null) return props.fallback;
   const request = props.report.requestKind;
+  const threadRef = scopeThreadRef(environmentId, thread.id);
+  const threadRow = (
+    <ForkThreadHookRow
+      kind="report"
+      threadRef={threadRef}
+      fallbackTitle={null}
+      hostRef={ctx.threadRef}
+    />
+  );
   const requestId = forkWorkReportRequestId(key, thread.id);
   const answered =
     request === null || host === null ? null : (
@@ -324,16 +400,7 @@ export function ForkWorkReportRow(props: {
         requestId={requestId}
         hostRef={ctx.threadRef}
         kind={request}
-        fallback={
-          launchedHere ? null : (
-            <ForkThreadHookRow
-              kind="report"
-              threadRef={scopeThreadRef(environmentId, thread.id)}
-              fallbackTitle={null}
-              hostRef={ctx.threadRef}
-            />
-          )
-        }
+        fallback={launchedHere ? null : threadRow}
       />
     );
   // A question or approval still open is answered right here; once settled the host draws it.
@@ -341,13 +408,10 @@ export function ForkWorkReportRow(props: {
   // as a reply's text is, so its hook lines up with the launch rows.
   return (
     <div className="ps-2">
-      {request === null || host === null ? (
-        <ForkThreadHookRow
-          kind="report"
-          threadRef={scopeThreadRef(environmentId, thread.id)}
-          fallbackTitle={null}
-          hostRef={ctx.threadRef}
-        />
+      {request === null && threadRowMergedPullRequest(thread) !== null ? (
+        <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
+      ) : request === null || host === null ? (
+        threadRow
       ) : requestId !== null && thread.source.pendingRuntimeRequest != null ? (
         // The thread waits on something; the card checks that it is this report's request.
         <ForkThreadRequestCard

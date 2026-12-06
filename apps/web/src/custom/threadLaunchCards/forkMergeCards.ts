@@ -31,7 +31,13 @@ import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-st
 import { environmentThreadShells } from "~/state/threads";
 
 import { readyCardsShown } from "./mergeRequests";
-import { type ForkThreadRow, launchThreadRef } from "./threadLaunch.logic";
+import type { MergedThread } from "./forkMergeStrips";
+import {
+  type ForkMergeWindow,
+  type ForkThreadRow,
+  forkThreadRowRef,
+  launchThreadRef,
+} from "./threadLaunch.logic";
 
 export interface ForkMergeCardLine {
   readonly threadRef: ScopedThreadRef;
@@ -76,7 +82,8 @@ export function forkMergeCardPlacesKey(
           : [];
     let placed = false;
     for (const item of items) {
-      const ref = item.kind === "launch" ? launchThreadRef(item.launch, activeEnvironmentId) : null;
+      if (item.kind !== "launch" || item.mergeOnly === true) continue;
+      const ref = launchThreadRef(item.launch, activeEnvironmentId);
       if (ref === null) continue;
       lines.push(`${ref.environmentId}\t${ref.threadId}\t${list}\t${item.id}`);
       placed = true;
@@ -126,23 +133,66 @@ export function placeForkMergeCards<
   });
 }
 
-/** A row list with its merge cards in: a carded thread's rows give way, and the card takes the
-    place of its anchor row. */
-export function substituteMergeCards(
+/** What a row list draws: a merge card, the list's one merge strip, or a thread's own row. */
+type ForkThreadRowItem =
+  | { readonly kind: "card"; readonly id: string; readonly card: PlacedForkMergeCard }
+  | {
+      readonly kind: "strip";
+      readonly id: string;
+      readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
+    }
+  | { readonly kind: "row"; readonly id: string; readonly row: ForkThreadRow };
+
+/** Whether a merge falls in a reply's window. One with no known time counts as the latest. */
+function mergedWithin(mergedAt: string | null, { after, until }: ForkMergeWindow): boolean {
+  const at = mergedAt === null ? Number.NaN : Date.parse(mergedAt);
+  if (Number.isNaN(at)) return until === null;
+  return (after === null || at > Date.parse(after)) && (until === null || at <= Date.parse(until));
+}
+
+/** A reply's thread rows as drawn. A carded thread's rows give way to its card, at the card's
+    anchor row. A merged thread draws no row anywhere: it is one line of the strip at the list's
+    first merge, under the first reply about it after the merge. */
+export function forkThreadRowItems(
   rows: ReadonlyArray<ForkThreadRow>,
   cards: ReadonlyArray<PlacedForkMergeCard>,
+  mergedThreads: ReadonlyArray<MergedThread>,
   activeEnvironmentId: EnvironmentId,
-): ReadonlyArray<{ readonly row: ForkThreadRow; readonly card: PlacedForkMergeCard | null }> {
+): ReadonlyArray<ForkThreadRowItem> {
   const cardOf = new Map<string, PlacedForkMergeCard>();
   for (const card of cards) {
     for (const line of card.lines) cardOf.set(scopedThreadKey(line.threadRef), card);
   }
-  return rows.flatMap((row): Array<{ row: ForkThreadRow; card: PlacedForkMergeCard | null }> => {
-    const ref = row.kind === "launch" ? launchThreadRef(row.launch, activeEnvironmentId) : null;
-    const card = ref === null ? undefined : cardOf.get(scopedThreadKey(ref));
-    if (card === undefined) return [{ row, card: null }];
-    return card.anchorRowId === row.id ? [{ row, card }] : [];
-  });
+  const mergedAtOf = new Map(mergedThreads.map(({ key, mergedAt }) => [key, mergedAt]));
+  const items: ForkThreadRowItem[] = [];
+  // By thread, since a replayed launch call gives one thread two rows.
+  const strip = new Map<string, ScopedThreadRef>();
+  let stripAt: { readonly index: number; readonly id: string } | null = null;
+  for (const row of rows) {
+    const { id } = row;
+    const launch = row.kind === "launch" ? row : null;
+    const ref = forkThreadRowRef(row, activeEnvironmentId);
+    const key = ref === null ? null : scopedThreadKey(ref);
+    const card = launch === null || key === null ? undefined : cardOf.get(key);
+    const mergedAt = key === null ? undefined : mergedAtOf.get(key);
+    if (card !== undefined) {
+      if (launch?.mergeOnly !== true && card.anchorRowId === id) {
+        items.push({ kind: "card", id, card });
+      }
+    } else if (ref !== null && key !== null && mergedAt !== undefined) {
+      const mergeWindow = launch?.mergeWindow;
+      if (mergeWindow !== undefined && !mergedWithin(mergedAt, mergeWindow)) continue;
+      stripAt ??= { index: items.length, id };
+      strip.set(key, ref);
+    } else if (launch?.mergeOnly !== true) {
+      items.push({ kind: "row", id, row });
+    }
+  }
+  if (stripAt !== null) {
+    const threadRefs = [...strip.values()];
+    items.splice(stripAt.index, 0, { kind: "strip", id: stripAt.id, threadRefs });
+  }
+  return items;
 }
 
 const NO_MERGE_CARDS: ReadonlyArray<PlacedForkMergeCard> = [];
