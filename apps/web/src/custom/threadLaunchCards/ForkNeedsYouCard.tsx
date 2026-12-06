@@ -4,6 +4,10 @@
  * place under its line, then ready PRs.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type {
+  ForkNeedsYouCardLine,
+  PlacedForkNeedsYouCard,
+} from "@t3tools/client-runtime/fork-timeline-cards";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useState } from "react";
 
@@ -11,7 +15,6 @@ import { useQuietThreadShell } from "~/state/entities";
 import { formatRelativeTime } from "~/timestampFormat";
 
 import { useRelativeTimeTick } from "../scheduled/useRelativeTimeTick";
-import type { ForkNeedsYouCardLine, PlacedForkNeedsYouCard } from "./forkMergeCards";
 import { MergeCardLine, useMergeAll } from "./ForkMergeCard";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import { ThreadApproval, ThreadQuestion } from "./ForkThreadRequestCard";

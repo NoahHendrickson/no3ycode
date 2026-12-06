@@ -12,6 +12,12 @@ import {
 } from "@t3tools/client-runtime/fork-thread-launches";
 import type { ForkWorkReport } from "@t3tools/client-runtime/fork-work-reports";
 import { forkThreadReports } from "@t3tools/client-runtime/fork-quiet-transcript";
+import {
+  type ForkMergeWindow,
+  forkMergeWindows,
+  forkRepliesAbout,
+  type ForkReplyPlace,
+} from "@t3tools/client-runtime/fork-timeline-cards";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, RunId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 
@@ -130,13 +136,6 @@ function launchThreadId(row: LaunchRow): ThreadId | null {
   return row.launches[0]!.launch.threadId;
 }
 
-/** When a thread's merge has to land for this reply to hold its merge strip line: after the reply
-    about the thread before this one, up to this one. An open end is null. */
-export interface ForkMergeWindow {
-  readonly after: string | null;
-  readonly until: string | null;
-}
-
 /** A thread's hooked row inside a reply: a launch from the turn, or a finished work report.
     `linked` when the reply's text links the thread, so the link stands for it there. */
 export type ForkThreadRow =
@@ -158,12 +157,6 @@ export type ForkThreadRow =
       readonly label: string;
       readonly linked?: boolean;
     };
-
-/** A reply a thread's row can sit under, by its row index. */
-interface ReplyPlace {
-  readonly index: number;
-  readonly createdAt: string;
-}
 
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
 
@@ -270,23 +263,13 @@ export function placeThreadRowsUnderReplies(
     }
   });
   // The settled replies about each launched thread, in order.
-  const repliesAbout = new Map<ThreadId, ReplyPlace[]>();
-  if (launchedThreadIds.size > 0) {
-    for (const [runId, { index, message, settled }] of replyByRun) {
-      // Wait until a later turn settles so mid-turn narration cannot pull a row back and forth.
-      if (!settled) continue;
-      const inline = launched.inlineThreadsByRun.get(runId);
-      for (const threadId of new Set([
-        ...(launched.reportThreadsByRun.get(runId) ?? []),
-        ...linkedThreadIds(message),
-      ])) {
-        if (!launchedThreadIds.has(threadId) || inline?.has(threadId)) continue;
-        const replies = repliesAbout.get(threadId) ?? [];
-        replies.push({ index, createdAt: message.createdAt });
-        repliesAbout.set(threadId, replies);
-      }
-    }
-  }
+  const repliesAbout = forkRepliesAbout(
+    // Wait until a later turn settles so mid-turn narration cannot pull a row back and forth.
+    [...replyByRun].flatMap(([runId, { index, message, settled }]) =>
+      settled ? [{ runId, index, message, createdAt: message.createdAt }] : [],
+    ),
+    { ...launched, launched: launchedThreadIds },
+  );
   // The rows that move into replies, and what each reply gets of them, in row order.
   const moved = new Set<number>();
   const moves: Array<{ readonly reply: number; readonly items: ReadonlyArray<ForkThreadRow> }> = [];
@@ -297,7 +280,7 @@ export function placeThreadRowsUnderReplies(
       const later = (threadId === null ? undefined : repliesAbout.get(threadId))?.filter(
         ({ index }) => index >= rowIndex && (ownReply === undefined || index > ownReply.index),
       );
-      const replies: ReplyPlace[] = [
+      const replies: ForkReplyPlace[] = [
         ...(ownReply === undefined
           ? []
           : [{ index: ownReply.index, createdAt: ownReply.message.createdAt }]),
@@ -305,22 +288,10 @@ export function placeThreadRowsUnderReplies(
       ];
       if (replies.length === 0) return;
       moved.add(rowIndex);
-      replies.forEach((reply, at) => {
-        const last = at === replies.length - 1;
-        const mergeWindow = {
-          after: replies[at - 1]?.createdAt ?? null,
-          until: last ? null : reply.createdAt,
-        };
+      forkMergeWindows(replies).forEach((merge, at) => {
         moves.push({
-          reply: reply.index,
-          items:
-            replies.length === 1
-              ? row.launches
-              : row.launches.map((item) => ({
-                  ...item,
-                  mergeWindow,
-                  ...(last ? {} : { mergeOnly: true }),
-                })),
+          reply: replies[at]!.index,
+          items: row.launches.map((item) => ({ ...item, ...merge })),
         });
       });
       return;

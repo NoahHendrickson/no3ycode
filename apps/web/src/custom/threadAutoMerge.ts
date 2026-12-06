@@ -1,18 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
+import { forkAutoMergeDetail } from "@t3tools/client-runtime/fork-merge-requests";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
 } from "@t3tools/client-runtime/source-control-clients";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   ProjectId,
   PullRequestDetail,
   PullRequestRef,
-  ThreadPullRequestKey,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
-import { Atom, type AsyncResult } from "effect/reactivity";
+import type { AsyncResult } from "effect/reactivity";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuerySelector } from "~/state/query";
@@ -26,9 +25,8 @@ export interface ThreadAutoMerge {
 }
 
 const selectArmed = <E>(result: AsyncResult.AsyncResult<PullRequestDetail, E>) => {
-  if (result._tag === "Initial") return "unknown" as const;
-  const detail = selectEnvironmentQueryData(result);
-  if (detail?.state !== "open" || detail.autoMergeEnabled !== true) return null;
+  const detail = forkAutoMergeDetail(result);
+  if (detail === null || detail === "unknown") return detail;
   return {
     provider: detail.provider,
     hostAllowsDisable:
@@ -69,53 +67,3 @@ export function useThreadAutoMerge(
     canDisable: armed.hostAllowsDisable && canWrite,
   };
 }
-
-/** The open PRs Merge all would send, in one project: one key, so one atom reads them all. */
-interface AutoMergeOnAnyKey {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: ProjectId;
-  readonly pullRequests: ReadonlyArray<ThreadPullRequestKey>;
-}
-
-const autoMergeOnAnyAtom = Atom.family((key: AutoMergeOnAnyKey) =>
-  Atom.make((get) => {
-    let unknown = false;
-    for (const { host, repository, number } of key.pullRequests) {
-      const armed = selectArmed(
-        get(
-          pullRequestEnvironment.detail({
-            environmentId: key.environmentId,
-            input: { projectId: key.projectId, host, repository, number, allowStale: false },
-          }),
-        ),
-      );
-      if (armed === "unknown") unknown = true;
-      else if (armed !== null) return "on" as const;
-    }
-    return unknown ? ("unknown" as const) : ("off" as const);
-  }),
-);
-
-/** Auto-merge across open PRs, as useThreadAutoMerge reads one: "on" when any has it on,
- * "unknown" until each answers, else "off". Merge all holds unless it is "off", as Merge does. */
-export function useAutoMergeOnAny(
-  environmentId: EnvironmentId | null,
-  projectId: ProjectId | null,
-  pullRequests: ReadonlyArray<ThreadPullRequestKey>,
-): "on" | "off" | "unknown" {
-  return useAtomValue(
-    environmentId === null || projectId === null || pullRequests.length === 0
-      ? AUTO_MERGE_OFF
-      : autoMergeOnAnyAtom({
-          environmentId,
-          projectId,
-          pullRequests: pullRequests.map(({ host, repository, number }) => ({
-            host,
-            repository,
-            number,
-          })),
-        }),
-  );
-}
-
-const AUTO_MERGE_OFF = Atom.make("off" as const);

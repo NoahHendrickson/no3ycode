@@ -220,7 +220,11 @@ describe("no3yQuietFeed", () => {
         report("wake-2", 6, "child-a"),
         reply("wake-2", 7, "The build is green"),
       ]),
-    ).toEqual(["message-user-run-1", "message-reply-run-1", "message-reply-wake-2 [child-a]"]);
+    ).toEqual([
+      "message-user-run-1",
+      "message-reply-run-1 [child-a]",
+      "message-reply-wake-2 [child-a]",
+    ]);
   });
 
   it("keeps an unlaunched thread's latest report as its row, under the reply before", () => {

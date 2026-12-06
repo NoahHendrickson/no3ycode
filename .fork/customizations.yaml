@@ -6225,7 +6225,8 @@
     the thread in a split beside the conversation (splitThreadStore.pair through
     morphSplitPairs) where the window can split, else navigates to it; a chip opens its PR. A run
     with more than THREAD_HISTORY_INLINE_WORK_ITEM_LIMIT work items defers its tool calls on the
-    wire, and a launch in it shows once that work is loaded. Web and desktop only.
+    wire, and a launch in it shows once that work is loaded. The iPhone draws these rows, the merge
+    cards and the merge strips its own way (no3y-sprint-transcript-rows).
     Merge cards (owner, 2026-12-05, after merging four ready PRs: "almost like a checklist in a
     simple card"): launched threads whose PRs merge together draw one card instead of a row and a
     Merge PR card each (client-runtime forkMergeCards). A queue is threads that wait on another
@@ -6241,11 +6242,10 @@
     failed send; the threads' watches then make it the queue. Merge all holds as Merge PR does
     (auto-merge on, a host with no merge, a PR not ready); then, and in a queue, each ready line
     offers its own Merge PR, so a card never leaves a ready PR with nothing to click. Merge PR,
-    its lines and Merge all share one send and "Sent" store (mergeRequests). A card stands in for
+    its lines and Merge all share one send and "Sent" store (client-runtime forkMergeRequests). A card stands in for
     all its threads' rows, under the latest reply holding one of them (MessagesTimeline passes
-    forkMergeCardPlacesKey through the row context; the web forkMergeCards atom places it), so it
-    follows the conversation as the rows do. A lone ready PR keeps its own card. iOS has no ready
-    card and draws rows as before.
+    forkMergeCardPlacesKey through the row context; client-runtime forkTimelineCards places it, for
+    both apps), so it follows the conversation as the rows do. A lone ready PR keeps its own card.
     The "needs you" card (owner, 2026-12-06, picking the stack from
     context/stuck-thread-prompts.md: "for once we kind of have like a stack of things"): when a
     conversation has an open question or approval and two or more things wait on the owner, asks
@@ -6275,12 +6275,11 @@
     #670): placeThreadRowsUnderReplies leaves a merge-only row in each earlier reply about a
     launched thread with the stretch of time that reply answers for, and forkThreadRowItems checks
     the PR's mergedAt against it. The row list learns which threads merged from one atom per list
-    (forkMergeStrips); a thread in a merge card stays on its card, while one that asks in the
+    (forkTimelineCards); a thread in a merge card stays on its card, while one that asks in the
     "needs you" card keeps its strip line too. A finished report outside a reply
     (ForkWorkReportRow) draws its merged thread as a one-line strip; a question or approval report
     never does. A report from an older server that names its thread only in its key keeps its row.
-    The row comes back if the thread's current PR is no longer a merged one. iOS draws its rows as
-    before.
+    The row comes back if the thread's current PR is no longer a merged one.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts
@@ -6303,9 +6302,11 @@
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
     - apps/web/src/custom/threadLaunchCards/ForkNeedsYouCard.tsx
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.ts
-    - apps/web/src/custom/threadLaunchCards/forkMergeStrips.ts
     - apps/web/src/custom/threadLaunchCards/mergeRequests.ts
     - packages/client-runtime/src/forkMergeCards.ts
+    # Where the cards and strips sit, and the Merge sends, shared with the iPhone.
+    - packages/client-runtime/src/forkTimelineCards.ts
+    - packages/client-runtime/src/forkMergeRequests.ts
     - packages/client-runtime/src/forkThreadLaunches.ts
     - packages/client-runtime/src/forkChildRequests.ts
     - apps/web/src/custom/forkWorkReports.ts
@@ -6333,6 +6334,7 @@
     - packages/client-runtime/src/forkWorkReports.test.ts
     - packages/client-runtime/src/forkBackgroundWork.test.ts
     - packages/client-runtime/src/forkMergeCards.test.ts
+    - packages/client-runtime/src/forkTimelineCards.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
     - apps/web/src/custom/bots/quietBotWakes.test.ts
     - apps/web/src/__fork_guards__/forkThreadLaunchCards.test.ts
@@ -11168,10 +11170,10 @@
     row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
     (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
-    thinking word, the error of a failed thread, "Archived"), from the shell only. While the screen
-    is in view the feed holds the host's thread family (useNo3yHostFamily, shared with the Threads
-    sheet), since the shell leaves out older settled children and idle subagents and their rows
-    would lose their thread. A tap pushes the thread's full screen. A thread shows once, under the
+    thinking word, the error of a failed thread, "Archived"), from the shell only. The feed
+    holds the host's thread family (useNo3yHostFamily, shared with the Threads sheet), since the
+    shell leaves out older settled children and idle subagents and their rows would lose their
+    thread; under another screen too, or its cards would come apart and back. A tap pushes the thread's full screen. A thread shows once, under the
     latest settled reply about it: a launch under its turn's last reply once that settles (the live
     turn's launches wait), or under a later reply that links it or answers one of its reports; a
     thread not launched here under its latest finished report's settled reply. A question or
@@ -11184,11 +11186,23 @@
     placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings.
     The feed arrives without its quiet wakes (fork-quiet-transcript), so a report a quiet wake kept
     joins the reply before it, as web's replyBeforeQuietReport does.
+    A thread its reply links draws no row, as on web, unless it has next steps to offer or a
+    ready-to-merge card. That card, the merge cards and the merge strip (No3yMergeCards) are the
+    Mac's in the sheets' glass card (No3yGlassCard) with lines a thumb can hit; what they hold,
+    where they sit and what Merge sends is client-runtime forkTimelineCards, forkMergeCards and
+    forkMergeRequests. Two things differ for the width: Merge all in order is the card's footer,
+    not its header, and a strip has no diff. The feed hands its rows' places to the lists through
+    a context (withNo3yThreadPlaces), so only lists whose cards change draw again. Questions and
+    approvals have no inline cards here, so there is no "needs you" card.
   tier: 4
   files:
     - apps/mobile/fork/no3yThreadRows.ts
     - apps/mobile/fork/no3yThreadRows.test.ts
     - apps/mobile/fork/No3yThreadHookRow.tsx
+    - apps/mobile/fork/No3yThreadParts.tsx
+    - apps/mobile/fork/No3yMergeCards.tsx
+    - apps/mobile/fork/no3yTimelineCards.ts
+    - apps/mobile/fork/no3yMergeRequests.ts
     - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
   shadows: []
   watch:

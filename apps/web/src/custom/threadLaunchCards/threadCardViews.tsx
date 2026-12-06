@@ -22,6 +22,7 @@ import {
   GitMergeIcon,
 } from "../icons/lucide-hugeicons";
 import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import type { ForkMergeLineTone } from "@t3tools/client-runtime/fork-merge-cards";
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 
@@ -290,9 +291,6 @@ export function ForkThreadOpenButton(props: { readonly onClick: () => void }) {
     </button>
   );
 }
-
-/** A merge card's line tone: merged, the one merging now, one still to come, or one that failed. */
-export type ForkMergeLineTone = "done" | "now" | "later" | "failed";
 
 const MERGE_STAGE_TONE: Record<ForkMergeLineTone, string> = {
   done: "text-muted-foreground",

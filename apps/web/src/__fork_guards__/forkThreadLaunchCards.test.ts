@@ -113,7 +113,9 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain("<ForkThreadReadyToMerge");
     expect(cards).toContain('<ForkThreadHookRowView kind="started" arm="none"');
     // A thread the reply's text links draws no row there (owner, 2026-12-05): placement marks it.
-    expect(cards).toContain("if (props.linked) return null;");
+    expect(readSibling("../../../../packages/client-runtime/src/forkTimelineCards.ts")).toContain(
+      "row.linked !== true ||",
+    );
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
@@ -125,8 +127,11 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     const mergeRequests = readSibling("../custom/threadLaunchCards/mergeRequests.ts");
-    expect(mergeRequests).toContain("threadMergeRequestText(");
+    expect(mergeRequests).toContain("sendForkMerges(");
     expect(mergeRequests).not.toContain("usePullRequestActionRunner");
+    expect(readSibling("../../../../packages/client-runtime/src/forkMergeRequests.ts")).toContain(
+      "threadMergeRequestText(",
+    );
     expect(readyCard).toContain("holds={!props.ready}");
     expect(readyCard).toContain("disabled={!canSend || props.holds}");
   });
@@ -163,7 +168,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
-    expect(cards).toContain("useMergedThreads(props.rows, ctx.activeThreadEnvironmentId),");
+    expect(cards).toContain("useForkRowThreads(props.rows, ctx.activeThreadEnvironmentId),");
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );
