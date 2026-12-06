@@ -316,6 +316,14 @@ export function ForkWorkReportRow(props: {
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
   const { needsYou } = useForkTimelineCards(ctx.forkMergeCardPlacesKey, host !== null);
+  // The card stands at its report even when that thread lives on another environment.
+  if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
+    return (
+      <div className="ps-2">
+        <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
+      </div>
+    );
+  }
   if (thread === null) return props.fallback;
   const requestId = forkWorkReportRequestId(key, thread.id);
   const threadRow = (
@@ -326,8 +334,8 @@ export function ForkWorkReportRow(props: {
       hostRef={ctx.threadRef}
     />
   );
-  // This report's request waits in the "needs you" card: the card stands here when this is its
-  // latest place, and elsewhere the report is the thread's row, its question answered in the card.
+  // This report's request waits in the "needs you" card: the report is the thread's row, its
+  // question answered in the card.
   const stacked =
     props.report.requestKind !== null &&
     needsYou !== null &&
@@ -337,17 +345,7 @@ export function ForkWorkReportRow(props: {
         line.requestId === requestId &&
         line.threadRef.threadId === thread.id,
     );
-  if (stacked) {
-    return (
-      <div className="ps-2">
-        {needsYou.anchor.kind === "report" && needsYou.anchor.reportKey === key ? (
-          <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
-        ) : (
-          threadRow
-        )}
-      </div>
-    );
-  }
+  if (stacked) return <div className="ps-2">{threadRow}</div>;
   const request = props.report.requestKind;
   const answered =
     request === null || host === null ? null : (
