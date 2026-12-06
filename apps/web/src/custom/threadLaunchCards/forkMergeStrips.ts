@@ -1,39 +1,56 @@
 /**
  * Which threads of a reply's row list have merged their own PR, read live — see
- * `.fork/customizations.yaml#fork-thread-launch-cards`. Those rows give way to one merge strip.
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. Their rows give way to one merge strip.
  */
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadRowMergedPullRequest } from "@t3tools/client-runtime/fork-thread-row-live-state";
-import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { Equal } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { environmentThreadShells } from "~/state/threads";
 
-// Keyed and answered by strings, so a list re-renders only when which threads merged changes.
-const mergedThreadsAtom = Atom.family((refsKey: string) => {
-  const refs = refsKey.split("\n").flatMap((line) => {
-    const [environmentId, threadId] = line.split("\t");
-    return environmentId === undefined || threadId === undefined
-      ? []
-      : [scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId))];
-  });
+import { type ForkThreadRow, forkThreadRowRef } from "./threadLaunch.logic";
+
+export interface MergedThread {
+  /** Its scopedThreadKey. */
+  readonly key: string;
+  /** Null until the PR's snapshot says when. */
+  readonly mergedAt: string | null;
+}
+
+const NO_MERGED: ReadonlyArray<MergedThread> = [];
+
+// Compared by value, so a list re-renders only when one of its threads merges.
+const mergedThreadsAtom = Atom.family((threadKeys: string) => {
+  const refs = threadKeys.split("\n").flatMap((key) => parseScopedThreadKey(key) ?? []);
   return Atom.make((get) =>
-    refs
-      .filter((ref) => {
-        const shell = get(environmentThreadShells.quietThreadShellAtom(ref));
-        return shell !== null && threadRowMergedPullRequest(shell) !== null;
-      })
-      .map(scopedThreadKey)
-      .join("\n"),
-  ).pipe(Atom.withLabel("fork-merge-strips"));
+    refs.flatMap((ref): MergedThread[] => {
+      const shell = get(environmentThreadShells.quietThreadShellAtom(ref));
+      const link = shell === null ? null : threadRowMergedPullRequest(shell);
+      return link === null
+        ? []
+        : [{ key: scopedThreadKey(ref), mergedAt: link.snapshot?.mergedAt ?? null }];
+    }),
+  ).pipe(
+    Atom.withEquality<ReadonlyArray<MergedThread>>(Equal.equals),
+    Atom.withLabel("fork-merge-strips"),
+  );
 });
 
-const NO_MERGED_ATOM = Atom.make("");
+const EMPTY_ATOM = Atom.make(NO_MERGED);
 
-/** The keys (scopedThreadKey) of the threads among `refs` whose own current PR has merged. */
-export function useMergedThreadKeys(refs: ReadonlyArray<ScopedThreadRef>): ReadonlySet<string> {
-  const refsKey = refs.map((ref) => `${ref.environmentId}\t${ref.threadId}`).join("\n");
-  const merged = useAtomValue(refsKey === "" ? NO_MERGED_ATOM : mergedThreadsAtom(refsKey));
-  return new Set(merged === "" ? [] : merged.split("\n"));
+/** The threads of these rows whose own current PR has merged. */
+export function useMergedThreads(
+  rows: ReadonlyArray<ForkThreadRow>,
+  activeEnvironmentId: EnvironmentId,
+): ReadonlyArray<MergedThread> {
+  const threadKeys = rows
+    .flatMap((row) => {
+      const ref = forkThreadRowRef(row, activeEnvironmentId);
+      return ref === null ? [] : [scopedThreadKey(ref)];
+    })
+    .join("\n");
+  return useAtomValue(threadKeys === "" ? EMPTY_ATOM : mergedThreadsAtom(threadKeys));
 }

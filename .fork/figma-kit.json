@@ -327,12 +327,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "35f7933ba41f18bd",
+    "hash": "d6614bb97ef2f38a",
     "node": null,
     "reason": "New card (2026-12-05); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "c89f158a5db29831",
+    "hash": "fce1182b7452cdfd",
     "node": null,
     "reason": "New strip (2026-12-06); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -347,7 +347,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "056c610dd1a582c0",
+    "hash": "56b539332122252e",
     "node": null,
     "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar"
   },
@@ -427,11 +427,11 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "72d39acabf969249",
+    "hash": "7d0692f3f05dd924",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "b9863f5e90e7f709",
+    "hash": "ddb2386af81d3dbb",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

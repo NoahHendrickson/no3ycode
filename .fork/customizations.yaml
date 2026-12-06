@@ -6244,11 +6244,18 @@
     min(10rem, 30%) (the whole title in a tooltip; a click opens the thread), then the diff as the
     turn diff stat draws it (DiffStatLabel inline), which hides below a 28rem strip so the titles
     keep the room (owner's picks, 2026-12-06: single line, the composer's chip, the PR title not
-    "merged into custom", some of the thread title, the diff gives way). The row list learns which
-    threads merged from one atom per list (forkMergeStrips); a thread in a merge card stays on its
-    card. A report outside a reply (ForkWorkReportRow) draws its merged thread as a one-line strip.
-    A report from an older server that names its thread only in its key keeps its row. The row
-    comes back if the thread's current PR is no longer a merged one. iOS draws its rows as before.
+    "merged into custom", some of the thread title, the diff gives way). A thread that failed or
+    works in the background since its merge says so in the diff's place; an archived one keeps its
+    diff. A merged thread draws only that line, under the first reply about it after the merge, so
+    later replies that link it (a recap) neither move nor repeat it (linked threads draw no row,
+    #670): placeThreadRowsUnderReplies leaves a merge-only row in each earlier reply about a
+    launched thread with the stretch of time that reply answers for, and forkThreadRowItems checks
+    the PR's mergedAt against it. The row list learns which threads merged from one atom per list
+    (forkMergeStrips); a thread in a merge card stays on its card. A finished report outside a reply
+    (ForkWorkReportRow) draws its merged thread as a one-line strip; a question or approval report
+    never does. A report from an older server that names its thread only in its key keeps its row.
+    The row comes back if the thread's current PR is no longer a merged one. iOS draws its rows as
+    before.
   tier: 4
   files:
     - apps/web/src/custom/childRequestControls.ts

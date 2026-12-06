@@ -26,6 +26,7 @@ type Merge = {
   readonly thread: string;
   readonly additions: number;
   readonly deletions: number;
+  readonly note?: string;
 };
 
 const MERGES: ReadonlyArray<Merge> = [
@@ -59,6 +60,12 @@ const LONG: Merge = {
   thread: "Stuck thread prompts",
   additions: 412,
   deletions: 96,
+};
+
+const FAILED: Merge = {
+  ...LONG,
+  title: "Tile keeps toned art",
+  note: "Provider process exited with code 1",
 };
 
 /** ForkLinkPullRequestChip's render for a merged PR: the composer's chip, scoped to that PR. */
@@ -112,11 +119,17 @@ function Line(props: { readonly merge: Merge }) {
             instanceId: "claudeAgent",
             driver: ProviderDriverKind.make("claudeAgent"),
           }}
-          status={{ label: "Done", tone: "done", mark: "dot" }}
+          status={
+            merge.note === undefined
+              ? { label: "Done", tone: "done", mark: "dot" }
+              : { label: "Failed", tone: "failed", mark: "dot" }
+          }
           seed={`merge-strip-${merge.number}`}
         />
       }
       threadTitle={merge.thread}
+      statusLabel={merge.note === undefined ? "Done" : "Failed"}
+      note={merge.note ?? null}
       additions={merge.additions}
       deletions={merge.deletions}
       onOpenThread={noop}
@@ -148,10 +161,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A thread whose own PR merged draws as a line of a merge strip under the reply, in place of its
-    row: the composer's PR chip, the PR's title, a slice of the thread's title after its mark (the
-    whole title on hover; a click opens the thread), then the diff. Several merges under one reply
-    share one strip. Long titles truncate; below 28rem the diff hides first. */
+/** Merged threads under a reply, a line each in place of their rows: the composer's PR chip, the
+    PR's title, a slice of the thread's title (whole on hover; a click opens it), then the diff,
+    which hides below 28rem and gives way to what a failed or busy thread says. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>
@@ -168,6 +180,11 @@ export const States: Story = {
       <Row label="Long title">
         <div className="w-[45rem] max-w-full">
           <MergeStrip merges={[LONG]} />
+        </div>
+      </Row>
+      <Row label="Failed since">
+        <div className="w-[45rem] max-w-full">
+          <MergeStrip merges={[FAILED]} />
         </div>
       </Row>
       <Row label="Narrow">
