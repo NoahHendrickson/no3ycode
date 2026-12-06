@@ -11378,10 +11378,13 @@
     when the sprint is created and remakes it once a session when it is missing,
     from an older generator, or its favicon changed. It is stored as `icon.json`
     in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
-    stage header lead with the tile; the repo line keeps the folder favicon.
+    stage header lead with the tile; the repo line keeps the folder favicon. A
+    sprint's stage header sits 12px from its edges (plus the safe area on web) and always shows the title
+    chevron.
   tier: 4
   files:
     - packages/client-runtime/src/forkSprintTile.ts
+    - apps/web/src/components/ChatView.tsx
     - packages/client-runtime/src/forkSprintTile.test.ts
     - apps/web/src/custom/sprints/SprintTile.tsx
     - apps/web/src/custom/sprints/SprintTile.css
