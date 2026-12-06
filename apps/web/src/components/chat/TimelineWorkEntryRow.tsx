@@ -70,7 +70,7 @@ import { ForkSubagentNotice } from "~/custom/ForkSubagentGroup";
 /* fork:end fork-subagent-spawn-card */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkWorkReportRow } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
-import { forkWorkReportOfWorkEntry } from "~/custom/forkWorkReports";
+import { forkReportOfWorkEntry } from "~/custom/forkWorkReports";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
@@ -317,14 +317,9 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      A delegated child's question is its card where the host answers inline (a coordinator). */
   const forkHost = useForkThreadHost();
-  const forkQuestion =
-    item?.type === "notification" ? (forkHost?.delegatedQuestionOf(item) ?? null) : null;
   /* fork:end fork-coordinator-threads */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  const forkReport =
-    item?.type === "notification" && childThreadId === undefined
-      ? forkWorkReportOfWorkEntry(props.workEntry)
-      : forkQuestion;
+  const forkReport = forkReportOfWorkEntry(props.workEntry, forkHost);
   if (forkReport !== null) {
     return <ForkWorkReportRow report={forkReport} fallback={<WorkEntryLogRow {...props} />} />;
   }
