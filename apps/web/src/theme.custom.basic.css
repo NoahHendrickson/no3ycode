@@ -220,7 +220,8 @@
 }
 
 /* A reply's links and link-blue chips (fork-file-link-ink, fork-inline-code-chip): blue 700 reads
-   as navy on the light page. This is --fork-question-accent deepened to 4.5:1 there. */
+   as navy on the light page. This is --fork-question-accent deepened to 4.5:1 there (4.0:1 on the chips, accepted by the
+   owner so they match). */
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"]:not(.dark)
   :is([data-message-role="assistant"], [data-timeline-row-kind="sent-message"])
   .chat-markdown {
