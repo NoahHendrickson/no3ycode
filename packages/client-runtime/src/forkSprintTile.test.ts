@@ -65,7 +65,7 @@ describe("sprint tile file", () => {
     expect(sprintTileLook({ color: null }, "dark", 16).background).toMatch(/^radial-gradient/);
   });
 
-  it("draws a hand-picked fill as it is, past the theme's band", () => {
+  it("draws a hand-picked fill's own colour, past the theme's band", () => {
     const dark = sprintTileLook({ color: "#2a93ad", fill: "#102a4c" }, "dark", 16);
     expect(dark.background).toContain(", #102a4c 38%, #102a4c 72%,");
     const banded = sprintTileLook({ color: "#102a4c" }, "dark", 16);

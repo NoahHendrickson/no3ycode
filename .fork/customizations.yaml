@@ -11330,7 +11330,7 @@
     from an older generator, or its favicon changed. It is stored as `icon.json`
     in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
     stage header lead with the tile; the repo line keeps the folder favicon. A
-    sprint's stage header sits 12px from its edges and always shows the title
+    sprint's stage header sits 12px from its edges (plus the safe area on web) and always shows the title
     chevron.
   tier: 4
   files:

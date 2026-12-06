@@ -32,11 +32,14 @@
   margin-left: calc(var(--spacing) * -1.25);
 }
 
-/* The stage header's title chevron hides until hover upstream; after a sprint's tile it always
-   shows, so the project name reads as the menu it opens. */
-:root[data-fork="noahhendrickson-t3code"]
-  :is([data-fork-sprint-header-tile], [data-fork-sprint-tile])
-  ~ *
-  [data-thread-title-chevron] {
+/* A sprint's stage header (ChatView): on web its gutter is the Threads panel's 12px, still clear
+   of the safe area; the title chevron, hidden until hover upstream, always shows so the project
+   name reads as the menu it opens. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-header] {
+  --workspace-gutter-start: calc(env(safe-area-inset-left) + var(--spacing) * 3);
+  --workspace-gutter-end: calc(env(safe-area-inset-right) + var(--spacing) * 3);
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-header] [data-thread-title-chevron] {
   opacity: 1;
 }

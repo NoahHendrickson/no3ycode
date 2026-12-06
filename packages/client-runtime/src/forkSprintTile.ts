@@ -237,6 +237,15 @@ const towardWhite = (hex: string, share: number): string => {
   return oklabToHex([L + (1 - L) * share, a * (1 - share), b * (1 - share)]);
 };
 
+/** The dark theme's fill: the colour solid, a faint white lift at its top and bottom ends and a
+    faint sheen across the top. It draws only the top colour; the light theme's ramp is its own. */
+function darkFill(top: string): string {
+  const lift = towardWhite(top, 0.03);
+  const sheen =
+    "radial-gradient(90% 55% at 50% 0%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 70%)";
+  return `${sheen}, linear-gradient(180deg, ${lift}, ${top} 38%, ${top} 72%, ${lift})`;
+}
+
 /** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
 export function sprintTileLook(
@@ -249,7 +258,7 @@ export function sprintTileLook(
   const px = (v: number) => `${(v * u).toFixed(2)}px`;
   if (scheme === "dark") {
     return {
-      background: `radial-gradient(90% 55% at 50% 0%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, ${towardWhite(top, 0.03)}, ${top} 38%, ${top} 72%, ${towardWhite(top, 0.03)})`,
+      background: darkFill(top),
       boxShadow: darkEdge(px),
       borderRadius: 10 * u,
     };

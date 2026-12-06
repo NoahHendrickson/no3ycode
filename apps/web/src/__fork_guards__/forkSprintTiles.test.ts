@@ -61,8 +61,9 @@ describe("fork guard: fork-sprint-tiles", () => {
   });
 
   it("keeps a sprint's stage header tight to its edges, with the title chevron always shown", () => {
-    expect(chatView).toContain('forkSprintRef !== null && "px-3 sm:px-3"');
-    expect(tileCss).toContain("[data-thread-title-chevron]");
+    expect(chatView).toContain('isElectron && forkSprintRef !== null && "sm:px-3"');
+    expect(tileCss).toContain("[data-fork-sprint-header] [data-thread-title-chevron]");
+    expect(tileCss).toContain("env(safe-area-inset-right) + var(--spacing) * 3");
   });
 
   it("makes the tile when a sprint is created, and keeps it current on refresh", () => {
