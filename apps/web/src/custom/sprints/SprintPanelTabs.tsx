@@ -4,6 +4,7 @@
  * title: the open tab shows its icon and name, the others their icon alone. Threads stays the
  * panel's own list.
  */
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import type { ComponentType } from "react";
@@ -12,23 +13,13 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShell } from "~/state/entities";
 
-import {
-  BrainIcon,
-  MessagesSquareIcon,
-  FileTextIcon,
-  GitPullRequestIcon,
-  ScrollTextIcon,
-  TargetIcon,
-} from "../icons/lucide-hugeicons";
+import { BookOpenIcon, GitPullRequestIcon, MessagesSquareIcon } from "../icons/lucide-hugeicons";
 
 import { Tab, Tabs } from "../Tabs";
 import { SprintContext } from "./SprintContext";
-import { SprintFileEditor } from "./SprintFileEditor";
-import { SprintGoal } from "./SprintGoal";
 import { SprintPullRequests } from "./SprintPullRequests";
 import {
   isSprintPanelTab,
-  SPRINT_PANEL_TAB_FILES,
   SPRINT_PANEL_TABS,
   type SprintPanelTab,
   setSprintPanelTab,
@@ -38,10 +29,7 @@ import {
 const TAB_ICONS: Record<SprintPanelTab, ComponentType<{ readonly className?: string }>> = {
   threads: MessagesSquareIcon,
   pullRequests: GitPullRequestIcon,
-  goal: TargetIcon,
-  library: FileTextIcon,
-  instructions: ScrollTextIcon,
-  memory: BrainIcon,
+  context: BookOpenIcon,
 };
 
 export function SprintPanelTabStrip(props: {
@@ -109,13 +97,6 @@ export function SprintPanelTabStrip(props: {
   );
 }
 
-const DESCRIPTIONS = {
-  instructions:
-    "Your standing instructions. The project follows them, and every thread it starts gets them in its first message.",
-  memory:
-    "What every thread should know: decisions, constraints, gotchas. Threads read it when they start and add to it.",
-} as const satisfies Record<keyof typeof SPRINT_PANEL_TAB_FILES, string>;
-
 export function SprintPanelTabContent(props: {
   readonly sprintRef: ScopedThreadRef;
   readonly tab: Exclude<SprintPanelTab, "threads">;
@@ -123,22 +104,12 @@ export function SprintPanelTabContent(props: {
   const folder = useQuietThreadShell(props.sprintRef)?.worktreePath ?? null;
   if (props.tab === "pullRequests") return <SprintPullRequests sprintRef={props.sprintRef} />;
   if (folder === null) return null;
-  if (props.tab === "library") return <SprintContext sprintRef={props.sprintRef} folder={folder} />;
-  if (props.tab === "goal") return <SprintGoal sprintRef={props.sprintRef} folder={folder} />;
+  // Keyed by sprint, so an open item and its draft never carry over to another sprint's files.
   return (
-    <SprintFileEditor
-      // A fresh editor per file, so a draft never follows the owner to another tab.
-      key={props.tab}
+    <SprintContext
+      key={scopedThreadKey(props.sprintRef)}
       sprintRef={props.sprintRef}
       folder={folder}
-      relativePath={SPRINT_PANEL_TAB_FILES[props.tab]}
-      description={DESCRIPTIONS[props.tab]}
-      placeholder={
-        props.tab === "instructions" ? "For example: Keep every change behind a flag." : undefined
-      }
-      // The turn hook shows MEMORY.md whenever it changed, whoever changed it.
-      announceEdits={props.tab === "instructions"}
-      markdown
     />
   );
 }
