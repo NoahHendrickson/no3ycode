@@ -43,8 +43,9 @@ describe("fork guard: sidebar-v2-compact-cards", () => {
 
   it("swaps the repo line for marks on the title line", () => {
     expect(sidebar).toContain("<SidebarV2ThreadCardCompactMarks");
+    // A compact card draws no second line: neither the repo line nor a thread card's subtitle.
     expect(sidebar).toMatch(
-      /props\.compact === true \? null : \(\s*\/\*[^]*?\*\/\s*<SidebarV2ThreadCardMeta/u,
+      /props\.compact === true \? null : [^]{0,600}?<SidebarV2ThreadCardMeta/u,
     );
     // One line has no room for a mark nearly every thread carries.
     expect(marks).not.toContain("<SidebarV2CheckoutMark");
