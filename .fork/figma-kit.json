@@ -409,9 +409,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "5b50075297700ebc",
+    "hash": "d8ffbf2af8d4e575",
     "node": null,
-    "reason": "Kit set 327:732's Thread link is still the neutral chip; the underlined link with the thread icon (owner, 2026-12-05) needs the Kit bridge, since its text is Cinnabar"
+    "reason": "Kit set 327:732's Thread link is still the neutral chip; the blue underlined link with the thread icon (owner, 2026-12-05 and 2026-12-06) needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": {
     "hash": "b82ad6c866452318",

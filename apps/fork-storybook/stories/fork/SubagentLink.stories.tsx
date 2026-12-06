@@ -115,8 +115,8 @@ type Story = StoryObj<typeof meta>;
     dot, and done does not celebrate. The label keeps the prose's weight. */
 export const Playground: Story = {};
 
-/** Every status, every provider tone, then an ordinary thread link, which reads as the prose's own
-    text underlined, after the thread icon (never its project's icon). */
+/** Every status, every provider tone, then an ordinary thread link: underlined, in the prose's
+    link blue, after the thread icon (never its project's icon). */
 export const Statuses: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
