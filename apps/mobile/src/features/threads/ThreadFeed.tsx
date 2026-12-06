@@ -2400,9 +2400,14 @@ function renderFeedEntry(
     return (
       /* fork:begin fork-viewed-image-thumbnails — see .fork/customizations.yaml#fork-viewed-image-thumbnails */
       // Upstream draws these two to a row, each half the feed wide.
-      <MarkdownImageAvailableWidthContext value={props.contentWidth}>
+      <MarkdownImageAvailableWidthContext
+        value={props.contentWidth - 2 * ASSISTANT_ROW_HORIZONTAL_PADDING}
+      >
         <MarkdownImageThumbnailContext value>
-          <View className="flex-row flex-wrap pb-2" style={{ gap: VIEWED_IMAGE_GAP }}>
+          <View
+            className="flex-row flex-wrap pb-2 pt-1"
+            style={{ gap: VIEWED_IMAGE_GAP, paddingHorizontal: ASSISTANT_ROW_HORIZONTAL_PADDING }}
+          >
             {entry.images.map(({ path, pending }) => (
               <View key={path}>
                 {pending ? (
