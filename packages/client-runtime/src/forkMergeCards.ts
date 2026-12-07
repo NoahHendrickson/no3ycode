@@ -77,8 +77,9 @@ export function forkMergeStageLabel(stage: ForkMergeStage): string {
   }
 }
 
-/** A merge card's header and how far it is: `aside`, a queue's count while it runs; `done`, a queue
-    with nothing left to merge, which folds; `now`, the queue's line under way. */
+/** A merge card's header and how far it is: `aside`, a queue's count while it runs; `finished`, a
+    queue with nothing left to merge, which folds: "merged" when all its PRs merged, "done" when one
+    closed instead; `now`, the queue's line under way. */
 export function forkMergeCardProgress<Line extends { readonly stage: ForkMergeStage }>(card: {
   readonly kind: "queue" | "ready";
   readonly base: string | null;
@@ -86,21 +87,22 @@ export function forkMergeCardProgress<Line extends { readonly stage: ForkMergeSt
 }): {
   readonly title: string;
   readonly aside: string | null;
-  readonly done: boolean;
+  readonly finished: "merged" | "done" | null;
   readonly now: Line | null;
 } {
   const into = card.base === null ? "" : ` into ${card.base}`;
   const count = card.lines.length;
   if (card.kind === "ready") {
-    return { title: `${count} ready to merge${into}`, aside: null, done: false, now: null };
+    return { title: `${count} ready to merge${into}`, aside: null, finished: null, now: null };
   }
   const merged = card.lines.filter((line) => line.stage.kind === "merged").length;
   const now = card.lines.find((line) => !stageSettled(line.stage)) ?? null;
   if (now !== null) {
-    return { title: `Merging${into}`, aside: `${merged} of ${count} merged`, done: false, now };
+    return { title: `Merging${into}`, aside: `${merged} of ${count} merged`, finished: null, now };
   }
-  const of = merged === count ? count : `${merged} of ${count}`;
-  return { title: `Merged ${of} PRs${into}`, aside: null, done: true, now };
+  return merged === count
+    ? { title: `Merged ${count} PRs${into}`, aside: null, finished: "merged", now }
+    : { title: `Merged ${merged} of ${count} PRs${into}`, aside: null, finished: "done", now };
 }
 /* oxlint-enable t3code/no-untranslated-copy */
 

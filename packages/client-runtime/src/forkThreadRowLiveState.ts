@@ -60,6 +60,15 @@ export function threadPullRequestStage(
     : null;
 }
 
+/** A PR link the host has synced. */
+export type SyncedPullRequestLink = ThreadPullRequestLink & {
+  readonly snapshot: ThreadPullRequestSnapshot;
+};
+
+function isSynced(link: ThreadPullRequestLink | null): link is SyncedPullRequestLink {
+  return link?.snapshot != null;
+}
+
 /** What a row's status says about its thread's turn, mapped by each client from its own status:
     `settled`, the turn finished; `waiting`, it waits (on its PR, or on a thread wait). */
 export interface ThreadRowTurn {
@@ -87,8 +96,8 @@ export function threadRowLiveState(
   turn: ThreadRowTurn,
 ): {
   readonly activity: string | null;
-  readonly ready: ThreadPullRequestLink | null;
-  readonly open: ThreadPullRequestLink | null;
+  readonly ready: SyncedPullRequestLink | null;
+  readonly open: SyncedPullRequestLink | null;
   /** Its turn has settled or parked on its PR, and no background work that could change the PR runs. */
   readonly idle: boolean;
 } {
@@ -107,38 +116,35 @@ export function threadRowLiveState(
     activity,
     idle,
     ready:
-      idle && current !== null && threadPullRequestStage(current.snapshot) === "ready"
+      idle && isSynced(current) && threadPullRequestStage(current.snapshot) === "ready"
         ? current
         : null,
-    open:
-      current !== null && pullRequestChipStateOf(current.snapshot ?? null) === "open"
-        ? current
-        : null,
+    open: isSynced(current) && pullRequestChipStateOf(current.snapshot) === "open" ? current : null,
   };
 }
 
 /** The PR a launch row's ready-to-merge card holds: the current PR once it read ready, and from
     then on for as long as it stays open, so the card never shows and then goes. `seen` keeps the
     PRs that have read ready across remounts. */
-export function readyCardLink(
+export function readyCardLink<Link extends ThreadPullRequestLink>(
   live: {
-    readonly ready: ThreadPullRequestLink | null;
-    readonly open: ThreadPullRequestLink | null;
+    readonly ready: Link | null;
+    readonly open: Link | null;
   },
   seen: Set<string>,
-): ThreadPullRequestLink | null {
+): Link | null {
   if (live.ready !== null) seen.add(live.ready.url);
   return shownReadyCardLink(live, seen);
 }
 
 /** readyCardLink without recording the PR as shown, for a derive that must not write. */
-export function shownReadyCardLink(
+export function shownReadyCardLink<Link extends ThreadPullRequestLink>(
   live: {
-    readonly ready: ThreadPullRequestLink | null;
-    readonly open: ThreadPullRequestLink | null;
+    readonly ready: Link | null;
+    readonly open: Link | null;
   },
   seen: ReadonlySet<string>,
-): ThreadPullRequestLink | null {
+): Link | null {
   if (live.ready !== null) return live.ready;
   return live.open !== null && seen.has(live.open.url) ? live.open : null;
 }
@@ -148,7 +154,7 @@ export function shownReadyCardLink(
 export function threadRowMergedPullRequest(thread: {
   readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
   readonly branch: string | null;
-}): ThreadPullRequestLink | null {
+}): SyncedPullRequestLink | null {
   const current = resolveThreadOwnedCurrentPullRequestLink(thread);
-  return current?.snapshot?.state === "merged" ? current : null;
+  return isSynced(current) && current.snapshot.state === "merged" ? current : null;
 }

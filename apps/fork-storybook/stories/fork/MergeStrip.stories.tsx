@@ -161,9 +161,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** Merged threads under a reply, a line each in place of their rows: the composer's PR chip, the
-    PR's title, a slice of the thread's title (whole on hover; a click opens it), then the diff,
-    which hides below 28rem and gives way to what a failed or busy thread says. */
+/** Merged threads under a reply, a line each in place of their rows: the ready-to-merge card's line,
+    with the diff where Merge PR would be. What a failed or busy thread says takes the diff's place. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>

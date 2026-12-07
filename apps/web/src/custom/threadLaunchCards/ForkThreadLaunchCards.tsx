@@ -35,7 +35,7 @@ import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHos
 import { ForkMergeCard } from "./ForkMergeCard";
 import { useForkTimelineCards, useForkRowThreads } from "./forkMergeCards";
 import { ForkNeedsYouCard } from "./ForkNeedsYouCard";
-import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
+import { ForkThreadReadyToMerge, linkedPullRequestLine } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import { readyCardsShown } from "./mergeRequests";
 import {
@@ -100,14 +100,13 @@ function useForkThreadRowModel(
   const cardStatus = useForkThreadRowStatus(thread, threadKey);
   const status = cardStatus?.topStatus ?? null;
   const live = threadRowLiveState(thread, threadRowTurnOf(cardStatus?.status ?? null));
-  // The panel row's chips. A ready card's PR is the thread's current link, so the first chip.
+  // The panel row's chips.
   const chips = useBotThreadRowChips(thread, threadRef.environmentId);
   const title = thread?.title ?? fallbackTitle ?? "Thread";
   return {
     thread,
     live,
     chips,
-    openThread,
     view: {
       mark:
         thread === null ? (
@@ -260,18 +259,11 @@ function MergeStripLine(props: {
   if (thread === null || link === null) return null;
   return (
     <ForkMergeStripLineView
-      pullRequestChip={
-        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
-      }
-      title={link.snapshot?.title ?? thread.title}
-      mark={view.mark}
-      threadTitle={view.title}
-      statusLabel={view.statusLabel}
+      {...linkedPullRequestLine(thread, link, view)}
       // A merged thread is usually archived next, which says nothing the merge doesn't.
       note={view.error ?? (thread.archivedAt === null ? view.activity : null)}
-      additions={link.snapshot?.additions ?? null}
-      deletions={link.snapshot?.deletions ?? null}
-      onOpenThread={view.onOpenThread}
+      additions={link.snapshot.additions ?? null}
+      deletions={link.snapshot.deletions ?? null}
     />
   );
 }
@@ -305,14 +297,14 @@ function LaunchThreadRow(props: { readonly launch: ForkThreadLaunch }) {
   );
 }
 
-/** A started launch: its ready-to-merge card, headed by the thread, while its PR reads ready; else
+/** A started launch: its ready-to-merge card while its PR reads ready; else
     the next steps it offers; else its row. */
 function LaunchedThreadRow(props: {
   readonly threadRef: ScopedThreadRef;
   readonly fallbackTitle: string | null;
   readonly hostRef: ScopedThreadRef | null;
 }) {
-  const { thread, live, chips, openThread, view } = useForkThreadRowModel(
+  const { thread, live, chips, view } = useForkThreadRowModel(
     props.threadRef,
     props.fallbackTitle,
     props.hostRef,
@@ -326,10 +318,7 @@ function LaunchedThreadRow(props: {
           thread={thread}
           link={ready}
           ready={live.ready !== null}
-          onOpenThread={openThread}
-          head={
-            <ForkThreadHookRowView kind="started" arm="none" chips={chips.slice(1)} {...view} />
-          }
+          view={view}
         />
       </RowItem>
     );

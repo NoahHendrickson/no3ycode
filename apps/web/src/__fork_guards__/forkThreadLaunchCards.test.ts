@@ -109,21 +109,17 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Only a launch row (LaunchedThreadRow) offers the card.
     expect(cards).toContain("const ready = readyCardLink(live, readyCardsShown);");
     expect(cards).toContain("ready={live.ready !== null}");
-    // A ready launch is its card, headed by the thread's row with no arm, in place of the row.
+    // A ready launch is its card, in place of the row.
     expect(cards).toContain("<ForkThreadReadyToMerge");
-    expect(cards).toContain('<ForkThreadHookRowView kind="started" arm="none"');
     // A thread the reply's text links draws no row there (owner, 2026-12-05): placement marks it.
     expect(readSibling("../../../../packages/client-runtime/src/forkTimelineCards.ts")).toContain(
       "row.linked !== true ||",
     );
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      '"w-fit max-w-xl px-3 py-2.5"',
-    );
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      'data-fork-composer-status-chip="outline"',
-    );
+    // The ready card and a merged line are one line, with the PR's name and the thread's.
+    const views = readSibling("../custom/threadLaunchCards/threadCardViews.tsx");
+    expect(views).toContain("<ThreadPullRequestLine {...line} end={mergeChip} />");
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     const mergeRequests = readSibling("../custom/threadLaunchCards/mergeRequests.ts");
@@ -172,9 +168,6 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );
-    expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      'className="hidden shrink-0 pe-1 text-xs @md:inline-flex"',
-    );
+    expect(cards).toContain("{...linkedPullRequestLine(thread, link, view)}");
   });
 });

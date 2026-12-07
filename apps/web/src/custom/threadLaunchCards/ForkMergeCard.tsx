@@ -48,13 +48,13 @@ export function ForkMergeCard(props: {
   readonly hostRef: ScopedThreadRef | null;
 }) {
   const { card } = props;
-  const { title, aside, done, now } = forkMergeCardProgress(card);
+  const { title, aside, finished, now } = forkMergeCardProgress(card);
   const [open, setOpen] = useState(false);
   const ready = useMergeAll(card.kind === "ready" ? card.lines : null);
   // The card holds these PRs as their own ready cards would, should checks run again.
   if (card.kind === "ready") for (const line of card.lines) recordReadyCardShown(line.pr.url);
   const lines =
-    done && !open
+    finished !== null && !open
       ? null
       : card.lines.map((line) => (
           <MergeCardLine
@@ -67,11 +67,11 @@ export function ForkMergeCard(props: {
         ));
   return (
     <ForkMergeCardView
-      kind={done ? "done" : card.kind}
+      kind={finished ?? card.kind}
       title={title}
       aside={card.kind === "ready" ? ready.aside : aside}
       lines={lines}
-      onToggle={done ? () => setOpen((value) => !value) : undefined}
+      onToggle={finished !== null ? () => setOpen((value) => !value) : undefined}
     />
   );
 }
