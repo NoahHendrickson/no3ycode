@@ -81,8 +81,8 @@ export interface No3yRowGap {
    * applies only when the reply draws that footer. */
   readonly footer?: number;
   /** The room of a host's standing thread rows or request card, drawn by them: either can end up
-   * drawing nothing. */
-  readonly room?: { readonly above: number; readonly below: number };
+   * drawing nothing, which leaves `empty`: the space its neighbours would have had without it. */
+  readonly room?: { readonly above: number; readonly below: number; readonly empty: number };
 }
 
 type SpacedRow = ThreadFeedRow & {
@@ -109,7 +109,9 @@ export function no3yRowKind(row: SpacedRow): No3yRowKind {
     case "activity-group":
       return row.continuesWorkLog ? "work" : "work-block";
     case "no3y-thread-rows":
-      return row.request === undefined ? "rows" : "card";
+      return "rows";
+    case "no3y-thread-request":
+      return "card";
     default:
       return "other";
   }
@@ -147,12 +149,20 @@ export function no3yTranscriptGaps(kinds: ReadonlyArray<No3yRowKind>): Array<No3
     const previous = kinds[index - 1];
     const next = kinds[index + 1];
     const topUp = (above: No3yRowKind) => Math.max(0, NO3Y_TRANSCRIPT_GAP - TRAILING_SPACE[above]);
+    /** What the rows either side top each other up by when nothing is between them. */
+    const adjacent =
+      previous !== undefined &&
+      (next === "live" ||
+        (previous === "reply" && isWork(next)) ||
+        (isWork(previous) && next === "reply"))
+        ? topUp(previous)
+        : 0;
     // Spaced as a tool row is.
     if (kind === "rows") {
       const own = next === "card" ? 0 : WORK_BLOCK_SPACE;
       const above = previous === "reply" ? topUp("reply") : 0;
       const below = next === "reply" || next === "live" ? NO3Y_TRANSCRIPT_GAP : own;
-      return { top: 0, bottom: 0, room: { above, below } };
+      return { top: 0, bottom: 0, room: { above, below, empty: adjacent } };
     }
     if (kind === "card") {
       const above = previous === undefined ? 0 : CARD_GAP - TRAILING_SPACE[previous];
@@ -160,7 +170,11 @@ export function no3yTranscriptGaps(kinds: ReadonlyArray<No3yRowKind>): Array<No3
       // The next card brings the gap between the two.
       const below =
         next === undefined || next === "card" ? 0 : sameTurn ? CARD_GAP : CARD_TO_NEXT_TURN_GAP;
-      return { top: 0, bottom: 0, room: { above, below } };
+      // The reply over it gave up its footer's margin for the card's.
+      const footer =
+        below === CARD_TO_NEXT_TURN_GAP && (previous === "reply" || previous === "card");
+      const empty = footer ? NO3Y_TRANSCRIPT_GAP : adjacent;
+      return { top: 0, bottom: 0, room: { above, below, empty } };
     }
     let top = 0;
     let bottom = 0;
@@ -207,7 +221,8 @@ export function createNo3yTranscriptSpacing() {
         copy.no3yGap.bottom === gap.bottom &&
         copy.no3yGap.footer === gap.footer &&
         copy.no3yGap.room?.above === gap.room?.above &&
-        copy.no3yGap.room?.below === gap.room?.below
+        copy.no3yGap.room?.below === gap.room?.below &&
+        copy.no3yGap.room?.empty === gap.room?.empty
       ) {
         return copy;
       }

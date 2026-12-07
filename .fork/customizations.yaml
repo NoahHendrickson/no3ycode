@@ -9245,7 +9245,7 @@
     owner gives from an inline card in ANSWERS.md (sprintAnswerLine / withSprintAnswer, newest 20,
     one line per request), one note at a time per sprint folder so two quick answers never drop a
     line, and reads it back for the settled card (sprintAnswersFor). Every owner write to a sprint
-    file (the Goal, Instructions and ANSWERS.md) goes through custom/sprints/sprintFiles
+    file (the Goal, Instructions and ANSWERS.md) goes through client-runtime forkHostFolderFiles
     writeSprintFile, which drops the owner-edit marker (sprintOwnerEditMarker, `/` written `__`,
     which the turn hook turns back). The goal and the files share one editor hook
     (SprintFileEditor useSprintFile and its footer); the Goal is a lens on PLAN.md. A creation
@@ -9280,6 +9280,7 @@
     - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
     - packages/client-runtime/src/forkSprintAnswers.ts
+    - packages/client-runtime/src/forkHostFolderFiles.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
     - apps/web/src/custom/sprints/useCreateSprint.ts
     - apps/web/src/custom/sprints/useIsSprintThread.ts
@@ -9304,7 +9305,6 @@
     - apps/web/src/custom/StarterCard.tsx
     - apps/web/src/custom/sprints/SprintPanel.tsx
     - apps/web/src/custom/sprints/sprintThreadHost.tsx
-    - apps/web/src/custom/sprints/sprintFiles.ts
     - apps/web/src/custom/sprints/useSprintModelChoices.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.ts
     - apps/web/src/custom/bots/useBotThreadsRowLiveLine.ts
@@ -9379,10 +9379,11 @@
     custom/refreshFolderRules runs the refresh: it parses the `<!-- sprint-rules: N -->` marker,
     backs up the old rules, adds what is missing, replaces, then writes CLAUDE.md;
     custom/useRefreshFolderRules holds the once-a-session and retry-a-minute-later rule, and
-    custom/hostFolderFiles the quiet folder read and write that the refresh and the sprint
-    panel's file writes (custom/sprints/sprintFiles) use.
+    custom/hostFolderFiles the refresh's quiet folder read and write, on the client-runtime
+    forkHostFolderFiles the sprint's file writes share.
   tier: 4
   files:
+    - packages/client-runtime/src/forkHostFolderFiles.ts
     - apps/web/src/custom/refreshFolderRules.ts
     - apps/web/src/custom/useRefreshFolderRules.ts
     - apps/web/src/custom/hostFolderFiles.ts
@@ -11212,6 +11213,10 @@
     - apps/mobile/fork/no3yTimelineCards.ts
     - apps/mobile/fork/no3yMergeRequests.ts
     - apps/mobile/fork/No3yThreadRequests.tsx
+    - apps/mobile/fork/No3yThreadRequestBody.tsx
+    - apps/mobile/fork/No3yThreadQuestion.tsx
+    - apps/mobile/fork/No3yNeedsYouCard.tsx
+    - apps/mobile/fork/No3yQuestionParts.tsx
     - apps/mobile/fork/No3yQuestionOptions.tsx
     - apps/mobile/fork/no3yChildRequests.ts
     - apps/mobile/fork/no3yAnsweringHold.ts

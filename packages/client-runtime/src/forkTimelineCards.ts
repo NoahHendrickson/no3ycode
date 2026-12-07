@@ -373,6 +373,31 @@ export interface ForkRowThread {
   readonly readyCard: boolean;
 }
 
+/** How a question's or approval's report draws in its host's conversation: as the "needs you" card,
+    as its thread's row while that card holds it, as its own open card (which still checks that the
+    thread waits on this request), or settled; "unknown" when its thread is not on the list. */
+export function forkRequestPlace(
+  { needsYou }: Pick<ForkTimelineCards, "needsYou">,
+  request: { readonly reportKey: string; readonly requestId: RuntimeRequestId | null },
+  thread: EnvironmentThreadShell | null,
+): "needs-you" | "in-needs-you" | "open" | "settled" | "unknown" {
+  // The card stands at its report even when that thread lives on another environment.
+  if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === request.reportKey) {
+    return "needs-you";
+  }
+  if (thread === null) return "unknown";
+  const held = needsYou?.lines.some(
+    (line) =>
+      line.kind === "ask" &&
+      line.requestId === request.requestId &&
+      line.threadRef.threadId === thread.id,
+  );
+  if (held === true) return "in-needs-you";
+  return request.requestId !== null && thread.source.pendingRuntimeRequest != null
+    ? "open"
+    : "settled";
+}
+
 /** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
     row, or only the next steps a merged thread offers. */
 export type ForkThreadRowItem<Row> =

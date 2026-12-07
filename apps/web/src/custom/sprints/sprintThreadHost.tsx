@@ -13,12 +13,12 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readThreadShell, useQuietThreadShell } from "~/state/entities";
 import { projectEnvironment } from "~/state/projects";
 
-import type { HostFolder } from "../hostFolderFiles";
+import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
+import { noteForkSprintAnswer } from "@t3tools/client-runtime/fork-sprint-answers";
 import { useChildAnswers } from "../threadLaunchCards/childAnswers";
 import { ForkAnsweredRequestCard } from "../threadLaunchCards/ForkThreadRequestCard";
 import type { ForkThreadHost } from "../threadLaunchCards/forkThreadHost";
 import type { ReactNode } from "react";
-import { noteSprintAnswer } from "./sprintFiles";
 import { openInSprintPanel } from "./sprintPanelState";
 import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "@t3tools/client-runtime/fork-sprint-threads";
 
@@ -92,7 +92,8 @@ export function sprintThreadHost(sprintRef: ScopedThreadRef): ForkThreadHost {
     onAnswered: (thread, requestId, answers) => {
       const folder = sprintFolderOf(readThreadShell(sprintRef));
       if (folder === null) return;
-      void noteSprintAnswer(appAtomRegistry, folder, {
+      const access = { registry: appAtomRegistry, projects: projectEnvironment };
+      void noteForkSprintAnswer(access, folder, {
         threadTitle: thread.title,
         reportKey: `${thread.id}:${requestId}`,
         answers,

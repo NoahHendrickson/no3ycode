@@ -671,6 +671,10 @@
       "types": "./src/forkSprintFiles.ts",
       "default": "./src/forkSprintFiles.ts"
     },
+    "./fork-host-folder-files": {
+      "types": "./src/forkHostFolderFiles.ts",
+      "default": "./src/forkHostFolderFiles.ts"
+    },
     "./fork-sprint-answers": {
       "types": "./src/forkSprintAnswers.ts",
       "default": "./src/forkSprintAnswers.ts"

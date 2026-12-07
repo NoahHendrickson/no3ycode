@@ -26,7 +26,8 @@ import { readProject } from "~/state/entities";
 import { assetEnvironment } from "~/state/assets";
 import { readPreparedConnection } from "~/state/session";
 
-import { type HostFolder, quietFolderFiles } from "../hostFolderFiles";
+import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
+import { quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
 import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintSeedFiles";
 

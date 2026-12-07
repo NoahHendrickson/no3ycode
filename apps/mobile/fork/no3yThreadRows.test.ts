@@ -143,6 +143,7 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
     feed,
     latestRun,
     environmentId,
+    "sprint",
   );
   return rows.map((row) => {
     const threadRows =
@@ -151,7 +152,7 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
         : "no3yThreadRows" in row
           ? row.no3yThreadRows
           : undefined;
-    if (row.type === "no3y-thread-rows" && row.request !== undefined) {
+    if (row.type === "no3y-thread-request") {
       return `${row.request.kind}:${row.request.thread.threadId}`;
     }
     const label = row.type === "no3y-thread-rows" ? "standing" : row.id;
@@ -272,6 +273,8 @@ describe("placeNo3yThreadRows", () => {
   it("returns the presentation untouched with no launches or reports", () => {
     const feed = feedOf([prompt("run-1", 1), reply("run-1", 2)]);
     const presented = deriveThreadFeedPresentation(feed, null, new Set());
-    expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId)).toBe(presented);
+    expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId, "sprint")).toBe(
+      presented,
+    );
   });
 });

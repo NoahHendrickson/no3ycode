@@ -70,16 +70,23 @@ export interface No3yThreadRequest {
   readonly launchedHere: boolean;
 }
 
-/** Thread rows with no settled reply to hang from, standing in the feed where their turn is; or,
-    always on its own, a thread's question or approval. */
-export interface No3yThreadRowsFeedEntry {
-  readonly type: "no3y-thread-rows";
+interface HostFeedEntry {
   readonly id: string;
   readonly createdAt: string;
   readonly runId: RunId | null;
-  readonly rows: ReadonlyArray<No3yThreadRow>;
-  readonly request?: No3yThreadRequest;
 }
+
+/** What a host's feed holds besides its own rows: thread rows with no settled reply to hang from,
+    standing where their turn is, and each question or approval on its own. */
+export type No3yHostFeedEntry =
+  | (HostFeedEntry & {
+      readonly type: "no3y-thread-rows";
+      readonly rows: ReadonlyArray<No3yThreadRow>;
+    })
+  | (HostFeedEntry & {
+      readonly type: "no3y-thread-request";
+      readonly request: No3yThreadRequest;
+    });
 
 type PresentedRow = PendingThreadFeedEntry | PendingFoldFeedEntry;
 
@@ -279,6 +286,18 @@ function indexAfter(presented: ReadonlyArray<PresentedRow>, createdAt: string): 
   return index === -1 ? presented.length : index;
 }
 
+/** What stands at one place in the feed: rows as one list, then each ask. */
+interface Slot {
+  readonly rows: Read[];
+  readonly asks: Array<Read & { readonly request: No3yThreadRequest }>;
+}
+
+function slotAt(slots: Map<number, Slot>, index: number): Slot {
+  const slot = slots.get(index) ?? { rows: [], asks: [] };
+  slots.set(index, slot);
+  return slot;
+}
+
 function addTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
   const list = map.get(key);
   if (list === undefined) map.set(key, [value]);
@@ -297,16 +316,16 @@ export function createNo3yThreadRowPlacer() {
     object,
     { readonly rows: ReadonlyArray<No3yThreadRow>; readonly row: PresentedRow }
   >();
-  let standingById = new Map<string, No3yThreadRowsFeedEntry>();
+  let standingById = new Map<string, No3yHostFeedEntry>();
 
   return (
     presented: ReadonlyArray<PresentedRow>,
     feed: ReadonlyArray<ThreadFeedEntry>,
     latestRun: ThreadFeedLatestRun | null,
     environmentId: EnvironmentId,
-    host: No3yHostKind = "sprint",
+    host: No3yHostKind,
     quietRunIds: ReadonlySet<RunId> = NO_RUNS,
-  ): ReadonlyArray<PresentedRow | No3yThreadRowsFeedEntry> => {
+  ): ReadonlyArray<PresentedRow | No3yHostFeedEntry> => {
     const { launches, reports, launched } = readFeed(feed, environmentId, host);
     if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
@@ -349,10 +368,8 @@ export function createNo3yThreadRowPlacer() {
     );
 
     const underReply = new Map<number, No3yThreadRow[]>();
-    const before = new Map<number, Read[]>();
-    const after = new Map<number, Read[]>();
-    const asksBefore = new Map<number, ReadReport[]>();
-    const asksAfter = new Map<number, ReadReport[]>();
+    const before = new Map<number, Slot>();
+    const after = new Map<number, Slot>();
     const placedLaunches = new Set<ThreadId>();
 
     for (const read of launches) {
@@ -381,8 +398,8 @@ export function createNo3yThreadRowPlacer() {
         continue;
       } else {
         const last = read.runId === null ? undefined : lastIndexByRun.get(read.runId);
-        if (last === undefined) addTo(before, at, read);
-        else addTo(after, last, read);
+        const slot = last === undefined ? slotAt(before, at) : slotAt(after, last);
+        slot.rows.push(read);
       }
       placedLaunches.add(read.threadId);
     }
@@ -395,12 +412,16 @@ export function createNo3yThreadRowPlacer() {
       ? lastSaidByRun(presented)
       : undefined;
     for (const read of reports) {
-      if (read.request !== null) {
+      const { request } = read;
+      if (request !== null) {
         // After all its wake says, so what it asks about reads first; with no reply it shows anyway.
         const last = read.runId === null ? undefined : lastSaid?.get(read.runId);
         const first = read.runId === null ? undefined : firstIndexByRun.get(read.runId);
-        if (last !== undefined) addTo(asksAfter, last, read);
-        else addTo(asksBefore, first ?? indexAfter(presented, read.createdAt), read);
+        const slot =
+          last === undefined
+            ? slotAt(before, first ?? indexAfter(presented, read.createdAt))
+            : slotAt(after, last);
+        slot.asks.push({ ...read, request });
         continue;
       }
       if (
@@ -427,35 +448,21 @@ export function createNo3yThreadRowPlacer() {
           continue;
         }
       }
-      addTo(before, first ?? indexAfter(presented, read.createdAt), read);
+      slotAt(before, first ?? indexAfter(presented, read.createdAt)).rows.push(read);
     }
 
-    const nextStanding = new Map<string, No3yThreadRowsFeedEntry>();
-    const standing = (
-      reads: ReadonlyArray<Read>,
-      request: No3yThreadRequest | null = null,
-    ): No3yThreadRowsFeedEntry => {
-      const first = reads[0]!;
-      const id = `no3y-thread-rows:${first.row.id}`;
-      const rows = request === null ? reads.map((read) => read.row) : [];
-      const previous = standingById.get(id);
-      const entry =
-        previous !== undefined &&
-        previous.createdAt === first.createdAt &&
-        previous.runId === first.runId &&
-        Equal.equals(previous.request ?? null, request) &&
-        Equal.equals(previous.rows, rows)
-          ? previous
-          : {
-              type: "no3y-thread-rows" as const,
-              id,
-              createdAt: first.createdAt,
-              runId: first.runId,
-              rows,
-              ...(request === null ? {} : { request }),
-            };
-      nextStanding.set(id, entry);
-      return entry;
+    const nextStanding = new Map<string, No3yHostFeedEntry>();
+    const placeOf = ({ row, createdAt, runId }: Read): HostFeedEntry => ({
+      id: `no3y-thread-rows:${row.id}`,
+      createdAt,
+      runId,
+    });
+    /** The entry as last placed, when nothing in it changed. */
+    const kept = (entry: No3yHostFeedEntry): No3yHostFeedEntry => {
+      const previous = standingById.get(entry.id);
+      const same = previous !== undefined && Equal.equals(previous, entry) ? previous : entry;
+      nextStanding.set(entry.id, same);
+      return same;
     };
 
     /** The row as shown: a reply carries its threads' rows, each thread once. */
@@ -478,18 +485,25 @@ export function createNo3yThreadRowPlacer() {
       return next;
     };
 
-    const out: Array<PresentedRow | No3yThreadRowsFeedEntry> = [];
-    for (let index = 0; index <= presented.length; index += 1) {
-      const ahead = before.get(index);
-      if (ahead !== undefined) out.push(standing(ahead));
+    const out: Array<PresentedRow | No3yHostFeedEntry> = [];
+    const stand = (slot: Slot | undefined) => {
+      if (slot === undefined) return;
+      const [first] = slot.rows;
+      if (first !== undefined) {
+        const rows = slot.rows.map((read) => read.row);
+        out.push(kept({ type: "no3y-thread-rows", ...placeOf(first), rows }));
+      }
       // Each stands alone, so one being answered keeps its place in the list as others come and go.
-      for (const ask of asksBefore.get(index) ?? []) out.push(standing([ask], ask.request));
+      for (const ask of slot.asks) {
+        out.push(kept({ type: "no3y-thread-request", ...placeOf(ask), request: ask.request }));
+      }
+    };
+    for (let index = 0; index <= presented.length; index += 1) {
+      stand(before.get(index));
       const row = presented[index];
       if (row === undefined) break;
       out.push(shown(row, index));
-      const behind = after.get(index);
-      if (behind !== undefined) out.push(standing(behind));
-      for (const ask of asksAfter.get(index) ?? []) out.push(standing([ask], ask.request));
+      stand(after.get(index));
     }
     standingById = nextStanding;
     return out;

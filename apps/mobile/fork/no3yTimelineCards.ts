@@ -4,7 +4,6 @@
  * them, as it does on the Mac; this reads the phone's thread rows for it.
  */
 import { useAtomValue } from "@effect/atom-react";
-import type { LegendListRef } from "@legendapp/list/react-native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   createForkTimelineCardAtoms,
@@ -13,13 +12,13 @@ import {
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
-import { createContext, createElement, type ReactNode, type RefObject, use } from "react";
+import { createContext, createElement, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { environmentThreadShells } from "../src/state/threads";
-import { type No3yAnswering, no3yAnswering } from "./no3yAnsweringHold";
+import type { No3yAnswering, No3yAnsweringHold } from "./no3yAnsweringHold";
 import type { No3yHostKind } from "./no3yHostSheet";
 import type { No3yThreadRow } from "./no3yThreadRows";
 
@@ -55,7 +54,7 @@ export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
           return [{ id: row.id, ref }];
         }),
         asks:
-          entry.type === "no3y-thread-rows" && entry.request !== undefined
+          entry.type === "no3y-thread-request"
             ? [
                 {
                   threadId: entry.request.thread.threadId,
@@ -74,21 +73,22 @@ export interface No3yFeedHost {
   readonly kind: No3yHostKind;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
-  readonly listRef: RefObject<LegendListRef | null>;
+  readonly hold: No3yAnsweringHold;
   /** How much of the feed the composer covers. */
   readonly composerInset: SharedValue<number>;
 }
 
-/** A hook, not an object built in the feed: handing a plain call the list's ref there makes React
-    Compiler rebuild the list's props each render, and the list then loses the keyboard's inset. */
+/** A hook, not an object built in the feed: one that held the list's ref, handed to a plain call
+    there, made React Compiler rebuild the list's props each render, and the list then lost the
+    keyboard's inset. */
 export function useNo3yFeedHost(
   kind: No3yHostKind | null,
   environmentId: EnvironmentId,
   threadId: ThreadId,
-  listRef: RefObject<LegendListRef | null>,
+  hold: No3yAnsweringHold,
   composerInset: SharedValue<number>,
 ): No3yFeedHost | null {
-  return kind === null ? null : { kind, environmentId, threadId, listRef, composerInset };
+  return kind === null ? null : { kind, environmentId, threadId, hold, composerInset };
 }
 
 const PlacesKeyContext = createContext("");
@@ -133,7 +133,7 @@ export function useNo3yAnswering(rowId: string): {
     answering:
       host === null
         ? null
-        : no3yAnswering(host.listRef, rowId, () =>
+        : host.hold.card(rowId, () =>
             appAtomRegistry.get(cardsAtom({ placesKey, inline: true }, null)),
           ),
   };

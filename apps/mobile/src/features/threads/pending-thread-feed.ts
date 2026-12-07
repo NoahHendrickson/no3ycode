@@ -14,7 +14,7 @@ import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-import type { No3yThreadRow, No3yThreadRowsFeedEntry } from "../../../fork/no3yThreadRows";
+import type { No3yHostFeedEntry, No3yThreadRow } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
 import type {
   AcknowledgedThreadMessage,
@@ -81,7 +81,7 @@ export type ThreadFeedRow =
   | GuestPendingFeedEntry
   | PendingFoldFeedEntry
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  | No3yThreadRowsFeedEntry;
+  | No3yHostFeedEntry;
 /* fork:end no3y-sprint-transcript-rows */
 
 export type GroupedThreadFeedRow = ThreadFeedRow & {
@@ -134,7 +134,7 @@ export function appendGuestPendingMessages(
     | PendingThreadFeedEntry
     | PendingFoldFeedEntry
     /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-    | No3yThreadRowsFeedEntry
+    | No3yHostFeedEntry
     /* fork:end no3y-sprint-transcript-rows */
   >,
   share: ThreadGuestShare | null,

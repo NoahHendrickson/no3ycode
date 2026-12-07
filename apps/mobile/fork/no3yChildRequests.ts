@@ -16,17 +16,11 @@ import {
   pendingRequestFor,
 } from "@t3tools/client-runtime/fork-child-requests";
 import { noteForkSprintAnswer } from "@t3tools/client-runtime/fork-sprint-answers";
-import {
-  SPRINT_ANSWERS_FILE,
-  sprintAnswersFor,
-  sprintOwnerEditMarker,
-} from "@t3tools/client-runtime/fork-sprint-threads";
+import { SPRINT_ANSWERS_FILE, sprintAnswersFor } from "@t3tools/client-runtime/fork-sprint-threads";
 import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
 import {
   type AtomCommandResult,
-  executeAtomQuery,
   isAtomCommandInterrupted,
-  runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -36,7 +30,6 @@ import {
 } from "@t3tools/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
-  type EnvironmentId,
   type ProjectReadFileResult,
   type ProviderApprovalDecision,
   type RuntimeRequestId,
@@ -63,8 +56,8 @@ import { useAtomCommand } from "../src/state/use-atom-command";
 import { composerDraftsAtom } from "../src/state/use-composer-drafts";
 import {
   collectAnsweredRequestDrafts,
+  selectUserInputOption,
   setUserInputDraftCustomAnswer,
-  setUserInputDraftOption,
   userInputDraftsByRequestKeyAtom,
 } from "../src/state/use-selected-thread-requests";
 import type { No3yAnswering } from "./no3yAnsweringHold";
@@ -90,28 +83,6 @@ export function useNo3yRequestPending(
   );
 }
 
-interface HostFolder {
-  readonly environmentId: EnvironmentId;
-  readonly cwd: string;
-}
-
-const readAnswers = ({ environmentId, cwd }: HostFolder, relativePath: string) =>
-  projectEnvironment.readFile({ environmentId, input: { cwd, relativePath, allowMissing: true } });
-
-const writeFile = async (
-  { environmentId, cwd }: HostFolder,
-  relativePath: string,
-  contents: string,
-) =>
-  (
-    await runAtomCommand(
-      appAtomRegistry,
-      projectEnvironment.writeFile,
-      { environmentId, input: { cwd, relativePath, contents } },
-      { label: projectEnvironment.writeFile.label, reportFailure: false },
-    )
-  )._tag === "Success";
-
 /** Notes an answer in the sprint's ANSWERS.md, as the Mac does; a coordinator keeps no record. */
 function noteAnswer(
   host: No3yFeedHost,
@@ -124,26 +95,21 @@ function noteAnswer(
     environmentThreadShells.threadShellAtom(scopeThreadRef(host.environmentId, host.threadId)),
   )?.worktreePath;
   if (cwd == null) return;
-  const folder = { environmentId: host.environmentId, cwd };
   void noteForkSprintAnswer(
-    {
-      folder,
-      read: (path) =>
-        executeAtomQuery(appAtomRegistry, readAnswers(folder, path), {
-          reportFailure: false,
-          refresh: true,
-        }),
-      write: async (path, contents) => {
-        const written = await writeFile(folder, path, contents);
-        // The marker has the sprint's turn hook show it the new text.
-        if (written) {
-          await writeFile(folder, sprintOwnerEditMarker(path), `${new Date().toISOString()}\n`);
-        }
-        return written;
-      },
-    },
+    { registry: appAtomRegistry, projects: projectEnvironment },
+    { environmentId: host.environmentId, cwd },
     { threadTitle: thread.title, reportKey: `${thread.id}:${requestId}`, answers },
   );
+}
+
+/** A card's request: what it answers, in which feed, and the hold it keeps there. */
+export interface No3yRequestProps {
+  readonly host: No3yFeedHost;
+  readonly answering: No3yAnswering;
+  readonly thread: EnvironmentThreadShell;
+  readonly requestId: RuntimeRequestId;
+  /** Under its line in the "needs you" card, so it draws no card of its own. */
+  readonly inStack?: boolean;
 }
 
 const NO_LOG = Atom.make(AsyncResult.initial<ProjectReadFileResult, never>(false));
@@ -166,11 +132,17 @@ export function useNo3yGivenAnswers(
       ),
       (shell) => shell?.worktreePath ?? null,
     ) ?? null;
-  const folder =
-    host.kind === "sprint" && cwd !== null ? { environmentId: host.environmentId, cwd } : null;
-  const log = useAtomValue(folder === null ? NO_LOG : readAnswers(folder, SPRINT_ANSWERS_FILE));
+  const logCwd = host.kind === "sprint" ? cwd : null;
+  const log = useAtomValue(
+    logCwd === null
+      ? NO_LOG
+      : projectEnvironment.readFile({
+          environmentId: host.environmentId,
+          input: { cwd: logCwd, relativePath: SPRINT_ANSWERS_FILE, allowMissing: true },
+        }),
+  );
   const file = AsyncResult.getOrElse(log, () => null);
-  const loaded = folder === null || file !== null || AsyncResult.isFailure(log);
+  const loaded = logCwd === null || file !== null || AsyncResult.isFailure(log);
   const logged =
     file === null || file.exists === false
       ? null
@@ -207,17 +179,22 @@ function useOneResponse() {
   return { responding, run };
 }
 
-/** Files added to the answer in the thread, or still on their way into it. */
-function hasAttachments(
+/** Whether the thread's answer to `questions` has files, or some still on their way into it. */
+function useHasAttachments(
   thread: EnvironmentThreadShell,
   requestId: RuntimeRequestId,
-  questionId: string,
+  questions: ReadonlyArray<{ readonly id: string }>,
 ): boolean {
-  const key = questionAttachmentDraftKey(thread.environmentId, thread.id, requestId, questionId);
-  return (
-    (appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0 ||
-    (appAtomRegistry.get(composerDraftsAtom)[key]?.attachments.length ?? 0) > 0
+  const keys = questions.map(({ id }) =>
+    questionAttachmentDraftKey(thread.environmentId, thread.id, requestId, id),
   );
+  const preparing = useAtomValue(questionAttachmentPreparationAtom, (counts) =>
+    keys.some((key) => (counts[key] ?? 0) > 0),
+  );
+  const added = useAtomValue(composerDraftsAtom, (drafts) =>
+    keys.some((key) => (drafts[key]?.attachments.length ?? 0) > 0),
+  );
+  return preparing || added;
 }
 
 // Which of a request's questions is on show, kept while its card is off screen.
@@ -227,13 +204,8 @@ const questionIndexAtom = Atom.make<Readonly<Record<string, number>>>({}).pipe(
 );
 
 /** The thread's open question `requestId`, answered from here; null once it has none, or while it
-    loads. `sending` is the feed's hold, told of each answer and dismissal. */
-export function useNo3yChildQuestion(
-  host: No3yFeedHost,
-  thread: EnvironmentThreadShell,
-  requestId: RuntimeRequestId,
-  sending: No3yAnswering["sending"],
-) {
+    loads. The hold is told of each answer and dismissal. */
+export function useNo3yChildQuestion({ host, thread, requestId, answering }: No3yRequestProps) {
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(refOf(thread)));
   const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToUserInput, { reportFailure: false });
@@ -243,8 +215,9 @@ export function useNo3yChildQuestion(
   const stored = useAtomValue(userInputDraftsByRequestKeyAtom, (drafts) => drafts[draftKey]);
   const savedIndex = useAtomValue(questionIndexAtom, (indexes) => indexes[draftKey] ?? 0);
   const input = pendingRequestFor(requests?.userInputs ?? [], requestId);
+  const questions = input?.questions ?? [];
+  const hasAttachments = useHasAttachments(thread, requestId, questions);
   if (input === undefined) return null;
-  const { questions } = input;
   const index = Math.min(savedIndex, Math.max(0, questions.length - 1));
   const question = questions[index];
   if (question === undefined) return null;
@@ -264,12 +237,14 @@ export function useNo3yChildQuestion(
     stale: input.responseCapability === "not_resumable",
     dismissible: input.dismissible === true && canOperate,
     responding,
+    canOperate,
     canAnswer,
-    canSubmit: canAnswer && answers !== null,
+    // Attachments can be the whole answer, and submitting says where to send them from.
+    canSubmit: canAnswer && (answers !== null || hasAttachments),
     setIndex,
     select: (option: string) => {
       void Haptics.selectionAsync().catch(() => {});
-      setUserInputDraftOption(draftKey, question, option);
+      if (!selectUserInputOption(thread, requestId, question, option)) return;
       setIndex(
         no3yQuestionAfterSelect({
           index,
@@ -280,12 +255,13 @@ export function useNo3yChildQuestion(
     },
     type: (text: string) => setUserInputDraftCustomAnswer(draftKey, question, text),
     submit: async () => {
-      if (!canAnswer || answers === null) return;
-      if (questions.some(({ id }) => hasAttachments(thread, requestId, id))) {
+      if (!canAnswer) return;
+      if (hasAttachments) {
         Dialog.alert("This answer has attachments", "Open the thread to send it with them.");
         return;
       }
-      const answered = sending();
+      if (answers === null) return;
+      const answered = answering.sending();
       const sent = await run(
         () =>
           respond({
@@ -300,7 +276,7 @@ export function useNo3yChildQuestion(
       answered();
     },
     dismiss: async () => {
-      const answered = sending();
+      const answered = answering.sending();
       const sent = await run(
         () =>
           dismissInput({
@@ -318,12 +294,7 @@ export function useNo3yChildQuestion(
 
 /** The thread's open approval `requestId`, decided from here; null once it has none, or while it
     loads. */
-export function useNo3yChildApproval(
-  host: No3yFeedHost,
-  thread: EnvironmentThreadShell,
-  requestId: RuntimeRequestId,
-  sending: No3yAnswering["sending"],
-) {
+export function useNo3yChildApproval({ host, thread, requestId, answering }: No3yRequestProps) {
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(refOf(thread)));
   const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
@@ -336,7 +307,7 @@ export function useNo3yChildApproval(
     responding,
     decide: async (decision: ProviderApprovalDecision) => {
       if (!canOperate) return;
-      const answered = sending();
+      const answered = answering.sending();
       const sent = await run(
         () =>
           respond({

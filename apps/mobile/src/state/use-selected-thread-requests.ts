@@ -198,6 +198,38 @@ function collectAnsweredRequestDrafts(
   );
 }
 
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows
+   The thread's card and its project chat's card pick an option by the same rules. */
+/** Picks an option for the thread's question; false when the question's attachments keep it. */
+export function selectUserInputOption(
+  thread: { readonly environmentId: EnvironmentId; readonly id: ThreadId },
+  requestId: RuntimeRequestId,
+  question: ThreadUserInputQuestion,
+  value: string,
+): boolean {
+  // The option replaces the custom answer, which can be attachments alone. Left on the
+  // question they would be sent with the option, so they move to the thread's own draft,
+  // and the option is not taken while they cannot: still being prepared, or no room.
+  if (question.allowCustomAnswer !== false) {
+    const key = questionAttachmentDraftKey(thread.environmentId, thread.id, requestId, question.id);
+    if ((appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0) {
+      Dialog.alert(m(msg("Attachments are not ready")));
+      return false;
+    }
+    if (!moveQuestionAttachmentsToThread(key, scopedThreadKey(thread.environmentId, thread.id))) {
+      Dialog.alert(m(msg("Too many attachments")));
+      return false;
+    }
+  }
+  setUserInputDraftOption(
+    userInputDraftKey(thread.environmentId, thread.id, requestId),
+    question,
+    value,
+  );
+  return true;
+}
+/* fork:end no3y-sprint-transcript-rows */
+
 export function useSelectedThreadRequests() {
   const respondToApproval = useAtomCommand(
     threadEnvironment.respondToApproval,
@@ -294,37 +326,9 @@ export function useSelectedThreadRequests() {
     if (!selectedThreadShell) {
       return;
     }
-
-    const requestKey = userInputDraftKey(
-      selectedThreadShell.environmentId,
-      selectedThreadShell.id,
-      requestId,
-    );
-    // The option replaces the custom answer, which can be attachments alone. Left on the
-    // question they would be sent with the option, so they move to the thread's own draft,
-    // and the option is not taken while they cannot: still being prepared, or no room.
-    if (question.allowCustomAnswer !== false) {
-      const key = questionAttachmentDraftKey(
-        selectedThreadShell.environmentId,
-        selectedThreadShell.id,
-        requestId,
-        question.id,
-      );
-      if ((appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0) {
-        Dialog.alert(m(msg("Attachments are not ready")));
-        return;
-      }
-      if (
-        !moveQuestionAttachmentsToThread(
-          key,
-          scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id),
-        )
-      ) {
-        Dialog.alert(m(msg("Too many attachments")));
-        return;
-      }
-    }
-    setUserInputDraftOption(requestKey, question, value);
+    /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+    selectUserInputOption(selectedThreadShell, requestId, question, value);
+    /* fork:end no3y-sprint-transcript-rows */
   };
 
   const onChangeUserInputCustomAnswer = (
@@ -513,7 +517,6 @@ export function useSelectedThreadRequests() {
 export {
   collectAnsweredRequestDrafts,
   setUserInputDraftCustomAnswer,
-  setUserInputDraftOption,
   userInputDraftsByRequestKeyAtom,
 };
 /* fork:end no3y-sprint-transcript-rows */

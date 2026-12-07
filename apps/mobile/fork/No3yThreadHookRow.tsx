@@ -19,7 +19,7 @@ import {
 } from "./No3yMergeCards";
 import { No3yNextSteps } from "./No3yNextSteps";
 import { No3yHookRowView, useNo3yThreadRead } from "./No3yThreadParts";
-import { No3yNeedsYouCard } from "./No3yThreadRequests";
+import { No3yNeedsYouCard } from "./No3yNeedsYouCard";
 import type { No3yThreadRow } from "./no3yThreadRows";
 import { useNo3yThreadRowItems } from "./no3yTimelineCards";
 import type { No3yRowGap } from "./no3yTranscriptSpacing";
@@ -65,7 +65,7 @@ export function No3yThreadRowList(props: {
   /** The feed entry the list sits in. */
   readonly listId: string;
   readonly rows: ReadonlyArray<No3yThreadRow>;
-  /** The room around a standing list, which takes none when it draws nothing. */
+  /** The room around a standing list. */
   readonly room?: No3yRowGap["room"];
 }) {
   const { themeAppearance } = useAppearancePreferences();
@@ -73,7 +73,7 @@ export function No3yThreadRowList(props: {
   // PR reads poll; a host screen left under a child thread stops asking until it shows again.
   const focused = useIsFocused();
   const items = useNo3yThreadRowItems(props.listId, props.rows);
-  if (items.length === 0) return null;
+  if (items.length === 0) return props.room ? <View style={{ height: props.room.empty }} /> : null;
   return (
     <ThreadPrDemandProvider visible={focused}>
       <View

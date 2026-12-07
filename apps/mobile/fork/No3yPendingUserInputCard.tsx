@@ -5,7 +5,6 @@
  */
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
 import { useRef, useState, type ReactElement } from "react";
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
@@ -19,9 +18,13 @@ import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme
 import { HugeIcon } from "./HugeIcon";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
-import { No3yPillButton } from "./No3yPillButton";
 import { no3yInk, No3yQuestionOptions } from "./No3yQuestionOptions";
-import { no3yQuestionAfterSelect, no3yQuestionFooter } from "./no3yQuestionPaging";
+import { no3yQuestionAfterSelect } from "./no3yQuestionPaging";
+import {
+  No3yDismissQuestion,
+  No3yQuestionFooter,
+  No3yStaleQuestionNote,
+} from "./No3yQuestionParts";
 
 const CARD_RADIUS = 28;
 
@@ -140,7 +143,6 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     </View>
   );
 
-  const footer = no3yQuestionFooter(activeIndex, questionCount);
   const draft = question ? props.drafts[question.id] : undefined;
 
   const card = (
@@ -162,16 +164,12 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
           ) : null}
           <View style={{ flex: 1 }} />
           {props.pendingUserInput.dismissible ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss question without answering"
-              disabled={isResponding}
+            <No3yDismissQuestion
+              palette={palette}
+              responding={isResponding}
               hitSlop={8}
-              onPress={() => void props.onDismiss()}
-              style={{ opacity: isResponding ? 0.4 : 1 }}
-            >
-              <HugeIcon icon={Cancel01Icon} size={16} color={palette.quietInk} />
-            </Pressable>
+              onDismiss={() => void props.onDismiss()}
+            />
           ) : null}
           <Pressable
             accessibilityRole="button"
@@ -189,12 +187,7 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
           style={{ flexShrink: 1 }}
           contentContainerStyle={{ gap: 16 }}
         >
-          {!canRespond ? (
-            <Text style={muted}>
-              The provider process for this request is no longer available. Interrupt or restart the
-              run to continue.
-            </Text>
-          ) : null}
+          {canRespond ? null : <No3yStaleQuestionNote palette={palette} />}
           {question ? (
             <>
               <No3yQuestionOptions
@@ -233,39 +226,17 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
             </>
           ) : null}
         </ScrollView>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {footer.previous ? (
-            <No3yPillButton
-              palette={palette}
-              label="Previous"
-              outline={ink(0.24)}
-              onPress={() => setIndex(Math.max(0, activeIndex - 1))}
-            />
-          ) : null}
-          <View style={{ flex: 1 }} />
-          {footer.primary === "next" ? (
-            <No3yPillButton
-              palette={palette}
-              label="Next"
-              outline={ink(0.24)}
-              onPress={() => setIndex(Math.min(questionCount - 1, activeIndex + 1))}
-            />
-          ) : (
-            <No3yPillButton
-              palette={palette}
-              label={isResponding ? "Submitting…" : "Submit"}
-              primary
-              outline={ink(0.24)}
-              disabled={!props.canOperateThread || responseDisabled || props.answers === null}
-              onPress={() => void props.onSubmit()}
-            />
-          )}
-        </View>
-        {!props.canOperateThread ? (
-          <Text style={{ fontSize: 12, color: palette.faintInk }}>
-            This connection cannot submit answers.
-          </Text>
-        ) : null}
+        <No3yQuestionFooter
+          palette={palette}
+          outline={ink(0.24)}
+          index={activeIndex}
+          count={questionCount}
+          responding={isResponding}
+          canOperate={props.canOperateThread}
+          canSubmit={props.canOperateThread && !responseDisabled && props.answers !== null}
+          onIndex={setIndex}
+          onSubmit={() => void props.onSubmit()}
+        />
       </View>
     </Animated.View>
   );

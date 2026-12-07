@@ -270,7 +270,7 @@ import {
   useNo3yFeedHost,
   withNo3yThreadPlaces,
 } from "../../../fork/no3yTimelineCards";
-import { releaseNo3yAnswering, useNo3yAnsweringHold } from "../../../fork/no3yAnsweringHold";
+import { useNo3yAnsweringHold } from "../../../fork/no3yAnsweringHold";
 import { No3yRequestRow } from "../../../fork/No3yThreadRequests";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
@@ -2274,11 +2274,10 @@ function renderFeedEntry(
 
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   if (entry.type === "no3y-thread-rows") {
-    return entry.request === undefined ? (
-      <No3yThreadRowList listId={entry.id} rows={entry.rows} room={props.no3y?.room} />
-    ) : (
-      <No3yRequestRow listId={entry.id} request={entry.request} room={props.no3y?.room} />
-    );
+    return <No3yThreadRowList listId={entry.id} rows={entry.rows} room={props.no3y?.room} />;
+  }
+  if (entry.type === "no3y-thread-request") {
+    return <No3yRequestRow listId={entry.id} request={entry.request} room={props.no3y?.room} />;
   }
   /* fork:end no3y-sprint-transcript-rows */
 
@@ -4358,7 +4357,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const { jumpToMessageId } = props;
   const jumpReady = !!jumpToMessageId && loadedListKey === feedThreadKey;
   /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
-  const no3yAnswering = useNo3yAnsweringHold(listRef, feedThreadKey);
+  const { hold: no3yHold, held: no3yAnswering } = useNo3yAnsweringHold(listRef, feedThreadKey);
   const endBehavior = resolveFeedEndBehavior({
     answering: no3yAnswering !== null,
     stableEnd: FEED_STABLE_END,
@@ -4433,7 +4432,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     threadHost,
     props.environmentId,
     props.threadId,
-    listRef,
+    no3yHold,
     props.contentInsetEndAdjustment,
   );
   const presentedFeed = appendGuestPendingMessages(
@@ -4498,7 +4497,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     row.type === "guest-pending" ||
     row.type === "pending-fold" ||
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-    row.type === "no3y-thread-rows"
+    row.type === "no3y-thread-rows" ||
+    row.type === "no3y-thread-request"
       ? /* fork:end no3y-mobile-redesign */
         undefined
       : feedEntryHistoryEndOrdinal(row),
@@ -4635,6 +4635,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   };
 
   const preserveDisclosurePosition = (anchorKey: string, pauseLiveFollow = false) => {
+    /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+    no3yHold.disclosed();
+    /* fork:end no3y-sprint-transcript-rows */
     const list = listRef.current;
     const working = props.activeWorkStartedAt !== null || props.runlessWorkActive === true;
     if (list && (pauseLiveFollow || !(working && list.getState().isFollowingEnd))) {
@@ -5156,7 +5159,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             onScrollBeginDrag={() => {
               reflowAnchorRef.current = null;
               /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-              releaseNo3yAnswering(listRef);
+              no3yHold.scrolled();
               /* fork:end no3y-sprint-transcript-rows */
             }}
             scrollEventThrottle={16}
