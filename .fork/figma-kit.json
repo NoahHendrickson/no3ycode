@@ -277,7 +277,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "e2754f4f91f2a29b",
+    "hash": "a7f7edbbd647bac7",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -327,12 +327,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "f71e9116d8ceb2c7",
+    "hash": "53e650587baa5316",
     "node": null,
-    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows and a purple merged icon (2026-12-07); its kit frame needs the Kit bridge for its text"
+    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon and solid merge buttons (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "466165be3af57049",
+    "hash": "6c278b55973d8858",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -347,14 +347,14 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
-    "hash": "be0a6917120c5523",
+    "hash": "f793cd496e644b5f",
     "node": null,
-    "reason": "New card built from the kit's Button; the kit has no next steps card yet"
+    "reason": "The kit has no next steps card yet, nor its smaller regular-weight buttons (2026-12-07)"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "58697b3275dd58ad",
+    "hash": "e9e3b51285621d8c",
     "node": null,
-    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card (2026-12-07) needs the Kit bridge, since its text is Cinnabar"
+    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card and its solid Merge PR (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
     "hash": "6375b002f2311f8a",
@@ -432,12 +432,13 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "95494b044938c0df",
+    "hash": "8074f24f9c14d10d",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "28af3bb8867b427e",
-    "node": "563:10659"
+    "hash": "f26db52f689f85db",
+    "node": null,
+    "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons; the 28px regular ones (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
     "hash": "1934c914b39c2f0a",

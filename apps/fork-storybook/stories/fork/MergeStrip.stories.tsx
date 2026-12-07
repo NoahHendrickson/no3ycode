@@ -151,7 +151,7 @@ const meta = {
   title: "Fork/Merge strip",
   component: MergeStrip,
   tags: ["autodocs"],
-  parameters: { surface: "stage" },
+  parameters: { surface: "timeline" },
   args: { merges: MERGES.slice(0, 1) },
   decorators: [(Story) => <div className="w-[45rem] max-w-full">{Story()}</div>],
 } satisfies Meta<typeof MergeStrip>;

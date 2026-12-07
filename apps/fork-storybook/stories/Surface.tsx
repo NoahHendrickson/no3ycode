@@ -8,16 +8,27 @@ import {
   SidebarTrigger,
 } from "~/components/ui/sidebar";
 
-export type SurfaceName = "stage" | "sidebar" | "page" | "composer" | "app-sidebar" | "bare";
+export type SurfaceName =
+  | "stage"
+  | "timeline"
+  | "sidebar"
+  | "page"
+  | "composer"
+  | "app-sidebar"
+  | "bare";
 
 // Atom canvases carry only the app's scope markers, so a theme's tokens apply without its layout:
-// stage = the chat column and header, sidebar = the sidebar's restated surface family, page =
-// Settings and the utility pages. Composites get the app's real structure.
+// stage = the chat column and header, timeline = its messages, at their text sizes, sidebar = the
+// sidebar's restated surface family, page = Settings and the utility pages. Composites get the app's real structure.
 const CANVASES: Record<
   Exclude<SurfaceName, "app-sidebar">,
   { readonly scope: Readonly<Record<string, string>>; readonly layout: "centred" | "end" | "flow" }
 > = {
   stage: { scope: { "data-chat-column-maximized-away": "" }, layout: "centred" },
+  timeline: {
+    scope: { "data-chat-column-maximized-away": "", "data-timeline-root": "" },
+    layout: "centred",
+  },
   sidebar: { scope: { "data-app-sidebar": "", "data-sidebar-version": "v2" }, layout: "centred" },
   page: { scope: { "data-app-modal": "" }, layout: "centred" },
   composer: { scope: { "data-chat-column-maximized-away": "" }, layout: "end" },

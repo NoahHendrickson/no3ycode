@@ -39,6 +39,7 @@ function Card(props: Partial<ComponentProps<typeof ForkNextStepsCardView>>) {
 const meta = {
   title: "Fork/Next steps",
   component: ForkNextStepsCardView,
+  parameters: { surface: "timeline" },
   args: { steps: STEPS, picked: undefined, disabled: false, onPick: () => {} },
 } satisfies Meta<typeof ForkNextStepsCardView>;
 
