@@ -6,6 +6,7 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
+  type UserInputQuestion,
   WS_METHODS,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -411,14 +412,23 @@ it("loads the shell row of an older settled thread in the other split pane", asy
   expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${routeThread.id}`);
 });
 /* fork:end fork-split-threads */
-/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-it("typing a question's answer keeps the caret after each letter", async () => {
-  const history = threadWithHistory("question-answer-caret", 1);
-  const itemId = "question-answer-caret-item";
-  const item = assistantItem(history.id, history.runs[0]!.id, itemId, history.items.length, "");
-  const requestId = RuntimeRequestId.make("question-answer-caret-request");
-  const nodeId = NodeId.make("question-answer-caret-node");
-  const thread: FakeThread = {
+/* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+/** A thread waiting on one question. */
+function threadWithQuestion(
+  slug: string,
+  question: Pick<UserInputQuestion, "question" | "options">,
+): FakeThread {
+  const history = threadWithHistory(slug, 1);
+  const item = assistantItem(
+    history.id,
+    history.runs[0]!.id,
+    `${slug}-item`,
+    history.items.length,
+    "",
+  );
+  const requestId = RuntimeRequestId.make(`${slug}-request`);
+  const nodeId = NodeId.make(`${slug}-node`);
+  return {
     ...history,
     items: [
       ...history.items,
@@ -428,7 +438,7 @@ it("typing a question's answer keeps the caret after each letter", async () => {
         type: "user_input_request",
         requestId,
         responseMode: "message",
-        questions: [{ id: "next", header: "Next", question: "What next?", options: [] }],
+        questions: [{ id: "question", header: "Question", ...question }],
       },
     ],
     runtimeRequests: [
@@ -445,6 +455,74 @@ it("typing a question's answer keeps the caret after each letter", async () => {
       },
     ],
   };
+}
+
+it("a minimized question keeps its answer and opens instead of sending it", async () => {
+  const thread = threadWithQuestion("minimized-question", {
+    question: "Which layout?",
+    options: [
+      { label: "Chip", description: "A pill." },
+      { label: "Bar", description: "One line." },
+    ],
+  });
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const answers = () =>
+    dispatchedCommands().filter((command) => command.type === "runtime-request.respond");
+  const bar = page.getByRole("radio", { name: /^Bar/ });
+  const minimize = page.getByRole("button", { name: "Minimize question" });
+  const chip = page.getByRole("button", { name: "Answer question" });
+  const submit = page.getByText("Submit", { exact: true });
+  const composer = page.getByRole("textbox", { name: `Message ${thread.title}` });
+  await expect.element(bar).toBeVisible();
+  await userEvent.click(bar);
+  await userEvent.click(minimize);
+  await expect.element(bar).not.toBeInTheDocument();
+
+  // With the card open, this Enter would send the picked option.
+  await userEvent.click(composer);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(bar).toBeChecked();
+  await expect.element(composer).toHaveFocus();
+
+  // The card's Submit opens where the chip was, under a double-click's second click.
+  await userEvent.click(minimize);
+  await userEvent.click(chip);
+  await expect.element(bar).toBeChecked();
+  submit.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+  // From the keyboard, focus follows the toggle both ways.
+  minimize.element().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(chip).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(minimize).toHaveFocus();
+
+  expect(answers()).toEqual([]);
+  await vi.waitFor(() => {
+    submit.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(answers()).toHaveLength(1);
+  });
+});
+/* fork:end fork-pending-user-input */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+it("typing a question's answer keeps the caret after each letter", async () => {
+  const thread = threadWithQuestion("question-answer-caret", {
+    question: "What next?",
+    options: [],
+  });
   using _environment = installFakeEnvironment([thread]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
