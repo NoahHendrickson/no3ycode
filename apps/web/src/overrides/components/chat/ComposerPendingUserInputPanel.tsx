@@ -181,7 +181,8 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               {questionIndex + 1}/{prompt.questions.length}
             </span>
           ) : null}
-          <div className="-my-1 flex shrink-0 items-center gap-1 empty:hidden">
+          {/* On touch, far enough apart that Dismiss's 44px tap area stays off the chevron. */}
+          <div className="-my-1 flex shrink-0 items-center gap-1 empty:hidden pointer-coarse:gap-3 sm:pointer-coarse:gap-4">
             {onMinimize ? <MinimizeQuestionButton onMinimize={onMinimize} /> : null}
             {prompt.dismissible ? (
               // Async questions may be closed without a reply. The fork header is a

@@ -43,6 +43,10 @@ interface PendingActionState {
   canAdvance: boolean;
   isResponding: boolean;
   isComplete: boolean;
+  /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+     The card is minimized, so the arrow opens it, answered or not. */
+  opensQuestion?: boolean;
+  /* fork:end fork-pending-user-input */
 }
 
 interface ComposerPrimaryActionsProps {
@@ -345,19 +349,25 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             isSendDisabled ||
             pendingAction.isResponding ||
             (!voiceInputActive &&
+              !pendingAction.opensQuestion &&
               (pendingAction.isLastQuestion
                 ? !pendingAction.isComplete
                 : !pendingAction.canAdvance))
           }
-          aria-label={formatPendingPrimaryActionLabel(
-            {
-              compact,
-              isLastQuestion: pendingAction.isLastQuestion,
-              isResponding: pendingAction.isResponding,
-              questionIndex: pendingAction.questionIndex,
-            },
-            m,
-          )}
+          aria-label={
+            pendingAction.opensQuestion
+              ? // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+                "Open question"
+              : formatPendingPrimaryActionLabel(
+                  {
+                    compact,
+                    isLastQuestion: pendingAction.isLastQuestion,
+                    isResponding: pendingAction.isResponding,
+                    questionIndex: pendingAction.questionIndex,
+                  },
+                  m,
+                )
+          }
         >
           <ArrowRightIcon className="size-3.5" strokeWidth={2.4} />
         </button>

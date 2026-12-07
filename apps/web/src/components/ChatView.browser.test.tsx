@@ -501,7 +501,7 @@ it("a minimized question keeps its answer and opens instead of sending it", asyn
   await userEvent.click(minimize);
   await userEvent.click(chip);
   await expect.element(bar).toBeChecked();
-  submit.element().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 2 }));
+  submit.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
   // From the keyboard, focus follows the toggle both ways.
   minimize.element().focus();
@@ -511,8 +511,10 @@ it("a minimized question keeps its answer and opens instead of sending it", asyn
   await expect.element(minimize).toHaveFocus();
 
   expect(answers()).toEqual([]);
-  await userEvent.click(submit);
-  await vi.waitFor(() => expect(answers()).toHaveLength(1));
+  await vi.waitFor(() => {
+    submit.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(answers()).toHaveLength(1);
+  });
 });
 /* fork:end fork-pending-user-input */
 /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */

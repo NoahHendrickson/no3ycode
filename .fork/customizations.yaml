@@ -5431,13 +5431,15 @@
     from its header) is not ported, nor #8734's restyle of it onto
     ComposerBanner rows. Instead a chevron beside the question minimizes the
     card above the composer into an "Answer question" chip, first in the chip
-    row (custom/minimizedQuestion.tsx; owner picked the chip on 2026-12-07).
+    row (custom/minimizedQuestion.tsx; owner picked the chip on 2026-12-07),
+    which carries the sidebar's yellow waiting-on-you mark.
     Minimizing answers and dismisses nothing, is kept per request (so it
     survives leaving the thread, and a new question opens in full), and turns
-    the number keys off. Typing still writes the answer, but every send
+    the number keys off. Typing still writes the answer, but submitting it
     (Enter, the arrow, dictation) opens the card instead, and the rest of the
-    press that opened it (a double-click, a held Enter) never reaches Submit,
-    which opens under the chip. Inline cards have no chevron: they scroll with
+    press that opened it (a double-click, a held Enter) sends nothing, since
+    Submit opens under the chip. That check sits where an answer is sent
+    (usePendingThreadRequests), so /side and other commands still run. Inline cards have no chevron: they scroll with
     the transcript.
     Since upstream #7150 the panel renders in the attached top drawer, which
     upstream already paints transparent, so the fork no longer clears a
@@ -5473,6 +5475,7 @@
     - apps/web/src/custom/ForkQuestionOption.tsx
     - apps/web/src/custom/ForkQuestionCard.tsx
     - apps/web/src/custom/minimizedQuestion.tsx
+    - apps/web/src/custom/minimizedQuestionStore.ts
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
@@ -5486,8 +5489,12 @@
     # "advance"); Previous and Submit moved into the card.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
     # Hands the card onPrevious and onMinimize, through the override-resolving alias import; draws
-    # the minimized card's chip and opens the card instead of sending while it is minimized.
+    # the minimized card's chip.
     - apps/web/src/components/chat/ChatComposer.tsx
+    # Every answer is sent from here, so here a minimized card opens instead.
+    - apps/web/src/components/chat/usePendingThreadRequests.ts
+    # suppressHeldKey is exported for the card's toggle.
+    - apps/web/src/components/chat/ComposerStashMenu.tsx
     # Upstream's onPreviousPendingQuestion is gone from the composer's actions and their tests.
     - apps/web/src/components/chat/ComposerFooterControls.tsx
     - apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx

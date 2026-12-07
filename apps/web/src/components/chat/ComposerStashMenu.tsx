@@ -22,7 +22,10 @@ const COMPOSER_TEXTBOX_SELECTOR = 'textarea, [role="textbox"]';
 const snippetGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 // A stash action can close the menu before the held key stops repeating.
-function suppressHeldKey(key: "Backspace" | "Enter", composerForm: HTMLFormElement | null) {
+/* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+   Exported for the question card's toggle. */
+export function suppressHeldKey(key: "Backspace" | "Enter", composerForm: HTMLFormElement | null) {
+  /* fork:end fork-pending-user-input */
   const heldKey = new AbortController();
   const capture = { capture: true, signal: heldKey.signal };
   const onKey = (event: KeyboardEvent) => {
