@@ -309,9 +309,9 @@ Related deep-dives that predate this file and stay where they are:
   page, 50ms counter, two captures 600ms apart): in-viewport at opacity 1 and at opacity 0 both
   returned fresh full-red frames; parked at -100000 paintable, and under `visibility: hidden`,
   `capturePage` never resolved (first run surfaced `UnknownVizError` after 40s); brought back on
-  screen it recovered. So the guest's frame production follows viewport intersection, not opacity.
-- Shipped: upstream placement untouched, a fenced `data-fork-preview-parked` marker on the wrapper
-  when rendering-active and not on screen, and one fork-marker-scoped rule giving it `opacity: 0`.
-  The guard pins the marker, the opacity-only body, and the in-viewport park the rule assumes.
-  Not gated on the vibrancy marker: under an opaque palette the parked wrapper is invisible either
-  way, and one rule is fewer states to keep aligned.
+  screen it recovered.
+- First shipped as a marker on the wrapper plus a stylesheet rule, `opacity: 0`. Replaced
+  2026-12-07: upstream #44543 set an inline 0.01, which beat the rule and painted a white page at
+  3/255, a lighter rectangle in the glass. The fork now lowers that inline value to 0.001.
+- Do not go back to 0. On Electron 44.10.1 `capturePage` still answers there, but the guest drops
+  from 120 frames a second to about 1 and a CDP screenshot goes from about 50ms to about 2.4s.
