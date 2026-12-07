@@ -260,8 +260,9 @@ function ThreadQuestion(props: RequestProps & { readonly inStack?: boolean }) {
   const { host, answering, thread, requestId } = props;
   const { palette, ink } = usePalette();
   const openThread = useNo3yOpenThread();
+  const screenFocused = useIsFocused();
   const body = useRef<ViewInstance>(null);
-  const controls = useNo3yChildQuestion(host, thread, requestId, answering.answered);
+  const controls = useNo3yChildQuestion(host, thread, requestId, answering.sending);
   if (controls === null) return null;
   const { question, index, count } = controls;
   const footer = no3yQuestionFooter(index, count);
@@ -309,7 +310,8 @@ function ThreadQuestion(props: RequestProps & { readonly inStack?: boolean }) {
       />
       {question.allowCustomAnswer === false ? null : (
         <TypedAnswer
-          key={`${requestId}:${question.id}`}
+          // The thread's own screen edits the same draft, which the native text does not follow.
+          key={`${requestId}:${question.id}:${screenFocused}`}
           value={controls.draft?.customAnswer ?? ""}
           disabled={!controls.canAnswer}
           last={footer.primary === "submit"}
@@ -373,14 +375,13 @@ function TypedAnswer(props: {
   // iOS's pending autocorrection; the only outside write is a picked option clearing the draft.
   const [initialText] = useState(props.value);
   const nativeText = useRef(props.value);
-  // Pushes an option selection's cleared draft into the uncontrolled native input
   useEffect(() => {
     if (props.value !== "" || nativeText.current === "") return;
     nativeText.current = "";
     input.current?.clear();
   }, [props.value]);
   const [focused, setFocused] = useState(false);
-  // Follows the native keyboard while this input has it; unmounting ends the hold, since an unmounted input never blurs
+  // An unmounted input never blurs, so the cleanup ends its typing.
   useEffect(() => {
     if (!focused) return;
     const clearKeyboard = () => {
@@ -442,7 +443,7 @@ function ThreadApproval(props: RequestProps & { readonly inStack?: boolean }) {
     props.host,
     props.thread,
     props.requestId,
-    props.answering.answered,
+    props.answering.sending,
   );
   if (controls === null) return null;
   const card = (

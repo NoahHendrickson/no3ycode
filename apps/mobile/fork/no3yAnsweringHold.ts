@@ -31,6 +31,8 @@ let held: Hold | null = null;
 let paused: Hold | null = null;
 let stopSettling = () => {};
 let typing = false;
+/** Counts touches and focuses, so a late answer knows the owner went on to something else. */
+let touches = 0;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
@@ -40,6 +42,7 @@ function set(next: Hold | null) {
 }
 
 function begin(listRef: ListRef, rowId: string, cards: () => ForkHeldCards) {
+  touches += 1;
   clearTimeout(leaving);
   const list = listRef.current;
   if (list === null) return;
@@ -49,6 +52,8 @@ function begin(listRef: ListRef, rowId: string, cards: () => ForkHeldCards) {
   const same = of(held);
   if (same?.rowId === rowId) return;
   stopSettling();
+  // The card left behind no longer holds, so its blur would not clear this.
+  typing = false;
   // The list only anchors a row once it no longer follows its end.
   list.cancelScroll();
   list.anchorVisibleContent({ key: rowId });
@@ -74,14 +79,14 @@ function release(): Hold | null {
 }
 
 /** A pause leaves the feed where it is, or the question would slide away from its reader; only one
-    already at its end follows it again. */
+    at its end, or left past it by a card that folded, follows it again. */
 function pause() {
   const hold = release();
   const list = hold?.listRef.current;
   if (hold === null || list == null) return;
   const { dataKey, isAtEnd } = list.getState();
   if (dataKey !== hold.dataKey) return;
-  if (hold.followed && isAtEnd) void list.scrollToEnd({ animated: false });
+  if (isAtEnd) void list.scrollToEnd({ animated: true });
   else paused = hold;
 }
 
@@ -120,8 +125,9 @@ export interface No3yAnswering {
   readonly touch: () => void;
   readonly leave: () => void;
   readonly typing: (typing: boolean) => void;
-  /** The answer went through, so the feed may move on. */
-  readonly answered: () => void;
+  /** An answer is on its way; call the result once it went through, so the feed may move on. It
+      stays if the owner has gone on to another question meanwhile. */
+  readonly sending: () => () => void;
   /** Scrolls the held feed by `distance`, keeping the card held where that leaves it. */
   readonly reveal: (distance: number) => void;
 }
@@ -144,10 +150,13 @@ export function no3yAnswering(
       typing = next;
       if (!next) leave();
     },
-    answered: () => {
-      if (!isThis(held ?? paused)) return;
-      const hold = release();
-      if (hold !== null) settle(hold);
+    sending: () => {
+      const sentAt = touches;
+      return () => {
+        if (touches !== sentAt || !isThis(held ?? paused)) return;
+        const hold = release();
+        if (hold !== null) settle(hold);
+      };
     },
     reveal: (distance) => {
       const list = listRef.current;

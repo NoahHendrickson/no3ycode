@@ -49,6 +49,10 @@ import * as Dialog from "../src/components/ui/Dialog";
 import { m } from "../src/i18n/messages";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { projectEnvironment } from "../src/state/projects";
+import {
+  questionAttachmentDraftKey,
+  questionAttachmentPreparationAtom,
+} from "../src/state/question-attachments";
 import { useEnvironmentScope } from "../src/state/session";
 import {
   environmentThreadDetails,
@@ -56,12 +60,14 @@ import {
   threadEnvironment,
 } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
+import { composerDraftsAtom } from "../src/state/use-composer-drafts";
 import {
   collectAnsweredRequestDrafts,
   setUserInputDraftCustomAnswer,
   setUserInputDraftOption,
   userInputDraftsByRequestKeyAtom,
 } from "../src/state/use-selected-thread-requests";
+import type { No3yAnswering } from "./no3yAnsweringHold";
 import { no3yQuestionAfterSelect } from "./no3yQuestionPaging";
 import type { No3yFeedHost } from "./no3yTimelineCards";
 
@@ -201,6 +207,19 @@ function useOneResponse() {
   return { responding, run };
 }
 
+/** Files added to the answer in the thread, or still on their way into it. */
+function hasAttachments(
+  thread: EnvironmentThreadShell,
+  requestId: RuntimeRequestId,
+  questionId: string,
+): boolean {
+  const key = questionAttachmentDraftKey(thread.environmentId, thread.id, requestId, questionId);
+  return (
+    (appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0 ||
+    (appAtomRegistry.get(composerDraftsAtom)[key]?.attachments.length ?? 0) > 0
+  );
+}
+
 // Which of a request's questions is on show, kept while its card is off screen.
 const questionIndexAtom = Atom.make<Readonly<Record<string, number>>>({}).pipe(
   Atom.keepAlive,
@@ -208,12 +227,12 @@ const questionIndexAtom = Atom.make<Readonly<Record<string, number>>>({}).pipe(
 );
 
 /** The thread's open question `requestId`, answered from here; null once it has none, or while it
-    loads. `onSettled` runs once an answer or a dismissal went through. */
+    loads. `sending` is the feed's hold, told of each answer and dismissal. */
 export function useNo3yChildQuestion(
   host: No3yFeedHost,
   thread: EnvironmentThreadShell,
   requestId: RuntimeRequestId,
-  onSettled: () => void,
+  sending: No3yAnswering["sending"],
 ) {
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(refOf(thread)));
   const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
@@ -234,10 +253,8 @@ export function useNo3yChildQuestion(
   const canAnswer = canOperate && input.responseCapability !== "not_resumable" && !responding;
   const setIndex = (next: number) =>
     appAtomRegistry.update(questionIndexAtom, (indexes) => ({ ...indexes, [draftKey]: next }));
-  const settled = () => {
+  const collectDrafts = () =>
     collectAnsweredRequestDrafts(thread.environmentId, thread.id, requestId);
-    onSettled();
-  };
   return {
     question,
     index,
@@ -264,6 +281,11 @@ export function useNo3yChildQuestion(
     type: (text: string) => setUserInputDraftCustomAnswer(draftKey, question, text),
     submit: async () => {
       if (!canAnswer || answers === null) return;
+      if (questions.some(({ id }) => hasAttachments(thread, requestId, id))) {
+        Dialog.alert("This answer has attachments", "Open the thread to send it with them.");
+        return;
+      }
+      const answered = sending();
       const sent = await run(
         () =>
           respond({
@@ -274,9 +296,11 @@ export function useNo3yChildQuestion(
       );
       if (!sent) return;
       noteAnswer(host, thread, requestId, givenQuestionAnswers(questions, answers));
-      settled();
+      collectDrafts();
+      answered();
     },
     dismiss: async () => {
+      const answered = sending();
       const sent = await run(
         () =>
           dismissInput({
@@ -285,7 +309,9 @@ export function useNo3yChildQuestion(
           }),
         "Could not dismiss the question",
       );
-      if (sent) settled();
+      if (!sent) return;
+      collectDrafts();
+      answered();
     },
   };
 }
@@ -296,7 +322,7 @@ export function useNo3yChildApproval(
   host: No3yFeedHost,
   thread: EnvironmentThreadShell,
   requestId: RuntimeRequestId,
-  onSettled: () => void,
+  sending: No3yAnswering["sending"],
 ) {
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(refOf(thread)));
   const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
@@ -310,6 +336,7 @@ export function useNo3yChildApproval(
     responding,
     decide: async (decision: ProviderApprovalDecision) => {
       if (!canOperate) return;
+      const answered = sending();
       const sent = await run(
         () =>
           respond({
@@ -320,7 +347,7 @@ export function useNo3yChildApproval(
       );
       if (!sent) return;
       noteAnswer(host, thread, requestId, [givenApprovalAnswer(approval, decision)]);
-      onSettled();
+      answered();
     },
   };
 }
