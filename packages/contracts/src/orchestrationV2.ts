@@ -1559,22 +1559,14 @@ export type ForkWorkRequestKind = typeof ForkWorkRequestKind.Type;
 /* fork:end fork-bot-work-reports */
 
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+// A description on a trimmed string never reaches the agent; offer_next_steps' own says what to write.
 const ForkNextStep = Schema.Struct({
-  label: TrimmedNonEmptyString.check(Schema.isMaxLength(100)).annotate({
-    description:
-      'The step as the user would tell you to do it, e.g. "Merge #12". Name what it is about, since it may be clicked much later: "Leave #12 open", not "Wait".',
-  }),
-  button: TrimmedNonEmptyString.check(Schema.isMaxLength(20)).annotate({
-    description: 'One or two words for its button, e.g. "Merge".',
-  }),
-  detail: Schema.optional(
-    TrimmedNonEmptyString.check(Schema.isMaxLength(160)).annotate({
-      description: "What it leads to, in under 12 words.",
-    }),
-  ),
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(100)),
+  button: TrimmedNonEmptyString.check(Schema.isMaxLength(20)),
+  detail: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
   risky: Schema.optional(
     Schema.Boolean.annotate({
-      description: "Hard to undo, or skips a check: the user confirms with a second click.",
+      description: "Hard to undo or skips a check.",
     }),
   ),
 });

@@ -19,14 +19,11 @@ import { loadCaller } from "../../threadAccess.ts";
 // It affects only the caller's thread, so read-only sandboxes and plan mode may use it.
 export const ForkOfferNextStepsTool = Tool.make(FORK_OFFER_NEXT_STEPS_TOOL_NAME, {
   description:
-    "Project leads and their threads only. Offer the user 2 to 4 next steps as buttons under your reply, instead of asking in prose what to do next. A click sends that step's label to you as their message, maybe after other messages. The buttons stay open until they click one or dismiss them, or you close them, so close earlier ones that the conversation has answered, replaced or made out of date. Call it last, then end your turn with the reply; don't list the steps there. If you can't finish without the answer, use your question tool instead.",
+    "Project leads and their threads only. Offer 2-4 next steps as buttons, best first, not in prose. [] only closes. A click, even later, sends you its label: name the subject, under 9 words. Button: 1-2 words. Call it last, then reply without them. Can't finish without an answer? Use your question tool.",
   parameters: Schema.Struct({
-    steps: ForkNextSteps.annotate({
-      description: "The one you recommend first. [] to only close earlier ones.",
-    }),
+    steps: ForkNextSteps,
     close: Schema.Array(Schema.String).annotate({
-      description:
-        "Steps you offered earlier that are now answered, replaced or out of date, by label. One label closes every button offered with it. [] when there are none.",
+      description: "Labels of open steps now answered or outdated; one closes its offer.",
     }),
   }),
   success: Schema.Struct({ message: Schema.String }),
