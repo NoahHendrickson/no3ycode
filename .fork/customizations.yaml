@@ -6058,7 +6058,7 @@
     default, in the glass of the sidebar and the project panel (owner's report,
     2026-12-07). The fork lowers that constant to 0.001, which rounds to 0.
 
-    Keep it above 0. Measured on Electron 44.10.1, guest in the viewport: at
+    Do not go below 0.001, the lowest value measured to work. Measured on Electron 44.10.1, guest in the viewport: at
     0.01 and 0.001 the guest runs at 120 frames a second and a CDP screenshot
     takes about 50ms; at 0 it runs at about 1 frame a second and a CDP
     screenshot takes about 2.4s; under visibility hidden captures never resolve.

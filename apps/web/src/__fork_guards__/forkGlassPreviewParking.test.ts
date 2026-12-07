@@ -16,8 +16,8 @@ describe("fork-glass-preview-parking", () => {
       hiddenSize: { width: 1280, height: 800 },
     });
     expect(style).toMatchObject({ left: 0, top: 0, zIndex: -1, visibility: "visible" });
-    // 0 slows the guest to about a frame a second; half a step of 255 is where white starts to paint.
-    expect(style.opacity).toBeGreaterThan(0);
+    // The floor is the lowest value measured to keep captures fast; the ceiling is where white starts to paint.
+    expect(style.opacity).toBeGreaterThanOrEqual(0.001);
     expect((style.opacity ?? 1) * 255).toBeLessThan(0.5);
   });
 });
