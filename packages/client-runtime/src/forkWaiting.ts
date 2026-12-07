@@ -100,20 +100,27 @@ export function forkWaitingLabel(items: ReadonlyArray<ForkWaitingItem>): string 
 }
 /* oxlint-enable t3code/no-untranslated-copy */
 
+export interface ForkWaiting {
+  readonly items: ReadonlyArray<ForkWaitingItem>;
+  /** Whether the conversation's card is open. */
+  readonly open: boolean;
+}
+
 /** What waited when the owner opened a conversation's card (by thread key), which stays open until all
     of that is dealt with. */
-export const forkWaitingOpenedAtom = Atom.family((key: string) =>
+const openedAtom = Atom.family((key: string) =>
   Atom.make<ReadonlySet<string>>(new Set<string>()).pipe(
     Atom.withLabel(`fork-waiting:opened:${key}`),
   ),
 );
 
-/** A client's live read of forkWaitingItems. Only a project's chat reads the thread list. */
+/** A client's live read of what waits; write to open or close the card. Only a project's chat reads
+    the thread list. */
 export function createForkWaitingAtom(shells: {
   readonly quietThreadShellAtom: (ref: ScopedThreadRef) => Atom.Atom<EnvironmentThreadShell | null>;
   readonly quietThreadShellsAtom: Atom.Atom<ReadonlyArray<EnvironmentThreadShell>>;
 }) {
-  const family = Atom.family((key: string) =>
+  const itemsAtom = Atom.family((key: string) =>
     Atom.make((get): ReadonlyArray<ForkWaitingItem> => {
       const host = get(shells.quietThreadShellAtom(parseThreadKey(key)));
       if (host === null) return [];
@@ -123,8 +130,22 @@ export function createForkWaitingAtom(shells: {
       );
     }).pipe(
       Atom.withEquality<ReadonlyArray<ForkWaitingItem>>(Equal.equals),
-      Atom.withLabel(`fork-waiting:${key}`),
+      Atom.withLabel(`fork-waiting:items:${key}`),
     ),
+  );
+  const family = Atom.family((key: string) =>
+    Atom.writable(
+      (get): ForkWaiting => {
+        const items = get(itemsAtom(key));
+        const opened = get(openedAtom(key));
+        return { items, open: items.some((item) => opened.has(item.id)) };
+      },
+      (context, open: boolean) =>
+        context.set(
+          openedAtom(key),
+          new Set(open ? context.get(itemsAtom(key)).map((item) => item.id) : []),
+        ),
+    ).pipe(Atom.withLabel(`fork-waiting:${key}`)),
   );
   return (ref: ScopedThreadRef) => family(threadKey(ref));
 }

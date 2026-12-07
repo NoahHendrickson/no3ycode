@@ -32,7 +32,7 @@ import { NO3Y_PICK_PROJECT_REASON } from "../../../fork/no3yInPlaceProject";
 import { No3yQueuedRunsBanner } from "../../../fork/No3yQueuedRunsBanner";
 /* fork:end fork-queued-runs-banner */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { No3yWaitingCard, useNo3yWaitingPill } from "../../../fork/No3yWaiting";
+import { No3yWaitingCard, useNo3yWaiting } from "../../../fork/No3yWaiting";
 /* fork:end fork-next-steps */
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import {
@@ -1052,7 +1052,14 @@ function ThreadDetailBody(
   });
   /* fork:end fork-composer-next-step */
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  const no3yWaiting = useNo3yWaitingPill(no3yBottomNav ? props.selectedThreadDetailRef : null);
+  const no3yWaiting = useNo3yWaiting({
+    threadRef: no3yBottomNav ? props.selectedThreadDetailRef : null,
+    keyboardVisible: isKeyboardVisible,
+    blocked:
+      props.activePendingApproval !== null ||
+      props.activePendingUserInput !== null ||
+      threadHandoffClosesComposer(props.selectedThread.handoff),
+  });
   /* fork:end fork-next-steps */
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   // The next-step and waiting pills (fork-composer-next-step, fork-next-steps) keep the feed clear of
@@ -1061,7 +1068,7 @@ function ThreadDetailBody(
     ? no3yStatus !== null ||
       no3yPullRequest !== null ||
       nextStep.step !== null ||
-      no3yWaiting !== null
+      no3yWaiting?.kind === "pill"
     : floatingStatus !== null;
   /* fork:end no3y-mobile-redesign */
   const showFloatingStatus =
@@ -2159,10 +2166,10 @@ function ThreadDetailBody(
                       </Animated.View>
                     ) : null}
                     {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
-                    {no3yBottomNav && !props.draftMode ? (
+                    {no3yWaiting?.kind === "card" ? (
                       <No3yWaitingCard
-                        environmentId={props.environmentId}
-                        threadId={props.selectedThread.id}
+                        items={no3yWaiting.items}
+                        onMinimize={no3yWaiting.onMinimize}
                       />
                     ) : null}
                     {/* fork:end fork-next-steps */}

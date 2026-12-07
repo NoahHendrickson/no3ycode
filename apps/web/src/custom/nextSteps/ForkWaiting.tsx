@@ -5,14 +5,12 @@
  * and approvals. The cards in the chat stay where they are.
  */
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { dismissForkOffer } from "@t3tools/client-runtime/fork-next-steps";
 import {
   createForkWaitingAtom,
   forkWaitingAtEnd,
   type ForkWaitingItem,
   forkWaitingLabel,
-  forkWaitingOpenedAtom,
 } from "@t3tools/client-runtime/fork-waiting";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
@@ -117,28 +115,15 @@ function WaitingSection(props: {
   );
 }
 
-/** What waits in a conversation, and whether its card is open. */
-function useForkWaiting(threadRef: ScopedThreadRef) {
-  const items = useAtomValue(waitingAtom(threadRef));
-  const openedAtom = forkWaitingOpenedAtom(scopedThreadKey(threadRef));
-  const opened = useAtomValue(openedAtom);
-  const setOpened = useAtomSet(openedAtom);
-  return {
-    items,
-    open: items.some((item) => opened.has(item.id)),
-    onOpen: () => setOpened(new Set(items.map((item) => item.id))),
-    onMinimize: () => setOpened(new Set<string>()),
-  };
-}
-
 /** Opens the card, once the chat no longer ends with what waits. */
 export function ForkWaitingChip(props: {
   readonly threadRef: ScopedThreadRef;
   readonly runs: ThreadStructure["runs"];
 }) {
-  const { items, open, onOpen } = useForkWaiting(props.threadRef);
+  const { items, open } = useAtomValue(waitingAtom(props.threadRef));
+  const setOpen = useAtomSet(waitingAtom(props.threadRef));
   if (open || forkWaitingAtEnd(items, props.runs)) return null;
-  return <ForkWaitingChipView label={forkWaitingLabel(items)} onOpen={onOpen} />;
+  return <ForkWaitingChipView label={forkWaitingLabel(items)} onOpen={() => setOpen(true)} />;
 }
 
 /** The open card, above the composer. */
@@ -146,8 +131,10 @@ export function ForkWaitingCard(props: {
   readonly threadRef: ScopedThreadRef;
   readonly host: ForkThreadHost | null;
 }) {
-  const { items, open, onMinimize } = useForkWaiting(props.threadRef);
+  const { items, open } = useAtomValue(waitingAtom(props.threadRef));
+  const setOpen = useAtomSet(waitingAtom(props.threadRef));
   if (!open) return null;
+  const onMinimize = () => setOpen(false);
   const several = items.length > 1;
   return (
     <ForkThreadHostContext value={props.host}>

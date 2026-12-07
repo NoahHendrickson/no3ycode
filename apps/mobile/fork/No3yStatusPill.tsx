@@ -72,7 +72,7 @@ import { no3yStatusSegments, type No3yStatusSegment } from "./no3yStatusSegments
 import { publishNo3yStatusSheet, type No3yStatusSheetModel } from "./no3yStatusSheetStore";
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT } from "./no3yMotion";
 import { forgetNo3yComposerHabit } from "./no3yComposerHabits";
-import type { No3yWaitingPill } from "./No3yWaiting";
+import type { No3yWaiting } from "./No3yWaiting";
 
 const NO_LINKS: ReadonlyArray<ThreadPullRequestLink> = [];
 const PILL_HEIGHT = 32;
@@ -112,7 +112,7 @@ interface No3yPillExtras {
   /** The thread's pull request as useThreadPr resolves it; the screen keeps the feed clear of it. */
   readonly pullRequest: ThreadPrPresentation | null;
   /** What still waits on the owner further up the chat (No3yWaiting.tsx); first in the row. */
-  readonly waiting: No3yWaitingPill | null;
+  readonly waiting: No3yWaiting | null;
   /** The thread's next step (useNo3yNextStep.ts), sent on tap; last in the row. */
   readonly nextStep: PickedComposerNextStep | null;
   readonly onSendNextStep: () => void;
@@ -224,7 +224,8 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
     transform: [{ translateY: -(lift?.value ?? 0) }],
   }));
 
-  const { nextStep, waiting } = props;
+  const { nextStep } = props;
+  const waiting = props.waiting?.kind === "pill" ? props.waiting : null;
   const hasPills = pills.length > 0 || nextStep !== null || waiting !== null;
   if (!hasPills && !props.showScrollToEnd) return null;
 
