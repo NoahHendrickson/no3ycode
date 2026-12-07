@@ -24,12 +24,16 @@ import { isListedSprint } from "../custom/bots/botThreads";
 import { botThreadsPanelBotId } from "../custom/bots/botWork";
 import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
+import {
+  SPRINT_PROJECTS_FILE,
+  withoutSprintProject,
+  withSprintProject,
+} from "../custom/sprints/sprintProjectsFile";
 import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
 import {
   SPRINT_CHANGE_PREVIEW_BYTES,
   SPRINT_FILE_PREVIEW_BYTES,
   SPRINT_HOOK_OUTPUT_LIMIT,
-  SPRINT_PROJECTS_FILE,
   SPRINT_RULES_VERSION,
   sprintRulesRefresh,
   sprintSeedFiles,
@@ -70,6 +74,7 @@ const identity = {
   folderPath: "/scratch/sprints/composer-redesign-sprint",
 };
 const otherProjects = [{ id: "project-docs", title: "Docs", root: "/docs" }];
+const apiProject = { id: "project-api", title: "API", root: "/api" };
 const seeded = sprintSeedFiles({
   ...identity,
   goal: "Redesign the composer for Flat Glass",
@@ -111,8 +116,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 18,
-  sha256: "9119d4ded97dc99f432550aace31ebd135ff229d5e183c4d01a3156ee9f00b31",
+  version: 19,
+  sha256: "9e63b632e406bc4052468ae7359c3fcc06beff72de48719fbe291d239dbdc376",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -394,6 +399,38 @@ describe("fork guard: fork-sprints", () => {
     expect(seededFile("AGENTS.md")).toContain(SPRINT_PROJECTS_FILE);
   });
 
+  it("tells the sprint once when the owner renames it or changes its folders", () => {
+    const { folder, write, runTurnHook: run, runSessionStart } = sprintFolder(seeded);
+    try {
+      run();
+      write(
+        "CLAUDE.md",
+        seededFile("CLAUDE.md").replace("# Composer redesign", "# Composer polish"),
+      );
+      const edited = withoutSprintProject(
+        withSprintProject(seededFile(SPRINT_PROJECTS_FILE), apiProject),
+        "project-docs",
+      );
+      write(SPRINT_PROJECTS_FILE, edited);
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/${SPRINT_PROJECTS_FILE}`, "");
+      write("CREW.md", "# Instructions\n");
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/CREW.md`, "");
+      // A fresh session in between keeps the lines that went.
+      runSessionStart();
+      const told = run();
+      expect(told).toContain("It is now called: Composer polish.");
+      expect(told).toContain(
+        "Your owner changed PROJECTS.md.\nIts new or changed lines:\n- API (id `project-api`, at `/api`)\nLines it no longer has:\n- Docs (id",
+      );
+      expect(told).toMatch(/Your owner changed CREW\.md\.\nLines it no longer has:\n/);
+      const next = run();
+      expect(next).not.toContain("Composer polish");
+      expect(next).not.toContain("PROJECTS.md");
+    } finally {
+      NodeFS.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it("pins the generated rules to their version", () => {
     const { rules, replace } = sprintRulesRefresh(identity, otherProjects);
     const generated = [{ relativePath: "CLAUDE.md", contents: rules }, ...replace];
@@ -411,11 +448,12 @@ describe("fork guard: fork-sprints", () => {
     );
   });
 
-  it("has Pull requests and Context tabs, and binary library files reach the disk", () => {
+  it("has Pull requests, Context and Settings tabs, and binary library files reach the disk", () => {
     expect(SPRINT_PANEL_TABS.map((tab) => tab.label)).toEqual([
       "Threads",
       "Pull requests",
       "Context",
+      "Settings",
     ]);
     expect(readSibling("../custom/sprints/useAddSprintContext.ts")).toContain(
       "encoding: file.encoding",

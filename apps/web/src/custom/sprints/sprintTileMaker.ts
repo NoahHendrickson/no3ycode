@@ -29,7 +29,7 @@ import { readPreparedConnection } from "~/state/session";
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
 import { quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
-import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintSeedFiles";
+import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintProjectsFile";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;

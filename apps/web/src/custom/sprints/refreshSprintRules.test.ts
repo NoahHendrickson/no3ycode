@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { previousRulesFile } from "../refreshFolderRules";
-import { refreshSprintRules } from "./refreshSprintRules";
+import { previousRulesFile, refreshSprintRules } from "./refreshSprintRules";
 import {
-  listedSprintProjects,
-  SPRINT_PROJECTS_FILE,
+  SPRINT_NAME_SEEN_FILE,
+  SPRINT_PROJECTS_SEEN_FILE,
   SPRINT_RULES_MARKER,
   sprintSeedFiles,
 } from "./sprintSeedFiles";
@@ -71,16 +70,18 @@ const OLD_RULES =
 describe("refreshSprintRules", () => {
   it("replaces an old sprint's generated files and never touches what it and its owner wrote", async () => {
     const old = folder({ ...OWNED, "CLAUDE.md": OLD_RULES, "AGENTS.md": "old pointer" });
-    expect(await refreshSprintRules(old.io, sprint)).toBe(true);
+    await refreshSprintRules(old.io, sprint);
     for (const [path, contents] of Object.entries(OWNED))
       expect(old.files.get(path)).toBe(contents);
     for (const path of GENERATED) expect(old.files.get(path)).toBe(current.get(path));
     expect(old.files.get(previousRulesFile(5))).toBe(OLD_RULES);
     expect(old.writes.at(-1)).toBe("CLAUDE.md");
+    // What the turn hook shows the owner's next change to the folders against.
+    expect(old.files.get(SPRINT_PROJECTS_SEEN_FILE)).toBe(OWNED["PROJECTS.md"]);
 
     // Current rules: nothing to do.
     const writes = old.writes.length;
-    expect(await refreshSprintRules(old.io, sprint)).toBe(false);
+    await refreshSprintRules(old.io, sprint);
     expect(old.writes).toHaveLength(writes);
   });
 
@@ -94,7 +95,7 @@ describe("refreshSprintRules", () => {
 
   it("counts rules without a marker as the oldest version", async () => {
     const old = folder({ "CLAUDE.md": "# Composer redesign\n\nOld rules." });
-    expect(await refreshSprintRules(old.io, sprint)).toBe(true);
+    await refreshSprintRules(old.io, sprint);
     expect(old.files.get(previousRulesFile(1))).toBe("# Composer redesign\n\nOld rules.");
     expect(old.files.get("CLAUDE.md")?.startsWith(SPRINT_RULES_MARKER)).toBe(true);
   });
@@ -107,31 +108,31 @@ describe("refreshSprintRules", () => {
 
   it("leaves rules a newer client wrote alone, so clients never roll each other back", async () => {
     const newer = folder({ "CLAUDE.md": "<!-- sprint-rules: 99 -->\n# Composer redesign\n" });
-    expect(await refreshSprintRules(newer.io, sprint)).toBe(false);
+    await refreshSprintRules(newer.io, sprint);
     expect(newer.writes).toEqual([]);
+  });
+
+  it("gives a renamed sprint its new name, old rules or current, and its hook the old one", async () => {
+    // A title may hold a line break; the heading is one line.
+    const renamed = { ...sprint, name: "Composer\n$& polish" };
+    const now = folder(Object.fromEntries(current));
+    await refreshSprintRules(now.io, renamed);
+    await refreshSprintRules(now.io, renamed);
+    expect(now.writes).toEqual(["CLAUDE.md"]);
+    expect(now.files.get("CLAUDE.md")).toBe(
+      current.get("CLAUDE.md")?.replace("# Composer redesign", () => "# Composer $& polish"),
+    );
+
+    const old = folder({ "CLAUDE.md": OLD_RULES });
+    await refreshSprintRules(old.io, renamed);
+    expect(old.files.get(SPRINT_NAME_SEEN_FILE)).toBe("Composer redesign\n");
+    expect(old.files.get("CLAUDE.md")).toBe(now.files.get("CLAUDE.md"));
   });
 
   it("leaves a folder with no CLAUDE.md alone: its sprint is still being created", async () => {
     // Creation seeds after the thread is made and tagged, so a refresh then must not race it.
     const seeding = folder({ "PLAN.md": OWNED["PLAN.md"] });
-    expect(await refreshSprintRules(seeding.io, sprint)).toBe(false);
+    await refreshSprintRules(seeding.io, sprint);
     expect(seeding.writes).toEqual([]);
-  });
-});
-
-describe("listedSprintProjects", () => {
-  it("reads back the projects PROJECTS.md was seeded with, titles with brackets included", () => {
-    const api = { id: "project-api", title: "API", root: "/api" };
-    const seeded = new Map(
-      sprintSeedFiles({
-        ...sprint,
-        otherProjects: [docs, api],
-        goal: "",
-        threadModel: null,
-        today: "2026-11-27",
-      }).map((file) => [file.relativePath, file.contents]),
-    );
-    expect(listedSprintProjects(seeded.get(SPRINT_PROJECTS_FILE) ?? "")).toEqual([docs, api]);
-    expect(listedSprintProjects("None.")).toEqual([]);
   });
 });

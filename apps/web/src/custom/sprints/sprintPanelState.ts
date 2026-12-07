@@ -17,6 +17,9 @@ export const SPRINT_PANEL_TABS = [
   { id: "pullRequests", label: "Pull requests" },
   // The goal, instructions, memory and library in one place (owner, 2026-12-05).
   { id: "context", label: "Context" },
+  // The name and the folders (owner, 2026-12-07).
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+  { id: "settings", label: "Settings" },
 ] as const;
 
 /** Room for the tabs and, on Threads, search, filter and sort beside the close button. */

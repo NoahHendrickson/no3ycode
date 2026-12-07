@@ -9186,6 +9186,17 @@
     CLAUDE.md imports it with `@PROJECTS.md`, so the sprint plans across them from its first
     turn and CLAUDE.md stays generated (fork-sprint-rules-refresh).
 
+    The panel's Settings tab (custom/sprints/SprintSettings; owner, 2026-12-07: "a settings for the
+    project so that I can like change the name of the project and like add related like repos or
+    folders") holds the name, which is the thread's title, and the folders: the base one, shown
+    only, and PROJECTS.md's, added and removed with the dialog's project menu. Each change saves as
+    it is made. A change to the folders reads PROJECTS.md fresh and touches only that project's
+    lines (custom/sprints/sprintProjectsFile), since the sprint and the owner write in the file
+    too: only T3 Code's line format counts, or a plain "title, id, path" line, never prose that
+    mentions a project; a removed project's line goes with the notes on and under it, and the
+    turn hook shows the sprint the lines that went (a copy in .claude/projects-seen.md, as for
+    CREW.md). Removing one changes nothing on disk.
+
     Its threads own their pull requests by default (the seeded CREW.md, new sprints only): open
     one when the change is ready, link and watch it, fix failing checks and answer reviews, but
     never merge, push to the default branch, delete, send or pay without the owner's approval;
@@ -9354,6 +9365,9 @@
     - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
     - apps/web/src/custom/sprints/NewSprintDialog.tsx
     - apps/web/src/custom/sprints/SprintGoal.tsx
+    - apps/web/src/custom/sprints/SprintSettings.tsx
+    - apps/web/src/custom/sprints/sprintProjectsFile.ts
+    - apps/web/src/custom/sprints/useSprintProjectChoices.ts
     - apps/web/src/custom/sprints/SprintThreadModel.tsx
     - apps/web/src/custom/sprints/sprintModel.ts
     - apps/web/src/custom/sprints/SprintModelPicker.tsx
@@ -9408,6 +9422,7 @@
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
     - apps/web/src/custom/sprints/sprintContextFiles.test.ts
+    - apps/web/src/custom/sprints/sprintProjectsFile.test.ts
     - packages/client-runtime/src/forkSprintFileEditor.test.ts
     - apps/web/src/custom/bots/botThreadsRowStatus.logic.test.ts
     - apps/web/src/custom/bots/BotThreadRowActions.browser.test.tsx
@@ -9432,26 +9447,27 @@
     listSidebarSprints), a client reads its CLAUDE.md. One whose marker is older than
     SPRINT_RULES_VERSION (no marker is version 1) is copied to .claude/CLAUDE.v<its version>.md,
     missing files are added, the generated files are rewritten and CLAUDE.md is written last
-    (refreshSprintRules, through the shared custom/refreshFolderRules). One migration step runs
+    (refreshSprintRules). One migration step runs
     first: rules up to version 5 listed the other projects in CLAUDE.md itself, so that list
     becomes the PROJECTS.md the refresh adds. A marker at or above the client's version is left
     alone, so an older client never rolls a newer one's rules back, and so is a folder with no
     CLAUDE.md: creation seeds a sprint after making and tagging its thread, so that sprint is
     still being seeded and must not be raced. A failed read or write leaves the old marker and is
-    retried a minute later at the earliest. Nothing announces an update: Claude Code reads hooks
+    retried a minute later at the earliest. The same refresh follows the sprint's name, which is its
+    thread's title: it runs again whenever a listed sprint's title changes, so a rename from the
+    Settings tab, the header, the sidebar or another device all count, once the machine's thread
+    list is live: a cached title may be an old name. Only CLAUDE.md's heading is rewritten, and the
+    turn hook tells the sprint when it differs from .claude/name-seen, the name it last saw. Nothing announces a rules update: Claude Code reads hooks
     when a session starts, so a running session keeps its loaded hooks and rules until Claude
     Code reloads them, and the next session has already loaded the new CLAUDE.md. A client from
     before Petals were removed never gives a sprint Petal rules: sprints are tagged `sprint`
     before `bot`, and such a client lists only `bot`-without-`sprint` threads as Petals.
-    custom/refreshFolderRules runs the refresh: it parses the `<!-- sprint-rules: N -->` marker,
-    backs up the old rules, adds what is missing, replaces, then writes CLAUDE.md;
     custom/useRefreshFolderRules holds the once-a-session and retry-a-minute-later rule, and
     custom/hostFolderFiles the refresh's quiet folder read and write, on the client-runtime
     forkHostFolderFiles the sprint's file writes share.
   tier: 4
   files:
     - packages/client-runtime/src/forkHostFolderFiles.ts
-    - apps/web/src/custom/refreshFolderRules.ts
     - apps/web/src/custom/useRefreshFolderRules.ts
     - apps/web/src/custom/hostFolderFiles.ts
     - apps/web/src/custom/sprints/refreshSprintRules.ts
@@ -9460,7 +9476,6 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
-    - apps/web/src/custom/refreshFolderRules.ts
     - apps/web/src/custom/useRefreshFolderRules.ts
     - apps/web/src/custom/hostFolderFiles.ts
   verify:
