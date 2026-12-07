@@ -100,8 +100,8 @@ import {
 import { SegmentedTab, SegmentedTabs } from "./SegmentedTabs";
 import { ScopeCheckboxItem } from "./SidebarV2ChromeRows";
 import { openSidebarThreadMenu, startSidebarThreadInProject } from "./sidebarActionsBridge";
-import { makeSplitDropHandlers, splitThreadDragSourceProps } from "./splitThreads/splitThreadDrag";
-import { closeSplitDraftAt } from "./splitThreads/splitPaneNavigation";
+import { splitThreadDragSourceProps, useSplitDropList } from "./splitThreads/splitThreadDrag";
+import { closeSplitDraftAt, openDroppedThread } from "./splitThreads/splitPaneNavigation";
 import { useSplitThreadStore } from "./splitThreads/splitThreadStore";
 import { resolveSidebarV2CardStatus } from "./sidebarV2CardStatus";
 import { SidebarV2StatusMark } from "./SidebarV2StatusIndicator";
@@ -436,17 +436,11 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
       .filter(splitPairable)
       .map((tab) => tab.threadKey),
   );
-  const splitDropHandlers = makeSplitDropHandlers({
+  const splitDropProps = useSplitDropList("tabs", {
     // A pair made while a thread is docked would stay hidden behind the dock.
     canPair: (threadKey) => !dockActive && splitPairableKeys.has(threadKey),
     openThreadKey,
-    openThread: (threadRef) => {
-      clearSidebarSelection();
-      return router.navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(threadRef),
-      });
-    },
+    openThread: (threadRef, replace) => openDroppedThread(router.navigate, threadRef, replace),
   });
   // Only a split's unfocused pane can hold a draft that is not the route's.
   const focusDraft = (draftId: DraftId) => {
@@ -633,7 +627,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
         aria-label="Active threads"
         // The min width keeps More (72px) and the halo padding on screen.
         className="-mx-1 -my-1 flex min-w-20 flex-1 items-center gap-1.5 overflow-hidden px-1 py-1"
-        {...splitDropHandlers}
+        {...splitDropProps}
       >
         {row.slots.length === 0 && row.overflow.length === 0 ? (
           <span className="px-1 text-xs text-muted-foreground">

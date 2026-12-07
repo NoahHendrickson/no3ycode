@@ -11,6 +11,7 @@ import {
 import {
   findSplitPair,
   pairSplitThreads,
+  planSplitDrop,
   resizeSplitPair,
   unpairSplitThread,
 } from "./splitThreadPairs";
@@ -61,6 +62,33 @@ describe("split pairs", () => {
     const pairs = pairSplitThreads([], a, b);
     expect(unpairSplitThread(pairs, b)).toEqual([]);
     expect(unpairSplitThread(pairs, c)).toBe(pairs);
+  });
+});
+
+describe("split drops", () => {
+  const split = { left: "a", right: "b" };
+
+  it("replaces a pane of the open split, or swaps the two", () => {
+    expect(planSplitDrop(split, "c", { side: "left" })).toEqual({
+      left: "c",
+      right: "b",
+      joins: "b",
+      replaces: true,
+      staying: "b",
+      stayingSide: "right",
+      incoming: "left",
+      displaced: "a",
+    });
+    const swapped = { left: "b", right: "a", replaces: true, displaced: null };
+    expect(planSplitDrop(split, "a", { side: "right" })).toMatchObject(swapped);
+    expect(planSplitDrop(split, "a", { side: "left" })).toBeNull();
+  });
+
+  it("gives the card dropped on the left pane, moving the open thread over for it", () => {
+    const moved = { left: "c", right: "a", replaces: false, staying: "a", incoming: "left" };
+    expect(planSplitDrop({ left: "a", right: "a" }, "a", { card: "c" })).toMatchObject(moved);
+    const elsewhere = { left: "d", right: "c", staying: null, displaced: null };
+    expect(planSplitDrop(split, "c", { card: "d" })).toMatchObject(elsewhere);
   });
 });
 

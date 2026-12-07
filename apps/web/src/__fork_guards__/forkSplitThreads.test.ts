@@ -151,7 +151,7 @@ describe("fork guard: fork-split-threads", () => {
     expect(sidebar).toContain(
       "canPair: (threadKey) => !dockActive && splitModel.pairable.has(threadKey),",
     );
-    expect(sidebar).toContain("{...splitDropHandlers}");
+    expect(sidebar).toContain("{...splitDropProps}");
     expect(sidebar).toContain("splitThreadDragSourceProps(threadKey,");
     // An open pair is one item: its row paints the open fill and its cards leave it alone.
     expect(sidebar).toContain("active={pairOpen}");

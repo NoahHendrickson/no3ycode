@@ -124,7 +124,13 @@ export function useSidebarPeekTrigger({
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       pointer = { x: event.clientX, y: event.clientY };
-      if (!isOverCard(event.target)) {
+      // A card being dragged to split (splitThreadDrag) holds the pointer on its grip.
+      const dragging =
+        event.target instanceof Element && event.target.hasAttribute("data-fork-split-grip");
+      const under = dragging
+        ? document.elementFromPoint(event.clientX, event.clientY)
+        : event.target;
+      if (!isOverCard(under)) {
         scheduleClose();
         return;
       }
