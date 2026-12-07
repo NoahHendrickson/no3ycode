@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 
 import { ForkQuestionCard } from "~/custom/ForkQuestionCard";
 import { ForkQuestionOption } from "~/custom/ForkQuestionOption";
+import { MinimizeQuestionButton } from "~/custom/minimizedQuestion";
 import { useComposerPendingUserInputCard } from "~/custom/useComposerPendingUserInputCard";
 import ChatMarkdown from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
@@ -32,6 +33,8 @@ interface PendingUserInputPanelProps {
   /** Back to the previous question; the card owns Previous and Submit. */
   onPrevious: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
+  /** Folds the card above the composer into a chip; an inline card scrolls away instead. */
+  onMinimize?: () => void;
   /** Drawn last inside the card: on a copy shown outside the thread, names that thread. */
   footer?: ReactNode;
   /** Under the options, above Submit: an inline card's typed answer (fork-thread-launch-cards). */
@@ -55,6 +58,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
   onAdvance,
   onPrevious,
   onDismiss,
+  onMinimize,
   footer,
   afterOptions,
   afterActions,
@@ -79,6 +83,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
       onAdvance={onAdvance}
       onPrevious={onPrevious}
       onDismiss={onDismiss}
+      onMinimize={onMinimize}
       footer={footer}
       afterOptions={afterOptions}
       afterActions={afterActions}
@@ -100,6 +105,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   onAdvance,
   onPrevious,
   onDismiss,
+  onMinimize,
   footer,
   afterOptions,
   afterActions,
@@ -117,6 +123,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   onAdvance: () => void;
   onPrevious: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
+  onMinimize: (() => void) | undefined;
   footer: ReactNode;
   afterOptions: ReactNode;
   afterActions: ReactNode;
@@ -174,25 +181,27 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               {questionIndex + 1}/{prompt.questions.length}
             </span>
           ) : null}
-          {prompt.dismissible ? (
-            // Async questions may be closed without a reply. The fork header is a
-            // plain row rather than upstream's disclosure trigger, so this is a
-            // real button and needs none of upstream's click/keydown containment.
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="-my-1 shrink-0"
-              aria-label={gt`Dismiss question without answering`}
-              title={gt`Dismiss question without answering`}
-              disabled={isResponding}
-              data-pending-user-input-dismiss
-              onClick={() => {
-                onDismiss(prompt.requestId);
-              }}
-            >
-              <XIcon />
-            </Button>
-          ) : null}
+          <div className="-my-1 flex shrink-0 items-center gap-1 empty:hidden">
+            {onMinimize ? <MinimizeQuestionButton onMinimize={onMinimize} /> : null}
+            {prompt.dismissible ? (
+              // Async questions may be closed without a reply. The fork header is a
+              // plain row rather than upstream's disclosure trigger, so this is a
+              // real button and needs none of upstream's click/keydown containment.
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={gt`Dismiss question without answering`}
+                title={gt`Dismiss question without answering`}
+                disabled={isResponding}
+                data-pending-user-input-dismiss
+                onClick={() => {
+                  onDismiss(prompt.requestId);
+                }}
+              >
+                <XIcon />
+              </Button>
+            ) : null}
+          </div>
         </>
       }
       hint={multiSelect ? "Select one or more" : "Select one"}

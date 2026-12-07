@@ -253,8 +253,9 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "4ba1159961a1f9c7",
-    "node": "318:655"
+    "hash": "1138bfa3f70af6e0",
+    "node": null,
+    "reason": "Kit frame 318:655 draws these cards, but its Question card (321:626) has no minimize chevron and its Status chip (321:869) no Answer question kind yet (2026-12-07): both need the Kit bridge, since their text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
     "hash": "e867fdbc9b006d16",

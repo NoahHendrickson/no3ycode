@@ -299,6 +299,7 @@ import {
 /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
    The alias resolves the override for TypeScript too, so its onPrevious prop type-checks. */
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
+import { ComposerQuestionChip, useMinimizedQuestion } from "~/custom/minimizedQuestion";
 /* fork:end fork-pending-user-input */
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -1494,7 +1495,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
-  const showComposerTopDrawer = pendingUserInputs.length > 0;
+  /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+  const [questionMinimized, setQuestionMinimized] = useMinimizedQuestion(
+    activePendingUserInput?.requestId ?? null,
+    composerFormRef,
+  );
+  const showComposerTopDrawer = pendingUserInputs.length > 0 && !questionMinimized;
+  /* fork:end fork-pending-user-input */
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile;
   const showComposerAttachAction =
     fileStagingLimit !== null &&
@@ -2611,6 +2618,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     submissionIntent?: ComposerSubmissionIntent,
     options?: { readonly afterDictation?: boolean; readonly fromShortcut?: boolean },
   ) => {
+    /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+       A minimized question is never answered unseen: every send opens its card instead. */
+    if (questionMinimized) {
+      event?.preventDefault();
+      setQuestionMinimized(false);
+      return false;
+    }
+    /* fork:end fork-pending-user-input */
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;
@@ -4503,7 +4518,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         approvalPending={activePendingApproval !== null}
         collapsedMobile={isComposerCollapsedMobile}
         context={props.contextStrip}
-        statusChips={props.statusChips}
+        /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+        statusChips={
+          <>
+            {questionMinimized ? (
+              <ComposerQuestionChip
+                focusDefault={isChoiceOnlyPendingQuestion}
+                onOpen={() => setQuestionMinimized(false)}
+              />
+            ) : null}
+            {props.statusChips}
+          </>
+        }
+        /* fork:end fork-pending-user-input */
         /* The queue pill's twin, here so the new agent screen gets it too. */
         persistentChips={
           <>
@@ -4555,6 +4582,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         onAdvance={() => submitComposerStable()}
                         submitDisabledReason={primaryActionSendDisabledReason}
                         onPrevious={onPreviousActivePendingUserInputQuestion}
+                        onMinimize={() => setQuestionMinimized(true)}
                         /* fork:end fork-pending-user-input */
                         onDismiss={onDismissActivePendingUserInput}
                       />
@@ -4850,8 +4878,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               : gt`Send a message to decline and redirect the agent`
                             : activePendingProgress
                               ? isChoiceOnlyPendingQuestion
-                                ? gt`Choose an option above`
-                                : activePendingProgress.activeQuestion?.options.length === 0
+                                ? /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+                                  questionMinimized
+                                  ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
+                                    "Open the question to answer"
+                                  : /* fork:end fork-pending-user-input */
+                                    gt`Choose an option above`
+                                : /* fork:begin fork-pending-user-input */
+                                  questionMinimized ||
+                                    /* fork:end fork-pending-user-input */
+                                    activePendingProgress.activeQuestion?.options.length === 0
                                   ? gt`Type your answer`
                                   : /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
                                     // One line, so it never wraps beside the composer's controls.

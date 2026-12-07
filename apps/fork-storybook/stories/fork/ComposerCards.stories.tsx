@@ -22,6 +22,7 @@ import { useUsageLimitRecoveryBannerItem } from "~/components/chat/UsageLimitRec
 import { ComposerQueuedChip } from "~/custom/ComposerQueuedChip";
 import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
 import { ForkQueuedRunsBanner } from "~/custom/ForkQueuedRunsBanner";
+import { ComposerQuestionChip } from "~/custom/minimizedQuestion";
 import { useResumeCompactionBanner } from "~/custom/useResumeCompactionBanner";
 import { useThreadStateBanners } from "~/custom/useThreadStateBanners";
 import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
@@ -240,6 +241,7 @@ function Question(props: {
   initialIndex?: number;
   isResponding?: boolean;
   disabled?: boolean;
+  onMinimize?: () => void;
 }) {
   const [answers, setAnswers] = useState<Answers>(props.initialAnswers ?? {});
   const [index, setIndex] = useState(props.initialIndex ?? 0);
@@ -268,9 +270,28 @@ function Question(props: {
           onAdvance={() => setIndex(Math.min(index + 1, props.prompt.questions.length - 1))}
           onPrevious={() => setIndex(Math.max(index - 1, 0))}
           onDismiss={noop}
+          onMinimize={props.onMinimize ?? noop}
         />
       </ComposerBanner.Root>
     </ComposerBanner.Attachment>
+  );
+}
+
+function MinimizableQuestion() {
+  const [minimized, setMinimized] = useState(false);
+  return (
+    <Composer
+      banners={
+        minimized ? null : (
+          <Question prompt={QUESTION_SINGLE} onMinimize={() => setMinimized(true)} />
+        )
+      }
+      statusChips={
+        minimized ? (
+          <ComposerQuestionChip focusDefault={false} onOpen={() => setMinimized(false)} />
+        ) : null
+      }
+    />
   );
 }
 
@@ -429,12 +450,14 @@ export const Approval: Story = {
 };
 
 /** The question card: the question heads it, then its options, then Submit (or Next and
-    Previous across several). Picking an option never submits. */
+    Previous across several). Picking an option never submits. Its chevron minimizes it into the
+    Answer question chip above the composer, which opens it again. */
 export const QuestionCard: Story = {
   name: "Question",
   render: () => (
     <Stack gap={4}>
-      <Composer banners={<Question prompt={QUESTION_SINGLE} />} />
+      <MinimizableQuestion />
+      <Composer statusChips={<ComposerQuestionChip focusDefault={false} onOpen={noop} />} />
       <Composer
         banners={
           <Question

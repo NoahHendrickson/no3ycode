@@ -5428,13 +5428,17 @@
     tokens with changed-files) keep Previous/Next at 24px; compact Previous
     is pinned to a 24×24 square.
     Upstream's v0.0.33 disclosure header (#6773, collapse the question prompt
-    from its header) is deliberately not ported: the fork card has its own
-    Questions header and no collapse affordance, and its guard asserts the
-    shared outcome — question and options visible without interaction —
-    instead of upstream's toggle markup (upstream's navigation and
-    permissions browser tests render the shadow too). Revisit if long prompts start
-    crowding the fork card. Upstream's #8734 restyle of that header onto
-    ComposerBanner rows was declined on the same grounds.
+    from its header) is not ported, nor #8734's restyle of it onto
+    ComposerBanner rows. Instead a chevron beside the question minimizes the
+    card above the composer into an "Answer question" chip, first in the chip
+    row (custom/minimizedQuestion.tsx; owner picked the chip on 2026-12-07).
+    Minimizing answers and dismisses nothing, is kept per request (so it
+    survives leaving the thread, and a new question opens in full), and turns
+    the number keys off. Typing still writes the answer, but every send
+    (Enter, the arrow, dictation) opens the card instead, and the rest of the
+    press that opened it (a double-click, a held Enter) never reaches Submit,
+    which opens under the chip. Inline cards have no chevron: they scroll with
+    the transcript.
     Since upstream #7150 the panel renders in the attached top drawer, which
     upstream already paints transparent, so the fork no longer clears a
     muted strip around it; ChatComposer carries no hunk for this entry.
@@ -5468,6 +5472,7 @@
     - apps/web/src/custom/useComposerPendingUserInputCard.ts
     - apps/web/src/custom/ForkQuestionOption.tsx
     - apps/web/src/custom/ForkQuestionCard.tsx
+    - apps/web/src/custom/minimizedQuestion.tsx
     - apps/web/src/overrides/components/chat/ComposerPendingUserInputPanel.tsx
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
@@ -5480,7 +5485,8 @@
     # In question mode the composer keeps only a round arrow (data-fork-pending-user-input-action
     # "advance"); Previous and Submit moved into the card.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
-    # Hands the card onPrevious, through the override-resolving alias import.
+    # Hands the card onPrevious and onMinimize, through the override-resolving alias import; draws
+    # the minimized card's chip and opens the card instead of sending while it is minimized.
     - apps/web/src/components/chat/ChatComposer.tsx
     # Upstream's onPreviousPendingQuestion is gone from the composer's actions and their tests.
     - apps/web/src/components/chat/ComposerFooterControls.tsx
@@ -5491,7 +5497,7 @@
     - packages/client-runtime/src/state/pendingUserInput.test.ts
     # Swaps in the no3y iPhone card.
     - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
-    # Fenced: a choice-only question moves composer focus to the card's first option, not Dismiss.
+    # Fenced: a minimized question keeps its answer and opens instead of sending it.
     - apps/web/src/components/ChatView.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/forkPendingUserInput.test.ts
