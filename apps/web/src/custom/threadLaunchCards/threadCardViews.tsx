@@ -365,7 +365,8 @@ const MERGE_STAGE_TONE: Record<ForkMergeLineTone, string> = {
   failed: "text-destructive",
 };
 
-/** One PR of a merge card: its thread's mark, its chip, its thread's title, and where it stands. */
+/** One PR of a merge card: its chip, its thread's mark and title, and where it stands. The chips
+    share a column of the card's list, so the threads line up whatever each chip's width. */
 export function ForkMergeCardLineView(props: {
   readonly mark: ReactNode;
   readonly chip: ReactNode;
@@ -384,29 +385,31 @@ export function ForkMergeCardLineView(props: {
   return (
     <li
       className={cn(
-        "flex min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
-        stacked ? "min-h-11 gap-2 py-1" : "min-h-14 gap-3 py-3",
+        "min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
+        stacked ? "flex min-h-11 gap-2 py-1" : "col-span-full grid min-h-14 grid-cols-subgrid py-3",
       )}
       data-fork-merge-card-line={props.tone}
     >
-      {stacked ? null : props.chip}
-      <button
-        type="button"
-        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
-        onClick={props.onOpenThread}
-      >
-        {props.mark}
-        <span className="truncate">{props.title}</span>
-      </button>
-      {stacked ? props.chip : null}
-      {props.note === undefined ? null : (
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
-      )}
-      {props.action != null ? (
-        <span className="flex shrink-0">{props.action}</span>
-      ) : (
-        <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
-      )}
+      {stacked ? null : <span className="flex">{props.chip}</span>}
+      <div className={stacked ? "contents" : "flex min-w-0 items-center gap-3"}>
+        <button
+          type="button"
+          className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
+          onClick={props.onOpenThread}
+        >
+          {props.mark}
+          <span className="truncate">{props.title}</span>
+        </button>
+        {stacked ? props.chip : null}
+        {props.note === undefined ? null : (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
+        )}
+        {props.action != null ? (
+          <span className="flex shrink-0">{props.action}</span>
+        ) : (
+          <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+        )}
+      </div>
     </li>
   );
 }
@@ -469,7 +472,16 @@ export function ForkMergeCardView(props: {
       data-fork-merge-card={props.kind}
     >
       {header}
-      {folded ? null : <ul className="border-t border-border">{props.lines}</ul>}
+      {folded ? null : (
+        <ul
+          className={cn(
+            "border-t border-border",
+            props.kind !== "needs-you" && "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3",
+          )}
+        >
+          {props.lines}
+        </ul>
+      )}
     </div>
   );
 }

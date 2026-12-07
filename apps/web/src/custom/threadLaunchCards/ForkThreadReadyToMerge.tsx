@@ -80,7 +80,7 @@ export function ForkThreadReadyToMerge(props: {
 
 /** One PR of a thread as the composer's own chip, scoped to that PR alone: with the thread's other
     PRs the badge would read as a stack or "+N". */
-function ForkLinkPullRequestChip(props: {
+export function ForkLinkPullRequestChip(props: {
   readonly thread: EnvironmentThreadShell;
   readonly link: ThreadPullRequestLink;
   readonly onOpenThread: () => void;

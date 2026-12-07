@@ -6235,8 +6235,10 @@
     Merge PR card each (client-runtime forkMergeCards). A queue is threads that wait on another
     launched thread's PR: they watch, or watched, it without owning it (the link's watch or
     endedWatch; a link kept for context is no wait). Its card is a checklist in merge order, each
-    line the thread's mark, its own PR's chip, its title and where the PR stands ("After #661",
-    "Checks running", "Merged"…), folding to one line once every PR has merged or closed, led by
+    line its own PR's chip, the ready card's (ForkLinkPullRequestChip; owner, 2026-12-07: "that
+    should use the same PR chip as when it's just one", the "needs you" card's ready lines too),
+    then the thread's mark and title, lined up past the widest chip, and where the PR stands
+    ("After #661", "Checks running", "Merged"…), folding to one line once every PR has merged or closed, led by
     the merged PR icon in its chip's purple when all of them merged (owner, 2026-12-07). A
     queued thread's row, its "Failed" line included, gives way to its line on purpose: the mark
     still wears the thread's status. Two or more launched threads showing a ready card, in no
