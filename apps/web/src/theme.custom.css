@@ -3005,7 +3005,8 @@
       [data-slot$="dialog-viewport"],
       [data-slot="sheet-viewport"]
     )
-    ~ [data-base-ui-portal] {
+    ~ [data-base-ui-portal],
+  & .dropdown-glass[data-theme-editor-panel] {
     --glass-opacity: 100%;
     --fork-popup-fill: var(--popover);
     --fork-popup-filter: none;

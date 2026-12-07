@@ -5001,7 +5001,7 @@
     header's menu, the Usage overlay and the Dictate tooltip are on it by
     their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
     fill in every theme, and popups opened from a dialog or sheet are solid on
-    --popover (owner, 2026-12-07); only whole-window vibrancy keeps its
+    --popover (owner, 2026-12-07), as is the theme editor's color picker; only whole-window vibrancy keeps its
     material for both. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
     recipe — the vessel wash (--fork-composer-vessel-bg, 6% white under
@@ -5197,7 +5197,8 @@
     that picture under the composer's tint instead. A popup opened from a
     dialog or sheet sits on that surface, so it takes neither stamp. In sidebar-only
     Liquid Glass mode dialogs and the popups opened from them are solid
-    (fork-popup-surface) and never cut or stamped, and dialog and sheet
+    (fork-popup-surface) and never cut or stamped (except a shared tooltip,
+    which portals from the app root and can still cut over the sidebar), and dialog and sheet
     backdrops transition only opacity in every mode, so a mask never slides
     into place. In sidebar-only Liquid Glass mode, [data-fork-row-hover-card] never cuts a hole through #root or
     stamps over the sidebar (so a card briefly inside the sidebar before

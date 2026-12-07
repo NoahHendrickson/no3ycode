@@ -50,7 +50,8 @@ const PORTAL_SELECTOR = "[data-base-ui-portal]";
     glass or a draft's picture. theme.custom.css paints them solid through the same selector. A
     nested sheet or command dialog renders no backdrop, and a route modal's viewport has no slot. */
 export const MODAL_CHILD_PORTAL_SELECTOR = `:is([data-slot$="dialog-backdrop"], [data-slot$="dialog-viewport"], [data-slot="sheet-viewport"]) ~ ${PORTAL_SELECTOR}`;
-export const NOT_OPENED_FROM_MODAL = `:not(${MODAL_CHILD_PORTAL_SELECTOR} *)`;
+/** The theme editor is a solid dialog inside #root, so its popups carry its own attribute. */
+export const NOT_OPENED_FROM_MODAL = `:not(${MODAL_CHILD_PORTAL_SELECTOR} *, [data-theme-editor-panel])`;
 
 /** The Settings and Usage route modals (AppRouteModal). */
 const ROUTE_MODAL_ARM = '[data-slot="dialog-popup"][data-app-modal]';

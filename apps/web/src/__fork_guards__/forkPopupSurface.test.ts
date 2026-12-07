@@ -260,7 +260,9 @@ describe("fork guard: fork-popup-surface", () => {
           flat(rule.selector).replace(/\(\s+/gu, "(").replace(/\s+\)/gu, ")").trim() === selector,
       )?.body;
     expect(body(`${MARKER} .dialog-glass`)).toContain("--glass-opacity: 100%;");
-    const menus = body(`${MARKER} ${MODAL_CHILD_PORTAL_SELECTOR}`);
+    const menus = body(
+      `${MARKER} ${MODAL_CHILD_PORTAL_SELECTOR}, ${MARKER} .dropdown-glass[data-theme-editor-panel]`,
+    );
     expect(menus).toContain("--fork-popup-fill: var(--popover);");
     expect(menus).toContain("--glass-opacity: 100%;");
     expect(
