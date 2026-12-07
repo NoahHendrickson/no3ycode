@@ -399,7 +399,11 @@
     background-color: var(--sidebar-row-hover);
   }
 
-  & :is([data-fork-thread-tab][data-active="true"], [data-fork-segmented-tab][data-pressed]) {
+  &
+    :is(
+      [data-fork-thread-tab]:is([data-active="true"], [data-fork-split-drop-target]),
+      [data-fork-segmented-tab][data-pressed]
+    ) {
     --foreground: var(--fork-inlet-panel-foreground);
     --muted-foreground: var(--fork-inlet-panel-muted);
     --contrast-foreground: var(--fork-inlet-panel-foreground);
@@ -448,8 +452,9 @@
   li[data-fork-split-pair][data-active],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"]
   [data-sidebar-version="v2"]
-  [data-fork-split-drag-image]
-  > * {
+  :is([data-fork-split-drop-target], [data-fork-split-drop-target] [data-fork-thread-row]),
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"]
+  :is([data-fork-split-carried], [data-fork-split-carried] > *) {
   --foreground: var(--fork-inlet-panel-foreground);
   --sidebar-foreground: var(--fork-inlet-panel-foreground);
   --muted-foreground: var(--fork-inlet-panel-muted);
@@ -472,8 +477,12 @@
    it reads as the same amber as the other rows; keep it off burnt orange. */
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
-  [data-sidebar-version="v2"]
-  :is([data-fork-thread-row][aria-current="page"], li[data-fork-split-pair][data-active]) {
+  :is(
+    [data-sidebar-version="v2"] [data-fork-thread-row][aria-current="page"],
+    [data-sidebar-version="v2"] li[data-fork-split-pair][data-active],
+    [data-fork-split-drop-target],
+    [data-fork-split-carried]
+  ) {
   --sidebar-v2-status-working: #047857;
   --sidebar-v2-status-done: #1d4ed8;
   --sidebar-v2-status-approval: #e0a526;

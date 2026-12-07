@@ -64,7 +64,9 @@
         :is([class~="bg-sidebar-row-active"], [class~="bg-sidebar-row-selected"]):not(
           [data-fork-thread-row][data-popup-open]
         ),
-      [data-fork-thread-tabs] [data-fork-thread-tab][data-active="true"]
+      [data-fork-thread-tabs] [data-fork-thread-tab][data-active="true"],
+      :is([data-sidebar-version="v2"], [data-fork-thread-tabs])
+        :is([data-fork-split-drop-target], [data-fork-split-carried])
     ) {
     --info-foreground: var(--fork-texture-blue-deep);
 

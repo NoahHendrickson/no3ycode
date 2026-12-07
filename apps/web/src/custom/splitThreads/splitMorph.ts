@@ -11,8 +11,14 @@ import { findSplitPair } from "./splitThreadPairs";
 import { useSplitThreadStore } from "./splitThreadStore";
 
 const MORPH_ATTRIBUTE = "data-fork-split-morph";
+/** On the root while a drop's panes move: the side the dragged thread took. */
+const SIDE_ATTRIBUTE = "data-fork-split-morph-side";
+/** On the root for a drop: where the card was let go. */
+const INTO_ATTRIBUTE = "data-fork-split-morph-into";
+const PANE_STAY = "fork-split-pane-stay";
+const PANE_IN = "fork-split-pane-in";
 const ITEM_ATTRIBUTE = "data-fork-split-item";
-const PAIR_SELECTOR = "[data-fork-split-pair], [data-fork-split-tab-group]";
+export const PAIR_SELECTOR = "[data-fork-split-pair], [data-fork-split-tab-group]";
 // The sidebar list's rows and the tab strip's tabs, outside any pair.
 const ROW_SELECTOR = "[data-fork-thread-list] li, [data-fork-thread-tabs] nav > *";
 
@@ -21,10 +27,22 @@ const onScreen = (element: Element) => {
   return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
 };
 
+/** A named row paints over the page for the morph, so one the list clips must not show by name. */
+const unclipped = (row: Element) => {
+  const list = row.closest('[data-slot="scroll-area-viewport"]')?.getBoundingClientRect();
+  const rect = row.getBoundingClientRect();
+  return list === undefined || (rect.top >= list.top && rect.bottom <= list.bottom);
+};
+
 const nameAs = (
   element: HTMLElement,
   name: string,
-  kind: "fork-split-morph" | "fork-split-row",
+  kind:
+    | "fork-split-morph"
+    | "fork-split-morph fork-split-pair"
+    | "fork-split-row"
+    | "fork-split-row fork-split-row-in"
+    | "fork-split-pane",
 ) => {
   element.style.viewTransitionName = name;
   element.style.setProperty("view-transition-class", kind);
@@ -45,13 +63,47 @@ function nameRows(keys: readonly string[]): HTMLElement[] {
       !row.parentElement?.closest(PAIR_SELECTOR) &&
       onScreen(row),
   );
-  rows.forEach((row, index) => nameAs(row, `fork-split-row-${index}`, "fork-split-row"));
+  // Read before any name is written. A row coming in from under the list's edge fades in, clear
+  // of the one sliding out of its place.
+  const kinds = rows.map((row) =>
+    unclipped(row) ? "fork-split-row" : "fork-split-row fork-split-row-in",
+  );
+  rows.forEach((row, index) => nameAs(row, `fork-split-row-${index}`, kinds[index]!));
   return rows;
 }
 
 type TransitionDocument = Document & {
-  startViewTransition?: (update: () => Promise<void>) => { readonly finished: Promise<void> };
+  startViewTransition?: (update: () => Promise<void>) => SplitMorph;
 };
+
+interface SplitMorph {
+  readonly finished: Promise<void>;
+  readonly skipTransition: () => void;
+}
+
+let running: SplitMorph | null = null;
+
+/** Jumps a morph still playing to its end, so a new drag starts from the settled page. */
+export const finishSplitMorph = () => running?.skipTransition();
+
+export type SplitSide = "left" | "right";
+
+/** What a drag let go of (splitThreadDrag), still drawn where it was dropped. */
+interface Drop {
+  readonly into: "card" | "chat";
+  /** The carried card, which opens into the new pane when dropped on the chat. */
+  readonly card: HTMLElement;
+  /** The thread the dragged one joins: its row becomes the pair's. */
+  readonly joins: string;
+  /** Null when no open pane stays open. */
+  readonly panes: { readonly staying: HTMLElement; readonly side: SplitSide } | null;
+}
+
+/** The workspace on one side of the column; a chat on its own is on both. */
+export const paneRootAt = (side: SplitSide) =>
+  document.querySelector<HTMLElement>(
+    `[data-fork-split-threads] > [data-fork-split-side="${side}"] [data-fork-workspace-root], [data-fork-thread-panes]:not([data-fork-split-threads]) > :not([data-fork-split-pane="floating"]) [data-fork-workspace-root]`,
+  );
 
 // The longest the morph holds the page for a route change: no frame paints until it ends.
 const ROUTE_WAIT_MS = 200;
@@ -59,8 +111,9 @@ const ROUTE_WAIT_MS = 200;
 /** While true, other list motion stands down so the morph captures the settled layout. */
 export const isSplitMorphing = () => document.documentElement.hasAttribute(MORPH_ATTRIBUTE);
 
-/** Names each involved, visible item and the pair rows holding them; returns the named. */
-function nameInvolved(keys: readonly string[]): HTMLElement[] {
+/** Names each involved, visible item and the pair rows holding them; returns the named.
+    A key in `joined` shows only as part of its pair row. */
+function nameInvolved(keys: readonly string[], joined: readonly string[] = []): HTMLElement[] {
   const named: HTMLElement[] = [];
   const seen = new Set<string>();
   for (const element of document.querySelectorAll<HTMLElement>(`[${ITEM_ATTRIBUTE}]`)) {
@@ -68,27 +121,72 @@ function nameInvolved(keys: readonly string[]): HTMLElement[] {
     // One name per key: the sidebar and the tab strip both carry it, but only one shows.
     if (index < 0 || seen.has(keys[index]!) || !onScreen(element)) continue;
     seen.add(keys[index]!);
-    nameAs(element, `fork-split-item-${index}`, "fork-split-morph");
-    named.push(element);
+    if (!joined.includes(keys[index]!)) {
+      nameAs(element, `fork-split-item-${index}`, "fork-split-morph");
+      named.push(element);
+    }
     const pairRow = element.closest<HTMLElement>(PAIR_SELECTOR);
     if (pairRow && !named.includes(pairRow)) {
       // A pair row is named for its members, so the old and new pairs differ.
       const members = [...pairRow.querySelectorAll(`[${ITEM_ATTRIBUTE}]`)]
         .map((member) => keys.indexOf(member.getAttribute(ITEM_ATTRIBUTE) ?? ""))
         .join("-");
-      nameAs(pairRow, `fork-split-pair-${members}`, "fork-split-morph");
+      nameAs(pairRow, `fork-split-pair-${members}`, "fork-split-morph fork-split-pair");
       named.push(pairRow);
     }
   }
   return named;
 }
 
+/** Before a drop's update. The dragged thread's own row only closes up: the drop starts from the
+    carried card and from the row it joins, which is the pair's row from here on. */
+function nameDropped(keys: readonly string[], pair: readonly string[], drop: Drop): HTMLElement[] {
+  const joined = [...document.querySelectorAll<HTMLElement>(`[${ITEM_ATTRIBUTE}]`)].find(
+    (item) => item.getAttribute(ITEM_ATTRIBUTE) === drop.joins && onScreen(item),
+  );
+  const named = nameInvolved(keys, pair);
+  if (joined) {
+    const row = joined.closest<HTMLElement>(PAIR_SELECTOR) ?? joined;
+    const members = pair.map((key) => keys.indexOf(key)).join("-");
+    nameAs(row, `fork-split-pair-${members}`, "fork-split-morph fork-split-pair");
+    named.push(row);
+  }
+  if (drop.into === "chat") {
+    nameAs(drop.card, PANE_IN, "fork-split-pane");
+    named.push(drop.card);
+  }
+  if (drop.panes) {
+    nameAs(drop.panes.staying, PANE_STAY, "fork-split-pane");
+    named.push(drop.panes.staying);
+  }
+  return named;
+}
+
+/** After it: the pane that stayed, and the one that came in. */
+function nameDroppedPanes(side: SplitSide): HTMLElement[] {
+  const staying = paneRootAt(side === "left" ? "right" : "left");
+  const incoming = paneRootAt(side);
+  // A route change too slow for the morph leaves one pane on both sides.
+  if (!staying || !incoming || staying === incoming) return [];
+  nameAs(staying, PANE_STAY, "fork-split-pane");
+  nameAs(incoming, PANE_IN, "fork-split-pane");
+  return [staying, incoming];
+}
+
+function markDrop(root: HTMLElement, drop: Drop | undefined) {
+  for (const attribute of [SIDE_ATTRIBUTE, INTO_ATTRIBUTE]) root.removeAttribute(attribute);
+  if (!drop) return;
+  root.setAttribute(INTO_ATTRIBUTE, drop.into);
+  if (drop.panes) root.setAttribute(SIDE_ATTRIBUTE, drop.panes.side);
+}
+
 /** Runs `update` (a pair or unpair of `refs`) inside the morph, or directly where
     view transitions are unavailable. A promise it returns (a route change) joins the end
-    state if it settles quickly. */
+    state if it settles quickly. After a drop the panes move too. */
 export function morphSplitPairs(
   refs: readonly ScopedThreadRef[],
   update: () => Promise<unknown> | void,
+  drop?: Drop,
 ): void {
   const transitionDocument = document as TransitionDocument;
   if (!transitionDocument.startViewTransition) {
@@ -108,7 +206,9 @@ export function morphSplitPairs(
     ),
   ];
   const root = document.documentElement;
-  let named = nameInvolved(keys);
+  const pair = refs.map((ref) => scopedThreadKey(ref));
+  let named = drop ? nameDropped(keys, pair, drop) : nameInvolved(keys);
+  markDrop(root, drop);
   const rows = nameRows(keys);
   root.setAttribute(MORPH_ATTRIBUTE, "");
   const transition = transitionDocument.startViewTransition(async () => {
@@ -120,11 +220,18 @@ export function morphSplitPairs(
     if (pending instanceof Promise) {
       await Promise.race([pending, new Promise((resolve) => setTimeout(resolve, ROUTE_WAIT_MS))]);
     }
-    named = nameInvolved(keys);
+    named = nameInvolved(keys, drop ? pair : []);
+    rows.filter((row) => !unclipped(row)).forEach(unname);
+    if (drop?.panes) named.push(...nameDroppedPanes(drop.panes.side));
   });
+  running = transition;
   void transition.finished.finally(() => {
     named.forEach(unname);
     rows.forEach(unname);
+    // A later morph skips this one and owns the root's marks now.
+    if (running !== transition) return;
+    running = null;
     root.removeAttribute(MORPH_ATTRIBUTE);
+    markDrop(root, undefined);
   });
 }
