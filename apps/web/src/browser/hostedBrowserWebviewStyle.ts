@@ -19,7 +19,10 @@ export interface HostedBrowserWebviewWrapperStyle {
 
 const HIDDEN_BROWSER_WEBVIEW_OFFSET = -100_000;
 // Translucent themes show the parked guest through the app; 0 would let the compositor skip it and stall captures.
-const PARKED_BROWSER_WEBVIEW_OPACITY = 0.01;
+/* fork:begin fork-glass-preview-parking — see .fork/customizations.yaml#fork-glass-preview-parking */
+// Upstream's 0.01 still paints a white page at 3/255, a visible rectangle on Glass; 0.001 rounds to 0.
+const PARKED_BROWSER_WEBVIEW_OPACITY = 0.001;
+/* fork:end fork-glass-preview-parking */
 
 export function resolveHostedBrowserWebviewWrapperStyle(input: {
   readonly active: boolean;
