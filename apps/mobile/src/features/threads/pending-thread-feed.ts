@@ -16,6 +16,9 @@ import { m, type MessageResolver } from "../../i18n/messages";
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
 import type { No3yHostFeedEntry, No3yThreadRow } from "../../../fork/no3yThreadRows";
 /* fork:end no3y-sprint-transcript-rows */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { cacheLast } from "../../../fork/no3yPerfCache";
+/* fork:end fork-perf-optimizations */
 import type {
   AcknowledgedThreadMessage,
   QueuedThreadMessage,
@@ -91,41 +94,51 @@ export type GroupedThreadFeedRow = ThreadFeedRow & {
 export function createThreadFeedGrouping() {
   const rows = new WeakMap<ThreadFeedRow, GroupedThreadFeedRow>();
   const ungrouped = resolveUserMessageGrouping(undefined, undefined, undefined);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const group = cacheLast(
+    (
+      feed: ReadonlyArray<ThreadFeedRow>,
+      workflowOpeningMessageId: string | undefined,
+      setupAnchorIndex: number | undefined,
+    ): ReadonlyArray<GroupedThreadFeedRow> => {
+      const groupingMessage = (index: number) => {
+        const entry = feed[index];
+        return entry?.type === "message" &&
+          entry.message.role === "user" &&
+          !isCompactionCommandFeedEntry(entry) &&
+          entry.message.id !== workflowOpeningMessageId
+          ? entry.message
+          : undefined;
+      };
+      return feed.map((entry, index) => {
+        const message = groupingMessage(index);
+        const grouping =
+          message === undefined
+            ? ungrouped
+            : resolveUserMessageGrouping(
+                message,
+                index - 1 === setupAnchorIndex ? undefined : groupingMessage(index - 1),
+                index === setupAnchorIndex ? undefined : groupingMessage(index + 1),
+              );
+        const previous = rows.get(entry);
+        if (
+          previous?.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
+          previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
+          previous.userMessageGrouping.continuesSteer === grouping.continuesSteer
+        )
+          return previous;
+        const row = { ...entry, userMessageGrouping: grouping };
+        rows.set(entry, row);
+        return row;
+      });
+    },
+  );
   return (
     feed: ReadonlyArray<ThreadFeedRow>,
     options: { readonly workflowOpeningMessageId?: string; readonly setupAnchorIndex?: number },
-  ): ReadonlyArray<GroupedThreadFeedRow> => {
-    const groupingMessage = (index: number) => {
-      const entry = feed[index];
-      return entry?.type === "message" &&
-        entry.message.role === "user" &&
-        !isCompactionCommandFeedEntry(entry) &&
-        entry.message.id !== options.workflowOpeningMessageId
-        ? entry.message
-        : undefined;
-    };
-    return feed.map((entry, index) => {
-      const message = groupingMessage(index);
-      const grouping =
-        message === undefined
-          ? ungrouped
-          : resolveUserMessageGrouping(
-              message,
-              index - 1 === options.setupAnchorIndex ? undefined : groupingMessage(index - 1),
-              index === options.setupAnchorIndex ? undefined : groupingMessage(index + 1),
-            );
-      const previous = rows.get(entry);
-      if (
-        previous?.userMessageGrouping.groupedWithPrevious === grouping.groupedWithPrevious &&
-        previous.userMessageGrouping.groupedWithNext === grouping.groupedWithNext &&
-        previous.userMessageGrouping.continuesSteer === grouping.continuesSteer
-      )
-        return previous;
-      const row = { ...entry, userMessageGrouping: grouping };
-      rows.set(entry, row);
-      return row;
-    });
-  };
+  ): ReadonlyArray<GroupedThreadFeedRow> =>
+    group(feed, options.workflowOpeningMessageId, options.setupAnchorIndex);
+  /* fork:end fork-perf-optimizations */
 }
 
 /** Waiting guest messages go after the transcript, oldest first. */
@@ -220,6 +233,16 @@ export function appendAcceptedThreadMessages(
 export function createPendingTurnAppender() {
   let fold: PendingFoldFeedEntry | null = null;
   let activity: Extract<ThreadFeedEntry, { readonly type: "thinking" }> | null = null;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const append = cacheLast(
+    (
+      feed: ReadonlyArray<PendingThreadFeedEntry>,
+      nextFold: PendingFoldFeedEntry | null,
+      nextActivity: Extract<ThreadFeedEntry, { readonly type: "thinking" }>,
+    ): ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry> =>
+      nextFold === null ? [...feed, nextActivity] : [...feed, nextFold, nextActivity],
+  );
+  /* fork:end fork-perf-optimizations */
   return (
     feed: ReadonlyArray<PendingThreadFeedEntry>,
     options: { readonly zen: boolean },
@@ -250,7 +273,8 @@ export function createPendingTurnAppender() {
         label,
       };
     }
-    if (options.zen) return [...feed, activity];
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    if (options.zen) return append(feed, null, activity);
     if (fold?.messageId !== last.id) {
       fold = {
         type: "pending-fold",
@@ -259,7 +283,8 @@ export function createPendingTurnAppender() {
         messageId: last.id,
       };
     }
-    return [...feed, fold, activity];
+    return append(feed, fold, activity);
+    /* fork:end fork-perf-optimizations */
   };
 }
 

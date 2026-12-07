@@ -4,6 +4,7 @@
  * the space goes on the measured neighbours: a reply takes it above and below, the live line above.
  */
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
+import { cacheLast } from "./no3yPerfCache";
 import { scaledTypographyLineHeight } from "../src/lib/appearancePreferences";
 import { deriveThreadWorkLogSizing, THREAD_WORK_ROW_MIN_HEIGHT } from "../src/lib/layout";
 import { MOBILE_TYPOGRAPHY } from "../src/lib/typography";
@@ -203,32 +204,39 @@ const withSpaceAbove = (gap: No3yRowGap, held: No3yRowGap): No3yRowGap => ({
 export function createNo3yTranscriptSpacing() {
   const copies = new WeakMap<object, unknown>();
   let shown = new Map<string, No3yRowGap>();
+  const space = cacheLast(
+    (
+      rows: ReadonlyArray<SpacedRow>,
+      stillRowId: string | null,
+    ): ReadonlyArray<SpacedRow & { readonly no3yGap?: No3yRowGap }> => {
+      const rowGaps = no3yTranscriptGaps(rows.map(no3yRowKind));
+      const still = stillRowId === null ? undefined : shown.get(stillRowId);
+      shown = new Map();
+      return rows.map((row, index) => {
+        let gap = rowGaps[index];
+        if (gap && still && row.id === stillRowId) gap = withSpaceAbove(gap, still);
+        if (!gap) return row;
+        shown.set(row.id, gap);
+        const copy = copies.get(row) as (SpacedRow & { readonly no3yGap: No3yRowGap }) | undefined;
+        if (
+          copy?.no3yGap.top === gap.top &&
+          copy.no3yGap.bottom === gap.bottom &&
+          copy.no3yGap.footer === gap.footer &&
+          copy.no3yGap.room?.above === gap.room?.above &&
+          copy.no3yGap.room?.below === gap.room?.below &&
+          copy.no3yGap.room?.empty === gap.room?.empty
+        ) {
+          return copy;
+        }
+        const next = { ...row, no3yGap: gap };
+        copies.set(row, next);
+        return next;
+      });
+    },
+  );
   return <Row extends SpacedRow>(
     rows: ReadonlyArray<Row>,
     stillRowId: string | null = null,
-  ): ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }> => {
-    const rowGaps = no3yTranscriptGaps(rows.map(no3yRowKind));
-    const still = stillRowId === null ? undefined : shown.get(stillRowId);
-    shown = new Map();
-    return rows.map((row, index) => {
-      let gap = rowGaps[index];
-      if (gap && still && row.id === stillRowId) gap = withSpaceAbove(gap, still);
-      if (!gap) return row;
-      shown.set(row.id, gap);
-      const copy = copies.get(row) as (Row & { readonly no3yGap: No3yRowGap }) | undefined;
-      if (
-        copy?.no3yGap.top === gap.top &&
-        copy.no3yGap.bottom === gap.bottom &&
-        copy.no3yGap.footer === gap.footer &&
-        copy.no3yGap.room?.above === gap.room?.above &&
-        copy.no3yGap.room?.below === gap.room?.below &&
-        copy.no3yGap.room?.empty === gap.room?.empty
-      ) {
-        return copy;
-      }
-      const next = { ...row, no3yGap: gap };
-      copies.set(row, next);
-      return next;
-    });
-  };
+  ): ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }> =>
+    space(rows, stillRowId) as ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }>;
 }

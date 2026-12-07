@@ -277,4 +277,12 @@ describe("placeNo3yThreadRows", () => {
       presented,
     );
   });
+
+  it("reuses the placed row array across repeated calls with identical inputs", () => {
+    const feed = feedOf([prompt("run-1", 1), launch("run-1", 2, "child-a"), reply("run-1", 3)]);
+    const presented = deriveThreadFeedPresentation(feed, null, new Set());
+    const place = createNo3yThreadRowPlacer();
+    const first = place(presented, feed, null, environmentId, "sprint");
+    expect(place(presented, feed, null, environmentId, "sprint")).toBe(first);
+  });
 });

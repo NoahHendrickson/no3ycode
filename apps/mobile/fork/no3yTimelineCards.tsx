@@ -4,6 +4,7 @@
  * them, as it does on the Mac; this reads the phone's thread rows for it.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   createForkTimelineCardAtoms,
@@ -12,14 +13,16 @@ import {
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
-import { createContext, createElement, type ReactNode, use } from "react";
+import { createContext, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import { appAtomRegistry } from "../src/state/atom-registry";
+import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
 import type { No3yAnswering, No3yAnsweringHold } from "./no3yAnsweringHold";
 import type { No3yHostKind } from "./no3yHostSheet";
+import { No3yListReadyContext } from "./no3yListReadyContext";
 import type { No3yThreadRow } from "./no3yThreadRows";
 
 /** PRs whose ready-to-merge card has shown, so a remounted row (or a card) keeps it. */
@@ -35,10 +38,14 @@ function no3yThreadRowRef(row: No3yThreadRow): ScopedThreadRef | null {
   return "thread" in row ? scopeThreadRef(row.thread.environmentId, row.thread.threadId) : null;
 }
 
+const placesKeyByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, string>();
+
 /** Every launched thread's row and every question and approval in the feed, as forkPlacesKey's one
     string. */
 export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
-  return forkPlacesKey(
+  const cached = placesKeyByFeed.get(feed);
+  if (cached !== undefined) return cached;
+  const key = forkPlacesKey(
     feed.map((entry) => {
       const rows =
         entry.type === "no3y-thread-rows"
@@ -66,6 +73,8 @@ export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
       };
     }),
   );
+  placesKeyByFeed.set(feed, key);
+  return key;
 }
 
 /** The host whose feed this is, for the cards answered in it. */
@@ -95,22 +104,37 @@ const PlacesKeyContext = createContext("");
 const HeldCardsContext = createContext<ForkHeldCards | null>(null);
 const FeedHostContext = createContext<No3yFeedHost | null>(null);
 
-/** Gives the feed's cards its thread rows' places (no3yPlacesKey), its host, and what they keep while the owner
-    answers one. A thread that hosts nothing has no such rows. */
-export function withNo3yThreadPlaces(
-  placesKey: string,
-  host: No3yFeedHost | null,
-  held: ForkHeldCards | null,
-  children: ReactNode,
-): ReactNode {
-  return createElement(
-    FeedHostContext,
-    { value: host },
-    createElement(
-      HeldCardsContext,
-      { value: held },
-      createElement(PlacesKeyContext, { value: placesKey }, children),
-    ),
+/** Pauses PR polling for every row in a host's feed once, without making each row subscribe to focus. */
+function FocusedThreadPrDemand(props: { readonly active: boolean; readonly children: ReactNode }) {
+  const focused = useIsFocused();
+  return (
+    <ThreadPrDemandProvider visible={!props.active || focused}>
+      {props.children}
+    </ThreadPrDemandProvider>
+  );
+}
+
+/** Gives the feed's cards its thread rows' places (no3yPlacesKey), its host, what they keep while
+    the owner answers one, and the list's ready flag in one constant tree shape. */
+export function No3yThreadPlaces(props: {
+  readonly placesKey: string;
+  readonly host: No3yFeedHost | null;
+  readonly held: ForkHeldCards | null;
+  readonly listReady: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <FeedHostContext value={props.host}>
+      <HeldCardsContext value={props.held}>
+        <PlacesKeyContext value={props.placesKey}>
+          <No3yListReadyContext value={props.listReady}>
+            <FocusedThreadPrDemand active={props.host !== null}>
+              {props.children}
+            </FocusedThreadPrDemand>
+          </No3yListReadyContext>
+        </PlacesKeyContext>
+      </HeldCardsContext>
+    </FeedHostContext>
   );
 }
 

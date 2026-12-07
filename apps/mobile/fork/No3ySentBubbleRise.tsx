@@ -3,7 +3,7 @@
  * List rows mount in recycled containers the list hides until ready and places a moment later, and
  * the JS thread is busiest right after a send, so a UI-thread frame callback waits for the placed row.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import { useWindowDimensions } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -19,6 +19,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { No3yListReadyContext } from "./no3yListReadyContext";
+
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const RISE_MS = 300;
 const FADE_MS = 150;
@@ -31,8 +33,6 @@ const risen = new Set<string>();
 
 interface RiseProps {
   readonly messageId: string;
-  /** The list shows its rows; the rise starts then, once. */
-  readonly visible: boolean;
   /** The feed's bottom overlay height: the composer and the gap above it. */
   readonly composerInset: SharedValue<number>;
   /** KeyboardStickyView's `opened` offset: the composer rises by the keyboard less this. */
@@ -62,8 +62,9 @@ function RisingBubble(props: RiseProps) {
     transform: [{ translateY: rise.get() }],
   }));
   const { composerInset, composerKeyboardOffset, messageId } = props;
+  const visible = use(No3yListReadyContext);
   const [placed, setPlaced] = useState(false);
-  const waiting = props.visible && !placed && !reduceMotion;
+  const waiting = visible && !placed && !reduceMotion;
   useEffect(() => {
     risen.add(messageId);
   }, [messageId]);
@@ -94,10 +95,10 @@ function RisingBubble(props: RiseProps) {
   }, false);
   useEffect(() => waitForPlacement.setActive(waiting), [waiting, waitForPlacement]);
   useEffect(() => {
-    if (!reduceMotion || !props.visible || faded.current) return;
+    if (!reduceMotion || !visible || faded.current) return;
     faded.current = true;
     opacity.set(withTiming(1, { duration: FADE_MS, easing: EASE_OUT }));
-  }, [reduceMotion, props.visible, opacity]);
+  }, [reduceMotion, visible, opacity]);
   return (
     <Animated.View ref={ref} style={style}>
       {props.children}

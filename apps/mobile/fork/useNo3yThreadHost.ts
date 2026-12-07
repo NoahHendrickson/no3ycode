@@ -4,6 +4,9 @@
  * re-renders only when the kind or the count changes, not on every shell update.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
+import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { useEffect } from "react";
@@ -34,6 +37,26 @@ const needsYouAtom = Atom.family((key: string) =>
     countNo3yHostNeedsYou(get(environmentThreadShells.quietThreadShellsAtom), refOf(key)),
   ).pipe(Atom.withLabel(`no3y-thread-host-needs-you:${key}`)),
 );
+
+const hostChildrenAtom = Atom.family((key: string) => {
+  const host = refOf(key);
+  return Atom.make((get): ReadonlyArray<EnvironmentThreadShell> =>
+    get(environmentThreadShells.quietThreadShellsAtom).filter((thread) =>
+      isHostChild(thread, host),
+    ),
+  ).pipe(
+    Atom.withEquality<ReadonlyArray<EnvironmentThreadShell>>(arrayElementsEqual),
+    Atom.withLabel(`no3y-thread-host-children:${key}`),
+  );
+});
+
+/** Only this host's child thread shells, so unrelated thread updates do not re-render its sheet. */
+export function useNo3yHostChildren(ref: {
+  readonly environmentId: string;
+  readonly threadId: string;
+}): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(hostChildrenAtom(JSON.stringify([ref.environmentId, ref.threadId])));
+}
 
 /** Whether the thread is a sprint or a coordinator, without following its live shell's ticks. */
 export function useNo3yHostKind(ref: {
