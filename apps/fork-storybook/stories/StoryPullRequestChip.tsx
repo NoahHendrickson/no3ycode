@@ -10,12 +10,12 @@ import {
   resolvePullRequestChipState,
 } from "~/custom/composerPullRequestChip.logic";
 
-/** ForkLinkPullRequestChip's render, the PR handed in: the composer's chip for one PR, as every
-    card in a conversation draws it. */
+/** The composer's PR chip, its PR handed in: ComposerPullRequestChip's render, and
+    ForkLinkPullRequestChip's in a conversation's cards. */
 export function StoryPullRequestChip(props: {
   readonly number: number;
   readonly title: string;
-  readonly state: "open" | "merged";
+  readonly state: "open" | "draft" | "merged" | "closed";
   readonly checks: PullRequestChecksState | null;
 }) {
   const { checks, ...shown } = props;
@@ -24,7 +24,8 @@ export function StoryPullRequestChip(props: {
     url: `https://github.com/NoahHendrickson/no3ycode/pull/${props.number}`,
     baseRef: "custom",
     headRef: "t3/story",
-    isDraft: false,
+    state: props.state === "draft" ? ("open" as const) : props.state,
+    isDraft: props.state === "draft",
   };
   return (
     <ThreadPullRequestBadgeControl

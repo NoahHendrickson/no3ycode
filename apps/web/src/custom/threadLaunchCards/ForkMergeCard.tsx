@@ -102,9 +102,13 @@ export function MergeCardLine(props: {
         thread === null ? null : <ThreadMark thread={thread} status={status} seed={threadKey} />
       }
       chip={
-        thread === null || link === null ? null : (
-          <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={openThread} />
-        )
+        <ForkLinkPullRequestChip
+          threadRef={threadRef}
+          projectId={projectId}
+          pr={pr}
+          link={link}
+          onOpenThread={openThread}
+        />
       }
       title={thread?.title ?? `#${pr.number}`}
       stage={forkMergeStageLabel(stage)}

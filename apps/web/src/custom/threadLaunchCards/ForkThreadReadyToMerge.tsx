@@ -11,6 +11,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import {
   AuthOrchestrationOperateScope,
   type ProjectId,
+  type ScopedThreadRef,
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 
@@ -35,7 +36,13 @@ export function linkedPullRequestLine(
 ): Omit<ThreadPullRequestLineProps, "note"> {
   return {
     pullRequestChip: (
-      <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
+      <ForkLinkPullRequestChip
+        threadRef={scopeThreadRef(thread.environmentId, thread.id)}
+        projectId={thread.projectId}
+        pr={link}
+        link={link}
+        onOpenThread={view.onOpenThread}
+      />
     ),
     title: link.snapshot.title,
     mark: view.mark,
@@ -79,30 +86,40 @@ export function ForkThreadReadyToMerge(props: {
 }
 
 /** One PR of a thread as the composer's own chip, scoped to that PR alone: with the thread's other
-    PRs the badge would read as a stack or "+N". */
+    PRs the badge would read as a stack or "+N". Neutral once the thread no longer holds the PR's
+    link. */
 export function ForkLinkPullRequestChip(props: {
-  readonly thread: EnvironmentThreadShell;
-  readonly link: ThreadPullRequestLink;
+  readonly threadRef: ScopedThreadRef;
+  /** Null once the thread is gone. */
+  readonly projectId: ProjectId | null;
+  readonly pr: Pick<ThreadPullRequestLink, "number" | "url">;
+  readonly link: ThreadPullRequestLink | null;
   readonly onOpenThread: () => void;
 }) {
-  const { thread, link } = props;
-  const { environmentId } = thread;
-  const onlyLink = [link];
-  const pr = useThreadDisplayedPullRequest(environmentId, {
-    projectId: thread.projectId,
-    pullRequests: onlyLink,
-    linkedPullRequest: null,
-    branchPullRequest: null,
-  });
-  const openPrLink = useOpenPrLink(scopeThreadRef(environmentId, thread.id));
+  const { threadRef, projectId, link } = props;
+  const { number, url } = props.pr;
+  const { environmentId } = threadRef;
+  const onlyLink = link === null ? [] : [link];
+  const pr = useThreadDisplayedPullRequest(
+    environmentId,
+    projectId === null
+      ? null
+      : {
+          projectId,
+          pullRequests: onlyLink,
+          linkedPullRequest: null,
+          branchPullRequest: null,
+        },
+  );
+  const openPrLink = useOpenPrLink(threadRef);
   return (
     <ThreadPullRequestChip
-      pr={{ ...pr, currentLink: link, number: link.number, url: link.url }}
+      pr={{ ...pr, currentLink: link, number, url }}
       environmentId={environmentId}
-      projectId={thread.projectId}
+      projectId={projectId}
       pullRequests={onlyLink}
       onOpenList={props.onOpenThread}
-      onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? link.url)}
+      onOpenPullRequest={(event, targetUrl) => openPrLink(event, targetUrl ?? url)}
     />
   );
 }

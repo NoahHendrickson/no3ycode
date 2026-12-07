@@ -375,34 +375,51 @@ export function ForkMergeCardLineView(props: {
   readonly stacked?: boolean | undefined;
 }) {
   const stacked = props.stacked === true;
+  const thread = (
+    <button
+      type="button"
+      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
+      onClick={props.onOpenThread}
+    >
+      {props.mark}
+      <span className="truncate">{props.title}</span>
+    </button>
+  );
+  const end = (
+    <>
+      {props.note === undefined ? null : (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
+      )}
+      {props.action != null ? (
+        <span className="flex shrink-0">{props.action}</span>
+      ) : (
+        <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+      )}
+    </>
+  );
   return (
     <li
       className={cn(
-        "min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
-        stacked ? "flex min-h-11 gap-2 py-1" : "col-span-full grid min-h-14 grid-cols-subgrid py-3",
+        "col-span-full min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
+        stacked ? "flex min-h-11 gap-2 py-1" : "grid min-h-14 grid-cols-subgrid py-3",
       )}
       data-fork-merge-card-line={props.tone}
     >
-      {stacked ? null : <span className="flex">{props.chip}</span>}
-      <div className={stacked ? "contents" : "flex min-w-0 items-center gap-3"}>
-        <button
-          type="button"
-          className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
-          onClick={props.onOpenThread}
-        >
-          {props.mark}
-          <span className="truncate">{props.title}</span>
-        </button>
-        {stacked ? props.chip : null}
-        {props.note === undefined ? null : (
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
-        )}
-        {props.action != null ? (
-          <span className="flex shrink-0">{props.action}</span>
-        ) : (
-          <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
-        )}
-      </div>
+      {stacked ? (
+        <>
+          {thread}
+          {props.chip}
+          {end}
+        </>
+      ) : (
+        <>
+          <span className="flex">{props.chip}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            {thread}
+            {end}
+          </div>
+        </>
+      )}
     </li>
   );
 }
@@ -466,12 +483,7 @@ export function ForkMergeCardView(props: {
     >
       {header}
       {folded ? null : (
-        <ul
-          className={cn(
-            "border-t border-border",
-            props.kind !== "needs-you" && "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3",
-          )}
-        >
+        <ul className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t border-border">
           {props.lines}
         </ul>
       )}
@@ -516,7 +528,7 @@ export function ForkNeedsYouRequestView(props: {
   return (
     <li
       // Empty while the thread's request loads.
-      className="border-t border-border empty:hidden"
+      className="col-span-full min-w-0 border-t border-border empty:hidden"
       data-fork-needs-you-request={props.request}
     >
       {props.children}
