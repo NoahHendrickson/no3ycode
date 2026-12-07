@@ -2862,6 +2862,24 @@
   --fork-notice-action-weight: 400;
 }
 
+/* Two text sizes per card (owner, 2026-12-07): titles at the stream's size, everything smaller
+   (statuses, counts, commands, the PR chip and its CI) at the buttons' size. */
+:root[data-fork="noahhendrickson-t3code"]
+  :is(
+    [data-fork-merge-card],
+    [data-fork-merge-strip],
+    [data-fork-thread-ready-to-merge],
+    [data-fork-pending-user-input]
+  ) {
+  --text-xs: var(--fork-chat-text-sm);
+  --text-2xs: var(--fork-chat-text-sm);
+  --fork-notice-action-text: var(--fork-chat-text-sm);
+
+  & [data-fork-composer-status-chip="pull-request"] {
+    font-size: var(--text-xs);
+  }
+}
+
 /* Primaries and Dismiss are stamped in ChatView / ComposerBannerStack —
    never selected by child position or :has(svg). The stamp survives
    Compact's TooltipTrigger <span> wrapper. */
