@@ -207,16 +207,18 @@ export type PullRequestRowChipProps = Omit<
   readonly checks: PullRequestChecksState | null;
   /** Optional PR title read for screen readers alongside the chip's state and number. */
   readonly prTitle?: string | null | undefined;
+  /** "row" (ComposerShell.css: smaller and deeper), or the composer's own look. */
+  readonly variant?: "row" | "composer";
 };
 
-/** The composer's PR chip in its row variant (ComposerShell.css: smaller and deeper). Pass
-    `render={<span />}` when drawn inside a row's button; omit it for an interactive chip button. */
+/** The composer's PR chip on a row. Pass `render={<span />}` when drawn inside a row's button; omit it for an interactive chip button. */
 export function PullRequestRowChip({
   number,
   state,
   chipState,
   checks,
   prTitle,
+  variant = "row",
   className,
   ...props
 }: PullRequestRowChipProps) {
@@ -230,7 +232,7 @@ export function PullRequestRowChip({
       size="xs"
       data-fork-composer-status-chip="pull-request"
       data-fork-pr-chip
-      data-fork-pr-chip-variant="row"
+      data-fork-pr-chip-variant={variant === "row" ? "row" : undefined}
       data-pr-state={chipState}
     >
       <span className={cn("contents font-normal text-xs tabular-nums", state?.toneClassName)}>

@@ -15,6 +15,7 @@ import { useQuietThreadShell } from "~/state/entities";
 
 import { BookOpenIcon, GitPullRequestIcon, MessagesSquareIcon } from "../icons/lucide-hugeicons";
 
+import { RightPanelOwnerContext } from "../rightPanelOwnerContext";
 import { Tab, Tabs } from "../Tabs";
 import { SprintContext } from "./SprintContext";
 import { SprintPullRequests } from "./SprintPullRequests";
@@ -102,7 +103,14 @@ export function SprintPanelTabContent(props: {
   readonly tab: Exclude<SprintPanelTab, "threads">;
 }) {
   const folder = useQuietThreadShell(props.sprintRef)?.worktreePath ?? null;
-  if (props.tab === "pullRequests") return <SprintPullRequests sprintRef={props.sprintRef} />;
+  if (props.tab === "pullRequests") {
+    return (
+      // A PR opens in the sprint's side panel: its thread has its own, which is not on screen.
+      <RightPanelOwnerContext value={props.sprintRef}>
+        <SprintPullRequests sprintRef={props.sprintRef} />
+      </RightPanelOwnerContext>
+    );
+  }
   if (folder === null) return null;
   // Keyed by sprint, so an open item and its draft never carry over to another sprint's files.
   return (
