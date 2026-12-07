@@ -13,33 +13,21 @@ import {
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { Button } from "~/components/ui/button";
-import {
-  Menu,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuPopup,
-  MenuSeparator,
-  MenuTrigger,
-} from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShells } from "~/state/entities";
 
 import { BotPanelSearchBar } from "../bots/BotThreadsPanel";
+import { BotPanelFilterMenu } from "../bots/BotThreadsPanelControls";
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
-import { ListFilterIcon } from "../icons/lucide-hugeicons";
 import { ListItem } from "../ListItem";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
-import { ScopeCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusSectionHeader } from "../SidebarV2StatusSectionHeader";
 import {
-  EMPTY_SPRINT_PULL_REQUESTS_VIEW,
+  EMPTY_SPRINT_PULL_REQUEST_FILTER,
   openInSprintPanel,
-  type SprintPullRequestsView,
   updateSprintPullRequestsView,
   useSprintPullRequestsView,
 } from "./sprintPanelState";
@@ -60,6 +48,8 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
   const sprintKey = scopedThreadKey(props.sprintRef);
   const threads = useQuietThreadShells();
   const view = useSprintPullRequestsView(sprintKey);
+  // In the sprint's side panel: the row's thread has its own, which is not on screen.
+  const openPrLink = useOpenPrLink(props.sprintRef);
   const now = Date.parse(`${useNowMinute()}:00.000Z`);
   const rows = sprintPullRequests(threads, props.sprintRef);
   if (rows.length === 0) {
@@ -78,17 +68,43 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
         query={view.query}
         onQueryChange={(query) => updateSprintPullRequestsView(sprintKey, { query })}
       >
-        <PullRequestsFilter
-          sprintKey={sprintKey}
-          view={view}
-          areas={sprintPullRequestAreas(rows, view.areas)}
+        <BotPanelFilterMenu
+          noun="pull requests"
+          testId="sprint-pull-requests-filter"
+          filtered={view.statuses.length > 0 || view.areas.length > 0}
+          onClear={() => updateSprintPullRequestsView(sprintKey, { statuses: [], areas: [] })}
+          groups={[
+            {
+              label: "Status",
+              options: SPRINT_PULL_REQUEST_STATUSES.map((status) => ({
+                ...status,
+                checked: view.statuses.includes(status.key),
+                onToggle: () =>
+                  updateSprintPullRequestsView(sprintKey, {
+                    statuses: toggled(view.statuses, status.key),
+                  }),
+              })),
+            },
+            {
+              label: "Area",
+              options: sprintPullRequestAreas(rows, view.areas).map((area) => ({
+                key: area,
+                label: sprintPullRequestAreaLabel(area),
+                checked: view.areas.includes(area),
+                onToggle: () =>
+                  updateSprintPullRequestsView(sprintKey, { areas: toggled(view.areas, area) }),
+              })),
+            },
+          ]}
         />
       </BotPanelSearchBar>
       {sections.length === 0 ? (
         <div className="flex flex-col items-start gap-2 px-3.5 py-3">
           <p className="text-sm text-muted-foreground">No pull requests match.</p>
           <Button
-            onClick={() => updateSprintPullRequestsView(sprintKey, EMPTY_SPRINT_PULL_REQUESTS_VIEW)}
+            onClick={() =>
+              updateSprintPullRequestsView(sprintKey, EMPTY_SPRINT_PULL_REQUEST_FILTER)
+            }
             size="xs"
             variant="outline"
           >
@@ -96,9 +112,10 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
           </Button>
         </div>
       ) : (
+        // data-fork-bot-threads-list: the section headers' Flat Glass corners, as on Threads.
         <div
           className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-3"
-          data-fork-sprint-pull-requests=""
+          data-fork-bot-threads-list=""
         >
           {sections.map((section, index) => {
             const collapsed = view.folded.includes(section.key);
@@ -121,7 +138,12 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
                 {collapsed
                   ? null
                   : section.rows.map((row) => (
-                      <PullRequestRow key={row.url} row={row} sprintRef={props.sprintRef} />
+                      <PullRequestRow
+                        key={row.url}
+                        row={row}
+                        sprintRef={props.sprintRef}
+                        openPrLink={openPrLink}
+                      />
                     ))}
               </ul>
             );
@@ -136,9 +158,9 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
 function PullRequestRow(props: {
   readonly row: SprintPullRequest;
   readonly sprintRef: ScopedThreadRef;
+  readonly openPrLink: ReturnType<typeof useOpenPrLink>;
 }) {
-  const { row, sprintRef } = props;
-  const openPrLink = useOpenPrLink(sprintRef);
+  const { row, sprintRef, openPrLink } = props;
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.id);
   const title = sprintPullRequestTitle(row);
   const waitsOn = sprintPullRequestWaitsOn(row);
@@ -150,7 +172,7 @@ function PullRequestRow(props: {
         className="max-w-80 whitespace-normal"
         label={
           <>
-            <span className="block">{title}</span>
+            <span className="block">{row.title ?? title}</span>
             {waitsOn === null ? null : <span className="block">{waitsOn.label}</span>}
             <span className="block text-muted-foreground">{row.thread.title}</span>
           </>
@@ -164,7 +186,6 @@ function PullRequestRow(props: {
               "col-span-full grid grid-cols-subgrid items-center py-1.5 hover:bg-sidebar-row-hover",
               SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
             )}
-            // In the sprint's side panel: the thread's own is not on screen.
             onClick={(event) => openPrLink(event, row.url)}
             onAuxClick={(event) => openPrLink(event, row.url)}
             data-testid="sprint-pull-request-row"
@@ -211,92 +232,5 @@ function PullRequestRow(props: {
         </span>
       </SharedTooltipTrigger>
     </li>
-  );
-}
-
-/** The search bar's filter, drawn as the Threads tab's (BotThreadsPanelControls). */
-function PullRequestsFilter(props: {
-  readonly sprintKey: string;
-  readonly view: SprintPullRequestsView;
-  readonly areas: ReadonlyArray<string>;
-}) {
-  const { sprintKey, view, areas } = props;
-  const filtered = view.statuses.length > 0 || view.areas.length > 0;
-  const label = filtered ? "Filter pull requests (filtered)" : "Filter pull requests";
-  return (
-    <Menu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <MenuTrigger
-              render={
-                <Button
-                  aria-label={label}
-                  size="icon"
-                  variant={filtered ? "secondary" : "ghost"}
-                  data-testid="sprint-pull-requests-filter"
-                  data-fork-tab-trigger=""
-                />
-              }
-            />
-          }
-        >
-          <ListFilterIcon className="size-4" />
-        </TooltipTrigger>
-        <TooltipPopup side="bottom">{label}</TooltipPopup>
-      </Tooltip>
-      <MenuPopup
-        align="end"
-        data-fork-glass-rim
-        data-fork-tab-menu="bot-threads"
-        className="min-w-48"
-      >
-        <MenuGroup>
-          <MenuGroupLabel>Status</MenuGroupLabel>
-          {SPRINT_PULL_REQUEST_STATUSES.map((status) => (
-            <ScopeCheckboxItem
-              key={status.key}
-              checked={view.statuses.includes(status.key)}
-              onCheckedChange={() =>
-                updateSprintPullRequestsView(sprintKey, {
-                  statuses: toggled(view.statuses, status.key),
-                })
-              }
-            >
-              {status.label}
-            </ScopeCheckboxItem>
-          ))}
-        </MenuGroup>
-        {areas.length > 0 ? (
-          <>
-            <MenuSeparator className="-mx-1" />
-            <MenuGroup>
-              <MenuGroupLabel>Area</MenuGroupLabel>
-              {areas.map((area) => (
-                <ScopeCheckboxItem
-                  key={area}
-                  checked={view.areas.includes(area)}
-                  onCheckedChange={() =>
-                    updateSprintPullRequestsView(sprintKey, { areas: toggled(view.areas, area) })
-                  }
-                >
-                  <span className="truncate">{sprintPullRequestAreaLabel(area)}</span>
-                </ScopeCheckboxItem>
-              ))}
-            </MenuGroup>
-          </>
-        ) : null}
-        {filtered ? (
-          <>
-            <MenuSeparator className="-mx-1" />
-            <MenuItem
-              onClick={() => updateSprintPullRequestsView(sprintKey, { statuses: [], areas: [] })}
-            >
-              Clear filters
-            </MenuItem>
-          </>
-        ) : null}
-      </MenuPopup>
-    </Menu>
   );
 }

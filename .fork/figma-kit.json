@@ -441,7 +441,7 @@
     "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons, the small PR chip and the old approval notice; the 28px regular buttons, the composer's PR chip and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "b70afe202a8b780d",
+    "hash": "1d1582888c6ff3f4",
     "node": null,
     "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
   },

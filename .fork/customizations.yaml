@@ -9184,10 +9184,10 @@
     filter options and cleaner easier way to look at them, we should use our PR chips". One line
     each (owner): the composer's own PR chip, the title without its "feat(web):" prefix, then the
     linked thread, which gives way to the title and opens in the panel; a click elsewhere opens the
-    PR in the project's own side panel. Open ones on top, failing checks and merge-ready first; a
-    word follows the title only for what the chip does not show (conflicts, requested changes).
-    Then the rest under the day each merged or closed. Search, and a filter by status and by area,
-    the title's scopes; custom/sprints/sprintPullRequestList) and Context
+    PR in the project's own side panel. Open ones on top, what needs fixing and then what can merge
+    first; a word follows the title only for what the chip does not show (conflicts, requested
+    changes). Then the rest under the day each merged or closed. Search, and a filter by status and
+    by area, the title's scopes; custom/sprints/sprintPullRequestList) and Context
     (custom/sprints/SprintContext;
     owner, 2026-12-05: one tab in place of Goal, Library, Instructions and Memory). Context lists
     the goal (its text under it), Instructions and Memory, then the library's files; each opens

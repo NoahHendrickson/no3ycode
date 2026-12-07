@@ -48,10 +48,15 @@ export interface SprintPullRequestsView extends SprintPullRequestFilter {
   readonly folded: ReadonlyArray<string>;
 }
 
-export const EMPTY_SPRINT_PULL_REQUESTS_VIEW: SprintPullRequestsView = {
+/** Clearing writes this, so the folded sections stay folded. */
+export const EMPTY_SPRINT_PULL_REQUEST_FILTER: SprintPullRequestFilter = {
   query: "",
   statuses: [],
   areas: [],
+};
+
+const EMPTY_SPRINT_PULL_REQUESTS_VIEW: SprintPullRequestsView = {
+  ...EMPTY_SPRINT_PULL_REQUEST_FILTER,
   folded: [],
 };
 
