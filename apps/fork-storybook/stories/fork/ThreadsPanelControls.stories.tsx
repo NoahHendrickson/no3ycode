@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProjectId } from "@t3tools/contracts";
+import { useState } from "react";
 
-import { BotThreadsSearchBar } from "~/custom/bots/BotThreadsPanel";
-import { BotThreadsPanelControls } from "~/custom/bots/BotThreadsPanelControls";
+import { BotPanelSearchBar, BotThreadsSearchBar } from "~/custom/bots/BotThreadsPanel";
+import { BotPanelFilterMenu, BotThreadsPanelControls } from "~/custom/bots/BotThreadsPanelControls";
 import { EMPTY_BOT_THREADS_VIEW, useBotThreadsViewStore } from "~/custom/bots/botThreadsPanelStore";
 
 const STORY_BOT_KEY = "story:sprint";
@@ -45,6 +46,37 @@ export const FilterAndSort: Story = {
       <div className="flex justify-end">
         <BotThreadsPanelControls botKey={STORY_BOT_KEY} view={view} projects={PROJECTS} />
       </div>
+    );
+  },
+};
+
+/** The same bar and filter menu on the Pull requests tab, with its own label and groups. */
+export const PullRequests: Story = {
+  render: function Render() {
+    const [query, setQuery] = useState("");
+    const [open, setOpen] = useState(false);
+    return (
+      <BotPanelSearchBar
+        label="Search pull requests"
+        testId="story-search"
+        query={query}
+        onQueryChange={setQuery}
+      >
+        <BotPanelFilterMenu
+          noun="pull requests"
+          testId="story-filter"
+          filtered={open}
+          onClear={() => setOpen(false)}
+          groups={[
+            {
+              label: "Status",
+              options: [
+                { key: "open", label: "Open", checked: open, onToggle: () => setOpen(!open) },
+              ],
+            },
+          ]}
+        />
+      </BotPanelSearchBar>
     );
   },
 };
