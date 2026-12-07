@@ -8,7 +8,6 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   childRequestPendingOf,
   pendingRequestFor,
-  type RequestStatus,
 } from "@t3tools/client-runtime/fork-child-requests";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -29,13 +28,9 @@ import {
 } from "@t3tools/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
-  type EnvironmentId,
   type ProviderApprovalDecision,
   type RuntimeRequestId,
-  type ThreadId,
 } from "@t3tools/contracts";
-import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
@@ -57,6 +52,7 @@ import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 import { forkApprovalNoticeItem } from "./forkApprovalNotice";
+import { childRequestAtoms } from "./threadLaunchCards/childAnswers";
 
 const NO_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 
@@ -103,28 +99,12 @@ export interface ChildQuestionControls {
   readonly panel: QuestionPanelProps;
 }
 
-/** One request's status in the thread's detail: undefined while it loads, null when it lacks it. */
-const requestStatusAtomFamily = Atom.family((key: string) => {
-  const [environmentId, threadId, requestId] = JSON.parse(key) as [
-    EnvironmentId,
-    ThreadId,
-    RuntimeRequestId,
-  ];
-  return Atom.make((get): RequestStatus | null | undefined => {
-    const projection = Option.getOrNull(
-      get(environmentThreadDetails.stateAtom(scopeThreadRef(environmentId, threadId))).data,
-    );
-    if (projection === null) return undefined;
-    return projection.runtimeRequests.find((request) => request.id === requestId)?.status ?? null;
-  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-request-status:${key}`));
-});
-
 export function useChildRequestPending(
   child: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">,
   requestId: RuntimeRequestId,
 ): boolean | null {
   const status = useAtomValue(
-    requestStatusAtomFamily(JSON.stringify([child.environmentId, child.id, requestId])),
+    childRequestAtoms.requestStatusAtom(scopeThreadRef(child.environmentId, child.id), requestId),
   );
   return childRequestPendingOf(status, requestId, child.source.pendingRuntimeRequest?.id ?? null);
 }

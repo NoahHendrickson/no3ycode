@@ -11,6 +11,11 @@ import { NO3Y_LIVE_ROW_ID } from "./no3yLiveStatus";
 
 export const NO3Y_TRANSCRIPT_GAP = 16;
 
+/** Around a thread's question or approval card, as on the Mac (fork-transcript-spacing); more above
+    the next turn's words, so the card reads with the reply over it. */
+const CARD_GAP = 24;
+const CARD_TO_NEXT_TURN_GAP = 48;
+
 /** Copy and fork under a message, a step up from upstream's 28pt button and 13pt glyph. */
 export const NO3Y_MESSAGE_ACTION_SIZE = { button: 32, icon: 16 } as const;
 
@@ -65,6 +70,8 @@ export type No3yRowKind =
   | "work-block"
   | "fold"
   | "live"
+  | "rows"
+  | "card"
   | "other";
 
 export interface No3yRowGap {
@@ -73,6 +80,9 @@ export interface No3yRowGap {
   /** Before a fold, the margin under a reply's copy and fork footer in place of its `mb-5`; it
    * applies only when the reply draws that footer. */
   readonly footer?: number;
+  /** The room of a host's standing thread rows or request card, drawn by them: either can end up
+   * drawing nothing, which leaves `empty`: the space its neighbours would have had without it. */
+  readonly room?: { readonly above: number; readonly below: number; readonly empty: number };
 }
 
 type SpacedRow = ThreadFeedRow & {
@@ -98,9 +108,10 @@ export function no3yRowKind(row: SpacedRow): No3yRowKind {
       return "work";
     case "activity-group":
       return row.continuesWorkLog ? "work" : "work-block";
-    // A host's standing thread rows keep a tool row's own bottom margin.
     case "no3y-thread-rows":
-      return "work-block";
+      return "rows";
+    case "no3y-thread-request":
+      return "card";
     default:
       return "other";
   }
@@ -117,13 +128,18 @@ const TRAILING_SPACE: Record<No3yRowKind, number> = {
   "work-block": 4,
   fold: 0,
   live: 0,
+  rows: 0,
+  card: 0,
   other: 0,
 };
+
+const WORK_BLOCK_SPACE = TRAILING_SPACE["work-block"];
 
 const isWork = (kind: No3yRowKind | undefined) => kind === "work" || kind === "work-block";
 
 // "Worked for" sits midway between the turn above and its reply: 27pt of space to the footer's glyphs
 // above and to the reply's text below, as measured on an iPhone at the default text size.
+const FOOTER_BEFORE_CARD = TRAILING_SPACE.reply;
 const FOOTER_BEFORE_FOLD = 6;
 const REPLY_AFTER_FOLD = 3;
 
@@ -133,35 +149,80 @@ export function no3yTranscriptGaps(kinds: ReadonlyArray<No3yRowKind>): Array<No3
     const previous = kinds[index - 1];
     const next = kinds[index + 1];
     const topUp = (above: No3yRowKind) => Math.max(0, NO3Y_TRANSCRIPT_GAP - TRAILING_SPACE[above]);
+    /** What the rows either side top each other up by when nothing is between them. */
+    const adjacent =
+      previous !== undefined &&
+      (next === "live" ||
+        (previous === "reply" && isWork(next)) ||
+        (isWork(previous) && next === "reply"))
+        ? topUp(previous)
+        : 0;
+    // Spaced as a tool row is.
+    if (kind === "rows") {
+      const own = next === "card" ? 0 : WORK_BLOCK_SPACE;
+      const above = previous === "reply" ? topUp("reply") : 0;
+      const below = next === "reply" || next === "live" ? NO3Y_TRANSCRIPT_GAP : own;
+      return { top: 0, bottom: 0, room: { above, below, empty: adjacent } };
+    }
+    if (kind === "card") {
+      const above = previous === undefined ? 0 : CARD_GAP - TRAILING_SPACE[previous];
+      const sameTurn = next === "card" || next === "live" || next === "rows" || isWork(next);
+      // The next card brings the gap between the two.
+      const below =
+        next === undefined || next === "card" ? 0 : sameTurn ? CARD_GAP : CARD_TO_NEXT_TURN_GAP;
+      // The reply over it gave up its footer's margin for the card's.
+      const footer =
+        below === CARD_TO_NEXT_TURN_GAP && (previous === "reply" || previous === "card");
+      const empty = footer ? NO3Y_TRANSCRIPT_GAP : adjacent;
+      return { top: 0, bottom: 0, room: { above, below, empty } };
+    }
     let top = 0;
     let bottom = 0;
-    if (kind === "live" && previous !== undefined) top = topUp(previous);
+    if (kind === "live" && previous !== undefined && previous !== "card" && previous !== "rows")
+      top = topUp(previous);
     if (kind === "reply" && previous !== undefined && isWork(previous)) top = topUp(previous);
     if (kind === "reply" && isWork(next)) bottom = topUp("reply");
     if (kind === "reply" && previous === "fold") top = REPLY_AFTER_FOLD;
     if (kind === "reply" && next === "fold") return { top, bottom, footer: FOOTER_BEFORE_FOLD };
+    if (kind === "reply" && next === "card") return { top, bottom, footer: FOOTER_BEFORE_CARD };
     return top > 0 || bottom > 0 ? { top, bottom } : null;
   });
 }
 
+const withSpaceAbove = (gap: No3yRowGap, held: No3yRowGap): No3yRowGap => ({
+  ...gap,
+  top: held.top,
+  ...(gap.room && held.room ? { room: { ...gap.room, above: held.room.above } } : {}),
+});
+
 /**
  * Hands the list a copy of each row whose gap changed, carrying the gap, so a row re-renders when
- * a neighbour arrives (rows that already have their gap keep their identity).
+ * a neighbour arrives (rows that already have their gap keep their identity). `stillRowId`, the row
+ * of a card being answered, keeps the space above it that it had.
  */
 export function createNo3yTranscriptSpacing() {
   const copies = new WeakMap<object, unknown>();
+  let shown = new Map<string, No3yRowGap>();
   return <Row extends SpacedRow>(
     rows: ReadonlyArray<Row>,
+    stillRowId: string | null = null,
   ): ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }> => {
     const rowGaps = no3yTranscriptGaps(rows.map(no3yRowKind));
+    const still = stillRowId === null ? undefined : shown.get(stillRowId);
+    shown = new Map();
     return rows.map((row, index) => {
-      const gap = rowGaps[index];
+      let gap = rowGaps[index];
+      if (gap && still && row.id === stillRowId) gap = withSpaceAbove(gap, still);
       if (!gap) return row;
+      shown.set(row.id, gap);
       const copy = copies.get(row) as (Row & { readonly no3yGap: No3yRowGap }) | undefined;
       if (
         copy?.no3yGap.top === gap.top &&
         copy.no3yGap.bottom === gap.bottom &&
-        copy.no3yGap.footer === gap.footer
+        copy.no3yGap.footer === gap.footer &&
+        copy.no3yGap.room?.above === gap.room?.above &&
+        copy.no3yGap.room?.below === gap.room?.below &&
+        copy.no3yGap.room?.empty === gap.room?.empty
       ) {
         return copy;
       }

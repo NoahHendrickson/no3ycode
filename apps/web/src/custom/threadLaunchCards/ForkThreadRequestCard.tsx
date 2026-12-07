@@ -20,8 +20,9 @@ import {
 import { ForkAnswering } from "./ForkAnswering";
 import { ForkThreadHookRow, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import {
-  DECISION_WORDS,
   type ForkRequestAnswer,
+  givenApprovalAnswer,
+  givenQuestionAnswers,
 } from "@t3tools/client-runtime/fork-child-requests";
 import { useForkThreadHost } from "./forkThreadHost";
 import {
@@ -114,17 +115,7 @@ export function ThreadQuestion(props: {
   const controls = useChildQuestion(
     thread,
     (input, resolved) =>
-      host?.onAnswered(
-        thread,
-        input.requestId,
-        input.questions.map((entry) => {
-          const given = resolved[entry.id];
-          return {
-            question: entry.question,
-            answer: Array.isArray(given) ? given.join(", ") : String(given ?? ""),
-          };
-        }),
-      ),
+      host?.onAnswered(thread, input.requestId, givenQuestionAnswers(input.questions, resolved)),
     props.requestId,
   );
   // Still loading the question: the row stands alone rather than over an empty card.
@@ -166,12 +157,7 @@ export function ThreadApproval(props: {
   const controls = useChildApproval(
     thread,
     (approval, decision) =>
-      host?.onAnswered(thread, approval.requestId, [
-        {
-          question: approval.detail ?? approval.requestKind,
-          answer: DECISION_WORDS[decision] ?? decision,
-        },
-      ]),
+      host?.onAnswered(thread, approval.requestId, [givenApprovalAnswer(approval, decision)]),
     props.requestId,
   );
   return controls === null ? null : (

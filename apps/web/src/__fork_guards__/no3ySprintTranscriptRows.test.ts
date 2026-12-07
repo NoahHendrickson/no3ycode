@@ -24,7 +24,7 @@ describe("no3y-sprint-transcript-rows", () => {
   });
 
   it("folds a host's feed without its launches and reports, which the placer still reads", () => {
-    expect(feed).toContain("...(no3yHost ? { workGroup: no3yWorkGroup } : {}),");
+    expect(feed).toContain("...(no3yHost ? { workGroup: NO3Y_WORK_GROUP[no3yHost] } : {}),");
     expect(feed).toMatch(/placeThreadRows\(\s*no3yPresentedFeed,\s*no3yHostFeed,/u);
   });
 
@@ -39,7 +39,15 @@ describe("no3y-sprint-transcript-rows", () => {
       /<No3yThreadRowList listId=\{entry\.id\} rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,800}<ReplyActionsReveal/u,
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
-    expect(pending).toMatch(/\|\s*No3yThreadRowsFeedEntry;/u);
+    expect(pending).toMatch(/\|\s*No3yHostFeedEntry;/u);
     expect(feed).toMatch(/return withNo3yThreadPlaces\(\s*no3yThreadPlaces,/u);
+  });
+
+  it("answers a thread's request in the feed, which holds still meanwhile", () => {
+    expect(feed).toContain("<No3yRequestRow listId={entry.id} request={entry.request}");
+    expect(feed).toContain("answering: no3yAnswering !== null,");
+    expect(feed).toMatch(/onScrollBeginDrag=[\s\S]{0,400}no3yHold\.scrolled\(\);/u);
+    // Built in the feed instead of this hook, the host breaks React Compiler's memoized list props.
+    expect(feed).toContain("const no3yFeedHost = useNo3yFeedHost(");
   });
 });

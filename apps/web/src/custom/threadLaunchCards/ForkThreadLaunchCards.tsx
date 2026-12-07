@@ -48,7 +48,7 @@ import {
   type ForkThreadLaunch,
   threadLaunchActivityLine,
 } from "@t3tools/client-runtime/fork-thread-launches";
-import { forkThreadRowItems } from "@t3tools/client-runtime/fork-timeline-cards";
+import { forkRequestPlace, forkThreadRowItems } from "@t3tools/client-runtime/fork-timeline-cards";
 import { type ForkThreadRow, forkThreadRowRef, launchThreadRef } from "./threadLaunch.logic";
 import {
   ForkMergeStripLineView,
@@ -453,8 +453,11 @@ export function ForkWorkReportRow(props: {
   const launched = use(ForkLaunchedThreadIdsContext);
   const launchedHere = threadId !== null && launched.has(threadId);
   const { needsYou } = useForkTimelineCards();
-  // The card stands at its report even when that thread lives on another environment.
-  if (needsYou?.anchor.kind === "report" && needsYou.anchor.reportKey === key) {
+  const request = props.report.requestKind;
+  const requestId = threadId === null ? null : forkWorkReportRequestId(key, threadId);
+  const place =
+    request === null ? null : forkRequestPlace({ needsYou }, { reportKey: key, requestId }, thread);
+  if (place === "needs-you" && needsYou !== null) {
     // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).
     return (
       <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
@@ -463,7 +466,6 @@ export function ForkWorkReportRow(props: {
     );
   }
   if (thread === null) return props.fallback;
-  const request = props.report.requestKind;
   const threadRef = scopeThreadRef(environmentId, thread.id);
   const threadRow = (
     <ForkThreadHookRow
@@ -474,19 +476,8 @@ export function ForkWorkReportRow(props: {
     />
   );
   const notice = { threadRef, kind: "report", place: "notice" } as const;
-  const requestId = forkWorkReportRequestId(key, thread.id);
-  // This report's request waits in the "needs you" card: the report is the thread's row, its
-  // question answered in the card.
-  const stacked =
-    request !== null &&
-    needsYou !== null &&
-    needsYou.lines.some(
-      (line) =>
-        line.kind === "ask" &&
-        line.requestId === requestId &&
-        line.threadRef.threadId === thread.id,
-    );
-  if (stacked) return <div className="ps-2">{threadRow}</div>;
+  // The question is answered in the card, so the report is the thread's row.
+  if (place === "in-needs-you") return <div className="ps-2">{threadRow}</div>;
   const answered =
     request === null || host === null ? null : (
       <host.AnsweredRequest
@@ -513,8 +504,7 @@ export function ForkWorkReportRow(props: {
         <ThreadOfferOrRow {...notice} without="row" />
       ) : host === null ? (
         threadRow
-      ) : requestId !== null && thread.source.pendingRuntimeRequest != null ? (
-        // The thread waits on something; the card checks that it is this report's request.
+      ) : place === "open" && requestId !== null ? (
         <ForkThreadRequestCard
           thread={thread}
           hostRef={ctx.threadRef}

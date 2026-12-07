@@ -9,7 +9,9 @@ import {
   linkedThreadIds,
 } from "@t3tools/client-runtime/fork-thread-launches";
 import {
+  forkDelegatedQuestionOf,
   forkWorkReportOf,
+  forkWorkReportRequestId,
   forkWorkReportThreadId,
 } from "@t3tools/client-runtime/fork-work-reports";
 import {
@@ -19,19 +21,21 @@ import {
   type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
 
 import type {
   PendingFoldFeedEntry,
   PendingThreadFeedEntry,
 } from "../src/features/threads/pending-thread-feed";
+import { NO3Y_LIVE_ROW_ID, NO3Y_LIVE_TOOL_PREFIX } from "./no3yLiveStatus";
 import {
   type ThreadFeedActivity,
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
 } from "@t3tools/client-runtime/work-log/thread-feed";
+import type { No3yHostKind } from "./no3yHostSheet";
 
 /** A thread's hooked row: the thread to show, or a report's words when its thread is unknown. */
 export type No3yThreadRow =
@@ -41,8 +45,6 @@ export type No3yThreadRow =
       readonly key: string;
       readonly thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
       readonly fallbackTitle: string | null;
-      /** Carries the next steps its thread offers (fork-next-steps); never a question's row. */
-      readonly offers: boolean;
       /** The reply's text links the thread, so the link stands for it there. */
       readonly linked?: true;
       /** Which merge of the thread's this reply's strip holds (client-runtime forkMergeWindows). */
@@ -56,14 +58,35 @@ export type No3yThreadRow =
       readonly label: string;
     };
 
-/** Thread rows with no settled reply to hang from, standing in the feed where their turn is. */
-export interface No3yThreadRowsFeedEntry {
-  readonly type: "no3y-thread-rows";
+/** A thread's question or approval, answered in the host's feed. */
+export interface No3yThreadRequest {
+  /** The report's `threadId:requestId`. */
+  readonly reportKey: string;
+  readonly requestId: RuntimeRequestId | null;
+  readonly kind: "question" | "approval";
+  readonly thread: { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
+  readonly fallbackTitle: string;
+  /** A launch row here already draws the thread. */
+  readonly launchedHere: boolean;
+}
+
+interface HostFeedEntry {
   readonly id: string;
   readonly createdAt: string;
   readonly runId: RunId | null;
-  readonly rows: ReadonlyArray<No3yThreadRow>;
 }
+
+/** What a host's feed holds besides its own rows: thread rows with no settled reply to hang from,
+    standing where their turn is, and each question or approval on its own. */
+export type No3yHostFeedEntry =
+  | (HostFeedEntry & {
+      readonly type: "no3y-thread-rows";
+      readonly rows: ReadonlyArray<No3yThreadRow>;
+    })
+  | (HostFeedEntry & {
+      readonly type: "no3y-thread-request";
+      readonly request: No3yThreadRequest;
+    });
 
 type PresentedRow = PendingThreadFeedEntry | PendingFoldFeedEntry;
 
@@ -74,7 +97,10 @@ interface Read {
 }
 
 interface ReadReport extends Read {
-  readonly request: boolean;
+  /** Set for a question or approval whose thread is known. */
+  readonly request: No3yThreadRequest | null;
+  /** A question or approval, its thread known or not. */
+  readonly asks: boolean;
   /** The thread a launch here started, which its launch row already shows. */
   readonly launchedThreadId: ThreadId | null;
 }
@@ -85,29 +111,37 @@ function startedLaunch(activity: ThreadFeedActivity) {
   return launch?.threadId == null ? null : { ...launch, threadId: launch.threadId };
 }
 
-function workReport(activity: ThreadFeedActivity) {
+function workReport(activity: ThreadFeedActivity, host: No3yHostKind) {
   const item = activity.projectedItem.item;
-  return item.type === "notification" && notificationChildThreadId(item.source) === undefined
+  if (item.type !== "notification") return null;
+  // A coordinator's delegated child reports its question through its own notice.
+  const delegated = host === "coordinator" ? forkDelegatedQuestionOf(item) : null;
+  if (delegated !== null) return delegated;
+  return notificationChildThreadId(item.source) === undefined
     ? forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source })
     : null;
 }
 
 type WorkGroup = Extract<ThreadFeedEntry, { readonly type: "activity-group" }>;
 
-const workGroups = new WeakMap<WorkGroup, WorkGroup | null>();
+const workGroupsByHost = {
+  sprint: new WeakMap<WorkGroup, WorkGroup | null>(),
+  coordinator: new WeakMap<WorkGroup, WorkGroup | null>(),
+};
 
 /**
  * A host's work group without its started launches and its reports, which draw as their threads'
  * rows and so are no step of the turn's work. One holding the turn's unloaded work stays: it is
  * the only way to load the rest.
  */
-export function no3yWorkGroup(group: WorkGroup): WorkGroup | null {
+function no3yWorkGroup(group: WorkGroup, host: No3yHostKind): WorkGroup | null {
+  const workGroups = workGroupsByHost[host];
   const cached = workGroups.get(group);
   if (cached !== undefined) return cached;
   const activities = group.activities.filter(
     (activity) =>
       activity.projectedItem.item.deferredWork !== undefined ||
-      (startedLaunch(activity) === null && workReport(activity) === null),
+      (startedLaunch(activity) === null && workReport(activity, host) === null),
   );
   const shown =
     activities.length === 0
@@ -119,8 +153,18 @@ export function no3yWorkGroup(group: WorkGroup): WorkGroup | null {
   return shown;
 }
 
+/** no3yWorkGroup for each host, as the feed display's `workGroup`. */
+export const NO3Y_WORK_GROUP = {
+  sprint: (group: WorkGroup) => no3yWorkGroup(group, "sprint"),
+  coordinator: (group: WorkGroup) => no3yWorkGroup(group, "coordinator"),
+} as const;
+
 /** The started launches and the reports in the feed, in feed order. */
-function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: EnvironmentId) {
+function readFeed(
+  feed: ReadonlyArray<ThreadFeedEntry>,
+  environmentId: EnvironmentId,
+  host: No3yHostKind,
+) {
   const launches: Array<Read & { readonly threadId: ThreadId }> = [];
   const reports: ReadReport[] = [];
   const launched = new Set<ThreadId>();
@@ -128,7 +172,7 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
     if (entry.type !== "activity-group") continue;
     for (const activity of entry.activities) {
       const item = activity.projectedItem.item;
-      const report = workReport(activity);
+      const report = workReport(activity, host);
       const launch = startedLaunch(activity);
       if (launch !== null) {
         const { threadId } = launch;
@@ -143,7 +187,6 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
             key: threadId,
             thread: { environmentId: launch.environmentId ?? environmentId, threadId },
             fallbackTitle: launch.title,
-            offers: true,
           },
         });
       }
@@ -153,7 +196,18 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
       reports.push({
         runId: item.runId,
         createdAt: activity.createdAt,
-        request: report.requestKind !== null,
+        asks: report.requestKind !== null,
+        request:
+          report.requestKind === null || threadId === null
+            ? null
+            : {
+                reportKey: report.key,
+                requestId: forkWorkReportRequestId(report.key, threadId),
+                kind: report.requestKind,
+                thread: { environmentId, threadId },
+                fallbackTitle: item.summary,
+                launchedHere: launched.has(threadId),
+              },
         launchedThreadId: threadId !== null && launched.has(threadId) ? threadId : null,
         row:
           threadId === null
@@ -164,7 +218,6 @@ function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: Environme
                 key: threadId,
                 thread: { environmentId, threadId },
                 fallbackTitle: item.summary,
-                offers: report.requestKind === null,
               },
       });
     }
@@ -206,10 +259,43 @@ function replyBeforeQuietReport(
   return -1;
 }
 
+/** The last of each run's rows that a question or approval of the run goes after: all it says and
+    did, above its live line and the running tools over that. */
+function lastSaidByRun(presented: ReadonlyArray<PresentedRow>): ReadonlyMap<RunId, number> {
+  const live = presented.findIndex((row) => row.id === NO3Y_LIVE_ROW_ID);
+  let end = live === -1 ? presented.length : live;
+  const tool = presented[end - 1];
+  if (tool?.id.startsWith(NO3Y_LIVE_TOOL_PREFIX) === true) {
+    end -= 1;
+    // An open group's steps sit over its row.
+    if (tool.type === "work-toggle" && tool.expanded) {
+      while (presented[end - 1]?.type === "activity-group") end -= 1;
+    }
+  }
+  const last = new Map<RunId, number>();
+  for (let index = 0; index < end; index += 1) {
+    const runId = rowRunId(presented[index]!);
+    if (runId !== null) last.set(runId, index);
+  }
+  return last;
+}
+
 /** Where a row with no turn of its own in view goes: before the first row after it in time. */
 function indexAfter(presented: ReadonlyArray<PresentedRow>, createdAt: string): number {
   const index = presented.findIndex((row) => row.createdAt > createdAt);
   return index === -1 ? presented.length : index;
+}
+
+/** What stands at one place in the feed: rows as one list, then each ask. */
+interface Slot {
+  readonly rows: Read[];
+  readonly asks: Array<Read & { readonly request: No3yThreadRequest }>;
+}
+
+function slotAt(slots: Map<number, Slot>, index: number): Slot {
+  const slot = slots.get(index) ?? { rows: [], asks: [] };
+  slots.set(index, slot);
+  return slot;
 }
 
 function addTo<K, V>(map: Map<K, V[]>, key: K, value: V) {
@@ -230,16 +316,17 @@ export function createNo3yThreadRowPlacer() {
     object,
     { readonly rows: ReadonlyArray<No3yThreadRow>; readonly row: PresentedRow }
   >();
-  let standingById = new Map<string, No3yThreadRowsFeedEntry>();
+  let standingById = new Map<string, No3yHostFeedEntry>();
 
   return (
     presented: ReadonlyArray<PresentedRow>,
     feed: ReadonlyArray<ThreadFeedEntry>,
     latestRun: ThreadFeedLatestRun | null,
     environmentId: EnvironmentId,
+    host: No3yHostKind,
     quietRunIds: ReadonlySet<RunId> = NO_RUNS,
-  ): ReadonlyArray<PresentedRow | No3yThreadRowsFeedEntry> => {
-    const { launches, reports, launched } = readFeed(feed, environmentId);
+  ): ReadonlyArray<PresentedRow | No3yHostFeedEntry> => {
+    const { launches, reports, launched } = readFeed(feed, environmentId, host);
     if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =
@@ -265,7 +352,7 @@ export function createNo3yThreadRowPlacer() {
     const inlineThreadsByRun = new Map<RunId, Set<ThreadId>>();
     for (const read of reports) {
       if (read.launchedThreadId === null || read.runId === null) continue;
-      const byRun = read.request ? inlineThreadsByRun : reportThreadsByRun;
+      const byRun = read.asks ? inlineThreadsByRun : reportThreadsByRun;
       byRun.set(read.runId, (byRun.get(read.runId) ?? new Set()).add(read.launchedThreadId));
     }
 
@@ -281,8 +368,8 @@ export function createNo3yThreadRowPlacer() {
     );
 
     const underReply = new Map<number, No3yThreadRow[]>();
-    const before = new Map<number, Read[]>();
-    const after = new Map<number, Read[]>();
+    const before = new Map<number, Slot>();
+    const after = new Map<number, Slot>();
     const placedLaunches = new Set<ThreadId>();
 
     for (const read of launches) {
@@ -311,36 +398,46 @@ export function createNo3yThreadRowPlacer() {
         continue;
       } else {
         const last = read.runId === null ? undefined : lastIndexByRun.get(read.runId);
-        if (last === undefined) addTo(before, at, read);
-        else addTo(after, last, read);
+        const slot = last === undefined ? slotAt(before, at) : slotAt(after, last);
+        slot.rows.push(read);
       }
       placedLaunches.add(read.threadId);
     }
 
     // A thread not launched here shows only its latest finished report, as on the Mac.
     const latestFinished = new Map(
-      reports.filter((read) => !read.request).map((read) => [read.row.key, read]),
+      reports.filter((read) => !read.asks).map((read) => [read.row.key, read]),
     );
+    const lastSaid = reports.some((read) => read.request !== null)
+      ? lastSaidByRun(presented)
+      : undefined;
     for (const read of reports) {
+      const { request } = read;
+      if (request !== null) {
+        // After all its wake says, so what it asks about reads first; with no reply it shows anyway.
+        const last = read.runId === null ? undefined : lastSaid?.get(read.runId);
+        const first = read.runId === null ? undefined : firstIndexByRun.get(read.runId);
+        const slot =
+          last === undefined
+            ? slotAt(before, first ?? indexAfter(presented, read.createdAt))
+            : slotAt(after, last);
+        slot.asks.push({ ...read, request });
+        continue;
+      }
       if (
-        !read.request &&
+        !read.asks &&
         (read.launchedThreadId !== null || latestFinished.get(read.row.key) !== read)
       ) {
         continue;
       }
       const own = read.runId === null ? undefined : replyByRun.get(read.runId);
-      if (!read.request && own?.settled === true) {
+      if (!read.asks && own?.settled === true) {
         addTo(underReply, own.index, read.row);
         continue;
       }
       const first = read.runId === null ? undefined : firstIndexByRun.get(read.runId);
       // A quiet wake left only its report, which joins the reply before it, as on the Mac.
-      if (
-        !read.request &&
-        own === undefined &&
-        read.runId !== null &&
-        quietRunIds.has(read.runId)
-      ) {
+      if (!read.asks && own === undefined && read.runId !== null && quietRunIds.has(read.runId)) {
         const reply = replyBeforeQuietReport(
           presented,
           first ?? indexAfter(presented, read.createdAt),
@@ -351,30 +448,21 @@ export function createNo3yThreadRowPlacer() {
           continue;
         }
       }
-      addTo(before, first ?? indexAfter(presented, read.createdAt), read);
+      slotAt(before, first ?? indexAfter(presented, read.createdAt)).rows.push(read);
     }
 
-    const nextStanding = new Map<string, No3yThreadRowsFeedEntry>();
-    const standing = (reads: ReadonlyArray<Read>): No3yThreadRowsFeedEntry => {
-      const first = reads[0]!;
-      const id = `no3y-thread-rows:${first.row.id}`;
-      const rows = reads.map((read) => read.row);
-      const previous = standingById.get(id);
-      const entry =
-        previous !== undefined &&
-        previous.createdAt === first.createdAt &&
-        previous.runId === first.runId &&
-        Equal.equals(previous.rows, rows)
-          ? previous
-          : {
-              type: "no3y-thread-rows" as const,
-              id,
-              createdAt: first.createdAt,
-              runId: first.runId,
-              rows,
-            };
-      nextStanding.set(id, entry);
-      return entry;
+    const nextStanding = new Map<string, No3yHostFeedEntry>();
+    const placeOf = ({ row, createdAt, runId }: Read): HostFeedEntry => ({
+      id: `no3y-thread-rows:${row.id}`,
+      createdAt,
+      runId,
+    });
+    /** The entry as last placed, when nothing in it changed. */
+    const kept = (entry: No3yHostFeedEntry): No3yHostFeedEntry => {
+      const previous = standingById.get(entry.id);
+      const same = previous !== undefined && Equal.equals(previous, entry) ? previous : entry;
+      nextStanding.set(entry.id, same);
+      return same;
     };
 
     /** The row as shown: a reply carries its threads' rows, each thread once. */
@@ -397,15 +485,25 @@ export function createNo3yThreadRowPlacer() {
       return next;
     };
 
-    const out: Array<PresentedRow | No3yThreadRowsFeedEntry> = [];
+    const out: Array<PresentedRow | No3yHostFeedEntry> = [];
+    const stand = (slot: Slot | undefined) => {
+      if (slot === undefined) return;
+      const [first] = slot.rows;
+      if (first !== undefined) {
+        const rows = slot.rows.map((read) => read.row);
+        out.push(kept({ type: "no3y-thread-rows", ...placeOf(first), rows }));
+      }
+      // Each stands alone, so one being answered keeps its place in the list as others come and go.
+      for (const ask of slot.asks) {
+        out.push(kept({ type: "no3y-thread-request", ...placeOf(ask), request: ask.request }));
+      }
+    };
     for (let index = 0; index <= presented.length; index += 1) {
-      const ahead = before.get(index);
-      if (ahead !== undefined) out.push(standing(ahead));
+      stand(before.get(index));
       const row = presented[index];
       if (row === undefined) break;
       out.push(shown(row, index));
-      const behind = after.get(index);
-      if (behind !== undefined) out.push(standing(behind));
+      stand(after.get(index));
     }
     standingById = nextStanding;
     return out;

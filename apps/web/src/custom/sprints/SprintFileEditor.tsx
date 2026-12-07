@@ -17,7 +17,10 @@ import { projectEnvironment } from "~/state/projects";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 
 import { Tab, Tabs } from "../Tabs";
-import { readSprintFile, writeSprintFile } from "./sprintFiles";
+import {
+  readHostFolderFile,
+  writeSprintFile,
+} from "@t3tools/client-runtime/fork-host-folder-files";
 import {
   nextSprintFileDraft,
   type SprintFileDraft,
@@ -74,10 +77,11 @@ export function useSprintFile(
     reading: result.waiting,
   });
   const target = { environmentId, cwd: folder };
+  const access = { registry, projects: projectEnvironment };
 
   /** The file read past the cache; null when that failed or came back cut off. */
   const readFresh = async (): Promise<string | null> => {
-    const fresh = await readSprintFile(registry, target, relativePath);
+    const fresh = await readHostFolderFile(access, target, relativePath);
     if (fresh._tag !== "Success" || fresh.value.truncated) return null;
     return fresh.value.exists === false ? "" : fresh.value.contents;
   };
@@ -86,7 +90,7 @@ export function useSprintFile(
   const writeFresh = async (change: (current: string) => string): Promise<boolean> => {
     const current = await readFresh();
     if (current === null) return false;
-    return writeSprintFile(registry, target, relativePath, change(current), { announce: true });
+    return writeSprintFile(access, target, relativePath, change(current), { announce: true });
   };
 
   /** Writes the owner's draft over the whole file, unless the file moved since they began. */
@@ -96,7 +100,7 @@ export function useSprintFile(
     if (current === null || draft === null) return "failed";
     const warned = view.stale ? disk : null;
     if (sprintFileSaveStep({ fresh: current, draft, warned }) === "moved") return "moved";
-    const written = await writeSprintFile(registry, target, relativePath, value, { announce });
+    const written = await writeSprintFile(access, target, relativePath, value, { announce });
     return written ? "saved" : "failed";
   };
 

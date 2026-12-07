@@ -5,49 +5,26 @@
  */
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
-import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { useNavigation } from "@react-navigation/native";
-import { isPendingUserInputOptionSelected } from "@t3tools/client-runtime/state/pending-user-input";
-import { markdownProseDirection } from "@t3tools/shared/textDirection";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useRef, useState, type ReactElement } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-} from "react-native";
+import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { useMarkdownPreviewStyles } from "../src/features/files/FileMarkdownPreview";
-import {
-  fileRoutePathSegments,
-  resolveFileLinkPath,
-  resolveWorkspaceRelativeFilePath,
-} from "../src/features/files/filePath";
 import type { PendingUserInputCardProps } from "../src/features/threads/PendingUserInputCard";
 import { QuestionAttachments } from "../src/features/threads/QuestionAttachments";
-import { resolveMarkdownLinkPresentation } from "../src/lib/markdownLinks";
-import { SelectableMarkdownText } from "../src/native/SelectableMarkdownText";
-import { useOpenPullRequest } from "../src/native/useOpenPullRequest";
-import { useLiveThreadLinkLabels } from "../src/state/entities";
-import {
-  flatGlassPalette,
-  NO3Y_CONTROL_SIZE,
-  NO3Y_FONT,
-  type FlatGlassPalette,
-} from "./flatGlassTheme";
+import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
-import { No3yPillButton } from "./No3yPillButton";
-import { no3yQuestionAfterSelect, no3yQuestionFooter } from "./no3yQuestionPaging";
+import { no3yInk, No3yQuestionOptions } from "./No3yQuestionOptions";
+import { no3yQuestionAfterSelect } from "./no3yQuestionPaging";
+import {
+  No3yDismissQuestion,
+  No3yQuestionFooter,
+  No3yStaleQuestionNote,
+} from "./No3yQuestionParts";
 
 const CARD_RADIUS = 28;
 
@@ -61,86 +38,10 @@ export function No3yPendingUserInputSwap(props: {
   return <No3yPendingUserInputCard key={cardProps.pendingUserInput.requestId} {...cardProps} />;
 }
 
-function QuestionMarkdown(props: {
-  readonly markdown: string;
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-  readonly workspaceRoot: string | null;
-}) {
-  const styles = useMarkdownPreviewStyles();
-  const markdown = useLiveThreadLinkLabels(props.markdown, props.environmentId);
-  const navigation = useNavigation();
-  const openPullRequest = useOpenPullRequest();
-  const openLink = (href: string) => {
-    const link = resolveMarkdownLinkPresentation(href);
-    if (link.kind !== "file") {
-      void openPullRequest(href);
-      return;
-    }
-    const path = resolveFileLinkPath(props.workspaceRoot, link.path);
-    if (path === null) return;
-    navigation.navigate("ThreadFile", {
-      environmentId: String(props.environmentId),
-      threadId: String(props.threadId),
-      path: fileRoutePathSegments(
-        resolveWorkspaceRelativeFilePath(props.workspaceRoot, path) ?? path,
-      ),
-      ...(link.line ? { line: String(link.line) } : {}),
-    });
-  };
-  const direction = markdownProseDirection(markdown);
-  return (
-    <SelectableMarkdownText
-      markdown={markdown}
-      textStyle={styles.nativeTextStyle}
-      writingDirection={direction}
-      textAlign={direction === "rtl" ? "right" : "left"}
-      onLinkPress={openLink}
-      preserveSoftBreaks
-    />
-  );
-}
-
-function OptionControl(props: {
-  readonly palette: FlatGlassPalette;
-  readonly multiSelect: boolean;
-  readonly selected: boolean;
-  readonly ring: string;
-}) {
-  const { palette } = props;
-  return (
-    <View
-      style={{
-        width: 16,
-        height: 16,
-        borderRadius: props.multiSelect ? 4 : 8,
-        borderWidth: props.selected ? 0 : 1,
-        borderColor: props.ring,
-        backgroundColor: props.selected ? palette.primaryFill : "transparent",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {props.selected ? (
-        props.multiSelect ? (
-          <HugeIcon icon={Tick02Icon} size={12} color={palette.primaryInk} strokeWidth={3} />
-        ) : (
-          <View
-            style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: palette.primaryInk }}
-          />
-        )
-      ) : null}
-    </View>
-  );
-}
-
 function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const dark = themeAppearance === "dark";
-  // The Mac's theme-adaptive foreground alphas, never a primary tint.
-  const ink = (alpha: number) =>
-    dark ? `rgba(255, 255, 255, ${alpha})` : `rgba(20, 22, 24, ${alpha})`;
+  const ink = no3yInk(themeAppearance);
   const questions = props.pendingUserInput.questions;
   const questionCount = questions.length;
   const [index, setIndex] = useState(0);
@@ -242,10 +143,7 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     </View>
   );
 
-  const footer = no3yQuestionFooter(activeIndex, questionCount);
   const draft = question ? props.drafts[question.id] : undefined;
-  const multiSelect = question?.multiSelect === true;
-  const customAnswerActive = (draft?.customAnswer ?? "").trim().length > 0;
 
   const card = (
     <Animated.View
@@ -266,16 +164,12 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
           ) : null}
           <View style={{ flex: 1 }} />
           {props.pendingUserInput.dismissible ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss question without answering"
-              disabled={isResponding}
+            <No3yDismissQuestion
+              palette={palette}
+              responding={isResponding}
               hitSlop={8}
-              onPress={() => void props.onDismiss()}
-              style={{ opacity: isResponding ? 0.4 : 1 }}
-            >
-              <HugeIcon icon={Cancel01Icon} size={16} color={palette.quietInk} />
-            </Pressable>
+              onDismiss={() => void props.onDismiss()}
+            />
           ) : null}
           <Pressable
             accessibilityRole="button"
@@ -293,105 +187,28 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
           style={{ flexShrink: 1 }}
           contentContainerStyle={{ gap: 16 }}
         >
-          {!canRespond ? (
-            <Text style={muted}>
-              The provider process for this request is no longer available. Interrupt or restart the
-              run to continue.
-            </Text>
-          ) : null}
+          {canRespond ? null : <No3yStaleQuestionNote palette={palette} />}
           {question ? (
             <>
-              <View style={{ gap: 2 }}>
-                <QuestionMarkdown
-                  markdown={question.question}
-                  environmentId={props.environmentId}
-                  threadId={props.threadId}
-                  workspaceRoot={props.workspaceRoot}
-                />
-                <Text style={muted}>{multiSelect ? "Select one or more" : "Select one"}</Text>
-              </View>
-              <View accessibilityRole={multiSelect ? undefined : "radiogroup"} style={{ gap: 8 }}>
-                {question.options.map((option) => {
-                  const optionValue = option.value ?? option.label.trim();
-                  const selected =
-                    !customAnswerActive &&
-                    isPendingUserInputOptionSelected(question, draft, optionValue);
-                  const description =
-                    option.description !== option.label ? option.description : undefined;
-                  return (
-                    <View key={optionValue} style={{ gap: 4 }}>
-                      <Pressable
-                        accessibilityRole={multiSelect ? "checkbox" : "radio"}
-                        accessibilityState={{ checked: selected, disabled: responseDisabled }}
-                        disabled={responseDisabled}
-                        onPress={() => {
-                          props.onSelectOption(
-                            props.pendingUserInput.requestId,
-                            question,
-                            optionValue,
-                          );
-                          setIndex(
-                            no3yQuestionAfterSelect({
-                              index: activeIndex,
-                              count: questionCount,
-                              multiSelect,
-                            }),
-                          );
-                        }}
-                        style={({ pressed }) => ({
-                          gap: 4,
-                          padding: 10,
-                          borderRadius: 10,
-                          borderWidth: StyleSheet.hairlineWidth,
-                          borderColor: selected ? ink(0.24) : "transparent",
-                          backgroundColor: selected ? ink(0.08) : pressed ? ink(0.04) : undefined,
-                          opacity: responseDisabled ? 0.5 : 1,
-                        })}
-                      >
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                          <OptionControl
-                            palette={palette}
-                            multiSelect={multiSelect}
-                            selected={selected}
-                            ring={ink(0.5)}
-                          />
-                          <Text
-                            style={{
-                              flex: 1,
-                              ...NO3Y_FONT.medium,
-                              fontSize: 15,
-                              color: palette.titleInk,
-                            }}
-                          >
-                            {option.label}
-                          </Text>
-                        </View>
-                        {description ? (
-                          <Text
-                            style={{
-                              paddingLeft: 24,
-                              fontSize: 14,
-                              color: selected ? ink(0.8) : palette.quietInk,
-                            }}
-                          >
-                            {description}
-                          </Text>
-                        ) : null}
-                      </Pressable>
-                      {option.preview ? (
-                        <View style={{ paddingLeft: 34 }}>
-                          <QuestionMarkdown
-                            markdown={option.preview}
-                            environmentId={props.environmentId}
-                            threadId={props.threadId}
-                            workspaceRoot={props.workspaceRoot}
-                          />
-                        </View>
-                      ) : null}
-                    </View>
+              <No3yQuestionOptions
+                palette={palette}
+                question={question}
+                draft={draft}
+                disabled={responseDisabled}
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                workspaceRoot={props.workspaceRoot}
+                onSelect={(optionValue) => {
+                  props.onSelectOption(props.pendingUserInput.requestId, question, optionValue);
+                  setIndex(
+                    no3yQuestionAfterSelect({
+                      index: activeIndex,
+                      count: questionCount,
+                      multiSelect: question.multiSelect === true,
+                    }),
                   );
-                })}
-              </View>
+                }}
+              />
               {question.allowCustomAnswer !== false ? (
                 <QuestionAttachments
                   key={`${props.pendingUserInput.requestId}:${question.id}`}
@@ -409,39 +226,17 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
             </>
           ) : null}
         </ScrollView>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {footer.previous ? (
-            <No3yPillButton
-              palette={palette}
-              label="Previous"
-              outline={ink(0.24)}
-              onPress={() => setIndex(Math.max(0, activeIndex - 1))}
-            />
-          ) : null}
-          <View style={{ flex: 1 }} />
-          {footer.primary === "next" ? (
-            <No3yPillButton
-              palette={palette}
-              label="Next"
-              outline={ink(0.24)}
-              onPress={() => setIndex(Math.min(questionCount - 1, activeIndex + 1))}
-            />
-          ) : (
-            <No3yPillButton
-              palette={palette}
-              label={isResponding ? "Submitting…" : "Submit"}
-              primary
-              outline={ink(0.24)}
-              disabled={!props.canOperateThread || responseDisabled || props.answers === null}
-              onPress={() => void props.onSubmit()}
-            />
-          )}
-        </View>
-        {!props.canOperateThread ? (
-          <Text style={{ fontSize: 12, color: palette.faintInk }}>
-            This connection cannot submit answers.
-          </Text>
-        ) : null}
+        <No3yQuestionFooter
+          palette={palette}
+          outline={ink(0.24)}
+          index={activeIndex}
+          count={questionCount}
+          responding={isResponding}
+          canOperate={props.canOperateThread}
+          canSubmit={props.canOperateThread && !responseDisabled && props.answers !== null}
+          onIndex={setIndex}
+          onSubmit={() => void props.onSubmit()}
+        />
       </View>
     </Animated.View>
   );

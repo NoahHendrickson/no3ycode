@@ -19,7 +19,7 @@ import {
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import type { No3yHostKind } from "./no3yHostSheet";
 import { no3yQuietFeed } from "./no3yQuietTranscript";
-import { createNo3yThreadRowPlacer, no3yWorkGroup } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer, NO3Y_WORK_GROUP } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -167,12 +167,13 @@ function shown(
       {
         toolCallVisibility: "showAll",
         revealedMessageId: null,
-        workGroup: no3yWorkGroup,
+        workGroup: NO3Y_WORK_GROUP[host],
       },
     ),
     feed,
     latestRun,
     environmentId,
+    host,
     quiet.quietRunIds,
   );
   return rows.map((row) => {

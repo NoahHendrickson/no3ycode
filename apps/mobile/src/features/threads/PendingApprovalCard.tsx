@@ -27,6 +27,10 @@ export interface PendingApprovalCardProps {
     requestId: RuntimeRequestId,
     decision: ProviderApprovalDecision,
   ) => Promise<unknown>;
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  /** Inside a card that is already drawn. */
+  readonly no3yBare?: boolean;
+  /* fork:end no3y-sprint-transcript-rows */
 }
 
 export function PendingApprovalCard(props: PendingApprovalCardProps) {
@@ -49,7 +53,15 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
   const detail =
     !pushHooks && props.approval.detail ? approvalTextParts(props.approval.detail) : null;
   return (
-    <View className="gap-2.5 rounded-[20px] border border-border bg-card-alt p-4">
+    <View
+      /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+      className={
+        props.no3yBare
+          ? "gap-2.5 p-4"
+          : "gap-2.5 rounded-[20px] border border-border bg-card-alt p-4"
+      }
+      /* fork:end no3y-sprint-transcript-rows */
+    >
       <Text className="font-t3-bold text-2xs uppercase tracking-[1.1px] text-foreground-secondary">
         <T>Approval needed</T>
       </Text>

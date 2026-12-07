@@ -12,6 +12,9 @@ import type {
 /** The id upstream's feed derivation gives its single live row (threadActivity's LIVE_ACTIVITY_ROW_ID). */
 export const NO3Y_LIVE_ROW_ID = "live-activity-row";
 
+/** Starts the id of the running tool's row, which the live presentation puts over that line. */
+export const NO3Y_LIVE_TOOL_PREFIX = "work-live:";
+
 /** The live line is measured, not fixed-height, and estimates from its own average (~40pt, not 180). */
 export const NO3Y_LIVE_ROW_TYPE = "no3y-live";
 
@@ -111,14 +114,14 @@ function liveToolRow(row: PendingThreadFeedEntry): WorkRow | null {
   if (row.type === "work-toggle") {
     if (row.summaryKind === "reasoning") return null;
     // Upstream shimmers a finished tail too; below the split, only the status line animates.
-    return { ...row, id: `work-live:${row.groupId}`, shimmer: false };
+    return { ...row, id: `${NO3Y_LIVE_TOOL_PREFIX}${row.groupId}`, shimmer: false };
   }
   if (row.type === "activity-group") {
     const groupId = row.activities[0]?.groupStandIn?.groupId;
     if (groupId === undefined) return null;
     return {
       ...row,
-      id: `work-live:${groupId}`,
+      id: `${NO3Y_LIVE_TOOL_PREFIX}${groupId}`,
       activities: row.activities.map((activity) => ({
         ...activity,
         live: activity.live && activity.lifecycleStatus === "inProgress",
