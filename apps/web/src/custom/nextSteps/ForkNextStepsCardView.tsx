@@ -68,6 +68,7 @@ export function ForkNextStepsCardView(props: {
               size="sm"
               variant={confirms ? "destructive" : index === 0 ? "default" : "outline"}
               className="min-w-20 @max-sm:self-end"
+              data-fork-composer-notice-action={index === 0 ? "primary" : "secondary"}
               aria-label={`${label}: ${step.label}`}
               disabled={props.disabled || props.picked !== undefined}
               onBlur={() => setConfirming(null)}
