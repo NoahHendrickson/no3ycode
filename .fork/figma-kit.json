@@ -253,7 +253,7 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "1f7b0d31e3c56561",
+    "hash": "d4dc8202e4b2e80d",
     "node": null,
     "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use, its Question card (321:626) has no minimize chevron and its Status chip (321:869) no Answer question kind (2026-12-07): they need the Kit bridge, since their text is Cinnabar"
   },
@@ -348,9 +348,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
-    "hash": "ca59bf336a57e56e",
+    "hash": "2aeb095b92d1fa67",
     "node": null,
-    "reason": "The kit has no next steps card yet, nor its smaller regular-weight buttons (2026-12-07)"
+    "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
     "hash": "cb890634d29dacd5",

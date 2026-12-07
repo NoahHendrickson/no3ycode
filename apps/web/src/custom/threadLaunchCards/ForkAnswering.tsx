@@ -1,5 +1,5 @@
 /** The parts of a card's hold drawn in the timeline — see forkAnsweringHold. */
-import { type ReactNode, use, useLayoutEffect, useRef } from "react";
+import { type ContextType, type ReactNode, use, useLayoutEffect, useRef } from "react";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
@@ -8,10 +8,12 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import "./ForkAnswering.css";
 import type { ForkAnsweringHold } from "./forkAnsweringHold";
 
-/** An open question or approval, held still while the owner answers it. */
+/** An open question or approval, held still while the owner answers it. Outside a timeline, where
+    the context is empty, nothing moves it. */
 export function ForkAnswering(props: { readonly children: ReactNode }) {
-  const { forkAnsweringHold: hold } = use(TimelineRowCtx);
-  const attach = useStableCallback((card: HTMLDivElement | null) => hold.attach(card));
+  const hold = (use(TimelineRowCtx) as ContextType<typeof TimelineRowCtx> | null)
+    ?.forkAnsweringHold;
+  const attach = useStableCallback((card: HTMLDivElement | null) => hold?.attach(card));
   return <div ref={attach}>{props.children}</div>;
 }
 

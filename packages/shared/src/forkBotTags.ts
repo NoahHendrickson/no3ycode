@@ -9,6 +9,8 @@ import { isListedThreadLineage, type OrchestrationV2AppThreadLineage } from "@t3
 export const FORK_BOT_THREAD_TAG = "bot";
 /** The old Petal mascot tag, `mascot:<Shape>`, which a subagent never copies. */
 const FORK_BOT_MASCOT_TAG_PREFIX = "mascot:";
+/** A thread's own note that its owner dismissed an offer (forkNextSteps). */
+export const FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX = "next-steps-dismissed:";
 /** A bot's work carries `bot-work:<bot thread id>`. */
 export const FORK_BOT_WORK_TAG_PREFIX = "bot-work:";
 /** The rules file in a bot's folder that every thread it launches carries. */
@@ -58,7 +60,7 @@ export function isForkCoordinatorThread(thread: {
 
 /** The tags a subagent inherits from its parent: every one but a bot's identity and the
     coordinator switch, so a bot's subagent is never another bot, nor a coordinator's another
-    coordinator. */
+    coordinator, and the offers dismissed in it. */
 export function forkSubagentTags(
   tags: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<string> | undefined {
@@ -66,7 +68,8 @@ export function forkSubagentTags(
     (tag) =>
       tag !== FORK_BOT_THREAD_TAG &&
       tag !== FORK_COORDINATOR_TAG &&
-      !tag.startsWith(FORK_BOT_MASCOT_TAG_PREFIX),
+      !tag.startsWith(FORK_BOT_MASCOT_TAG_PREFIX) &&
+      !tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX),
   );
 }
 

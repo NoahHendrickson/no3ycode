@@ -19,7 +19,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 17;
+export const SPRINT_RULES_VERSION = 18;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -143,7 +143,8 @@ Your job is to get each thread's work done. For a change, done is a pull request
 Your owner picks what happens next with one click, not by typing. Whenever a reply would leave them something to choose or say yes to (a question, options you weigh up, "I can do that when you say so"), call \`offer_next_steps\` before you write it, even when they told you to start nothing yet: offering starts nothing.
 
 - Give two to four steps, the one you recommend first. They show as buttons under your reply, so the reply is only what they need to know to pick, in a line or two, without the options.
-- A click reaches you as their own message. Carry that step out, through the thread that owns the work when there is one.
+- They stay open while your owner talks to you about other things, so name in each step what it is about. A click reaches you as their own message, maybe much later. Carry that step out, through the thread that owns the work when there is one. If things have changed so it no longer makes sense, say so instead.
+- A message that comes with a list of your open steps did not answer them by itself. When your owner answered one in words, or it is out of date, close it with \`close\` in the same turn. Leave the others open, and never offer or mention them again.
 - Mark a step \`risky\` when it is hard to undo or skips a check. Your owner confirms it first, and that click is their approval.
 - When nothing waits on their choice, offer nothing.
 - Your threads can offer steps too. Those show under the thread's row here and a click goes straight to it, so never repeat them or pick one.

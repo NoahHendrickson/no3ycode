@@ -513,6 +513,7 @@ import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/use
 /* fork:end fork-bot-work-threads */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
+import { useForkWaiting } from "~/custom/nextSteps/ForkWaiting";
 import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
 /* fork:end fork-sprints */
@@ -3770,6 +3771,14 @@ export default function ChatView(props: ChatViewProps) {
     });
   });
   /* fork:end fork-composer-next-step */
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps
+     What still waits on the owner here once the chat has moved on: a chip, and the card it opens. */
+  const forkWaiting = useForkWaiting(
+    isServerThread ? activeThreadRef : null,
+    serverProjection?.runs ?? EMPTY_RUNS,
+    forkSprintRef === null ? null : sprintThreadHost(forkSprintRef),
+  );
+  /* fork:end fork-next-steps */
   /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
   const composerStatusChips =
     activeThread && activeThreadRef && !isDraftHeroState ? (
@@ -3789,6 +3798,9 @@ export default function ChatView(props: ChatViewProps) {
             environmentId={activeThread.environmentId}
           />
         ) : null}
+        {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+        {forkWaiting.chip}
+        {/* fork:end fork-next-steps */}
         {!forkQueueExpanded && forkQueuedCount > 0 ? (
           <ComposerQueuedChip count={forkQueuedCount} onExpand={() => setForkQueueExpanded(true)} />
         ) : null}
@@ -4912,7 +4924,12 @@ export default function ChatView(props: ChatViewProps) {
                                     : composerBannerItems
                                 }
                                 /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
-                                forkQueuedRunsBanner={hasQueuedTurns ? queuedRunsControl : null}
+                                forkQueuedRunsBanner={
+                                  <>
+                                    {forkWaiting.card}
+                                    {hasQueuedTurns ? queuedRunsControl : null}
+                                  </>
+                                }
                                 /* fork:end fork-queued-runs-banner */
                                 resumeCompactionTokens={resumeCompactionTokens}
                                 keepFullHistory={keepFullHistory}

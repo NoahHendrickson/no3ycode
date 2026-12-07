@@ -154,7 +154,11 @@ import {
 import { FORK_BOT_QUIET_REPLIES, FORK_BOT_THREAD_TAG } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-bots */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { forkNextStepsOfferOf, forkOpenNextStepsColumn } from "./forkOpenNextSteps.ts";
+import {
+  forkNextStepsOnShell,
+  forkOpenNextStepsColumn,
+  forkOpenOffers,
+} from "./forkOpenNextSteps.ts";
 /* fork:end fork-next-steps */
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import {
@@ -735,6 +739,13 @@ export interface ProjectionStoreV2Shape {
   readonly getThreadShell: (
     threadId: ThreadId,
   ) => Effect.Effect<OrchestrationV2ThreadShell | null, ProjectionStoreV2Error>;
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  /** The thread's open offers of next steps, as they were before the message `except`. */
+  readonly getForkOpenOffers: (
+    threadId: ThreadId,
+    except: MessageId,
+  ) => Effect.Effect<ReturnType<typeof forkOpenOffers>, ProjectionStoreV2Error>;
+  /* fork:end fork-next-steps */
   readonly hasProviderThread: (
     threadId: ThreadId,
     providerThreadId: ProviderThreadId,
@@ -1384,7 +1395,7 @@ type ShellThreadRow = {
   readonly fork_bot_report_json: string | null;
   /* fork:end fork-bots */
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  readonly fork_next_steps_payload_json: string | null;
+  readonly fork_next_steps_json: string | null;
   /* fork:end fork-next-steps */
 };
 
@@ -2288,7 +2299,7 @@ type ShellThreadState = {
   readonly forkBotReport: OrchestrationV2ThreadShell["latestVisibleMessage"];
   /* fork:end fork-bots */
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  readonly forkNextSteps: OrchestrationV2ThreadShell["forkNextSteps"] | null;
+  readonly forkNextSteps: ReturnType<typeof forkOpenOffers>;
   /* fork:end fork-next-steps */
   readonly goal: OrchestrationV2ThreadShell["goal"];
   readonly itemCount: number;
@@ -2475,7 +2486,7 @@ function shellFromState(input: {
     latestVisibleMessage: input.state.forkBotReport,
     /* fork:end fork-bots */
     /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-    ...(input.state.forkNextSteps == null ? {} : { forkNextSteps: input.state.forkNextSteps }),
+    ...forkNextStepsOnShell(input.state.forkNextSteps),
     /* fork:end fork-next-steps */
     latestUserMessageAt: input.state.latestUserMessageAt,
     latestUserAuthoredMessageAt: input.state.latestUserAuthoredMessageAt,
@@ -9365,7 +9376,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               ) END AS fork_bot_report_json
               -- fork:end fork-bots
               -- fork:begin fork-next-steps
-              , ${forkOpenNextStepsColumn(sql, isIdleCompactionMessage)} AS fork_next_steps_payload_json
+              , ${forkOpenNextStepsColumn(sql, isIdleCompactionMessage)} AS fork_next_steps_json
               -- fork:end fork-next-steps
             FROM orchestration_v2_projection_threads t
             LEFT JOIN orchestration_v2_projection_runs active ON active.run_id = (
@@ -10214,12 +10225,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           forkBotReport: yield* forkBotReportFromRow(row.fork_bot_report_json),
           /* fork:end fork-bots */
           /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-          forkNextSteps:
-            row.fork_next_steps_payload_json === null
-              ? null
-              : forkNextStepsOfferOf(
-                  yield* decodeTurnItemPayload(row.fork_next_steps_payload_json),
-                ),
+          forkNextSteps: forkOpenOffers(row.fork_next_steps_json, thread.tags),
           /* fork:end fork-next-steps */
           runningSubagentCount,
           providerInstanceHistory: providerInstanceHistoryForShell({
@@ -10822,6 +10828,23 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       };
     }, Effect.mapError(shellSnapshotReadError));
 
+    /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+    const getForkOpenOffers: ProjectionStoreV2Shape["getForkOpenOffers"] = Effect.fn(
+      "ProjectionStoreV2.getForkOpenOffers",
+    )(
+      function* (threadId, except) {
+        const [row] = yield* sql<PayloadRow & { readonly next_steps: string | null }>`
+          SELECT t.payload_json, ${forkOpenNextStepsColumn(sql, isIdleCompactionMessage)} AS next_steps
+          FROM orchestration_v2_projection_threads t WHERE t.thread_id = ${threadId}`;
+        if (row === undefined || row.next_steps === null) return [];
+        const thread = yield* decodeThreadPayload(row.payload_json);
+        return forkOpenOffers(row.next_steps, thread.tags, except);
+      },
+      (effect, threadId) =>
+        effect.pipe(Effect.mapError((cause) => new ProjectionStoreReadError({ threadId, cause }))),
+    );
+    /* fork:end fork-next-steps */
+
     const getThreadShell: ProjectionStoreV2Shape["getThreadShell"] = (threadId) =>
       sql
         .withTransaction(
@@ -10925,6 +10948,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       readShellSnapshot: readOnReader(readShellSnapshot),
       listOlderSettledThreads: readOnReader(listOlderSettledThreads),
       getThreadShell: readOnReader(getThreadShell),
+      /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+      getForkOpenOffers: readOnReader(getForkOpenOffers),
+      /* fork:end fork-next-steps */
       hasProviderThread: readOnReader(hasProviderThread),
       findGuestShareThreadId: readOnReader(findGuestShareThreadId),
       getThread: readOnReader(getThread),

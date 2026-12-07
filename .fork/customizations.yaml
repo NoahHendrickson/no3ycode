@@ -9044,17 +9044,26 @@
     clicks one instead of typing an answer to a prose question (owner's request, 2026-12-06, who
     picked the list card with a button per row). The offer_next_steps tool (in upstream's
     MessageToolkit, so it needs no registration of its own) only checks who calls it: the call is
-    the offer, read from its input (@t3tools/shared/forkNextSteps), and nothing is stored or held
-    open, so typing something else is always fine. A pending user-input request was rejected for
-    that reason: it would keep the thread waiting until answered.
+    the offer, read from its input (@t3tools/shared/forkNextSteps), so typing something else is always
+    fine. A pending user-input request was rejected for that reason: it would keep the thread
+    waiting until answered.
     A click sends the step's label as the owner's message to the agent that offered it
     (useTellThread). A risky step's button asks once more first; a double-click or held Enter never
     confirms.
     Only the server decides whether an offer is open (orchestration-v2/forkOpenNextSteps, a column
-    of ProjectionStore's shell query) and puts it on the thread's shell (forkNextSteps): from the end
-    of the turn that made it until someone writes to the thread, it offers again, or it is settled
-    or archived. Wakes and idle compactions answer nothing, nor does a message taken back. Clients
-    hold no rule of their own, since each copy of it drifted from the others.
+    of ProjectionStore's shell query) and puts it on the thread's shell (forkNextSteps, then
+    forkEarlierNextSteps). An offer is open from the end of the turn that made it until a message
+    says one of its labels word for word (a click does), the owner dismisses it (a tag on the
+    thread), its agent names it in a later call's `close`, or the thread is settled or archived. Any
+    other message leaves it open (owner, 2026-12-07: "i dont like that questions disappear if i put
+    a new message"). Only the agent can tell an answer in words, so each message it gets while offers
+    are open ends with a note of them, and of which one the message picks from. Calls from before
+    `close` keep the old rule, any message closes them, so old offers never come back. Clients hold no
+    rule of their own, since each copy of it drifted from the others.
+    Once the chat moves on, a chip above the composer opens the cards that still wait (ForkWaiting;
+    the owner picked it over a card that follows the latest reply): the conversation's offers and,
+    in a project's chat, its threads' offers, questions and approvals. The cards in the chat stay
+    where they are.
     The agent's own offer sits under the last reply of the turn that made it. A thread's offer also
     shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
     where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
@@ -9076,6 +9085,7 @@
     - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
     - apps/web/src/custom/nextSteps/
     - packages/client-runtime/src/forkNextSteps.ts
+    - packages/client-runtime/src/forkWaiting.ts
     - packages/shared/src/forkNextSteps.ts
   shadows: []
   watch:
@@ -9085,6 +9095,9 @@
     - apps/server/src/mcp/toolkits/message/handlers.ts
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts
+    - apps/server/src/orchestration-v2/ProviderTurnControlService.ts
+    - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+    - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
     - packages/contracts/src/orchestrationV2.ts
     - packages/client-runtime/src/t3ToolSummary.ts

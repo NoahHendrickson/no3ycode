@@ -14,11 +14,13 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
+import { forkOfferDismissedTag, forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import { withForkNextStepsNote } from "./forkOpenNextSteps.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
 const layerTest = ProjectionStore.layer.pipe(
@@ -49,10 +51,10 @@ const offeringThread = Effect.fnUntraced(function* (
     threadId,
     occurredAt: at(seconds),
   });
-  const thread = (settledAt: DateTime.Utc | null) =>
+  const thread = (settledAt: DateTime.Utc | null, tags: ReadonlyArray<string> = [tag]) =>
     store.apply({
+      type: events === 0 ? "thread.created" : "thread.metadata-updated",
       ...event(0),
-      type: settledAt === null ? "thread.created" : "thread.metadata-updated",
       payload: {
         createdBy: "user",
         creationSource: "web",
@@ -68,7 +70,7 @@ const offeringThread = Effect.fnUntraced(function* (
         activeProviderThreadId: null,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
         forkedFrom: null,
-        tags: [tag],
+        tags,
         createdAt: start,
         updatedAt: start,
         archivedAt: null,
@@ -138,7 +140,12 @@ const offeringThread = Effect.fnUntraced(function* (
     yield* message(String(ordinal), ordinal, ordinal * 10, fields);
     yield* run(ordinal, status, started);
   });
-  const offer = (ordinal: number) =>
+  /** Offers "Merge n" and "Leave n" in turn n; `close` is null in a call from before it existed. */
+  const offer = (
+    ordinal: number,
+    close: ReadonlyArray<string> | null = [],
+    labels = [`Merge ${ordinal}`, `Leave ${ordinal}`],
+  ) =>
     store.apply({
       ...event(ordinal * 10 + 5),
       type: "turn-item.updated",
@@ -161,21 +168,22 @@ const offeringThread = Effect.fnUntraced(function* (
         type: "dynamic_tool",
         toolName: "mcp__t3-code__offer_next_steps",
         input: {
-          steps: [
-            { label: "Merge it", button: "Merge", risky: true },
-            { label: "Leave it open", button: "Wait" },
-          ],
+          steps: labels.map((label) => ({ label, button: label.slice(0, 5) })),
+          ...(close !== null && { close }),
         },
         output: {},
       },
     });
-  /** The turn whose offer is open, by its place; null for none. */
-  const open = store.getThreadShell(threadId).pipe(
-    Effect.map((shell) => {
-      const runId = shell?.forkNextSteps?.runId;
-      return runId === undefined ? null : Number(runId.split(":").at(-1));
-    }),
-  );
+  /** The turns whose offers are open, newest first. */
+  const open = store
+    .getThreadShell(threadId)
+    .pipe(
+      Effect.map((shell) =>
+        (shell === null ? [] : forkOffersOnShell(shell)).map(({ runId }) =>
+          Number(runId.split(":").at(-1)),
+        ),
+      ),
+    );
   yield* thread(null);
   yield* turn(1, "running", prompt);
   yield* offer(1);
@@ -186,80 +194,111 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
   it.effect("opens once the offering turn completes, only on a lead or one of its threads", () =>
     Effect.gen(function* () {
       const { store, threadId, thread, at, run, open } = yield* offeringThread("opens");
-      assert.isNull(yield* open);
+      assert.deepEqual(yield* open, []);
       yield* run(1, "completed");
-      assert.equal(yield* open, 1);
+      assert.deepEqual(yield* open, [1]);
       const listed = (yield* store.getShellSnapshot()).threads.find(({ id }) => id === threadId);
       assert.deepEqual(
-        listed?.forkNextSteps?.steps.map((step) => step.button),
-        ["Merge", "Wait"],
+        listed?.forkNextSteps?.steps.map((step) => step.label),
+        ["Merge 1", "Leave 1"],
       );
       yield* thread(at(30));
-      assert.isNull(yield* open);
+      assert.deepEqual(yield* open, []);
 
-      // A thread no one has written to yet.
-      const woken = yield* offeringThread("woken", "bot", wake);
-      yield* woken.run(1, "completed");
-      assert.equal(yield* woken.open, 1);
       const interrupted = yield* offeringThread("interrupted");
       yield* interrupted.run(1, "interrupted");
-      assert.isNull(yield* interrupted.open);
+      assert.deepEqual(yield* interrupted.open, []);
       const plain = yield* offeringThread("plain", "other");
       yield* plain.run(1, "completed");
-      assert.isNull(yield* plain.open);
+      assert.deepEqual(yield* plain.open, []);
     }),
   );
 
-  it.effect("stays open through wakes, idle compactions and messages taken back", () =>
+  it.effect("stays open through other messages, until one says a step word for word", () =>
     Effect.gen(function* () {
-      const { run, turn, offer, open } = yield* offeringThread("stays");
+      const { run, turn, message, open } = yield* offeringThread("stays");
       yield* run(1, "completed");
-      for (let ordinal = 2; ordinal <= 14; ordinal++) yield* turn(ordinal, "completed", wake);
-      assert.equal(yield* open, 1);
-      yield* turn(15, "completed", {
-        createdBy: "agent",
-        text: "/compact",
-        idleCompaction: "onReturn",
-      });
-      yield* turn(16, "cancelled", {}, false);
-      assert.equal(yield* open, 1);
-      yield* turn(17, "running");
-      assert.isNull(yield* open);
-      yield* run(17, "rolled_back");
-      assert.equal(yield* open, 1);
-      // A newer offer takes its place, until its own turn is rewound.
-      yield* turn(18, "running", wake);
-      yield* offer(18);
-      yield* run(18, "completed");
-      assert.equal(yield* open, 18);
-      yield* run(18, "rolled_back");
-      assert.equal(yield* open, 1);
+      yield* turn(2, "completed", { text: "Show merged PRs in the tab too" });
+      yield* turn(3, "completed", { createdBy: "agent", text: "Update your branch" });
+      yield* turn(4, "completed", { ...wake, text: "Merge 1" });
+      yield* turn(5, "cancelled", { text: "Merge 1" }, false);
+      assert.deepEqual(yield* open, [1]);
+      yield* turn(6, "queued", { text: " Merge 1\n" }, false);
+      assert.deepEqual(yield* open, []);
+      yield* run(6, "rolled_back");
+      assert.deepEqual(yield* open, [1]);
+
+      // Sent into a running turn.
+      yield* turn(7, "running", wake);
+      yield* message("steer", 7, 72, { text: "Leave 1" });
+      assert.deepEqual(yield* open, []);
     }),
   );
 
-  it.effect("closes on any message: queued, steered in, or the lead's own, however it ends", () =>
+  it.effect("keeps offers about different things open together, until the agent closes one", () =>
     Effect.gen(function* () {
-      const queued = yield* offeringThread("queued");
-      yield* queued.run(1, "completed");
-      yield* queued.turn(2, "queued", {}, false);
-      assert.isNull(yield* queued.open);
+      const { run, turn, offer, open } = yield* offeringThread("together");
+      yield* run(1, "completed");
+      yield* turn(2, "running");
+      yield* offer(2);
+      // A turn that offers again corrected itself.
+      yield* offer(2, [], ["Merge two", "Leave two"]);
+      yield* run(2, "completed");
+      assert.deepEqual(yield* open, [2, 1]);
+      yield* turn(3, "running", { text: "ship the first one" });
+      yield* offer(3, ["Merge 1"], []);
+      yield* run(3, "completed");
+      assert.deepEqual(yield* open, [2]);
+      yield* run(3, "rolled_back");
+      assert.deepEqual(yield* open, [2, 1]);
+    }),
+  );
 
-      const lead = yield* offeringThread("lead");
-      yield* lead.run(1, "completed");
-      yield* lead.turn(2, "interrupted", { createdBy: "agent" });
-      assert.isNull(yield* lead.open);
+  it.effect("goes when its owner dismisses it, and comes back when they undo that", () =>
+    Effect.gen(function* () {
+      const { store, threadId, thread, run, open } = yield* offeringThread("dismissed");
+      yield* run(1, "completed");
+      const id = (yield* store.getThreadShell(threadId))?.forkNextSteps?.id ?? "";
+      yield* thread(null, ["bot-work:lead", forkOfferDismissedTag(id)]);
+      assert.deepEqual(yield* open, []);
+      yield* thread(null);
+      assert.deepEqual(yield* open, [1]);
+    }),
+  );
 
-      // Sent into a wake's turn, or into the offering turn itself after the offer.
-      const steered = yield* offeringThread("steered");
-      yield* steered.run(1, "completed");
-      yield* steered.turn(2, "running", wake);
-      assert.equal(yield* steered.open, 1);
-      yield* steered.message("steer", 2, 22);
-      assert.isNull(yield* steered.open);
-      const late = yield* offeringThread("late");
-      yield* late.message("steer", 1, 17);
-      yield* late.run(1, "completed");
-      assert.isNull(yield* late.open);
+  it.effect("keeps offers closed that any message closed before calls said what they close", () =>
+    Effect.gen(function* () {
+      const { run, turn, offer, open } = yield* offeringThread("legacy");
+      yield* turn(2, "running");
+      yield* offer(2, null);
+      yield* run(2, "completed");
+      assert.deepEqual(yield* open, [2]);
+      yield* turn(3, "running");
+      assert.deepEqual(yield* open, []);
+    }),
+  );
+
+  it.effect("tells the agent what a message picks, and what it leaves open", () =>
+    Effect.gen(function* () {
+      const { store, threadId, run, turn, offer } = yield* offeringThread("told");
+      yield* run(1, "completed");
+      yield* turn(2, "running");
+      yield* offer(2);
+      yield* run(2, "completed");
+      yield* turn(3, "running", { text: "Merge 1" });
+      const told = (text: string) =>
+        withForkNextStepsNote(
+          store,
+          threadId,
+          { id: MessageId.make("message:told:3"), text },
+          text,
+        );
+      assert.match(
+        yield* told("Merge 1"),
+        /^Merge 1\n\n\[T3 Code: This message picks .*"Merge 1", "Leave 1"\. .* still open .*"Merge 2"/u,
+      );
+      assert.match(yield* told("and the tab?"), /still open .*"Merge 2", "Leave 2"; "Merge 1"/u);
+      assert.equal(yield* told("/compact"), "/compact");
     }),
   );
 });
