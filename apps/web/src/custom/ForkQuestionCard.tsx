@@ -1,7 +1,7 @@
 /**
  * The fork Questions card's frame — see `.fork/customizations.yaml#fork-pending-user-input`. The
- * thread's own question (the override's ComposerPendingUserInputPanel) fills its slots, so its
- * markup and the theme hooks it carries exist once.
+ * thread's own question (the override's ComposerPendingUserInputPanel) and an approval
+ * (ForkApprovalCard) fill its slots, so its markup and the theme hooks it carries exist once.
  */
 import type { ComponentProps, ReactNode } from "react";
 
@@ -18,6 +18,8 @@ export function ForkQuestionCard(props: {
   readonly options?: ReactNode;
   readonly hint?: string;
   readonly multiSelect?: boolean;
+  /** In place of options, e.g. the command an approval would run. */
+  readonly body?: ReactNode;
   /** The card's buttons, bottom left; none draws no footer row. */
   readonly actions?: ReactNode;
   /** Drawn last inside the card. */
@@ -48,6 +50,7 @@ export function ForkQuestionCard(props: {
           </div>
         </ComposerBanner.Scroll>
       ) : null}
+      {props.body ? <div className="px-4 pt-3">{props.body}</div> : null}
       {props.actions === undefined ? null : (
         <div
           data-fork-pending-user-input-footer

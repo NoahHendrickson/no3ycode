@@ -2,10 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
-import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
-import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
 import {
   ForkAnsweredRequestCardView,
   ForkMergeCardLineView,
@@ -246,19 +244,13 @@ export const States: Story = {
       </Row>
       <Row label="Approval">
         <RequestCard kind="approval" title="Bump the web dependencies" waiting>
-          <ForkThreadApprovalCardView>
-            <ComposerBannerStack
-              items={[
-                forkApprovalNoticeItem({
-                  approval: APPROVAL,
-                  pendingCount: 1,
-                  disabled: false,
-                  isResponding: false,
-                  onRespondToApproval: async () => {},
-                }),
-              ]}
-            />
-          </ForkThreadApprovalCardView>
+          <ForkThreadApprovalCardView
+            approval={APPROVAL}
+            pendingCount={1}
+            disabled={false}
+            isResponding={false}
+            onRespondToApproval={async () => {}}
+          />
         </RequestCard>
       </Row>
       <Row label="Needs you">

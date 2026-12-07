@@ -253,8 +253,9 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "4ba1159961a1f9c7",
-    "node": "318:655"
+    "hash": "7033b59f08e7ac10",
+    "node": null,
+    "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use (2026-12-07): it needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
     "hash": "e867fdbc9b006d16",
@@ -327,12 +328,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "f71e9116d8ceb2c7",
+    "hash": "909cb33facc94abb",
     "node": null,
     "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows and a purple merged icon (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "466165be3af57049",
+    "hash": "48022fda55d569df",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -347,12 +348,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
-    "hash": "be0a6917120c5523",
+    "hash": "49f98dee52c7216b",
     "node": null,
     "reason": "New card built from the kit's Button; the kit has no next steps card yet"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "58697b3275dd58ad",
+    "hash": "b734be83672a36f8",
     "node": null,
     "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card (2026-12-07) needs the Kit bridge, since its text is Cinnabar"
   },
@@ -432,12 +433,13 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "95494b044938c0df",
+    "hash": "9f77f7296be4df76",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "28af3bb8867b427e",
-    "node": "563:10659"
+    "hash": "fcbaf6ec54286d12",
+    "node": null,
+    "reason": "Kit frame 563:10659 draws these cards, but its approval is still the old notice, not the question card approvals now use (2026-12-07): it needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
     "hash": "1934c914b39c2f0a",

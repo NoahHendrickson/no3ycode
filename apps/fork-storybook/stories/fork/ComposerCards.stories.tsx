@@ -12,15 +12,12 @@ import {
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
-import {
-  ComposerBannerStack,
-  type ComposerBannerStackItem,
-} from "~/components/chat/ComposerBannerStack";
+import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { branchMismatchBannerItem } from "~/components/chat/ThreadActivityBanners";
 import { useUsageLimitRecoveryBannerItem } from "~/components/chat/UsageLimitRecoveryBanner";
 import { ComposerQueuedChip } from "~/custom/ComposerQueuedChip";
-import { forkApprovalNoticeItem } from "~/custom/forkApprovalNotice";
+import { ForkApprovalCard } from "~/custom/ForkApprovalCard";
 import { ForkQueuedRunsBanner } from "~/custom/ForkQueuedRunsBanner";
 import { useResumeCompactionBanner } from "~/custom/useResumeCompactionBanner";
 import { useThreadStateBanners } from "~/custom/useThreadStateBanners";
@@ -62,11 +59,9 @@ const RUN = RunId.make("run-story");
 function UsageLimitStack({
   errorCode = null,
   scheduled = false,
-  extra = [],
 }: {
   readonly errorCode?: string | null;
   readonly scheduled?: boolean;
-  readonly extra?: ReadonlyArray<ComposerBannerStackItem>;
 }) {
   const [resetAt] = useState(() => minutesFromNow(95));
   const [stoppedAt] = useState(() => new Date().toISOString());
@@ -82,7 +77,7 @@ function UsageLimitStack({
     timestampFormat: "locale",
     onChange: respond,
   });
-  return <ComposerBannerStack items={item === null ? extra : [item, ...extra]} />;
+  return <ComposerBannerStack items={item === null ? [] : [item]} />;
 }
 
 const BRANCH_MISMATCH = branchMismatchBannerItem({
@@ -145,6 +140,22 @@ const APPROVALS = {
     detail: "vp run typecheck --filter @t3tools/web",
     responseCapability: "live",
   },
+  script: {
+    requestId: RuntimeRequestId.make("approval-script"),
+    requestKind: "command",
+    createdAt: new Date().toISOString(),
+    detail: Array.from(
+      { length: 16 },
+      (_, index) => `vp test run src/part-${index + 1} | tail -1`,
+    ).join("\n"),
+    reason: "Claude Code can't be sure it read this command the way the shell will.",
+    fullAccessOverride: "provider_check",
+    options: [
+      { decision: "decline", label: "Decline" },
+      { decision: "accept", label: "Approve" },
+    ],
+    responseCapability: "live",
+  },
   fileChange: {
     requestId: RuntimeRequestId.make("approval-file-change"),
     requestKind: "file-change",
@@ -171,14 +182,25 @@ const APPROVALS = {
   },
 } satisfies Record<string, PendingApproval>;
 
-function approval(item: PendingApproval, pendingCount = 1, isResponding = false) {
-  return forkApprovalNoticeItem({
-    approval: item,
-    pendingCount,
-    disabled: false,
-    isResponding,
-    onRespondToApproval: respond,
-  });
+/** The card in ChatComposer's top drawer. */
+function ApprovalCard(props: {
+  approval: PendingApproval;
+  pendingCount?: number;
+  isResponding?: boolean;
+}) {
+  return (
+    <ComposerBanner.Attachment>
+      <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
+        <ForkApprovalCard
+          approval={props.approval}
+          pendingCount={props.pendingCount ?? 1}
+          disabled={false}
+          isResponding={props.isResponding ?? false}
+          onRespondToApproval={respond}
+        />
+      </ComposerBanner.Root>
+    </ComposerBanner.Attachment>
+  );
 }
 
 const QUESTION_SINGLE: PendingUserInput = {
@@ -413,17 +435,18 @@ export const ThreadState: Story = {
   ),
 };
 
-/** A pending approval is a warning notice with Approve first. Several pending count 1/n; an app
-    request names the app and can explain why full access still asks; a request whose provider
-    process is gone cannot be answered. */
+/** A pending approval is a question card: what it asks, why, the command (a long one scrolls),
+    then Approve first. Several pending count 1/n; an app request names the app; full access can
+    explain why it still asks; a request whose provider process is gone cannot be answered. */
 export const Approval: Story = {
   render: () => (
     <Stack gap={4}>
-      <Composer banners={<ComposerBannerStack items={[approval(APPROVALS.command)]} />} />
-      <Composer banners={<ComposerBannerStack items={[approval(APPROVALS.fileChange, 3)]} />} />
-      <Composer banners={<ComposerBannerStack items={[approval(APPROVALS.app)]} />} />
-      <Composer banners={<ComposerBannerStack items={[approval(APPROVALS.gone)]} />} />
-      <Composer banners={<ComposerBannerStack items={[approval(APPROVALS.command, 1, true)]} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.command} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.script} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.fileChange} pendingCount={3} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.app} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.gone} />} />
+      <Composer banners={<ApprovalCard approval={APPROVALS.command} isResponding />} />
     </Stack>
   ),
 };
@@ -474,7 +497,7 @@ export const Queued: Story = {
 };
 
 /** Cards stack in ChatComposer's order, each joined to the next, the last to the composer: the
-    notices (machine first), then the queue, then the question. */
+    notices (machine first), then the approval, the queue and the question. */
 export const Stacked: Story = {
   render: () => {
     seedQueue();
@@ -482,7 +505,8 @@ export const Stacked: Story = {
       <Composer
         banners={
           <>
-            <UsageLimitStack extra={[approval(APPROVALS.command, 2)]} />
+            <UsageLimitStack />
+            <ApprovalCard approval={APPROVALS.command} pendingCount={2} />
             <AppAtomRegistryProvider>
               <ForkQueuedRunsBanner
                 environmentId={environmentId}
