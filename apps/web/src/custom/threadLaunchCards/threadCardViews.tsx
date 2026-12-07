@@ -503,8 +503,7 @@ export function ForkNeedsYouToggleView(props: {
   );
 }
 
-/** The open question or approval under its "needs you" line: an approval keeps the composer's
-    notice, set in from the card's edge; a question fills the line's width, ruled as its card is. */
+/** The open question or approval under its "needs you" line, filling the line's width. */
 export function ForkNeedsYouRequestView(props: {
   readonly request: "question" | "approval";
   readonly children: ReactNode;

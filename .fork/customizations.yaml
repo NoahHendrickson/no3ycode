@@ -6305,6 +6305,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
+    - apps/web/src/custom/threadLaunchCards/cardSurface.ts
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
@@ -7943,8 +7944,11 @@
   shadows:
     - apps/web/src/components/chat/ChildThreadApprovals.tsx
   watch:
-    # Passes the timeline its pending approvals and the composer its respond handler.
+    # Passes the timeline its pending approvals and the composer its respond handler, and lets a
+    # subagent's approvals shrink so the top one stays in the window.
     - apps/web/src/components/ChatView.tsx
+    # quietScrollNote, the card's muted "Scroll to read all of it."
+    - apps/web/src/components/chat/ApprovalText.tsx
     # Draws the card, and owns the blocking-drawer state and the typing-held approval.
     - apps/web/src/components/chat/ChatComposer.tsx
     # The approval buttons the card renders; acceptFirst puts Approve ahead of Decline there.

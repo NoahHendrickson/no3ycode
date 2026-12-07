@@ -50,7 +50,14 @@ export function ForkQuestionCard(props: {
           </div>
         </ComposerBanner.Scroll>
       ) : null}
-      {props.body ? <div className="px-4 pt-3">{props.body}</div> : null}
+      {props.body === undefined ? null : (
+        <div
+          // oxlint-disable-next-line shadcn/no-arbitrary-values -- ComposerBanner.Scroll's cap, so the question and the buttons stay on screen
+          className="flex max-h-[min(24rem,40dvh)] flex-col gap-3 overflow-y-auto px-4 pt-3 text-(length:--fork-chat-text-sm) leading-snug empty:hidden"
+        >
+          {props.body}
+        </div>
+      )}
       {props.actions === undefined ? null : (
         <div
           data-fork-pending-user-input-footer

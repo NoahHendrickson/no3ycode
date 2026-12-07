@@ -57,8 +57,13 @@ export function ChildThreadApprovals({ threadRef }: { threadRef: ScopedThreadRef
   const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
   if (approvals.length === 0) return null;
   return (
-    // Tall enough for one long command with its buttons, so only several scroll.
-    <div className="mb-2 flex max-h-120 flex-col gap-2 overflow-auto">
+    // Tall enough for one long command with its buttons. ChatView's column shrinks it when the
+    // thread's own card needs the room, so its top never leaves the window.
+    <div
+      data-fork-child-approvals
+      // oxlint-disable-next-line shadcn/no-arbitrary-values -- a window-based cap has no scale value
+      className="mb-2 flex max-h-[min(30rem,60dvh)] min-h-24 flex-col gap-2 overflow-auto"
+    >
       {approvals.map((entry) => (
         <ChildApproval
           key={JSON.stringify([
