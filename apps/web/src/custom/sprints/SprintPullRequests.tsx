@@ -10,7 +10,6 @@ import {
   type SprintPullRequest,
   sprintPullRequests,
 } from "@t3tools/client-runtime/fork-sprint-pull-requests";
-import { THREAD_PULL_REQUEST_STAGE_LABELS } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { Button } from "~/components/ui/button";
@@ -49,6 +48,7 @@ import {
   sprintPullRequestAreas,
   sprintPullRequestSections,
   sprintPullRequestTitle,
+  sprintPullRequestWaitsOn,
 } from "./sprintPullRequestList";
 
 function toggled<T>(list: ReadonlyArray<T>, value: T): ReadonlyArray<T> {
@@ -139,11 +139,7 @@ function PullRequestRow(props: {
   const openPrLink = useOpenPrLink(props.sprintRef);
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.id);
   const title = sprintPullRequestTitle(row);
-  // A finished one's chip says so; an open one says what it waits on.
-  const waitsOn =
-    row.stage === null || row.stage === "merged" || row.stage === "closed"
-      ? null
-      : THREAD_PULL_REQUEST_STAGE_LABELS[row.stage];
+  const waitsOn = sprintPullRequestWaitsOn(row);
   return (
     <li className="grid grid-cols-subgrid">
       <SharedTooltipTrigger
@@ -181,12 +177,10 @@ function PullRequestRow(props: {
             <span
               className={cn(
                 "truncate text-sidebar-label",
-                row.stage === "checks-failing"
-                  ? "text-destructive-foreground"
-                  : "text-muted-foreground",
+                waitsOn.failed ? "text-destructive-foreground" : "text-muted-foreground",
               )}
             >
-              {waitsOn}
+              {waitsOn.label}
             </span>
           )}
         </span>
@@ -248,7 +242,7 @@ function PullRequestsFilter(props: {
             </ScopeCheckboxItem>
           ))}
         </MenuGroup>
-        {areas.length > 1 || view.areas.length > 0 ? (
+        {areas.length > 0 ? (
           <>
             <MenuSeparator className="-mx-1" />
             <MenuGroup>

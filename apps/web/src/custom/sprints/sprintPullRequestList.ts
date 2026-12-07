@@ -5,6 +5,7 @@
  */
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 import type { SprintPullRequest } from "@t3tools/client-runtime/fork-sprint-pull-requests";
+import { THREAD_PULL_REQUEST_STAGE_LABELS } from "@t3tools/client-runtime/fork-thread-row-live-state";
 
 export const SPRINT_PULL_REQUEST_STATUSES = [
   { key: "open", label: "Open" },
@@ -70,6 +71,24 @@ export function sprintPullRequestAreas(
 
 function statusOf(row: SprintPullRequest): SprintPullRequestStatus {
   return row.stage === "merged" || row.stage === "closed" ? row.stage : "open";
+}
+
+/** What an open PR waits on, `failed` when someone has to fix it. Its stage has no word for
+    conflicts or requested changes; a finished one's chip already says so. */
+export function sprintPullRequestWaitsOn(
+  row: SprintPullRequest,
+): { readonly label: string; readonly failed: boolean } | null {
+  const { snapshot, stage } = row;
+  if (statusOf(row) !== "open") return null;
+  if (stage !== "draft" && stage !== "checks-failing" && snapshot?.mergeability === "conflicting") {
+    return { label: "Conflicts", failed: true };
+  }
+  if (stage !== null) {
+    return { label: THREAD_PULL_REQUEST_STAGE_LABELS[stage], failed: stage === "checks-failing" };
+  }
+  return snapshot?.reviewDecision === "changes-requested"
+    ? { label: "Changes requested", failed: false }
+    : null;
 }
 
 function finishedAt(row: SprintPullRequest): number {
