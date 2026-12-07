@@ -1,7 +1,9 @@
-// Fork columns on upstream tables. Not migrations: the migrator skips every id up to the highest
+// Fork columns and indexes on upstream tables. Not migrations: the migrator skips every id up to the highest
 // recorded, so a fork-numbered one would make a later upstream migration with that id never run.
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
+
+import { FORK_NEXT_STEPS_CALLS_INDEX_SQL } from "../orchestration-v2/forkOpenNextSteps.ts";
 
 export const ensureForkSchema = Effect.fn("ensureForkSchema")(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -16,4 +18,6 @@ export const ensureForkSchema = Effect.fn("ensureForkSchema")(function* () {
       `;
     }),
   );
+  // fork-next-steps
+  yield* sql.unsafe(FORK_NEXT_STEPS_CALLS_INDEX_SQL);
 });

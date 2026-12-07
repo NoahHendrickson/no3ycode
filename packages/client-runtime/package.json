@@ -719,6 +719,10 @@
       "types": "./src/forkNextSteps.ts",
       "default": "./src/forkNextSteps.ts"
     },
+    "./fork-waiting": {
+      "types": "./src/forkWaiting.ts",
+      "default": "./src/forkWaiting.ts"
+    },
     "./fork-turn-fold-summary": {
       "types": "./src/forkTurnFoldSummary.ts",
       "default": "./src/forkTurnFoldSummary.ts"
