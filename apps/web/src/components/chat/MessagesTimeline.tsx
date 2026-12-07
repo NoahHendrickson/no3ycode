@@ -1969,8 +1969,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "sent-message" ? <SentMessageTimelineRow row={row} /> : null}
       {/* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */}
       {row.kind === "fork-thread-launch" ? (
-        // Inset as a reply's list is, so its rows line up and its cards fill the same width.
-        <ForkThreadRowList listId={row.id} rows={row.launches} className="ps-2 pe-1" />
+        <ForkThreadRowList listId={row.id} rows={row.launches} />
       ) : null}
       {/* fork:end fork-thread-launch-cards */}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}

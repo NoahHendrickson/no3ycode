@@ -40,9 +40,7 @@ export function ForkQuestionCard(props: {
           <div className="flex flex-col px-2 pt-2 pb-3 wrap-anywhere">
             {/* The selection hint heads the options it describes, aligned with their labels. */}
             {props.hint === undefined ? null : (
-              <p data-fork-question-hint className="px-2 pb-1 text-xs text-muted-foreground">
-                {props.hint}
-              </p>
+              <p className="px-2 pb-1 text-xs text-muted-foreground">{props.hint}</p>
             )}
             <div className="flex flex-col gap-1" role={props.multiSelect ? "group" : "radiogroup"}>
               {props.options}
@@ -53,7 +51,7 @@ export function ForkQuestionCard(props: {
       {props.body === undefined ? null : (
         <div
           // oxlint-disable-next-line shadcn/no-arbitrary-values -- ComposerBanner.Scroll's cap, so the question and the buttons stay on screen
-          className="flex max-h-[min(24rem,40dvh)] flex-col gap-3 overflow-y-auto px-4 pt-3 text-(length:--fork-chat-text-sm) leading-snug empty:hidden"
+          className="flex max-h-[min(24rem,40dvh)] flex-col gap-3 overflow-y-auto px-4 pt-3 text-xs leading-snug empty:hidden"
         >
           {props.body}
         </div>

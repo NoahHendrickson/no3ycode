@@ -814,7 +814,7 @@
 
 :root[data-fork="noahhendrickson-t3code"] {
   --fork-composer-radius: 16px;
-  /* 13px, between text-xs and text-sm: notice and approval actions, the Dictate tooltip. */
+  /* 13px, between text-xs and text-sm: notice actions, the Dictate tooltip. */
   --fork-text-chip: calc(0.8125rem * var(--fork-interface-text-scale, 1));
   /* The chat stream's sizes, for its cards outside the timeline. */
   --fork-chat-text-sm: calc(
@@ -2712,11 +2712,6 @@
     border-bottom: 1px solid var(--fork-composer-border);
   }
 
-  /* "Select one" reads at 14px (times Chat stream size), a step under the 16px answers. */
-  & [data-fork-question-hint] {
-    font-size: var(--fork-chat-text-sm);
-  }
-
   /* The queue card follows the iOS one, and the stash is its twin: a 40px header and 40px rows
      that run edge to edge, split by full-width hairlines. */
   & :is([data-fork-queued-runs-banner], [data-composer-stash-drawer]) {
@@ -2844,8 +2839,8 @@
   backdrop-filter: none;
 }
 
-/* One action size for every card above the composer: notices, the question card and the
-   approval notice (whose rule is below, unscoped by theme). */
+/* One action height and weight for every card above the composer: notices, questions and approvals
+   (whose rule is below, unscoped by theme). Questions and approvals set their own text size. */
 :root[data-fork="noahhendrickson-t3code"] {
   --fork-notice-action-height: 32px;
   --fork-notice-action-radius: 10px;
@@ -2863,7 +2858,7 @@
 }
 
 /* Two text sizes per card (owner, 2026-12-07): titles at the stream's size, everything smaller
-   (statuses, counts, commands, the PR chip and its CI) at the buttons' size. */
+   (statuses, counts, commands, the PR chip and its CI) at the buttons' size, wherever it sits. */
 :root[data-fork="noahhendrickson-t3code"]
   :is(
     [data-fork-merge-card],
@@ -2871,13 +2866,11 @@
     [data-fork-thread-ready-to-merge],
     [data-fork-pending-user-input]
   ) {
+  --text-sm: var(--fork-chat-text-base);
   --text-xs: var(--fork-chat-text-sm);
   --text-2xs: var(--fork-chat-text-sm);
+  --fork-status-chip-text: var(--fork-chat-text-sm);
   --fork-notice-action-text: var(--fork-chat-text-sm);
-
-  & [data-fork-composer-status-chip="pull-request"] {
-    font-size: var(--text-xs);
-  }
 }
 
 /* Primaries and Dismiss are stamped in ChatView / ComposerBannerStack —
