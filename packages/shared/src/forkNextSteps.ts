@@ -18,8 +18,9 @@ import { compactDynamicToolOutput } from "./toolOutput.ts";
 
 export const FORK_OFFER_NEXT_STEPS_TOOL_NAME = "offer_next_steps";
 
-/** Only a thread's latest calls can have an offer open, which also bounds its dismissed tags. */
-export const FORK_NEXT_STEPS_LOOKBACK = 8;
+/** Only a thread's latest calls can have an offer open: days of a busy lead's, about 1 ms to read.
+    It also bounds the thread's dismissed tags. */
+export const FORK_NEXT_STEPS_LOOKBACK = 50;
 
 const decodeCall = Schema.decodeUnknownOption(
   Schema.Struct({ steps: ForkNextSteps, close: Schema.optional(Schema.Array(Schema.String)) }),
@@ -71,5 +72,5 @@ export function staleForkDismissedTags(
 ): ReadonlyArray<string> {
   return (tags ?? [])
     .filter((tag) => tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX))
-    .slice(0, -2 * FORK_NEXT_STEPS_LOOKBACK);
+    .slice(0, -FORK_NEXT_STEPS_LOOKBACK);
 }

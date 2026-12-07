@@ -98,7 +98,8 @@ export function forkOpenNextStepsColumn(
       CROSS JOIN orchestration_v2_projection_runs offering ON offering.run_id = item.run_id
       WHERE item.thread_id = t.thread_id AND ${sql.literal(IS_CALL("item."))}
         AND item.status = 'completed' AND offering.status = 'completed'
-      ORDER BY item.ordinal DESC
+      -- An item's ordinal starts over with each provider session, so the turn comes first.
+      ORDER BY offering.ordinal DESC, item.ordinal DESC
       LIMIT ${FORK_NEXT_STEPS_LOOKBACK}
     ) call
     HAVING MIN(call.turn) IS NOT NULL

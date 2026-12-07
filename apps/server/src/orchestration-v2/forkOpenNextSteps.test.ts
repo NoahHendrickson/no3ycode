@@ -145,6 +145,7 @@ const offeringThread = Effect.fnUntraced(function* (
     ordinal: number,
     close: ReadonlyArray<string> | null = [],
     labels = [`Merge ${ordinal}`, `Leave ${ordinal}`],
+    itemOrdinal = ordinal * 100,
   ) =>
     store.apply({
       ...event(ordinal * 10 + 5),
@@ -159,7 +160,7 @@ const offeringThread = Effect.fnUntraced(function* (
         providerTurnId: null,
         nativeItemRef: null,
         parentItemId: null,
-        ordinal: ordinal * 100,
+        ordinal: itemOrdinal,
         status: "completed",
         title: null,
         startedAt: at(ordinal * 10 + 5),
@@ -246,7 +247,8 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
       yield* run(2, "completed");
       assert.deepEqual(yield* open, [2, 1]);
       yield* turn(3, "running", { text: "ship the first one" });
-      yield* offer(3, ["Merge 1"], []);
+      // A new provider session numbers its items from the start again.
+      yield* offer(3, ["Merge 1"], [], 1);
       yield* run(3, "completed");
       assert.deepEqual(yield* open, [2]);
       yield* run(3, "rolled_back");
