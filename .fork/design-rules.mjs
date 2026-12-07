@@ -241,6 +241,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
+    "minimizedQuestion.tsx": { MinimizeQuestionButton: "ComposerCards" },
     // Also drawn in a conversation's thread row.
     "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCardView" },
     // The sidebar row's hover cell, pinned glyph and snooze menu, drawn in a sprint card's time slot too.

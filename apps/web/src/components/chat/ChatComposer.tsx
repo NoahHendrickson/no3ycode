@@ -129,7 +129,9 @@ import {
   useComposerThreadDraft,
 } from "../../composerDraftStore";
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
-import { ComposerStashMenu } from "./ComposerStashMenu";
+/* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+import { ComposerStashMenu, suppressHeldKey } from "./ComposerStashMenu";
+/* fork:end fork-pending-user-input */
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
@@ -299,6 +301,13 @@ import {
 /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
    The alias resolves the override for TypeScript too, so its onPrevious prop type-checks. */
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
+import { userInputDraftKey } from "@t3tools/client-runtime/state/thread-requests";
+import { ComposerQuestionChip } from "~/custom/minimizedQuestion";
+import {
+  captureQuestionMinimized,
+  setQuestionMinimized,
+  useQuestionMinimized,
+} from "~/custom/minimizedQuestionStore";
 /* fork:end fork-pending-user-input */
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -1494,7 +1503,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
-  const showComposerTopDrawer = pendingUserInputs.length > 0;
+  /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+  const questionKey = userInputDraftKey(
+    environmentId,
+    activeThreadId,
+    activePendingUserInput?.requestId,
+  );
+  const questionMinimized = useQuestionMinimized(questionKey);
+  const showComposerTopDrawer = pendingUserInputs.length > 0 && !questionMinimized;
+  const typedAnswerPlaceholder =
+    questionMinimized || activePendingProgress?.activeQuestion?.options.length === 0
+      ? gt`Type your answer`
+      : // One line, so it never wraps beside the composer's controls.
+        "Or type your own answer";
+  const choiceOnlyPlaceholder = questionMinimized
+    ? "Open the question to answer"
+    : gt`Choose an option above`;
+  /* fork:end fork-pending-user-input */
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile;
   const showComposerAttachAction =
     fileStagingLimit !== null &&
@@ -1547,6 +1572,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           !(questionPreparations[attachmentTargetKey] ?? 0),
         isResponding: activePendingIsResponding,
         isComplete: Boolean(activePendingResolvedAnswers),
+        /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+        opensQuestion: questionMinimized,
+        /* fork:end fork-pending-user-input */
       }
     : null;
   const hasMessageToSend = composerSendState.hasSendableContent || messageHasPreparingImages;
@@ -2593,6 +2621,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return false;
     }
     if (activePendingProgress) {
+      /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+         Opening a minimized question is not a send. */
+      if (questionMinimized) return false;
+      /* fork:end fork-pending-user-input */
       return activePendingProgress.isLastQuestion && Boolean(activePendingResolvedAnswers);
     }
     return hasMessageToSend;
@@ -2611,6 +2643,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     submissionIntent?: ComposerSubmissionIntent,
     options?: { readonly afterDictation?: boolean; readonly fromShortcut?: boolean },
   ) => {
+    /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+    const restoreQuestionMinimized = captureQuestionMinimized(questionKey);
+    /* fork:end fork-pending-user-input */
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;
@@ -2632,6 +2667,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         const stillLive =
           composerMountedRef.current && attachmentTargetKeyRef.current === queuedOwnerKey;
         if (stillLive) {
+          /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+          restoreQuestionMinimized();
+          /* fork:end fork-pending-user-input */
           submitComposerRef.current(dispatchMode, submissionIntent, { afterDictation: true });
           return;
         }
@@ -2689,7 +2727,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (
       activeThreadId &&
       questionAttachmentTarget &&
-      submitAfterPreparingImages(() => submitComposerRef.current(dispatchMode, submissionIntent))
+      /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+      submitAfterPreparingImages(() => {
+        restoreQuestionMinimized();
+        submitComposerRef.current(dispatchMode, submissionIntent);
+      })
+      /* fork:end fork-pending-user-input */
     ) {
       event?.preventDefault();
       return false;
@@ -2723,6 +2766,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onResume();
       return true;
     }
+    /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+       This send can open the card; the same held Enter must not then answer it. */
+    if (questionMinimized) suppressHeldKey("Enter", composerFormRef.current);
+    /* fork:end fork-pending-user-input */
     const submission = submitComposerDraft({
       prompt: promptRef.current,
       submissionTarget,
@@ -4488,7 +4535,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         approvalPending={activePendingApproval !== null}
         collapsedMobile={isComposerCollapsedMobile}
         context={props.contextStrip}
-        statusChips={props.statusChips}
+        /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+        statusChips={
+          <>
+            {questionMinimized ? (
+              <ComposerQuestionChip
+                focusDefault={isChoiceOnlyPendingQuestion}
+                onOpen={() => setQuestionMinimized(questionKey, false)}
+              />
+            ) : null}
+            {props.statusChips}
+          </>
+        }
+        /* fork:end fork-pending-user-input */
         /* The queue pill's twin, here so the new agent screen gets it too. */
         persistentChips={
           <>
@@ -4559,6 +4618,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         onAdvance={() => submitComposerStable()}
                         submitDisabledReason={primaryActionSendDisabledReason}
                         onPrevious={onPreviousActivePendingUserInputQuestion}
+                        onMinimize={() => setQuestionMinimized(questionKey, true)}
                         /* fork:end fork-pending-user-input */
                         onDismiss={onDismissActivePendingUserInput}
                       />
@@ -4853,14 +4913,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               ? gt`Send feedback to decline this request`
                               : gt`Send a message to decline and redirect the agent`
                             : activePendingProgress
-                              ? isChoiceOnlyPendingQuestion
-                                ? gt`Choose an option above`
-                                : activePendingProgress.activeQuestion?.options.length === 0
-                                  ? gt`Type your answer`
-                                  : /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
-                                    // One line, so it never wraps beside the composer's controls.
-                                    /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-                                    "Or type your own answer"
+                              ? /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+                                isChoiceOnlyPendingQuestion
+                                ? choiceOnlyPlaceholder
+                                : typedAnswerPlaceholder
                               : /* fork:end fork-pending-user-input */
                                 projectSelectionRequired
                                 ? /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */
