@@ -5,7 +5,6 @@
  */
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { useAtomValue } from "@effect/atom-react";
-import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import { forkRequestPlace } from "@t3tools/client-runtime/fork-timeline-cards";
@@ -16,7 +15,6 @@ import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
 import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
@@ -47,14 +45,6 @@ const roomStyle = (room: RowProps["room"]): Room => ({
 /** The request's card while it is open, the question and its answer after; the "needs you" card
     when that stands here. */
 export function No3yRequestRow(props: RowProps) {
-  return (
-    <ThreadPrDemandProvider visible={useIsFocused()}>
-      <RequestContent {...props} />
-    </ThreadPrDemandProvider>
-  );
-}
-
-function RequestContent(props: RowProps) {
   const { listId, request } = props;
   const { host, answering } = useNo3yAnswering(listId);
   const cards = useNo3yTimelineCards();

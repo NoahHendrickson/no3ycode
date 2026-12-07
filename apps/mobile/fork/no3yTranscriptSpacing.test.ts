@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import {
+  createNo3yTranscriptSpacing,
   NO3Y_TRANSCRIPT_GAP as GAP,
   no3yRowKind,
   no3yTranscriptGaps,
@@ -76,5 +77,16 @@ describe("no3y transcript spacing", () => {
         message: { role: "assistant", text },
       }) as unknown as ThreadFeedRow;
     expect([no3yRowKind(reply("")), no3yRowKind(reply("Done"))]).toEqual(["other", "reply"]);
+  });
+
+  it("reuses the spaced row array when inputs are unchanged", () => {
+    const space = createNo3yTranscriptSpacing();
+    const rows = [
+      { type: "message", id: "u1", message: { role: "user", text: "Hi" } },
+      { type: "message", id: "a1", message: { role: "assistant", text: "Hello" } },
+    ] as unknown as ReadonlyArray<ThreadFeedRow>;
+    const first = space(rows);
+    expect(space(rows)).toBe(first);
+    expect(space(rows, "u1")).not.toBe(first);
   });
 });

@@ -3,13 +3,11 @@
  * (iOS kit Hook row 31:311, the Mac's ForkThreadHookRow). Shell data only, so no row opens a detail
  * stream.
  */
-import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import {
   No3yMergeCard,
@@ -70,43 +68,39 @@ export function No3yThreadRowList(props: {
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  // PR reads poll; a host screen left under a child thread stops asking until it shows again.
-  const focused = useIsFocused();
   const items = useNo3yThreadRowItems(props.listId, props.rows);
   if (items.length === 0) return props.room ? <View style={{ height: props.room.empty }} /> : null;
   return (
-    <ThreadPrDemandProvider visible={focused}>
-      <View
-        style={{
-          gap: 6,
-          paddingTop: props.room?.above ?? 8,
-          paddingBottom: props.room?.below ?? 4,
-        }}
-      >
-        {items.map((item) => {
-          if (item.kind === "card") {
-            return item.card.kind === "needs-you" ? (
-              <No3yNeedsYouCard key={item.id} listId={props.listId} card={item.card} />
-            ) : (
-              <No3yMergeCard key={item.id} card={item.card} palette={palette} />
-            );
-          }
-          if (item.kind === "strip") {
-            return <No3yMergeStrip key={item.id} threadRefs={item.threadRefs} palette={palette} />;
-          }
-          const { row } = item;
-          return "thread" in row ? (
-            <ThreadRow key={item.id} row={row} palette={palette} />
+    <View
+      style={{
+        gap: 6,
+        paddingTop: props.room?.above ?? 8,
+        paddingBottom: props.room?.below ?? 4,
+      }}
+    >
+      {items.map((item) => {
+        if (item.kind === "card") {
+          return item.card.kind === "needs-you" ? (
+            <No3yNeedsYouCard key={item.id} listId={props.listId} card={item.card} />
           ) : (
-            <Text
-              key={item.id}
-              style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
-            >
-              {row.label}
-            </Text>
+            <No3yMergeCard key={item.id} card={item.card} palette={palette} />
           );
-        })}
-      </View>
-    </ThreadPrDemandProvider>
+        }
+        if (item.kind === "strip") {
+          return <No3yMergeStrip key={item.id} threadRefs={item.threadRefs} palette={palette} />;
+        }
+        const { row } = item;
+        return "thread" in row ? (
+          <ThreadRow key={item.id} row={row} palette={palette} />
+        ) : (
+          <Text
+            key={item.id}
+            style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
+          >
+            {row.label}
+          </Text>
+        );
+      })}
+    </View>
   );
 }

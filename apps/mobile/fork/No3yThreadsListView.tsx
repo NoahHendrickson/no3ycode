@@ -13,12 +13,11 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
   View,
-  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
@@ -51,11 +50,7 @@ import {
 } from "../src/features/home/home-launch-splash";
 import type { HomeListFilterMenuEnvironment } from "../src/features/home/home-list-filter-menu";
 import type { HomeProjectScope } from "../src/features/home/homeThreadList";
-import { createSwipeRowActivation } from "../src/features/home/swipe-row-activation";
-import {
-  SwipeableScrollGateProvider,
-  useSwipeableScrollGate,
-} from "../src/features/home/thread-swipe-actions";
+import { SwipeableScrollGateProvider } from "../src/features/home/thread-swipe-actions";
 import type { SavedRemoteConnection } from "../src/lib/connection";
 import { scopedProjectKey, scopedThreadKey } from "../src/lib/scopedEntities";
 import { NativeScrollViewMarker } from "../src/native/NativeScrollViewMarker";
@@ -83,6 +78,7 @@ import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
 import { No3yThreadsFilterBar } from "./No3yThreadsFilterBar";
 import { useNo3yStatusGroupedList } from "./useNo3yStatusGroupedList";
+import { useNo3ySwipeRowActivation } from "./useNo3ySwipeRowActivation";
 
 const ESTIMATED_NO3Y_ROW_HEIGHT = 60;
 const NO3Y_DRAW_DISTANCE = 1_000;
@@ -278,17 +274,6 @@ export function No3yThreadsListView(props: {
     openThreadPullRequests(thread, pr);
   };
 
-  const swipeRowActivation = createSwipeRowActivation();
-  const activateVisibleRows = (rows: ReadonlyArray<No3yStatusGroupedListItem>) => {
-    const state = listRef.current?.getState();
-    if (state === undefined || !(state.end >= 0)) return;
-    swipeRowActivation.activate(
-      rows.slice(Math.max(0, state.start - 2), state.end + 3).map((row) => row.key),
-    );
-  };
-  const activationTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(activationTimerRef.current), []);
-
   const handleListScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onFabScroll?.(event);
     if (workspace) {
@@ -297,25 +282,15 @@ export function No3yThreadsListView(props: {
         Math.max(0, event.nativeEvent.contentOffset.y + contentTopInset),
       );
     }
-    clearTimeout(activationTimerRef.current);
-    activationTimerRef.current = setTimeout(
-      () => activateVisibleRows(listRef.current?.getState().data ?? []),
-      200,
-    );
   };
 
-  const trackListTouches = (event: GestureResponderEvent, started: boolean) => {
-    const { changedTouches, touches } = event.nativeEvent;
-    swipeRowActivation.trackTouches(
-      started ? changedTouches.map((touch) => String(touch.identifier)) : [],
-      touches.map((touch) => String(touch.identifier)),
-    );
-  };
-
-  const { swipeEnabled, scrollGateHandlers } = useSwipeableScrollGate({
-    onScroll: handleListScroll,
-    onScrollBeginDrag: handleScrollBeginDrag,
-  });
+  const { swipeEnabled, swipeRowActivation, activateVisibleRows, listHandlers } =
+    useNo3ySwipeRowActivation({
+      listRef,
+      items,
+      onScroll: handleListScroll,
+      onScrollBeginDrag: handleScrollBeginDrag,
+    });
 
   const searchMode = workspace?.state.tabs.threads.searchMode;
   const restoredOffset = workspace?.state.tabs.threads.scrollOffset;
@@ -326,10 +301,6 @@ export function No3yThreadsListView(props: {
       animated: false,
     });
   });
-
-  useEffect(() => {
-    if (swipeEnabled) activateVisibleRows(items);
-  }, [activateVisibleRows, swipeEnabled, items]);
 
   const hasRowsToLayOut = props.visible && items.length > 0;
   useLayoutEffect(() => {
@@ -583,9 +554,6 @@ export function No3yThreadsListView(props: {
                   settleLaunchSplashHomeRows();
                   activateVisibleRows(items);
                 }}
-                onTouchStart={(event) => trackListTouches(event, true)}
-                onTouchEnd={(event) => trackListTouches(event, false)}
-                onTouchCancel={(event) => trackListTouches(event, false)}
                 renderScrollComponent={renderFlatGlassScrollView}
                 data={items}
                 renderItem={renderItem}
@@ -638,7 +606,7 @@ export function No3yThreadsListView(props: {
                 showsVerticalScrollIndicator={false}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                {...scrollGateHandlers}
+                {...listHandlers}
                 scrollEventThrottle={16}
                 contentContainerStyle={{
                   paddingLeft: props.contentSideInsets?.left ?? 0,
