@@ -1,8 +1,9 @@
 // @effect-diagnostics globalTimers:off - Runs from a click in both clients, outside an Effect runtime.
 /**
- * Picking a next step, shared by the Mac and iOS — see `.fork/customizations.yaml#fork-next-steps`.
- * A thread's shell carries its open offer.
+ * Picking a next step or dismissing an offer, shared by the Mac and iOS — see
+ * `.fork/customizations.yaml#fork-next-steps`. A thread's shell carries its open offers.
  */
+import { forkOfferDismissedTag, staleForkDismissedTags } from "@t3tools/shared/forkNextSteps";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 /** A risky step's button after its first click, e.g. "Confirm merge"; an acronym keeps its case. */
@@ -51,6 +52,21 @@ export async function sendForkNextStep(
   pick(true);
   setTimeout(forget, SENT_MS);
   return true;
+}
+
+/** Puts an offer away for good, on every device, and returns what takes that back; null when the
+    server refused. */
+export async function dismissForkOffer(
+  offerId: string,
+  thread: {
+    readonly setTag: (tag: string, tagged: boolean) => Promise<boolean>;
+    readonly readTags: () => ReadonlyArray<string> | undefined;
+  },
+): Promise<(() => void) | null> {
+  const dismissed = forkOfferDismissedTag(offerId);
+  if (!(await thread.setTag(dismissed, true))) return null;
+  for (const stale of staleForkDismissedTags(thread.readTags())) void thread.setTag(stale, false);
+  return () => void thread.setTag(dismissed, false);
 }
 
 /** A failed send can still have arrived (its reply was lost), so the words never say it did not. */

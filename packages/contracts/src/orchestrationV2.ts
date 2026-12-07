@@ -1559,28 +1559,22 @@ export type ForkWorkRequestKind = typeof ForkWorkRequestKind.Type;
 /* fork:end fork-bot-work-reports */
 
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+// A description on a trimmed string never reaches the agent; offer_next_steps' own says what to write.
 const ForkNextStep = Schema.Struct({
-  label: TrimmedNonEmptyString.check(Schema.isMaxLength(100)).annotate({
-    description: 'The step as the user would tell you to do it, e.g. "Merge #12".',
-  }),
-  button: TrimmedNonEmptyString.check(Schema.isMaxLength(20)).annotate({
-    description: 'One or two words for its button, e.g. "Merge".',
-  }),
-  detail: Schema.optional(
-    TrimmedNonEmptyString.check(Schema.isMaxLength(160)).annotate({
-      description: "What it leads to, in under 12 words.",
-    }),
-  ),
+  label: TrimmedNonEmptyString.check(Schema.isMaxLength(100)),
+  button: TrimmedNonEmptyString.check(Schema.isMaxLength(20)),
+  detail: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
   risky: Schema.optional(
     Schema.Boolean.annotate({
-      description: "Hard to undo, or skips a check: the user confirms with a second click.",
+      description: "Hard to undo or skips a check.",
     }),
   ),
 });
-/** What an agent offers its owner to do next, as buttons (offer_next_steps). */
+/** What an agent offers its owner to do next, as buttons (offer_next_steps); none in a call that
+    only closes earlier ones. */
 export const ForkNextSteps = Schema.Array(ForkNextStep).check(
-  Schema.isMinLength(2),
   Schema.isMaxLength(4),
+  Schema.makeFilter((steps) => steps.length !== 1 || "Offer 2 to 4 steps, or none."),
 );
 export type ForkNextSteps = typeof ForkNextSteps.Type;
 
@@ -1589,6 +1583,8 @@ export const ForkNextStepsOffer = Schema.Struct({
   /** The offering call's turn item, and its turn. */
   id: TurnItemId,
   runId: RunId,
+  /** ISO. Absent from older servers. */
+  offeredAt: Schema.optional(Schema.String),
   steps: Schema.Array(
     Schema.Struct({
       label: Schema.String,
@@ -2647,8 +2643,10 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   /** Excludes wakes and agent messages that advance latestUserMessageAt through the user role. */
   latestUserAuthoredMessageAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  /** The next steps the thread has open to its owner; absent for none. */
+  /** The next steps the thread has open to its owner: the latest offer, then the others, newest
+      first. Absent for none. */
   forkNextSteps: Schema.optional(ForkNextStepsOffer),
+  forkEarlierNextSteps: Schema.optional(Schema.Array(ForkNextStepsOffer)),
   /* fork:end fork-next-steps */
   hasActionableProposedPlan: Schema.Boolean,
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestrationV2PendingBackgroundTask)).pipe(

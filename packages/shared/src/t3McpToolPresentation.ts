@@ -474,7 +474,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-  offer_next_steps: tool(["Offer", "Offering", "Offered", "next steps"], "next-steps"),
+  offer_next_steps: tool(["Update", "Updating", "Updated", "next steps"], "next-steps"),
   /* fork:end fork-next-steps */
 };
 

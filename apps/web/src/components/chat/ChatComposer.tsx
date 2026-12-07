@@ -535,6 +535,9 @@ export interface ChatComposerProps {
   /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
   forkQueuedRunsBanner?: ReactNode;
   /* fork:end fork-queued-runs-banner */
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  forkWaitingCard?: ReactNode;
+  /* fork:end fork-next-steps */
   resumeCompactionTokens: number | null;
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
@@ -4593,6 +4596,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 </ComposerBanner.Attachment>
               ) : null}
               {/* fork:end fork-composer-approval-notice */}
+              {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+              {props.forkWaitingCard}
+              {/* fork:end fork-next-steps */}
               {/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */}
               {props.forkQueuedRunsBanner}
               {/* fork:end fork-queued-runs-banner */}

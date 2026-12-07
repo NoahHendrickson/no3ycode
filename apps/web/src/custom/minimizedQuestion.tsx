@@ -13,15 +13,20 @@ import { ChevronDownIcon } from "./icons/lucide-hugeicons";
 import { SidebarV2StatusMark } from "./SidebarV2StatusIndicator";
 
 /** The thread's own sidebar mark while it waits on you. */
-const WAITING = { mark: "dot", tone: "input", label: "Needs input" } as const;
+export const WAITING = { mark: "dot", tone: "input", label: "Needs input" } as const;
 
-/** Each button unmounts the other; focus lost with it moves across, and a caret stays put. */
-function toggleFromButton({ form }: HTMLButtonElement, toggle: () => void) {
+/** Each button unmounts the other, its twin by `selector`; focus lost with it moves across, and a
+    caret stays put. */
+export function toggleFromButton(
+  { form }: HTMLButtonElement,
+  toggle: () => void,
+  selector = "[data-fork-question-toggle]",
+) {
   const hadFocus = document.activeElement !== document.body;
   suppressHeldKey("Enter", form);
   flushSync(toggle);
   if (!hadFocus || document.activeElement !== document.body) return;
-  form?.querySelector<HTMLElement>("[data-fork-question-toggle]")?.focus();
+  form?.querySelector<HTMLElement>(selector)?.focus();
 }
 
 /** The card's minimize button, beside the question. */

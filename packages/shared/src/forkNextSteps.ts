@@ -1,26 +1,39 @@
 /**
  * The next steps an agent offers its owner as buttons — see
  * `.fork/customizations.yaml#fork-next-steps`. An offer is the `offer_next_steps` call itself, read
- * from its input: the server puts a thread's open offer on its shell, and the clients draw it.
+ * from its input: the server puts a thread's open offers on its shell, and the clients draw them.
  */
-import { ForkNextSteps, type OrchestrationV2TurnItemStatus } from "@t3tools/contracts";
+import {
+  ForkNextSteps,
+  type ForkNextStepsOffer,
+  type OrchestrationV2ThreadShell,
+  type OrchestrationV2TurnItemStatus,
+} from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX } from "./forkBotTags.ts";
 import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
 import { compactDynamicToolOutput } from "./toolOutput.ts";
 
 export const FORK_OFFER_NEXT_STEPS_TOOL_NAME = "offer_next_steps";
 
-const decodeOffer = Schema.decodeUnknownOption(Schema.Struct({ steps: ForkNextSteps }));
+/** Only a thread's latest calls can have an offer open: days of a busy lead's, about 1 ms to read.
+    It also bounds the thread's dismissed tags. */
+export const FORK_NEXT_STEPS_LOOKBACK = 50;
 
-/** The steps a finished `offer_next_steps` call offered; null for any other call, or one refused. */
-export function forkNextStepsFromToolItem(item: {
+const decodeCall = Schema.decodeUnknownOption(
+  Schema.Struct({ steps: ForkNextSteps, close: Schema.Array(Schema.String) }),
+);
+
+/** What a finished `offer_next_steps` call offered and closed; null for any other call, one refused,
+    or one from before `close`, whose offer any later message closed. */
+export function forkNextStepsCallOf(item: {
   readonly toolName?: string | null | undefined;
   readonly input?: unknown;
   readonly output?: unknown;
   readonly status: OrchestrationV2TurnItemStatus;
-}): ForkNextSteps | null {
+}): { readonly steps: ForkNextSteps; readonly close: ReadonlyArray<string> } | null {
   if (
     item.status !== "completed" ||
     resolveT3McpToolId(item.toolName) !== FORK_OFFER_NEXT_STEPS_TOOL_NAME ||
@@ -28,5 +41,44 @@ export function forkNextStepsFromToolItem(item: {
   ) {
     return null;
   }
-  return Option.getOrNull(decodeOffer(item.input))?.steps ?? null;
+  return Option.getOrNull(decodeCall(item.input));
+}
+
+/** Whether a call's `close` names one of the offer's steps, which closes all of it. */
+export function closesForkOffer(
+  offer: Pick<ForkNextStepsOffer, "steps">,
+  labels: Iterable<string>,
+): boolean {
+  const closed = new Set(Array.from(labels, (label) => label.trim()));
+  return offer.steps.some((step) => closed.has(step.label.trim()));
+}
+
+/** A thread's open offers, newest first. */
+export function forkOffersOnShell(
+  shell: Pick<OrchestrationV2ThreadShell, "forkNextSteps" | "forkEarlierNextSteps">,
+): ReadonlyArray<ForkNextStepsOffer> {
+  return shell.forkNextSteps === undefined
+    ? []
+    : [shell.forkNextSteps, ...(shell.forkEarlierNextSteps ?? [])];
+}
+
+/** The tag that says the owner dismissed an offer. The end of its id, which a tag has room for. */
+export function forkOfferDismissedTag(offerId: string): string {
+  return `${FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX}${offerId.slice(-40)}`;
+}
+
+export function isForkOfferDismissed(
+  tags: ReadonlyArray<string> | undefined,
+  offerId: string,
+): boolean {
+  return tags?.includes(forkOfferDismissedTag(offerId)) === true;
+}
+
+/** The dismissed tags a thread no longer needs once it gets one more. */
+export function staleForkDismissedTags(
+  tags: ReadonlyArray<string> | undefined,
+): ReadonlyArray<string> {
+  return (tags ?? [])
+    .filter((tag) => tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX))
+    .slice(0, -FORK_NEXT_STEPS_LOOKBACK);
 }

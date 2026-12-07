@@ -22,6 +22,9 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
+/* fork:end fork-next-steps */
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 
 const yieldToRuntime = Effect.yieldNow.pipe(
@@ -464,13 +467,20 @@ export const layer: Layer.Layer<
               ...(appContext.length === 0 ? {} : { appContext }),
               message: {
                 messageId: message.id,
-                text: withMessageSenderNote(
+                /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+                text: yield* withForkNextStepsNote(
+                  projections,
+                  input.threadId,
                   message,
-                  projectComposerContextForProvider({
-                    text: message.text,
-                    records: message.context?.records ?? [],
-                  }),
+                  withMessageSenderNote(
+                    message,
+                    projectComposerContextForProvider({
+                      text: message.text,
+                      records: message.context?.records ?? [],
+                    }),
+                  ),
                 ),
+                /* fork:end fork-next-steps */
                 attachments: message.attachments,
                 createdBy: message.createdBy,
                 creationSource: message.creationSource,

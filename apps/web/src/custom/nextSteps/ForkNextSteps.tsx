@@ -1,7 +1,7 @@
 /**
  * One-click next steps in a conversation — see `.fork/customizations.yaml#fork-next-steps`. The
- * agent's own offer sits under its reply; a thread's offer sits under that thread's row in its
- * project's chat. Both draw the offer the thread's shell has open. A click sends the step as the
+ * agent's own offer sits under its reply; a thread's latest offer sits under that thread's row in its
+ * project's chat. Both draw what the thread's shell has open. A click sends the step as the
  * owner's message to the agent that offered it.
  */
 import { useAtomValue } from "@effect/atom-react";
@@ -16,6 +16,7 @@ import {
   type RunId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import { type ReactNode, use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
@@ -27,7 +28,7 @@ import { useEnvironmentScope } from "~/state/session";
 import { useTellThread } from "../useTellThread";
 import { ForkNextStepsCardView } from "./ForkNextStepsCardView";
 
-function ForkNextStepsCard(props: {
+export function ForkNextStepsCard(props: {
   readonly offer: ForkNextStepsOffer;
   readonly threadRef: ScopedThreadRef;
   readonly className: string;
@@ -59,8 +60,10 @@ function ForkNextStepsCard(props: {
     calls that follow that reply. Lined up with the composer, so it cancels the reply's inset. */
 export function ForkReplyNextSteps(props: { readonly runId: RunId | null }) {
   const threadRef = use(TimelineRowCtx).threadRef ?? null;
-  const offer = useQuietThreadShell(threadRef)?.source.forkNextSteps;
-  if (threadRef === null || offer === undefined || offer.runId !== props.runId) return null;
+  const shell = useQuietThreadShell(threadRef);
+  if (threadRef === null || shell === null) return null;
+  const offer = forkOffersOnShell(shell.source).find(({ runId }) => runId === props.runId);
+  if (offer === undefined) return null;
   return <ForkNextStepsCard offer={offer} threadRef={threadRef} className="-mx-1 mt-3" />;
 }
 

@@ -73,11 +73,17 @@ export function ForkThreadRequestCard(props: {
   if (pending === false) return props.settled;
   return (
     <RequestFrame thread={props.thread} hostRef={props.hostRef} kind={props.kind}>
-      {props.kind === "question" ? (
-        <ThreadQuestion thread={props.thread} hostRef={props.hostRef} requestId={props.requestId} />
-      ) : (
-        <ThreadApproval thread={props.thread} requestId={props.requestId} />
-      )}
+      <ForkAnswering>
+        {props.kind === "question" ? (
+          <ThreadQuestion
+            thread={props.thread}
+            hostRef={props.hostRef}
+            requestId={props.requestId}
+          />
+        ) : (
+          <ThreadApproval thread={props.thread} requestId={props.requestId} />
+        )}
+      </ForkAnswering>
     </RequestFrame>
   );
 }
@@ -120,28 +126,26 @@ export function ThreadQuestion(props: {
   if (controls === null) return null;
   const { question, answers, canAnswer, setDraft, advance } = controls;
   return (
-    <ForkAnswering>
-      <ForkThreadQuestionCardView
-        {...controls.panel}
-        inStack={props.inStack}
-        afterOptions={
-          question === undefined || question.allowCustomAnswer === false ? null : (
-            <ForkThreadTypedAnswer
-              disabled={!canAnswer}
-              value={answers[question.id]?.customAnswer ?? ""}
-              onChange={(value) =>
-                setDraft(
-                  question.id,
-                  setPendingUserInputCustomAnswer(question, answers[question.id], value),
-                )
-              }
-              onSubmit={advance}
-            />
-          )
-        }
-        afterActions={<ForkThreadOpenButton onClick={openThread} />}
-      />
-    </ForkAnswering>
+    <ForkThreadQuestionCardView
+      {...controls.panel}
+      inStack={props.inStack}
+      afterOptions={
+        question === undefined || question.allowCustomAnswer === false ? null : (
+          <ForkThreadTypedAnswer
+            disabled={!canAnswer}
+            value={answers[question.id]?.customAnswer ?? ""}
+            onChange={(value) =>
+              setDraft(
+                question.id,
+                setPendingUserInputCustomAnswer(question, answers[question.id], value),
+              )
+            }
+            onSubmit={advance}
+          />
+        )
+      }
+      afterActions={<ForkThreadOpenButton onClick={openThread} />}
+    />
   );
 }
 
@@ -159,9 +163,5 @@ export function ThreadApproval(props: {
       host?.onAnswered(thread, approval.requestId, [givenApprovalAnswer(approval, decision)]),
     props.requestId,
   );
-  return card === null ? null : (
-    <ForkAnswering>
-      <ForkThreadApprovalCardView {...card} inStack={props.inStack} />
-    </ForkAnswering>
-  );
+  return card === null ? null : <ForkThreadApprovalCardView {...card} inStack={props.inStack} />;
 }

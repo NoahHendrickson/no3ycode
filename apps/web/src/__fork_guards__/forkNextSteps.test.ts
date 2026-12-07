@@ -21,6 +21,21 @@ describe("fork guard: fork-next-steps", () => {
     );
   });
 
+  it("keeps what waits in reach above the composer", () => {
+    const chatView = readSibling("../components/ChatView.tsx");
+    expect(chatView).toContain("<ForkWaitingChip");
+    expect(chatView).toContain("<ForkWaitingCard");
+    expect(readSibling("../components/chat/ChatComposer.tsx")).toContain("{props.forkWaitingCard}");
+  });
+
+  it("tells the agent which offers are open with each message", () => {
+    for (const service of ["ProviderTurnStartService", "ProviderTurnControlService"]) {
+      expect(readSibling(`../../../server/src/orchestration-v2/${service}.ts`)).toContain(
+        "withForkNextStepsNote(",
+      );
+    }
+  });
+
   it("draws both offers on the phone, above the reply's actions", () => {
     expect(readSibling("../../../mobile/src/features/threads/ThreadFeed.tsx")).toMatch(
       /\{showAssistantMeta \? \(\s*<No3yNextSteps[\s\S]{0,600}<ReplyActionsReveal/u,
