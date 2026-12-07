@@ -33,8 +33,6 @@ const risen = new Set<string>();
 
 interface RiseProps {
   readonly messageId: string;
-  /** The list shows its rows; the rise starts then, once. */
-  readonly visible: boolean;
   /** The feed's bottom overlay height: the composer and the gap above it. */
   readonly composerInset: SharedValue<number>;
   /** KeyboardStickyView's `opened` offset: the composer rises by the keyboard less this. */
@@ -64,8 +62,7 @@ function RisingBubble(props: RiseProps) {
     transform: [{ translateY: rise.get() }],
   }));
   const { composerInset, composerKeyboardOffset, messageId } = props;
-  const listReady = use(No3yListReadyContext);
-  const visible = props.visible || listReady;
+  const visible = use(No3yListReadyContext);
   const [placed, setPlaced] = useState(false);
   const waiting = visible && !placed && !reduceMotion;
   useEffect(() => {

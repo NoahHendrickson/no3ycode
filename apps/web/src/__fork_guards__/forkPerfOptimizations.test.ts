@@ -52,17 +52,22 @@ describe("fork-perf-optimizations", () => {
 
   it("keeps iOS thread switching free of full-list and full-stack re-render storms", () => {
     const feed = readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx");
+    const places = readRepoFile("apps/mobile/fork/no3yTimelineCards.tsx");
     const host = readRepoFile("apps/mobile/src/features/threads/ThreadScreenHost.tsx");
     const voice = readRepoFile("apps/mobile/src/features/voice-input/voiceInputSession.ts");
     const sheet = readRepoFile("apps/mobile/fork/No3yHostThreadsSheet.tsx");
     const home = readRepoFile("apps/mobile/src/features/home/HomeScreen.tsx");
-    expect(feed).toContain("No3yListReadyContext");
-    expect(feed).toContain("useThreadFeedExtraData");
+    expect(feed).toContain("createShallowStable");
     expect(feed).toContain("ClearRetainedMediaOnBlur");
+    expect(places).toContain("No3yListReadyContext");
+    expect(places).toContain("FocusedThreadPrDemand");
     expect(host).toContain("ThreadScreenHeaderOutlet");
     expect(host).toContain("ThreadScreenBodyOutlet");
-    expect(voice).toContain("this.snapshot.ownerKey === ownerKey");
+    expect(host).toContain("getHeader:");
+    expect(host).toContain("getBody:");
+    expect(voice).toContain("ownerFocused:");
     expect(sheet).toContain("useNo3yHostChildren");
+    expect(sheet).toContain("useNo3ySwipeRowActivation");
     expect(sheet).toContain("<LegendList");
     expect(home).toContain("useThreadListNow(props.threads, props.visible)");
   });

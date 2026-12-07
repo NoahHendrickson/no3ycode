@@ -23,45 +23,6 @@ export interface NativeLayoutMetrics {
   readonly bottomBarInset?: number;
 }
 
-/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-export function nativeLayoutMetricsEqual(
-  left: NativeLayoutMetrics | null,
-  right: NativeLayoutMetrics | null,
-): boolean {
-  if (left === right) return true;
-  if (left === null || right === null) return false;
-  if (
-    left.width !== right.width ||
-    left.height !== right.height ||
-    left.hasHinge !== right.hasHinge ||
-    left.horizontalSizeClass !== right.horizontalSizeClass ||
-    left.verticalBarEdge !== right.verticalBarEdge ||
-    left.bottomBarInset !== right.bottomBarInset ||
-    left.safeArea.top !== right.safeArea.top ||
-    left.safeArea.bottom !== right.safeArea.bottom ||
-    left.safeArea.left !== right.safeArea.left ||
-    left.safeArea.right !== right.safeArea.right ||
-    left.reservedRegions.length !== right.reservedRegions.length
-  ) {
-    return false;
-  }
-  for (let index = 0; index < left.reservedRegions.length; index++) {
-    const a = left.reservedRegions[index]!;
-    const b = right.reservedRegions[index]!;
-    if (
-      a.kind !== b.kind ||
-      a.x !== b.x ||
-      a.y !== b.y ||
-      a.width !== b.width ||
-      a.height !== b.height
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-/* fork:end fork-perf-optimizations */
-
 function isFullHeightDivision(region: ReservedRegion, metrics: NativeLayoutMetrics) {
   return region.kind === "division" && region.height >= metrics.height / 2;
 }

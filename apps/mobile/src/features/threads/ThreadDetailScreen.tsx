@@ -40,6 +40,9 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { Equal } from "effect";
+/* fork:end fork-perf-optimizations */
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -82,9 +85,6 @@ import { NativeLayoutObserver } from "../../native/NativeLayoutObserver";
 import {
   deriveBottomControlInsets,
   deriveContentSideInsets,
-  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-  nativeLayoutMetricsEqual,
-  /* fork:end fork-perf-optimizations */
   type NativeLayoutMetrics,
 } from "../../lib/reserved-regions";
 import type {
@@ -590,7 +590,7 @@ function ThreadDetailBody(
   const [screenMetrics, setScreenMetrics] = useState<NativeLayoutMetrics | null>(null);
   /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
   const handleScreenMetricsChange = (next: NativeLayoutMetrics) => {
-    setScreenMetrics((current) => (nativeLayoutMetricsEqual(current, next) ? current : next));
+    setScreenMetrics((current) => (Equal.equals(current, next) ? current : next));
   };
   /* fork:end fork-perf-optimizations */
   const columnMetrics = useNativeColumnLayoutMetrics();

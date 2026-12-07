@@ -45,10 +45,6 @@ const roomStyle = (room: RowProps["room"]): Room => ({
 /** The request's card while it is open, the question and its answer after; the "needs you" card
     when that stands here. */
 export function No3yRequestRow(props: RowProps) {
-  return <RequestContent {...props} />;
-}
-
-function RequestContent(props: RowProps) {
   const { listId, request } = props;
   const { host, answering } = useNo3yAnswering(listId);
   const cards = useNo3yTimelineCards();

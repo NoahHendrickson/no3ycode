@@ -27,7 +27,9 @@ export type VoiceInputSnapshot = {
   readonly ownerKey: string | null;
   readonly label: string | null;
   readonly elapsedSeconds: number;
-  readonly focusedOwners: ReadonlySet<string>;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  readonly ownerFocused: boolean;
+  /* fork:end fork-perf-optimizations */
 };
 
 export type VoiceRecordingSample = {
@@ -72,12 +74,17 @@ export class VoiceInputSession {
   private readonly dependencies: VoiceInputSessionDependencies;
   private target: VoiceInputTarget | null = null;
   private startText: string | null = null;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  private readonly focusedOwners = new Set<string>();
+  /* fork:end fork-perf-optimizations */
   private snapshot: VoiceInputSnapshot = {
     state: IDLE_STATE,
     ownerKey: null,
     label: null,
     elapsedSeconds: 0,
-    focusedOwners: new Set(),
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    ownerFocused: false,
+    /* fork:end fork-perf-optimizations */
   };
   private readonly listeners = new Set<() => void>();
   private audioLevels = SILENT_LEVELS;
@@ -114,21 +121,15 @@ export class VoiceInputSession {
 
   readonly getSnapshot = (): VoiceInputSnapshot => this.snapshot;
 
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
   setOwnerFocused(ownerKey: string, focused: boolean): void {
-    if (this.snapshot.focusedOwners.has(ownerKey) === focused) return;
-    const focusedOwners = new Set(this.snapshot.focusedOwners);
-    if (focused) focusedOwners.add(ownerKey);
-    else focusedOwners.delete(ownerKey);
-    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-    // Only the active dictation owner affects the floating pill; skip notifying all screens when idle.
-    const next = { ...this.snapshot, focusedOwners };
-    if (this.snapshot.ownerKey === ownerKey) {
-      this.publish(next);
-    } else {
-      this.snapshot = next;
-    }
-    /* fork:end fork-perf-optimizations */
+    if (this.focusedOwners.has(ownerKey) === focused) return;
+    if (focused) this.focusedOwners.add(ownerKey);
+    else this.focusedOwners.delete(ownerKey);
+    if (this.snapshot.ownerKey !== ownerKey) return;
+    this.publish({ ...this.snapshot, ownerFocused: focused });
   }
+  /* fork:end fork-perf-optimizations */
 
   cancel(ownerKey: string | null): void {
     if (ownerKey !== null && this.ownerKey === ownerKey) this.controller.cancel();
@@ -161,13 +162,17 @@ export class VoiceInputSession {
         elapsedSeconds = 0;
       }
     }
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    const ownerKey = this.ownerKey;
     this.publish({
       ...this.snapshot,
       state,
-      ownerKey: this.ownerKey,
+      ownerKey,
       label: this.label,
       elapsedSeconds,
+      ownerFocused: ownerKey !== null && this.focusedOwners.has(ownerKey),
     });
+    /* fork:end fork-perf-optimizations */
     if (state.phase === "recording" && previousPhase !== "recording") {
       this.startRecordingActivity();
     }

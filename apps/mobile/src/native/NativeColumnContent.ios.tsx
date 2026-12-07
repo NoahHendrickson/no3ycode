@@ -2,10 +2,11 @@ import { HeaderHeightContext } from "@react-navigation/elements";
 import { use, useState, type ReactNode } from "react";
 import { View, type ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { NativeColumnLayoutMetricsContext } from "./native-layout-metrics";
 /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-import { nativeLayoutMetricsEqual, type NativeLayoutMetrics } from "../lib/reserved-regions";
+import { Equal } from "effect";
 /* fork:end fork-perf-optimizations */
+import { NativeColumnLayoutMetricsContext } from "./native-layout-metrics";
+import type { NativeLayoutMetrics } from "../lib/reserved-regions";
 import { NativeLayoutObserver } from "./NativeLayoutObserver";
 import {
   NativeWorkspaceTabActivityContext,
@@ -31,11 +32,11 @@ export function NativeColumnContent(props: {
       const effective =
         current ??
         (props.column === undefined ? null : (shared?.byColumn.get(props.column) ?? null));
-      return nativeLayoutMetricsEqual(effective, next) ? current : next;
+      return Equal.equals(effective, next) ? current : next;
     });
     if (
       props.column !== undefined &&
-      !nativeLayoutMetricsEqual(shared?.byColumn.get(props.column) ?? null, next)
+      !Equal.equals(shared?.byColumn.get(props.column) ?? null, next)
     ) {
       shared?.publish(props.column, next);
     }
