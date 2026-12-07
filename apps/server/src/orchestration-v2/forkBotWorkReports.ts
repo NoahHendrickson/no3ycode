@@ -29,6 +29,7 @@ import {
   forkBotWorkOwner,
   isForkBotThread,
 } from "@t3tools/shared/forkBotTags";
+import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import {
   backgroundWorkHoldsCompletion,
   isPullRequestWatchTask,
@@ -199,21 +200,26 @@ interface Notice {
   };
 }
 
-/** The thread's open offer of next steps (fork-next-steps); `fresh` when the reported turn made it. */
-interface OpenOffer {
-  readonly steps: ForkNextStepsOffer["steps"];
-  readonly fresh: boolean;
+/** The thread's open offers of next steps (fork-next-steps); `fresh` is the reported turn's. */
+interface OpenOffers {
+  readonly fresh: ForkNextStepsOffer | undefined;
+  readonly earlier: ReadonlyArray<ForkNextStepsOffer>;
 }
 
-/** What a notice says of the thread's offer, which the owner sees as buttons under the reply. */
-function offerLine(open: OpenOffer | null): string {
+/** What a notice says of the thread's offers, which the owner sees as buttons. */
+function offerLines(open: OpenOffers | null): string {
   if (open === null) return "";
-  const labels = open.steps.map((step) => `"${step.label}"`).join(", ");
-  /* oxlint-disable t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy */
-  return open.fresh
-    ? `\n\nIt offered your owner next steps, shown as buttons under your reply: ${labels}. A click goes straight to the thread. Say in a line what it finished, with its link, and do not repeat or pick a step.`
-    : `\n\nThe next steps it offered earlier are still open to your owner as buttons: ${labels}.`;
-  /* oxlint-enable t3code/no-untranslated-copy */
+  const labels = (offers: ReadonlyArray<ForkNextStepsOffer>) =>
+    offers.flatMap((offer) => offer.steps.map((step) => `"${step.label}"`)).join(", ");
+  const fresh =
+    open.fresh === undefined
+      ? ""
+      : `\n\nIt offered your owner next steps, shown as buttons under your reply: ${labels([open.fresh])}. A click goes straight to the thread. Say in a line what it finished, with its link, and do not repeat or pick a step.`;
+  const earlier =
+    open.earlier.length === 0
+      ? ""
+      : `\n\nThe next steps it offered earlier are still open to your owner as buttons: ${labels(open.earlier)}.`;
+  return fresh + earlier;
 }
 
 /** How much of a settled turn's last reply a notice carries, so most reports need no thread read. */
@@ -292,7 +298,7 @@ function notice(
   report: Report,
   sweeps: boolean,
   reply: string | null,
-  open: OpenOffer | null,
+  open: OpenOffers | null,
 ): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
   const words = noticeWords(sweeps);
@@ -304,8 +310,8 @@ function notice(
         prefix: loud,
         command: FORK_BOT_WORK_REPORT_PREFIX,
         // A failure or a new offer is always said outright, never left to a notice about other work.
-        coveredBy: failed || open?.fresh === true ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLine(open)}\n\n${words.handle}`,
+        coveredBy: failed || open?.fresh !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLines(open)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
@@ -317,7 +323,7 @@ function notice(
         command: FORK_BOT_WORK_SEEN_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy:
-          open?.fresh === true ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
+          open?.fresh !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
         text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${words.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
@@ -391,11 +397,13 @@ const make = Effect.gen(function* () {
     return text ?? null;
   });
 
-  const openOffer = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
-    const offer = (yield* projections.getThreadShell(threadId))?.forkNextSteps;
-    return offer === undefined
-      ? null
-      : ({ steps: offer.steps, fresh: offer.runId === run.id } satisfies OpenOffer);
+  const openOffers = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+    const shell = yield* projections.getThreadShell(threadId);
+    const offers = shell === null ? [] : forkOffersOnShell(shell);
+    return {
+      fresh: offers.find((offer) => offer.runId === run.id),
+      earlier: offers.filter((offer) => offer.runId !== run.id),
+    } satisfies OpenOffers;
   });
 
   /** A settled report waiting, one per thread, while that thread is not done: a newer turn or its
@@ -488,7 +496,7 @@ const make = Effect.gen(function* () {
     // different command ids), and the restart pass and the live handler can decide differently.
     if (value.kind !== "request" && (yield* noticed(botId, key))) return;
     const sweeps = bot.runs.length > 0;
-    const open = value.kind === "request" ? null : yield* openOffer(work.id, value.run);
+    const open = value.kind === "request" ? null : yield* openOffers(work.id, value.run);
     // What covers a notice never depends on the reply, so a covered one reads none.
     const { coveredBy } = notice(work, value, sweeps, null, open);
     if (
@@ -566,7 +574,7 @@ const make = Effect.gen(function* () {
     // A new offer waits on the owner, so it skips a wake's quiet spell.
     if (
       wait === null ||
-      (start.by === "wake" && (yield* openOffer(work.id, run))?.fresh === true)
+      (start.by === "wake" && (yield* openOffers(work.id, run)).fresh !== undefined)
     ) {
       yield* report(work, botId, key, { kind: "settled", run });
       return true;

@@ -1138,7 +1138,7 @@ export function summarizeT3ToolCalls(
     }
     /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
     case "next-steps":
-      label = done ? "Offered next steps" : "Tried to offer next steps";
+      label = done ? "Updated next steps" : "Tried to update next steps";
       break;
     /* fork:end fork-next-steps */
     case "send-to-user": {

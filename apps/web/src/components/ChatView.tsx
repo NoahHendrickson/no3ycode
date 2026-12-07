@@ -511,6 +511,9 @@ import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/useBotWorkOwner";
 /* fork:end fork-bot-work-threads */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { ForkWaitingCard, ForkWaitingChip } from "~/custom/nextSteps/ForkWaiting";
+/* fork:end fork-next-steps */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
 import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
@@ -3789,6 +3792,14 @@ export default function ChatView(props: ChatViewProps) {
             environmentId={activeThread.environmentId}
           />
         ) : null}
+        {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+        {isServerThread ? (
+          <ForkWaitingChip
+            threadRef={activeThreadRef}
+            runs={serverProjection?.runs ?? EMPTY_RUNS}
+          />
+        ) : null}
+        {/* fork:end fork-next-steps */}
         {!forkQueueExpanded && forkQueuedCount > 0 ? (
           <ComposerQueuedChip count={forkQueuedCount} onExpand={() => setForkQueueExpanded(true)} />
         ) : null}
@@ -4914,6 +4925,20 @@ export default function ChatView(props: ChatViewProps) {
                                 /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
                                 forkQueuedRunsBanner={hasQueuedTurns ? queuedRunsControl : null}
                                 /* fork:end fork-queued-runs-banner */
+                                /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+                                forkWaitingCard={
+                                  isServerThread && activeThreadRef ? (
+                                    <ForkWaitingCard
+                                      threadRef={activeThreadRef}
+                                      host={
+                                        forkSprintRef === null
+                                          ? null
+                                          : sprintThreadHost(forkSprintRef)
+                                      }
+                                    />
+                                  ) : null
+                                }
+                                /* fork:end fork-next-steps */
                                 resumeCompactionTokens={resumeCompactionTokens}
                                 keepFullHistory={keepFullHistory}
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}

@@ -8,11 +8,16 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import "./ForkAnswering.css";
 import type { ForkAnsweringHold } from "./forkAnsweringHold";
 
-/** An open question or approval, held still while the owner answers it. */
+/** An open question or approval in the timeline, held still while the owner answers it. No box while
+    the request loads. */
 export function ForkAnswering(props: { readonly children: ReactNode }) {
   const { forkAnsweringHold: hold } = use(TimelineRowCtx);
   const attach = useStableCallback((card: HTMLDivElement | null) => hold.attach(card));
-  return <div ref={attach}>{props.children}</div>;
+  return (
+    <div ref={attach} className="empty:hidden">
+      {props.children}
+    </div>
+  );
 }
 
 /** Empty room past the timeline's end while a held card's rows change, so a status line leaving

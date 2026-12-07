@@ -15,6 +15,7 @@ import { useQuietThreadShell } from "~/state/entities";
 import { formatRelativeTime } from "~/timestampFormat";
 
 import { useRelativeTimeTick } from "../scheduled/useRelativeTimeTick";
+import { ForkAnswering } from "./ForkAnswering";
 import { MergeCardLine, useMergeAll } from "./ForkMergeCard";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
 import { ThreadApproval, ThreadQuestion } from "./ForkThreadRequestCard";
@@ -116,11 +117,18 @@ function AskLineItem(props: {
       />
       {props.open && thread !== null ? (
         <ForkNeedsYouRequestView request={request}>
-          {request === "question" ? (
-            <ThreadQuestion thread={thread} hostRef={props.hostRef} requestId={requestId} inStack />
-          ) : (
-            <ThreadApproval thread={thread} requestId={requestId} inStack />
-          )}
+          <ForkAnswering>
+            {request === "question" ? (
+              <ThreadQuestion
+                thread={thread}
+                hostRef={props.hostRef}
+                requestId={requestId}
+                inStack
+              />
+            ) : (
+              <ThreadApproval thread={thread} requestId={requestId} inStack />
+            )}
+          </ForkAnswering>
         </ForkNeedsYouRequestView>
       ) : null}
     </>
