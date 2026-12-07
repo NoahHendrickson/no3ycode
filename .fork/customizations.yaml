@@ -11252,7 +11252,7 @@
     where they sit and what Merge sends is client-runtime forkTimelineCards, forkMergeCards and
     forkMergeRequests. Two things differ for the width: Merge all in order is the card's footer,
     not its header, and a strip has no diff. The feed hands its rows' places to the lists through
-    a context (withNo3yThreadPlaces), so only lists whose cards change draw again. 
+    a context (No3yThreadPlaces), so only lists whose cards change draw again. 
     A question or approval a thread waits on is answered in place (No3yThreadRequests), after all
     the host's wake says about it: alone as its own card, or in the "needs you" card, by the Mac's
     rules. An answer goes to the thread, and into a sprint's ANSWERS.md (client-runtime
@@ -11268,7 +11268,7 @@
     - apps/mobile/fork/No3yThreadHookRow.tsx
     - apps/mobile/fork/No3yThreadParts.tsx
     - apps/mobile/fork/No3yMergeCards.tsx
-    - apps/mobile/fork/no3yTimelineCards.ts
+    - apps/mobile/fork/no3yTimelineCards.tsx
     - apps/mobile/fork/no3yMergeRequests.ts
     - apps/mobile/fork/No3yThreadRequests.tsx
     - apps/mobile/fork/No3yThreadRequestBody.tsx
@@ -11589,7 +11589,26 @@
     T3ComposerEditor.ios memoizes theme/textStyle/handle and skips plain-text token
     double-renders, ThreadComposer gates visibleThreadShellsAtom on mention
     delimiters and drops the duplicate gradient scrim under No3yBottomScrim, and
-    no3yStatusSheetStore keys listeners per thread.
+    no3yStatusSheetStore keys listeners per thread; (4) thread opening and
+    switching eliminates redundant full-list and full-stack re-renders across
+    regular threads and projects (sprints): ThreadFeed caches presentation,
+    grouping, row placement, transcript spacing, and extraData via shared
+    cacheLast/createShallowStable helpers (no3yPerfCache.ts) while providing
+    No3yListReadyContext and FocusedThreadPrDemand in one constant
+    No3yThreadPlaces wrapper, isolating blur-only media cleanup in
+    ClearRetainedMediaOnBlur, and seeding compact viewport height;
+    ThreadScreenHost splits header and body snapshots on one store;
+    ThreadDetailScreen memoizes the screen, side insets, and citation focus ref
+    while skipping non-snoozed focus clock ticks; VoiceInputSession tracks
+    focusedOwners privately and publishes ownerFocused so idle focus/blur never
+    notifies subscribers; NativeColumnContent, NativeLayoutMetricsProvider, and
+    No3yGlassMenuButton deduplicate with Effect Equal.equals; Home pauses thread
+    list and minute-clock updates when covered by a pushed route;
+    NewTaskFlowProvider and HardwareKeyboardCommandProvider narrow thread shell
+    subscriptions; and No3yHostThreadsSheet virtualizes child rows with
+    LegendList over a narrow useNo3yHostChildren atom, shares
+    useNo3ySwipeRowActivation with No3yThreadsListView, and pre-opens detail
+    before dismissing.
   tier: 4
   files:
     - apps/web/fork/forkCssOptimize.ts
@@ -11611,6 +11630,10 @@
     - apps/mobile/fork/No3yAutomationsScreen.tsx
     - apps/mobile/fork/No3yNewAgent.tsx
     - apps/mobile/fork/no3yStatusSheetStore.ts
+    - apps/mobile/fork/no3yListReadyContext.ts
+    - apps/mobile/fork/no3yPerfCache.ts
+    - apps/mobile/fork/no3yPerfCache.test.ts
+    - apps/mobile/fork/useNo3ySwipeRowActivation.ts
   shadows: []
   watch:
     - apps/web/vite.config.ts
@@ -11622,14 +11645,29 @@
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/DiffPanel.tsx
     - apps/desktop/src/preload.ts
+    - apps/mobile/src/Stack.tsx
     - apps/mobile/src/components/ComposerSurface.tsx
+    - apps/mobile/src/features/home/HomeScreen.tsx
+    - apps/mobile/src/features/home/home-route-visibility.ts
+    - apps/mobile/src/features/keyboard/HardwareKeyboardCommandProvider.tsx
     - apps/mobile/src/features/threads/ThreadComposer.tsx
+    - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
     - apps/mobile/src/features/threads/ThreadFeed.tsx
+    - apps/mobile/src/features/threads/ThreadScreenHost.tsx
+    - apps/mobile/src/features/threads/new-task-flow-provider.tsx
+    - apps/mobile/src/features/threads/pending-thread-feed.ts
+    - apps/mobile/src/features/threads/use-thread-list-now.ts
+    - apps/mobile/src/features/voice-input/GlobalVoiceInputControl.tsx
+    - apps/mobile/src/features/voice-input/voiceInputSession.ts
+    - apps/mobile/src/native/NativeColumnContent.ios.tsx
+    - apps/mobile/src/native/native-layout-metrics.tsx
     - apps/mobile/src/native/T3ComposerEditor.ios.tsx
+    - apps/mobile/src/state/entities.ts
   verify:
     - apps/web/src/__fork_guards__/forkPerfOptimizations.test.ts
     - apps/web/fork/forkCssOptimize.test.ts
     - apps/mobile/fork/beadRing.test.ts
+    - apps/mobile/fork/no3yPerfCache.test.ts
 
 - id: fork-no-star-prompt
   intent: >

@@ -11,14 +11,25 @@ import { View } from "react-native";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { ThreadDetailScreen, type ThreadDetailScreenProps } from "./ThreadDetailScreen";
 
+type ThreadScreenBody =
+  | { readonly props: ThreadDetailScreenProps }
+  | { readonly fallback: ReactNode };
+
 type ThreadScreenContent =
   | { readonly props: ThreadDetailScreenProps; readonly header?: ReactNode }
   | { readonly fallback: ReactNode; readonly header?: ReactNode };
 
+type ThreadScreenSnapshot = {
+  readonly body: ThreadScreenBody;
+  readonly header: ReactNode;
+};
+
 type Handler = (...args: never[]) => unknown;
 
 function createThreadScreenStore() {
-  let current: ThreadScreenContent | null = null;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  let current: ThreadScreenSnapshot | null = null;
+  /* fork:end fork-perf-optimizations */
   // One function per handler prop that calls the controller's latest handler, so a handler the
   // controller recreates does not re-render the thread screen. Each thread gets its own set, so a
   // send that awaits before calling its handler still reaches the thread it started on.
@@ -37,8 +48,10 @@ function createThreadScreenStore() {
     return stable;
   };
   const listeners = new Set<() => void>();
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
   return {
-    getSnapshot: () => current,
+    getHeader: () => current?.header ?? null,
+    getBody: () => current?.body ?? null,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -46,13 +59,15 @@ function createThreadScreenStore() {
       };
     },
     publish: (content: ThreadScreenContent) => {
-      let next = content;
+      const previous = current;
+      const header = content.header ?? null;
+      let body: ThreadScreenBody;
       if ("props" in content) {
         const latest = content.props as unknown as Record<string, unknown>;
         const thread = threadKey(content.props);
         if (thread !== handlers.thread) handlers = { thread, latest, stable: new Map() };
         else handlers.latest = latest;
-        const shown = current !== null && "props" in current ? current : null;
+        const shown = previous !== null && "props" in previous.body ? previous.body : null;
         const shownProps = (shown?.props ?? {}) as Record<string, unknown>;
         // Controllers rebuild arrays and records with the same contents on most renders; the
         // screen keeps the ones it has, so its memoized feed and composer skip the update.
@@ -67,14 +82,16 @@ function createThreadScreenStore() {
           ]),
         ) as unknown as ThreadDetailScreenProps;
         const sameProps = shown !== null && shallowEqual(shown.props, props);
-        // Unchanged props keep their identity, so only the header re-renders when it alone changed.
-        if (sameProps && shown.header === content.header) return;
-        next = { props: sameProps ? shown.props : props, header: content.header };
+        if (sameProps && previous?.header === header) return;
+        body = sameProps ? shown : { props };
+      } else {
+        body = { fallback: content.fallback };
       }
-      current = next;
+      current = { body, header };
       for (const listener of listeners) listener();
     },
   };
+  /* fork:end fork-perf-optimizations */
 }
 
 function threadKey(props: ThreadDetailScreenProps): string | null {
@@ -111,21 +128,34 @@ function shallowEqual(previous: object, next: object): boolean {
 
 const ThreadScreenContext = createContext<ReturnType<typeof createThreadScreenStore> | null>(null);
 
-function ThreadScreenOutlet() {
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+function ThreadScreenHeaderOutlet() {
   const store = useContext(ThreadScreenContext)!;
-  const content = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  if (content === null) return null;
-  const screenProps = "props" in content ? content.props : null;
-  const fallback = "fallback" in content ? content.fallback : null;
+  return useSyncExternalStore(store.subscribe, store.getHeader);
+}
+
+function ThreadScreenBodyOutlet() {
+  const store = useContext(ThreadScreenContext)!;
+  const body = useSyncExternalStore(store.subscribe, store.getBody);
+  if (body === null) return null;
+  const screenProps = "props" in body ? body.props : null;
+  const fallback = "fallback" in body ? body.fallback : null;
+  return (
+    <ScreenContent surface="canvas">
+      {screenProps === null ? fallback : <ThreadDetailScreen {...screenProps} />}
+    </ScreenContent>
+  );
+}
+
+function ThreadScreenOutlet() {
   return (
     <>
-      {content.header}
-      <ScreenContent surface="canvas">
-        {screenProps === null ? fallback : <ThreadDetailScreen {...screenProps} />}
-      </ScreenContent>
+      <ThreadScreenHeaderOutlet />
+      <ThreadScreenBodyOutlet />
     </>
   );
 }
+/* fork:end fork-perf-optimizations */
 
 // Controllers can change from draft to live without replacing the native screen,
 // the keyboard host, or the editor. Publish before paint to avoid an intermediate frame.

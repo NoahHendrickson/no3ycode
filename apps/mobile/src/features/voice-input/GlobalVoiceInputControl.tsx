@@ -43,9 +43,9 @@ export function GlobalVoiceInputControl(props: { readonly children: ReactNode })
     voice.elapsedSeconds,
     resolveMessage,
   );
-  const visible =
-    presentation.statusLabel !== null &&
-    !(voice.ownerKey && voice.focusedOwners.has(voice.ownerKey));
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const visible = presentation.statusLabel !== null && !voice.ownerFocused;
+  /* fork:end fork-perf-optimizations */
   // A pill that reappears starts collapsed.
   if (!visible && expanded) setExpanded(false);
   const pill = visible ? (

@@ -626,7 +626,10 @@ const RootStackConfig = createWorkspaceStackNavigator({
       screen: WorkspaceRootScreen,
       linking: "",
       listeners: ({ navigation }) => ({
-        transitionStart: ({ data }) => recordHomeTransitionStart(data.closing),
+        /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+        transitionStart: ({ data }) =>
+          recordHomeTransitionStart(data.closing, navigation.isFocused()),
+        /* fork:end fork-perf-optimizations */
         transitionEnd: ({ data }) => recordHomeTransitionEnd(data.closing, navigation.isFocused()),
         focus: recordHomeFocus,
       }),

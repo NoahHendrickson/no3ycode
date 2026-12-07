@@ -40,11 +40,17 @@ export function runWhenHomeCovered(action: () => void): void {
   onHomeCovered = action;
 }
 
-export function recordHomeTransitionStart(closing: boolean): void {
-  if (closing) return;
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+export function recordHomeTransitionStart(closing: boolean, homeFocused = true): void {
+  if (closing) {
+    // A push over Home blurs it before transitionStart; stop rebuilding Home rows during the push.
+    if (!homeFocused) setHomeVisible(false);
+    return;
+  }
   onHomeCovered = null;
   setHomeVisible(true);
 }
+/* fork:end fork-perf-optimizations */
 
 /**
  * Each iOS tab slot shows its own copy of the Home route, and the slot a tab switch leaves
