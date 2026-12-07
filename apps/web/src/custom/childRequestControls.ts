@@ -32,7 +32,7 @@ import {
   type RuntimeRequestId,
 } from "@t3tools/contracts";
 import { msg } from "gt-react";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import type { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { toastManager } from "~/components/ui/toast";
@@ -51,7 +51,7 @@ import { useEnvironmentScope } from "~/state/session";
 import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-import { forkApprovalNoticeItem } from "./forkApprovalNotice";
+import type { ForkApprovalCardProps } from "./ForkApprovalCard";
 import { childRequestAtoms } from "./threadLaunchCards/childAnswers";
 
 const NO_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
@@ -220,22 +220,16 @@ export function useChildQuestion(
   };
 }
 
-export interface ChildApprovalControls {
-  readonly approval: ReturnType<typeof derivePendingApprovals>[number];
-  /** The approval notice; `source` sits beside its buttons. */
-  readonly notice: (source?: ReactNode) => ReturnType<typeof forkApprovalNoticeItem>;
-}
-
 /** The thread's open approval `requestId`, or its first, decided from here; null while it has
-    none (or it loads). */
+    none (or it loads). Returns what ForkApprovalCard takes. */
 export function useChildApproval(
   child: EnvironmentThreadShell,
   onAnswered?: (
-    approval: ChildApprovalControls["approval"],
+    approval: ForkApprovalCardProps["approval"],
     decision: ProviderApprovalDecision,
   ) => void,
   requestId?: RuntimeRequestId,
-): ChildApprovalControls | null {
+): ForkApprovalCardProps | null {
   const ref = scopeThreadRef(child.environmentId, child.id);
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(ref));
   const canOperate = useEnvironmentScope(child.environmentId, AuthOrchestrationOperateScope);
@@ -269,14 +263,9 @@ export function useChildApproval(
   };
   return {
     approval,
-    notice: (source) =>
-      forkApprovalNoticeItem({
-        approval,
-        pendingCount: approvals.length,
-        disabled: !canOperate,
-        isResponding: responding === approval.requestId,
-        onRespondToApproval,
-        ...(source === undefined ? {} : { source }),
-      }),
+    pendingCount: approvals.length,
+    disabled: !canOperate,
+    isResponding: responding === approval.requestId,
+    onRespondToApproval,
   };
 }

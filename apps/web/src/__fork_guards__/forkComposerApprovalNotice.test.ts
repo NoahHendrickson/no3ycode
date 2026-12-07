@@ -2,8 +2,8 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-composer-approval-notice`.
  *
- * Pending approvals answer from a notice card above the composer, not from
- * upstream's inline timeline row.
+ * Pending approvals answer from a question card above the composer, not from
+ * upstream's inline timeline row. A subagent's approval wears the same card.
  */
 
 import * as NodeFS from "node:fs";
@@ -16,7 +16,8 @@ function read(relativePath: string): string {
 
 const chatView = read("../components/ChatView.tsx");
 const composer = read("../components/chat/ChatComposer.tsx");
-const notice = read("../custom/forkApprovalNotice.tsx");
+const card = read("../custom/ForkApprovalCard.tsx");
+const subagents = read("../overrides/components/chat/ChildThreadApprovals.tsx");
 const actions = read("../components/chat/ComposerPendingApprovalActions.tsx");
 const theme = read("../theme.custom.css");
 
@@ -30,24 +31,25 @@ describe("fork-composer-approval-notice", () => {
     expect(chatView).toContain("onRespondToApproval={onRespondToApprovalStable}");
   });
 
-  it("declines on send only the approval the notice shows", () => {
+  it("declines on send only the approval the card shows", () => {
     expect(composer).toContain(
       "shownPendingApprovalIds: activePendingApproval ? [activePendingApproval.requestId] : [],",
     );
   });
 
-  it("puts the active approval in the composer banner stack as a notice card", () => {
+  it("draws every approval in the question card's frame, its command through ApprovalText", () => {
     expect(composer).toMatch(
       /const hasBlockingComposerTopDrawer =\s+activePendingApproval !== null \|\| pendingUserInputs\.length > 0;/u,
     );
-    expect(composer).toContain("forkApprovalNoticeItem({");
-    expect(composer).toContain("<ComposerBannerStack items={forkShelfItems} />");
-    expect(notice).toContain("noticeCard: true");
-    expect(notice).toContain("<ComposerPendingApprovalActions");
+    expect(composer).toContain("<ForkApprovalCard");
+    expect(subagents).toContain("<ForkApprovalCard");
+    expect(card).toContain("<ForkQuestionCard");
+    // Names characters a screen would not draw, and says when a command runs past its box.
+    expect(card).toContain("<ApprovalText");
   });
 
-  it("leads the notice card with Approve in DOM order, not by CSS order", () => {
-    expect(notice).toMatch(/<ComposerPendingApprovalActions[^/]*\bacceptFirst\b/u);
+  it("leads the card with Approve in DOM order, not by CSS order", () => {
+    expect(card).toMatch(/<ComposerPendingApprovalActions[^/]*\bacceptFirst\b/u);
     expect(actions).toContain("if (acceptFirst) {");
     expect(theme).not.toContain("[data-approval-decision");
   });

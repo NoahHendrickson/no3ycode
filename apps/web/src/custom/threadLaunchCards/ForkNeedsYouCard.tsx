@@ -119,7 +119,7 @@ function AskLineItem(props: {
           {request === "question" ? (
             <ThreadQuestion thread={thread} hostRef={props.hostRef} requestId={requestId} inStack />
           ) : (
-            <ThreadApproval thread={thread} requestId={requestId} />
+            <ThreadApproval thread={thread} requestId={requestId} inStack />
           )}
         </ForkNeedsYouRequestView>
       ) : null}

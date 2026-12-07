@@ -16,10 +16,17 @@ export function ApprovalText({
   text,
   label,
   className,
+  /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
+  quietScrollNote = false,
+  /* fork:end fork-composer-approval-notice */
 }: {
   text: string;
   label?: string;
   className?: string;
+  /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
+  /** "Scroll to read all of it." in muted ink; a cut text's notes keep their warning ink. */
+  quietScrollNote?: boolean;
+  /* fork:end fork-composer-approval-notice */
 }) {
   const gt = useGT();
   const [clipped, setClipped] = useState(false);
@@ -60,7 +67,14 @@ export function ApprovalText({
           ) : null}
         </>
       ) : clipped ? (
-        <span className="block font-sans text-xs text-warning-foreground">
+        <span
+          /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
+          className={cn(
+            "block font-sans text-xs",
+            quietScrollNote ? "text-muted-foreground" : "text-warning-foreground",
+          )}
+          /* fork:end fork-composer-approval-notice */
+        >
           <T>Scroll to read all of it.</T>
         </span>
       ) : null}

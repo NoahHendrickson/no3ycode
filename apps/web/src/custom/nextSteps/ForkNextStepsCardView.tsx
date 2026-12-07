@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
-import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/threadCardViews";
+import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/cardSurface";
 
 /** One row per step, its button on the right; a risky step's button asks once more first. */
 export function ForkNextStepsCardView(props: {
