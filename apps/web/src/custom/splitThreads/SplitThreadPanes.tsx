@@ -27,6 +27,7 @@ import {
   cloneElement,
   isValidElement,
   memo,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -38,9 +39,11 @@ import {
 } from "react";
 
 import ChatView from "~/components/ChatView";
+import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { useOpenThreadFamily } from "~/components/ThreadRouteView";
 import type { ChatComposerHandle } from "~/components/chat/ChatComposer";
 import { CollapsedThreadTabs } from "~/custom/CollapsedThreadTabs";
+import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
 import { ComposerHandleContext, useComposerHandleContext } from "~/composerHandleContext";
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -66,7 +69,8 @@ import {
   type SplitPaneSlots,
 } from "./splitPaneSlots";
 import { DEFAULT_SPLIT_RATIO, sameThread } from "./splitThreadPairs";
-import { navigateToPane } from "./splitPaneNavigation";
+import { useIncomingSplitThread, useSplitDropChat } from "./splitThreadDrag";
+import { navigateToPane, openDroppedThread } from "./splitPaneNavigation";
 import { useSplitThreadStore, type PaneRoute, type SplitLayout } from "./splitThreadStore";
 
 /** Below this the column is too narrow for two transcripts, so only the
@@ -214,6 +218,13 @@ function viewKey(view: ReactNode): string | null {
 /** A pane's view key before its view is built: paneView's views carry none. */
 function paneViewKey(route: PaneRoute | null): string | null {
   return route === null ? null : UNKEYED_VIEW;
+}
+
+/** Loads a thread while it is held over a target, so its pane opens with its messages. */
+function IncomingThreadWarmup() {
+  const ref = useIncomingSplitThread((state) => state.ref);
+  useEnvironmentThread(ref?.environmentId ?? null, ref?.threadId ?? null);
+  return null;
 }
 
 type ComposerRef = RefObject<ChatComposerHandle | null>;
@@ -573,6 +584,23 @@ export function SplitThreadPanes(props: {
     focusedSlotRef.current = inputSlot === -1 ? null : inputSlot;
   }, [inputSlot]);
 
+  // Not a thread behind Settings, a sprint (it keeps the column), the new-agent screen, or beside a
+  // docked thread, which would hide the pair.
+  const background = use(BackgroundThreadContext);
+  const sprint = useIsSprintThread(focusedRef);
+  const takesDrop =
+    wide && !background && !dockedLayout && (split || (!sprint && focusedDraftId === null));
+  useSplitDropChat(
+    takesDrop && focusedKey !== null
+      ? {
+          left: split ? scopedThreadKey(layout.left) : focusedKey,
+          right: split ? scopedThreadKey(layout.right) : focusedKey,
+          openThreadKey: focusedKey,
+          openThread: (threadRef, replace) => openDroppedThread(navigate, threadRef, replace),
+        }
+      : null,
+  );
+
   const panes = slots.map((slot, index) => {
     if (slot === null) return null;
     const holdsRoute = slot.threadKey === focusedKey;
@@ -655,6 +683,7 @@ export function SplitThreadPanes(props: {
         style={split ? ({ [SPLIT_RATIO_VAR]: layout.ratio } as CSSProperties) : undefined}
       >
         {panes}
+        <IncomingThreadWarmup />
         {split ? (
           <SplitResizeHandle
             floatBehind={floatShown}

@@ -10,6 +10,7 @@ import "@fontsource-variable/inter";
 import "./index.css";
 /* fork:begin fork-marker — see .fork/customizations.yaml#fork-marker */
 import "./theme.custom.css";
+import "./theme.custom.split-threads.css";
 import "./theme.custom.palettes.css";
 import { applyForkMarker } from "./custom/forkMarker";
 /* fork:end fork-marker */

@@ -517,8 +517,8 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
 import { SidebarSplitPairRow } from "~/custom/splitThreads/SidebarSplitPairRow";
 import {
-  makeSplitDropHandlers,
   splitThreadDragSourceProps,
+  useSplitDropList,
 } from "~/custom/splitThreads/splitThreadDrag";
 import { buildSidebarSplitModel } from "~/custom/splitThreads/sidebarSplitRows";
 import { SidebarDockedMark, useThreadDocked } from "~/custom/splitThreads/SidebarDockedMark";
@@ -3412,10 +3412,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-bot-work-threads */
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
   // Stable, so the handlers built in render never hold navigateToThread's ref reads.
-  const openDroppedThread = useStableCallback((threadRef: ScopedThreadRef) =>
-    navigateToThread(threadRef),
+  const openDroppedThread = useStableCallback((threadRef: ScopedThreadRef, replace: boolean) =>
+    navigateToThread(threadRef, { replace }),
   );
-  const splitDropHandlers = makeSplitDropHandlers({
+  const splitDropProps = useSplitDropList("sidebar", {
     // A pair made while a thread is docked would stay hidden behind the dock.
     canPair: (threadKey) => !dockActive && splitModel.pairable.has(threadKey),
     openThreadKey: routeThreadKey,
@@ -5663,7 +5663,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     actionSweep !== null && "**:pointer-events-none",
                   )}
                   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-                  {...splitDropHandlers}
+                  {...splitDropProps}
                   /* fork:end fork-split-threads */
                 >
                   {/* fork:end sidebar-v2-card-rows */}

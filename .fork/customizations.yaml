@@ -7462,9 +7462,13 @@
     collapsed thread tab onto another pairs them, across the two surfaces too
     (custom/splitThreads/splitThreadDrag owns the drag, the pair and the
     open): the one dropped on keeps the left pane, and the dragged thread
-    opens unless the route shows one of the two. Pinned and shelved (settled,
-    snoozed) threads are neither sources nor targets; draft tabs never take
-    part. Pairs are device-local (custom/splitThreads/splitThreadStore,
+    opens unless the route shows one of the two. Dropped on the chat instead, it
+    opens on the side it was held over, or takes the place of that side's pane in
+    an open split, at that pane's width (a new pair starts even). An empty new-agent
+    pane it replaces is discarded, as it is when closed. The chat takes no drop on a narrow window, beside a docked
+    thread, or while it shows a sprint or the new-agent screen. Pinned and shelved (settled,
+    snoozed) rows are neither sources nor targets, though an open one's chat takes a drop,
+    as it takes Split agent; draft tabs never take part. Pairs are device-local (custom/splitThreads/splitThreadStore,
     localStorage): no server, contract or migration change, so other clients
     and mobile show the two threads as ordinary cards. A thread belongs to at
     most one pair; pairing it again moves it. A pair whose partner is deleted
@@ -7570,16 +7574,23 @@
     tab strip's pair capsule carries the same divider. Pairing by drag and the
     Unsplit chip run a view transition (custom/splitThreads/splitMorph): the
     two cards morph between their own rows and the pair row while the other
-    rows on screen slide, and nothing else animates. A card being dragged is
-    carried as a copy on the open row's solid fill with a shadow, and its row
-    dims until the drop.
+    rows on screen slide. After a drop the panes move too, each holding its
+    outer edge while the seam between them slides.
+    While a card is dragged, a live copy follows the pointer and its row dims.
+    Over another card the two already look like the finished pair row (one fill,
+    the divider, half the width each), so the release changes nothing there. Over
+    a lone chat the chat slides aside and the copy opens into the gap, naming its
+    thread and the side. The chat is clipped and translated, never reflowed, and
+    those styles go inline on the few elements that move: a custom property or a
+    broad selector above the transcript restyles all of it. Escape, or a release
+    anywhere else, sends the copy back to its row.
     A partner the list is not showing leaves its card on its own. Only active
     cards pair: the pinned block sorts its cards with dnd-kit, and settled or
     snoozed rows carry their own un-settle and wake actions. Keyboard and
     shift-select order follow the paint order, pairs adjacent, so a range
-    never takes in a card that is not between its ends on screen. The card drag is native drag and drop, armed per
-    mouse press and never from the card's hover actions (the settle sweep's
-    pointer gesture) or touch; file drops on rows are untouched.
+    never takes in a card that is not between its ends on screen. The card drag is a pointer gesture, started
+    by a mouse press and never from the card's hover actions (the settle sweep's
+    own gesture) or touch; file drops on rows are untouched.
   tier: 4
     Upstream's embedded side chat inherits its parent's pane context but is
     not in the pair, so it shows no split pill and no context readout.
@@ -7600,6 +7611,7 @@
     - apps/web/src/custom/splitThreads/floatThreads.test.ts
     - apps/web/src/custom/splitThreads/sidebarSplitRows.ts
     - apps/web/src/custom/splitThreads/splitThreadDrag.ts
+    - apps/web/src/custom/splitThreads/splitDropRoom.ts
     - apps/web/src/custom/splitThreads/SidebarSplitPairRow.tsx
     - apps/web/src/custom/splitThreads/SidebarDockedMark.tsx
     # Landing drafts beside the dock are on screen, so the sweep keeps them.
@@ -7609,8 +7621,8 @@
     - apps/web/src/custom/voice/forkDictation.ts
     # Digit answers only in the focused pane.
     - apps/web/src/custom/useComposerPendingUserInputCard.ts
-    # The drop-target outline.
-    - apps/web/src/theme.custom.css
+    # The drag, the drop previews and the settle, imported by main.tsx and the storybook.
+    - apps/web/src/theme.custom.split-threads.css
   shadows: []
   watch:
     # Find keeps one attached timeline per thread, so split panes do not steal it.

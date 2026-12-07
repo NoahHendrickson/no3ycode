@@ -3,6 +3,7 @@ import "./appearance.ts";
 import "@fontsource-variable/inter";
 import "~/index.css";
 import "~/theme.custom.css";
+import "~/theme.custom.split-threads.css";
 import "~/theme.custom.palettes.css";
 import "~/theme.custom.glass-surfaces.css";
 import "~/theme.custom.glass-stage.css";
