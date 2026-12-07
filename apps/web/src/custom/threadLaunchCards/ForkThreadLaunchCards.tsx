@@ -35,7 +35,7 @@ import { ForkLaunchedThreadIdsContext, useForkThreadHost } from "./forkThreadHos
 import { ForkMergeCard } from "./ForkMergeCard";
 import { useForkTimelineCards, useForkRowThreads } from "./forkMergeCards";
 import { ForkNeedsYouCard } from "./ForkNeedsYouCard";
-import { ForkLinkPullRequestChip, ForkThreadReadyToMerge } from "./ForkThreadReadyToMerge";
+import { ForkThreadReadyToMerge, linkedPullRequestLine } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
 import { readyCardsShown } from "./mergeRequests";
 import {
@@ -259,18 +259,11 @@ function MergeStripLine(props: {
   if (thread === null || link === null) return null;
   return (
     <ForkMergeStripLineView
-      pullRequestChip={
-        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
-      }
-      title={link.snapshot?.title ?? thread.title}
-      mark={view.mark}
-      threadTitle={view.title}
-      statusLabel={view.statusLabel}
+      {...linkedPullRequestLine(thread, link, view)}
       // A merged thread is usually archived next, which says nothing the merge doesn't.
       note={view.error ?? (thread.archivedAt === null ? view.activity : null)}
-      additions={link.snapshot?.additions ?? null}
-      deletions={link.snapshot?.deletions ?? null}
-      onOpenThread={view.onOpenThread}
+      additions={link.snapshot.additions ?? null}
+      deletions={link.snapshot.deletions ?? null}
     />
   );
 }

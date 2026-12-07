@@ -108,8 +108,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /** Merge PR holds on "Sent to thread" until the thread runs. It is disabled without the operate
-    scope, and gone while auto-merge is set or the PR is stacked, where the thread's background work
-    or failure shows instead. A narrow card puts both titles above the chip. */
+    scope. While auto-merge is set, the PR is stacked or the thread is busy or failed again, what the
+    thread is up to shows instead. A card under 36rem takes two rows. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>
@@ -128,9 +128,14 @@ export const States: Story = {
           <ReadyToMerge merge="disabled" />
         </div>
       </Row>
-      <Row label="Auto-merge or stacked">
+      <Row label="Not offered, or held">
         <div className="w-[45rem] max-w-full">
           <ReadyToMerge merge="none" note="Running tests" />
+        </div>
+      </Row>
+      <Row label="Tightest one line">
+        <div className="w-[37rem] max-w-full">
+          <ReadyToMerge merge="sent" />
         </div>
       </Row>
       <Row label="Narrow">

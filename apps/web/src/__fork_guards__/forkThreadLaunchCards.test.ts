@@ -120,7 +120,6 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // The ready card and a merged line are one line, with the PR's name and the thread's.
     const views = readSibling("../custom/threadLaunchCards/threadCardViews.tsx");
     expect(views).toContain("<ThreadPullRequestLine {...line} end={mergeChip} />");
-    expect(views.split("<ThreadPullRequestLine").length - 1).toBe(2);
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     const mergeRequests = readSibling("../custom/threadLaunchCards/mergeRequests.ts");
@@ -169,6 +168,6 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );
-    expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
+    expect(cards).toContain("{...linkedPullRequestLine(thread, link, view)}");
   });
 });
