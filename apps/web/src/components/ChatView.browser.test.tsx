@@ -1,6 +1,13 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { ORCHESTRATION_V2_WS_METHODS, RunId, ThreadId, WS_METHODS } from "@t3tools/contracts";
+import {
+  NodeId,
+  ORCHESTRATION_V2_WS_METHODS,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+  WS_METHODS,
+} from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Schema from "effect/Schema";
@@ -32,6 +39,7 @@ import {
   rejectPendingCommand,
   threadWithHistory,
   type FakeDriver,
+  type FakeThread,
 } from "../../test/fakeEnvironment";
 import { act, render } from "../../test/render";
 
@@ -403,6 +411,61 @@ it("loads the shell row of an older settled thread in the other split pane", asy
   expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${routeThread.id}`);
 });
 /* fork:end fork-split-threads */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+it("typing a question's answer keeps the caret after each letter", async () => {
+  const history = threadWithHistory("question-answer-caret", 1);
+  const itemId = "question-answer-caret-item";
+  const item = assistantItem(history.id, history.runs[0]!.id, itemId, history.items.length, "");
+  const requestId = RuntimeRequestId.make("question-answer-caret-request");
+  const nodeId = NodeId.make("question-answer-caret-node");
+  const thread: FakeThread = {
+    ...history,
+    items: [
+      ...history.items,
+      {
+        ...item,
+        nodeId,
+        type: "user_input_request",
+        requestId,
+        responseMode: "message",
+        questions: [{ id: "next", header: "Next", question: "What next?", options: [] }],
+      },
+    ],
+    runtimeRequests: [
+      {
+        id: requestId,
+        nodeId,
+        providerTurnId: null,
+        nativeRequestRef: null,
+        kind: "user_input",
+        status: "pending",
+        responseCapability: { type: "message" },
+        createdAt: item.updatedAt,
+        resolvedAt: null,
+      },
+    ],
+  };
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText("What next?").first()).toBeVisible();
+
+  const composer = page.getByRole("textbox", { name: `Message ${thread.title}` });
+  await userEvent.click(composer);
+  await userEvent.keyboard("give");
+  await expect.element(composer).toHaveTextContent("give");
+});
+/* fork:end fork-perf-optimizations */
 it("a stashed prompt ending in a file chip restores with the chip", async () => {
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
