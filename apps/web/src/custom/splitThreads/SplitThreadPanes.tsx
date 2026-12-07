@@ -70,7 +70,7 @@ import {
 } from "./splitPaneSlots";
 import { DEFAULT_SPLIT_RATIO, sameThread } from "./splitThreadPairs";
 import { useIncomingSplitThread, useSplitDropChat } from "./splitThreadDrag";
-import { navigateToPane } from "./splitPaneNavigation";
+import { navigateToPane, openDroppedThread } from "./splitPaneNavigation";
 import { useSplitThreadStore, type PaneRoute, type SplitLayout } from "./splitThreadStore";
 
 /** Below this the column is too narrow for two transcripts, so only the
@@ -596,7 +596,7 @@ export function SplitThreadPanes(props: {
           left: split ? scopedThreadKey(layout.left) : focusedKey,
           right: split ? scopedThreadKey(layout.right) : focusedKey,
           openThreadKey: focusedKey,
-          openThread: (threadRef) => navigateToPane(navigate, threadRef, SERVER_ROUTE),
+          openThread: (threadRef, replace) => openDroppedThread(navigate, threadRef, replace),
         }
       : null,
   );

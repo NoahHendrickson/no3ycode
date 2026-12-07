@@ -101,7 +101,7 @@ import { SegmentedTab, SegmentedTabs } from "./SegmentedTabs";
 import { ScopeCheckboxItem } from "./SidebarV2ChromeRows";
 import { openSidebarThreadMenu, startSidebarThreadInProject } from "./sidebarActionsBridge";
 import { splitThreadDragSourceProps, useSplitDropList } from "./splitThreads/splitThreadDrag";
-import { closeSplitDraftAt } from "./splitThreads/splitPaneNavigation";
+import { closeSplitDraftAt, openDroppedThread } from "./splitThreads/splitPaneNavigation";
 import { useSplitThreadStore } from "./splitThreads/splitThreadStore";
 import { resolveSidebarV2CardStatus } from "./sidebarV2CardStatus";
 import { SidebarV2StatusMark } from "./SidebarV2StatusIndicator";
@@ -440,13 +440,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
     // A pair made while a thread is docked would stay hidden behind the dock.
     canPair: (threadKey) => !dockActive && splitPairableKeys.has(threadKey),
     openThreadKey,
-    openThread: (threadRef) => {
-      clearSidebarSelection();
-      return router.navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(threadRef),
-      });
-    },
+    openThread: (threadRef, replace) => openDroppedThread(router.navigate, threadRef, replace),
   });
   // Only a split's unfocused pane can hold a draft that is not the route's.
   const focusDraft = (draftId: DraftId) => {

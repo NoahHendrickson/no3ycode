@@ -19,13 +19,17 @@ import { create } from "zustand";
 
 import { m } from "~/i18n/messages";
 
+import { CHAT_FRAME_SELECTOR, ROOM_MS, createSplitDropRoom, roomWidth } from "./splitDropRoom";
+import type { SplitDropRoom } from "./splitDropRoom";
+import { PAIR_SELECTOR, finishSplitMorph, morphSplitPairs, paneRootAt } from "./splitMorph";
+import { discardDisplacedDraft } from "./splitPaneNavigation";
 import {
-  PAIR_SELECTOR,
-  finishSplitMorph,
-  morphSplitPairs,
-  paneRootAt,
+  findSplitPair,
+  planSplitDrop,
+  sameSplitDropPlan,
+  type SplitDropPlan,
   type SplitSide,
-} from "./splitMorph";
+} from "./splitThreadPairs";
 import { useSplitThreadStore } from "./splitThreadStore";
 
 const ITEM_ATTRIBUTE = "data-fork-split-item";
@@ -41,21 +45,11 @@ const OVER_ATTRIBUTE = "data-fork-split-over";
 const RETURNING_ATTRIBUTE = "data-fork-split-returning";
 /** Also read by sidebarPeek. */
 const GRIP_ATTRIBUTE = "data-fork-split-grip";
-/** On the chat's frame: the side it has made room on. */
-const ROOM_ATTRIBUTE = "data-fork-split-room";
-// Matched on the DOM target, not its ancestry: a portaled tooltip's link
-// still bubbles its React events to the row. A row's own stretched open
-// button opts back in with data-fork-split-drag-surface.
+// A row's own stretched open button opts back in with data-fork-split-drag-surface.
 const CONTROL_SELECTOR = ":is(button, a, input):not([data-fork-split-drag-surface])";
 
-const FRAME_SELECTOR = '[data-slot="sidebar-inset"]';
-
 const DRAG_THRESHOLD = 5;
-/** The share of the chat a hovering card opens: the transcript still fits beside it unwrapped. */
-const ROOM_SHARE = 0.29;
 const ROOM_INSET = 8;
-const ROOM_MS = 360;
-const COLUMN_GUTTER = 24;
 /** The pair row's column gap (SIDEBAR_V2_CARD_ALIGNMENT.listGap). */
 const PAIR_GAP = 2;
 // A pass across a target does not open it. The chat's left side waits longer:
@@ -67,18 +61,19 @@ const SCROLL_DELAY_MS = 350;
 const SCROLL_EDGE = 40;
 const SCROLL_SPEED = 600;
 
-interface SplitDropList {
-  readonly canPair: (threadKey: string) => boolean;
+interface SplitDropPlace {
   readonly openThreadKey: string | null;
-  readonly openThread: (threadRef: ScopedThreadRef) => Promise<unknown> | void;
+  readonly openThread: (threadRef: ScopedThreadRef, replace: boolean) => Promise<unknown>;
 }
 
-interface SplitDropChat {
+interface SplitDropList extends SplitDropPlace {
+  readonly canPair: (threadKey: string) => boolean;
+}
+
+interface SplitDropChat extends SplitDropPlace {
   /** The thread each side shows; a chat on its own is on both. */
   readonly left: string;
   readonly right: string;
-  readonly openThreadKey: string;
-  readonly openThread: (threadRef: ScopedThreadRef) => Promise<unknown> | void;
 }
 
 const dropLists = new Map<string, SplitDropList>();
@@ -112,23 +107,23 @@ export const useIncomingSplitThread = create<{ readonly ref: ScopedThreadRef | n
   ref: null,
 }));
 
-type Target =
-  | {
-      readonly kind: "card";
-      readonly id: string;
-      readonly threadKey: string;
-      readonly row: HTMLElement;
-      /** The card it is split with now, whose place the dragged one takes. */
-      readonly partner: HTMLElement | null;
-    }
-  | {
-      readonly kind: "chat";
-      readonly id: SplitSide;
-      readonly side: SplitSide;
-      /** The thread that keeps the other side. */
-      readonly threadKey: string;
-      readonly replaces: boolean;
-    };
+interface CardTarget {
+  readonly kind: "card";
+  readonly plan: SplitDropPlan;
+  readonly place: SplitDropPlace;
+  readonly row: HTMLElement;
+  /** The card it is split with now, whose place the dragged one takes. */
+  readonly partner: HTMLElement | null;
+}
+
+interface ChatTarget {
+  readonly kind: "chat";
+  readonly plan: SplitDropPlan;
+  readonly place: SplitDropPlace;
+  readonly side: SplitSide;
+}
+
+type Target = CardTarget | ChatTarget;
 
 const AXES = ["x", "y", "width", "height"] as const;
 type Box = Record<(typeof AXES)[number], number>;
@@ -144,10 +139,13 @@ interface Drag {
   readonly card: HTMLElement;
   readonly hint: HTMLElement;
   readonly still: boolean;
+  readonly room: SplitDropRoom;
   pointer: { x: number; y: number };
   pointerSpeed: { x: number; y: number };
   lastPointer: { x: number; y: number };
   target: Target | null;
+  /** Undoes what the page shows for the target. */
+  hideTarget: () => void;
   pending: { readonly target: Target | null; readonly since: number } | null;
   /** How far the card still is from where its state puts it, springing to zero: the pointer is
       followed exactly, and every change of target starts from what is on screen. */
@@ -172,8 +170,6 @@ const boxOf = (element: Element): Box => {
 /** Within its pair's row, as laid out: a half that has moved over still ends where it did. */
 const endOf = (half: HTMLElement) => half.offsetLeft + half.offsetWidth;
 
-const roomWidth = (chat: Box) => chat.width * ROOM_SHARE;
-
 /** Where the drag's state puts the card, before any spring. */
 function restingBox(drag: Drag): Box {
   const { target } = drag;
@@ -193,7 +189,7 @@ function restingBox(drag: Drag): Box {
     const root = paneRootAt(target.side);
     if (root) {
       const pane = boxOf(root);
-      const width = target.replaces ? pane.width : roomWidth(pane);
+      const width = target.plan.replaces ? pane.width : roomWidth(pane.width);
       return {
         x: (target.side === "left" ? pane.x : pane.x + pane.width - width) + ROOM_INSET,
         y: pane.y + ROOM_INSET,
@@ -209,35 +205,37 @@ function restingBox(drag: Drag): Box {
   };
 }
 
+const isLeftOfChat = (target: Target | null) => target?.kind === "chat" && target.side === "left";
+
 function chatTarget(drag: Drag, under: Element): Target | null {
   if (
     dropChat === null ||
-    !under.closest(FRAME_SELECTOR) ||
+    !under.closest(CHAT_FRAME_SELECTOR) ||
     under.closest('[data-fork-split-pane="floating"]')
   ) {
     return null;
   }
-  const { left, right } = dropChat;
-  const split = left !== right;
+  const split = dropChat.left !== dropChat.right;
   const rightRoot = paneRootAt("right");
   if (!rightRoot) return null;
   const pane = boxOf(rightRoot);
   // By its box, not the hit element: the room it has made is clipped away and hits the frame.
   if (drag.pointer.y < pane.y) return null;
   // Alone, the right is the larger half and the line moves away from the side that is open.
-  const leftShare = drag.target?.id === "left" ? 0.45 : 0.35;
+  const leftShare = isLeftOfChat(drag.target) ? 0.45 : 0.35;
   const line = split ? pane.x : pane.x + pane.width * leftShare;
   const side = drag.pointer.x < line ? "left" : "right";
-  if ((side === "left" ? left : right) === drag.threadKey) return null;
-  // Dragging one pane's own thread across swaps the two.
-  const other = side === "left" ? right : left;
-  const threadKey = other === drag.threadKey ? (side === "left" ? left : right) : other;
-  return { kind: "chat", id: side, side, threadKey, replaces: split };
+  const plan = planSplitDrop(dropChat, drag.threadKey, { side });
+  return plan && { kind: "chat", plan, place: dropChat, side };
 }
 
-/** Two rows can show one thread: its card in the peeking sidebar and its tab. */
-const sameTarget = (a: Target | null, b: Target | null) =>
-  a?.id === b?.id && (a?.kind === "card" ? a.row : null) === (b?.kind === "card" ? b.row : null);
+/** By what the drop would do, since the chat can change thread under the card, and by row: a
+    thread's card in the peeking sidebar and its tab are two. */
+function sameTarget(a: Target | null, b: Target | null): boolean {
+  if (a === null || b === null) return a === b;
+  if (!sameSplitDropPlan(a.plan, b.plan)) return false;
+  return a.kind === "card" ? b.kind === "card" && a.row === b.row : b.kind === "chat";
+}
 
 function targetUnder(drag: Drag): Target | null {
   const under = document.elementFromPoint(drag.pointer.x, drag.pointer.y);
@@ -252,44 +250,33 @@ function targetUnder(drag: Drag): Target | null {
       : under?.closest<HTMLElement>(`[${ITEM_ATTRIBUTE}]`);
   const list = row?.closest(`[${LIST_ATTRIBUTE}]`)?.getAttribute(LIST_ATTRIBUTE);
   if (row && list) {
-    const threadKey = row.getAttribute(ITEM_ATTRIBUTE) ?? "";
-    if (threadKey === drag.threadKey || !dropLists.get(list)?.canPair(threadKey)) return null;
+    const card = row.getAttribute(ITEM_ATTRIBUTE) ?? "";
+    const place = dropLists.get(list);
+    const plan = place?.canPair(card) ? planSplitDrop(dropChat, drag.threadKey, { card }) : null;
     const partner = (row === first ? second : first) ?? null;
-    return { kind: "card", id: threadKey, threadKey, row, partner };
+    return place && plan ? { kind: "card", plan, place, row, partner } : null;
   }
   return under ? chatTarget(drag, under) : null;
 }
 
-let moveHalfBack = () => {};
-
-/** The card dropped on always takes the left, so a pair's right half moves over to show it. */
-function moveHalfLeft(row: HTMLElement, partner: HTMLElement) {
+/** The card dropped on always takes the left, so a pair's right half moves over to show it.
+    Returns what moves it back. */
+function moveHalfLeft(row: HTMLElement, partner: HTMLElement): () => void {
   const by = partner.offsetLeft - row.offsetLeft;
-  if (by >= 0) return;
+  if (by >= 0) return () => {};
   // A tab pair's halves can differ in width.
   const divider = pairHostOf(row).querySelector<HTMLElement>("[data-fork-split-tab-divider]");
   row.style.translate = `${by}px`;
   if (divider) divider.style.translate = `${row.offsetWidth - partner.offsetWidth}px`;
-  moveHalfBack = () => {
+  return () => {
     row.style.translate = "";
     if (divider) divider.style.translate = "";
-    moveHalfBack = () => {};
   };
 }
 
-function clearTargetMarks() {
-  closeRoom();
-  moveHalfBack();
-  for (const attribute of [DROP_TARGET_ATTRIBUTE, DROP_OVER_ATTRIBUTE]) {
-    document
-      .querySelectorAll(`[${attribute}]`)
-      .forEach((element) => element.removeAttribute(attribute));
-  }
-}
-
-function hintFor(target: Target & { readonly kind: "chat" }): string {
-  if (target.replaces) return m(msg("Open here"));
-  return target.side === "left" ? m(msg("Open on the left")) : m(msg("Open on the right"));
+function hintFor({ plan, side }: ChatTarget): string {
+  if (plan.replaces) return m(msg("Open here"));
+  return side === "left" ? m(msg("Open on the left")) : m(msg("Open on the right"));
 }
 
 /** Runs `change` and springs the card from where it is to where the change puts it. */
@@ -300,114 +287,40 @@ function moveSmoothly(drag: Drag, change: () => void) {
   for (const axis of AXES) drag.offset[axis] += before[axis] - after[axis];
 }
 
-/** How far the transcript slides for the room: centred in what is left of the chat, unless that
-    would cut off where its lines start (a narrow chat, or one beside its open panel). */
-function slideFor(canvas: HTMLElement, side: SplitSide, paneWidth: number, room: number): number {
-  const column = canvas.querySelector("[data-chat-composer-stack]");
-  const margin = column ? boxOf(column).x - boxOf(canvas).x - COLUMN_GUTTER : Infinity;
-  if (side === "left") return Math.max(room / 2, room - margin);
-  const covered = Math.max(0, canvas.offsetWidth - (paneWidth - room));
-  return -Math.min(covered / 2, Math.max(0, margin));
-}
+/** The element that is, or will become, the pair's row. */
+const pairHostOf = (row: HTMLElement) => row.closest<HTMLElement>(PAIR_SELECTOR) ?? row;
 
-let closeRoom = () => {};
-/** What the drag has moved aside: its transition, and the clip that holds its own layer, stay on
-    until the drag ends. */
-const movedAside = new Map<HTMLElement, "clipPath" | "translate">();
-
-/** The chat makes room by sliding, never reflowing, however long its transcript. Styled on the few
-    elements that move: a variable or a broad selector above the transcript would restyle it all. */
-function openRoom(side: SplitSide, still: boolean) {
-  const root = paneRootAt(side);
-  const frame = root?.closest<HTMLElement>(FRAME_SELECTOR);
-  if (!root || !frame) return;
-  const pane = boxOf(root);
-  const top = pane.y - boxOf(frame).y;
-  const room = roomWidth(pane);
-  const left = side === "left";
-  const canvas = root.querySelector<HTMLElement>("[data-chat-canvas]");
-  const header = [...root.querySelectorAll<HTMLElement>("[data-chat-header] > *")];
-  const moves = [
-    {
-      element: root,
-      style: "clipPath",
-      rest: clipTo("0"),
-      open: clipTo(left ? `0 0 0 ${room}px` : `0 ${room}px 0 0`),
-    },
-    ...(canvas
-      ? [
-          {
-            element: canvas,
-            style: "translate",
-            rest: "0px",
-            open: `${slideFor(canvas, side, pane.width, room)}px`,
-          } as const,
-        ]
-      : []),
-    ...header.map(
-      (element) =>
-        ({ element, style: "translate", rest: "0px", open: left ? `${room}px` : "0px" }) as const,
-    ),
-  ] as const;
-  for (const { element, style, rest } of moves) {
-    if (movedAside.has(element)) continue;
-    movedAside.set(element, style);
-    element.style[style] = rest;
-  }
-  // The resting styles must be drawn from, not skipped over.
-  void getComputedStyle(root).clipPath;
-  for (const { element, style, open } of moves) {
-    const property = style === "clipPath" ? "clip-path" : style;
-    if (!still) element.style.transition = `${property} ${ROOM_MS}ms var(--ease-drawer)`;
-    element.style[style] = open;
-  }
-  frame.style.backgroundPosition = `${side} 0 top ${top}px`;
-  // Past the chat's rounded corners.
-  frame.style.backgroundSize = `${room + 24}px 100%`;
-  frame.setAttribute(ROOM_ATTRIBUTE, side);
-  closeRoom = () => {
-    for (const { element, style, rest } of moves) element.style[style] = rest;
-    frame.style.backgroundPosition = "";
-    frame.style.backgroundSize = "";
-    frame.removeAttribute(ROOM_ATTRIBUTE);
-    closeRoom = () => {};
+function showCardTarget({ row, partner }: CardTarget): () => void {
+  const host = pairHostOf(row);
+  host.setAttribute(DROP_TARGET_ATTRIBUTE, "");
+  partner?.setAttribute(DROP_OVER_ATTRIBUTE, "");
+  const moveBack = partner ? moveHalfLeft(row, partner) : null;
+  return () => {
+    host.removeAttribute(DROP_TARGET_ATTRIBUTE);
+    partner?.removeAttribute(DROP_OVER_ATTRIBUTE);
+    moveBack?.();
   };
 }
 
-const clipTo = (edges: string) => `inset(${edges} round var(--radius-xl))`;
-
-function clearMovedAside() {
-  for (const [element, style] of movedAside) {
-    element.style[style] = "";
-    element.style.transition = "";
-  }
-  movedAside.clear();
+function showChatTarget(drag: Drag, target: ChatTarget): () => void {
+  drag.hint.textContent = hintFor(target);
+  return target.plan.replaces ? () => {} : drag.room.open(target.side);
 }
-
-/** The element that is, or will become, the pair's row. */
-const pairHostOf = (row: HTMLElement) => row.closest<HTMLElement>(PAIR_SELECTOR) ?? row;
 
 function aimAt(drag: Drag, target: Target | null) {
   if (sameTarget(target, drag.target)) return;
   moveSmoothly(drag, () => {
-    clearTargetMarks();
+    drag.hideTarget();
+    drag.hideTarget = () => {};
     drag.target = target;
     drag.carried.setAttribute(
       OVER_ATTRIBUTE,
       target?.kind === "card" && target.partner ? "pair" : (target?.kind ?? ""),
     );
-    if (target?.kind === "card") {
-      pairHostOf(target.row).setAttribute(DROP_TARGET_ATTRIBUTE, "");
-      if (target.partner) {
-        target.partner.setAttribute(DROP_OVER_ATTRIBUTE, "");
-        moveHalfLeft(target.row, target.partner);
-      }
-    }
-    if (target?.kind === "chat") {
-      drag.hint.textContent = hintFor(target);
-      if (!target.replaces) openRoom(target.side, drag.still);
-    }
-    if (target) useIncomingSplitThread.setState({ ref: parseScopedThreadKey(drag.threadKey) });
+    if (target === null) return;
+    drag.hideTarget =
+      target.kind === "card" ? showCardTarget(target) : showChatTarget(drag, target);
+    useIncomingSplitThread.setState({ ref: parseScopedThreadKey(drag.threadKey) });
   });
 }
 
@@ -464,7 +377,7 @@ function drawFrame(now: number) {
     else if (drag.pending === null || !sameTarget(target, drag.pending.target)) {
       drag.pending = { target, since: now };
     }
-    const dwell = target?.id === "left" ? LEFT_DWELL_MS : DWELL_MS;
+    const dwell = isLeftOfChat(target) ? LEFT_DWELL_MS : DWELL_MS;
     if (drag.pending !== null && now - drag.pending.since >= dwell) {
       drag.pending = null;
       aimAt(drag, target);
@@ -489,8 +402,8 @@ function endDrag(drag: Drag) {
   if (active !== drag) return;
   active = null;
   cancelAnimationFrame(drag.frame);
-  clearTargetMarks();
-  clearMovedAside();
+  drag.hideTarget();
+  drag.room.dispose();
   drag.source.removeAttribute(DRAGGING_ATTRIBUTE);
   drag.carried.remove();
   document.documentElement.removeAttribute(CARRY_ATTRIBUTE);
@@ -535,6 +448,7 @@ function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent): Dr
   // The press focused the row; an Escape would make that focus visible and open its hover card.
   if (source.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   const home = boxOf(cardOf(source));
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = { x: press.clientX, y: press.clientY };
   const drag: Drag = {
     threadKey,
@@ -542,11 +456,13 @@ function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent): Dr
     home,
     grab: { x: at.x - home.x, y: at.y - home.y },
     ...copyCard(source),
-    still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    still,
+    room: createSplitDropRoom(still),
     pointer: at,
     pointerSpeed: { x: 0, y: 0 },
     lastPointer: at,
     target: null,
+    hideTarget: () => {},
     pending: null,
     offset: { ...ZERO },
     speed: { ...ZERO },
@@ -571,56 +487,69 @@ function flyHome(drag: Drag) {
   drag.carried.setAttribute(RETURNING_ATTRIBUTE, "");
 }
 
-/** How the open panes change: the workspace that stays, and the side the other arrives on. */
-function paneMove(target: Target, draggedKey: string) {
-  if (dropChat === null) return null;
-  const { left, right } = dropChat;
-  const open = [left, right];
-  // A card dropped on takes the left pane, so the open thread dragged onto one moves over for it.
-  const staying = open.includes(target.threadKey)
-    ? target.threadKey
-    : open.includes(draggedKey)
-      ? draggedKey
-      : null;
-  const root = staying === null ? null : paneRootAt(staying === left ? "left" : "right");
-  if (root === null) return null;
-  const side: SplitSide =
-    target.kind === "chat" ? target.side : staying === draggedKey ? "left" : "right";
-  return { staying: root, side };
+interface PairRefs {
+  readonly left: ScopedThreadRef;
+  readonly right: ScopedThreadRef;
 }
 
-/** The card dropped on keeps the left pane; on the chat, the dragged thread takes the side it
-    was held over. It opens unless the route already shows one of the two. */
+/** Makes the pair and opens the dragged thread, unless the route already shows one of the two. */
+function commitDrop({ plan, place }: Target, draggedKey: string, refs: PairRefs) {
+  const { left, right } = refs;
+  const dragged = plan.left === draggedKey ? left : right;
+  const joined = plan.left === draggedKey ? right : left;
+  const displaced = plan.displaced === null ? null : parseScopedThreadKey(plan.displaced);
+  const pair = () => {
+    const store = useSplitThreadStore.getState();
+    const ratio = plan.replaces ? findSplitPair(store.pairs, joined)?.ratio : undefined;
+    store.pair(left, right, ratio);
+  };
+  const discardDisplaced = () => {
+    if (displaced) discardDisplacedDraft(displaced);
+  };
+  if (place.openThreadKey === plan.left || place.openThreadKey === plan.right) {
+    pair();
+    discardDisplaced();
+    return undefined;
+  }
+  if (plan.staying === null) {
+    pair();
+    return place.openThread(dragged, false);
+  }
+  // The route is on the pane that goes. It moves to the one that stays first: alone on the route
+  // for even a render, the old thread would unmount the other.
+  const open = async () => {
+    await place.openThread(plan.staying === draggedKey ? dragged : joined, false);
+    pair();
+    if (plan.staying !== draggedKey) await place.openThread(dragged, true);
+    discardDisplaced();
+  };
+  return open();
+}
+
 function drop(drag: Drag) {
   // A quick release counts where it lands, dwell or not.
-  aimAt(drag, targetUnder(drag));
-  const { target } = drag;
-  const dragged = parseScopedThreadKey(drag.threadKey);
-  const other = target === null ? null : parseScopedThreadKey(target.threadKey);
-  const list = target?.kind === "card" && target.row.closest(`[${LIST_ATTRIBUTE}]`);
-  const place = list ? dropLists.get(list.getAttribute(LIST_ATTRIBUTE) ?? "") : dropChat;
-  if (!target || !dragged || !other || !place) {
+  const target = targetUnder(drag);
+  aimAt(drag, target);
+  const left = target && parseScopedThreadKey(target.plan.left);
+  const right = target && parseScopedThreadKey(target.plan.right);
+  if (!target || !left || !right) {
     flyHome(drag);
     return;
   }
   cancelAnimationFrame(drag.frame);
-  const side = target.kind === "chat" ? target.side : "right";
-  const [left, right] = side === "left" ? [dragged, other] : [other, dragged];
+  const { plan } = target;
+  const staying = plan.stayingSide && paneRootAt(plan.stayingSide);
   morphSplitPairs(
     [left, right],
     () => {
       endDrag(drag);
-      useSplitThreadStore.getState().pair(left, right);
-      const shown = [drag.threadKey, target.threadKey];
-      return place.openThreadKey !== null && shown.includes(place.openThreadKey)
-        ? undefined
-        : place.openThread(dragged);
+      return commitDrop(target, drag.threadKey, { left, right });
     },
     {
       into: target.kind,
       card: drag.card,
-      joins: target.threadKey,
-      panes: paneMove(target, drag.threadKey),
+      joins: plan.joins,
+      panes: staying && { staying, side: plan.incoming },
     },
   );
 }
@@ -710,7 +639,10 @@ export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) 
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => {
       // Control-click is the context menu on a Mac.
       if (!enabled || event.pointerType !== "mouse" || event.button !== 0 || event.ctrlKey) return;
-      if (event.target instanceof Element && event.target.closest(CONTROL_SELECTOR)) return;
+      const { target } = event;
+      // The row's menus and tooltips are portaled, but their presses still bubble here.
+      if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
+      if (target.closest(CONTROL_SELECTOR)) return;
       watchPress(event.currentTarget, threadKey, event.nativeEvent);
     },
   };

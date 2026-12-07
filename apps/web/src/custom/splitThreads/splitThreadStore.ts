@@ -80,7 +80,8 @@ interface SplitThreadStoreState {
   readonly docked: DockedThread | null;
   /** The left pane's share of the column beside the docked thread; outlives an undock. */
   readonly dockRatio: number | null;
-  readonly pair: (a: ScopedThreadRef, b: ScopedThreadRef) => void;
+  /** `ratio` only when this edits an open split, which keeps its width. */
+  readonly pair: (a: ScopedThreadRef, b: ScopedThreadRef, ratio?: number) => void;
   readonly unpair: (ref: ScopedThreadRef) => void;
   /** The left pane's share of the column for the pair holding `ref`. */
   readonly resize: (ref: ScopedThreadRef, ratio: number) => void;
@@ -160,10 +161,10 @@ export const useSplitThreadStore = create<SplitThreadStoreState>()(
       pendingFloat: null,
       docked: null,
       dockRatio: null,
-      pair: (a, b) =>
+      pair: (a, b, ratio) =>
         set((state) => {
           const placed = evict(evict(state, a), b);
-          return { ...placed, pairs: pairSplitThreads(placed.pairs, a, b) };
+          return { ...placed, pairs: pairSplitThreads(placed.pairs, a, b, ratio) };
         }),
       unpair: (ref) => set((state) => ({ pairs: unpairSplitThread(state.pairs, ref) })),
       resize: (ref, ratio) => set((state) => ({ pairs: resizeSplitPair(state.pairs, ref, ratio) })),

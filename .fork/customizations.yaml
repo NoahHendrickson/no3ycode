@@ -7476,7 +7476,8 @@
     open): the one dropped on keeps the left pane, and the dragged thread
     opens unless the route shows one of the two. Dropped on the chat instead, it
     opens on the side it was held over, or takes the place of that side's pane in
-    an open split. The chat takes no drop on a narrow window, beside a docked
+    an open split, at that pane's width (a new pair starts even). An empty new-agent
+    pane it replaces is discarded, as it is when closed. The chat takes no drop on a narrow window, beside a docked
     thread, or while it shows a sprint or the new-agent screen. Pinned and shelved (settled,
     snoozed) rows are neither sources nor targets, though an open one's chat takes a drop,
     as it takes Split agent; draft tabs never take part. Pairs are device-local (custom/splitThreads/splitThreadStore,
@@ -7622,6 +7623,7 @@
     - apps/web/src/custom/splitThreads/floatThreads.test.ts
     - apps/web/src/custom/splitThreads/sidebarSplitRows.ts
     - apps/web/src/custom/splitThreads/splitThreadDrag.ts
+    - apps/web/src/custom/splitThreads/splitDropRoom.ts
     - apps/web/src/custom/splitThreads/SidebarSplitPairRow.tsx
     - apps/web/src/custom/splitThreads/SidebarDockedMark.tsx
     # Landing drafts beside the dock are on screen, so the sweep keeps them.
@@ -7631,8 +7633,8 @@
     - apps/web/src/custom/voice/forkDictation.ts
     # Digit answers only in the focused pane.
     - apps/web/src/custom/useComposerPendingUserInputCard.ts
-    # The drop-target outline.
-    - apps/web/src/theme.custom.css
+    # The drag, the drop previews and the settle, imported by main.tsx and the storybook.
+    - apps/web/src/theme.custom.split-threads.css
   shadows: []
   watch:
     # Find keeps one attached timeline per thread, so split panes do not steal it.

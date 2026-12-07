@@ -3412,8 +3412,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-bot-work-threads */
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
   // Stable, so the handlers built in render never hold navigateToThread's ref reads.
-  const openDroppedThread = useStableCallback((threadRef: ScopedThreadRef) =>
-    navigateToThread(threadRef),
+  const openDroppedThread = useStableCallback((threadRef: ScopedThreadRef, replace: boolean) =>
+    navigateToThread(threadRef, { replace }),
   );
   const splitDropProps = useSplitDropList("sidebar", {
     // A pair made while a thread is docked would stay hidden behind the dock.

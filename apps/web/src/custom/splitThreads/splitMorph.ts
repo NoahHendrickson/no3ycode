@@ -7,7 +7,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { flushSync } from "react-dom";
 
-import { findSplitPair } from "./splitThreadPairs";
+import { findSplitPair, type SplitSide } from "./splitThreadPairs";
 import { useSplitThreadStore } from "./splitThreadStore";
 
 const MORPH_ATTRIBUTE = "data-fork-split-morph";
@@ -17,6 +17,7 @@ const SIDE_ATTRIBUTE = "data-fork-split-morph-side";
 const INTO_ATTRIBUTE = "data-fork-split-morph-into";
 const PANE_STAY = "fork-split-pane-stay";
 const PANE_IN = "fork-split-pane-in";
+const FLOAT = "fork-split-float";
 const ITEM_ATTRIBUTE = "data-fork-split-item";
 export const PAIR_SELECTOR = "[data-fork-split-pair], [data-fork-split-tab-group]";
 // The sidebar list's rows and the tab strip's tabs, outside any pair.
@@ -42,7 +43,8 @@ const nameAs = (
     | "fork-split-morph fork-split-pair"
     | "fork-split-row"
     | "fork-split-row fork-split-row-in"
-    | "fork-split-pane",
+    | "fork-split-pane"
+    | "fork-split-float",
 ) => {
   element.style.viewTransitionName = name;
   element.style.setProperty("view-transition-class", kind);
@@ -85,8 +87,6 @@ let running: SplitMorph | null = null;
 
 /** Jumps a morph still playing to its end, so a new drag starts from the settled page. */
 export const finishSplitMorph = () => running?.skipTransition();
-
-export type SplitSide = "left" | "right";
 
 /** What a drag let go of (splitThreadDrag), still drawn where it was dropped. */
 interface Drop {
@@ -138,6 +138,14 @@ function nameInvolved(keys: readonly string[], joined: readonly string[] = []): 
   return named;
 }
 
+/** The moving panes paint over the page, so the floating thread must be lifted over them. */
+function nameFloat(): HTMLElement[] {
+  const float = document.querySelector<HTMLElement>('[data-fork-split-pane="floating"]');
+  if (!float) return [];
+  nameAs(float, FLOAT, "fork-split-float");
+  return [float];
+}
+
 /** Before a drop's update. The dragged thread's own row only closes up: the drop starts from the
     carried card and from the row it joins, which is the pair's row from here on. */
 function nameDropped(keys: readonly string[], pair: readonly string[], drop: Drop): HTMLElement[] {
@@ -157,7 +165,7 @@ function nameDropped(keys: readonly string[], pair: readonly string[], drop: Dro
   }
   if (drop.panes) {
     nameAs(drop.panes.staying, PANE_STAY, "fork-split-pane");
-    named.push(drop.panes.staying);
+    named.push(drop.panes.staying, ...nameFloat());
   }
   return named;
 }
@@ -222,7 +230,7 @@ export function morphSplitPairs(
     }
     named = nameInvolved(keys, drop ? pair : []);
     rows.filter((row) => !unclipped(row)).forEach(unname);
-    if (drop?.panes) named.push(...nameDroppedPanes(drop.panes.side));
+    if (drop?.panes) named.push(...nameDroppedPanes(drop.panes.side), ...nameFloat());
   });
   running = transition;
   void transition.finished.finally(() => {
