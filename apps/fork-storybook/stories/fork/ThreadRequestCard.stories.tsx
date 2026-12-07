@@ -3,7 +3,6 @@ import { EnvironmentId, ProviderDriverKind, RuntimeRequestId, ThreadId } from "@
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
-import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
   ForkAnsweredRequestCardView,
   ForkMergeCardLineView,
@@ -22,6 +21,7 @@ import {
 import type { PendingApproval, PendingUserInput } from "~/session-logic";
 
 import { Row, Stack } from "../Specimen.tsx";
+import { StoryPullRequestChip } from "../StoryPullRequestChip.tsx";
 
 const environmentId = EnvironmentId.make("story");
 const noop = () => {};
@@ -177,11 +177,11 @@ function NeedsYouCard() {
           <ForkMergeCardLineView
             mark={<Mark seed="Project icons from favicons" waiting={false} />}
             chip={
-              <PullRequestRowChip
+              <StoryPullRequestChip
                 number={659}
-                prTitle="Project icons from favicons"
-                {...pullRequestLookOf({ state: "open", isDraft: false, checksState: "passing" })}
-                onClick={noop}
+                title="Project icons from favicons"
+                state="open"
+                checks="passing"
               />
             }
             title="Project icons from favicons"

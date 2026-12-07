@@ -268,7 +268,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "fc7f183cb865beee",
+    "hash": "04df54cdc5d3bd92",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -278,7 +278,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "f9e264c80e65db0a",
+    "hash": "30903c2796d71238",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -328,12 +328,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "a3c2ae0f9a62ddc6",
+    "hash": "b26fab3031b30a17",
     "node": null,
-    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon and solid merge buttons (2026-12-07); its kit frame needs the Kit bridge for its text"
+    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "78f33b278764c04b",
+    "hash": "9b4aff7cd64edc51",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -353,7 +353,7 @@
     "reason": "The kit has no next steps card yet, nor its smaller regular-weight buttons (2026-12-07)"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "d44cf883170de328",
+    "hash": "cb890634d29dacd5",
     "node": null,
     "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card and its solid Merge PR (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
@@ -433,13 +433,13 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "5a2fb114f40bda05",
+    "hash": "e89d4553a3188107",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "09f4921ce8c69938",
+    "hash": "6620dafada3f2202",
     "node": null,
-    "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons and the old approval notice; the 28px regular buttons and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
+    "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons, the small PR chip and the old approval notice; the 28px regular buttons, the composer's PR chip and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
     "hash": "1934c914b39c2f0a",

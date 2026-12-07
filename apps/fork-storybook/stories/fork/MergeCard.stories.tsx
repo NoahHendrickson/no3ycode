@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
-import { PullRequestRowChip, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import {
   ForkMergeAllChipView,
   ForkMergeCardLineView,
@@ -12,6 +11,7 @@ import {
 } from "~/custom/threadLaunchCards/threadCardViews";
 
 import { Row, Stack } from "../Specimen.tsx";
+import { StoryPullRequestChip } from "../StoryPullRequestChip.tsx";
 
 const noop = () => {};
 
@@ -27,7 +27,7 @@ const PRS = {
   cards: { number: 661, title: "Simpler project thread cards", state: "open", checks: "pending" },
   icons: { number: 659, title: "Project icons from favicons", state: "open", checks: "passing" },
   rename: {
-    number: 658,
+    number: 1058,
     title: "Rename sprints → projects, projects → folders",
     state: "open",
     checks: "passing",
@@ -60,14 +60,7 @@ function Line(props: {
           seed={`merge-card-${pr.number}`}
         />
       }
-      chip={
-        <PullRequestRowChip
-          number={pr.number}
-          prTitle={pr.title}
-          {...pullRequestLookOf({ state: pr.state, isDraft: false, checksState: pr.checks })}
-          onClick={noop}
-        />
-      }
+      chip={<StoryPullRequestChip {...pr} />}
       title={pr.title}
       stage={props.stage}
       action={
