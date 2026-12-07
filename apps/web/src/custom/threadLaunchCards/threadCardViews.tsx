@@ -164,12 +164,9 @@ export function HookedCard(props: {
   );
 }
 
-/** Half of a thread's PR line: a row of its own in a narrow card, else part of the one line. */
-const LINE_HALF = "contents @max-xl:flex @max-xl:min-w-0 @max-xl:items-center @max-xl:gap-3";
-
 /** A thread's PR on one line: its composer chip, its title, the thread (mark and a slice of its
-    title, the whole title and its note on hover), then `end`. In a narrow card the thread and
-    `end` move to a second row. Its card is a size container. */
+    title, the whole title and its note on hover), then `end`. A narrow card leaves the PR's
+    title to the chip's hover card. Its card is a size container. */
 function ThreadPullRequestLine(props: {
   readonly pullRequestChip: ReactNode;
   readonly title: string;
@@ -184,42 +181,38 @@ function ThreadPullRequestLine(props: {
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 text-sm @max-xl:flex-col @max-xl:items-stretch">
-      <div className={LINE_HALF}>
-        <span className="flex shrink-0">{props.pullRequestChip}</span>
-        <span className="min-w-0 flex-1 truncate text-foreground">{props.title}</span>
-      </div>
-      <div className={LINE_HALF}>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                className="flex min-w-0 max-w-1/3 items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground @max-xl:max-w-full @max-xl:flex-1"
-                onClick={props.onOpenThread}
-              />
-            }
-          >
-            <span className="flex shrink-0">{props.mark}</span>
-            <span className="truncate">{props.threadTitle}</span>
-            <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
-              {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-              {props.statusLabel ?? "Idle"}
-              {props.end !== null && props.note !== null ? `, ${props.note}` : null}
-            </span>
-          </TooltipTrigger>
-          <TooltipPopup>
-            {props.note === null ? props.threadTitle : `${props.threadTitle} · ${props.note}`}
-          </TooltipPopup>
-        </Tooltip>
-        {props.end !== null ? (
-          <span className="flex shrink-0">{props.end}</span>
-        ) : props.note === null ? null : (
-          <span className="min-w-0 max-w-40 truncate text-xs text-muted-foreground">
-            {props.note}
+    <div className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 text-sm">
+      <span className="flex shrink-0">{props.pullRequestChip}</span>
+      <span className="min-w-0 flex-1 truncate text-foreground @max-xl:sr-only">{props.title}</span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              className="flex min-w-0 max-w-1/3 items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground @max-xl:max-w-full @max-xl:flex-1"
+              onClick={props.onOpenThread}
+            />
+          }
+        >
+          <span className="flex shrink-0">{props.mark}</span>
+          <span className="truncate">{props.threadTitle}</span>
+          <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+            {props.statusLabel ?? "Idle"}
+            {props.end !== null && props.note !== null ? `, ${props.note}` : null}
           </span>
-        )}
-      </div>
+        </TooltipTrigger>
+        <TooltipPopup>
+          {props.note === null ? props.threadTitle : `${props.threadTitle} · ${props.note}`}
+        </TooltipPopup>
+      </Tooltip>
+      {props.end !== null ? (
+        <span className="flex shrink-0">{props.end}</span>
+      ) : props.note === null ? null : (
+        <span className="min-w-0 max-w-40 truncate text-xs text-muted-foreground @max-xl:max-w-1/3">
+          {props.note}
+        </span>
+      )}
     </div>
   );
 }

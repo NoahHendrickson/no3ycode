@@ -6212,7 +6212,7 @@
     shown for both of them") of the composer's PR chip, the PR's title, then the thread's mark and
     a muted slice of its title, a third of the line at most (a click opens the thread; the whole
     title and its failure or background work in a tooltip), then a Merge PR button. Below a 36rem card
-    the thread and Merge PR move to a second row, in the same order. The thread's other PRs are not on the line. Merge PR sends the
+    the PR's title goes (owner, 2026-12-07: "we can get that on hover", in the chip's hover card). The thread's other PRs are not on the line. Merge PR sends the
     owning thread a queued owner message to merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
     threadMergeRequestText through useTellThread, no confirm: the click is the approval and
