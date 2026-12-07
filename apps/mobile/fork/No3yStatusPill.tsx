@@ -72,6 +72,7 @@ import { no3yStatusSegments, type No3yStatusSegment } from "./no3yStatusSegments
 import { publishNo3yStatusSheet, type No3yStatusSheetModel } from "./no3yStatusSheetStore";
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT } from "./no3yMotion";
 import { forgetNo3yComposerHabit } from "./no3yComposerHabits";
+import type { No3yWaitingPill } from "./No3yWaiting";
 
 const NO_LINKS: ReadonlyArray<ThreadPullRequestLink> = [];
 const PILL_HEIGHT = 32;
@@ -110,6 +111,8 @@ interface No3yPillExtras {
   readonly thread: EnvironmentThreadShell;
   /** The thread's pull request as useThreadPr resolves it; the screen keeps the feed clear of it. */
   readonly pullRequest: ThreadPrPresentation | null;
+  /** What still waits on the owner further up the chat (No3yWaiting.tsx); first in the row. */
+  readonly waiting: No3yWaitingPill | null;
   /** The thread's next step (useNo3yNextStep.ts), sent on tap; last in the row. */
   readonly nextStep: PickedComposerNextStep | null;
   readonly onSendNextStep: () => void;
@@ -136,6 +139,7 @@ export function No3yStatusPillSwap(
       no3yStatus={props.no3yStatus}
       thread={props.thread}
       pullRequest={props.pullRequest}
+      waiting={props.waiting}
       nextStep={props.nextStep}
       onSendNextStep={props.onSendNextStep}
     />
@@ -220,8 +224,9 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
     transform: [{ translateY: -(lift?.value ?? 0) }],
   }));
 
-  const { nextStep } = props;
-  if (pills.length === 0 && nextStep === null && !props.showScrollToEnd) return null;
+  const { nextStep, waiting } = props;
+  const hasPills = pills.length > 0 || nextStep !== null || waiting !== null;
+  if (!hasPills && !props.showScrollToEnd) return null;
 
   const openSheet = () => {
     Keyboard.dismiss();
@@ -296,7 +301,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
       ]}
     >
       {/* Only as wide as its pills, and only there with pills, so the transcript takes touches. */}
-      {pills.length > 0 || nextStep !== null ? (
+      {hasPills ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -310,6 +315,17 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
             paddingVertical: SHADOW_ROOM,
           }}
         >
+          {waiting === null ? null : (
+            <Pill
+              key="waiting"
+              accessibilityLabel={`${waiting.label}, needs you`}
+              onPress={waiting.onPress}
+              palette={palette}
+            >
+              <NeedsYouDot palette={palette} />
+              <PillText color={palette.foreground}>{waiting.label}</PillText>
+            </Pill>
+          )}
           {pills.map(renderPill)}
           {nextStep === null ? null : (
             <NextStepPill

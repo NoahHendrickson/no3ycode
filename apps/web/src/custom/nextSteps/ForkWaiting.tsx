@@ -12,6 +12,7 @@ import {
   forkWaitingAtEnd,
   type ForkWaitingItem,
   forkWaitingLabel,
+  forkWaitingOpenedAtom,
 } from "@t3tools/client-runtime/fork-waiting";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
@@ -19,7 +20,6 @@ import {
   type ForkNextStepsOffer,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
 
 import { toastManager } from "~/components/ui/toast";
 import { useClientSettings } from "~/hooks/useSettings";
@@ -41,13 +41,6 @@ import {
 } from "./ForkWaitingView";
 
 const waitingAtom = createForkWaitingAtom(environmentThreadShells);
-/** What waited when the owner opened a conversation's card, which stays open until all of that is
-    dealt with. */
-const openedAtoms = Atom.family((threadKey: string) =>
-  Atom.make<ReadonlySet<string>>(new Set<string>()).pipe(
-    Atom.withLabel(`fork-waiting:opened:${threadKey}`),
-  ),
-);
 
 function useDismissOffer(): (threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) => void {
   const setTag = useOrchestrationCommand(threadEnvironment.setTag);
@@ -127,7 +120,7 @@ function WaitingSection(props: {
 /** What waits in a conversation, and whether its card is open. */
 function useForkWaiting(threadRef: ScopedThreadRef) {
   const items = useAtomValue(waitingAtom(threadRef));
-  const openedAtom = openedAtoms(scopedThreadKey(threadRef));
+  const openedAtom = forkWaitingOpenedAtom(scopedThreadKey(threadRef));
   const opened = useAtomValue(openedAtom);
   const setOpened = useAtomSet(openedAtom);
   return {
