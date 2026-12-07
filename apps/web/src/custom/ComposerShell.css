@@ -31,7 +31,7 @@
     --fork-status-chip-edge,
     inset 0 0 0 1px var(--fork-composer-border, var(--border))
   );
-  font-size: var(--fork-composer-chip-text);
+  font-size: var(--fork-status-chip-text, var(--fork-composer-chip-text));
   font-weight: 400;
   /* The composer chips' line: a tighter one clips descenders under `truncate`. */
   line-height: calc(var(--fork-composer-chip-text) + var(--spacing) * 1.5);

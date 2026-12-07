@@ -477,10 +477,7 @@ export function ForkMergeCardView(props: {
       </button>
     );
   return (
-    <div
-      className={`${FORK_THREAD_CARD_SURFACE} w-full max-w-xl`}
-      data-fork-merge-card={props.kind}
-    >
+    <div className={`${FORK_THREAD_CARD_SURFACE} w-full`} data-fork-merge-card={props.kind}>
       {header}
       {folded ? null : (
         <ul className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t border-border">

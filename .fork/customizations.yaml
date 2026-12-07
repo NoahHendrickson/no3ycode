@@ -6149,6 +6149,9 @@
     question or approval where the host answers inline. The entry stays: a report notice is its
     wake's turn boundary, which the folds and the working row read.
 
+    Every card has two text sizes (owner, 2026-12-07): titles at the chat stream's size, the rest
+    (statuses, counts, commands, the PR chip and its CI, buttons) at --fork-chat-text-sm.
+    A PR card (ready, merging, merged, "needs you") fills the transcript's width (owner, same day).
     Questions and approvals: only where the conversation has a host that answers inline
     (custom/threadLaunchCards/forkThreadHost, a React context ThreadTimeline sets; a sprint
     supplies it, sprints/sprintThreadHost, so these cards and ThreadContextChip import no sprint
@@ -6285,7 +6288,7 @@
     15px interface size, as tall as the PR chip (28px there), in the app's solid and outline Buttons (the owner tried blue
     and grey main actions and turned them down; Merge PR and Merge all are solid). A button opts in with
     data-fork-composer-notice-action, which theme.custom.css resizes inside [data-timeline-root];
-    the same cards above the composer keep the notice look.
+    the same cards above the composer keep the notices' button height and weight, not their text size.
     Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
     thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
     never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews

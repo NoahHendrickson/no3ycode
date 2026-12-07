@@ -161,7 +161,7 @@ const meta = {
       options: ["ready", "at-work", "merging", "failing", "done"],
     },
   },
-  decorators: [(Story) => <div className="w-xl max-w-full">{Story()}</div>],
+  decorators: [(Story) => <div className="w-[45rem] max-w-full">{Story()}</div>],
 } satisfies Meta<typeof MergeCard>;
 
 export default meta;
