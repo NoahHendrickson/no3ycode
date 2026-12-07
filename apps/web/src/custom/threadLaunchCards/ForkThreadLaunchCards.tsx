@@ -231,7 +231,7 @@ function ThreadRow({ row }: { readonly row: ForkThreadRow }) {
   );
 }
 
-/** Merged PRs as one strip, a line per thread, in the order their rows would have drawn. */
+/** Merged PRs as one card, a section per thread, in the order their rows would have drawn. */
 function ForkMergeStrip(props: {
   readonly threadRefs: ReadonlyArray<ScopedThreadRef>;
   readonly hostRef: ScopedThreadRef | null;
@@ -249,8 +249,8 @@ function ForkMergeStrip(props: {
   );
 }
 
-/** A thread's merged PR: the composer's chip, the PR's title, the thread, then the diff, or what
-    the thread is up to since (its failure, its background work). */
+/** A thread's merged PR, headed by the thread, which says what it is up to since (its failure, its
+    background work). */
 function MergeStripLine(props: {
   readonly threadRef: ScopedThreadRef;
   readonly hostRef: ScopedThreadRef | null;
@@ -260,15 +260,19 @@ function MergeStripLine(props: {
   if (thread === null || link === null) return null;
   return (
     <ForkMergeStripLineView
+      head={
+        <ForkThreadHookRowView
+          kind="started"
+          arm="none"
+          chips={[]}
+          {...view}
+          // A merged thread is usually archived next, which says nothing the merge doesn't.
+          activity={thread.archivedAt === null ? view.activity : null}
+        />
+      }
       pullRequestChip={
         <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
       }
-      title={link.snapshot?.title ?? thread.title}
-      mark={view.mark}
-      threadTitle={view.title}
-      statusLabel={view.statusLabel}
-      // A merged thread is usually archived next, which says nothing the merge doesn't.
-      note={view.error ?? (thread.archivedAt === null ? view.activity : null)}
       additions={link.snapshot?.additions ?? null}
       deletions={link.snapshot?.deletions ?? null}
       onOpenThread={view.onOpenThread}

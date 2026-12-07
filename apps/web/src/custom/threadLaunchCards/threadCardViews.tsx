@@ -8,7 +8,6 @@ import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
 import { DiffStatLabel } from "~/components/chat/DiffStatLabel";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 
@@ -97,7 +96,7 @@ export function ForkThreadRowMark(props: {
 }
 
 /** A thread's hooked row: its mark (ForkThreadRowMark), title, PR chips and background work. With
-    no arm it heads a card (the ready-to-merge card) rather than hanging off anything. */
+    no arm it heads a card (ready to merge, or merged) rather than hanging off anything. */
 export function ForkThreadHookRowView(props: {
   readonly kind: "started" | "report" | "request";
   readonly arm?: "up" | "down" | "none" | undefined;
@@ -158,6 +157,37 @@ export function HookedCard(props: {
   );
 }
 
+/** A card as wide as its content, up to the cards' width. The cap sits outside the card: on it,
+    w-fit lets a long title push the card past a narrow pane. */
+const FIT_CARD = `${FORK_THREAD_CARD_SURFACE} w-fit max-w-full`;
+
+/** A thread over its PR's controls and Go to thread: the ready-to-merge card, or one merge. */
+function ThreadPullRequestSection(props: {
+  readonly head: ReactNode;
+  readonly controls: ReactNode;
+  /** After Go to thread. */
+  readonly aside?: ReactNode;
+  readonly onOpenThread: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      {props.head}
+      <div className="flex flex-wrap items-center gap-2" data-fork-thread-pull-request-controls="">
+        {props.controls}
+        <ComposerControl
+          size="xs"
+          data-fork-composer-status-chip="outline"
+          onClick={props.onOpenThread}
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+          Go to thread
+        </ComposerControl>
+        {props.aside}
+      </div>
+    </div>
+  );
+}
+
 /** The ready-to-merge card: the thread it is for, then the PR's chip, Merge PR when the card
     offers it, and Go to thread. */
 export function ForkThreadReadyToMergeView(props: {
@@ -167,24 +197,18 @@ export function ForkThreadReadyToMergeView(props: {
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div
-      className={cn(FORK_THREAD_CARD_SURFACE, "w-fit max-w-xl px-3 py-2.5", "flex flex-col gap-2")}
-    >
-      {props.head}
-      <div
-        className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
-        data-fork-thread-ready-to-merge=""
-      >
-        {props.pullRequestChip}
-        {props.mergeChip}
-        <ComposerControl
-          size="xs"
-          data-fork-composer-status-chip="outline"
-          onClick={props.onOpenThread}
-        >
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-          Go to thread
-        </ComposerControl>
+    <div className="max-w-xl">
+      <div className={FIT_CARD}>
+        <ThreadPullRequestSection
+          head={props.head}
+          controls={
+            <>
+              {props.pullRequestChip}
+              {props.mergeChip}
+            </>
+          }
+          onOpenThread={props.onOpenThread}
+        />
       </div>
     </div>
   );
@@ -470,74 +494,46 @@ export function ForkNeedsYouRequestView(props: {
   );
 }
 
-/** Merged PRs under a reply, as one strip: a line each, ruled apart. The strip is a size container,
-    so a line's diff gives way when the reply is narrow. */
+/** Merged PRs under a reply, as one card in the ready-to-merge card's layout: a section each, ruled
+    apart. */
 export function ForkMergeStripView(props: { readonly children: ReactNode }) {
   return (
-    <ul
-      className={cn(FORK_THREAD_CARD_SURFACE, "@container w-full divide-y divide-border")}
-      data-fork-merge-strip=""
-    >
-      {props.children}
-    </ul>
+    <div className="max-w-xl">
+      <ul className={cn(FIT_CARD, "divide-y divide-border")} data-fork-merge-strip="">
+        {props.children}
+      </ul>
+    </div>
   );
 }
 
-/** One merged PR: its composer chip, its title, the thread that merged it (mark and a slice of
-    its title, the whole title on hover), then its diff, which hides first when the line is tight.
-    A note takes the diff's place. A touch line is as tall as the chip's touch area. */
+/** One merged PR: the thread that merged it, then the PR's chip, Go to thread and the diff. */
 export function ForkMergeStripLineView(props: {
+  readonly head: ReactNode;
   readonly pullRequestChip: ReactNode;
-  readonly title: string;
-  readonly mark: ReactNode;
-  readonly threadTitle: string;
-  /** Read to screen readers; null while the thread is idle. */
-  readonly statusLabel: string | null;
-  /** What the thread is up to since the merge: its failure, or its background work. */
-  readonly note: string | null;
   readonly additions: number | null;
   readonly deletions: number | null;
   readonly onOpenThread: () => void;
 }) {
   const { additions, deletions } = props;
   return (
-    <li className="flex min-w-0 items-center gap-2 px-2 py-1.5 text-sm pointer-coarse:min-h-11">
-      {props.pullRequestChip}
-      <span className="min-w-0 flex-1 truncate text-foreground">{props.title}</span>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <button
-              type="button"
-              // oxlint-disable-next-line shadcn/no-arbitrary-values -- the slice is 10rem or 30% of the line, whichever is less; no token is a min()
-              className="flex min-w-0 max-w-[min(10rem,30%)] shrink items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
-              onClick={props.onOpenThread}
+    <li>
+      <ThreadPullRequestSection
+        head={props.head}
+        controls={props.pullRequestChip}
+        aside={
+          additions === null ||
+          deletions === null ||
+          (additions === 0 && deletions === 0) ? null : (
+            <DiffStatLabel
+              additions={additions}
+              deletions={deletions}
+              layout="inline"
+              className="ps-1 text-xs"
             />
-          }
-        >
-          <span className="flex shrink-0">{props.mark}</span>
-          <span className="truncate">{props.threadTitle}</span>
-          <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
-            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-            {props.statusLabel ?? "Idle"}
-          </span>
-        </TooltipTrigger>
-        <TooltipPopup>{props.threadTitle}</TooltipPopup>
-      </Tooltip>
-      {props.note !== null ? (
-        <span className="min-w-0 max-w-40 truncate pe-1 text-xs text-muted-foreground">
-          {props.note}
-        </span>
-      ) : additions === null ||
-        deletions === null ||
-        (additions === 0 && deletions === 0) ? null : (
-        <DiffStatLabel
-          additions={additions}
-          deletions={deletions}
-          layout="inline"
-          className="hidden shrink-0 pe-1 text-xs @md:inline-flex"
-        />
-      )}
+          )
+        }
+        onOpenThread={props.onOpenThread}
+      />
     </li>
   );
 }

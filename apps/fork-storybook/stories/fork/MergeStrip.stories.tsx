@@ -13,6 +13,7 @@ import {
 import {
   ForkMergeStripLineView,
   ForkMergeStripView,
+  ForkThreadHookRowView,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
 
@@ -55,16 +56,15 @@ const MERGES: ReadonlyArray<Merge> = [
 
 const LONG: Merge = {
   number: 675,
-  title:
-    "fix(web): stuck threads with an open ask and two or more waiting PRs fold into one needs-you card",
-  thread: "Stuck thread prompts",
+  title: "Stuck threads get one needs-you card",
+  thread:
+    "Stuck threads with an open ask and two or more waiting PRs fold into one needs-you card in the chat",
   additions: 412,
   deletions: 96,
 };
 
 const FAILED: Merge = {
-  ...LONG,
-  title: "Tile keeps toned art",
+  ...MERGES[2]!,
   note: "Provider process exited with code 1",
 };
 
@@ -111,25 +111,34 @@ function Line(props: { readonly merge: Merge }) {
   return (
     <ForkMergeStripLineView
       pullRequestChip={<MergedChip merge={merge} />}
-      title={merge.title}
-      mark={
-        <ForkThreadRowMark
-          provider={{
-            environmentId: EnvironmentId.make("story"),
-            instanceId: "claudeAgent",
-            driver: ProviderDriverKind.make("claudeAgent"),
-          }}
-          status={
-            merge.note === undefined
-              ? { label: "Done", tone: "done", mark: "dot" }
-              : { label: "Failed", tone: "failed", mark: "dot" }
+      head={
+        <ForkThreadHookRowView
+          kind="started"
+          arm="none"
+          mark={
+            <ForkThreadRowMark
+              provider={{
+                environmentId: EnvironmentId.make("story"),
+                instanceId: "claudeAgent",
+                driver: ProviderDriverKind.make("claudeAgent"),
+              }}
+              status={
+                merge.note === undefined
+                  ? { label: "Done", tone: "done", mark: "dot" }
+                  : { label: "Failed", tone: "failed", mark: "dot" }
+              }
+              seed={`merge-strip-${merge.number}`}
+            />
           }
-          seed={`merge-strip-${merge.number}`}
+          title={merge.thread}
+          statusLabel={merge.note === undefined ? "Done" : "Failed"}
+          error={merge.note ?? null}
+          activity={null}
+          chips={[]}
+          onOpenPullRequest={noop}
+          onOpenThread={noop}
         />
       }
-      threadTitle={merge.thread}
-      statusLabel={merge.note === undefined ? "Done" : "Failed"}
-      note={merge.note ?? null}
       additions={merge.additions}
       deletions={merge.deletions}
       onOpenThread={noop}
@@ -161,9 +170,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** Merged threads under a reply, a line each in place of their rows: the composer's PR chip, the
-    PR's title, a slice of the thread's title (whole on hover; a click opens it), then the diff,
-    which hides below 28rem and gives way to what a failed or busy thread says. */
+/** Merged threads under a reply, in place of their rows and in the ready-to-merge card's layout: the
+    thread (and its failure or background work since), then the composer's PR chip, Go to thread and
+    the diff. Several share one card, ruled apart. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>

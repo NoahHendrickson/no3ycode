@@ -119,7 +119,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      '"w-fit max-w-xl px-3 py-2.5"',
+      'className="flex flex-col gap-4 p-4"',
     );
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
       'data-fork-composer-status-chip="outline"',
@@ -166,7 +166,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
+  it("draws a merged thread as a section of one merged card under the reply, not as its row", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     expect(cards).toContain("useForkRowThreads(props.rows, ctx.activeThreadEnvironmentId),");
     expect(cards).toContain(
@@ -174,7 +174,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
     expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
     expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      'className="hidden shrink-0 pe-1 text-xs @md:inline-flex"',
+      "controls={props.pullRequestChip}",
     );
   });
 });
