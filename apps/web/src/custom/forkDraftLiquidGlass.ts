@@ -11,6 +11,7 @@ import { type RefObject, useEffect } from "react";
 import { observeResize } from "~/lib/observeResize";
 
 import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
+import { NOT_OPENED_FROM_MODAL } from "./forkGlassPopupCutout";
 import { readForkLiquidGlassBridge } from "./forkNativeGlassSync";
 import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
 
@@ -18,11 +19,11 @@ const FORK_DRAFT_LIQUID_GLASS_ATTRIBUTE = "data-fork-draft-liquid-glass";
 const FORK_DRAFT_GLASS_POPUP_ATTRIBUTE = "data-fork-draft-glass-popup";
 const PORTAL_SELECTOR = "[data-base-ui-portal]";
 
-const DRAFT_POPUP_SELECTOR = [
+const DRAFT_POPUP_SELECTOR = `:is(${[
   ':is([data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="popover-popup"]).dropdown-glass',
   '[data-slot="select-popup"] > .dropdown-glass',
   '.dropdown-glass:has(> [data-slot="combobox-popup"])',
-].join(", ");
+].join(", ")})${NOT_OPENED_FROM_MODAL}`;
 
 const POPUP_SETTLE_FRAMES = 6;
 

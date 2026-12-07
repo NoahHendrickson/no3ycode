@@ -16,7 +16,10 @@ import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
-import { FORK_GLASS_POPUP_SELECTOR } from "../custom/forkGlassPopupCutout";
+import {
+  FORK_GLASS_POPUP_SELECTOR,
+  MODAL_CHILD_PORTAL_SELECTOR,
+} from "../custom/forkGlassPopupCutout";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
 import { cssRules } from "./cssRules";
 
@@ -47,7 +50,7 @@ const chatView = readSibling("../components/ChatView.tsx");
 
 /** One arm per primitive, keyed to where it stamps `dropdown-glass`. */
 const SELECTOR_ARMS = [
-  ':is( [data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="popover-popup"], [data-slot="tooltip-popup"], [data-slot="dialog-popup"] ).dropdown-glass',
+  ':is( [data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="popover-popup"], [data-slot="tooltip-popup"] ).dropdown-glass',
   '[data-slot="select-popup"] > .dropdown-glass',
   '.dropdown-glass:has(> [data-slot="combobox-popup"])',
 ] as const;
@@ -189,7 +192,7 @@ describe("fork guard: fork-popup-surface", () => {
     expect(opening?.selector).toContain(`${modalArm}[data-starting-style]`);
     // The command palette and confirm dialogs (dialog-glass) take the same
     // material, hole and full-strength opening, not upstream's opaque slab.
-    const dialogArm = '.dialog-glass:not(.dropdown-glass)[data-slot$="dialog-popup"]';
+    const dialogArm = '.dialog-glass[data-slot$="dialog-popup"]';
     expect(flat(glassPopup?.selector ?? "")).toContain(`:where(${dialogArm})`);
     expect(FORK_GLASS_POPUP_SELECTOR).toContain(dialogArm);
     expect(opening?.selector).toContain(`:where(${dialogArm}[data-starting-style])`);
@@ -248,6 +251,23 @@ describe("fork guard: fork-popup-surface", () => {
       expect(candidate.body, candidate.selector).not.toMatch(/(?<!backdrop-)filter: blur/u);
       expect(flat(candidate.selector).endsWith(") body")).toBe(false);
     }
+  });
+
+  it("keeps dialogs and the menus opened from them solid, and never slides a cutout's mask", () => {
+    const body = (selector: string) =>
+      cssRules(theme).find(
+        (rule) =>
+          flat(rule.selector).replace(/\(\s+/gu, "(").replace(/\s+\)/gu, ")").trim() === selector,
+      )?.body;
+    expect(body(`${MARKER} .dialog-glass`)).toContain("--glass-opacity: 100%;");
+    const menus = body(
+      `${MARKER} ${MODAL_CHILD_PORTAL_SELECTOR}, ${MARKER} .dropdown-glass[data-theme-editor-panel]`,
+    );
+    expect(menus).toContain("--fork-popup-fill: var(--popover);");
+    expect(menus).toContain("--glass-opacity: 100%;");
+    expect(
+      body(`${MARKER} :is([data-slot$="dialog-backdrop"], [data-slot="sheet-backdrop"])`),
+    ).toContain("transition-property: opacity;");
   });
 
   it("hovers popup rows with the selected row's wash, not --accent", () => {

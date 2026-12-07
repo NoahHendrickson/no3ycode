@@ -148,6 +148,22 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(scene.root.style.getPropertyValue("mask-image")).toContain("svg");
   });
 
+  it.each(["dialog", "sheet"])("never cuts a %s for a menu opened from it", (surface) => {
+    using scene = stage();
+    liquidGlass();
+    const menu = scene.open(40);
+    const menuPortal = menu.closest("[data-base-ui-portal]")!;
+    const modalPortal = document.createElement("div");
+    modalPortal.setAttribute("data-base-ui-portal", "");
+    modalPortal.innerHTML = `<div data-slot="${surface}-viewport"></div>`;
+    menuPortal.replaceWith(modalPortal);
+    modalPortal.append(menuPortal);
+    using _modal = { [Symbol.dispose]: () => modalPortal.remove() };
+    syncForkGlassPopupCutout("sidebar");
+    expect(menu.hasAttribute(MARK)).toBe(false);
+    expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
+  });
+
   it("stamps a menu opened after Liquid Glass lands, though the cutout started before it", async () => {
     using scene = stage();
     // The palette starts the cutout; the native glass stamps its marker a round trip later.
