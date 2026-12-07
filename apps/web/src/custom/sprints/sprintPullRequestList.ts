@@ -73,21 +73,21 @@ function statusOf(row: SprintPullRequest): SprintPullRequestStatus {
   return row.stage === "merged" || row.stage === "closed" ? row.stage : "open";
 }
 
-/** What an open PR waits on, `failed` when someone has to fix it. Its stage has no word for
-    conflicts or requested changes; a finished one's chip already says so. */
+/** What an open PR waits on. `onChip` when the PR chip shows it (a draft's glyph, the CI dot);
+    conflicts and requested changes it does not. */
 export function sprintPullRequestWaitsOn(
   row: SprintPullRequest,
-): { readonly label: string; readonly failed: boolean } | null {
+): { readonly label: string; readonly onChip: boolean; readonly failed: boolean } | null {
   const { snapshot, stage } = row;
   if (statusOf(row) !== "open") return null;
   if (stage !== "draft" && stage !== "checks-failing" && snapshot?.mergeability === "conflicting") {
-    return { label: "Conflicts", failed: true };
+    return { label: "Conflicts", onChip: false, failed: true };
   }
   if (stage !== null) {
-    return { label: THREAD_PULL_REQUEST_STAGE_LABELS[stage], failed: stage === "checks-failing" };
+    return { label: THREAD_PULL_REQUEST_STAGE_LABELS[stage], onChip: true, failed: false };
   }
   return snapshot?.reviewDecision === "changes-requested"
-    ? { label: "Changes requested", failed: false }
+    ? { label: "Changes requested", onChip: false, failed: false }
     : null;
 }
 
