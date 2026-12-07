@@ -50,9 +50,11 @@ function threadPullRequests(thread: EnvironmentThreadShell): ReadonlyArray<Sprin
   return [...links, ...attached];
 }
 
-/** One pull request however its URL is written; a URL no host parses matches only itself. */
-const samePullRequest = (a: string, b: string) =>
-  a === b || sourceControlClients.isSameChangeRequest(a, b);
+/** One pull request however its URL is written; a URL no host parses matches only itself. Numbers
+    first: comparing URLs parses both, and a long list compares every pair. */
+const samePullRequest = (a: SprintPullRequest, b: SprintPullRequest) =>
+  a.number === b.number &&
+  (a.url === b.url || sourceControlClients.isSameChangeRequest(a.url, b.url));
 
 export function sprintPullRequests(
   threads: ReadonlyArray<EnvironmentThreadShell>,
@@ -69,7 +71,7 @@ export function sprintPullRequests(
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   for (const thread of work) {
     for (const pr of threadPullRequests(thread)) {
-      if (!rows.some((known) => samePullRequest(known.url, pr.url))) rows.push(pr);
+      if (!rows.some((known) => samePullRequest(known, pr))) rows.push(pr);
     }
   }
   // A stable sort keeps the newest thread's first within a stage.

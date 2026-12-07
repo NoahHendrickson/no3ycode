@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ProjectId } from "@t3tools/contracts";
+import { useState } from "react";
 
-import { BotThreadsSearchBar } from "~/custom/bots/BotThreadsPanel";
+import { BotPanelSearchBar, BotThreadsSearchBar } from "~/custom/bots/BotThreadsPanel";
 import { BotThreadsPanelControls } from "~/custom/bots/BotThreadsPanelControls";
 import { EMPTY_BOT_THREADS_VIEW, useBotThreadsViewStore } from "~/custom/bots/botThreadsPanelStore";
 
@@ -45,6 +46,23 @@ export const FilterAndSort: Story = {
       <div className="flex justify-end">
         <BotThreadsPanelControls botKey={STORY_BOT_KEY} view={view} projects={PROJECTS} />
       </div>
+    );
+  },
+};
+
+/** The bar under the search, which the Pull requests tab gives its own label and filter. */
+export const SearchAlone: Story = {
+  render: function Render() {
+    const [query, setQuery] = useState("");
+    return (
+      <BotPanelSearchBar
+        label="Search pull requests"
+        testId="story-search"
+        query={query}
+        onQueryChange={setQuery}
+      >
+        {null}
+      </BotPanelSearchBar>
     );
   },
 };

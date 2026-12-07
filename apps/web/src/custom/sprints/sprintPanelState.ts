@@ -10,6 +10,7 @@ import { readThreadShell } from "~/state/entities";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
+import type { SprintPullRequestFilter } from "./sprintPullRequestList";
 
 export const SPRINT_PANEL_TABS = [
   { id: "threads", label: "Threads" },
@@ -39,6 +40,45 @@ export function setSprintPanelTab(sprintKey: string, tab: SprintPanelTab): void 
 
 export function useSprintPanelTab(sprintKey: string): SprintPanelTab {
   return useSprintPanelTabStore((state) => state.bySprintKey[sprintKey]) ?? "threads";
+}
+
+/** What a sprint's Pull requests tab is searched and narrowed to, and its folded sections. For the
+    session only, so a filter never hides PRs after a restart. */
+export interface SprintPullRequestsView extends SprintPullRequestFilter {
+  readonly folded: ReadonlyArray<string>;
+}
+
+export const EMPTY_SPRINT_PULL_REQUESTS_VIEW: SprintPullRequestsView = {
+  query: "",
+  statuses: [],
+  areas: [],
+  folded: [],
+};
+
+const useSprintPullRequestsViewStore = create<{
+  readonly bySprintKey: Readonly<Record<string, SprintPullRequestsView>>;
+}>(() => ({ bySprintKey: {} }));
+
+export function useSprintPullRequestsView(sprintKey: string): SprintPullRequestsView {
+  return (
+    useSprintPullRequestsViewStore((state) => state.bySprintKey[sprintKey]) ??
+    EMPTY_SPRINT_PULL_REQUESTS_VIEW
+  );
+}
+
+export function updateSprintPullRequestsView(
+  sprintKey: string,
+  patch: Partial<SprintPullRequestsView>,
+): void {
+  useSprintPullRequestsViewStore.setState((state) => ({
+    bySprintKey: {
+      ...state.bySprintKey,
+      [sprintKey]: {
+        ...(state.bySprintKey[sprintKey] ?? EMPTY_SPRINT_PULL_REQUESTS_VIEW),
+        ...patch,
+      },
+    },
+  }));
 }
 
 /** Opens `target` in the panel of `hostRef` when that conversation is a sprint, so the sprint

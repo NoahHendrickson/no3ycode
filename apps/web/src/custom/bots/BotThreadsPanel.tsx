@@ -214,12 +214,15 @@ export function BotThreadsHeader(props: {
   );
 }
 
-/** The list's search, always open across the panel's width, with filter and order at its end.
-    Escape clears it. */
-export function BotThreadsSearchBar(props: {
-  readonly listing: Pick<BotThreadsListing, "botKey" | "view" | "projects">;
+/** A list's search, always open across the panel's width, with its controls (`children`) at its
+    end. Escape clears it. */
+export function BotPanelSearchBar(props: {
+  readonly label: string;
+  readonly testId: string;
+  readonly query: string;
+  readonly onQueryChange: (query: string) => void;
+  readonly children: ReactNode;
 }) {
-  const { botKey, view, projects } = props.listing;
   return (
     <div className="flex shrink-0 items-center gap-1 px-2 pt-2" data-fork-bot-threads-search-bar="">
       <InputGroup className="min-w-0 flex-1">
@@ -227,20 +230,37 @@ export function BotThreadsSearchBar(props: {
           <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
-          aria-label="Search threads"
-          data-testid="bot-threads-search-input"
-          placeholder="Search threads"
-          value={view.query}
-          onChange={(event) => updateBotThreadsView(botKey, { query: event.target.value })}
+          aria-label={props.label}
+          data-testid={props.testId}
+          placeholder={props.label}
+          value={props.query}
+          onChange={(event) => props.onQueryChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Escape" || view.query === "") return;
+            if (event.key !== "Escape" || props.query === "") return;
             event.stopPropagation();
-            updateBotThreadsView(botKey, { query: "" });
+            props.onQueryChange("");
           }}
         />
       </InputGroup>
-      <BotThreadsPanelControls botKey={botKey} view={view} projects={projects} />
+      {props.children}
     </div>
+  );
+}
+
+/** The thread list's search, with filter and order at its end. */
+export function BotThreadsSearchBar(props: {
+  readonly listing: Pick<BotThreadsListing, "botKey" | "view" | "projects">;
+}) {
+  const { botKey, view, projects } = props.listing;
+  return (
+    <BotPanelSearchBar
+      label="Search threads"
+      testId="bot-threads-search-input"
+      query={view.query}
+      onQueryChange={(query) => updateBotThreadsView(botKey, { query })}
+    >
+      <BotThreadsPanelControls botKey={botKey} view={view} projects={projects} />
+    </BotPanelSearchBar>
   );
 }
 

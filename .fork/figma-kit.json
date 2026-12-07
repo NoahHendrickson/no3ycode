@@ -268,9 +268,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "04df54cdc5d3bd92",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "635e6f3195c9aae6",
+    "node": "551:2943"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
     "hash": "0cba360b38774b7c",
@@ -385,7 +384,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "db2e0c7820bc8b2d",
+    "hash": "0ae0fcbaf29d8c79",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -433,7 +432,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "e89d4553a3188107",
+    "hash": "fd9546fac8deaff9",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
@@ -442,7 +441,7 @@
     "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons, the small PR chip and the old approval notice; the 28px regular buttons, the composer's PR chip and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "1934c914b39c2f0a",
+    "hash": "b70afe202a8b780d",
     "node": null,
     "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
   },
