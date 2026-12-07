@@ -164,12 +164,9 @@ export function HookedCard(props: {
   );
 }
 
-/** Half of a thread's PR line: a row of its own in a narrow card, else part of the one line. */
-const LINE_HALF = "contents @max-xl:flex @max-xl:min-w-0 @max-xl:items-center @max-xl:gap-3";
-
 /** A thread's PR on one line: its composer chip, its title, the thread (mark and a slice of its
-    title, the whole title and its note on hover), then `end`. In a narrow card the thread and
-    `end` move to a second row. Its card is a size container. */
+    title, the whole title and its note on hover), then `end`. A narrow card leaves the PR's
+    title to the chip's hover card. Its card is a size container. */
 function ThreadPullRequestLine(props: {
   readonly pullRequestChip: ReactNode;
   readonly title: string;
@@ -184,42 +181,38 @@ function ThreadPullRequestLine(props: {
   readonly onOpenThread: () => void;
 }) {
   return (
-    <div className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 text-sm @max-xl:flex-col @max-xl:items-stretch">
-      <div className={LINE_HALF}>
-        <span className="flex shrink-0">{props.pullRequestChip}</span>
-        <span className="min-w-0 flex-1 truncate text-foreground">{props.title}</span>
-      </div>
-      <div className={LINE_HALF}>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                className="flex min-w-0 max-w-1/3 items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground @max-xl:max-w-full @max-xl:flex-1"
-                onClick={props.onOpenThread}
-              />
-            }
-          >
-            <span className="flex shrink-0">{props.mark}</span>
-            <span className="truncate">{props.threadTitle}</span>
-            <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
-              {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-              {props.statusLabel ?? "Idle"}
-              {props.end !== null && props.note !== null ? `, ${props.note}` : null}
-            </span>
-          </TooltipTrigger>
-          <TooltipPopup>
-            {props.note === null ? props.threadTitle : `${props.threadTitle} · ${props.note}`}
-          </TooltipPopup>
-        </Tooltip>
-        {props.end !== null ? (
-          <span className="flex shrink-0">{props.end}</span>
-        ) : props.note === null ? null : (
-          <span className="min-w-0 max-w-40 truncate text-xs text-muted-foreground">
-            {props.note}
+    <div className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 text-sm">
+      <span className="flex shrink-0">{props.pullRequestChip}</span>
+      <span className="min-w-0 flex-1 truncate text-foreground @max-xl:sr-only">{props.title}</span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              className="flex min-w-0 max-w-1/3 items-center gap-1.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground @max-xl:max-w-full @max-xl:flex-1"
+              onClick={props.onOpenThread}
+            />
+          }
+        >
+          <span className="flex shrink-0">{props.mark}</span>
+          <span className="truncate">{props.threadTitle}</span>
+          <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
+            {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
+            {props.statusLabel ?? "Idle"}
+            {props.end !== null && props.note !== null ? `, ${props.note}` : null}
           </span>
-        )}
-      </div>
+        </TooltipTrigger>
+        <TooltipPopup>
+          {props.note === null ? props.threadTitle : `${props.threadTitle} · ${props.note}`}
+        </TooltipPopup>
+      </Tooltip>
+      {props.end !== null ? (
+        <span className="flex shrink-0">{props.end}</span>
+      ) : props.note === null ? null : (
+        <span className="min-w-0 max-w-40 truncate text-xs text-muted-foreground @max-xl:max-w-1/3">
+          {props.note}
+        </span>
+      )}
     </div>
   );
 }
@@ -365,7 +358,8 @@ const MERGE_STAGE_TONE: Record<ForkMergeLineTone, string> = {
   failed: "text-destructive",
 };
 
-/** One PR of a merge card: its thread's mark, its chip, its thread's title, and where it stands. */
+/** One PR of a merge card: its chip, its thread's mark and title, and where it stands. The chips
+    share a column of the card's list, so the threads line up whatever each chip's width. */
 export function ForkMergeCardLineView(props: {
   readonly mark: ReactNode;
   readonly chip: ReactNode;
@@ -381,24 +375,18 @@ export function ForkMergeCardLineView(props: {
   readonly stacked?: boolean | undefined;
 }) {
   const stacked = props.stacked === true;
-  return (
-    <li
-      className={cn(
-        "flex min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
-        stacked ? "min-h-11 gap-2 py-1" : "min-h-14 gap-3 py-3",
-      )}
-      data-fork-merge-card-line={props.tone}
+  const thread = (
+    <button
+      type="button"
+      className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
+      onClick={props.onOpenThread}
     >
-      {stacked ? null : props.chip}
-      <button
-        type="button"
-        className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground ${props.tone === "done" ? "text-muted-foreground" : ""}`}
-        onClick={props.onOpenThread}
-      >
-        {props.mark}
-        <span className="truncate">{props.title}</span>
-      </button>
-      {stacked ? props.chip : null}
+      {props.mark}
+      <span className="truncate">{props.title}</span>
+    </button>
+  );
+  const end = (
+    <>
       {props.note === undefined ? null : (
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.note}</span>
       )}
@@ -406,6 +394,31 @@ export function ForkMergeCardLineView(props: {
         <span className="flex shrink-0">{props.action}</span>
       ) : (
         <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
+      )}
+    </>
+  );
+  return (
+    <li
+      className={cn(
+        "col-span-full min-w-0 items-center border-t border-border px-4 text-sm first:border-t-0",
+        stacked ? "flex min-h-11 gap-2 py-1" : "grid min-h-14 grid-cols-subgrid py-3",
+      )}
+      data-fork-merge-card-line={props.tone}
+    >
+      {stacked ? (
+        <>
+          {thread}
+          {props.chip}
+          {end}
+        </>
+      ) : (
+        <>
+          <span className="flex">{props.chip}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            {thread}
+            {end}
+          </div>
+        </>
       )}
     </li>
   );
@@ -469,7 +482,11 @@ export function ForkMergeCardView(props: {
       data-fork-merge-card={props.kind}
     >
       {header}
-      {folded ? null : <ul className="border-t border-border">{props.lines}</ul>}
+      {folded ? null : (
+        <ul className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-t border-border">
+          {props.lines}
+        </ul>
+      )}
     </div>
   );
 }
@@ -511,7 +528,7 @@ export function ForkNeedsYouRequestView(props: {
   return (
     <li
       // Empty while the thread's request loads.
-      className="border-t border-border empty:hidden"
+      className="col-span-full min-w-0 border-t border-border empty:hidden"
       data-fork-needs-you-request={props.request}
     >
       {props.children}

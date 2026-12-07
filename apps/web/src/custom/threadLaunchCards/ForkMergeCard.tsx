@@ -26,13 +26,11 @@ import {
 } from "@t3tools/contracts";
 import { type ReactNode, useState } from "react";
 
-import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 
-import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
 import { ThreadMark, useForkThreadRowStatus, useOpenThreadBeside } from "./ForkThreadLaunchCards";
-import { ForkMergeRequestChip } from "./ForkThreadReadyToMerge";
+import { ForkLinkPullRequestChip, ForkMergeRequestChip } from "./ForkThreadReadyToMerge";
 import {
   recordReadyCardShown,
   useMergeSent,
@@ -91,8 +89,6 @@ export function MergeCardLine(props: {
   const threadKey = scopedThreadKey(threadRef);
   const status = useForkThreadRowStatus(thread, threadKey)?.topStatus ?? null;
   const openThread = useOpenThreadBeside(props.hostRef, threadRef);
-  const openPrLink = useOpenPrLink(threadRef);
-  const openPr = (event: Parameters<typeof openPrLink>[0]) => openPrLink(event, pr.url);
   const projectId = thread?.projectId ?? null;
   // A ready line's own Merge PR, offered as the ready-to-merge card offers its own.
   const offersMerge = useOffersMerge(
@@ -106,12 +102,12 @@ export function MergeCardLine(props: {
         thread === null ? null : <ThreadMark thread={thread} status={status} seed={threadKey} />
       }
       chip={
-        <PullRequestRowChip
-          number={pr.number}
-          prTitle={link?.snapshot?.title ?? null}
-          {...pullRequestLookOf(link?.snapshot ?? null)}
-          onClick={openPr}
-          onAuxClick={openPr}
+        <ForkLinkPullRequestChip
+          threadRef={threadRef}
+          projectId={projectId}
+          pr={pr}
+          link={link}
+          onOpenThread={openThread}
         />
       }
       title={thread?.title ?? `#${pr.number}`}
