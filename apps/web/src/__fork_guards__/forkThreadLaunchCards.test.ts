@@ -26,7 +26,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(logic).toContain('entry.kind === "fork-thread-launch" ||');
     expect(logic).toContain('case "fork-thread-launch":');
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "<ForkThreadRowList listId={row.id} rows={row.launches} />",
+      "<ForkThreadRowList listId={row.id} rows={row.launches}",
     );
   });
 

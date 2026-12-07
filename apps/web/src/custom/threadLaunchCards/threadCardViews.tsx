@@ -464,10 +464,7 @@ export function ForkMergeCardView(props: {
       </button>
     );
   return (
-    <div
-      className={`${FORK_THREAD_CARD_SURFACE} w-full max-w-xl`}
-      data-fork-merge-card={props.kind}
-    >
+    <div className={`${FORK_THREAD_CARD_SURFACE} w-full`} data-fork-merge-card={props.kind}>
       {header}
       {folded ? null : <ul className="border-t border-border">{props.lines}</ul>}
     </div>

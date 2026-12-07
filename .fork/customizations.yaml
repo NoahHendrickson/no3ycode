@@ -6135,6 +6135,7 @@
 
     Every card has two text sizes (owner, 2026-12-07): titles at the chat stream's size, the rest
     (statuses, counts, commands, the PR chip and its CI, buttons) at --fork-chat-text-sm.
+    A PR card (ready, merging, merged, "needs you") fills the transcript's width (owner, same day).
     Questions and approvals: only where the conversation has a host that answers inline
     (custom/threadLaunchCards/forkThreadHost, a React context ThreadTimeline sets; a sprint
     supplies it, sprints/sprintThreadHost, so these cards and ThreadContextChip import no sprint

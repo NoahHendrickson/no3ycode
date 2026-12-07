@@ -198,7 +198,7 @@ export function ForkThreadRowList(props: {
         switch (item.kind) {
           case "card":
             return (
-              <RowItem key={item.id}>
+              <RowItem key={item.id} card="group">
                 {item.card.kind === "needs-you" ? (
                   <ForkNeedsYouCard card={item.card} hostRef={ctx.threadRef} />
                 ) : (
@@ -208,7 +208,7 @@ export function ForkThreadRowList(props: {
             );
           case "strip":
             return (
-              <RowItem key={item.id} card>
+              <RowItem key={item.id} card="line">
                 <ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />
               </RowItem>
             );
@@ -268,10 +268,16 @@ function MergeStripLine(props: {
   );
 }
 
-/** One item of a reply's row list; a card keeps 4px (with the list's gap-px) above the next row. */
-function RowItem(props: { readonly card?: boolean; readonly children: ReactNode }) {
+/** One item of a reply's row list. A PR card fills the transcript (owner, 2026-12-07), cancelling the
+    list's and the reply's insets; a "line" card keeps 4px (with the list's gap-px) above the next row. */
+function RowItem(props: { readonly card?: "group" | "line"; readonly children: ReactNode }) {
   return (
-    <li className={cn("max-w-full", props.card === true && "not-last:pb-0.75")}>
+    <li
+      className={cn(
+        props.card === undefined ? "max-w-full" : "-ms-2 -me-1",
+        props.card === "line" && "not-last:pb-0.75",
+      )}
+    >
       {props.children}
     </li>
   );
@@ -313,7 +319,7 @@ function LaunchedThreadRow(props: {
   const ready = readyCardLink(live, readyCardsShown);
   if (ready !== null && thread !== null) {
     return (
-      <RowItem card>
+      <RowItem card="line">
         <ForkThreadReadyToMerge
           thread={thread}
           link={ready}
@@ -449,7 +455,7 @@ export function ForkWorkReportRow(props: {
   if (place === "needs-you" && needsYou !== null) {
     // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).
     return (
-      <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
+      <div className="pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
         <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
       </div>
     );
@@ -485,7 +491,9 @@ export function ForkWorkReportRow(props: {
     <div className="ps-2">
       {request === null && threadRowMergedPullRequest(thread) !== null ? (
         <>
-          <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
+          <div className="-ms-2">
+            <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
+          </div>
           <ThreadOfferOrRow {...notice} without="nothing" />
         </>
       ) : request === null ? (
