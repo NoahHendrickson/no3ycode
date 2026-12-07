@@ -28,6 +28,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import { NO3Y_MARK_PATH } from "@t3tools/shared/forkNo3yMark";
 import { describe, expect, it } from "vite-plus/test";
 
 import { FORK_APP_BASE_NAME } from "../custom/forkBranding";
@@ -50,6 +51,10 @@ const DESKTOP_BACKEND_CONFIGURATION = "apps/desktop/src/backend/DesktopBackendCo
 const SERVER_CONFIG = "apps/server/src/config.ts";
 const BUILD_SCRIPT = "scripts/build-desktop-artifact.ts";
 const FORK_RELEASE_WORKFLOW = ".github/workflows/fork-release.yml";
+
+/** The mark's path as an icon file draws it: its top-left corner at `origin`, `cell` a square. */
+const markPath = (origin: number, cell: number) =>
+  NO3Y_MARK_PATH.replace(/\d+/gu, (n) => String(origin + (Number(n) * cell) / 3));
 
 describe("fork guard: fork-app-identity", () => {
   it("packages under a fork-owned bundle id", () => {
@@ -164,8 +169,8 @@ describe("fork guard: fork-app-identity", () => {
     expect(windowsIco.readUInt32BE(ico256Offset + 16)).toBe(256);
 
     // Dev (`vp run dev`) serves apps/web/public — the orange apple-touch family
-    // there, while packaged builds stamp the green production family above.
-    // Favicons are the bare mark with no tile, so dev serves the production set.
+    // there, while packaged builds stamp the teal production family above.
+    // Favicons keep the teal tile in dev too, so dev serves the production set.
     for (const [source, target] of [
       ["assets/fork/n3-web-favicon.ico", "apps/web/public/favicon.ico"],
       ["assets/fork/n3-web-favicon-16x16.png", "apps/web/public/favicon-16x16.png"],
@@ -208,7 +213,9 @@ describe("fork guard: fork-app-identity", () => {
     expect(productionIcon.groups).toHaveLength(1);
     expect(developmentIcon.groups).toHaveLength(1);
 
-    expect(read("assets/fork/app-icon.icon/Assets/mark.svg")).toContain('viewBox="0 0 1024 1024"');
+    const mark = read("assets/fork/app-icon.icon/Assets/mark.svg");
+    expect(mark).toContain('viewBox="0 0 1024 1024"');
+    expect(mark).toContain(`d="${markPath(227, 114)}"`);
     expect(
       NodeFS.readFileSync(NodePath.join(repoRoot, "assets/fork/dev-app-icon.icon/Assets/mark.svg")),
     ).toEqual(
@@ -227,11 +234,10 @@ describe("fork guard: fork-app-identity", () => {
 
   it("shows the fork's own icon beside this repo's project", () => {
     expect(JSON.parse(read("t3.json")).iconPath).toBe("assets/fork/n3-project-icon.svg");
-    // The favicon's drawing at a larger size: the white mark on its teal tile.
-    const drawing = (svg: string) => svg.slice(svg.indexOf(">"));
+    // The white mark on its teal tile, also the favicon rasters' source.
     const projectIcon = read("assets/fork/n3-project-icon.svg");
     expect(projectIcon).toContain('fill="#00DECE"');
-    expect(drawing(projectIcon)).toBe(drawing(read("assets/fork/n3-favicon.svg")));
+    expect(projectIcon).toContain(`d="${markPath(6, 4)}"`);
   });
 
   it("keeps packaged state out of the shared ~/.t3 base directory", () => {

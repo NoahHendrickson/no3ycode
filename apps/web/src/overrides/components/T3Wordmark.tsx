@@ -1,3 +1,4 @@
+import { NO3Y_MARK_PATH } from "@t3tools/shared/forkNo3yMark";
 import type { SVGProps } from "react";
 
 /**
@@ -12,10 +13,7 @@ export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
       shapeRendering="crispEdges"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path
-        d="M0 0H3V3H0ZM3 3H6V6H9V3H12V9H9V12H12V15H3V12H6V9H3ZM12 0H15V3H12ZM3 9V12H0V9ZM12 9H15V12H12Z"
-        fill="currentColor"
-      />
+      <path d={NO3Y_MARK_PATH} fill="currentColor" />
     </svg>
   );
 }

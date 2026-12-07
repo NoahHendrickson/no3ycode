@@ -479,7 +479,7 @@
     build time via FORK_WEB_ICON_ASSETS + the shared applyWebIconOverrides
     path). The app icon and favicon are the white pixel mark (Figma no3y-code
     1qVCaK2XuosbVJtYqa3n0n 100:3180): 13 squares on a 5x5 grid, traced as one
-    outline so touching squares leave no seams. The Icon Composer projects in
+    outline (@t3tools/shared/forkNo3yMark) so touching squares leave no seams. The Icon Composer projects in
     assets/fork/app-icon.icon and assets/fork/dev-app-icon.icon are its
     app-icon source of truth, the mark placed as in that frame on a solid
     tile: #00DECE teal for production, orange for development so installed
@@ -492,12 +492,11 @@
     the same artwork. The macOS Dock exports add only a transparent outer
     canvas around the rendered artwork, matching the standard Mac icon
     footprint. The local dev splash uses the orange family, while packaged
-    builds stamp the teal production family. Web favicons
-    (assets/fork/n3-favicon.svg) are the mark on a flat rounded teal tile,
+    builds stamp the teal production family. The project icon
+    (assets/fork/n3-project-icon.svg) is the mark on a flat rounded teal tile,
     slightly larger than in the app icon so its squares land on exactly 2 and
     4 pixels at 16 and 32px; the tile stays because a bare white mark vanishes
-    on light tabs. The project icon (assets/fork/n3-project-icon.svg) is the
-    same drawing. The n3-web-favicon* rasters (with
+    on light tabs. Web favicons are the same drawing. The n3-web-favicon* rasters (with
     apps/web/public copies) are rendered from it; export-icons.ts leaves
     them alone. The iOS launch screen shows the same mark
     (no3y-launch-mark). Filenames
@@ -552,7 +551,7 @@
     - assets/fork/n3-web-favicon-32x32.png
     - assets/fork/n3-web-favicon.ico
     - assets/fork/n3-project-icon.svg
-    - assets/fork/n3-favicon.svg
+    - packages/shared/src/forkNo3yMark.ts
   shadows: []
   watch:
     - apps/desktop/src/window/DesktopApplicationMenu.test.ts
@@ -797,7 +796,7 @@
     - apps/web/src/components/chat/TimelineToolActivityIcon.tsx
     - apps/web/src/components/chat/V2LifecycleRow.tsx
     - apps/mobile/src/features/threads/thread-work-log.tsx
-    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` subpath export.
+    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` and `./forkNo3yMark` subpath exports.
     - packages/shared/package.json
   verify:
     - apps/web/src/__fork_guards__/forkNo3yToolLeaf.test.ts

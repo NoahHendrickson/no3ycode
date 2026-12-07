@@ -11,8 +11,8 @@
  * macOS platform so each one carries the system Liquid Glass tile; the Dock
  * PNG pads the 1024 render onto a transparent 1272 canvas, the standard Mac
  * icon footprint. `--check` renders into memory and fails on any stale file.
- * Web favicons are not rendered here: they are the mark drawn for small sizes
- * (assets/fork/n3-favicon.svg) on a flat tile, committed as rasters.
+ * Web favicons are not rendered here: they are assets/fork/n3-project-icon.svg,
+ * whose squares land on whole pixels at 16 and 32px, committed as rasters.
  */
 
 import * as NodeChildProcess from "node:child_process";
@@ -25,6 +25,7 @@ import { encodePngIco, WINDOWS_ICON_SIZES } from "../scripts/lib/icon-export.ts"
 
 const DESIGN_GENERATION = 26;
 const DOCK_CANVAS_SIZE = 1272;
+const SRGB_PROFILE = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";
 
 const repoRoot = NodePath.resolve(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "..");
 
@@ -68,6 +69,8 @@ function render(source: string, size: number): Buffer {
     ],
     { stdio: "ignore" },
   );
+  // ictool writes some renders in Display P3; Windows and Linux ignore the profile and draw them pale.
+  NodeChildProcess.execFileSync("sips", ["--matchTo", SRGB_PROFILE, output], { stdio: "ignore" });
   return NodeFS.readFileSync(output);
 }
 

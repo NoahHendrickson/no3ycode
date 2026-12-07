@@ -10,6 +10,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
+import { NO3Y_MARK_PATH } from "@t3tools/shared/forkNo3yMark";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -27,10 +28,6 @@ const repoRoot = NodePath.resolve(
 );
 const read = (relativePath: string): string =>
   NodeFS.readFileSync(NodePath.join(repoRoot, relativePath), "utf8");
-
-/** The no3y mark (Figma no3y-code 100:3180), 3 units a cell. */
-const NO3Y_MARK_PATH =
-  "M0 0H3V3H0ZM3 3H6V6H9V3H12V9H9V12H12V15H3V12H6V9H3ZM12 0H15V3H12ZM3 9V12H0V9ZM12 9H15V12H12Z";
 
 type TransformHook = (code: string, id: string) => { code: string; map: null } | null;
 const transform = forkBrandName().transform as TransformHook;
@@ -112,11 +109,11 @@ describe("fork guard: fork-brand-name", () => {
     for (const file of [
       "apps/web/src/overrides/components/T3Wordmark.tsx",
       "apps/mobile/src/components/T3Wordmark.tsx",
-      "apps/mobile/assets/widget/T3Mark.svg",
       "apps/mobile/fork/No3yLaunchMark.tsx",
     ]) {
-      expect(read(file)).toContain(`d="${NO3Y_MARK_PATH}"`);
+      expect(read(file)).toContain("d={NO3Y_MARK_PATH}");
     }
+    expect(read("apps/mobile/assets/widget/T3Mark.svg")).toContain(`d="${NO3Y_MARK_PATH}"`);
     expect(
       read(
         "apps/mobile/modules/t3-agent-notifications/android/src/main/res/drawable/agent_activity_mark.xml",
