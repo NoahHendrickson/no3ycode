@@ -893,7 +893,10 @@ describe("fork guard: fork-composer-shell", () => {
       ':root[data-fork="noahhendrickson-t3code"] [data-fork-composer-banners] {',
     );
     expect(shell).toContain("empty:hidden");
-    expect(composer).toContain("statusChips={props.statusChips}");
+    // A minimized question's chip comes first in the row.
+    expect(composer).toMatch(
+      /statusChips=\{[\s\S]*?<ComposerQuestionChip[\s\S]*?\{props\.statusChips\}/u,
+    );
     // ChatComposer owns the stash pill, so the new agent screen shows it too, and the shell
     // keeps it over the collapsed phone pill.
     expect(composer).toMatch(/persistentChips=\{[\s\S]*?<ComposerStashChip/u);

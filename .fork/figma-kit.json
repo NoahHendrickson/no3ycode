@@ -253,9 +253,9 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "adca5aec02b1d640",
+    "hash": "ba753d72a655d763",
     "node": null,
-    "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use (2026-12-07): it needs the Kit bridge, since its text is Cinnabar"
+    "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use, its Question card (321:626) has no minimize chevron and its Status chip (321:869) no Answer question kind (2026-12-07): they need the Kit bridge, since their text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
     "hash": "e867fdbc9b006d16",

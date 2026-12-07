@@ -17,6 +17,7 @@ export default {
   onAdvance={onAdvance}
   onPrevious={onPrevious}
   onDismiss={onDismiss}
+  onMinimize={onMinimize}
 />`,
   imports: [
     'import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";',
