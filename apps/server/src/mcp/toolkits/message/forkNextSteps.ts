@@ -5,7 +5,11 @@
  */
 import { ForkNextSteps, isListedThreadLineage, OrchestratorMcpFailure } from "@t3tools/contracts";
 import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
-import { FORK_OFFER_NEXT_STEPS_TOOL_NAME, forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
+import {
+  closesForkOffer,
+  FORK_OFFER_NEXT_STEPS_TOOL_NAME,
+  forkOffersOnShell,
+} from "@t3tools/shared/forkNextSteps";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool } from "effect/ai";
@@ -59,9 +63,11 @@ export const forkOfferNextSteps = McpToolAccess.actsAsCaller(
           "Only a project's lead and the threads it started can offer next steps. Say them in your reply instead.",
       });
     }
-    const closes = new Set(input.close);
-    const stillOpen = forkOffersOnShell(caller).filter(
-      (offer) => !offer.steps.some((step) => closes.has(step.label)),
+    const offers = forkOffersOnShell(caller);
+    const stillOpen = offers.filter((offer) => !closesForkOffer(offer, input.close));
+    // Said, not refused: the user may have just clicked or dismissed it.
+    const unknown = input.close.filter(
+      (label) => !offers.some((offer) => closesForkOffer(offer, [label])),
     );
     const open = new Set(stillOpen.flatMap((offer) => offer.steps.map((step) => step.label)));
     // A click sends only the label, so two open steps can't share one.
@@ -72,15 +78,16 @@ export const forkOfferNextSteps = McpToolAccess.actsAsCaller(
         message: `You already offered "${repeated.label}" and it is still open. Put it in \`close\` to replace those steps, or word this one differently.`,
       });
     }
-    const shown =
-      input.steps.length === 0
-        ? "Closed once this turn ends."
-        : "Shown under your reply once this turn ends. Don't repeat the steps.";
-    return {
-      message:
-        open.size === 0
-          ? shown
-          : `${shown} Still open from earlier: ${[...open].map((label) => `"${label}"`).join(", ")}.`,
-    };
+    const quoted = (labels: Iterable<string>) =>
+      Array.from(labels, (label) => `"${label}"`).join(", ");
+    const message = [
+      ...(stillOpen.length < offers.length ? ["Closed once this turn ends."] : []),
+      ...(unknown.length > 0 ? [`No open step is called ${quoted(unknown)}.`] : []),
+      ...(input.steps.length > 0
+        ? ["Shown under your reply once this turn ends. Don't repeat the steps."]
+        : []),
+      ...(open.size > 0 ? [`Still open from earlier: ${quoted(open)}.`] : []),
+    ].join(" ");
+    return { message: message || "Nothing to show or close." };
   }),
 );

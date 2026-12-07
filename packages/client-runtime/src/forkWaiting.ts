@@ -5,7 +5,7 @@
 import {
   type ForkNextStepsOffer,
   isListedThreadLineage,
-  type MessageId,
+  type OrchestrationV2Run,
   type RuntimeRequestId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -73,15 +73,16 @@ function forkWaitingItems(
   ].sort((left, right) => (left.since ?? "").localeCompare(right.since ?? ""));
 }
 
-/** Whether the conversation's latest turn already shows the item's card at its end: the turn that
-    offered it, or the one its thread's report started. */
+/** Whether the chat already ends with everything that waits: its own offer, made by its latest turn.
+    A thread's card can be drawn further up, or not at all under a merge card, so it never counts. */
 export function forkWaitingAtEnd(
-  item: ForkWaitingItem,
-  latest: { readonly runId: string | null; readonly userMessageId: MessageId | null },
+  items: ReadonlyArray<ForkWaitingItem>,
+  runs: ReadonlyArray<Pick<OrchestrationV2Run, "id" | "startedAt" | "status">>,
 ): boolean {
-  return item.own
-    ? item.kind === "offer" && item.offer.runId === latest.runId
-    : latest.userMessageId?.includes(item.threadRef.threadId) === true;
+  const latest = runs.findLast((run) => run.startedAt !== null && run.status !== "rolled_back");
+  return items.every(
+    (item) => item.own && item.kind === "offer" && item.offer.runId === latest?.id,
+  );
 }
 
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */

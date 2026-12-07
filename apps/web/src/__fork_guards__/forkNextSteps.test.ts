@@ -23,8 +23,9 @@ describe("fork guard: fork-next-steps", () => {
 
   it("keeps what waits in reach above the composer", () => {
     const chatView = readSibling("../components/ChatView.tsx");
-    expect(chatView).toContain("{forkWaiting.chip}");
-    expect(chatView).toContain("{forkWaiting.card}");
+    expect(chatView).toContain("<ForkWaitingChip");
+    expect(chatView).toContain("<ForkWaitingCard");
+    expect(readSibling("../components/chat/ChatComposer.tsx")).toContain("{props.forkWaitingCard}");
   });
 
   it("tells the agent which offers are open with each message", () => {

@@ -23,17 +23,17 @@ export const FORK_OFFER_NEXT_STEPS_TOOL_NAME = "offer_next_steps";
 export const FORK_NEXT_STEPS_LOOKBACK = 50;
 
 const decodeCall = Schema.decodeUnknownOption(
-  Schema.Struct({ steps: ForkNextSteps, close: Schema.optional(Schema.Array(Schema.String)) }),
+  Schema.Struct({ steps: ForkNextSteps, close: Schema.Array(Schema.String) }),
 );
 
-/** What a finished `offer_next_steps` call offered and closed (`close` is null in a call from before
-    it was asked for); null for any other call, or one refused. */
+/** What a finished `offer_next_steps` call offered and closed; null for any other call, one refused,
+    or one from before `close`, whose offer any later message closed. */
 export function forkNextStepsCallOf(item: {
   readonly toolName?: string | null | undefined;
   readonly input?: unknown;
   readonly output?: unknown;
   readonly status: OrchestrationV2TurnItemStatus;
-}): { readonly steps: ForkNextSteps; readonly close: ReadonlyArray<string> | null } | null {
+}): { readonly steps: ForkNextSteps; readonly close: ReadonlyArray<string> } | null {
   if (
     item.status !== "completed" ||
     resolveT3McpToolId(item.toolName) !== FORK_OFFER_NEXT_STEPS_TOOL_NAME ||
@@ -41,8 +41,16 @@ export function forkNextStepsCallOf(item: {
   ) {
     return null;
   }
-  const call = Option.getOrNull(decodeCall(item.input));
-  return call === null ? null : { steps: call.steps, close: call.close ?? null };
+  return Option.getOrNull(decodeCall(item.input));
+}
+
+/** Whether a call's `close` names one of the offer's steps, which closes all of it. */
+export function closesForkOffer(
+  offer: Pick<ForkNextStepsOffer, "steps">,
+  labels: Iterable<string>,
+): boolean {
+  const closed = new Set(Array.from(labels, (label) => label.trim()));
+  return offer.steps.some((step) => closed.has(step.label.trim()));
 }
 
 /** A thread's open offers, newest first. */

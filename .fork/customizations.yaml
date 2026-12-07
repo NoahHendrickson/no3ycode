@@ -9058,12 +9058,13 @@
     other message leaves it open (owner, 2026-12-07: "i dont like that questions disappear if i put
     a new message"). Only the agent can tell an answer in words, so each message it gets while offers
     are open ends with a note of them, and of which one the message picks from. Calls from before
-    `close` keep the old rule, any message closes them, so old offers never come back. Clients hold no
-    rule of their own, since each copy of it drifted from the others.
+    `close` open nothing, so old offers never come back. Clients hold no rule of their own, since each
+    copy of it drifted from the others.
     Once the chat moves on, a chip above the composer opens the cards that still wait (ForkWaiting;
     the owner picked it over a card that follows the latest reply): the conversation's offers and,
-    in a project's chat, its threads' offers, questions and approvals. The cards in the chat stay
-    where they are.
+    in a project's chat, its threads' offers, questions and approvals. A thread's card may not be in
+    sight or drawn at all, so what its threads wait on always shows the chip. The cards in the chat
+    stay where they are.
     The agent's own offer sits under the last reply of the turn that made it. A thread's offer also
     shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
     where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
@@ -9082,6 +9083,7 @@
     - apps/mobile/fork/No3yPillButton.tsx
     - apps/mobile/fork/no3yTellThread.ts
     - apps/server/src/mcp/toolkits/message/forkNextSteps.ts
+    - apps/server/src/orchestration-v2/forkNextStepsNote.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.ts
     - apps/web/src/custom/nextSteps/
     - packages/client-runtime/src/forkNextSteps.ts
@@ -9098,6 +9100,7 @@
     - apps/server/src/orchestration-v2/ProviderTurnControlService.ts
     - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
     - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
     - packages/contracts/src/orchestrationV2.ts
     - packages/client-runtime/src/t3ToolSummary.ts

@@ -23,7 +23,7 @@ import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { withForkNextStepsNote } from "./forkOpenNextSteps.ts";
+import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 /* fork:end fork-next-steps */
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 

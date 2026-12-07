@@ -1,5 +1,5 @@
 /** The parts of a card's hold drawn in the timeline — see forkAnsweringHold. */
-import { type ContextType, type ReactNode, use, useLayoutEffect, useRef } from "react";
+import { type ReactNode, use, useLayoutEffect, useRef } from "react";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
@@ -8,13 +8,16 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import "./ForkAnswering.css";
 import type { ForkAnsweringHold } from "./forkAnsweringHold";
 
-/** An open question or approval, held still while the owner answers it. Outside a timeline, where
-    the context is empty, nothing moves it. */
+/** An open question or approval in the timeline, held still while the owner answers it. No box while
+    the request loads. */
 export function ForkAnswering(props: { readonly children: ReactNode }) {
-  const hold = (use(TimelineRowCtx) as ContextType<typeof TimelineRowCtx> | null)
-    ?.forkAnsweringHold;
-  const attach = useStableCallback((card: HTMLDivElement | null) => hold?.attach(card));
-  return <div ref={attach}>{props.children}</div>;
+  const { forkAnsweringHold: hold } = use(TimelineRowCtx);
+  const attach = useStableCallback((card: HTMLDivElement | null) => hold.attach(card));
+  return (
+    <div ref={attach} className="empty:hidden">
+      {props.children}
+    </div>
+  );
 }
 
 /** Empty room past the timeline's end while a held card's rows change, so a status line leaving

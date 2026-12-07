@@ -4,7 +4,9 @@
  * the conversation's open next steps and, in a project's chat, its threads' next steps, questions
  * and approvals. The cards in the chat stay where they are.
  */
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { dismissForkOffer } from "@t3tools/client-runtime/fork-next-steps";
 import {
   createForkWaitingAtom,
   forkWaitingAtEnd,
@@ -17,9 +19,7 @@ import {
   type ForkNextStepsOffer,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { forkOfferDismissedTag, staleForkDismissedTags } from "@t3tools/shared/forkNextSteps";
 import { Atom } from "effect/reactivity";
-import { type ReactNode, useState } from "react";
 
 import { toastManager } from "~/components/ui/toast";
 import { useClientSettings } from "~/hooks/useSettings";
@@ -41,22 +41,23 @@ import {
 } from "./ForkWaitingView";
 
 const waitingAtom = createForkWaitingAtom(environmentThreadShells);
-const NOTHING_ATOM = Atom.make<ReadonlyArray<ForkWaitingItem>>([]);
+/** What waited when the owner opened a conversation's card, which stays open until all of that is
+    dealt with. */
+const openedAtoms = Atom.family((threadKey: string) =>
+  Atom.make<ReadonlySet<string>>(new Set<string>()).pipe(
+    Atom.withLabel(`fork-waiting:opened:${threadKey}`),
+  ),
+);
 
-/** Puts an offer away for good, on every device; its toast takes that back. */
 function useDismissOffer(): (threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) => void {
   const setTag = useOrchestrationCommand(threadEnvironment.setTag);
   return ({ environmentId, threadId }, offer) => {
-    const tag = (name: string, tagged: boolean) =>
-      setTag({ environmentId, input: { threadId, tag: name, tagged } });
-    const dismissed = forkOfferDismissedTag(offer.id);
-    void tag(dismissed, true).then((result) => {
-      if (result._tag !== "Success") return;
-      for (const stale of staleForkDismissedTags(
-        readThreadShell({ environmentId, threadId })?.source.tags,
-      )) {
-        void tag(stale, false);
-      }
+    void dismissForkOffer(offer.id, {
+      setTag: async (tag, tagged) =>
+        (await setTag({ environmentId, input: { threadId, tag, tagged } }))._tag === "Success",
+      readTags: () => readThreadShell({ environmentId, threadId })?.source.tags,
+    }).then((undo) => {
+      if (undo === null) return;
       const toast = toastManager.add({
         /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
         title: "Next steps dismissed",
@@ -65,7 +66,7 @@ function useDismissOffer(): (threadRef: ScopedThreadRef, offer: ForkNextStepsOff
           /* oxlint-enable t3code/no-untranslated-copy */
           onClick: () => {
             toastManager.close(toast);
-            void tag(dismissed, false);
+            undo();
           },
         },
       });
@@ -123,50 +124,52 @@ function WaitingSection(props: {
   );
 }
 
-/** The chip, or the open card, for what waits in `threadRef`'s conversation. There is neither while
-    the chat's latest turn (`runs`) ends with everything that waits. */
-export function useForkWaiting(
-  threadRef: ScopedThreadRef | null,
-  runs: ThreadStructure["runs"],
-  host: ForkThreadHost | null,
-): { readonly chip: ReactNode; readonly card: ReactNode } {
-  const items = useAtomValue(threadRef === null ? NOTHING_ATOM : waitingAtom(threadRef));
-  // What waited when the owner opened the card, which stays open until all of that is dealt with.
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const latest = runs.findLast((run) => run.startedAt !== null);
-  if (threadRef === null || items.length === 0 || latest === undefined) {
-    return { chip: null, card: null };
-  }
-  const label = forkWaitingLabel(items);
-  if (!items.some((item) => opened.has(item.id))) {
-    const atEnd = { runId: latest.id, userMessageId: latest.userMessageId };
-    return {
-      chip: items.every((item) => forkWaitingAtEnd(item, atEnd)) ? null : (
-        <ForkWaitingChipView
-          label={label}
-          onOpen={() => setOpened(new Set(items.map((item) => item.id)))}
-        />
-      ),
-      card: null,
-    };
-  }
-  const onMinimize = () => setOpened(new Set());
-  const several = items.length > 1;
+/** What waits in a conversation, and whether its card is open. */
+function useForkWaiting(threadRef: ScopedThreadRef) {
+  const items = useAtomValue(waitingAtom(threadRef));
+  const openedAtom = openedAtoms(scopedThreadKey(threadRef));
+  const opened = useAtomValue(openedAtom);
+  const setOpened = useAtomSet(openedAtom);
   return {
-    chip: null,
-    card: (
-      <ForkThreadHostContext value={host}>
-        <ForkWaitingCardView several={several ? { label, onMinimize } : null}>
-          {items.map((item) => (
-            <WaitingSection
-              key={item.id}
-              item={item}
-              hostRef={threadRef}
-              onMinimize={several ? undefined : onMinimize}
-            />
-          ))}
-        </ForkWaitingCardView>
-      </ForkThreadHostContext>
-    ),
+    items,
+    open: items.some((item) => opened.has(item.id)),
+    onOpen: () => setOpened(new Set(items.map((item) => item.id))),
+    onMinimize: () => setOpened(new Set<string>()),
   };
+}
+
+/** Opens the card, once the chat no longer ends with what waits. */
+export function ForkWaitingChip(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly runs: ThreadStructure["runs"];
+}) {
+  const { items, open, onOpen } = useForkWaiting(props.threadRef);
+  if (open || forkWaitingAtEnd(items, props.runs)) return null;
+  return <ForkWaitingChipView label={forkWaitingLabel(items)} onOpen={onOpen} />;
+}
+
+/** The open card, above the composer. */
+export function ForkWaitingCard(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly host: ForkThreadHost | null;
+}) {
+  const { items, open, onMinimize } = useForkWaiting(props.threadRef);
+  if (!open) return null;
+  const several = items.length > 1;
+  return (
+    <ForkThreadHostContext value={props.host}>
+      <ForkWaitingCardView
+        several={several ? { label: forkWaitingLabel(items), onMinimize } : null}
+      >
+        {items.map((item) => (
+          <WaitingSection
+            key={item.id}
+            item={item}
+            hostRef={props.threadRef}
+            onMinimize={several ? undefined : onMinimize}
+          />
+        ))}
+      </ForkWaitingCardView>
+    </ForkThreadHostContext>
+  );
 }

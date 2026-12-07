@@ -29,7 +29,7 @@ describe("fork-queued-runs-banner", () => {
   it("mounts the banner in the composer dock, not the timeline footer", () => {
     expect(chatView).toContain("<ForkQueuedRunsBanner");
     expect(chatView).not.toMatch(/<QueuedRunsControl\s/u);
-    expect(chatView).toContain("{hasQueuedTurns ? queuedRunsControl : null}");
+    expect(chatView).toContain("forkQueuedRunsBanner={hasQueuedTurns ? queuedRunsControl : null}");
     const footer = chatView.slice(chatView.indexOf("const timelineFooter ="));
     expect(footer.slice(0, footer.indexOf("\n    );\n"))).not.toContain("queuedRunsControl");
     const dock = composer.slice(composer.indexOf("<ComposerBanner.Column>"));

@@ -76,7 +76,7 @@ import {
 } from "./ContextHandoffDelivery.ts";
 import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { withForkNextStepsNote } from "./forkOpenNextSteps.ts";
+import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 /* fork:end fork-next-steps */
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";

@@ -20,7 +20,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import { withForkNextStepsNote } from "./forkOpenNextSteps.ts";
+import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
 const layerTest = ProjectionStore.layer.pipe(
@@ -268,15 +268,14 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
     }),
   );
 
-  it.effect("keeps offers closed that any message closed before calls said what they close", () =>
+  it.effect("never opens an offer from before calls said what they close", () =>
     Effect.gen(function* () {
       const { run, turn, offer, open } = yield* offeringThread("legacy");
+      yield* run(1, "completed");
       yield* turn(2, "running");
       yield* offer(2, null);
       yield* run(2, "completed");
-      assert.deepEqual(yield* open, [2]);
-      yield* turn(3, "running");
-      assert.deepEqual(yield* open, []);
+      assert.deepEqual(yield* open, [1]);
     }),
   );
 
@@ -292,7 +291,7 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
         withForkNextStepsNote(
           store,
           threadId,
-          { id: MessageId.make("message:told:3"), text },
+          { id: MessageId.make("message:told:3"), role: "user", text },
           text,
         );
       assert.match(
@@ -301,6 +300,8 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
       );
       assert.match(yield* told("and the tab?"), /still open .*"Merge 2", "Leave 2"; "Merge 1"/u);
       assert.equal(yield* told("/compact"), "/compact");
+      // Continue sends no text, and gets its instruction only while there is none.
+      assert.equal(yield* told(""), "");
     }),
   );
 });
