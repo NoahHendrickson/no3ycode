@@ -7478,8 +7478,8 @@
     opens on the side it was held over, or takes the place of that side's pane in
     an open split. The chat takes no drop on a narrow window, beside a docked
     thread, or while it shows a sprint or the new-agent screen. Pinned and shelved (settled,
-    snoozed) threads are neither sources nor targets; draft tabs never take
-    part. Pairs are device-local (custom/splitThreads/splitThreadStore,
+    snoozed) rows are neither sources nor targets, though an open one's chat takes a drop,
+    as it takes Split agent; draft tabs never take part. Pairs are device-local (custom/splitThreads/splitThreadStore,
     localStorage): no server, contract or migration change, so other clients
     and mobile show the two threads as ordinary cards. A thread belongs to at
     most one pair; pairing it again moves it. A pair whose partner is deleted

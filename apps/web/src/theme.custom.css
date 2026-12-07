@@ -3625,6 +3625,13 @@
   opacity: 0;
 }
 
+/* A pair's right half moves over to the left when a card is held on it. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-split-carry]
+  :is([data-fork-split-pair], [data-fork-split-tab-group])
+  :is([data-fork-split-item], [data-fork-split-tab-divider]) {
+  transition: translate 200ms var(--ease-drawer);
+}
+
 /* Over the chat it opens into the pane it would take, naming its thread and the side. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-split-carried-label] {
   position: absolute;
@@ -3867,7 +3874,12 @@
 
   :root[data-fork="noahhendrickson-t3code"] [data-fork-split-carried] *,
   :root[data-fork="noahhendrickson-t3code"][data-fork-split-carry]
-    :is([data-fork-thread-row], [data-fork-thread-tab]) {
+    :is(
+      [data-fork-thread-row],
+      [data-fork-thread-tab],
+      [data-fork-split-item],
+      [data-fork-split-tab-divider]
+    ) {
     transition-duration: 0s !important;
   }
 }
