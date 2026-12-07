@@ -31,6 +31,9 @@ import { NO3Y_PICK_PROJECT_REASON } from "../../../fork/no3yInPlaceProject";
 /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
 import { No3yQueuedRunsBanner } from "../../../fork/No3yQueuedRunsBanner";
 /* fork:end fork-queued-runs-banner */
+/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+import { No3yWaitingCard, useNo3yWaiting } from "../../../fork/No3yWaiting";
+/* fork:end fork-next-steps */
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import {
   isAtomCommandInterrupted,
@@ -1048,10 +1051,24 @@ function ThreadDetailBody(
     pullRequest: no3yPullRequest,
   });
   /* fork:end fork-composer-next-step */
+  /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+  const no3yWaiting = useNo3yWaiting({
+    threadRef: no3yBottomNav ? props.selectedThreadDetailRef : null,
+    keyboardVisible: isKeyboardVisible,
+    blocked:
+      props.activePendingApproval !== null ||
+      props.activePendingUserInput !== null ||
+      threadHandoffClosesComposer(props.selectedThread.handoff),
+  });
+  /* fork:end fork-next-steps */
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  // The next-step pill (fork-composer-next-step) keeps the feed clear of the row too.
+  // The next-step and waiting pills (fork-composer-next-step, fork-next-steps) keep the feed clear of
+  // the row too.
   const showWorkingControl = no3yBottomNav
-    ? no3yStatus !== null || no3yPullRequest !== null || nextStep.step !== null
+    ? no3yStatus !== null ||
+      no3yPullRequest !== null ||
+      nextStep.step !== null ||
+      no3yWaiting?.kind === "pill"
     : floatingStatus !== null;
   /* fork:end no3y-mobile-redesign */
   const showFloatingStatus =
@@ -1899,6 +1916,9 @@ function ThreadDetailBody(
                     no3yStatus={no3yStatus}
                     thread={props.selectedThread}
                     pullRequest={no3yPullRequest}
+                    /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
+                    waiting={no3yWaiting}
+                    /* fork:end fork-next-steps */
                     /* fork:begin fork-composer-next-step — see .fork/customizations.yaml#fork-composer-next-step */
                     nextStep={nextStep.step}
                     onSendNextStep={() =>
@@ -2145,6 +2165,14 @@ function ThreadDetailBody(
                         null}
                       </Animated.View>
                     ) : null}
+                    {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
+                    {no3yWaiting?.kind === "card" ? (
+                      <No3yWaitingCard
+                        items={no3yWaiting.items}
+                        onMinimize={no3yWaiting.onMinimize}
+                      />
+                    ) : null}
+                    {/* fork:end fork-next-steps */}
                     {/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */}
                     {no3yBottomNav && !props.draftMode ? (
                       <No3yQueuedRunsBanner

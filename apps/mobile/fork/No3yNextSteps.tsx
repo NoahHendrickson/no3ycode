@@ -1,7 +1,7 @@
 /**
  * One-click next steps on the phone — see `.fork/customizations.yaml#fork-next-steps`. The Mac's
- * ForkNextSteps: the agent's own offer sits under its reply, a thread's offer under that thread's
- * row in its project's chat. A tap sends the step as the owner's message to the agent that
+ * ForkNextSteps: the agent's own offer sits under its reply, a thread's latest offer under that
+ * thread's row in its project's chat. A tap sends the step as the owner's message to the agent that
  * offered it; a risky one asks in an alert first.
  */
 import { useAtomValue } from "@effect/atom-react";
@@ -20,6 +20,7 @@ import {
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
+import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -35,10 +36,11 @@ import { tellNo3yThread } from "./no3yTellThread";
 
 type OfferThread = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
-function openOffer(thread: OfferThread): ForkNextStepsOffer | undefined {
-  return appAtomRegistry.get(
+function isOpen(thread: OfferThread, offer: ForkNextStepsOffer): boolean {
+  const shell = appAtomRegistry.get(
     environmentThreadShells.threadShellAtom(scopeThreadRef(thread.environmentId, thread.threadId)),
-  )?.source.forkNextSteps;
+  );
+  return shell !== null && forkOffersOnShell(shell.source).some(({ id }) => id === offer.id);
 }
 
 async function sendStep(thread: OfferThread, offer: ForkNextStepsOffer, index: number) {
@@ -50,11 +52,12 @@ async function sendStep(thread: OfferThread, offer: ForkNextStepsOffer, index: n
 
 /** The offer can close while its alert is up, such as when the owner answers on the Mac. */
 function confirmStep(thread: OfferThread, offer: ForkNextStepsOffer, index: number) {
-  if (openOffer(thread)?.id === offer.id) void sendStep(thread, offer, index);
+  if (isOpen(thread, offer)) void sendStep(thread, offer, index);
   else Dialog.alert("Nothing was sent", "Those steps closed before you confirmed.");
 }
 
-function NextStepsCard(props: {
+/** An offer's steps, for a card of the caller's own. */
+export function No3yNextStepRows(props: {
   readonly thread: OfferThread;
   readonly offer: ForkNextStepsOffer;
 }) {
@@ -78,7 +81,7 @@ function NextStepsCard(props: {
     });
   };
   return (
-    <No3yGlassCard palette={palette}>
+    <>
       {offer.steps.map((step, index) => {
         const label = picked?.index === index ? forkPickedLabel(picked) : step.button;
         return (
@@ -128,17 +131,27 @@ function NextStepsCard(props: {
           </View>
         );
       })}
-    </No3yGlassCard>
+    </>
   );
 }
 
-/** The thread's open offer; with `runId`, only where that turn made it. */
+/** The thread's latest open offer, or with `runId` the one that turn made. */
 export function No3yNextSteps(props: OfferThread & { readonly runId?: RunId | null }) {
+  const { runId } = props;
+  const { themeAppearance } = useAppearancePreferences();
   const offer = useAtomValue(
     environmentThreadShells.threadShellAtom(scopeThreadRef(props.environmentId, props.threadId)),
-    (shell) => shell?.source.forkNextSteps,
+    (shell) =>
+      shell === null
+        ? undefined
+        : forkOffersOnShell(shell.source).find(
+            (candidate) => runId === undefined || candidate.runId === runId,
+          ),
   );
   if (offer === undefined) return null;
-  if (props.runId !== undefined && offer.runId !== props.runId) return null;
-  return <NextStepsCard thread={props} offer={offer} />;
+  return (
+    <No3yGlassCard palette={flatGlassPalette(themeAppearance)}>
+      <No3yNextStepRows thread={props} offer={offer} />
+    </No3yGlassCard>
+  );
 }

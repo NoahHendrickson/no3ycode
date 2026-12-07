@@ -26,6 +26,9 @@ describe("fork guard: fork-next-steps", () => {
     expect(chatView).toContain("<ForkWaitingChip");
     expect(chatView).toContain("<ForkWaitingCard");
     expect(readSibling("../components/chat/ChatComposer.tsx")).toContain("{props.forkWaitingCard}");
+    const phone = readSibling("../../../mobile/src/features/threads/ThreadDetailScreen.tsx");
+    expect(phone).toContain("waiting={no3yWaiting}");
+    expect(phone).toContain("<No3yWaitingCard");
   });
 
   it("tells the agent which offers are open with each message", () => {
