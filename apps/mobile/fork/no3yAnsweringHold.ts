@@ -145,10 +145,11 @@ export function no3yAnswering(
       if (holds()) leave();
     },
     typing: (next) => {
-      if (next) begin(listRef, rowId, cards);
+      if (next && !holds()) begin(listRef, rowId, cards);
       if (!holds()) return;
       typing = next;
-      if (!next) leave();
+      if (next) clearTimeout(leaving);
+      else leave();
     },
     sending: () => {
       const sentAt = touches;

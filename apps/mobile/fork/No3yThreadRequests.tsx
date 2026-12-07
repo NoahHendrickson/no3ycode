@@ -410,6 +410,8 @@ function TypedAnswer(props: {
       returnKeyType={props.last ? "send" : "next"}
       onChangeText={(text) => {
         nativeText.current = text;
+        // A tap on another card took the hold. A correction committed on blur must not take it back.
+        if (input.current?.isFocused()) answering.typing(true);
         props.onChangeText(text);
       }}
       onSubmitEditing={props.onSubmit}
