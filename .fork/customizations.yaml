@@ -4975,7 +4975,7 @@
 - id: fork-popup-surface
   intent: >
     Popup menus (menu and submenu, select, combobox and popover popups — the
-    model picker among them), glass tooltips and the Usage dialog open on one
+    model picker among them) and glass tooltips open on one
     frosted material in dark (except a Flat Glass started thread's composer
     menus, which set the tokens below to an opaque fill; fork-composer-shell): an 8% contrast-foreground wash over a 45%
     --popover tint, blurred at 28px and saturated at 1.4 (upstream's
@@ -5000,7 +5000,7 @@
     and no per-surface carve-out: the project
     header's menu, the Usage overlay and the Dictate tooltip are on it by
     their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
-    fill in every theme, and popups opened from a dialog are solid on
+    fill in every theme, and popups opened from a dialog or sheet are solid on
     --popover (owner, 2026-12-07); only whole-window vibrancy keeps its
     material for both. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
@@ -5021,15 +5021,13 @@
     ThreadDetailsPanel and ThreadDetailsCard (fenced props), so the fill, the
     opening rule and the cutout query match locally; a :has() on :root
     would widen style invalidation to the whole document while a thread
-    streams. The dialog
-    arm of the clear skips the one dialog that carries dropdown-glass.
-    Generic surface-glass overlays still
+    streams. Generic surface-glass overlays still
     use the context-chip fill over --fork-popup-glass-floor — the stage as
     it reads on screen, measured, opaque — with the context-chip hover fill
     on glass buttons. Dark only; light keeps upstream's glass. Keyed on
     upstream's popup data-slot names, no upstream fence. One selector arm
     per primitive, because each stamps dropdown-glass on a different node:
-    menu, popover, tooltip and dialog on the popup itself, select on a
+    menu, popover and tooltip on the popup itself, select on a
     child of it, combobox on the wrapper span around it; toasts and the
     timeline's own glass keep upstream's recipe. Menu, select and combobox
     rows hover with the selected row's 8% foreground wash (12% on a
@@ -5156,8 +5154,8 @@
 
 - id: fork-glass-popup-cutout
   intent: >
-    Under Glass, popups (menu, select, combobox, popover, glass tooltip,
-    the Usage dialog — the fork-popup-surface arms — upstream's Settings
+    Under Glass, popups (menu, select, combobox, popover, glass tooltip —
+    the fork-popup-surface arms — upstream's Settings
     and Usage route modals, the command palette and confirm dialogs
     (dialog-glass), and, in a started thread, the thread details
     card opened as a popover) read as the same live
@@ -5197,7 +5195,7 @@
     (fork-glass-new-agent-stage). One wholly inside an opaque Settings
     picture (any draft's) is stamped data-fork-glass-over-picture and blurs
     that picture under the composer's tint instead. A popup opened from a
-    dialog sits on the dialog, so it takes neither stamp. In sidebar-only
+    dialog or sheet sits on that surface, so it takes neither stamp. In sidebar-only
     Liquid Glass mode dialogs and the popups opened from them are solid
     (fork-popup-surface) and never cut or stamped, and dialog and sheet
     backdrops transition only opacity in every mode, so a mask never slides

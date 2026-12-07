@@ -2905,7 +2905,7 @@
 
 /* ── Popup frost (fork-popup-surface) ────────────────────────────────────────
    Menus, selects, comboboxes, popovers (the model picker among them), glass
-   tooltips and the Usage dialog open on one frosted material: a thin white
+   tooltips open on one frosted material: a thin white
    wash over a light --popover tint, blurred well past upstream's
    dropdown-glass (28px, not 12) so what is behind reads as texture, not as
    text, and saturated so the popup takes on the colour of whatever it opens
@@ -2921,7 +2921,7 @@
    popup (theme.custom.palettes.css, custom/forkGlassPopupCutout.ts).
 
    Where the utility sits differs per primitive, so the selector has one arm
-   per shape: menu, popover, tooltip and dialog carry `dropdown-glass` on the
+   per shape: menu, popover and tooltip carry `dropdown-glass` on the
    popup element itself (a submenu's popup is slotted `menu-sub-content` —
    MenuSubPopup overwrites the slot — so it needs its own name in the arm), select on a child of the popup, and combobox on the
    wrapper span around the popup (components/ui/combobox.tsx). Toasts and the
@@ -2976,8 +2976,7 @@
       [data-slot="menu-popup"],
       [data-slot="menu-sub-content"],
       [data-slot="popover-popup"],
-      [data-slot="tooltip-popup"],
-      [data-slot="dialog-popup"]
+      [data-slot="tooltip-popup"]
     ).dropdown-glass,
     [data-slot="select-popup"] > .dropdown-glass,
     .dropdown-glass:has(> [data-slot="combobox-popup"]),
@@ -2989,9 +2988,10 @@
   backdrop-filter: var(--fork-popup-filter);
 }
 
-/* Dialogs are solid, and so are the menus opened from them (owner, 2026-12-07): upstream's 80%
-   fill let the page read through, since no blur shows over the native glass. Whole-window
-   vibrancy (theme.custom.palettes.css) still paints its own material, cut clear of the page. */
+/* Dialogs are solid, and so are the menus opened from them or a sheet (owner, 2026-12-07):
+   upstream's 80% fill let the page read through, since no blur shows over the native glass.
+   Whole-window vibrancy (theme.custom.palettes.css) still paints its own material, cut clear of
+   the page. */
 :root[data-fork="noahhendrickson-t3code"] {
   & .dialog-glass {
     --glass-opacity: 100%;
@@ -2999,7 +2999,13 @@
     backdrop-filter: none;
   }
 
-  & [data-slot$="dialog-backdrop"] ~ [data-base-ui-portal] {
+  &
+    :is(
+      [data-slot$="dialog-backdrop"],
+      [data-slot$="dialog-viewport"],
+      [data-slot="sheet-viewport"]
+    )
+    ~ [data-base-ui-portal] {
     --glass-opacity: 100%;
     --fork-popup-fill: var(--popover);
     --fork-popup-filter: none;

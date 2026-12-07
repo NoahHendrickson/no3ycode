@@ -43,11 +43,20 @@ import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
 /** The root while a new agent's picture is switched off. */
 const PICTURE_OFF = `[${FORK_GLASS_PICTURE_OFF_ATTRIBUTE}="off"]`;
 
-/** The Settings and Usage route modals (AppRouteModal), which carry no dropdown-glass. */
+/** Base UI's portal node, which nests a portal opened from inside it. */
+const PORTAL_SELECTOR = "[data-base-ui-portal]";
+
+/** A portal opened from a dialog or sheet, whose popups sit on that surface, not on the sidebar's
+    glass or a draft's picture. theme.custom.css paints them solid through the same selector. A
+    nested sheet or command dialog renders no backdrop, and a route modal's viewport has no slot. */
+export const MODAL_CHILD_PORTAL_SELECTOR = `:is([data-slot$="dialog-backdrop"], [data-slot$="dialog-viewport"], [data-slot="sheet-viewport"]) ~ ${PORTAL_SELECTOR}`;
+export const NOT_OPENED_FROM_MODAL = `:not(${MODAL_CHILD_PORTAL_SELECTOR} *)`;
+
+/** The Settings and Usage route modals (AppRouteModal). */
 const ROUTE_MODAL_ARM = '[data-slot="dialog-popup"][data-app-modal]';
 
 const POPUP_ARMS = [
-  ':is([data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="popover-popup"], [data-slot="tooltip-popup"], [data-slot="dialog-popup"]).dropdown-glass',
+  ':is([data-slot="menu-popup"], [data-slot="menu-sub-content"], [data-slot="popover-popup"], [data-slot="tooltip-popup"]).dropdown-glass',
   '[data-slot="select-popup"] > .dropdown-glass',
   '.dropdown-glass:has(> [data-slot="combobox-popup"])',
   // The thread details card, popover-presented where nothing is frosted: the
@@ -57,19 +66,20 @@ const POPUP_ARMS = [
 ];
 
 /** The command palette and every other dialog, on dialog-glass. */
-const DIALOG_ARM = '.dialog-glass:not(.dropdown-glass)[data-slot$="dialog-popup"]';
+const DIALOG_ARM = '.dialog-glass[data-slot$="dialog-popup"]';
 
 /** Where each primitive puts `dropdown-glass` — the arms of the popup rule. */
 export const FORK_GLASS_POPUP_SELECTOR = [...POPUP_ARMS, DIALOG_ARM, ROUTE_MODAL_ARM].join(", ");
 
 /** Sidebar mode also takes plain tooltips, so one over the docked sidebar wears its glass too. It
-    leaves dialogs and route modals out (both are solid there); glass row hover cards stay matched so
-    one over a native-glass Threads panel still stamps solid, while sidebar-side holes are skipped. */
+    leaves out dialogs, route modals and popups opened from a modal (all solid there); glass row
+    hover cards stay matched so one over a native-glass Threads panel still stamps solid, while
+    sidebar-side holes are skipped. */
 const ROW_HOVER_CARD_ATTRIBUTE = "data-fork-row-hover-card";
-const SIDEBAR_MODE_POPUP_SELECTOR = [
+const SIDEBAR_MODE_POPUP_SELECTOR = `:is(${[
   ...POPUP_ARMS,
   `[data-slot="tooltip-popup"]:not(.dropdown-glass):not([${ROW_HOVER_CARD_ATTRIBUTE}])`,
-].join(", ");
+].join(", ")})${NOT_OPENED_FROM_MODAL}`;
 
 /**
  * ChatView's root while its composer is a new-agent draft: the picture card's
@@ -81,16 +91,6 @@ const DRAFT_CARD_SELECTOR = `:root:not(${PICTURE_OFF}) [data-chat-column-maximiz
 
 /** Each opaque Settings picture drawn in place of the portrait, one per draft that shows one. */
 const OPAQUE_PICTURE_SELECTOR = `:root${PICTURE_OFF} [data-fork-opaque-backdrop]`;
-
-/** Base UI's portal node, which nests a portal opened from inside it. */
-const PORTAL_SELECTOR = "[data-base-ui-portal]";
-
-/** A portal opened from inside a dialog, as theme.custom.css spells it to paint its menus solid. */
-const DIALOG_CHILD_PORTAL_SELECTOR = `[data-slot$="dialog-backdrop"] ~ ${PORTAL_SELECTOR}`;
-
-/** Such a popup sits on the dialog, not on the sidebar's glass or a draft's picture. */
-export const isOpenedFromDialog = (popup: Element) =>
-  popup.closest(DIALOG_CHILD_PORTAL_SELECTOR) !== null;
 
 /* Liquid Glass sits behind the docked sidebar and, on a new agent's draft, behind each popup the
    draft glass took (forkDraftLiquidGlass.ts). A popup over either is cut through to it ("glass");
@@ -461,7 +461,6 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         // A closing popup keeps its stamp and gives its hole back, as in window mode.
         if (hole === null) continue;
         if (mode === "sidebar") {
-          if (isOpenedFromDialog(popup)) continue;
           const isRowHoverCard = popup.hasAttribute(ROW_HOVER_CARD_ATTRIBUTE);
           const stamp = popup.hasAttribute(DRAFT_GLASS_POPUP_ATTRIBUTE)
             ? "glass"
@@ -481,7 +480,7 @@ function startCutout(body: HTMLElement, appRoot: HTMLElement, mode: CutoutMode):
         }
         stages ??= draftStages(appRoot);
         // The frost layer paints only on dropdown-glass (theme.custom.glass.css).
-        const frosts = popup.classList.contains("dropdown-glass") && !isOpenedFromDialog(popup);
+        const frosts = popup.matches(`.dropdown-glass${NOT_OPENED_FROM_MODAL}`);
         if (!frost(popup, hole, frosts ? stages : [])) measuredHoles.push(hole);
       }
     }

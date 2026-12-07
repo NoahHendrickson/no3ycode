@@ -148,17 +148,17 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(scene.root.style.getPropertyValue("mask-image")).toContain("svg");
   });
 
-  it("never cuts a dialog for a menu opened from it", () => {
+  it.each(["dialog", "sheet"])("never cuts a %s for a menu opened from it", (surface) => {
     using scene = stage();
     liquidGlass();
     const menu = scene.open(40);
     const menuPortal = menu.closest("[data-base-ui-portal]")!;
-    const dialogPortal = document.createElement("div");
-    dialogPortal.setAttribute("data-base-ui-portal", "");
-    dialogPortal.innerHTML = `<div data-slot="dialog-backdrop"></div><div data-slot="dialog-viewport"></div>`;
-    menuPortal.replaceWith(dialogPortal);
-    dialogPortal.append(menuPortal);
-    using _dialog = { [Symbol.dispose]: () => dialogPortal.remove() };
+    const modalPortal = document.createElement("div");
+    modalPortal.setAttribute("data-base-ui-portal", "");
+    modalPortal.innerHTML = `<div data-slot="${surface}-viewport"></div>`;
+    menuPortal.replaceWith(modalPortal);
+    modalPortal.append(menuPortal);
+    using _modal = { [Symbol.dispose]: () => modalPortal.remove() };
     syncForkGlassPopupCutout("sidebar");
     expect(menu.hasAttribute(MARK)).toBe(false);
     expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
