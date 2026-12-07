@@ -480,7 +480,7 @@ export function No3yHostThreadsSheet({
           />
         </View>
       ) : null}
-      {activeSegment !== "threads" || items.length === 0 ? (
+      {activeSegment !== "threads" ? (
         <View style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 18) + 18 }}>
           <Quiet palette={palette}>{emptyMessage}</Quiet>
         </View>
@@ -495,6 +495,7 @@ export function No3yHostThreadsSheet({
               renderItem={renderItem}
               keyExtractor={(item) => item.key}
               getItemType={(item) => item.type}
+              ListEmptyComponent={<Quiet palette={palette}>{emptyMessage}</Quiet>}
               estimatedItemSize={ESTIMATED_HOST_SHEET_ROW_HEIGHT}
               drawDistance={HOST_SHEET_DRAW_DISTANCE}
               recycleItems

@@ -28,12 +28,7 @@ export function NativeColumnContent(props: {
     // A hidden tab's insets lack the bars UIKit lays out only for the selected tab.
     if (tabActivity && !tabActivity.isActive()) return;
     /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-    setMeasured((current) => {
-      const effective =
-        current ??
-        (props.column === undefined ? null : (shared?.byColumn.get(props.column) ?? null));
-      return Equal.equals(effective, next) ? current : next;
-    });
+    setMeasured((current) => (Equal.equals(current, next) ? current : next));
     if (
       props.column !== undefined &&
       !Equal.equals(shared?.byColumn.get(props.column) ?? null, next)

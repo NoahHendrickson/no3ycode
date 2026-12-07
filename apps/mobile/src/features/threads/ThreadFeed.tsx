@@ -4561,6 +4561,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     workspaceRoot: props.workspaceRoot,
     threadTitle: props.threadTitle,
     revealReplyActionsRunId,
+    previewTunnelOff,
   });
   /* fork:end fork-perf-optimizations */
   const onLoadGap = props.historyControls?.onLoadGap;
@@ -4714,7 +4715,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         const anchorTop = state.elementAtIndex(anchorIndex)?.getBoundingClientRect().top;
         const positions = new Map<string, number>();
         for (let i = state.startBuffered; i <= state.endBuffered; i++) {
-          const item = groupedFeed[i];
+          /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+          // Stable extraData keeps older rows' closures, so read the list's live rows here.
+          const item = (state.data as ReadonlyArray<ThreadFeedRow>)[i];
+          /* fork:end fork-perf-optimizations */
           if (!item) continue;
           const displayed =
             disclosureMotionRef.current &&
@@ -4822,7 +4826,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     const list = listRef.current;
     if (expandedWorkRows[rowId] && list) {
       const anchor = list.anchorVisibleContent({ key: anchorKey, hold: false });
-      const nextKey = groupedFeed[groupedFeed.findIndex((item) => item.id === anchorKey) + 1]?.id;
+      /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+      const rows = list.getState().data as ReadonlyArray<ThreadFeedRow>;
+      const nextKey = rows[rows.findIndex((item) => item.id === anchorKey) + 1]?.id;
+      /* fork:end fork-perf-optimizations */
       // Once the message top is scrolled away, collapse toward it like the web: what follows stays put.
       if (anchor && anchor.offset > 0 && nextKey) {
         onToggleWorkRow(rowId, nextKey);
