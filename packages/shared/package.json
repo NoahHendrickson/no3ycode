@@ -475,6 +475,10 @@
       "types": "./src/forkCoordinatorGlyph.ts",
       "import": "./src/forkCoordinatorGlyph.ts"
     },
+    "./forkNo3yMark": {
+      "types": "./src/forkNo3yMark.ts",
+      "import": "./src/forkNo3yMark.ts"
+    },
     "./forkNo3yToolLeaf": {
       "types": "./src/forkNo3yToolLeaf.ts",
       "import": "./src/forkNo3yToolLeaf.ts"

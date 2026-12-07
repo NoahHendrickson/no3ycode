@@ -442,7 +442,7 @@
     first V2 launch carries the fork's drafts over and never upstream's.
     The fork presents as "no3y Code": bundle id com.t3tools.t3code.fork,
     installs as "no3y Code.app", ships no3y-Code-* artifacts, packages the
-    pixel leaf mark from assets/fork on all three platforms (plus web splash
+    white pixel mark from assets/fork on all three platforms (plus web splash
     and favicon), and keeps all filesystem state under ~/.t3-fork. The bundle
     id and the base directory are the stable identities and must never change
     across display renames; display strings are safe to rename precisely
@@ -477,12 +477,12 @@
     points at the fork's own constant instead of upstream's "T3 Code". Splash and favicon also ship from assets/fork (copied into
     apps/web/public for local/dev and into the packaged desktop client at
     build time via FORK_WEB_ICON_ASSETS + the shared applyWebIconOverrides
-    path). The app icon and favicon are the pixel leaf (Figma t3-fork
-    fZRyRTZJtLKwuq8rj2SLg4 755:6703): nine paths, one per colour, drawn
-    identically everywhere. The Icon Composer projects in
+    path). The app icon and favicon are the white pixel mark (Figma no3y-code
+    1qVCaK2XuosbVJtYqa3n0n 100:3180): 13 squares on a 5x5 grid, traced as one
+    outline (@t3tools/shared/forkNo3yMark) so touching squares leave no seams. The Icon Composer projects in
     assets/fork/app-icon.icon and assets/fork/dev-app-icon.icon are its
-    app-icon source of truth, the leaf placed as in that frame on a solid
-    tile: #08B776 green for production, orange for development so installed
+    app-icon source of truth, the mark placed as in that frame on a solid
+    tile: #00DECE teal for production, orange for development so installed
     variants remain distinguishable in the Dock. Glass is off for the mark
     layer, which would smear the pixel cells; the tile still takes it. Every
     app-icon raster, including the Linux PNG, the Windows ICO, the 192/512
@@ -492,17 +492,14 @@
     the same artwork. The macOS Dock exports add only a transparent outer
     canvas around the rendered artwork, matching the standard Mac icon
     footprint. The local dev splash uses the orange family, while packaged
-    builds stamp the green production family. The project icon is the bare
-    leaf with no tile (assets/fork/n3-project-icon.svg, the same paths
-    cropped to the leaf, with a black outline). Web favicons are a separate 15-square redraw of the
-    leaf (Figma Noey-Brand h7PWAQCOhl8NwRoFTs3Cbu 158:5247 with its top and
-    left end caps restored, outline and highlights matched to the full leaf)
-    in assets/fork/n3-favicon.svg: the full leaf's 21 squares cannot land on
-    whole pixels at 16 or 32px, these land on exactly 1 and 2. The 32px
-    raster is centred; the 16px one sits 1px off centre, as 15 in 16 must. The n3-web-favicon* rasters (with
+    builds stamp the teal production family. The project icon
+    (assets/fork/n3-project-icon.svg) is the mark on a flat rounded teal tile,
+    slightly larger than in the app icon so its squares land on exactly 2 and
+    4 pixels at 16 and 32px; the tile stays because a bare white mark vanishes
+    on light tabs. Web favicons are the same drawing. The n3-web-favicon* rasters (with
     apps/web/public copies) are rendered from it; export-icons.ts leaves
-    them alone. The iOS launch screen shows the same leaf
-    (no3y-launch-leaf). Filenames
+    them alone. The iOS launch screen shows the same mark
+    (no3y-launch-mark). Filenames
     still say n3-* for path stability. t3.json's
     iconPath points at n3-project-icon.svg, never upstream's
     assets/dev/blueprint-*. The apple-touch icons keep the tile because iOS
@@ -554,7 +551,7 @@
     - assets/fork/n3-web-favicon-32x32.png
     - assets/fork/n3-web-favicon.ico
     - assets/fork/n3-project-icon.svg
-    - assets/fork/n3-favicon.svg
+    - packages/shared/src/forkNo3yMark.ts
   shadows: []
   watch:
     - apps/desktop/src/window/DesktopApplicationMenu.test.ts
@@ -678,10 +675,9 @@
     English in every other locale. The fork's copy is English-first; this
     keeps the name right everywhere instead of translated.
     Upstream's "T3" letter glyph (T3Wordmark), which heads the standalone
-    auth pages, is shadowed with the no3y flower as currentColor line art: the outline cells of
-    assets/fork/n3-favicon.svg merged into row runs, the same path in the
-    web shadow, the mobile T3Wordmark and the widget T3Mark.svg (the guard
-    derives it from the favicon). The auth header spells "no3y Code" beside
+    auth pages, is shadowed with the no3y mark in currentColor,
+    the same path in the web shadow, the mobile T3Wordmark and the widget
+    T3Mark.svg. The auth header spells "no3y Code" beside
     it. Mobile also shows "no3y Code" in its header title, the no3y tile on
     its loading screen (preview builds share the production tile), and
     "no3y" as the widget's app name ("Open no3y"). Native copy that Expo
@@ -689,9 +685,9 @@
     gallery descriptions) takes the same rename in fork/identity.ts's
     no3yNativeConfig, limited by key to display fields so build inputs such
     as file paths stay untouched, and the Android agent-notification status-bar icon is
-    the same flower path. The iOS widgets bundle
+    the same path. The iOS widgets bundle
     through expo-widgets' own Metro config, outside the rewrite, so their
-    fallback copy and their T3Mark.svg logo (the flower, centred in the 1.5:1
+    fallback copy and their T3Mark.svg logo (the mark, centred in the 1.5:1
     frame they draw it in) are edited in place.
     Not bundled, so edited in place: public/manifest.webmanifest and the
     macOS permission prompts (local network, screen capture, camera) in
@@ -788,7 +784,7 @@
     Hugeicons-shaped constant in @t3tools/shared/forkNo3yToolLeaf, drawn by
     the fork's glyph renderers (HugeGlyph on web, No3yWorkLogIcon/HugeIcon
     on mobile), so it takes each row's ink, size and stroke like its
-    neighbours. The no3y flower (T3Wordmark) stays the brand mark on the
+    neighbours. The no3y mark (T3Wordmark) stays the brand mark on the
     auth pages, the mobile header, the widgets and the Android notification
     icon.
   tier: 4
@@ -800,7 +796,7 @@
     - apps/web/src/components/chat/TimelineToolActivityIcon.tsx
     - apps/web/src/components/chat/V2LifecycleRow.tsx
     - apps/mobile/src/features/threads/thread-work-log.tsx
-    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` subpath export.
+    # Unfenced (strict JSON): the `./forkNo3yToolLeaf` and `./forkNo3yMark` subpath exports.
     - packages/shared/package.json
   verify:
     - apps/web/src/__fork_guards__/forkNo3yToolLeaf.test.ts
@@ -5913,8 +5909,8 @@
   intent: >
     The mobile app builds as no3y Code, signed by the fork owner's Apple team
     (4WDT6B6JDX) under com.noahhendrickson.no3ycode (.dev / .preview for the
-    other variants), with the fork's app icons and, on iOS, the leaf
-    launch screen (no3y-launch-leaf). Ping's team, bundle IDs, linked
+    other variants), with the fork's app icons and, on iOS, its own
+    launch screen (no3y-launch-mark). Ping's team, bundle IDs, linked
     domains (clerk.t3.codes, app.t3.codes) and Expo project cannot sign or
     serve a different bundle, so they are swapped out or dropped, and OTA
     updates stay off until the fork has its own Expo project.
@@ -9595,40 +9591,31 @@
   verify:
     - apps/web/src/__fork_guards__/forkTabs.test.ts
 
-- id: no3y-launch-leaf
+- id: no3y-launch-mark
   intent: >
-    A cold launch of the no3y iPhone app opens on the pixel leaf mark from the
-    app icon. The iOS launch screen is the leaf at 147pt (7pt a cell) on the
-    leaves' outline green (#005236, the left leaf's green darkened, not the
-    icon's #182E26) (fork/identity.ts sets expo-splash-screen's iOS
-    options). fork/no3yLeafMark.ts is the one source for the mark: the top
-    leaf on its 21-cell grid, turned a quarter at a time for the others, in
-    the one paint order that rests as the logo (bottom, right, top, left).
-    fork/assets/no3y-splash-leaf.png is rendered from it at 21px a cell by
-    `node .fork/export-launch-leaf.ts` (`--check` fails on a stale PNG). The
-    JS overlay (fork/No3yLaunchLeaf.tsx, mounted in App.tsx) draws the same
-    frame, hides the native splash under it, and if the app is still loading
-    after 180ms spins on the UI thread: each leaf laps once clockwise, up
-    into one stack at the top and on round to its place, resting between
-    spins. When the first screen is ready (where SplashScreenCoordinator
-    hides the splash) it scales up and fades at once, a spin under way
-    playing on beneath it, so it never delays the app (fork/no3yLaunch.ts).
+    A cold launch of the no3y iPhone app opens on the app icon's white pixel
+    mark, 150pt wide (30pt a cell), on the icon's teal (#00DECE), in light and
+    dark (owner, 2026-12-07; fork/identity.ts sets expo-splash-screen's iOS
+    options). fork/assets/no3y-splash-mark.png is the mark at 3x. The JS
+    overlay (fork/No3yLaunchMark.tsx, mounted in App.tsx) draws the same frame
+    and hides the native splash under it. The mark stays still while the app
+    loads (owner's pick). When the first screen is ready (where
+    SplashScreenCoordinator hides the splash) it scales up and fades at once,
+    so it never delays the app (fork/no3yLaunch.ts).
     Once per process, so returning from the background does not replay it;
     Reduce Motion only fades; iPad, Android and upstream's identity build
     skip it. The app icons are not touched here.
   tier: 3
   files:
-    - apps/mobile/fork/No3yLaunchLeaf.tsx
-    - apps/mobile/fork/no3yLeafMark.ts
+    - apps/mobile/fork/No3yLaunchMark.tsx
     - apps/mobile/fork/no3yLaunch.ts
     - apps/mobile/fork/no3yLaunch.test.ts
-    - apps/mobile/fork/assets/no3y-splash-leaf.png
-    - .fork/export-launch-leaf.ts
+    - apps/mobile/fork/assets/no3y-splash-mark.png
   shadows: []
   watch:
     - apps/mobile/src/App.tsx
   verify:
-    - apps/web/src/__fork_guards__/no3yLaunchLeaf.test.ts
+    - apps/web/src/__fork_guards__/no3yLaunchMark.test.ts
     - apps/mobile/fork/no3yLaunch.test.ts
     - apps/mobile/fork/identity.test.ts
 - id: no3y-prompt-stash
