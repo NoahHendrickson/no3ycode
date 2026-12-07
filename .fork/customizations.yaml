@@ -11561,6 +11561,8 @@
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
+    # Fenced: typing a question's answer keeps the caret; the clamp is for the prompt only.
+    - apps/web/src/components/ChatView.browser.test.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/DiffPanel.tsx
     - apps/desktop/src/preload.ts

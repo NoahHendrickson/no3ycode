@@ -1745,7 +1745,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     promptRef.current = prompt;
   }, [isLiteralPendingAnswer, prompt, promptRef]);
   /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-  if (!isLiteralPendingAnswer) {
+  // While a question is open the caret is in its answer, not in the prompt.
+  if (!activePendingProgress) {
     const clampedCursor = clampCollapsedComposerCursor(prompt, composerCursor);
     if (clampedCursor !== composerCursor) {
       setComposerCursor(clampedCursor);
