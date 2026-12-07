@@ -15,6 +15,7 @@ import { ComboboxTrigger } from "~/components/ui/combobox";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { useProjects } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
@@ -118,20 +119,20 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
   const { environmentId, projectId } = sprint;
   const id = useId();
   const addTrigger = useRef<HTMLButtonElement>(null);
+  const here = useProjects().filter((project) => project.environmentId === environmentId);
   const { projects, rows } = useSprintProjectChoices();
   const file = useSprintFile(
     { environmentId, threadId: sprint.id },
     sprint.worktreePath,
     SPRINT_PROJECTS_FILE,
   );
-  /** One save at a time: each reads the file fresh, and two at once would drop one's line. */
-  const saves = useRef<Promise<void>>(Promise.resolve());
 
-  const here = projects.filter((project) => project.environmentId === environmentId);
+  // Archived folders too: one the project already touches still shows.
   const base = here.find((project) => project.id === projectId);
-  const choices = here.filter((project) => project.id !== projectId);
-  const known = choices.map(asListed);
-  const listed = listedSprintProjects(file.contents ?? "", known).filter(
+  const choices = projects.filter(
+    (project) => project.environmentId === environmentId && project.id !== projectId,
+  );
+  const listed = listedSprintProjects(file.contents ?? "").filter(
     (project) => project.id !== projectId,
   );
   const choiceByKey = new Map(choices.map((project) => [projectKeyOf(project), project]));
@@ -139,22 +140,20 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
     .filter((project) => listed.some((other) => other.id === project.id))
     .map(projectKeyOf);
 
-  const change = (edit: (current: string) => string) => {
-    saves.current = saves.current.then(async () => {
-      if (await file.rewrite(edit)) return;
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: "Could not change the folders",
-          description: "PROJECTS.md was not changed. Try again.",
-        }),
-      );
-    });
+  const change = async (edit: (current: string) => string) => {
+    if (await file.rewrite(edit)) return;
+    toastManager.add(
+      stackedThreadToast({
+        type: "error",
+        title: "Could not change the folders",
+        description: "PROJECTS.md was not changed. Try again.",
+      }),
+    );
   };
   const add = (project: EnvironmentProject) =>
-    change((current) => withSprintProject(current, asListed(project), known));
+    void change((current) => withSprintProject(current, asListed(project)));
   const remove = (otherId: string) =>
-    change((current) => withoutSprintProject(current, otherId, known));
+    void change((current) => withoutSprintProject(current, otherId));
 
   const editable = file.canReadFiles && file.contents !== null && !file.truncated;
   const unread = !file.canReadFiles || file.unreadable;
@@ -167,24 +166,24 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
             <span className="shrink-0 text-xs text-muted-foreground">Base</span>
           </SprintFolder>
         )}
-        {listed.map((folder) => (
-          <SprintFolder
-            key={folder.id}
-            folder={known.find((project) => project.id === folder.id) ?? folder}
-            project={choices.find((project) => project.id === folder.id)}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Remove ${folder.title}`}
-              disabled={!editable}
-              onClick={() => remove(folder.id)}
-            >
-              <XIcon />
-            </Button>
-          </SprintFolder>
-        ))}
+        {listed.map((listing) => {
+          const project = here.find((candidate) => candidate.id === listing.id);
+          const folder = project === undefined ? listing : asListed(project);
+          return (
+            <SprintFolder key={folder.id} folder={folder} project={project}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Remove ${folder.title}`}
+                disabled={!editable}
+                onClick={() => remove(folder.id)}
+              >
+                <XIcon />
+              </Button>
+            </SprintFolder>
+          );
+        })}
       </ul>
       <div className="flex">
         <DraftProjectPicker

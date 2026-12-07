@@ -18,8 +18,15 @@ const INTRO =
 const NONE = "None.";
 const LINE_BREAK = /\r?\n/;
 const BULLET = /^[-*+]\s+/;
-/** A project's line as T3 Code writes it; what follows it is a note the sprint or owner added. */
-const PROJECT_LINE = /^[-*+]\s+(.+?) \(id `([^`]+)`, at `([^`]+)`\)/;
+/** A project's line as T3 Code writes it, or with the title, id and path the file's own sentence
+    asks for, as sprints wrote before their rules showed the format. Nothing looser counts: a rule
+    that mentions a project reads much like a line for it, and removing a project deletes its line. */
+const PROJECT_LINES = [
+  /^[-*+]\s+(.+?) \(id `([^`]+)`, at `([^`]+)`\)/,
+  /^[-*+]\s+([^,]+), ((?:\w+:)?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}), ((?:[/~]|[A-Za-z]:\\).*?)(?= \(|: |$)/,
+];
+/** What ends a bullet's wrapped text without a blank line: another bullet, a heading or a block. */
+const BLOCK_START = /^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|<|`{3}|~{3}|(?:[-*_]\s*){3,}$)/;
 
 function projectLine(project: SprintOtherProject): string {
   return `- ${project.title.replace(/\s+/g, " ").trim()} (id \`${project.id}\`, at \`${project.root}\`)`;
@@ -35,70 +42,34 @@ ${projects.length === 0 ? NONE : projects.map(projectLine).join("\n")}
 `;
 }
 
-/** Whether `text` holds `value` whole, not as the start or end of a longer id or path. */
-function names(text: string, value: string): boolean {
-  for (let at = text.indexOf(value); at !== -1; at = text.indexOf(value, at + 1)) {
-    const before = text[at - 1] ?? "";
-    if (!/[\w./~-]/.test(before) && !/^(?:[\w-]|[./]\w)/.test(text.slice(at + value.length))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/** The project a bullet written by hand is for: one it gives the id of, or one it opens with the
-    title or path of and gives the path of. Prose that only mentions a path is not its line. */
-function handWrittenProject(
-  line: string,
-  known: ReadonlyArray<SprintOtherProject>,
-): SprintOtherProject | undefined {
-  const text = line.replace(BULLET, "").replace(/^[*_`[]+/, "");
-  return (
-    known.find((project) => names(text, project.id)) ??
-    known.find(
-      (project) =>
-        names(text, project.root) &&
-        (text.startsWith(project.root) ||
-          text.toLowerCase().startsWith(project.title.toLowerCase())),
-    )
-  );
-}
-
 interface ProjectEntry {
   readonly project: SprintOtherProject;
-  /** Its lines, `end` excluded: the bullet and what is indented under it. */
+  /** Its lines, `end` excluded: the bullet, its wrapped text and what is indented under it. */
   readonly start: number;
   readonly end: number;
 }
 
-function projectEntries(
-  lines: ReadonlyArray<string>,
-  known: ReadonlyArray<SprintOtherProject>,
-): ProjectEntry[] {
+function projectEntries(lines: ReadonlyArray<string>): ProjectEntry[] {
   return lines.flatMap((line, start) => {
-    if (!BULLET.test(line)) return [];
-    const written = PROJECT_LINE.exec(line);
-    const project =
-      written === null
-        ? handWrittenProject(line, known)
-        : { title: written[1] ?? "", id: written[2] ?? "", root: written[3] ?? "" };
-    if (project === undefined) return [];
+    const [, title, id, root] =
+      PROJECT_LINES.map((pattern) => pattern.exec(line)).find((match) => match !== null) ?? [];
+    if (title === undefined || id === undefined || root === undefined) return [];
     let end = start + 1;
-    for (let at = end; at < lines.length && /^(?:\s|$)/.test(lines[at] ?? ""); at++) {
-      if (lines[at]?.trim() !== "") end = at + 1;
+    for (let at = end; at < lines.length; at++) {
+      const next = lines[at] ?? "";
+      if (next.trim() === "") continue;
+      const wrapped = at === end && !BLOCK_START.test(next);
+      if (!/^\s/.test(next) && !wrapped) break;
+      end = at + 1;
     }
-    return [{ project, start, end }];
+    return [{ project: { id, title, root }, start, end }];
   });
 }
 
-/** The projects `text` lists, in order, each once. `known` are the machine's projects, which a line
-    written by hand is matched to. */
-export function listedSprintProjects(
-  text: string,
-  known: ReadonlyArray<SprintOtherProject> = [],
-): SprintOtherProject[] {
+/** The projects `text` lists, in order, each once. */
+export function listedSprintProjects(text: string): SprintOtherProject[] {
   const byId = new Map<string, SprintOtherProject>();
-  for (const { project } of projectEntries(text.split(LINE_BREAK), known)) {
+  for (const { project } of projectEntries(text.split(LINE_BREAK))) {
     if (!byId.has(project.id)) byId.set(project.id, project);
   }
   return [...byId.values()];
@@ -119,14 +90,10 @@ function edited(text: string, edit: (lines: string[]) => void): string {
 }
 
 /** PROJECTS.md with `project` on a line of its own, after the last one listed. */
-export function withSprintProject(
-  text: string,
-  project: SprintOtherProject,
-  known: ReadonlyArray<SprintOtherProject>,
-): string {
+export function withSprintProject(text: string, project: SprintOtherProject): string {
   if (text.trim() === "") return sprintProjectsFile([project]);
   return edited(text, (lines) => {
-    const entries = projectEntries(lines, known);
+    const entries = projectEntries(lines);
     if (entries.some((entry) => entry.project.id === project.id)) return;
     const line = projectLine(project);
     const last = entries.at(-1);
@@ -140,17 +107,17 @@ export function withSprintProject(
   });
 }
 
-/** PROJECTS.md without the project's lines: its bullet and the notes indented under it. */
-export function withoutSprintProject(
-  text: string,
-  projectId: string,
-  known: ReadonlyArray<SprintOtherProject>,
-): string {
+/** PROJECTS.md without the project's lines: its bullet and the notes on and under it. */
+export function withoutSprintProject(text: string, projectId: string): string {
   return edited(text, (lines) => {
-    const entries = projectEntries(lines, known).filter((entry) => entry.project.id === projectId);
+    const entries = projectEntries(lines).filter((entry) => entry.project.id === projectId);
     for (const entry of entries.toReversed()) lines.splice(entry.start, entry.end - entry.start);
     const first = entries[0];
-    if (first !== undefined && !lines.some((line) => BULLET.test(line))) {
+    if (first === undefined) return;
+    const below = lines.slice(first.start);
+    const heading = below.findIndex((line) => line.startsWith("#"));
+    const list = heading === -1 ? below : below.slice(0, heading);
+    if (!list.some((line) => BULLET.test(line))) {
       lines.splice(first.start, 0, NONE);
       // Adding a project later must find it again.
       if (emptyListLine(lines) !== first.start) lines.splice(first.start, 1);

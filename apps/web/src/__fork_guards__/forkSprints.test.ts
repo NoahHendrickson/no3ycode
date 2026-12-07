@@ -34,7 +34,6 @@ import {
   SPRINT_CHANGE_PREVIEW_BYTES,
   SPRINT_FILE_PREVIEW_BYTES,
   SPRINT_HOOK_OUTPUT_LIMIT,
-  SPRINT_NEW_NAME_FILE,
   SPRINT_RULES_VERSION,
   sprintRulesRefresh,
   sprintSeedFiles,
@@ -118,7 +117,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 19,
-  sha256: "7d57b637fc8ddf881e090f4fa4836abe2dbab59c6b7354a65debf5459550d3ef",
+  sha256: "9e63b632e406bc4052468ae7359c3fcc06beff72de48719fbe291d239dbdc376",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -404,14 +403,18 @@ describe("fork guard: fork-sprints", () => {
     const { folder, write, runTurnHook: run, runSessionStart } = sprintFolder(seeded);
     try {
       run();
-      write(SPRINT_NEW_NAME_FILE, "Composer polish\n");
+      write(
+        "CLAUDE.md",
+        seededFile("CLAUDE.md").replace("# Composer redesign", "# Composer polish"),
+      );
       const edited = withoutSprintProject(
-        withSprintProject(seededFile(SPRINT_PROJECTS_FILE), apiProject, []),
+        withSprintProject(seededFile(SPRINT_PROJECTS_FILE), apiProject),
         "project-docs",
-        [],
       );
       write(SPRINT_PROJECTS_FILE, edited);
       write(`${SPRINT_OWNER_EDITS_DIRECTORY}/${SPRINT_PROJECTS_FILE}`, "");
+      write("CREW.md", "# Instructions\n");
+      write(`${SPRINT_OWNER_EDITS_DIRECTORY}/CREW.md`, "");
       // A fresh session in between keeps the lines that went.
       runSessionStart();
       const told = run();
@@ -419,6 +422,7 @@ describe("fork guard: fork-sprints", () => {
       expect(told).toContain(
         "Your owner changed PROJECTS.md.\nIts new or changed lines:\n- API (id `project-api`, at `/api`)\nLines it no longer has:\n- Docs (id",
       );
+      expect(told).toMatch(/Your owner changed CREW\.md\.\nLines it no longer has:\n/);
       const next = run();
       expect(next).not.toContain("Composer polish");
       expect(next).not.toContain("PROJECTS.md");

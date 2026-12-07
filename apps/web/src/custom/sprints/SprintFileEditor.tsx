@@ -7,7 +7,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useContext, useRef, useState } from "react";
 
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { Button } from "~/components/ui/button";
@@ -60,6 +60,8 @@ export function useSprintFile(
   // The text just saved, for the read under this key only.
   const [saved, setSaved] = useState<{ readonly text: string; readonly key: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  /** One rewrite at a time: each starts from a fresh read, and two at once would drop one's change. */
+  const rewrites = useRef<Promise<unknown>>(Promise.resolve());
   const query = canReadFiles
     ? projectEnvironment.readFile({
         environmentId,
@@ -86,11 +88,14 @@ export function useSprintFile(
     return fresh.value.exists === false ? "" : fresh.value.contents;
   };
 
-  /** Rewrites the file from a fresh read; false when that failed or came back cut off. */
+  /** Rewrites the file from a fresh read, when that changes it; false when that failed or came back
+      cut off. */
   const writeFresh = async (change: (current: string) => string): Promise<boolean> => {
     const current = await readFresh();
     if (current === null) return false;
-    return writeSprintFile(access, target, relativePath, change(current), { announce: true });
+    const next = change(current);
+    if (next === current) return true;
+    return writeSprintFile(access, target, relativePath, next, { announce: true });
   };
 
   /** Writes the owner's draft over the whole file, unless the file moved since they began. */
@@ -138,10 +143,14 @@ export function useSprintFile(
       return outcome;
     },
     /** Another change to the file, from a fresh read, outside the editor. */
-    rewrite: async (change: (current: string) => string): Promise<boolean> => {
-      const written = await writeFresh(change);
-      if (written) setRevision((current) => current + 1);
-      return written;
+    rewrite: (change: (current: string) => string): Promise<boolean> => {
+      const rewrite = rewrites.current.then(async () => {
+        const written = await writeFresh(change);
+        if (written) setRevision((current) => current + 1);
+        return written;
+      });
+      rewrites.current = rewrite;
+      return rewrite;
     },
   };
 }

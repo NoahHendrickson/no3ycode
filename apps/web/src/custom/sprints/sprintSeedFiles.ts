@@ -7,7 +7,6 @@
 import type { ModelSelection } from "@t3tools/contracts";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 
-import type { FolderRulesRefresh, RulesSeedFile } from "../refreshFolderRules";
 import {
   SPRINT_PROJECTS_FILE,
   type SprintOtherProject,
@@ -28,13 +27,26 @@ export const SPRINT_RULES_VERSION = 19;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
-/** A renamed sprint's new name, until its turn hook has told it (refreshSprintRules). */
-export const SPRINT_NEW_NAME_FILE = ".claude/new-name";
+/** The sprint's name, CLAUDE.md's heading, as it last saw it. */
+export const SPRINT_NAME_SEEN_FILE = ".claude/name-seen";
 /** PROJECTS.md as the sprint last saw it. */
 export const SPRINT_PROJECTS_SEEN_FILE = ".claude/projects-seen.md";
 
 /** What PLAN.md, STATE.md and MEMORY.md should stay under: every thread reads MEMORY.md whole. */
 const SPRINT_FILE_BUDGET_KB = 8;
+
+export interface RulesSeedFile {
+  readonly relativePath: string;
+  readonly contents: string;
+}
+
+/** What an out-of-date folder gets: the files only T3 Code writes are replaced, the files the sprint
+    and its owner keep are added only where missing, and `rules`, CLAUDE.md's new text, goes last. */
+interface SprintRulesRefresh {
+  readonly rules: string;
+  readonly replace: ReadonlyArray<RulesSeedFile>;
+  readonly addIfMissing: ReadonlyArray<RulesSeedFile>;
+}
 
 /** Everything CLAUDE.md is made from, all of it kept outside CLAUDE.md: the thread (name, id,
     folder) and its project. */
@@ -267,9 +279,9 @@ S="$D/.claude"
 M="$D/${SPRINT_MEMORY_FILE}"
 C="$D/${SPRINT_CONTEXT_DIRECTORY}"
 # MEMORY.md, CREW.md, PROJECTS.md and the library listing as last shown, so a change shows only what changed.
-MEMORY_SEEN="$S/memory-seen.md"
-CREW_SEEN="$S/crew-seen.md"
-PROJECTS_SEEN="$D/${SPRINT_PROJECTS_SEEN_FILE}"
+seen_copy() { echo "$S/$(basename "$1" .md | tr 'A-Z' 'a-z')-seen.md"; }
+snapshot() { if [ -f "$D/$1" ]; then cp "$D/$1" "$(seen_copy "$1")"; fi; }
+MEMORY_SEEN=$(seen_copy ${SPRINT_MEMORY_FILE})
 LIBRARY_SEEN="$S/library-seen"
 LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
@@ -325,9 +337,6 @@ save_library() {
   if [ -n "$1" ]; then printf '%s\\n' "$1"; fi > "$LIBRARY_SEEN"
   touch -r "$LIBRARY_STAMP" "$LIBRARY_SEEN"
 }
-snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
-snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_CREW_FILE}" "$CREW_SEEN"; fi; }
-snapshot_projects() { if [ -f "$D/${SPRINT_PROJECTS_FILE}" ]; then cp "$D/${SPRINT_PROJECTS_FILE}" "$PROJECTS_SEEN"; fi; }
 # line_changes FILE SEEN: the lines FILE gained and lost against its copy SEEN, each list clipped;
 # nothing when no line differs (a reorder, a blank line).
 line_changes() {
@@ -375,13 +384,13 @@ const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writ
 # A resumed session keeps the date it started with.
 date "+Now: %A %Y-%m-%d %H:%M %Z"
 
-new_name="$D/${SPRINT_NEW_NAME_FILE}"
-if [ -f "$new_name" ]; then
-  name=$(cat "$new_name")
-  rm -f "$new_name"
+name=$(sed -n 's/^# //p' "$D/CLAUDE.md" | head -n 1)
+name_seen="$D/${SPRINT_NAME_SEEN_FILE}"
+if [ -f "$name_seen" ] && [ "$name" != "$(cat "$name_seen")" ]; then
   emit "This sprint was renamed. It is now called: $name. Go by that name. Its folder, ids and threads stay as they are." \\
     "This sprint was renamed. Its name is the heading of CLAUDE.md."
 fi
+printf '%s\\n' "$name" > "$name_seen"
 
 # What the owner saved in the panel comes first: one marker per file, shown once.
 for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
@@ -391,8 +400,7 @@ for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   [ -f "$D/$f" ] || continue
   changes=""
   case "$f" in
-    ${FORK_BOT_CREW_FILE}) before="$CREW_SEEN" ;;
-    ${SPRINT_PROJECTS_FILE}) before="$PROJECTS_SEEN" ;;
+    ${FORK_BOT_CREW_FILE}|${SPRINT_PROJECTS_FILE}) before=$(seen_copy "$f") ;;
     *) before="" ;;
   esac
   if [ -n "$before" ] && [ -f "$before" ]; then
@@ -419,7 +427,7 @@ if [ -f "$M" ] && ! cmp -s "$M" "$MEMORY_SEEN"; then
     emit "$(echo "MEMORY.md changed. It now reads:"; clip ${SPRINT_CHANGE_PREVIEW_BYTES} "read MEMORY.md" < "$M"; over_budget)" \\
       "MEMORY.md changed. Read it before you act."
   fi
-  snapshot_memory
+  snapshot ${SPRINT_MEMORY_FILE}
 fi
 
 now=$(list_library)
@@ -450,8 +458,8 @@ if [ -n "$added$removed$changed" ]; then
 fi
 # Every turn, so the next one compares file times against this one.
 save_library "$now"
-snapshot_crew
-snapshot_projects
+snapshot ${FORK_BOT_CREW_FILE}
+snapshot ${SPRINT_PROJECTS_FILE}
 exit 0
 `;
 
@@ -460,10 +468,11 @@ const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: star
 
 # CLAUDE.md imports PLAN.md, STATE.md and MEMORY.md in full, read from disk alongside this hook, so
 # the turn hook compares against the memory as it stands now.
-snapshot_memory
-snapshot_crew
+snapshot ${SPRINT_MEMORY_FILE}
 # An owner's change not shown yet is shown against the older copy, with the lines it took out.
-if [ ! -e "$D/${SPRINT_OWNER_EDITS_DIRECTORY}/${SPRINT_PROJECTS_FILE}" ]; then snapshot_projects; fi
+for f in ${FORK_BOT_CREW_FILE} ${SPRINT_PROJECTS_FILE}; do
+  if [ ! -e "$D/${SPRINT_OWNER_EDITS_DIRECTORY}/$f" ]; then snapshot "$f"; fi
+done
 save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then
@@ -522,7 +531,7 @@ type SprintFolderInput = SprintIdentity & {
 
 /** Every file of a sprint's folder, sorted by who writes it: T3 Code replaces CLAUDE.md (`rules`)
     and `replace`; the owner and the sprint keep `addIfMissing`. */
-function sprintFolderFiles(input: SprintFolderInput): FolderRulesRefresh {
+function sprintFolderFiles(input: SprintFolderInput): SprintRulesRefresh {
   return {
     rules: instructions(input),
     addIfMissing: [
@@ -559,7 +568,7 @@ export function sprintSeedFiles(input: SprintFolderInput): ReadonlyArray<RulesSe
 export function sprintRulesRefresh(
   sprint: SprintIdentity,
   otherProjects: ReadonlyArray<SprintOtherProject>,
-): FolderRulesRefresh {
+): SprintRulesRefresh {
   return sprintFolderFiles({
     ...sprint,
     otherProjects,
