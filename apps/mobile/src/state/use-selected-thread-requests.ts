@@ -507,3 +507,13 @@ export function useSelectedThreadRequests() {
     onDismissUserInput,
   };
 }
+
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows
+   A project chat's card answers with the thread's own drafts. */
+export {
+  collectAnsweredRequestDrafts,
+  setUserInputDraftCustomAnswer,
+  setUserInputDraftOption,
+  userInputDraftsByRequestKeyAtom,
+};
+/* fork:end no3y-sprint-transcript-rows */

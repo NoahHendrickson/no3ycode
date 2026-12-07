@@ -6257,7 +6257,7 @@
     inline cards and the ready PRs' own cards give way to it; queues stay their own cards. One ask
     alone keeps its inline card. An ask counts only while it is the thread's pending request (the
     report key's request id against shell.source.pendingRuntimeRequest), so an answered or
-    superseded one leaves. iOS has no inline child cards and keeps its rows.
+    superseded one leaves. iOS draws the same cards (no3y-sprint-transcript-rows).
     Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
     thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
     never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews
@@ -9279,6 +9279,7 @@
     - packages/client-runtime/src/forkBotDigestLinks.ts
     - packages/client-runtime/src/forkThreadRunsRevision.ts
     - packages/client-runtime/src/forkSprintThreads.ts
+    - packages/client-runtime/src/forkSprintAnswers.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
     - apps/web/src/custom/sprints/useCreateSprint.ts
     - apps/web/src/custom/sprints/useIsSprintThread.ts
@@ -11181,7 +11182,7 @@
     replied stand on their own in the feed. Report notices and started launches are no
     step of a host's work, so neither folds into "Worked for"; plain threads keep
     no3y-notification-in-fold, and a launch still starting or failed stays a step. They leave the
-    work groups inside the fold (no3yWorkGroup, the feed display's workGroup), after it picks the
+    work groups inside the fold (NO3Y_WORK_GROUP, the feed display's workGroup), after it picks the
     replies that stay in view: there they still count as work, as on web. Placement is web's
     placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings.
     The feed arrives without its quiet wakes (fork-quiet-transcript), so a report a quiet wake kept
@@ -11192,8 +11193,15 @@
     where they sit and what Merge sends is client-runtime forkTimelineCards, forkMergeCards and
     forkMergeRequests. Two things differ for the width: Merge all in order is the card's footer,
     not its header, and a strip has no diff. The feed hands its rows' places to the lists through
-    a context (withNo3yThreadPlaces), so only lists whose cards change draw again. Questions and
-    approvals have no inline cards here, so there is no "needs you" card.
+    a context (withNo3yThreadPlaces), so only lists whose cards change draw again. 
+    A question or approval a thread waits on is answered in place (No3yThreadRequests), after all
+    the host's wake says about it: alone as its own card, or in the "needs you" card, by the Mac's
+    rules. An answer goes to the thread, and into a sprint's ANSWERS.md (client-runtime
+    forkSprintAnswers; a coordinator keeps none); the answered card keeps the question and the pick.
+    While the owner answers, the feed stays still (no3yAnsweringHold, the Mac's forkAnsweringHold for
+    touch), and a card opened or typed in scrolls itself clear of the composer and the keyboard.
+    Unlike the Mac's, a pause in answering leaves the feed where it is: only an answer returns it to
+    its end, as the card folds.
   tier: 4
   files:
     - apps/mobile/fork/no3yThreadRows.ts
@@ -11203,6 +11211,10 @@
     - apps/mobile/fork/No3yMergeCards.tsx
     - apps/mobile/fork/no3yTimelineCards.ts
     - apps/mobile/fork/no3yMergeRequests.ts
+    - apps/mobile/fork/No3yThreadRequests.tsx
+    - apps/mobile/fork/No3yQuestionOptions.tsx
+    - apps/mobile/fork/no3yChildRequests.ts
+    - apps/mobile/fork/no3yAnsweringHold.ts
     - apps/web/src/__fork_guards__/no3ySprintTranscriptRows.test.ts
   shadows: []
   watch:
@@ -11212,8 +11224,15 @@
     - packages/client-runtime/src/work-log/threadFeed.ts
     # The reply's rows field and the standing entry in the feed's row union.
     - apps/mobile/src/features/threads/pending-thread-feed.ts
-    # Standing rows space as a tool row.
+    # Standing rows space as a tool row and a request card by 24; each draws its own room.
     - apps/mobile/fork/no3yTranscriptSpacing.ts
+    # Stops following the end while a card is being answered.
+    - apps/mobile/fork/threadFeedStableEnd.ts
+    # The question and approval cards drawn bare inside these.
+    - apps/mobile/fork/No3yPendingUserInputCard.tsx
+    - apps/mobile/src/features/threads/PendingApprovalCard.tsx
+    # The question drafts these share with the thread's own card.
+    - apps/mobile/src/state/use-selected-thread-requests.ts
     # The Row PR chip the rows reuse.
     - apps/mobile/fork/No3yHostThreadRow.tsx
     # Stubs the row list and host hook, since it renders the feed with mocked state.

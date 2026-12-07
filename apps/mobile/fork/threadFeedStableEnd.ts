@@ -13,6 +13,8 @@ import { THREAD_FEED_MAINTAIN_SCROLL_AT_END } from "../src/features/threads/thre
 const FEED_END_FOLLOW_GLIDE = { ...THREAD_FEED_MAINTAIN_SCROLL_AT_END, animated: true } as const;
 
 export function resolveFeedEndBehavior(feed: {
+  /** The owner is answering a card in the feed (no3yAnsweringHold), which holds its row still. */
+  readonly answering?: boolean;
   readonly stableEnd: boolean;
   readonly followingEnd: boolean;
   readonly jumpReady: boolean;
@@ -25,20 +27,24 @@ export function resolveFeedEndBehavior(feed: {
   const glide = feed.stableEnd && !feed.settling && !feed.reduceMotion;
   const endOwnsPosition = feed.stableEnd && feed.followingEnd && !feed.jumpReady;
   // keyboard-controller lifts only within 20pt of the end; a glide toward it is often further.
-  const keyboardLiftBehavior: "persistent" | "always" | "whenAtEnd" = feed.sendingWithKeyboard
-    ? "persistent"
-    : endOwnsPosition
-      ? "always"
-      : "whenAtEnd";
+  // A card being typed in scrolls itself clear of the keyboard.
+  const keyboardLiftBehavior: "persistent" | "always" | "whenAtEnd" | "never" = feed.answering
+    ? "never"
+    : feed.sendingWithKeyboard
+      ? "persistent"
+      : endOwnsPosition
+        ? "always"
+        : "whenAtEnd";
   return {
-    maintainScrollAtEnd: feed.jumpReady
-      ? (false as const)
-      : glide
-        ? FEED_END_FOLLOW_GLIDE
-        : THREAD_FEED_MAINTAIN_SCROLL_AT_END,
+    maintainScrollAtEnd:
+      feed.jumpReady || feed.answering
+        ? (false as const)
+        : glide
+          ? FEED_END_FOLLOW_GLIDE
+          : THREAD_FEED_MAINTAIN_SCROLL_AT_END,
     // Anchoring fights end following whenever a row lands at the end with a guessed size: its
     // correction moved the offset by hundreds of points and end following dragged it back.
-    maintainVisibleContentPosition: !endOwnsPosition,
+    maintainVisibleContentPosition: feed.answering || !endOwnsPosition,
     // A reply's actions appear as its turn ends; at full height in one frame they jumped the feed.
     revealReplyActions: glide,
     keyboardLiftBehavior,

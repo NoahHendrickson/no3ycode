@@ -209,11 +209,19 @@ const SPRINT_ANSWER_WRITTEN = /(.+?) → ("(?:[^"\\]|\\.)*")(?:; |$)/g;
 const SPRINT_ANSWER = /(.+?) → ("(?:[^"\\]|\\.)*"|[^;]*)(?:; |$)/g;
 
 /** The entries of one line, read as written when that form covers the whole line, end to end. */
-function sprintAnswerMatches(said: string): ReadonlyArray<RegExpMatchArray> {
-  const written = [...said.matchAll(SPRINT_ANSWER_WRITTEN)];
+function sprintAnswerMatches(said: string): ReadonlyArray<RegExpExecArray> {
+  const written = matchesOf(SPRINT_ANSWER_WRITTEN, said);
   return written.length > 0 && written.map((match) => match[0]).join("") === said
     ? written
-    : [...said.matchAll(SPRINT_ANSWER)];
+    : matchesOf(SPRINT_ANSWER, said);
+}
+
+// exec rather than matchAll: Hermes' matchAll drops capture details.
+function matchesOf(pattern: RegExp, text: string): ReadonlyArray<RegExpExecArray> {
+  const each = new RegExp(pattern);
+  const matches: RegExpExecArray[] = [];
+  for (let match = each.exec(text); match !== null; match = each.exec(text)) matches.push(match);
+  return matches;
 }
 
 /** The owner's latest answers to one request in the sprint's ANSWERS.md, keyed as its work report

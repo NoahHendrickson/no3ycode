@@ -8,8 +8,12 @@ import type {
   OrchestrationV2TurnItem,
   ProviderApprovalDecision,
   RuntimeRequestId,
+  ScopedThreadRef,
 } from "@t3tools/contracts";
+import * as Option from "effect/Option";
+import { Atom } from "effect/reactivity";
 
+import type { EnvironmentThreadState } from "./state/threadState.ts";
 import { getQuestionAnswerText } from "./work-log/userInput.ts";
 
 /** One question and what the owner answered; for an approval, what it asked and the decision. */
@@ -64,13 +68,35 @@ export function childQuestionAnswers(
   return answers.length === 0 ? null : answers;
 }
 
-export const DECISION_WORDS: Partial<Record<ProviderApprovalDecision, string>> = {
+const DECISION_WORDS: Partial<Record<ProviderApprovalDecision, string>> = {
   accept: "Approved",
   acceptForSession: "Approved for this session",
   acceptAlways: "Always approved",
   decline: "Declined",
   cancel: "Declined",
 };
+
+/** The answers the owner just gave on a question's card, for the host to note. */
+export function givenQuestionAnswers(
+  questions: ReadonlyArray<{ readonly id: string; readonly question: string }>,
+  given: Readonly<Record<string, unknown>>,
+): ForkRequestAnswer[] {
+  return questions.map(({ id, question }) => {
+    const answer = given[id];
+    return { question, answer: Array.isArray(answer) ? answer.join(", ") : String(answer ?? "") };
+  });
+}
+
+/** The decision the owner just made on an approval's card, for the host to note. */
+export function givenApprovalAnswer(
+  approval: { readonly detail?: string | undefined; readonly requestKind: string },
+  decision: ProviderApprovalDecision,
+): ForkRequestAnswer {
+  return {
+    question: approval.detail ?? approval.requestKind,
+    answer: DECISION_WORDS[decision] ?? decision,
+  };
+}
 
 /** What the child's approval `requestId` asked and the decision it got, or null before one. */
 export function childApprovalAnswers(
@@ -93,4 +119,74 @@ export function childApprovalAnswers(
       answer: DECISION_WORDS[request.decision] ?? request.decision,
     },
   ];
+}
+
+const NO_ANSWERS = Atom.make<ForkRequestAnswer[] | null>(null).pipe(
+  Atom.withLabel("child-answers:none"),
+);
+
+/** One app's reads of its children's requests. Each follows the child's detail only while a card
+    reads it. */
+export function createForkChildRequestAtoms(
+  threadStateAtom: (ref: ScopedThreadRef) => Atom.Atom<Pick<EnvironmentThreadState, "data">>,
+) {
+  type Kind = "question" | "approval";
+  const keyOf = (ref: ScopedThreadRef, requestId: string, kind: Kind | null) =>
+    JSON.stringify([ref.environmentId, ref.threadId, requestId, kind]);
+  const read = (key: string) => {
+    const [environmentId, threadId, requestId, kind] = JSON.parse(key) as [
+      ScopedThreadRef["environmentId"],
+      ScopedThreadRef["threadId"],
+      string,
+      Kind | null,
+    ];
+    return { ref: { environmentId, threadId }, requestId, kind };
+  };
+
+  const statuses = Atom.family((key: string) => {
+    const { ref, requestId } = read(key);
+    return Atom.make((get): RequestStatus | null | undefined => {
+      const projection = Option.getOrNull(get(threadStateAtom(ref)).data);
+      if (projection === null) return undefined;
+      return projection.runtimeRequests.find((request) => request.id === requestId)?.status ?? null;
+    }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-request-status:${key}`));
+  });
+
+  /** An answer never changes once given, so a card that has read one stops following its child. */
+  const answeredByKey = new Map<string, ForkRequestAnswer[]>();
+
+  /** Follows the child until the answer shows up: its card re-renders once, then reads the cache. */
+  const answers = Atom.family((key: string) => {
+    const { ref, requestId, kind } = read(key);
+    return Atom.make((get) => {
+      const projection = Option.getOrNull(get(threadStateAtom(ref)).data);
+      const found =
+        projection === null
+          ? null
+          : kind === "question"
+            ? childQuestionAnswers(projection.turnItems, requestId)
+            : childApprovalAnswers(projection.runtimeRequests, projection.turnItems, requestId);
+      if (found !== null) answeredByKey.set(key, found);
+      return found;
+    }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-answers:${key}`));
+  });
+
+  const answered = Atom.family((key: string) =>
+    Atom.make<ForkRequestAnswer[] | null>(answeredByKey.get(key) ?? null).pipe(
+      Atom.withLabel("child-answers:read"),
+    ),
+  );
+
+  return {
+    /** One request's status in the child's detail: undefined while it loads, null when it lacks it. */
+    requestStatusAtom: (ref: ScopedThreadRef, requestId: RuntimeRequestId) =>
+      statuses(keyOf(ref, requestId, null)),
+    /** The answers to the child's question or approval `requestId`, for a settled card, wherever
+        the owner gave them; at null it never subscribes to the child. */
+    answersAtom: (ref: ScopedThreadRef, requestId: string | null, kind: Kind) => {
+      if (requestId === null) return NO_ANSWERS;
+      const key = keyOf(ref, requestId, kind);
+      return answeredByKey.has(key) ? answered(key) : answers(key);
+    },
+  };
 }

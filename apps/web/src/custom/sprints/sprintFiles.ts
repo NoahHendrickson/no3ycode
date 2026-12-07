@@ -7,12 +7,10 @@ import type { AtomRegistry } from "effect/reactivity";
 
 import { type HostFolder, readHostFolderFile, writeHostFolderFile } from "../hostFolderFiles";
 import {
-  SPRINT_ANSWERS_FILE,
-  type SprintAnswer,
-  sprintAnswerLine,
-  sprintOwnerEditMarker,
-  withSprintAnswer,
-} from "@t3tools/client-runtime/fork-sprint-threads";
+  noteForkSprintAnswer,
+  type SprintAnswerNote,
+} from "@t3tools/client-runtime/fork-sprint-answers";
+import { sprintOwnerEditMarker } from "@t3tools/client-runtime/fork-sprint-threads";
 
 const ASKED = { reportDefect: true } as const;
 
@@ -43,45 +41,19 @@ export async function writeSprintFile(
   return true;
 }
 
-/** ANSWERS.md is read, appended to and written back, so one sprint's notes go one at a time:
-    two quick answers would otherwise both read the same log and the second drop the first. */
-const answerLogQueues = new Map<string, Promise<void>>();
-
-/** Notes an answer the owner gave one of the sprint's threads in its ANSWERS.md, keyed by the
-    request, and reads the log again so the settled card shows it. */
+/** Notes an answer the owner gave one of the sprint's threads in its ANSWERS.md. */
 export function noteSprintAnswer(
   registry: AtomRegistry.AtomRegistry,
   folder: HostFolder,
-  entry: {
-    readonly threadTitle: string;
-    /** The work report's `threadId:requestId`. */
-    readonly reportKey: string;
-    readonly answers: ReadonlyArray<SprintAnswer>;
-  },
+  note: SprintAnswerNote,
 ): Promise<void> {
-  const queueKey = `${folder.environmentId}\n${folder.cwd}`;
-  const append = async () => {
-    const read = await readSprintFile(registry, folder, SPRINT_ANSWERS_FILE);
-    // A failed or cut read is not an empty log: writing after it would drop the earlier answers.
-    if (read._tag !== "Success" || read.value.truncated) return;
-    const log = read.value.exists === false ? "" : read.value.contents;
-    const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
-    const line = `${stamp}: ${entry.threadTitle} (${entry.reportKey}): ${sprintAnswerLine(entry.answers)}`;
-    const written = await writeSprintFile(
-      registry,
+  return noteForkSprintAnswer(
+    {
       folder,
-      SPRINT_ANSWERS_FILE,
-      withSprintAnswer(log, line),
-      { announce: true },
-    );
-    if (written) await readSprintFile(registry, folder, SPRINT_ANSWERS_FILE);
-  };
-  // The queue holds only settled promises, so one failed note never stops the next.
-  const next = (answerLogQueues.get(queueKey) ?? Promise.resolve()).then(append);
-  const settled = next.catch(() => {});
-  answerLogQueues.set(queueKey, settled);
-  void settled.then(() => {
-    if (answerLogQueues.get(queueKey) === settled) answerLogQueues.delete(queueKey);
-  });
-  return next;
+      read: (path) => readSprintFile(registry, folder, path),
+      write: (path, contents) =>
+        writeSprintFile(registry, folder, path, contents, { announce: true }),
+    },
+    note,
+  );
 }

@@ -671,6 +671,10 @@
       "types": "./src/forkSprintFiles.ts",
       "default": "./src/forkSprintFiles.ts"
     },
+    "./fork-sprint-answers": {
+      "types": "./src/forkSprintAnswers.ts",
+      "default": "./src/forkSprintAnswers.ts"
+    },
     "./fork-sprint-threads": {
       "types": "./src/forkSprintThreads.ts",
       "default": "./src/forkSprintThreads.ts"

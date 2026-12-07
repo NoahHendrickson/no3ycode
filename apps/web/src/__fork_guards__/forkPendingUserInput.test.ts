@@ -203,8 +203,9 @@ describe("fork guard: fork-pending-user-input", () => {
     const mobileCard = readSibling("../../../mobile/fork/No3yPendingUserInputCard.tsx");
     expect(mobileThreadDetail).toContain("<No3yPendingUserInputSwap>");
     expect(mobileCard).toContain("<No3yGlassLayer radius={CARD_RADIUS} />");
-    expect(mobileCard).toContain("backgroundColor: props.selected ? palette.primaryFill");
+    const mobileOptions = readSibling("../../../mobile/fork/No3yQuestionOptions.tsx");
+    expect(mobileOptions).toContain("backgroundColor: props.selected ? palette.primaryFill");
     expect(mobileCard).toContain("no3yQuestionAfterSelect({");
-    expect(mobileCard).not.toMatch(/bg-primary|border-primary|peekRing/u);
+    expect(mobileCard + mobileOptions).not.toMatch(/bg-primary|border-primary|peekRing/u);
   });
 });
