@@ -30,6 +30,8 @@ export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -
 
 /** A renamed sprint's new name, until its turn hook has told it (refreshSprintRules). */
 export const SPRINT_NEW_NAME_FILE = ".claude/new-name";
+/** PROJECTS.md as the sprint last saw it. */
+export const SPRINT_PROJECTS_SEEN_FILE = ".claude/projects-seen.md";
 
 /** What PLAN.md, STATE.md and MEMORY.md should stay under: every thread reads MEMORY.md whole. */
 const SPRINT_FILE_BUDGET_KB = 8;
@@ -267,7 +269,7 @@ C="$D/${SPRINT_CONTEXT_DIRECTORY}"
 # MEMORY.md, CREW.md, PROJECTS.md and the library listing as last shown, so a change shows only what changed.
 MEMORY_SEEN="$S/memory-seen.md"
 CREW_SEEN="$S/crew-seen.md"
-PROJECTS_SEEN="$S/projects-seen.md"
+PROJECTS_SEEN="$D/${SPRINT_PROJECTS_SEEN_FILE}"
 LIBRARY_SEEN="$S/library-seen"
 LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
@@ -460,7 +462,8 @@ const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: star
 # the turn hook compares against the memory as it stands now.
 snapshot_memory
 snapshot_crew
-snapshot_projects
+# An owner's change not shown yet is shown against the older copy, with the lines it took out.
+if [ ! -e "$D/${SPRINT_OWNER_EDITS_DIRECTORY}/${SPRINT_PROJECTS_FILE}" ]; then snapshot_projects; fi
 save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then

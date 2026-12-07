@@ -5,9 +5,10 @@
  */
 import type { FolderFiles } from "../hostFolderFiles";
 import { refreshFolderRules, RULES_FILE, rulesVersion } from "../refreshFolderRules";
-import { listedSprintProjects } from "./sprintProjectsFile";
+import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintProjectsFile";
 import {
   SPRINT_NEW_NAME_FILE,
+  SPRINT_PROJECTS_SEEN_FILE,
   SPRINT_RULES_VERSION,
   type SprintIdentity,
   sprintRulesRefresh,
@@ -34,6 +35,10 @@ export async function refreshSprintRules(
     // the PROJECTS.md the refresh adds. Later rules list none, so this finds none.
     refresh: (old) => sprintRulesRefresh(sprint, listedSprintProjects(old)),
   });
+  // Hooks from before version 19 kept no copy, and the next change is shown against one.
+  if (refreshed && (await files.read(SPRINT_PROJECTS_SEEN_FILE)) === null) {
+    await files.write(SPRINT_PROJECTS_SEEN_FILE, (await files.read(SPRINT_PROJECTS_FILE)) ?? "");
+  }
   if (!refreshed && renamed) {
     await files.write(
       RULES_FILE,

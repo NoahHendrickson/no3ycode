@@ -118,7 +118,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
   version: 19,
-  sha256: "c2b3f6de5a2af6b9a50e938d71d28f005be6fd992b041d4cca73f7e857867b09",
+  sha256: "7d57b637fc8ddf881e090f4fa4836abe2dbab59c6b7354a65debf5459550d3ef",
 };
 
 describe("fork guard: fork-sprints", () => {
@@ -401,7 +401,7 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("tells the sprint once when the owner renames it or changes its folders", () => {
-    const { folder, write, runTurnHook: run } = sprintFolder(seeded);
+    const { folder, write, runTurnHook: run, runSessionStart } = sprintFolder(seeded);
     try {
       run();
       write(SPRINT_NEW_NAME_FILE, "Composer polish\n");
@@ -412,6 +412,8 @@ describe("fork guard: fork-sprints", () => {
       );
       write(SPRINT_PROJECTS_FILE, edited);
       write(`${SPRINT_OWNER_EDITS_DIRECTORY}/${SPRINT_PROJECTS_FILE}`, "");
+      // A fresh session in between keeps the lines that went.
+      runSessionStart();
       const told = run();
       expect(told).toContain("It is now called: Composer polish.");
       expect(told).toContain(

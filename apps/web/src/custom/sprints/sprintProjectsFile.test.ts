@@ -72,6 +72,12 @@ describe("PROJECTS.md", () => {
     expect(withoutSprintProject(BY_HAND, docs.id, known)).toBe(
       BY_HAND.replace(/- docs.*\n.*merge\.\n/, ""),
     );
+    // "None." in somebody's note is not the empty list.
+    const noted = `${sprintProjectsFile([docs])}  Blockers:\n  None.\n\n## Open questions\n\nNone.\n`;
+    expect(withSprintProject(noted, api, known)).toContain("  Blockers:\n  None.\n- API");
+    expect(withSprintProject("# Other\n\n## Open questions\n\nNone.\n", api, known)).toContain(
+      "None.\n\n- API",
+    );
     // No list to add to: the line goes last. Windows line endings stay.
     expect(withSprintProject("Just notes.\r\n", api, known)).toBe(
       "Just notes.\r\n\r\n- API (id `project-api`, at `/code/api`)\r\n",

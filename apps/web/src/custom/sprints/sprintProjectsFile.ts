@@ -102,6 +102,13 @@ export function listedSprintProjects(
   return [...byId.values()];
 }
 
+/** Where an empty list says so, or -1: on its own under the title, since "None." further down, or
+    ending a paragraph, is somebody's note. */
+function emptyListLine(lines: ReadonlyArray<string>): number {
+  const at = lines.findIndex((line) => line === NONE || line.startsWith("##"));
+  return lines[at] === NONE && (lines[at - 1] ?? "").trim() === "" ? at : -1;
+}
+
 function edited(text: string, edit: (lines: string[]) => void): string {
   const lines = text.split(LINE_BREAK);
   edit(lines);
@@ -120,9 +127,9 @@ export function withSprintProject(
     if (entries.some((entry) => entry.project.id === project.id)) return;
     const line = projectLine(project);
     const last = entries.at(-1);
-    const none = lines.findIndex((candidate) => candidate.trim() === NONE);
-    if (none !== -1) lines.splice(none, 1, line);
-    else if (last !== undefined) lines.splice(last.end, 0, line);
+    const none = emptyListLine(lines);
+    if (last !== undefined) lines.splice(last.end, 0, line);
+    else if (none !== -1) lines.splice(none, 1, line);
     else {
       const end = lines.findLastIndex((candidate) => candidate.trim() !== "") + 1;
       lines.splice(end, lines.length - end, "", line, "");
@@ -142,6 +149,8 @@ export function withoutSprintProject(
     const first = entries[0];
     if (first !== undefined && !lines.some((line) => BULLET.test(line))) {
       lines.splice(first.start, 0, NONE);
+      // Adding a project later must find it again.
+      if (emptyListLine(lines) !== first.start) lines.splice(first.start, 1);
     }
   });
 }

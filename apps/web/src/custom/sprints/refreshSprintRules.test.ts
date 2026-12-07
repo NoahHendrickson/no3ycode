@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { previousRulesFile } from "../refreshFolderRules";
 import { refreshSprintRules } from "./refreshSprintRules";
-import { SPRINT_NEW_NAME_FILE, SPRINT_RULES_MARKER, sprintSeedFiles } from "./sprintSeedFiles";
+import {
+  SPRINT_NEW_NAME_FILE,
+  SPRINT_PROJECTS_SEEN_FILE,
+  SPRINT_RULES_MARKER,
+  sprintSeedFiles,
+} from "./sprintSeedFiles";
 
 function folder(initial: Record<string, string>, failOn?: string) {
   const files = new Map(Object.entries(initial));
@@ -71,7 +76,9 @@ describe("refreshSprintRules", () => {
       expect(old.files.get(path)).toBe(contents);
     for (const path of GENERATED) expect(old.files.get(path)).toBe(current.get(path));
     expect(old.files.get(previousRulesFile(5))).toBe(OLD_RULES);
-    expect(old.writes.at(-1)).toBe("CLAUDE.md");
+    expect(old.writes.at(-2)).toBe("CLAUDE.md");
+    // What the turn hook shows the owner's next change to the folders against.
+    expect(old.files.get(SPRINT_PROJECTS_SEEN_FILE)).toBe(OWNED["PROJECTS.md"]);
 
     // Current rules: nothing to do.
     const writes = old.writes.length;
