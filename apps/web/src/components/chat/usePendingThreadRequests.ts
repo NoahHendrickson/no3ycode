@@ -68,6 +68,9 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { toastManager } from "../ui/toast";
 
+/* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+import { holdUnseenAnswer } from "~/custom/minimizedQuestionStore";
+/* fork:end fork-pending-user-input */
 import type { ChatComposerHandle } from "./ChatComposer";
 import { returnPreparingComposerImagesFromThread } from "./preparingComposerImages";
 
@@ -684,6 +687,9 @@ export function usePendingThreadRequests(input: {
   });
 
   const onAdvanceActivePendingUserInput = () => {
+    /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+    if (activePendingUserInput && holdUnseenAnswer(activePendingRequestKey)) return;
+    /* fork:end fork-pending-user-input */
     if (!activePendingUserInput || activePendingUserInput.responseCapability === "not_resumable") {
       return;
     }
