@@ -13,6 +13,8 @@ export interface SprintOtherProject {
   readonly root: string;
 }
 
+const INTRO =
+  "The projects this sprint touches besides the one it is based in, one per line: title, id and path.";
 const NONE = "None.";
 const LINE_BREAK = /\r?\n/;
 const BULLET = /^[-*+]\s+/;
@@ -27,7 +29,7 @@ function projectLine(project: SprintOtherProject): string {
 export function sprintProjectsFile(projects: ReadonlyArray<SprintOtherProject>): string {
   return `# Other projects
 
-The projects this sprint touches besides the one it is based in, one per line: title, id and path.
+${INTRO}
 
 ${projects.length === 0 ? NONE : projects.map(projectLine).join("\n")}
 `;
@@ -102,11 +104,12 @@ export function listedSprintProjects(
   return [...byId.values()];
 }
 
-/** Where an empty list says so, or -1: on its own under the title, since "None." further down, or
-    ending a paragraph, is somebody's note. */
+/** Where an empty list says so, or -1: straight under T3 Code's own sentence, since "None."
+    anywhere else is somebody's note. */
 function emptyListLine(lines: ReadonlyArray<string>): number {
-  const at = lines.findIndex((line) => line === NONE || line.startsWith("##"));
-  return lines[at] === NONE && (lines[at - 1] ?? "").trim() === "" ? at : -1;
+  return lines.findIndex(
+    (line, at) => line === NONE && lines[at - 1] === "" && lines[at - 2] === INTRO,
+  );
 }
 
 function edited(text: string, edit: (lines: string[]) => void): string {
