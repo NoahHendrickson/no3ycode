@@ -3,9 +3,9 @@ import { installComposerAttachmentUploads } from "./state/composer-attachment-up
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
-/* fork:begin no3y-launch-leaf — see .fork/customizations.yaml#no3y-launch-leaf */
-import { markNo3yLaunchReady, No3yLaunchLeaf } from "../fork/No3yLaunchLeaf";
-/* fork:end no3y-launch-leaf */
+/* fork:begin no3y-launch-mark — see .fork/customizations.yaml#no3y-launch-mark */
+import { markNo3yLaunchReady, No3yLaunchMark } from "../fork/No3yLaunchMark";
+/* fork:end no3y-launch-mark */
 import { requireNativeModule } from "expo";
 import { useLocale } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -270,9 +270,9 @@ function SplashScreenCoordinator() {
     hidden.current = true;
     settleLaunchSplashHomeRows();
     void SplashScreen.hide();
-    /* fork:begin no3y-launch-leaf — see .fork/customizations.yaml#no3y-launch-leaf */
+    /* fork:begin no3y-launch-mark — see .fork/customizations.yaml#no3y-launch-mark */
     markNo3yLaunchReady();
-    /* fork:end no3y-launch-leaf */
+    /* fork:end no3y-launch-mark */
   }, [isReady, shellCachesRead, homeRowsPending, waitEnded]);
 
   return null;
@@ -351,9 +351,9 @@ function AppContent() {
           </SafeAreaProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>
-      {/* fork:begin no3y-launch-leaf — see .fork/customizations.yaml#no3y-launch-leaf */}
-      <No3yLaunchLeaf />
-      {/* fork:end no3y-launch-leaf */}
+      {/* fork:begin no3y-launch-mark — see .fork/customizations.yaml#no3y-launch-mark */}
+      <No3yLaunchMark />
+      {/* fork:end no3y-launch-mark */}
     </>
   );
 }

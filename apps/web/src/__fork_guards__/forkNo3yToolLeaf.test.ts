@@ -2,8 +2,8 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-no3y-tool-leaf`.
  *
- * no3y's own tool rows draw the brand leaf, not the flower. A sync that takes upstream's call
- * sites compiles clean and silently brings the flower back.
+ * no3y's own tool rows draw the brand leaf, not the no3y mark. A sync that takes upstream's call
+ * sites compiles clean and silently brings the mark back.
  */
 
 import * as NodeFS from "node:fs";

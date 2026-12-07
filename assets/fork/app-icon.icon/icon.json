@@ -1,6 +1,6 @@
 {
   "fill": {
-    "solid": "srgb:0.03137,0.71765,0.46275,1.00000"
+    "solid": "srgb:0.00000,0.87059,0.80784,1.00000"
   },
   "groups": [
     {
@@ -8,7 +8,7 @@
         {
           "glass": false,
           "image-name": "mark.svg",
-          "name": "Leaf Mark",
+          "name": "Mark",
           "position": {
             "scale": 1,
             "translation-in-points": [0, 0]

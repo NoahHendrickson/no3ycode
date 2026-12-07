@@ -12,7 +12,7 @@ import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
 /* fork:begin fork-brand-name — see .fork/customizations.yaml#fork-brand-name */
-// The glyph is the no3y flower, not letters, so the name is spelled out beside it.
+// The glyph is the no3y mark, not letters, so the name is spelled out beside it.
 const WORDMARK_SUFFIX = "no3y Code";
 /* fork:end fork-brand-name */
 

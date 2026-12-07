@@ -28,27 +28,9 @@ const repoRoot = NodePath.resolve(
 const read = (relativePath: string): string =>
   NodeFS.readFileSync(NodePath.join(repoRoot, relativePath), "utf8");
 
-/** The favicon's outline cells, merged into one rect per horizontal run. */
-function flowerOutlinePath(): string {
-  const favicon = read("assets/fork/n3-favicon.svg");
-  const cells = /<path d="([^"]*)" fill="#182E26"/u.exec(favicon)?.[1] ?? "";
-  const rows = new Map<number, number[]>();
-  for (const [, x, y] of cells.matchAll(/M(\d+) (\d+)h1v1h-1z/gu)) {
-    rows.set(Number(y), [...(rows.get(Number(y)) ?? []), Number(x)]);
-  }
-  let path = "";
-  for (const [y, xs] of [...rows].toSorted(([a], [b]) => a - b)) {
-    xs.sort((a, b) => a - b);
-    let start = xs[0] ?? 0;
-    for (let i = 1; i <= xs.length; i++) {
-      if (xs[i] === (xs[i - 1] ?? 0) + 1) continue;
-      const width = (xs[i - 1] ?? 0) - start + 1;
-      path += `M${start} ${y}h${width}v1h-${width}z`;
-      start = xs[i] ?? 0;
-    }
-  }
-  return path;
-}
+/** The no3y mark (Figma no3y-code 100:3180), 3 units a cell. */
+const NO3Y_MARK_PATH =
+  "M0 0H3V3H0ZM3 3H6V6H9V3H12V9H9V12H12V15H3V12H6V9H3ZM12 0H15V3H12ZM3 9V12H0V9ZM12 9H15V12H12Z";
 
 type TransformHook = (code: string, id: string) => { code: string; map: null } | null;
 const transform = forkBrandName().transform as TransformHook;
@@ -123,23 +105,23 @@ describe("fork guard: fork-brand-name", () => {
     }
   });
 
-  it("draws the no3y flower where upstream draws its T3 letters", () => {
+  it("draws the no3y mark where upstream draws its T3 letters", () => {
     const glyph = read("apps/web/src/overrides/components/T3Wordmark.tsx");
     expect(glyph).toContain("export function T3Wordmark(");
     expect(glyph).toContain('viewBox="-0.5 -0.5 16 16"');
-    // One path everywhere, derived from the favicon's outline cells.
     for (const file of [
       "apps/web/src/overrides/components/T3Wordmark.tsx",
       "apps/mobile/src/components/T3Wordmark.tsx",
       "apps/mobile/assets/widget/T3Mark.svg",
+      "apps/mobile/fork/No3yLaunchMark.tsx",
     ]) {
-      expect(read(file)).toContain(`d="${flowerOutlinePath()}"`);
+      expect(read(file)).toContain(`d="${NO3Y_MARK_PATH}"`);
     }
     expect(
       read(
         "apps/mobile/modules/t3-agent-notifications/android/src/main/res/drawable/agent_activity_mark.xml",
       ),
-    ).toContain(`android:pathData="${flowerOutlinePath()}"`);
+    ).toContain(`android:pathData="${NO3Y_MARK_PATH}"`);
     const standalone = read("apps/web/src/components/ui/standalone-page.tsx");
     expect(standalone).toContain(">no3y Code</span>");
   });

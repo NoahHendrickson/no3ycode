@@ -51,14 +51,6 @@ const SERVER_CONFIG = "apps/server/src/config.ts";
 const BUILD_SCRIPT = "scripts/build-desktop-artifact.ts";
 const FORK_RELEASE_WORKFLOW = ".github/workflows/fork-release.yml";
 
-// Every drawn shape of an all-path SVG, as "d|fill" with the fill lowercased.
-const pathShapes = (svg: string) => {
-  expect(svg.match(/<(?:rect|circle|ellipse|polygon|image|g)\b/gu)).toBeNull();
-  const paths = [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"[^>]*\bfill="([^"]+)"/gu)];
-  expect(paths).toHaveLength(svg.match(/<path\b/gu)?.length ?? 0);
-  return paths.map(([, d, fill = ""]) => `${d}|${fill.toLowerCase()}`);
-};
-
 describe("fork guard: fork-app-identity", () => {
   it("packages under a fork-owned bundle id", () => {
     const script = read(BUILD_SCRIPT);
@@ -204,23 +196,19 @@ describe("fork guard: fork-app-identity", () => {
     ) as IconComposerProject;
     expect(developmentIcon.fill?.solid).toBe("srgb:1.00000,0.41569,0.00000,1.00000");
     for (const icon of [productionIcon, developmentIcon]) {
-      // Glass would smear the leaf's pixel cells, so only the tile takes it.
+      // Glass would smear the mark's pixel cells, so only the tile takes it.
       expect(icon.groups[0]?.layers[0]).toMatchObject({
         glass: false,
         "image-name": "mark.svg",
       });
       expect(icon.groups[0]?.translucency?.enabled).toBe(true);
     }
-    // Production is the Figma #08B776 tile (t3-fork 755:6703); development stays a solid orange tile.
-    expect(productionIcon.fill?.solid).toBe("srgb:0.03137,0.71765,0.46275,1.00000");
+    // Production is the Figma #00DECE tile (no3y-code 100:3180); development stays a solid orange tile.
+    expect(productionIcon.fill?.solid).toBe("srgb:0.00000,0.87059,0.80784,1.00000");
     expect(productionIcon.groups).toHaveLength(1);
     expect(developmentIcon.groups).toHaveLength(1);
 
-    // The pixel leaf, the same drawing as the project icon (whose outline alone is black).
-    const mark = read("assets/fork/app-icon.icon/Assets/mark.svg");
-    expect(mark).toContain('viewBox="0 0 1024 1024"');
-    const drawing = (svg: string) => pathShapes(svg).map((shape) => shape.split("|")[0]);
-    expect(drawing(mark)).toEqual(drawing(read("assets/fork/n3-project-icon.svg")));
+    expect(read("assets/fork/app-icon.icon/Assets/mark.svg")).toContain('viewBox="0 0 1024 1024"');
     expect(
       NodeFS.readFileSync(NodePath.join(repoRoot, "assets/fork/dev-app-icon.icon/Assets/mark.svg")),
     ).toEqual(
@@ -239,21 +227,11 @@ describe("fork guard: fork-app-identity", () => {
 
   it("shows the fork's own icon beside this repo's project", () => {
     expect(JSON.parse(read("t3.json")).iconPath).toBe("assets/fork/n3-project-icon.svg");
-    // The bare pixel leaf (t3-fork 755:6693) with no tile and a black outline.
-    const fills = pathShapes(read("assets/fork/n3-project-icon.svg")).map((shape) =>
-      shape.slice(shape.indexOf("|") + 1),
-    );
-    expect(fills).toEqual([
-      "#26b846",
-      "#3aed62",
-      "#f95b1c",
-      "#ff8f0c",
-      "#fcb01a",
-      "#ffd233",
-      "#008755",
-      "#08b776",
-      "#000000",
-    ]);
+    // The favicon's drawing at a larger size: the white mark on its teal tile.
+    const drawing = (svg: string) => svg.slice(svg.indexOf(">"));
+    const projectIcon = read("assets/fork/n3-project-icon.svg");
+    expect(projectIcon).toContain('fill="#00DECE"');
+    expect(drawing(projectIcon)).toBe(drawing(read("assets/fork/n3-favicon.svg")));
   });
 
   it("keeps packaged state out of the shared ~/.t3 base directory", () => {

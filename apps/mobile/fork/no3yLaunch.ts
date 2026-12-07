@@ -1,10 +1,8 @@
 /**
- * When the no3y launch leaf spins and ends — see `.fork/customizations.yaml#no3y-launch-leaf`.
+ * When the no3y launch mark ends — see `.fork/customizations.yaml#no3y-launch-mark`.
  * It plays once per process (a cold launch) and never holds the app: it fades out as soon as the
- * first screen is ready, and only starts spinning if that takes longer than a moment.
+ * first screen is ready.
  */
-/** A launch ready within this shows the still mark and fades; only a longer wait spins. */
-export const NO3Y_LAUNCH_SPIN_DELAY_MS = 180;
 /** The closing scale-up and fade. */
 export const NO3Y_LAUNCH_OUTRO_MS = 260;
 
