@@ -109,21 +109,18 @@ describe("fork guard: fork-thread-launch-cards", () => {
     // Only a launch row (LaunchedThreadRow) offers the card.
     expect(cards).toContain("const ready = readyCardLink(live, readyCardsShown);");
     expect(cards).toContain("ready={live.ready !== null}");
-    // A ready launch is its card, headed by the thread's row with no arm, in place of the row.
+    // A ready launch is its card, in place of the row.
     expect(cards).toContain("<ForkThreadReadyToMerge");
-    expect(cards).toContain('<ForkThreadHookRowView kind="started" arm="none"');
     // A thread the reply's text links draws no row there (owner, 2026-12-05): placement marks it.
     expect(readSibling("../../../../packages/client-runtime/src/forkTimelineCards.ts")).toContain(
       "row.linked !== true ||",
     );
     const readyCard = readSibling("../custom/threadLaunchCards/ForkThreadReadyToMerge.tsx");
     expect(readyCard).toContain("<ForkThreadReadyToMergeView");
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      'className="flex flex-col gap-4 p-4"',
-    );
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      'data-fork-composer-status-chip="outline"',
-    );
+    // The ready card and a merged line are one line, with the PR's name and the thread's.
+    const views = readSibling("../custom/threadLaunchCards/threadCardViews.tsx");
+    expect(views).toContain("<ThreadPullRequestLine {...line} end={mergeChip} />");
+    expect(views.split("<ThreadPullRequestLine").length - 1).toBe(2);
     expect(readyCard).not.toContain("THREAD_PULL_REQUEST_STAGE_LABELS");
     // Merge PR asks the owning thread to merge (it checks once more); the card never merges itself.
     const mergeRequests = readSibling("../custom/threadLaunchCards/mergeRequests.ts");
@@ -166,15 +163,12 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("draws a merged thread as a section of one merged card under the reply, not as its row", () => {
+  it("draws a merged thread as a line of one merge strip under the reply, not as its row", () => {
     const cards = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     expect(cards).toContain("useForkRowThreads(props.rows, ctx.activeThreadEnvironmentId),");
     expect(cards).toContain(
       "<ForkMergeStrip threadRefs={item.threadRefs} hostRef={ctx.threadRef} />",
     );
     expect(cards).toContain("<ForkLinkPullRequestChip thread={thread} link={link}");
-    expect(readSibling("../custom/threadLaunchCards/threadCardViews.tsx")).toContain(
-      "controls={props.pullRequestChip}",
-    );
   });
 });

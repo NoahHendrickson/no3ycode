@@ -1,8 +1,8 @@
 /**
  * A launched thread's PR, ready to merge, acted on from the conversation that started it — see
- * `.fork/customizations.yaml#fork-thread-launch-cards`. A card headed by the thread, in place of
- * its row, holding the composer's own controls: its PR chip, a merge chip that asks the owning
- * thread to merge (it checks once more first), and an outlined Go to thread chip.
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. A one-line card in place of the thread's
+ * row: the composer's PR chip, the PR's title, the thread, and a merge chip that asks the owning
+ * thread to merge (it checks once more first).
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
@@ -30,20 +30,30 @@ export function ForkThreadReadyToMerge(props: {
   readonly thread: EnvironmentThreadShell;
   readonly link: ThreadPullRequestLink;
   readonly ready: boolean;
-  readonly onOpenThread: () => void;
-  /** The thread the card is for, heading it. */
-  readonly head: ReactNode;
+  /** The thread as its row would draw it. */
+  readonly view: {
+    readonly mark: ReactNode;
+    readonly title: string;
+    readonly statusLabel: string | null;
+    readonly error: string | null;
+    readonly activity: string | null;
+    readonly onOpenThread: () => void;
+  };
 }) {
-  const { thread, link } = props;
+  const { thread, link, view } = props;
   const { environmentId } = thread;
   const threadRef = scopeThreadRef(environmentId, thread.id);
   const offersMerge = useOffersMerge(environmentId, thread.projectId, link);
   return (
     <ForkThreadReadyToMergeView
-      head={props.head}
       pullRequestChip={
-        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={props.onOpenThread} />
+        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
       }
+      title={link.snapshot?.title ?? thread.title}
+      mark={view.mark}
+      threadTitle={view.title}
+      statusLabel={view.statusLabel}
+      note={view.error ?? view.activity}
       mergeChip={
         offersMerge ? (
           <ForkMergeRequestChip
@@ -53,7 +63,7 @@ export function ForkThreadReadyToMerge(props: {
           />
         ) : null
       }
-      onOpenThread={props.onOpenThread}
+      onOpenThread={view.onOpenThread}
     />
   );
 }

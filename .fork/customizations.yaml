@@ -6206,18 +6206,21 @@
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
     Then a launch row gives way to a card sharing the answered-request card surface
-    (FORK_THREAD_CARD_SURFACE; the rows and cards as drawn live in threadCardViews), headed by the
-    thread's row drawn without its arm (ForkThreadHookRowView arm="none": mark, title, other PRs,
-    failure and background-work lines), with no row above it, containing
-    ForkThreadReadyToMerge's composer controls: the PR chip, a Merge PR chip, which sends the owning thread a queued owner message to
-    merge it after one last check (green checks, answered reviews, mergeable and current with its
+    (FORK_THREAD_CARD_SURFACE; the rows and cards as drawn live in threadCardViews), with no row
+    above it: one line (ThreadPullRequestLine, which a merged PR's line shares; owner, 2026-12-07,
+    picking it from context/ready-card-spacing: "the name of the thread and ... the name of the PR
+    shown for both of them") of the composer's PR chip, the PR's title, then the thread's mark and
+    a muted slice of its title, a third of the line at most (a click opens the thread; the whole
+    title and its failure or background work in a tooltip), then a Merge PR chip. Below a 28rem card
+    both titles move above the chip. The thread's other PRs are not on the line. Merge PR sends the
+    owning thread a queued owner message to merge it after one last check (green checks, answered reviews, mergeable and current with its
     base, by the project default merge method else the last used, as the PR list picks;
     threadMergeRequestText through useTellThread, no confirm: the click is the approval and
     the thread is the check; owner, 2026-11-28) and holds "Sent to thread" so it sends once (held
     while auto-merge is armed, as the composer pill is, and left to the PR page for a stacked PR or
     a host without merge, as the PR list's Merge is; like the composer's Merge PR pill it asks the
-    thread, and only the PR list's Merge merges on the host), and an outlined
-    Go to thread chip (same composer status-chip pill geometry with transparent fill).
+    thread, and only the PR list's Merge merges on the host); when it is not offered, the failure or
+    background work shows in its place.
     threadRowLiveState alone decides readiness and hands the line its link (the chip is
     ComposerPullRequestChip ThreadPullRequestChip, shared with the composer). A launched thread
     shows once, so the line does too.
@@ -6233,7 +6236,8 @@
     launched thread's PR: they watch, or watched, it without owning it (the link's watch or
     endedWatch; a link kept for context is no wait). Its card is a checklist in merge order, each
     line the thread's mark, its own PR's chip, its title and where the PR stands ("After #661",
-    "Checks running", "Merged"…), folding to one line once every PR has merged or closed. A
+    "Checks running", "Merged"…), folding to one line once every PR has merged or closed, led by
+    the merged PR icon in its chip's purple when all of them merged (owner, 2026-12-07). A
     queued thread's row, its "Failed" line included, gives way to its line on purpose: the mark
     still wears the thread's status. Two or more launched threads showing a ready card, in no
     queue and not stacked, share one "ready to merge" card per project, repository and base, whose
@@ -6260,22 +6264,22 @@
     superseded one leaves. iOS draws the same cards (no3y-sprint-transcript-rows).
     Merge strips (owner, 2026-12-06: "When we have a merge I think it should be in a strip card
     thing"): a thread whose own current PR has merged (client-runtime threadRowMergedPullRequest,
-    never a PR it only watches) draws no row; one card under the reply (threadCardViews
-    ForkMergeStripView) holds every such thread of that row list, a section each in row order,
-    linked in the text or not, as a ready card shows. A section has the ready-to-merge card's layout and spacing (owner, 2026-12-06, in place of
-    the single line first built: "adjust the merged one to follow the same style"; both draw
-    threadCardViews ThreadPullRequestSection): the thread's row without its arm or other PRs, then
-    the composer's own PR chip for that PR alone (ForkLinkPullRequestChip, shared with the ready
-    card), Go to thread, and the diff as the turn diff stat draws it (DiffStatLabel inline). A
-    thread that failed or works in the background since its merge says so in its row; an archived
-    one says nothing more. A merged thread draws only that section, under the first reply about it
-    after the merge, so later replies that link it (a recap) neither move nor repeat it (linked threads draw no row,
+    never a PR it only watches) draws no row; one slim strip under the reply (threadCardViews
+    ForkMergeStripView, the card surface, full width) holds every such thread of that row list, a
+    line each in row order, linked in the text or not, as a ready card shows. A line is the
+    ready-to-merge card's (ThreadPullRequestLine), with the diff as the turn diff stat draws it
+    (DiffStatLabel inline) where Merge PR would be (owner's picks, 2026-12-06 and 07: single line,
+    the composer's chip, the PR title not "merged into custom", some of the thread title, more
+    room). A thread that failed or
+    works in the background since its merge says so in the diff's place; an archived one keeps its
+    diff. A merged thread draws only that line, under the first reply about it after the merge, so
+    later replies that link it (a recap) neither move nor repeat it (linked threads draw no row,
     #670): placeThreadRowsUnderReplies leaves a merge-only row in each earlier reply about a
     launched thread with the stretch of time that reply answers for, and forkThreadRowItems checks
     the PR's mergedAt against it. The row list learns which threads merged from one atom per list
     (forkTimelineCards); a thread in a merge card stays on its card, while one that asks in the
-    "needs you" card keeps its merged section too. A finished report outside a reply
-    (ForkWorkReportRow) draws its merged thread as that card; a question or approval report
+    "needs you" card keeps its strip line too. A finished report outside a reply
+    (ForkWorkReportRow) draws its merged thread as a one-line strip; a question or approval report
     never does. A report from an older server that names its thread only in its key keeps its row.
     The row comes back if the thread's current PR is no longer a merged one.
   tier: 4
@@ -11191,8 +11195,7 @@
     Mac's in the sheets' glass card (No3yGlassCard) with lines a thumb can hit; what they hold,
     where they sit and what Merge sends is client-runtime forkTimelineCards, forkMergeCards and
     forkMergeRequests. Two things differ for the width: Merge all in order is the card's footer,
-    not its header, and a strip is a line per merge with no diff, not the Mac's merged card. The
-    feed hands its rows' places to the lists through
+    not its header, and a strip has no diff. The feed hands its rows' places to the lists through
     a context (withNo3yThreadPlaces), so only lists whose cards change draw again. 
     A question or approval a thread waits on is answered in place (No3yThreadRequests), after all
     the host's wake says about it: alone as its own card, or in the "needs you" card, by the Mac's

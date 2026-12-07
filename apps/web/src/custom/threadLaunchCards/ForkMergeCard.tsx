@@ -65,9 +65,10 @@ export function ForkMergeCard(props: {
             hostRef={props.hostRef}
           />
         ));
+  const allMerged = card.lines.every((line) => line.stage.kind === "merged");
   return (
     <ForkMergeCardView
-      kind={done ? "done" : card.kind}
+      kind={done ? (allMerged ? "merged" : "done") : card.kind}
       title={title}
       aside={card.kind === "ready" ? ready.aside : aside}
       lines={lines}

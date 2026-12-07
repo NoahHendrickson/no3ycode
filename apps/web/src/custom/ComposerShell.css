@@ -48,15 +48,8 @@
   );
 }
 
-:root[data-fork="noahhendrickson-t3code"] [data-fork-composer-status-chip="outline"] {
-  background: transparent;
-}
-
-/* Merge PR and Go to thread in the ready-to-merge and merged cards are wider than the composer's
-   chips (owner). */
-:root[data-fork="noahhendrickson-t3code"]
-  [data-fork-thread-pull-request-controls]
-  > :is([data-fork-composer-status-chip="merge"], [data-fork-composer-status-chip="outline"]) {
+/* Merge PR and Merge all in a conversation's cards are wider than the composer's chips (owner). */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-composer-status-chip="merge"] {
   padding-inline: calc(var(--spacing) * 3);
 }
 
@@ -353,6 +346,15 @@
   }
 }
 
+/* A merged PR's purple: its chip, and a finished merge card's icon. */
+:root[data-fork="noahhendrickson-t3code"] {
+  --fork-pr-merged-ink: #6d28d9;
+
+  &.dark {
+    --fork-pr-merged-ink: #c9b2ff;
+  }
+}
+
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-status-chip="pull-request"] {
   --fork-pr-chip-edge: inset 0 0 0 1px rgb(from var(--fork-pr-chip-ink) r g b / 22%);
 
@@ -364,7 +366,7 @@
   &[data-pr-state="merged"] {
     --fork-pr-chip-fill: #f2eefd;
     --fork-pr-chip-fill-hover: #e9e2fa;
-    --fork-pr-chip-ink: #6d28d9;
+    --fork-pr-chip-ink: var(--fork-pr-merged-ink);
   }
   &[data-pr-state="closed"] {
     --fork-pr-chip-fill: #fbe3e3;
@@ -388,7 +390,7 @@
   &[data-pr-state="merged"] {
     --fork-pr-chip-fill: #54467a;
     --fork-pr-chip-fill-hover: #5a4b82;
-    --fork-pr-chip-ink: #c9b2ff;
+    --fork-pr-chip-ink: var(--fork-pr-merged-ink);
   }
   &[data-pr-state="closed"] {
     --fork-pr-chip-fill: #5f3639;

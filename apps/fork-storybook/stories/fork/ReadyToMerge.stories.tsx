@@ -5,10 +5,9 @@ import {
   prStatusIndicator,
   ThreadPullRequestBadgeControl,
 } from "~/components/ThreadStatusIndicators";
-import { PullRequestChipControl, pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
+import { PullRequestChipControl } from "~/custom/ComposerPullRequestChip";
 import {
   ForkMergeRequestChipView,
-  ForkThreadHookRowView,
   ForkThreadReadyToMergeView,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
@@ -53,43 +52,30 @@ function PullRequestChip() {
   );
 }
 
-/** A launched thread whose PR is ready, as a sprint's conversation draws it: the card, headed by
-    the thread. */
-function ReadyToMerge(props: { readonly merge: "offered" | "sent" | "disabled" | "none" }) {
+/** A launched thread whose PR is ready, as a sprint's conversation draws it. */
+function ReadyToMerge(props: {
+  readonly merge: "offered" | "sent" | "disabled" | "none";
+  /** What the thread is doing, shown where Merge PR is not offered. */
+  readonly note?: string;
+}) {
   return (
     <ForkThreadReadyToMergeView
-      head={
-        <ForkThreadHookRowView
-          kind="started"
-          arm="none"
-          mark={
-            <ForkThreadRowMark
-              provider={{
-                environmentId: EnvironmentId.make("story"),
-                instanceId: "claudeAgent",
-                driver: ProviderDriverKind.make("claudeAgent"),
-              }}
-              status={{ label: "Done", tone: "done", mark: "dot" }}
-              seed="ready-to-merge-story"
-            />
-          }
-          title="Ready-to-merge card asks its thread"
-          statusLabel="Done"
-          error={null}
-          activity={null}
-          chips={[
-            {
-              url: "https://github.com/NoahHendrickson/no3ycode/pull/567",
-              number: 567,
-              prTitle: "Ready-to-merge line",
-              ...pullRequestLookOf({ state: "merged", isDraft: false, checksState: null }),
-            },
-          ]}
-          onOpenPullRequest={(event) => event.preventDefault()}
-          onOpenThread={noop}
+      pullRequestChip={<PullRequestChip />}
+      title={PR.title}
+      mark={
+        <ForkThreadRowMark
+          provider={{
+            environmentId: EnvironmentId.make("story"),
+            instanceId: "claudeAgent",
+            driver: ProviderDriverKind.make("claudeAgent"),
+          }}
+          status={{ label: "Done", tone: "done", mark: "dot" }}
+          seed="ready-to-merge-story"
         />
       }
-      pullRequestChip={<PullRequestChip />}
+      threadTitle="Merge button asks its thread"
+      statusLabel="Done"
+      note={props.note ?? null}
       mergeChip={
         props.merge === "none" ? null : (
           <ForkMergeRequestChipView
@@ -113,7 +99,7 @@ const meta = {
   argTypes: {
     merge: { control: "inline-radio", options: ["offered", "sent", "disabled", "none"] },
   },
-  decorators: [(Story) => <div className="w-xl max-w-full">{Story()}</div>],
+  decorators: [(Story) => <div className="w-[45rem] max-w-full">{Story()}</div>],
 } satisfies Meta<typeof ReadyToMerge>;
 
 export default meta;
@@ -121,24 +107,36 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A launched thread's PR, ready to merge: one card, headed by the thread's mark and title (and
-    its other PRs), holding the PR's chip, Merge PR, and Go to thread, with no row or arm above it.
-    Merge PR asks the thread to merge and holds on "Sent to thread" until the thread runs; it is
-    disabled without the operate scope, and gone while auto-merge is set or the PR is stacked. */
+/** Merge PR holds on "Sent to thread" until the thread runs. It is disabled without the operate
+    scope, and gone while auto-merge is set or the PR is stacked, where the thread's background work
+    or failure shows instead. A narrow card puts both titles above the chip. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>
       <Row label="Merge PR">
-        <ReadyToMerge merge="offered" />
+        <div className="w-[45rem] max-w-full">
+          <ReadyToMerge merge="offered" />
+        </div>
       </Row>
       <Row label="Sent to thread">
-        <ReadyToMerge merge="sent" />
+        <div className="w-[45rem] max-w-full">
+          <ReadyToMerge merge="sent" />
+        </div>
       </Row>
       <Row label="No operate scope">
-        <ReadyToMerge merge="disabled" />
+        <div className="w-[45rem] max-w-full">
+          <ReadyToMerge merge="disabled" />
+        </div>
       </Row>
       <Row label="Auto-merge or stacked">
-        <ReadyToMerge merge="none" />
+        <div className="w-[45rem] max-w-full">
+          <ReadyToMerge merge="none" note="Running tests" />
+        </div>
+      </Row>
+      <Row label="Narrow">
+        <div className="w-[22rem]">
+          <ReadyToMerge merge="offered" />
+        </div>
       </Row>
     </Stack>
   ),
