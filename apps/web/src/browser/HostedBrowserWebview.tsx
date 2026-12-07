@@ -405,13 +405,6 @@ export function HostedBrowserWebview(props: {
       onMouseDown={preventThumbButtonFocus}
       onMouseUp={(event) => takeThumbButtonNavigation(event, navigateThumb)}
       data-preview-rendering={renderingActive ? "active" : "suspended"}
-      /* fork:begin fork-glass-preview-parking — see .fork/customizations.yaml#fork-glass-preview-parking */
-      /* Upstream parks a rendering-active offscreen guest at z-index -1 so capturePage keeps getting
-         frames (fully offscreen stops compositing). Under Glass that park shows through the chat, so
-         theme.custom.css hides the parked wrapper with opacity, which keeps the guest composited
-         and capturable; the placement stays upstream's. */
-      data-fork-preview-parked={renderingActive && !active ? "true" : undefined}
-      /* fork:end fork-glass-preview-parking */
       data-preview-viewport={runtimeTabId}
       /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
       data-fork-canvas={canvasOn ? "on" : undefined}

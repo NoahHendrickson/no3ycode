@@ -6052,36 +6052,24 @@
     A preview guest that is rendering but not on screen (an agent driving the
     browser in a background thread, a recording, picture-in-picture) is parked
     by upstream INSIDE the viewport at (0,0) z-index -1 so capture keeps
-    receiving frames. That placement is kept exactly; the fork only stops the
-    parked wrapper painting, with `opacity: 0` and nothing else. Measured on
-    Electron 43 with a red guest page and a 50ms counter: under opacity 0 in
-    the viewport, capturePage returned fresh frames 600ms apart; parked at
-    -100000 (paintable) or under visibility hidden, capturePage never
-    resolved. So a placement change would break automation snapshots of
-    background threads, which call capturePage on every snapshot, and a
-    visibility change would break them the same way.
+    receiving frames. Under Glass the app above it is see-through, so the park
+    must not paint. Upstream's own answer is an inline opacity of 0.01, which
+    still paints a white page at 3/255: a faint lighter rectangle, 1280x800 by
+    default, in the glass of the sidebar and the project panel (owner's report,
+    2026-12-07). The fork lowers that constant to 0.001, which rounds to 0.
 
-    Why it matters here and not upstream: over an opaque window a z-index -1
-    park is invisible. Under Glass the body is transparent and the
-    stage and sidebar are 85–95% alpha, so each agent click, evaluate or
-    snapshot from a background thread showed that thread's page through the
-    chat for the length of the call, read by the user as random opacity
-    flashes while switching threads. The rule is scoped to the fork marker,
-    not the vibrancy marker: under an opaque palette an invisible parked
-    wrapper is unchanged, and one rule is fewer states to keep in sync.
+    Keep it above 0. Measured on Electron 44.10.1, guest in the viewport: at
+    0.01 and 0.001 the guest runs at 120 frames a second and a CDP screenshot
+    takes about 50ms; at 0 it runs at about 1 frame a second and a CDP
+    screenshot takes about 2.4s; under visibility hidden captures never resolve.
 
-    The marker is stamped on the wrapper, not the surface slot: the wrapper is
-    the fixed element upstream positions and it carries its own bg-muted/35,
-    which is the other thing that shows through the glass.
+    This is the inline value, not a stylesheet rule: the fork's earlier
+    `opacity: 0` rule silently lost to upstream's inline opacity when it arrived.
   tier: 4
-  files:
-    - apps/web/src/theme.custom.css
+  files: []
   shadows: []
   watch:
-    # Fenced data-fork-preview-parked attribute on the guest wrapper.
-    - apps/web/src/browser/HostedBrowserWebview.tsx
-    # Unfenced upstream leaf the rule relies on: the in-viewport park for
-    # rendering-active guests. The guard pins it.
+    # Fenced PARKED_BROWSER_WEBVIEW_OPACITY; the guard also pins the in-viewport park.
     - apps/web/src/browser/hostedBrowserWebviewStyle.ts
   verify:
     - apps/web/src/__fork_guards__/forkGlassPreviewParking.test.ts
