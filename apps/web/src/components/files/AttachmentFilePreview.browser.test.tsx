@@ -218,11 +218,16 @@ describe("bounded binary previews", () => {
         file={file}
       />,
     );
-    await vi.waitFor(() =>
-      expect(screen.container.querySelector("img")?.getAttribute("src")).toMatch(
-        /^data:image\/svg\+xml;base64,/,
-      ),
+    /* fork:begin ci-runners — see .fork/customizations.yaml#ci-runners
+       The first image here loads the lazy viewer, which outlasts a 1s wait on the fork's runners. */
+    await vi.waitFor(
+      () =>
+        expect(screen.container.querySelector("img")?.getAttribute("src")).toMatch(
+          /^data:image\/svg\+xml;base64,/,
+        ),
+      { timeout: 10_000 },
     );
+    /* fork:end ci-runners */
   });
 
   it("reads a draft SVG again when retry is clicked after a failed read", async () => {

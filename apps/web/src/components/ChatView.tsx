@@ -4780,7 +4780,10 @@ export default function ChatView(props: ChatViewProps) {
                   ) : null}
                   <div
                     ref={draftHeroComposerAnchorRef}
-                    className="relative z-10"
+                    /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
+                    // A subagent's approvals shrink, and scroll, before they run off the top.
+                    className="relative z-10 flex max-h-[calc(100dvh-5rem)] flex-col justify-end *:shrink-0 *:data-fork-child-approvals:shrink"
+                    /* fork:end fork-composer-approval-notice */
                     style={
                       /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */
                       // See the headline above: the name is dead for the morph on

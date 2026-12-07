@@ -145,7 +145,7 @@ import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
 /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
-import { forkApprovalNoticeItem, type ForkApprovalResponder } from "~/custom/forkApprovalNotice";
+import { ForkApprovalCard, type ForkApprovalResponder } from "~/custom/ForkApprovalCard";
 /* fork:end fork-composer-approval-notice */
 import {
   attachmentsToReleaseOnUploadCapabilityLoss,
@@ -3175,21 +3175,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             (item.variant === "error" || item.variant === "warning")),
       )
     : bannerItems;
-  /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice
-     A pending approval is a notice card above the composer, not a timeline row. */
-  const forkShelfItems = activePendingApproval
-    ? [
-        ...shelfItems,
-        forkApprovalNoticeItem({
-          approval: activePendingApproval,
-          pendingCount: pendingApprovals.length,
-          disabled: !canOperateThread,
-          isResponding: respondingRequestIds.includes(activePendingApproval.requestId),
-          onRespondToApproval: props.onRespondToApproval,
-        }),
-      ]
-    : shelfItems;
-  /* fork:end fork-composer-approval-notice */
 
   const canInsertComposerText =
     !activePendingIsResponding &&
@@ -4586,8 +4571,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         banners={
           <ComposerBanner.Dock>
             <ComposerBanner.Column>
-              {/* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */}
-              <ComposerBannerStack items={forkShelfItems} />
+              <ComposerBannerStack items={shelfItems} />
+              {/* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice
+                  A pending approval is a card above the composer, not a timeline row. */}
+              {activePendingApproval ? (
+                <ComposerBanner.Attachment key={activePendingApproval.requestId}>
+                  <ComposerBanner.Root
+                    role="alert"
+                    data-chat-composer-top-drawer="true"
+                    data-chat-composer-collapsed-controls="true"
+                    variant="info"
+                  >
+                    <ForkApprovalCard
+                      approval={activePendingApproval}
+                      pendingCount={pendingApprovals.length}
+                      disabled={!canOperateThread}
+                      isResponding={respondingRequestIds.includes(activePendingApproval.requestId)}
+                      onRespondToApproval={props.onRespondToApproval}
+                    />
+                  </ComposerBanner.Root>
+                </ComposerBanner.Attachment>
+              ) : null}
               {/* fork:end fork-composer-approval-notice */}
               {/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */}
               {props.forkQueuedRunsBanner}

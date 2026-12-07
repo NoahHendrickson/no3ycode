@@ -249,7 +249,9 @@
     underlying cost is upstream's to fix and diverging in hot upstream logic
     buys a conflict on every sync. Current carriers: imageCompression.test.ts's
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
-    deterministic work, not flake). client-runtime threadRequests.test.ts's
+    deterministic work, not flake), and AttachmentFilePreview.browser.test.tsx's
+    first draft SVG case, which waits for the lazy image viewer to load.
+    client-runtime threadRequests.test.ts's
     megabyte approval-text split carried one until upstream shrank it to 64 KB
     (2026-12-04 sync).
     session-logic.test.ts's 20,000-entry work-log benchmark carried one until
@@ -274,6 +276,7 @@
     - .github/workflows/ci.yml
     - .github/workflows/mobile-fingerprint-check.yml
     - apps/web/src/lib/imageCompression.test.ts
+    - apps/web/src/components/files/AttachmentFilePreview.browser.test.tsx
     - apps/web/src/components/ChatView.browser.test.tsx
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
@@ -6157,7 +6160,7 @@
     ComposerPendingUserInputPanel, bordered and ruled into sections with only the question filled, a
     typed answer as a third row under the options and Open thread at the end of the Submit row
     (the override's afterOptions / afterActions slots; Enter in the typed answer waits out IME
-    composition); an approval in forkApprovalNoticeItem. A detail that lists the request decides
+    composition); an approval in ForkApprovalCard. A detail that lists the request decides
     whether it is still open; one that does not (a copy cached before the request, or still loading)
     yields to the shell, which is always live, while it names the request (childRequestPendingOf;
     owner's report, 2026-11-29: cards vanished before they were answered), and the card body waits
@@ -6318,6 +6321,7 @@
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.browser.test.tsx
     - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
+    - apps/web/src/custom/threadLaunchCards/cardSurface.ts
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
     - apps/web/src/custom/threadLaunchCards/childAnswers.ts
     - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
@@ -7933,29 +7937,37 @@
 - id: fork-composer-approval-notice
   intent: >
     A pending approval (command, file change, file read, permission, app
-    access) shows as a notice card above the composer, in the same banner
-    stack and fork notice styling as the other composer notices: shield icon,
-    the approval label over the command (mono) and the provider's reason, the
-    white Approve primary with Decline and More beside it. Upstream #26255 moved
+    access) shows as a card above the composer in the Questions card's frame
+    (custom/ForkApprovalCard in ForkQuestionCard's slots; owner, 2026-12-07):
+    what it asks ("Run this command?"), the provider's reason, the command in
+    its own box, then the solid Approve with Decline and More beside it. The
+    command goes through upstream's ApprovalText, which names characters a
+    screen would not draw and says when there is more to scroll to. A project
+    chat's inline card and a subagent's approval (the ChildThreadApprovals
+    override, which adds the subagent's title) draw the same card. Upstream #26255 moved
     approvals onto their timeline row; the fork still hands the timeline the
     real pending list (its waiting and liveness rules read it) but no
     responder, so the row is a read-only "Waiting for approval" marker and the
     answer lives only above the composer. A send declines only the approval
-    the notice shows, never ones the user has not seen. The notice reads the composer's typing
+    the card shows, never ones the user has not seen. The card reads the composer's typing
     guard, so a held approval hides while the user types, as upstream's
     composer drawer did. It joins the blocking state that keeps only machine
-    problems beside it. Light stacks the title over the command like dark.
+    problems beside it.
   tier: 4
   files:
-    - apps/web/src/custom/forkApprovalNotice.tsx
+    - apps/web/src/custom/ForkApprovalCard.tsx
     - apps/web/src/theme.custom.css
-  shadows: []
+  shadows:
+    - apps/web/src/components/chat/ChildThreadApprovals.tsx
   watch:
-    # Passes the timeline its pending approvals and the composer its respond handler.
+    # Passes the timeline its pending approvals and the composer its respond handler, and lets a
+    # subagent's approvals shrink so the top one stays in the window.
     - apps/web/src/components/ChatView.tsx
-    # Owns the shelf items, the blocking-drawer state and the typing-held approval.
+    # quietScrollNote, the card's muted "Scroll to read all of it."
+    - apps/web/src/components/chat/ApprovalText.tsx
+    # Draws the card, and owns the blocking-drawer state and the typing-held approval.
     - apps/web/src/components/chat/ChatComposer.tsx
-    # The approval buttons the notice renders; acceptFirst puts Approve ahead of Decline there.
+    # The approval buttons the card renders; acceptFirst puts Approve ahead of Decline there.
     - apps/web/src/components/chat/ComposerPendingApprovalActions.tsx
     # Upstream's inline row the empty list keeps unmounted.
     - apps/web/src/components/chat/TimelinePendingApprovalRow.tsx

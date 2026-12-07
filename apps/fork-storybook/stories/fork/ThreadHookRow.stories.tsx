@@ -5,8 +5,8 @@ import type { ComponentProps } from "react";
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
 import type { BotThreadRowChip } from "~/custom/bots/BotThreadRowChips";
 import type { SidebarV2TopStatusMark } from "~/custom/SidebarV2StatusIndicator";
+import { FORK_THREAD_CARD_SURFACE } from "~/custom/threadLaunchCards/cardSurface";
 import {
-  FORK_THREAD_CARD_SURFACE,
   ForkThreadHookRowView,
   ForkThreadRowMark,
   HookedCard,

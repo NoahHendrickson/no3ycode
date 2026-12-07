@@ -14,6 +14,7 @@ import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 
 import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
+import { ForkApprovalCard, type ForkApprovalCardProps } from "../ForkApprovalCard";
 import type { ForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import {
@@ -22,18 +23,17 @@ import {
   ChevronRightIcon,
   GitMergeIcon,
 } from "../icons/lucide-hugeicons";
+import {
+  FORK_QUESTION_CARD_SURFACE,
+  FORK_QUESTION_RULES,
+  FORK_THREAD_CARD_SURFACE,
+} from "./cardSurface";
 import { SidebarV2StatusBadge, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import type { ForkMergeLineTone } from "@t3tools/client-runtime/fork-merge-cards";
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 
-/** Shared inline card surface under a thread row (question, answered request, ready-to-merge). */
-export const FORK_THREAD_CARD_SURFACE = "overflow-hidden rounded-xl border border-border";
-
-/** Ruled into sections as the Questions card above the composer is; only the question is filled. */
-const QUESTION_RULES =
-  "[&_[data-fork-pending-user-input-question]]:bg-card [&_[data-fork-pending-user-input-question]]:border-b [&_[data-fork-pending-user-input-question]]:border-border";
-const CARD = `max-w-xl ${FORK_THREAD_CARD_SURFACE} ${QUESTION_RULES}`;
+const CARD = `max-w-xl ${FORK_QUESTION_CARD_SURFACE}`;
 
 const HOOK_STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.25 } as const;
 
@@ -277,15 +277,22 @@ export function ForkThreadQuestionCardView(
 ) {
   const { inStack, ...panel } = props;
   return (
-    <div className={inStack === true ? QUESTION_RULES : CARD}>
+    <div className={inStack === true ? FORK_QUESTION_RULES : CARD}>
       <ComposerPendingUserInputPanel {...panel} />
     </div>
   );
 }
 
-/** A thread's open approval: the composer's approval notice, at the card's width. */
-export function ForkThreadApprovalCardView(props: { readonly children: ReactNode }) {
-  return <div className="max-w-xl">{props.children}</div>;
+/** A thread's open approval, on the question card's surface; `inStack` as the question takes it. */
+export function ForkThreadApprovalCardView(
+  props: ForkApprovalCardProps & { readonly inStack?: boolean | undefined },
+) {
+  const { inStack, ...card } = props;
+  return (
+    <div role="alert" className={inStack === true ? FORK_QUESTION_RULES : CARD}>
+      <ForkApprovalCard {...card} />
+    </div>
+  );
 }
 
 /** A settled request whose answers the host kept: each question, then its answer. */
@@ -496,8 +503,7 @@ export function ForkNeedsYouToggleView(props: {
   );
 }
 
-/** The open question or approval under its "needs you" line: an approval keeps the composer's
-    notice, set in from the card's edge; a question fills the line's width, ruled as its card is. */
+/** The open question or approval under its "needs you" line, filling the line's width. */
 export function ForkNeedsYouRequestView(props: {
   readonly request: "question" | "approval";
   readonly children: ReactNode;
@@ -505,14 +511,7 @@ export function ForkNeedsYouRequestView(props: {
   return (
     <li
       // Empty while the thread's request loads.
-      className={cn(
-        "empty:hidden",
-        props.request === "question"
-          ? "border-t border-border"
-          : // The approval is a composer notice; here it continues its line, so it drops the card it draws over the
-            // composer and sits its shield under the line's mark.
-            "ps-2 pb-2 [&_[data-composer-banner-surface]]:before:hidden [&_[data-composer-banner-surface]]:after:hidden [&_[data-slot=composer-banner-attachment]]:m-0 [&_[data-slot=composer-banner-attachment]]:w-full",
-      )}
+      className="border-t border-border empty:hidden"
       data-fork-needs-you-request={props.request}
     >
       {props.children}

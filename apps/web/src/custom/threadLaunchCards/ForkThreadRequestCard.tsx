@@ -10,8 +10,6 @@ import { setPendingUserInputCustomAnswer } from "@t3tools/client-runtime/state/p
 import type { RuntimeRequestId, ScopedThreadRef } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 
-import { ComposerBannerStack } from "~/components/chat/ComposerBannerStack";
-
 import {
   useChildApproval,
   useChildQuestion,
@@ -147,24 +145,23 @@ export function ThreadQuestion(props: {
   );
 }
 
-/** The thread's approval `requestId`, decided here. */
+/** The thread's approval `requestId`, decided here; `inStack` inside a "needs you" card. */
 export function ThreadApproval(props: {
   readonly thread: EnvironmentThreadShell;
   readonly requestId: RuntimeRequestId;
+  readonly inStack?: boolean;
 }) {
   const { thread } = props;
   const host = useForkThreadHost();
-  const controls = useChildApproval(
+  const card = useChildApproval(
     thread,
     (approval, decision) =>
       host?.onAnswered(thread, approval.requestId, [givenApprovalAnswer(approval, decision)]),
     props.requestId,
   );
-  return controls === null ? null : (
+  return card === null ? null : (
     <ForkAnswering>
-      <ForkThreadApprovalCardView>
-        <ComposerBannerStack items={[controls.notice()]} />
-      </ForkThreadApprovalCardView>
+      <ForkThreadApprovalCardView {...card} inStack={props.inStack} />
     </ForkAnswering>
   );
 }
