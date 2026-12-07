@@ -2,55 +2,22 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 
 import {
-  prStatusIndicator,
-  ThreadPullRequestBadgeControl,
-} from "~/components/ThreadStatusIndicators";
-import { PullRequestChipControl } from "~/custom/ComposerPullRequestChip";
-import {
   ForkMergeRequestChipView,
   ForkThreadReadyToMergeView,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
 
 import { Row, Stack } from "../Specimen.tsx";
+import { StoryPullRequestChip } from "../StoryPullRequestChip.tsx";
 
 const noop = () => {};
 
 const PR = {
   number: 572,
   title: "Ready-to-merge card asks the owning thread to merge",
-  url: "https://github.com/NoahHendrickson/no3ycode/pull/572",
-  baseRef: "custom",
-  headRef: "t3/ready-merge-button-thread-message",
   state: "open",
-  isDraft: false,
+  checks: "passing",
 } as const;
-
-/** The card's PR chip: the composer's chip for the thread's current PR, open, CI passing. */
-function PullRequestChip() {
-  return (
-    <ThreadPullRequestBadgeControl
-      environmentId={EnvironmentId.make("story")}
-      projectId={null}
-      render={
-        <PullRequestChipControl
-          checks="passing"
-          size="xs"
-          data-fork-composer-status-chip="pull-request"
-          data-fork-pr-chip
-          data-pr-state="open"
-        />
-      }
-      badge={null}
-      pullRequests={[]}
-      number={PR.number}
-      url={PR.url}
-      status={prStatusIndicator(PR, undefined)}
-      onOpenList={noop}
-      onOpenPullRequest={(event) => event.preventDefault()}
-    />
-  );
-}
 
 /** A launched thread whose PR is ready, as a sprint's conversation draws it. */
 function ReadyToMerge(props: {
@@ -60,7 +27,7 @@ function ReadyToMerge(props: {
 }) {
   return (
     <ForkThreadReadyToMergeView
-      pullRequestChip={<PullRequestChip />}
+      pullRequestChip={<StoryPullRequestChip {...PR} />}
       title={PR.title}
       mark={
         <ForkThreadRowMark
@@ -109,7 +76,7 @@ export const Playground: Story = {};
 
 /** Merge PR holds on "Sent to thread" until the thread runs. It is disabled without the operate
     scope. While auto-merge is set, the PR is stacked or the thread is busy or failed again, what the
-    thread is up to shows instead. A card under 36rem takes two rows. */
+    thread is up to shows instead. A card under 36rem drops the PR's title. */
 export const States: Story = {
   render: () => (
     <Stack gap={6}>
@@ -133,7 +100,7 @@ export const States: Story = {
           <ReadyToMerge merge="none" note="Running tests" />
         </div>
       </Row>
-      <Row label="Tightest one line">
+      <Row label="Tightest with both titles">
         <div className="w-[37rem] max-w-full">
           <ReadyToMerge merge="sent" />
         </div>
@@ -141,6 +108,11 @@ export const States: Story = {
       <Row label="Narrow">
         <div className="w-[22rem]">
           <ReadyToMerge merge="offered" />
+        </div>
+      </Row>
+      <Row label="Narrow, not offered">
+        <div className="w-[22rem]">
+          <ReadyToMerge merge="none" note="Running tests" />
         </div>
       </Row>
     </Stack>

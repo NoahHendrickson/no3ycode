@@ -1,76 +1,30 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import {
-  prStatusIndicator,
-  ThreadPullRequestBadgeControl,
-  type ThreadPr,
-} from "~/components/ThreadStatusIndicators";
-import type { PullRequestChecksState } from "@t3tools/contracts";
 import { resolvePullRequestState } from "~/components/pullRequest/pullRequestPresentation";
-import { PullRequestChipControl, PullRequestRowChip } from "~/custom/ComposerPullRequestChip";
-import {
-  resolvePullRequestChipChecks,
-  resolvePullRequestChipState,
-} from "~/custom/composerPullRequestChip.logic";
+import { PullRequestRowChip } from "~/custom/ComposerPullRequestChip";
 
 import { Row, Stack } from "../Specimen.tsx";
 import { StoryComposer } from "../StoryComposer.tsx";
+import { StoryPullRequestChip } from "../StoryPullRequestChip.tsx";
 
 type PrState = "open" | "draft" | "merged" | "closed";
 
-function pullRequest(state: PrState): NonNullable<ThreadPr> {
-  return {
-    number: 415,
-    title: "The thread's PR rides a chip above the composer",
-    url: "https://github.com/NoahHendrickson/no3ycode/pull/415",
-    baseRef: "custom",
-    headRef: "t3/composer-pr-chip",
-    state: state === "draft" ? "open" : state,
-    isDraft: state === "draft",
-  };
-}
-
 type ChecksArg = PullRequestChecksState | "none";
-
-/** ComposerPullRequestChip's render, given the PR it would read from the thread and its branch
-    status: the shared badge control drawn as a composer chip, filled by the PR's state, with
-    its CI pill when the PR is open. */
-function PullRequestChip({ state, checks }: { state: PrState; checks: ChecksArg }) {
-  const pr = pullRequest(state);
-  return (
-    <ThreadPullRequestBadgeControl
-      environmentId={EnvironmentId.make("story")}
-      projectId={null}
-      render={
-        <PullRequestChipControl
-          checks={resolvePullRequestChipChecks({
-            badge: null,
-            snapshot: { state: pr.state, checksState: checks === "none" ? null : checks },
-          })}
-          size="xs"
-          data-fork-composer-status-chip="pull-request"
-          data-fork-pr-chip
-          data-pr-state={resolvePullRequestChipState({ badge: null, pr, pullRequests: [] })}
-        />
-      }
-      badge={null}
-      pullRequests={[]}
-      number={pr.number}
-      url={pr.url}
-      status={prStatusIndicator(pr, undefined)}
-      onOpenList={() => {}}
-      onOpenPullRequest={(event) => event.preventDefault()}
-    />
-  );
-}
 
 function Composer({ state, checks = "none" }: { state: PrState; checks?: ChecksArg }) {
   return (
     <div className="w-[736px] max-w-full">
       <StoryComposer
         prompt="Ask anything"
-        statusChips={<PullRequestChip state={state} checks={checks} />}
+        statusChips={
+          <StoryPullRequestChip
+            number={415}
+            title="The thread's PR rides a chip above the composer"
+            state={state}
+            checks={checks === "none" ? null : checks}
+          />
+        }
       />
     </div>
   );

@@ -70,11 +70,9 @@ export function ForkThreadNextSteps(props: {
   readonly threadRef: ScopedThreadRef;
   /** The thread's row, arm down. */
   readonly row: ReactNode;
-  /** Cancels the row list's inset, so the card lines up with the composer. */
-  readonly className: string;
 }) {
   return (
-    <div className={props.className}>
+    <div>
       <div className="ps-4 pb-2">{props.row}</div>
       <ForkNextStepsCard offer={props.offer} threadRef={props.threadRef} className="w-full" />
     </div>

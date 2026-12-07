@@ -55,17 +55,14 @@ export function ForkApprovalCard(props: ForkApprovalCardProps) {
     <ForkQuestionCard
       question={
         <>
-          {/* Sized here: a subagent's card sits outside the surfaces that set text-sm to chat size. */}
-          <p className="text-(length:--fork-chat-text-base)">
+          <p>
             {approval.pushHooks
               ? m(PUSH_HOOKS_APPROVAL_QUESTION)
               : prose && approval.appName
                 ? `Allow ${approval.appName}?`
                 : ask.question}
           </p>
-          {named ? (
-            <p className="text-(length:--fork-chat-text-sm) text-muted-foreground">{named}</p>
-          ) : null}
+          {named ? <p className="text-xs text-muted-foreground">{named}</p> : null}
         </>
       }
       aside={
@@ -93,8 +90,8 @@ export function ForkApprovalCard(props: ForkApprovalCardProps) {
                 quietScrollNote
                 className={
                   prose
-                    ? "max-h-60 min-h-5 font-sans text-(length:--fork-chat-text-sm)"
-                    : "max-h-60 min-h-10 rounded-lg bg-foreground/5 px-3 py-2.5"
+                    ? "max-h-60 min-h-lh font-sans leading-normal"
+                    : "box-content max-h-55 min-h-lh rounded-lg bg-foreground/5 px-3 py-2.5 leading-normal"
                 }
               />
             </div>

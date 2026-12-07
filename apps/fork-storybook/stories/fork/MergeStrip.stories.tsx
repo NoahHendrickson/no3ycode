@@ -2,21 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 
 import {
-  prStatusIndicator,
-  ThreadPullRequestBadgeControl,
-} from "~/components/ThreadStatusIndicators";
-import { PullRequestChipControl } from "~/custom/ComposerPullRequestChip";
-import {
-  resolvePullRequestChipChecks,
-  resolvePullRequestChipState,
-} from "~/custom/composerPullRequestChip.logic";
-import {
   ForkMergeStripLineView,
   ForkMergeStripView,
   ForkThreadRowMark,
 } from "~/custom/threadLaunchCards/threadCardViews";
 
 import { Row, Stack } from "../Specimen.tsx";
+import { StoryPullRequestChip } from "../StoryPullRequestChip.tsx";
 
 const noop = () => {};
 
@@ -68,49 +60,18 @@ const FAILED: Merge = {
   note: "Provider process exited with code 1",
 };
 
-/** ForkLinkPullRequestChip's render for a merged PR: the composer's chip, scoped to that PR. */
-function MergedChip(props: { readonly merge: Merge }) {
-  const pr = {
-    number: props.merge.number,
-    title: props.merge.title,
-    url: `https://github.com/NoahHendrickson/no3ycode/pull/${props.merge.number}`,
-    baseRef: "custom",
-    headRef: "t3/story",
-    state: "merged" as const,
-    isDraft: false,
-  };
-  return (
-    <ThreadPullRequestBadgeControl
-      environmentId={EnvironmentId.make("story")}
-      projectId={null}
-      render={
-        <PullRequestChipControl
-          checks={resolvePullRequestChipChecks({
-            badge: null,
-            snapshot: { state: pr.state, checksState: null },
-          })}
-          size="xs"
-          data-fork-composer-status-chip="pull-request"
-          data-fork-pr-chip
-          data-pr-state={resolvePullRequestChipState({ badge: null, pr, pullRequests: [] })}
-        />
-      }
-      badge={null}
-      pullRequests={[]}
-      number={pr.number}
-      url={pr.url}
-      status={prStatusIndicator(pr, undefined)}
-      onOpenList={noop}
-      onOpenPullRequest={(event) => event.preventDefault()}
-    />
-  );
-}
-
 function Line(props: { readonly merge: Merge }) {
   const { merge } = props;
   return (
     <ForkMergeStripLineView
-      pullRequestChip={<MergedChip merge={merge} />}
+      pullRequestChip={
+        <StoryPullRequestChip
+          number={merge.number}
+          title={merge.title}
+          state="merged"
+          checks={null}
+        />
+      }
       title={merge.title}
       mark={
         <ForkThreadRowMark

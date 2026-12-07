@@ -173,7 +173,8 @@ export function ThreadMark(props: {
 }
 
 /** A reply's thread rows (or a turn's launches with no reply), one hooked row each. A thread the
-    reply's text links draws no row there; only its ready-to-merge card or the next steps it offers. */
+    reply's text links draws no row there; only its ready-to-merge card or the next steps it offers.
+    The list is the transcript's width, which its cards fill (owner, 2026-12-07); rows inset themselves. */
 export function ForkThreadRowList(props: {
   /** The timeline row the list sits in. */
   readonly listId: string;
@@ -190,15 +191,12 @@ export function ForkThreadRowList(props: {
   );
   if (items.length === 0) return null;
   return (
-    <ul
-      className={cn("flex flex-col gap-px ps-1", props.className)}
-      data-fork-thread-launch-cards=""
-    >
+    <ul className={cn("flex flex-col gap-px", props.className)} data-fork-thread-launch-cards="">
       {items.map((item) => {
         switch (item.kind) {
           case "card":
             return (
-              <RowItem key={item.id}>
+              <RowItem key={item.id} card>
                 {item.card.kind === "needs-you" ? (
                   <ForkNeedsYouCard card={item.card} hostRef={ctx.threadRef} />
                 ) : (
@@ -268,13 +266,9 @@ function MergeStripLine(props: {
   );
 }
 
-/** One item of a reply's row list; a card keeps 4px (with the list's gap-px) above the next row. */
+/** One item of a row list: a thread's row, or a card, 4px (with the list's gap-px) above the next. */
 function RowItem(props: { readonly card?: boolean; readonly children: ReactNode }) {
-  return (
-    <li className={cn("max-w-full", props.card === true && "not-last:pb-0.75")}>
-      {props.children}
-    </li>
-  );
+  return <li className={props.card ? "not-last:pb-0.75" : "ps-2 pe-1"}>{props.children}</li>;
 }
 
 /** A launch's thread row; a placeholder while the launch is pending. */
@@ -408,21 +402,21 @@ function ThreadOfferOrRow(props: {
       {...view}
     />
   );
-  if (offer === undefined) return place === "list" ? <RowItem>{row}</RowItem> : row;
+  if (offer === undefined) {
+    return place === "list" ? <RowItem>{row}</RowItem> : <div className="ps-2">{row}</div>;
+  }
   return place === "list" ? (
     <OfferItem offer={offer} threadRef={threadRef} row={row} />
   ) : (
-    // The notice's own inset, cancelled so the card lines up with the composer.
-    <ForkThreadNextSteps offer={offer} threadRef={threadRef} row={row} className="-ms-2" />
+    <ForkThreadNextSteps offer={offer} threadRef={threadRef} row={row} />
   );
 }
 
-/** A thread's offer in a reply's row list, 4px clear of the rows around it. The card cancels the
-    list's and the reply's insets. */
-function OfferItem(props: Omit<ComponentProps<typeof ForkThreadNextSteps>, "className">) {
+/** A thread's offer in a reply's row list, 4px clear of the rows around it. */
+function OfferItem(props: ComponentProps<typeof ForkThreadNextSteps>) {
   return (
     <li className="not-first:pt-1 not-last:pb-1">
-      <ForkThreadNextSteps {...props} className="-ms-2 -me-1" />
+      <ForkThreadNextSteps {...props} />
     </li>
   );
 }
@@ -449,7 +443,7 @@ export function ForkWorkReportRow(props: {
   if (place === "needs-you" && needsYou !== null) {
     // Set off from its neighbours as the request cards it stands for (forkTranscriptSpacing).
     return (
-      <div className="ps-2 pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
+      <div className="pt-(--fork-request-card-above) pb-(--fork-request-card-below)">
         <ForkNeedsYouCard card={needsYou} hostRef={ctx.threadRef} />
       </div>
     );
@@ -464,11 +458,22 @@ export function ForkWorkReportRow(props: {
       hostRef={ctx.threadRef}
     />
   );
-  const notice = { threadRef, kind: "report", place: "notice" } as const;
   // The question is answered in the card, so the report is the thread's row.
   if (place === "in-needs-you") return <div className="ps-2">{threadRow}</div>;
+  if (request === null) {
+    const notice = { threadRef, kind: "report", place: "notice" } as const;
+    return threadRowMergedPullRequest(thread) === null ? (
+      // The thread's only finished report drawn (forkLaunchedThreads), so its offer shows once.
+      <ThreadOfferOrRow {...notice} without="row" />
+    ) : (
+      <div>
+        <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
+        <ThreadOfferOrRow {...notice} without="nothing" />
+      </div>
+    );
+  }
   const answered =
-    request === null || host === null ? null : (
+    host === null ? null : (
       <host.AnsweredRequest
         thread={thread}
         reportKey={key}
@@ -483,15 +488,7 @@ export function ForkWorkReportRow(props: {
   // as a reply's text is, so its hook lines up with the launch rows.
   return (
     <div className="ps-2">
-      {request === null && threadRowMergedPullRequest(thread) !== null ? (
-        <>
-          <ForkMergeStrip threadRefs={[threadRef]} hostRef={ctx.threadRef} />
-          <ThreadOfferOrRow {...notice} without="nothing" />
-        </>
-      ) : request === null ? (
-        // The thread's only finished report drawn (forkLaunchedThreads), so its offer shows once.
-        <ThreadOfferOrRow {...notice} without="row" />
-      ) : host === null ? (
+      {host === null ? (
         threadRow
       ) : place === "open" && requestId !== null ? (
         <ForkThreadRequestCard
