@@ -278,7 +278,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "9940e608f6d1e80a",
+    "hash": "e2754f4f91f2a29b",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -328,14 +328,14 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "2e091853e23b46ba",
+    "hash": "f71e9116d8ceb2c7",
     "node": null,
-    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06); its kit frame waits for the owner to settle the look in the app, then needs the Kit bridge for its text"
+    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows and a purple merged icon (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "9631dc0c2948372e",
+    "hash": "466165be3af57049",
     "node": null,
-    "reason": "New strip (2026-12-06); its kit frame needs the Kit bridge, since its text is Cinnabar"
+    "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
     "hash": "e64f0c9708addaaf",
@@ -353,9 +353,9 @@
     "reason": "New card built from the kit's Button; the kit has no next steps card yet"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "cac8f529f3e4388d",
+    "hash": "58697b3275dd58ad",
     "node": null,
-    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; heading the card with its thread (2026-12-05) needs the Kit bridge, since the row's text is Cinnabar. Unchanged by the needs-you card (2026-12-06)"
+    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card (2026-12-07) needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
     "hash": "6375b002f2311f8a",
@@ -433,11 +433,11 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "bcf0d5c467864e59",
+    "hash": "95494b044938c0df",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "4b76b4f916e969b4",
+    "hash": "28af3bb8867b427e",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

@@ -121,7 +121,7 @@ function MergeCard(props: {
   if (props.state === "done") {
     return (
       <ForkMergeCardView
-        kind="done"
+        kind="merged"
         title="Merged 4 PRs into custom"
         aside={null}
         lines={null}

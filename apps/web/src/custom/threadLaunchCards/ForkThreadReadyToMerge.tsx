@@ -1,13 +1,13 @@
 /**
  * A launched thread's PR, ready to merge, acted on from the conversation that started it — see
- * `.fork/customizations.yaml#fork-thread-launch-cards`. A card headed by the thread, in place of
- * its row, holding the composer's own controls: its PR chip, a merge chip that asks the owning
- * thread to merge (it checks once more first), and an outlined Go to thread chip.
+ * `.fork/customizations.yaml#fork-thread-launch-cards`. A one-line card in place of the thread's
+ * row: the composer's PR chip, the PR's title, the thread, and a merge chip that asks the owning
+ * thread to merge (it checks once more first).
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
+import type { SyncedPullRequestLink } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ReactNode } from "react";
 import {
   AuthOrchestrationOperateScope,
   type ProjectId,
@@ -20,32 +20,53 @@ import { useEnvironmentScope } from "~/state/session";
 
 import { ThreadPullRequestChip } from "../ComposerPullRequestChip";
 import { useMergeSent, useOffersMerge, useSendMerges } from "./mergeRequests";
-import { ForkMergeRequestChipView, ForkThreadReadyToMergeView } from "./threadCardViews";
+import {
+  ForkMergeRequestChipView,
+  type ForkThreadRowDisplay,
+  ForkThreadReadyToMergeView,
+  type ThreadPullRequestLineProps,
+} from "./threadCardViews";
+
+/** A thread and its PR as the ready-to-merge card and a merged line both show them. */
+export function linkedPullRequestLine(
+  thread: EnvironmentThreadShell,
+  link: SyncedPullRequestLink,
+  view: ForkThreadRowDisplay,
+): Omit<ThreadPullRequestLineProps, "note"> {
+  return {
+    pullRequestChip: (
+      <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={view.onOpenThread} />
+    ),
+    title: link.snapshot.title,
+    mark: view.mark,
+    threadTitle: view.title,
+    statusLabel: view.statusLabel,
+    onOpenThread: view.onOpenThread,
+  };
+}
 
 /** `link`, the thread's current PR, which has read ready (readyCardLink); `ready` while it still
-    does, else Merge waits as its chip shows why. The owner's click on Merge is the approval; the
+    does, else Merge waits as its chip shows why, or gives way to what the thread is up to. The owner's click on Merge is the approval; the
     thread that owns the PR does the merge, and like the PR list's Merge the card leaves a stacked
     PR to its PR page. */
 export function ForkThreadReadyToMerge(props: {
   readonly thread: EnvironmentThreadShell;
-  readonly link: ThreadPullRequestLink;
+  readonly link: SyncedPullRequestLink;
   readonly ready: boolean;
-  readonly onOpenThread: () => void;
-  /** The thread the card is for, heading it. */
-  readonly head: ReactNode;
+  readonly view: ForkThreadRowDisplay;
 }) {
-  const { thread, link } = props;
+  const { thread, link, view } = props;
   const { environmentId } = thread;
   const threadRef = scopeThreadRef(environmentId, thread.id);
   const offersMerge = useOffersMerge(environmentId, thread.projectId, link);
+  const note = view.error ?? view.activity;
   return (
     <ForkThreadReadyToMergeView
-      head={props.head}
-      pullRequestChip={
-        <ForkLinkPullRequestChip thread={thread} link={link} onOpenThread={props.onOpenThread} />
-      }
+      {...linkedPullRequestLine(thread, link, view)}
+      note={note}
       mergeChip={
-        offersMerge ? (
+        // A held Merge gives way to the note that says why.
+        offersMerge && (props.ready || note === null) ? (
           <ForkMergeRequestChip
             request={{ threadRef, link, latestRunId: thread.latestRun?.runId ?? null }}
             projectId={thread.projectId}
@@ -53,14 +74,13 @@ export function ForkThreadReadyToMerge(props: {
           />
         ) : null
       }
-      onOpenThread={props.onOpenThread}
     />
   );
 }
 
 /** One PR of a thread as the composer's own chip, scoped to that PR alone: with the thread's other
     PRs the badge would read as a stack or "+N". */
-export function ForkLinkPullRequestChip(props: {
+function ForkLinkPullRequestChip(props: {
   readonly thread: EnvironmentThreadShell;
   readonly link: ThreadPullRequestLink;
   readonly onOpenThread: () => void;

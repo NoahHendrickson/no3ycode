@@ -319,7 +319,7 @@ export function No3yMergeCard(props: {
   readonly palette: FlatGlassPalette;
 }) {
   const { card, palette } = props;
-  const { title, aside, done, now } = forkMergeCardProgress(card);
+  const { title, aside, finished, now } = forkMergeCardProgress(card);
   const [open, setOpen] = useState(false);
   const mergeAll = useMergeAll(card.kind === "ready" ? card.lines : null);
   // The card holds these PRs as their own ready cards would, should checks run again.
@@ -330,10 +330,10 @@ export function No3yMergeCard(props: {
         title={title}
         aside={aside}
         open={open}
-        onToggle={done ? () => setOpen((value) => !value) : undefined}
+        onToggle={finished !== null ? () => setOpen((value) => !value) : undefined}
         palette={palette}
       />
-      {done && !open
+      {finished !== null && !open
         ? null
         : card.lines.map((line) => (
             <MergeLine
