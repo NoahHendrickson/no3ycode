@@ -48,7 +48,6 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
   const sprintKey = scopedThreadKey(props.sprintRef);
   const threads = useQuietThreadShells();
   const view = useSprintPullRequestsView(sprintKey);
-  // In the sprint's side panel: the row's thread has its own, which is not on screen.
   const openPrLink = useOpenPrLink(props.sprintRef);
   const now = Date.parse(`${useNowMinute()}:00.000Z`);
   const rows = sprintPullRequests(threads, props.sprintRef);
@@ -186,8 +185,8 @@ function PullRequestRow(props: {
               "col-span-full grid grid-cols-subgrid items-center py-1.5 hover:bg-sidebar-row-hover",
               SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
             )}
-            onClick={(event) => openPrLink(event, row.url)}
-            onAuxClick={(event) => openPrLink(event, row.url)}
+            onClick={(event) => openPrLink(event, row.url, threadRef)}
+            onAuxClick={(event) => openPrLink(event, row.url, threadRef)}
             data-testid="sprint-pull-request-row"
           />
         }
@@ -224,6 +223,8 @@ function PullRequestRow(props: {
                 event.stopPropagation();
                 openInSprintPanel(sprintRef, threadRef);
               }}
+              // A middle click on the name is not one on the row, which opens the PR.
+              onAuxClick={(event) => event.stopPropagation()}
               data-testid="sprint-pull-request-thread"
             >
               {row.thread.title}
