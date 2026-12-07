@@ -6,9 +6,9 @@
  */
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
-import { ComposerControl } from "~/components/chat/ComposerControl";
 import { DiffStatLabel } from "~/components/chat/DiffStatLabel";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
@@ -249,16 +249,20 @@ export function ForkMergeRequestChipView(props: {
 }) {
   const { sent } = props;
   return (
-    <ComposerControl
-      size="xs"
-      data-fork-composer-status-chip="merge"
+    <Button
+      size="sm"
+      data-fork-composer-notice-action="primary"
       disabled={props.disabled || sent}
       onClick={props.onClick}
     >
-      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
+      {sent ? (
+        <CheckIcon aria-hidden className="size-3.5" />
+      ) : (
+        <GitMergeIcon aria-hidden className="size-3.5" />
+      )}
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
       {sent ? "Sent to thread" : "Merge PR"}
-    </ComposerControl>
+    </Button>
   );
 }
 
@@ -333,13 +337,15 @@ export function ForkThreadTypedAnswer(props: {
 /** The question card's Open thread, at the end of its actions. */
 export function ForkThreadOpenButton(props: { readonly onClick: () => void }) {
   return (
-    <button
-      type="button"
-      className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    <Button
+      size="sm"
+      variant="ghost"
+      className="ms-auto"
+      data-fork-composer-notice-action="secondary"
       onClick={props.onClick}
     >
       Open thread
-    </button>
+    </Button>
   );
 }
 
@@ -467,16 +473,20 @@ export function ForkMergeAllChipView(props: {
 }) {
   const { sent } = props;
   return (
-    <ComposerControl
-      size="xs"
-      data-fork-composer-status-chip="merge"
+    <Button
+      size="sm"
+      data-fork-composer-notice-action="primary"
       disabled={props.disabled || sent}
       onClick={props.onClick}
     >
-      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
+      {sent ? (
+        <CheckIcon aria-hidden className="size-3.5" />
+      ) : (
+        <GitMergeIcon aria-hidden className="size-3.5" />
+      )}
       {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
       {sent ? "Sent to threads" : "Merge all in order"}
-    </ComposerControl>
+    </Button>
   );
 }
 

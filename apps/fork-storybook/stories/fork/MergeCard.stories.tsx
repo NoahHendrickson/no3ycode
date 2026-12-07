@@ -160,7 +160,7 @@ const meta = {
   title: "Fork/Merge card",
   component: MergeCard,
   tags: ["autodocs"],
-  parameters: { surface: "stage" },
+  parameters: { surface: "timeline" },
   args: { state: "merging" },
   argTypes: {
     state: {
