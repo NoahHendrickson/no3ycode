@@ -241,29 +241,31 @@ export function ForkThreadReadyToMergeView(
   );
 }
 
-/** Merge PR as drawn: once sent it holds on "Sent to thread". */
-export function ForkMergeRequestChipView(props: {
+type MergeButtonProps = {
   readonly sent: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
-}) {
-  const { sent } = props;
+};
+
+function MergeButton(props: MergeButtonProps & { readonly label: string }) {
+  const Icon = props.sent ? CheckIcon : GitMergeIcon;
   return (
     <Button
       size="sm"
       data-fork-composer-notice-action="primary"
-      disabled={props.disabled || sent}
+      disabled={props.disabled || props.sent}
       onClick={props.onClick}
     >
-      {sent ? (
-        <CheckIcon aria-hidden className="size-3.5" />
-      ) : (
-        <GitMergeIcon aria-hidden className="size-3.5" />
-      )}
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-      {sent ? "Sent to thread" : "Merge PR"}
+      <Icon aria-hidden className="size-3.5" />
+      {props.label}
     </Button>
   );
+}
+
+/** Merge PR as drawn: once sent it holds on "Sent to thread". */
+export function ForkMergeRequestChipView(props: MergeButtonProps) {
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+  return <MergeButton {...props} label={props.sent ? "Sent to thread" : "Merge PR"} />;
 }
 
 /** A thread's open question: the composer's Questions panel in the inline card surface, or
@@ -466,28 +468,9 @@ export function ForkMergeCardView(props: {
 }
 
 /** A ready group's Merge all: sends each thread its turn, then holds on "Sent to threads". */
-export function ForkMergeAllChipView(props: {
-  readonly sent: boolean;
-  readonly disabled: boolean;
-  readonly onClick: () => void;
-}) {
-  const { sent } = props;
-  return (
-    <Button
-      size="sm"
-      data-fork-composer-notice-action="primary"
-      disabled={props.disabled || sent}
-      onClick={props.onClick}
-    >
-      {sent ? (
-        <CheckIcon aria-hidden className="size-3.5" />
-      ) : (
-        <GitMergeIcon aria-hidden className="size-3.5" />
-      )}
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-      {sent ? "Sent to threads" : "Merge all in order"}
-    </Button>
-  );
+export function ForkMergeAllChipView(props: MergeButtonProps) {
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+  return <MergeButton {...props} label={props.sent ? "Sent to threads" : "Merge all in order"} />;
 }
 
 /** A "needs you" line's caret, which opens the request's card under the line and folds it again

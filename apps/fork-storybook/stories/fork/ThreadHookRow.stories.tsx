@@ -127,7 +127,7 @@ const meta = {
   title: "Fork/Thread hook row",
   component: ForkThreadHookRowView,
   tags: ["autodocs"],
-  parameters: { surface: "stage" },
+  parameters: { surface: "timeline" },
   args: rowProps(BASE),
   decorators: [(Story) => <div className="w-xl max-w-full">{Story()}</div>],
 } satisfies Meta<typeof ForkThreadHookRowView>;
