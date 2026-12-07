@@ -2,12 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { previousRulesFile } from "../refreshFolderRules";
 import { refreshSprintRules } from "./refreshSprintRules";
-import {
-  listedSprintProjects,
-  SPRINT_PROJECTS_FILE,
-  SPRINT_RULES_MARKER,
-  sprintSeedFiles,
-} from "./sprintSeedFiles";
+import { SPRINT_NEW_NAME_FILE, SPRINT_RULES_MARKER, sprintSeedFiles } from "./sprintSeedFiles";
 
 function folder(initial: Record<string, string>, failOn?: string) {
   const files = new Map(Object.entries(initial));
@@ -111,27 +106,31 @@ describe("refreshSprintRules", () => {
     expect(newer.writes).toEqual([]);
   });
 
+  it("gives a renamed sprint its new name, old rules or current, and leaves a note for its hook", async () => {
+    const renamed = { ...sprint, name: "Composer $& polish" };
+    const now = folder(Object.fromEntries(current));
+    expect(await refreshSprintRules(now.io, renamed)).toBe(true);
+    expect(now.writes).toEqual([SPRINT_NEW_NAME_FILE, "CLAUDE.md"]);
+    expect(now.files.get("CLAUDE.md")).toBe(
+      current.get("CLAUDE.md")?.replace("# Composer redesign", () => "# Composer $& polish"),
+    );
+    expect(await refreshSprintRules(now.io, renamed)).toBe(false);
+
+    const old = folder({ "CLAUDE.md": OLD_RULES });
+    await refreshSprintRules(old.io, renamed);
+    expect(old.files.get(SPRINT_NEW_NAME_FILE)).toBe("Composer $& polish\n");
+    expect(old.files.get("CLAUDE.md")).toBe(now.files.get("CLAUDE.md"));
+
+    // The same name leaves no note.
+    const same = folder({ "CLAUDE.md": OLD_RULES });
+    await refreshSprintRules(same.io, sprint);
+    expect(same.files.has(SPRINT_NEW_NAME_FILE)).toBe(false);
+  });
+
   it("leaves a folder with no CLAUDE.md alone: its sprint is still being created", async () => {
     // Creation seeds after the thread is made and tagged, so a refresh then must not race it.
     const seeding = folder({ "PLAN.md": OWNED["PLAN.md"] });
     expect(await refreshSprintRules(seeding.io, sprint)).toBe(false);
     expect(seeding.writes).toEqual([]);
-  });
-});
-
-describe("listedSprintProjects", () => {
-  it("reads back the projects PROJECTS.md was seeded with, titles with brackets included", () => {
-    const api = { id: "project-api", title: "API", root: "/api" };
-    const seeded = new Map(
-      sprintSeedFiles({
-        ...sprint,
-        otherProjects: [docs, api],
-        goal: "",
-        threadModel: null,
-        today: "2026-11-27",
-      }).map((file) => [file.relativePath, file.contents]),
-    );
-    expect(listedSprintProjects(seeded.get(SPRINT_PROJECTS_FILE) ?? "")).toEqual([docs, api]);
-    expect(listedSprintProjects("None.")).toEqual([]);
   });
 });

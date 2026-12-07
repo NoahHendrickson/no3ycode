@@ -1,4 +1,4 @@
-/** Runs refreshSprintRules once a session for each listed sprint — see
+/** Runs refreshSprintRules for each listed sprint, once a session and after a rename — see
     `#fork-sprint-rules-refresh` — then keepSprintTile (`#fork-sprint-tiles`), which reads the
     PROJECTS.md the refresh may have just added. */
 import type { EnvironmentId } from "@t3tools/contracts";
@@ -26,16 +26,16 @@ export function useRefreshSprintRules(
     const project = projectByKey.get(`${sprint.environmentId}:${sprint.projectId}`);
     if (sprint.worktreePath === null || project === undefined) return null;
     const folder = { environmentId: sprint.environmentId, cwd: sprint.worktreePath };
-    return refreshSprintRules(quietFolderFiles(registry, folder), {
-      name: sprint.title,
-      threadId: sprint.id,
-      projectId: sprint.projectId,
-      projectTitle: project.title,
-      projectRoot: project.workspaceRoot,
-      folderPath: sprint.worktreePath,
-    }).then(async (wrote) => {
+    return async () => {
+      await refreshSprintRules(quietFolderFiles(registry, folder), {
+        name: sprint.title,
+        threadId: sprint.id,
+        projectId: sprint.projectId,
+        projectTitle: project.title,
+        projectRoot: project.workspaceRoot,
+        folderPath: folder.cwd,
+      });
       await keepSprintTile(registry, { folder, baseProjectId: sprint.projectId });
-      return wrote;
-    });
+    };
   });
 }

@@ -18,10 +18,10 @@ export interface FolderRulesRefresh {
   readonly addIfMissing: ReadonlyArray<RulesSeedFile>;
 }
 
-const RULES_FILE = "CLAUDE.md";
+export const RULES_FILE = "CLAUDE.md";
 
 /** The version a CLAUDE.md declares on its first line; one without a marker is the oldest. */
-function rulesVersion(contents: string): number {
+export function rulesVersion(contents: string): number {
   const marker = /^<!-- sprint-rules: (\d+) -->/.exec(contents);
   return marker?.[1] === undefined ? 1 : Number(marker[1]);
 }

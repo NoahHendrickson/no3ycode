@@ -13,12 +13,18 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShell } from "~/state/entities";
 
-import { BookOpenIcon, GitPullRequestIcon, MessagesSquareIcon } from "../icons/lucide-hugeicons";
+import {
+  BookOpenIcon,
+  GitPullRequestIcon,
+  MessagesSquareIcon,
+  SettingsIcon,
+} from "../icons/lucide-hugeicons";
 
 import { RightPanelOwnerContext } from "../rightPanelOwnerContext";
 import { Tab, Tabs } from "../Tabs";
 import { SprintContext } from "./SprintContext";
 import { SprintPullRequests } from "./SprintPullRequests";
+import { SprintSettings } from "./SprintSettings";
 import {
   isSprintPanelTab,
   SPRINT_PANEL_TABS,
@@ -31,6 +37,7 @@ const TAB_ICONS: Record<SprintPanelTab, ComponentType<{ readonly className?: str
   threads: MessagesSquareIcon,
   pullRequests: GitPullRequestIcon,
   context: BookOpenIcon,
+  settings: SettingsIcon,
 };
 
 export function SprintPanelTabStrip(props: {
@@ -102,7 +109,8 @@ export function SprintPanelTabContent(props: {
   readonly sprintRef: ScopedThreadRef;
   readonly tab: Exclude<SprintPanelTab, "threads">;
 }) {
-  const folder = useQuietThreadShell(props.sprintRef)?.worktreePath ?? null;
+  const shell = useQuietThreadShell(props.sprintRef);
+  const folder = shell?.worktreePath ?? null;
   if (props.tab === "pullRequests") {
     return (
       // A PR opens in the sprint's side panel: its thread has its own, which is not on screen.
@@ -111,13 +119,12 @@ export function SprintPanelTabContent(props: {
       </RightPanelOwnerContext>
     );
   }
-  if (folder === null) return null;
-  // Keyed by sprint, so an open item and its draft never carry over to another sprint's files.
-  return (
-    <SprintContext
-      key={scopedThreadKey(props.sprintRef)}
-      sprintRef={props.sprintRef}
-      folder={folder}
-    />
+  if (shell === null || folder === null) return null;
+  // Keyed by sprint, so an open item or a draft never carries over to another sprint.
+  const key = scopedThreadKey(props.sprintRef);
+  return props.tab === "settings" ? (
+    <SprintSettings key={key} sprint={{ ...shell, worktreePath: folder }} />
+  ) : (
+    <SprintContext key={key} sprintRef={props.sprintRef} folder={folder} />
   );
 }

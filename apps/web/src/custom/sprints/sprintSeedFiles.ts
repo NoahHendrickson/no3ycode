@@ -8,6 +8,11 @@ import type { ModelSelection } from "@t3tools/contracts";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 
 import type { FolderRulesRefresh, RulesSeedFile } from "../refreshFolderRules";
+import {
+  SPRINT_PROJECTS_FILE,
+  type SprintOtherProject,
+  sprintProjectsFile,
+} from "./sprintProjectsFile";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import {
   SPRINT_MEMORY_FILE,
@@ -19,12 +24,12 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 18;
+export const SPRINT_RULES_VERSION = 19;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
-/** The other projects the sprint plans across, picked when it starts; CLAUDE.md imports it. */
-export const SPRINT_PROJECTS_FILE = "PROJECTS.md";
+/** A renamed sprint's new name, until its turn hook has told it (refreshSprintRules). */
+export const SPRINT_NEW_NAME_FILE = ".claude/new-name";
 
 /** What PLAN.md, STATE.md and MEMORY.md should stay under: every thread reads MEMORY.md whole. */
 const SPRINT_FILE_BUDGET_KB = 8;
@@ -41,42 +46,10 @@ export interface SprintIdentity {
   readonly folderPath: string;
 }
 
-export interface SprintOtherProject {
-  readonly id: string;
-  readonly title: string;
-  readonly root: string;
-}
-
 /** `name` in the sprint's folder, absolute, with the folder's own separator. */
 function sprintFolderEntry(folderPath: string, name: string): string {
   const separator = folderPath.includes("\\") ? "\\" : "/";
   return `${folderPath.replace(/[\\/]+$/, "")}${separator}${name}`;
-}
-
-function otherProjectLine(project: SprintOtherProject): string {
-  return `- ${project.title} (id \`${project.id}\`, at \`${project.root}\`)`;
-}
-
-const OTHER_PROJECT_LINE = /^- (.+) \(id `([^`]+)`, at `([^`]+)`\)$/;
-
-/** The projects listed in `text`, one per line as otherProjectLine writes them, in order. */
-export function listedSprintProjects(text: string): SprintOtherProject[] {
-  return text.split("\n").flatMap((line) => {
-    const match = OTHER_PROJECT_LINE.exec(line);
-    return match === null
-      ? []
-      : [{ title: match[1] ?? "", id: match[2] ?? "", root: match[3] ?? "" }];
-  });
-}
-
-/** PROJECTS.md as a sprint starts with it. */
-function sprintProjectsFile(projects: ReadonlyArray<SprintOtherProject>): string {
-  return `# Other projects
-
-The projects this sprint touches besides the one it is based in, one per line: title, id and path.
-
-${projects.length === 0 ? "None." : projects.map(otherProjectLine).join("\n")}
-`;
 }
 
 function instructions(sprint: SprintIdentity): string {
@@ -91,7 +64,7 @@ In the app your owner uses, a sprint is called a *project*, and what the \`t3_pr
 
 @${SPRINT_PROJECTS_FILE}
 
-The line above imports ${SPRINT_PROJECTS_FILE}, in this folder, which lists the other projects this sprint also touches. If its text is not shown above, read the file. Plan across them, and start a thread in one by passing its \`projectId\`. When your owner adds or drops a project, update the file in that same turn.
+The line above imports ${SPRINT_PROJECTS_FILE}, in this folder, which lists the other projects this sprint also touches. If its text is not shown above, read the file. Plan across them, and start a thread in one by passing its \`projectId\`. When your owner adds or drops a project in this conversation, update the file in that same turn, one line per project, written like this: - title (id \`its id\`, at \`its path\`).
 
 ## Your owner's instructions
 
@@ -99,7 +72,7 @@ The line above imports ${SPRINT_PROJECTS_FILE}, in this folder, which lists the 
 
 ${FORK_BOT_CREW_FILE}, shown above, holds your owner's standing instructions for this sprint. They are for you and for every thread you start: T3 Code adds the file to the first message of each thread you launch. Follow them. If one conflicts with the rules below, ask your owner which wins. When your owner gives a standing rule ("run a sol loop after big chunks", "address every review before merging"), write it in ${FORK_BOT_CREW_FILE} in that same turn. Change the file only when your owner asks. When a change affects work already running, tell only those threads, with \`t3_thread_send\`, to read ${FORK_BOT_CREW_FILE} again; threads you start later get it on their own.
 
-Your owner can edit the goal, ${FORK_BOT_CREW_FILE} and ${SPRINT_MEMORY_FILE} in the sprint's panel, and answer threads on cards here (ANSWERS.md). When they do, your next message shows what changed. Treat it as their latest word, and plan from it.
+Your owner can rename the sprint, change its other projects (${SPRINT_PROJECTS_FILE}), and edit the goal, ${FORK_BOT_CREW_FILE} and ${SPRINT_MEMORY_FILE} in the sprint's panel, and answer threads on cards here (ANSWERS.md). When they do, your next message shows what changed. Treat it as their latest word, and plan from it.
 
 ## Your turns are short
 
@@ -291,9 +264,10 @@ D="$CLAUDE_PROJECT_DIR"
 S="$D/.claude"
 M="$D/${SPRINT_MEMORY_FILE}"
 C="$D/${SPRINT_CONTEXT_DIRECTORY}"
-# MEMORY.md, CREW.md and the library listing as last shown, so a change shows only what changed.
+# MEMORY.md, CREW.md, PROJECTS.md and the library listing as last shown, so a change shows only what changed.
 MEMORY_SEEN="$S/memory-seen.md"
 CREW_SEEN="$S/crew-seen.md"
+PROJECTS_SEEN="$S/projects-seen.md"
 LIBRARY_SEEN="$S/library-seen"
 LIBRARY_STAMP="$S/library-stamp"
 left=${HOOK_BUDGET}
@@ -351,6 +325,7 @@ save_library() {
 }
 snapshot_memory() { if [ -f "$M" ]; then cp "$M" "$MEMORY_SEEN"; fi; }
 snapshot_crew() { if [ -f "$D/${FORK_BOT_CREW_FILE}" ]; then cp "$D/${FORK_BOT_CREW_FILE}" "$CREW_SEEN"; fi; }
+snapshot_projects() { if [ -f "$D/${SPRINT_PROJECTS_FILE}" ]; then cp "$D/${SPRINT_PROJECTS_FILE}" "$PROJECTS_SEEN"; fi; }
 # line_changes FILE SEEN: the lines FILE gained and lost against its copy SEEN, each list clipped;
 # nothing when no line differs (a reorder, a blank line).
 line_changes() {
@@ -398,6 +373,14 @@ const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writ
 # A resumed session keeps the date it started with.
 date "+Now: %A %Y-%m-%d %H:%M %Z"
 
+new_name="$D/${SPRINT_NEW_NAME_FILE}"
+if [ -f "$new_name" ]; then
+  name=$(cat "$new_name")
+  rm -f "$new_name"
+  emit "This sprint was renamed. It is now called: $name. Go by that name. Its folder, ids and threads stay as they are." \\
+    "This sprint was renamed. Its name is the heading of CLAUDE.md."
+fi
+
 # What the owner saved in the panel comes first: one marker per file, shown once.
 for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   [ -e "$m" ] || continue
@@ -405,8 +388,13 @@ for m in "$D/${SPRINT_OWNER_EDITS_DIRECTORY}"/*; do
   f=$(basename "$m" | sed 's#__#/#g')
   [ -f "$D/$f" ] || continue
   changes=""
-  if [ "$f" = "${FORK_BOT_CREW_FILE}" ] && [ -f "$CREW_SEEN" ]; then
-    changes=$(line_changes "$D/$f" "$CREW_SEEN")
+  case "$f" in
+    ${FORK_BOT_CREW_FILE}) before="$CREW_SEEN" ;;
+    ${SPRINT_PROJECTS_FILE}) before="$PROJECTS_SEEN" ;;
+    *) before="" ;;
+  esac
+  if [ -n "$before" ] && [ -f "$before" ]; then
+    changes=$(line_changes "$D/$f" "$before")
   fi
   if [ -n "$changes" ]; then
     emit "$(echo "Your owner changed $f."; printf '%s\\n' "$changes")" \\
@@ -461,6 +449,7 @@ fi
 # Every turn, so the next one compares file times against this one.
 save_library "$now"
 snapshot_crew
+snapshot_projects
 exit 0
 `;
 
@@ -471,6 +460,7 @@ const SESSION_START_HOOK_SCRIPT = `# Runs when the sprint's context is new: star
 # the turn hook compares against the memory as it stands now.
 snapshot_memory
 snapshot_crew
+snapshot_projects
 save_library "$(list_library)"
 count=$(wc -l < "$LIBRARY_SEEN" | tr -d ' ')
 if [ "$count" -gt 0 ]; then
