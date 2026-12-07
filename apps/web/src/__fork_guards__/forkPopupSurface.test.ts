@@ -250,6 +250,18 @@ describe("fork guard: fork-popup-surface", () => {
     }
   });
 
+  it("keeps dialogs and the menus opened from them solid, and never slides a cutout's mask", () => {
+    const body = (selector: string) =>
+      cssRules(theme).find((rule) => flat(rule.selector).trim() === selector)?.body;
+    expect(body(`${MARKER} .dialog-glass`)).toContain("--glass-opacity: 100%;");
+    const menus = body(`${MARKER} [data-slot$="dialog-backdrop"] ~ [data-base-ui-portal]`);
+    expect(menus).toContain("--fork-popup-fill: var(--popover);");
+    expect(menus).toContain("--glass-opacity: 100%;");
+    expect(
+      body(`${MARKER} :is([data-slot$="dialog-backdrop"], [data-slot="sheet-backdrop"])`),
+    ).toContain("transition-property: opacity;");
+  });
+
   it("hovers popup rows with the selected row's wash, not --accent", () => {
     // The fork palettes make --accent an opaque grey — a bluish slab on the
     // frost — so upstream's hover reads as a second material next to the 8%

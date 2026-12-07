@@ -11,6 +11,7 @@ import { type RefObject, useEffect } from "react";
 import { observeResize } from "~/lib/observeResize";
 
 import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
+import { isOpenedFromDialog } from "./forkGlassPopupCutout";
 import { readForkLiquidGlassBridge } from "./forkNativeGlassSync";
 import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
 
@@ -153,6 +154,7 @@ function readDraftPopupElements(stageBox: DraftLiquidGlassRect): HTMLElement[] {
     if (el.hasAttribute("data-ending-style") || el.closest("[data-ending-style], [hidden]")) {
       continue;
     }
+    if (isOpenedFromDialog(el)) continue;
     const box = el.getBoundingClientRect();
     if (box.width <= 0 || box.height <= 0) continue;
     if (!rectWithin(box, stageBox)) continue;

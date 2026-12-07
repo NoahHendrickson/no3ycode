@@ -4999,7 +4999,10 @@
     dividers. There is one rule
     and no per-surface carve-out: the project
     header's menu, the Usage overlay and the Dictate tooltip are on it by
-    their slot, not a stamp. Under Glass (theme.custom.palettes.css) the
+    their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
+    fill in every theme, and popups opened from a dialog are solid on
+    --popover (owner, 2026-12-07); only whole-window vibrancy keeps its
+    material for both. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
     recipe — the vessel wash (--fork-composer-vessel-bg, 6% white under
     Glass) over the stage's floor tint — straight on the native material, because fork-glass-popup-cutout masks the page out
@@ -5193,8 +5196,12 @@
     data-fork-glass-frost and frosts over the picture instead
     (fork-glass-new-agent-stage). One wholly inside an opaque Settings
     picture (any draft's) is stamped data-fork-glass-over-picture and blurs
-    that picture under the composer's tint instead. In sidebar-only Liquid
-    Glass mode, [data-fork-row-hover-card] never cuts a hole through #root or
+    that picture under the composer's tint instead. A popup opened from a
+    dialog sits on the dialog, so it takes neither stamp. In sidebar-only
+    Liquid Glass mode dialogs and the popups opened from them are solid
+    (fork-popup-surface) and never cut or stamped, and dialog and sheet
+    backdrops transition only opacity in every mode, so a mask never slides
+    into place. In sidebar-only Liquid Glass mode, [data-fork-row-hover-card] never cuts a hole through #root or
     stamps over the sidebar (so a card briefly inside the sidebar before
     positioning never toggles a full-viewport SVG mask on #root), while still
     stamping solid when overlapping a native-glass Threads panel; layer z-index

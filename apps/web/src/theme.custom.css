@@ -2989,6 +2989,29 @@
   backdrop-filter: var(--fork-popup-filter);
 }
 
+/* Dialogs are solid, and so are the menus opened from them (owner, 2026-12-07): upstream's 80%
+   fill let the page read through, since no blur shows over the native glass. Whole-window
+   vibrancy (theme.custom.palettes.css) still paints its own material, cut clear of the page. */
+:root[data-fork="noahhendrickson-t3code"] {
+  & .dialog-glass {
+    --glass-opacity: 100%;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  & [data-slot$="dialog-backdrop"] ~ [data-base-ui-portal] {
+    --glass-opacity: 100%;
+    --fork-popup-fill: var(--popover);
+    --fork-popup-filter: none;
+  }
+
+  /* Upstream transitions every property, which slid the popup cutout's mask
+     (custom/forkGlassPopupCutout.ts) across the window from its top left corner. */
+  & :is([data-slot$="dialog-backdrop"], [data-slot="sheet-backdrop"]) {
+    transition-property: opacity;
+  }
+}
+
 /* Basic and Inlet open dialogs (dialog-glass) as unfrosted popups; each theme
    sheet paints the fill. A footer is set off by its line, not a band, and the
    scrim dims without blurring the app. Basic keeps Flat Glass's corners. */
