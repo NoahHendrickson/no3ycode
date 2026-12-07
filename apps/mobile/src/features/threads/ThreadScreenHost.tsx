@@ -36,23 +36,35 @@ function createThreadScreenStore() {
     }
     return stable;
   };
-  const listeners = new Set<() => void>();
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const bodyListeners = new Set<() => void>();
+  const headerListeners = new Set<() => void>();
   return {
     getSnapshot: () => current,
+    getHeaderSnapshot: () => current?.header ?? null,
     subscribe: (listener: () => void) => {
-      listeners.add(listener);
+      bodyListeners.add(listener);
       return () => {
-        listeners.delete(listener);
+        bodyListeners.delete(listener);
+      };
+    },
+    subscribeHeader: (listener: () => void) => {
+      headerListeners.add(listener);
+      return () => {
+        headerListeners.delete(listener);
       };
     },
     publish: (content: ThreadScreenContent) => {
+      const previous = current;
       let next = content;
+      let bodyChanged = true;
+      let headerChanged = previous?.header !== content.header;
       if ("props" in content) {
         const latest = content.props as unknown as Record<string, unknown>;
         const thread = threadKey(content.props);
         if (thread !== handlers.thread) handlers = { thread, latest, stable: new Map() };
         else handlers.latest = latest;
-        const shown = current !== null && "props" in current ? current : null;
+        const shown = previous !== null && "props" in previous ? previous : null;
         const shownProps = (shown?.props ?? {}) as Record<string, unknown>;
         // Controllers rebuild arrays and records with the same contents on most renders; the
         // screen keeps the ones it has, so its memoized feed and composer skip the update.
@@ -67,14 +79,21 @@ function createThreadScreenStore() {
           ]),
         ) as unknown as ThreadDetailScreenProps;
         const sameProps = shown !== null && shallowEqual(shown.props, props);
+        bodyChanged = !sameProps;
         // Unchanged props keep their identity, so only the header re-renders when it alone changed.
-        if (sameProps && shown.header === content.header) return;
+        if (sameProps && !headerChanged) return;
         next = { props: sameProps ? shown.props : props, header: content.header };
       }
       current = next;
-      for (const listener of listeners) listener();
+      if (bodyChanged) {
+        for (const listener of bodyListeners) listener();
+      }
+      if (headerChanged) {
+        for (const listener of headerListeners) listener();
+      }
     },
   };
+  /* fork:end fork-perf-optimizations */
 }
 
 function threadKey(props: ThreadDetailScreenProps): string | null {
@@ -111,21 +130,34 @@ function shallowEqual(previous: object, next: object): boolean {
 
 const ThreadScreenContext = createContext<ReturnType<typeof createThreadScreenStore> | null>(null);
 
-function ThreadScreenOutlet() {
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+function ThreadScreenHeaderOutlet() {
+  const store = useContext(ThreadScreenContext)!;
+  return useSyncExternalStore(store.subscribeHeader, store.getHeaderSnapshot);
+}
+
+function ThreadScreenBodyOutlet() {
   const store = useContext(ThreadScreenContext)!;
   const content = useSyncExternalStore(store.subscribe, store.getSnapshot);
   if (content === null) return null;
   const screenProps = "props" in content ? content.props : null;
   const fallback = "fallback" in content ? content.fallback : null;
   return (
+    <ScreenContent surface="canvas">
+      {screenProps === null ? fallback : <ThreadDetailScreen {...screenProps} />}
+    </ScreenContent>
+  );
+}
+
+function ThreadScreenOutlet() {
+  return (
     <>
-      {content.header}
-      <ScreenContent surface="canvas">
-        {screenProps === null ? fallback : <ThreadDetailScreen {...screenProps} />}
-      </ScreenContent>
+      <ThreadScreenHeaderOutlet />
+      <ThreadScreenBodyOutlet />
     </>
   );
 }
+/* fork:end fork-perf-optimizations */
 
 // Controllers can change from draft to live without replacing the native screen,
 // the keyboard host, or the editor. Publish before paint to avoid an intermediate frame.

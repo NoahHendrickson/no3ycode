@@ -255,7 +255,9 @@ export function NewTaskFlowProvider(
 ) {
   const projects = useProjects();
   const messages = useMessages();
-  const threads = useThreadShells();
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const threads = useThreadShells(props.active !== false);
+  /* fork:end fork-perf-optimizations */
   const { savedConnectionsById } = useSavedRemoteConnections();
   const groupingSettings = useMobileProjectGroupingSettings();
 

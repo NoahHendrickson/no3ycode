@@ -317,6 +317,15 @@ export function createNo3yThreadRowPlacer() {
     { readonly rows: ReadonlyArray<No3yThreadRow>; readonly row: PresentedRow }
   >();
   let standingById = new Map<string, No3yHostFeedEntry>();
+  let cachedInput: {
+    readonly presented: ReadonlyArray<PresentedRow>;
+    readonly feed: ReadonlyArray<ThreadFeedEntry>;
+    readonly liveRunId: RunId | null;
+    readonly environmentId: EnvironmentId;
+    readonly host: No3yHostKind;
+    readonly quietRunIds: ReadonlySet<RunId>;
+    readonly result: ReadonlyArray<PresentedRow | No3yHostFeedEntry>;
+  } | null = null;
 
   return (
     presented: ReadonlyArray<PresentedRow>,
@@ -326,11 +335,33 @@ export function createNo3yThreadRowPlacer() {
     host: No3yHostKind,
     quietRunIds: ReadonlySet<RunId> = NO_RUNS,
   ): ReadonlyArray<PresentedRow | No3yHostFeedEntry> => {
-    const { launches, reports, launched } = readFeed(feed, environmentId, host);
-    if (launches.length === 0 && reports.length === 0) return presented;
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =
       threadFeedRunIsUnsettled(latestRun) && latestRun.turnEnded !== true ? latestRun.runId : null;
+    if (
+      cachedInput !== null &&
+      cachedInput.presented === presented &&
+      cachedInput.feed === feed &&
+      cachedInput.liveRunId === liveRunId &&
+      cachedInput.environmentId === environmentId &&
+      cachedInput.host === host &&
+      cachedInput.quietRunIds === quietRunIds
+    ) {
+      return cachedInput.result;
+    }
+    const { launches, reports, launched } = readFeed(feed, environmentId, host);
+    if (launches.length === 0 && reports.length === 0) {
+      cachedInput = {
+        presented,
+        feed,
+        liveRunId,
+        environmentId,
+        host,
+        quietRunIds,
+        result: presented,
+      };
+      return presented;
+    }
 
     const replyByRun = new Map<RunId, { readonly index: number; readonly settled: boolean }>();
     const firstIndexByRun = new Map<RunId, number>();
@@ -506,6 +537,7 @@ export function createNo3yThreadRowPlacer() {
       stand(after.get(index));
     }
     standingById = nextStanding;
+    cachedInput = { presented, feed, liveRunId, environmentId, host, quietRunIds, result: out };
     return out;
   };
 }

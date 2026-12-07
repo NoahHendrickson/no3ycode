@@ -9,16 +9,21 @@ import { nextSnoozeWakeAfter } from "./threadListV2";
  * instead of on the next minute tick. Waking on every snoozed thread, not just
  * the ones the list shows as snoozed, only costs an extra render.
  */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
 export function useThreadListNow(
   threads: ReadonlyArray<{ readonly snoozedUntil?: string | null }>,
+  live = true,
 ): string {
-  const minuteMs = useNowMinuteMs();
+  const minuteMs = useNowMinuteMs(live);
   // The latest time returned. The next wake is searched after it, not after
   // the floored minute, so a second snooze expiring later in the same minute
   // arms its own wake instead of waiting for the next minute tick.
   const [latestMs, setLatestMs] = useState(minuteMs);
-  const afterWakeMs = useNowAfter(nextSnoozeWakeAfter(threads, Math.max(minuteMs, latestMs)));
-  const nowMs = Math.max(minuteMs, afterWakeMs, latestMs);
+  const afterWakeMs = useNowAfter(
+    live ? nextSnoozeWakeAfter(threads, Math.max(minuteMs, latestMs)) : null,
+  );
+  const nowMs = live ? Math.max(minuteMs, afterWakeMs, latestMs) : latestMs;
   if (nowMs !== latestMs) setLatestMs(nowMs);
   return new Date(nowMs).toISOString();
 }
+/* fork:end fork-perf-optimizations */

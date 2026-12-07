@@ -82,6 +82,9 @@ import { NativeLayoutObserver } from "../../native/NativeLayoutObserver";
 import {
   deriveBottomControlInsets,
   deriveContentSideInsets,
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  nativeLayoutMetricsEqual,
+  /* fork:end fork-perf-optimizations */
   type NativeLayoutMetrics,
 } from "../../lib/reserved-regions";
 import type {
@@ -124,6 +127,10 @@ import type { FollowUpBehavior } from "../../lib/followUpBehavior";
 import type { ActiveTurnComposerAction } from "@t3tools/client-runtime/state/composer-dispatch";
 import * as Haptics from "expo-haptics";
 import {
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  memo,
+  useMemo,
+  /* fork:end fork-perf-optimizations */
   useCallback,
   useEffect,
   useEffectEvent,
@@ -269,6 +276,12 @@ import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
 import type { OrchestrationV2ProviderSession } from "@t3tools/contracts";
 import { voiceInputBlocksSubmission } from "@t3tools/client-runtime/voice-input";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
+
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+function focusComposerEditorRef(ref: { readonly current: { focus: () => void } | null }): void {
+  ref.current?.focus();
+}
+/* fork:end fork-perf-optimizations */
 
 export interface ThreadDetailScreenProps {
   readonly draftMode?: {
@@ -462,7 +475,8 @@ const NO_RUN_STOP_ATOM = Atom.make<RunStopPresentation | null>(null).pipe(
 
 // Anchors, the submitted message, follow state and pending scrolls belong to
 // one thread, so the body remounts when the thread changes.
-export function ThreadDetailScreen(props: ThreadDetailScreenProps) {
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+export const ThreadDetailScreen = memo(function ThreadDetailScreen(props: ThreadDetailScreenProps) {
   const [statusRequests, setStatusRequests] = useState<
     Record<string, BackgroundWorkStopRequest | undefined>
   >({});
@@ -474,7 +488,8 @@ export function ThreadDetailScreen(props: ThreadDetailScreenProps) {
       setStatusRequests={setStatusRequests}
     />
   );
-}
+});
+/* fork:end fork-perf-optimizations */
 
 function ThreadDetailBody(
   props: ThreadDetailScreenProps & {
@@ -573,9 +588,21 @@ function ThreadDetailBody(
   const windowHeight = useWindowDimensions().height;
   const navigationHeaderHeight = useBarOverlap();
   const [screenMetrics, setScreenMetrics] = useState<NativeLayoutMetrics | null>(null);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const handleScreenMetricsChange = (next: NativeLayoutMetrics) => {
+    setScreenMetrics((current) => (nativeLayoutMetricsEqual(current, next) ? current : next));
+  };
+  /* fork:end fork-perf-optimizations */
   const columnMetrics = useNativeColumnLayoutMetrics();
   const nativeMetrics = usesNativeWorkspaceColumns ? columnMetrics : screenMetrics;
   const controlInsets = deriveBottomControlInsets(nativeMetrics);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const rawContentSideInsets = deriveContentSideInsets(nativeMetrics);
+  const contentSideInsets = useMemo(
+    () => ({ left: rawContentSideInsets.left, right: rawContentSideInsets.right }),
+    [rawContentSideInsets.left, rawContentSideInsets.right],
+  );
+  /* fork:end fork-perf-optimizations */
   const selectedThreadKey = scopedThreadKey(props.environmentId, props.selectedThread.id);
   const childThreadInputs = useChildThreadInputs({
     environmentId: props.environmentId,
@@ -707,16 +734,22 @@ function ThreadDetailBody(
     useDeadlinePassed(statusRequest?.retryAt ?? null),
   );
   const [lifecycleNow, setLifecycleNow] = useState(() => new Date().toISOString());
+  const snoozedUntil = props.selectedThread.snoozedUntil;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const hasSnoozeSchedule = snoozedUntil !== null;
   useFocusEffect(
     useCallback(() => {
-      setLifecycleNow(new Date().toISOString());
+      if (!hasSnoozeSchedule) return;
+      setLifecycleNow((current) =>
+        Date.now() - Date.parse(current) >= 1_000 ? new Date().toISOString() : current,
+      );
       const timer = setInterval(() => setLifecycleNow(new Date().toISOString()), 60_000);
       return () => clearInterval(timer);
-    }, []),
+    }, [hasSnoozeSchedule]),
   );
+  /* fork:end fork-perf-optimizations */
   const configLoaded = props.serverConfig !== null;
   const snoozed = configLoaded && effectiveSnoozed(props.selectedThread, { now: lifecycleNow });
-  const snoozedUntil = props.selectedThread.snoozedUntil;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- arms a timer that refreshes the lifecycle clock when the thread's snooze expires
   useEffect(() => {
     if (!snoozed || snoozedUntil === null) return;
@@ -1651,7 +1684,9 @@ function ThreadDetailBody(
       return;
     }
     insertComposerDraftText(props.composerDraftKey, value, target);
-    composerEditorRef.current?.focus();
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    focusComposerEditorRef(composerEditorRef);
+    /* fork:end fork-perf-optimizations */
   };
 
   const handleUseArtifactTemplate = (template: CodexArtifactTemplate) => {
@@ -1709,7 +1744,9 @@ function ThreadDetailBody(
   return (
     <View className="flex-1" onLayout={handleScreenLayout}>
       <ThreadViewEffects threadRef={props.selectedThreadDetailRef} />
-      {!usesNativeWorkspaceColumns ? <NativeLayoutObserver onChange={setScreenMetrics} /> : null}
+      {!usesNativeWorkspaceColumns ? (
+        <NativeLayoutObserver onChange={handleScreenMetricsChange} />
+      ) : null}
       {props.draftMode ? (
         props.draftMode.content(
           navigationHeaderHeight,
@@ -1805,7 +1842,9 @@ function ThreadDetailBody(
                     }
                     contentMaxWidth={contentMaxWidth}
                     historyControls={props.historyControls}
-                    contentSideInsets={deriveContentSideInsets(nativeMetrics)}
+                    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+                    contentSideInsets={contentSideInsets}
+                    /* fork:end fork-perf-optimizations */
                     layoutVariant={layoutVariant}
                     usesAutomaticContentInsets={props.usesAutomaticContentInsets}
                     onHeaderMaterialVisibilityChange={props.onHeaderMaterialVisibilityChange}

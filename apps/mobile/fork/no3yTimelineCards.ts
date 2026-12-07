@@ -4,6 +4,7 @@
  * them, as it does on the Mac; this reads the phone's thread rows for it.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   createForkTimelineCardAtoms,
@@ -12,11 +13,12 @@ import {
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
-import { createContext, createElement, type ReactNode, use } from "react";
+import { type ComponentType, createContext, createElement, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import { appAtomRegistry } from "../src/state/atom-registry";
+import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
 import type { No3yAnswering, No3yAnsweringHold } from "./no3yAnsweringHold";
 import type { No3yHostKind } from "./no3yHostSheet";
@@ -35,10 +37,14 @@ function no3yThreadRowRef(row: No3yThreadRow): ScopedThreadRef | null {
   return "thread" in row ? scopeThreadRef(row.thread.environmentId, row.thread.threadId) : null;
 }
 
+const placesKeyByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, string>();
+
 /** Every launched thread's row and every question and approval in the feed, as forkPlacesKey's one
     string. */
 export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
-  return forkPlacesKey(
+  const cached = placesKeyByFeed.get(feed);
+  if (cached !== undefined) return cached;
+  const key = forkPlacesKey(
     feed.map((entry) => {
       const rows =
         entry.type === "no3y-thread-rows"
@@ -66,6 +72,8 @@ export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
       };
     }),
   );
+  placesKeyByFeed.set(feed, key);
+  return key;
 }
 
 /** The host whose feed this is, for the cards answered in it. */
@@ -95,6 +103,27 @@ const PlacesKeyContext = createContext("");
 const HeldCardsContext = createContext<ForkHeldCards | null>(null);
 const FeedHostContext = createContext<No3yFeedHost | null>(null);
 
+/** Pauses PR polling for every row in a host's feed once, without making each row subscribe to focus. */
+function FocusedThreadPrDemand(props: { readonly children: ReactNode }) {
+  const focused = useIsFocused();
+  return createElement(
+    ThreadPrDemandProvider as ComponentType<{ readonly visible: boolean }>,
+    { visible: focused },
+    props.children,
+  );
+}
+
+/** Component wrapper for `withNo3yThreadPlaces` so React Compiler treats its subtree as JSX
+    rather than an opaque call that might mutate captured props/extraData. */
+export function No3yThreadPlaces(props: {
+  readonly placesKey: string;
+  readonly host: No3yFeedHost | null;
+  readonly held: ForkHeldCards | null;
+  readonly children: ReactNode;
+}): ReactNode {
+  return withNo3yThreadPlaces(props.placesKey, props.host, props.held, props.children);
+}
+
 /** Gives the feed's cards its thread rows' places (no3yPlacesKey), its host, and what they keep while the owner
     answers one. A thread that hosts nothing has no such rows. */
 export function withNo3yThreadPlaces(
@@ -103,13 +132,14 @@ export function withNo3yThreadPlaces(
   held: ForkHeldCards | null,
   children: ReactNode,
 ): ReactNode {
+  const wrapped = host === null ? children : createElement(FocusedThreadPrDemand, null, children);
   return createElement(
     FeedHostContext,
     { value: host },
     createElement(
       HeldCardsContext,
       { value: held },
-      createElement(PlacesKeyContext, { value: placesKey }, children),
+      createElement(PlacesKeyContext, { value: placesKey }, wrapped),
     ),
   );
 }

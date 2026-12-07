@@ -203,14 +203,20 @@ const withSpaceAbove = (gap: No3yRowGap, held: No3yRowGap): No3yRowGap => ({
 export function createNo3yTranscriptSpacing() {
   const copies = new WeakMap<object, unknown>();
   let shown = new Map<string, No3yRowGap>();
+  let lastRows: ReadonlyArray<SpacedRow> | null = null;
+  let lastStillRowId: string | null = null;
+  let lastResult: ReadonlyArray<SpacedRow & { readonly no3yGap?: No3yRowGap }> = [];
   return <Row extends SpacedRow>(
     rows: ReadonlyArray<Row>,
     stillRowId: string | null = null,
   ): ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }> => {
+    if (rows === lastRows && stillRowId === lastStillRowId) {
+      return lastResult as ReadonlyArray<Row & { readonly no3yGap?: No3yRowGap }>;
+    }
     const rowGaps = no3yTranscriptGaps(rows.map(no3yRowKind));
     const still = stillRowId === null ? undefined : shown.get(stillRowId);
     shown = new Map();
-    return rows.map((row, index) => {
+    const result = rows.map((row, index) => {
       let gap = rowGaps[index];
       if (gap && still && row.id === stillRowId) gap = withSpaceAbove(gap, still);
       if (!gap) return row;
@@ -230,5 +236,9 @@ export function createNo3yTranscriptSpacing() {
       copies.set(row, next);
       return next;
     });
+    lastRows = rows;
+    lastStillRowId = stillRowId;
+    lastResult = result;
+    return result;
   };
 }

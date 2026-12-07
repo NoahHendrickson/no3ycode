@@ -265,11 +265,7 @@ import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadH
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
 import type { No3yHostKind } from "../../../fork/no3yHostSheet";
 import { createNo3yThreadRowPlacer, NO3Y_WORK_GROUP } from "../../../fork/no3yThreadRows";
-import {
-  no3yPlacesKey,
-  useNo3yFeedHost,
-  withNo3yThreadPlaces,
-} from "../../../fork/no3yTimelineCards";
+import { no3yPlacesKey, No3yThreadPlaces, useNo3yFeedHost } from "../../../fork/no3yTimelineCards";
 import { useNo3yAnsweringHold } from "../../../fork/no3yAnsweringHold";
 import { No3yRequestRow } from "../../../fork/No3yThreadRequests";
 /* fork:end no3y-sprint-transcript-rows */
@@ -293,6 +289,9 @@ import GitForkIcon from "@hugeicons/core-free-icons/GitForkIcon";
 import { HugeIcon } from "../../../fork/HugeIcon";
 import { No3ySentBubbleRise } from "../../../fork/No3ySentBubbleRise";
 /* fork:end no3y-mobile-redesign */
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { No3yListReadyContext } from "../../../fork/no3yListReadyContext";
+/* fork:end fork-perf-optimizations */
 /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
 import { REPLY_ACTIONS_TOP_GAP, ReplyActionsReveal } from "../../../fork/ReplyActionsReveal";
 import {
@@ -3415,33 +3414,58 @@ function useThreadFeedPresentation(
   const locale = useLocale();
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yLiveLast = useNo3yBottomNavEnabled();
-  const presentation = deriveThreadFeedPresentation(
-    props.feed,
-    props.latestRun,
+  const {
+    feed,
+    latestRun,
+    activeWorkStartedAt,
+    runlessWorkActive = false,
+    toolCallVisibility = "showAll",
+    queuedMessages,
+  } = props;
+  return useMemo(() => {
+    const presentation = deriveThreadFeedPresentation(
+      feed,
+      latestRun,
+      expandedTurnIds,
+      new Set(
+        Object.entries(expandedWorkGroups)
+          .filter(([, expanded]) => expanded)
+          .map(([groupId]) => groupId),
+      ),
+      activeWorkStartedAt,
+      runlessWorkActive,
+      feedCache,
+      {
+        toolCallVisibility,
+        revealedMessageId,
+        // A host's launches and reports draw as thread rows (no3y-sprint-transcript-rows).
+        ...(no3yHost ? { workGroup: NO3Y_WORK_GROUP[no3yHost] } : {}),
+      },
+      messages,
+      locale,
+    );
+    return appendPendingThreadMessages(
+      no3yLiveLast ? no3yLiveRowLast(presentation) : presentation,
+      feed,
+      queuedMessages,
+    );
+  }, [
+    feed,
+    latestRun,
     expandedTurnIds,
-    new Set(
-      Object.entries(expandedWorkGroups)
-        .filter(([, expanded]) => expanded)
-        .map(([groupId]) => groupId),
-    ),
-    props.activeWorkStartedAt,
-    props.runlessWorkActive ?? false,
+    expandedWorkGroups,
+    activeWorkStartedAt,
+    runlessWorkActive,
     feedCache,
-    {
-      toolCallVisibility: props.toolCallVisibility ?? "showAll",
-      revealedMessageId,
-      // A host's launches and reports draw as thread rows (no3y-sprint-transcript-rows).
-      ...(no3yHost ? { workGroup: NO3Y_WORK_GROUP[no3yHost] } : {}),
-    },
+    toolCallVisibility,
+    revealedMessageId,
+    no3yHost,
     messages,
     locale,
-  );
-  return appendPendingThreadMessages(
-    no3yLiveLast ? no3yLiveRowLast(presentation) : presentation,
-    /* fork:end no3y-mobile-redesign */
-    props.feed,
-    props.queuedMessages,
-  );
+    no3yLiveLast,
+    queuedMessages,
+  ]);
+  /* fork:end no3y-mobile-redesign */
 }
 
 type DisclosureLayout = {
@@ -3532,6 +3556,140 @@ function DisclosureRow(props: {
 // A thread switch remounts the feed. Starting from the last split pane's size lays rows out once,
 // instead of at width 0 and again when the new feed's own layout reports the same width.
 let lastSplitViewport: { windowWidth: number; width: number; height: number } | null = null;
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+let lastCompactViewport: { windowWidth: number; windowHeight: number; height: number } | null =
+  null;
+
+function ClearRetainedMediaOnBlur(props: { readonly onBlur: () => void }) {
+  const focused = useIsFocused();
+  const onBlur = useEffectEvent(props.onBlur);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears retained audio row when this route blurs without subscribing ThreadFeed itself to navigation focus
+  useEffect(() => {
+    if (!focused) onBlur();
+  }, [focused]);
+  return null;
+}
+
+// Separate hook so React Compiler caches extraData cleanly even when ThreadFeed's surrounding
+// closures touch refs/TDZ variables, avoiding full LegendList row invalidations on every render.
+function useThreadFeedExtraData<
+  T extends {
+    readonly locale: unknown;
+    readonly setupDetailsOpen: unknown;
+    readonly disclosureLayout: unknown;
+    readonly reduceMotion: unknown;
+    readonly onCiteAssistantText: unknown;
+    readonly formatMessageTime: unknown;
+    readonly worktreeSetup: unknown;
+    readonly preparingWorktree: unknown;
+    readonly dispatchingMessageId: unknown;
+    readonly unsettledTurnId: unknown;
+    readonly copiedRowId: unknown;
+    readonly expandedWorkGroups: unknown;
+    readonly expandedWorkRows: unknown;
+    readonly workRowSizing: unknown;
+    readonly iconSubtleColor: unknown;
+    readonly markdownStyles: unknown;
+    readonly reviewCommentColors: unknown;
+    readonly themeAppearance: unknown;
+    readonly userBubbleColor: unknown;
+    readonly no3yLiveStartedAt: unknown;
+    readonly viewportWidth: unknown;
+    readonly contentWidth: unknown;
+    readonly skills: unknown;
+    readonly threadTitle: unknown;
+    readonly workflowOpening: unknown;
+  },
+>(appearance: T, gapRowsKey: string) {
+  const {
+    locale,
+    setupDetailsOpen,
+    disclosureLayout,
+    reduceMotion,
+    onCiteAssistantText,
+    formatMessageTime,
+    worktreeSetup,
+    preparingWorktree,
+    dispatchingMessageId,
+    unsettledTurnId,
+    copiedRowId,
+    expandedWorkGroups,
+    expandedWorkRows,
+    workRowSizing,
+    iconSubtleColor,
+    markdownStyles,
+    reviewCommentColors,
+    themeAppearance,
+    userBubbleColor,
+    no3yLiveStartedAt,
+    viewportWidth,
+    contentWidth,
+    skills,
+    threadTitle,
+    workflowOpening,
+  } = appearance;
+  return useMemo(
+    () => ({
+      appearance: {
+        locale,
+        setupDetailsOpen,
+        disclosureLayout,
+        reduceMotion,
+        onCiteAssistantText,
+        formatMessageTime,
+        worktreeSetup,
+        preparingWorktree,
+        dispatchingMessageId,
+        unsettledTurnId,
+        copiedRowId,
+        expandedWorkGroups,
+        expandedWorkRows,
+        workRowSizing,
+        iconSubtleColor,
+        markdownStyles,
+        reviewCommentColors,
+        themeAppearance,
+        userBubbleColor,
+        no3yLiveStartedAt,
+        viewportWidth,
+        contentWidth,
+        skills,
+        threadTitle,
+        workflowOpening,
+      },
+      gapRowsKey,
+    }),
+    [
+      locale,
+      setupDetailsOpen,
+      disclosureLayout,
+      reduceMotion,
+      onCiteAssistantText,
+      formatMessageTime,
+      worktreeSetup,
+      preparingWorktree,
+      dispatchingMessageId,
+      unsettledTurnId,
+      copiedRowId,
+      expandedWorkGroups,
+      expandedWorkRows,
+      workRowSizing,
+      iconSubtleColor,
+      markdownStyles,
+      reviewCommentColors,
+      themeAppearance,
+      userBubbleColor,
+      no3yLiveStartedAt,
+      viewportWidth,
+      contentWidth,
+      skills,
+      threadTitle,
+      workflowOpening,
+      gapRowsKey,
+    ],
+  );
+}
+/* fork:end fork-perf-optimizations */
 
 /** Tells mobile:metrics' probe the commit that first showed this thread's rows. */
 function PerfContentMark(props: { readonly probe: PerfProbe; readonly thread: string }) {
@@ -3565,19 +3723,20 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     previewTunnelOff ? null : loopbackUrlForDevice(href);
   // Recycling a row disposes its native audio player, so a started clip's row stays rendered.
   const [retainedMediaRowId, setRetainedMediaRowId] = useState<string | null>(null);
-  const focused = useIsFocused();
-  if (!focused && retainedMediaRowId !== null) setRetainedMediaRowId(null);
   const { themeAppearance } = useAppearancePreferences();
   const copyFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const headerMaterialVisibleRef = useRef(false);
-  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
   const { appearance } = useAppearancePreferences();
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yBubble = useNo3yBottomNavEnabled();
-  const workRowSizing = (no3yBubble ? deriveNo3yWorkRowSizing : deriveThreadWorkLogSizing)({
-    baseFontSize: appearance.baseFontSize,
-    fontScale,
-  });
+  const workRowSizing = useMemo(
+    () =>
+      no3yBubble
+        ? deriveNo3yWorkRowSizing({ baseFontSize: appearance.baseFontSize, fontScale })
+        : deriveThreadWorkLogSizing({ baseFontSize: appearance.baseFontSize, fontScale }),
+    [no3yBubble, appearance.baseFontSize, fontScale],
+  );
   /* fork:end no3y-mobile-redesign */
   const settledPaneWidth = useWorkspaceSettledContentWidth();
   const splitLayout = (props.layoutVariant ?? "compact") !== "compact";
@@ -3589,7 +3748,16 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   );
   const viewportWidth =
     settledPaneWidth !== null ? Math.round(settledPaneWidth) : measuredViewportWidth;
-  const [viewportHeight, setViewportHeight] = useState(() => initialSplitViewport?.height ?? 0);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    splitLayout
+      ? (initialSplitViewport?.height ?? 0)
+      : lastCompactViewport?.windowWidth === windowWidth &&
+          lastCompactViewport.windowHeight === windowHeight
+        ? lastCompactViewport.height
+        : 0,
+  );
+  /* fork:end fork-perf-optimizations */
   const [disclosureLayout, setDisclosureLayout] = useState<DisclosureLayout | null>(null);
   const disclosureMotionRef = useRef<DisclosureLayout | null>(null);
   const disclosureMotionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -4232,6 +4400,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const [setupDetailsThreadId, setSetupDetailsThreadId] = useState<string | null>(null);
   const setupDetailsOpen = setupDetailsThreadId === props.threadId && !!props.worktreeSetup;
   const openSetupDetails = () => setSetupDetailsThreadId(props.threadId);
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const no3yLiveStartedAt = no3yBubble ? props.activeWorkStartedAt : null;
+  /* fork:end no3y-mobile-redesign */
   const listAppearanceData = {
     // Rows hold translated text, so a language switch has to invalidate them.
     locale,
@@ -4253,12 +4424,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     reviewCommentColors,
     themeAppearance,
     userBubbleColor,
-    /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-    no3yLiveStartedAt: no3yBubble ? props.activeWorkStartedAt : null,
-    /* fork:end no3y-mobile-redesign */
+    no3yLiveStartedAt,
     viewportWidth,
     contentWidth,
     skills: props.skills,
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    threadTitle: props.threadTitle,
+    /* fork:end fork-perf-optimizations */
     workflowOpening,
   };
   const reportHeaderMaterialVisibility = (visible: boolean) => {
@@ -4504,7 +4676,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       : feedEntryHistoryEndOrdinal(row),
   );
   const gapRowsKey = gapSeamsByRow.size === 0 ? "" : JSON.stringify([...gapSeamsByRow]);
-  const listExtraData = { appearance: listAppearanceData, gapRowsKey };
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  const listExtraData = useThreadFeedExtraData(listAppearanceData, gapRowsKey);
+  /* fork:end fork-perf-optimizations */
   const onLoadGap = props.historyControls?.onLoadGap;
   const gapControls = (rowId: string | null) =>
     onLoadGap
@@ -4545,6 +4719,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     const nextWidth = Math.round(event.nativeEvent.layout.width);
     const nextHeight = Math.round(event.nativeEvent.layout.height);
     if (splitLayout) lastSplitViewport = { windowWidth, width: nextWidth, height: nextHeight };
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    else if (nextHeight > 0)
+      lastCompactViewport = { windowWidth, windowHeight, height: nextHeight };
+    /* fork:end fork-perf-optimizations */
     setViewportWidth((current) => (Math.abs(current - nextWidth) > 1 ? nextWidth : current));
     setViewportHeight((current) => (Math.abs(current - nextHeight) > 1 ? nextHeight : current));
   };
@@ -4970,7 +5148,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   liveStartedAt: props.activeWorkStartedAt,
                   composerInset: props.contentInsetEndAdjustment,
                   composerKeyboardOffset: props.keyboardOffset,
-                  listReady: loadedListKey === feedThreadKey,
+                  // RisingBubble reads No3yListReadyContext directly so onReady does not invalidate every row.
+                  listReady: false,
                   footerMargin: info.item.no3yGap?.footer,
                   room: info.item.no3yGap?.room,
                 }
@@ -5051,217 +5230,230 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   }
 
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  // The closing line adds the call's comma and parenthesis to upstream's own.
-  return withNo3yThreadPlaces(
-    no3yThreadPlaces,
-    no3yFeedHost,
-    no3yAnswering?.cards ?? null,
-    /* fork:end no3y-sprint-transcript-rows */
-    <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
-      <View className="flex-1" onLayout={handleViewportLayout}>
-        {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
+  return (
+    <No3yThreadPlaces
+      placesKey={no3yThreadPlaces}
+      host={no3yFeedHost}
+      held={no3yAnswering?.cards ?? null}
+    >
+      {/* fork:end no3y-sprint-transcript-rows */}
+      <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
+        <View className="flex-1" onLayout={handleViewportLayout}>
+          {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
             column resize would re-wrap them first, and the list would place the taller or shorter
             rows at their old offsets until their measurements came back. */}
-        <View
-          className="flex-1"
-          style={splitLayout && viewportWidth > 0 ? { width: viewportWidth } : undefined}
-        >
-          {perfProbe && !settling && props.feed.length > 0 ? (
-            <PerfContentMark key={feedThreadKey} probe={perfProbe} thread={feedThreadKey} />
+          <View
+            className="flex-1"
+            style={splitLayout && viewportWidth > 0 ? { width: viewportWidth } : undefined}
+          >
+            {perfProbe && !settling && props.feed.length > 0 ? (
+              <PerfContentMark key={feedThreadKey} probe={perfProbe} thread={feedThreadKey} />
+            ) : null}
+            {/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */}
+            {retainedMediaRowId !== null ? (
+              <ClearRetainedMediaOnBlur onBlur={() => setRetainedMediaRowId(null)} />
+            ) : null}
+            <No3yListReadyContext value={loadedListKey === feedThreadKey}>
+              {/* fork:end fork-perf-optimizations */}
+              {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- ThreadFeedScrollView is passed through the iOS-only spread below; the prop rejects undefined. */}
+              <KeyboardAwareLegendList
+                ref={attachList}
+                dataKey={feedThreadKey}
+                style={settling ? { flex: 1, opacity: 0 } : { flex: 1 }}
+                // RN 0.81+ drops inset-area touches (facebook/react-native#54123), making blank post-send space unscrollable.
+                applyWorkaroundForContentInsetHitTestBug
+                {...(Platform.OS === "ios" ? { ScrollViewComponent: ThreadFeedScrollView } : {})}
+                contentInsetAdjustmentBehavior="never"
+                automaticallyAdjustsScrollIndicatorInsets={usesNativeAutomaticInsets}
+                scrollIndicatorInsets={{ top: anchorTopInset, bottom: 0 }}
+                {...(anchoredEndSpace ? { anchoredEndSpace } : {})}
+                contentInsetEndAdjustment={props.contentInsetEndAdjustment}
+                keyboardOffset={props.keyboardOffset}
+                {...(usesNativeAutomaticInsets ? { contentInset: { top: anchorTopInset } } : {})}
+                freeze={props.freeze}
+                /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
+                maintainScrollAtEnd={endBehavior.maintainScrollAtEnd}
+                maintainVisibleContentPosition={endBehavior.maintainVisibleContentPosition}
+                /* fork:end mobile-feed-stable-end */
+                maintainScrollAtEndThreshold={THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD}
+                data={listFeed}
+                /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+                extraData={listExtraData}
+                /* fork:end fork-perf-optimizations */
+                renderItem={renderItem}
+                viewabilityConfig={THREAD_MEDIA_VIEWABILITY_CONFIG}
+                keyExtractor={(entry) => entry.id}
+                getItemType={(entry) => {
+                  /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
+                  if (isNo3yLiveRow(no3yBubble, entry)) return NO3Y_LIVE_ROW_TYPE;
+                  /* fork:end mobile-feed-stable-end */
+                  // Same container as the live fold that replaces it.
+                  if (entry.type === "pending-fold") return "run-fold";
+                  if (entry.type !== "message") return entry.type;
+                  if (isCompactionCommandFeedEntry(entry)) return "message:compaction";
+                  /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
+                  const streamingType = streamingReplyItemType(FEED_STABLE_END, entry.message);
+                  if (streamingType) return streamingType;
+                  /* fork:end mobile-feed-stable-end */
+                  if (
+                    entry.message.role === "assistant" &&
+                    !terminalAssistantMessageIds.has(entry.message.id)
+                  ) {
+                    return "message:assistant-progress";
+                  }
+                  const { attribution } = resolveUserMessagePresentation(entry.message);
+                  return attribution === "automation" || attribution === "agent"
+                    ? `message:${attribution}`
+                    : `message:${entry.message.role}`;
+                }}
+                getFixedItemSize={getFixedItemSize}
+                drawDistance={500}
+                {...(retainedMediaRowId ? { alwaysRender: { keys: [retainedMediaRowId] } } : {})}
+                keyboardShouldPersistTaps="always"
+                keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
+                // Android scrolls a tapped selectable message into view when it takes focus, which reads
+                // as a user scroll and drops end following before the keyboard closes.
+                scrollsChildToFocus={false}
+                /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
+                keyboardLiftBehavior={endBehavior.keyboardLiftBehavior}
+                /* fork:end mobile-feed-stable-end */
+                // Seed the initial viewport before native onLayout.
+                {...(viewportHeight > 0 && viewportWidth > 0
+                  ? { estimatedListSize: { height: viewportHeight, width: viewportWidth } }
+                  : {})}
+                scrollToOverflowEnabled
+                estimatedItemSize={180}
+                /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+                // no3y reads top-down: a short conversation, like a first message, starts at the top.
+                alignItemsAtEnd={!no3yBubble}
+                /* fork:end no3y-mobile-redesign */
+                initialScrollAtEnd
+                onReady={() => {
+                  setLoadedListKey(feedThreadKey);
+                  reportMetrics(true);
+                  // Never leave the feed hidden if end following stalls short of the end.
+                  landingFallback.current = setTimeout(() => setLandedListKey(feedThreadKey), 1000);
+                }}
+                onLayout={handleMetricsChange}
+                onItemSizeChanged={handleItemSizeChanged}
+                onScroll={handleScroll}
+                onScrollBeginDrag={() => {
+                  reflowAnchorRef.current = null;
+                  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+                  no3yHold.scrolled();
+                  /* fork:end no3y-sprint-transcript-rows */
+                }}
+                scrollEventThrottle={16}
+                ListHeaderComponent={
+                  <>
+                    {usesNativeAutomaticInsets ? null : (
+                      <View style={{ height: topContentInset }} />
+                    )}
+                    {setupAnchorIndex < 0 && props.worktreeSetup ? (
+                      <WorktreeSetupCard
+                        key={props.threadId}
+                        {...props.worktreeSetup}
+                        chipCarried={setupFoldRowId !== null}
+                        detailsOpen={setupDetailsOpen}
+                        onOpenDetails={openSetupDetails}
+                      />
+                    ) : setupAnchorIndex < 0 && props.preparingWorktree ? (
+                      <WorktreePreparingHeader />
+                    ) : null}
+                    {props.historyControls ? (
+                      <ThreadFeedLoadEarlierControl {...props.historyControls} />
+                    ) : null}
+                  </>
+                }
+                ListFooterComponent={
+                  props.pendingHandoff ||
+                  props.statusLines?.length ||
+                  gapSeamsByRow.has(null) ||
+                  props.footer ? (
+                    <>
+                      {gapControls(null)}
+                      {props.pendingHandoff ? (
+                        <ThreadHandoffDivider
+                          environmentId={props.environmentId}
+                          endpoints={props.pendingHandoff}
+                          iconColor={iconSubtleColor}
+                          surfaceColor={screenColor}
+                          label={gt`Context handoff pending`}
+                        />
+                      ) : null}
+                      {props.statusLines?.map((line) => (
+                        <ThreadStatusLine key={line.key} line={line} iconColor={iconSubtleColor} />
+                      ))}
+                      {props.footer}
+                    </>
+                  ) : null
+                }
+                contentContainerStyle={{
+                  ...(props.fitShortFeedToViewport ? { minHeight: "100%" } : {}),
+                  paddingTop: FEED_PADDING_TOP,
+                  paddingLeft: contentHorizontalPadding + contentLeftInset,
+                  paddingRight: contentHorizontalPadding + contentRightInset,
+                }}
+              />
+              {/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */}
+            </No3yListReadyContext>
+            {/* fork:end fork-perf-optimizations */}
+          </View>
+          {presentedFeed.length === 0 &&
+          !props.worktreeSetup &&
+          props.activeWorkStartedAt === null &&
+          props.contentPresentation.kind === "ready" ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                { left: contentLeftInset, right: contentRightInset },
+              ]}
+            >
+              <ThreadFeedPlaceholder
+                title={gt`No conversation yet`}
+                detail={gt`Ask the agent to inspect the repo, run a command, or continue the active thread.`}
+                topInset={topContentInset}
+                bottomInset={bottomContentInset}
+                horizontalPadding={horizontalPadding}
+              />
+            </View>
           ) : null}
-          {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- ThreadFeedScrollView is passed through the iOS-only spread below; the prop rejects undefined. */}
-          <KeyboardAwareLegendList
-            ref={attachList}
-            dataKey={feedThreadKey}
-            style={settling ? { flex: 1, opacity: 0 } : { flex: 1 }}
-            // RN 0.81+ drops inset-area touches (facebook/react-native#54123), making blank post-send space unscrollable.
-            applyWorkaroundForContentInsetHitTestBug
-            {...(Platform.OS === "ios" ? { ScrollViewComponent: ThreadFeedScrollView } : {})}
-            contentInsetAdjustmentBehavior="never"
-            automaticallyAdjustsScrollIndicatorInsets={usesNativeAutomaticInsets}
-            scrollIndicatorInsets={{ top: anchorTopInset, bottom: 0 }}
-            {...(anchoredEndSpace ? { anchoredEndSpace } : {})}
-            contentInsetEndAdjustment={props.contentInsetEndAdjustment}
-            keyboardOffset={props.keyboardOffset}
-            {...(usesNativeAutomaticInsets ? { contentInset: { top: anchorTopInset } } : {})}
-            freeze={props.freeze}
-            /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
-            maintainScrollAtEnd={endBehavior.maintainScrollAtEnd}
-            maintainVisibleContentPosition={endBehavior.maintainVisibleContentPosition}
-            /* fork:end mobile-feed-stable-end */
-            maintainScrollAtEndThreshold={THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD}
-            data={listFeed}
-            /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            // A rising bubble starts once the list shows its rows, so readiness re-renders them.
-            extraData={
-              no3yBubble
-                ? { ...listExtraData, no3yListReady: loadedListKey === feedThreadKey }
-                : listExtraData
-            }
-            /* fork:end no3y-mobile-redesign */
-            renderItem={renderItem}
-            viewabilityConfig={THREAD_MEDIA_VIEWABILITY_CONFIG}
-            keyExtractor={(entry) => entry.id}
-            getItemType={(entry) => {
-              /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
-              if (isNo3yLiveRow(no3yBubble, entry)) return NO3Y_LIVE_ROW_TYPE;
-              /* fork:end mobile-feed-stable-end */
-              // Same container as the live fold that replaces it.
-              if (entry.type === "pending-fold") return "run-fold";
-              if (entry.type !== "message") return entry.type;
-              if (isCompactionCommandFeedEntry(entry)) return "message:compaction";
-              /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
-              const streamingType = streamingReplyItemType(FEED_STABLE_END, entry.message);
-              if (streamingType) return streamingType;
-              /* fork:end mobile-feed-stable-end */
-              if (
-                entry.message.role === "assistant" &&
-                !terminalAssistantMessageIds.has(entry.message.id)
-              ) {
-                return "message:assistant-progress";
-              }
-              const { attribution } = resolveUserMessagePresentation(entry.message);
-              return attribution === "automation" || attribution === "agent"
-                ? `message:${attribution}`
-                : `message:${entry.message.role}`;
-            }}
-            getFixedItemSize={getFixedItemSize}
-            drawDistance={500}
-            {...(retainedMediaRowId ? { alwaysRender: { keys: [retainedMediaRowId] } } : {})}
-            keyboardShouldPersistTaps="always"
-            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
-            // Android scrolls a tapped selectable message into view when it takes focus, which reads
-            // as a user scroll and drops end following before the keyboard closes.
-            scrollsChildToFocus={false}
-            /* fork:begin mobile-feed-stable-end — see .fork/customizations.yaml#mobile-feed-stable-end */
-            keyboardLiftBehavior={endBehavior.keyboardLiftBehavior}
-            /* fork:end mobile-feed-stable-end */
-            // Seed the initial viewport before native onLayout.
-            {...(viewportHeight > 0 && viewportWidth > 0
-              ? { estimatedListSize: { height: viewportHeight, width: viewportWidth } }
-              : {})}
-            scrollToOverflowEnabled
-            estimatedItemSize={180}
-            /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            // no3y reads top-down: a short conversation, like a first message, starts at the top.
-            alignItemsAtEnd={!no3yBubble}
-            /* fork:end no3y-mobile-redesign */
-            initialScrollAtEnd
-            onReady={() => {
-              setLoadedListKey(feedThreadKey);
-              reportMetrics(true);
-              // Never leave the feed hidden if end following stalls short of the end.
-              landingFallback.current = setTimeout(() => setLandedListKey(feedThreadKey), 1000);
-            }}
-            onLayout={handleMetricsChange}
-            onItemSizeChanged={handleItemSizeChanged}
-            onScroll={handleScroll}
-            onScrollBeginDrag={() => {
-              reflowAnchorRef.current = null;
-              /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-              no3yHold.scrolled();
-              /* fork:end no3y-sprint-transcript-rows */
-            }}
-            scrollEventThrottle={16}
-            ListHeaderComponent={
-              <>
-                {usesNativeAutomaticInsets ? null : <View style={{ height: topContentInset }} />}
-                {setupAnchorIndex < 0 && props.worktreeSetup ? (
-                  <WorktreeSetupCard
-                    key={props.threadId}
-                    {...props.worktreeSetup}
-                    chipCarried={setupFoldRowId !== null}
-                    detailsOpen={setupDetailsOpen}
-                    onOpenDetails={openSetupDetails}
-                  />
-                ) : setupAnchorIndex < 0 && props.preparingWorktree ? (
-                  <WorktreePreparingHeader />
-                ) : null}
-                {props.historyControls ? (
-                  <ThreadFeedLoadEarlierControl {...props.historyControls} />
-                ) : null}
-              </>
-            }
-            ListFooterComponent={
-              props.pendingHandoff ||
-              props.statusLines?.length ||
-              gapSeamsByRow.has(null) ||
-              props.footer ? (
-                <>
-                  {gapControls(null)}
-                  {props.pendingHandoff ? (
-                    <ThreadHandoffDivider
-                      environmentId={props.environmentId}
-                      endpoints={props.pendingHandoff}
-                      iconColor={iconSubtleColor}
-                      surfaceColor={screenColor}
-                      label={gt`Context handoff pending`}
-                    />
-                  ) : null}
-                  {props.statusLines?.map((line) => (
-                    <ThreadStatusLine key={line.key} line={line} iconColor={iconSubtleColor} />
-                  ))}
-                  {props.footer}
-                </>
-              ) : null
-            }
-            contentContainerStyle={{
-              ...(props.fitShortFeedToViewport ? { minHeight: "100%" } : {}),
-              paddingTop: FEED_PADDING_TOP,
-              paddingLeft: contentHorizontalPadding + contentLeftInset,
-              paddingRight: contentHorizontalPadding + contentRightInset,
-            }}
+          <VideoPreviewModal
+            source={expandedVideo}
+            onRequestClose={closeVideoPreview}
+            onAttachFile={props.onAttachPreviewFile}
           />
-        </View>
-        {presentedFeed.length === 0 &&
-        !props.worktreeSetup &&
-        props.activeWorkStartedAt === null &&
-        props.contentPresentation.kind === "ready" ? (
-          <View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { left: contentLeftInset, right: contentRightInset }]}
-          >
-            <ThreadFeedPlaceholder
-              title={gt`No conversation yet`}
-              detail={gt`Ask the agent to inspect the repo, run a command, or continue the active thread.`}
-              topInset={topContentInset}
-              bottomInset={bottomContentInset}
-              horizontalPadding={horizontalPadding}
+          {setupDetailsOpen && props.worktreeSetup ? (
+            <WorktreeSetupDetails
+              {...props.worktreeSetup}
+              onClose={() => setSetupDetailsThreadId(null)}
             />
-          </View>
-        ) : null}
-        <VideoPreviewModal
-          source={expandedVideo}
-          onRequestClose={closeVideoPreview}
-          onAttachFile={props.onAttachPreviewFile}
-        />
-        {setupDetailsOpen && props.worktreeSetup ? (
-          <WorktreeSetupDetails
-            {...props.worktreeSetup}
-            onClose={() => setSetupDetailsThreadId(null)}
+          ) : null}
+          <FilePreviewModal
+            source={expandedFile}
+            onRequestClose={closeFilePreview}
+            onAttachFile={props.onAttachPreviewFile}
           />
-        ) : null}
-        <FilePreviewModal
-          source={expandedFile}
-          onRequestClose={closeFilePreview}
-          onAttachFile={props.onAttachPreviewFile}
-        />
-        {Platform.OS === "ios" && savedToPhotos ? (
-          <View
-            pointerEvents="none"
-            className="absolute z-[100]"
-            style={{
-              top: barInset + 8,
-              left: contentLeftInset + 12,
-              right: contentRightInset + 12,
-            }}
-          >
-            <Toast message={gt`Saved to Photos`} singleLine />
-          </View>
-        ) : null}
-      </View>
-    </PresentationSource>,
+          {Platform.OS === "ios" && savedToPhotos ? (
+            <View
+              pointerEvents="none"
+              className="absolute z-[100]"
+              style={{
+                top: barInset + 8,
+                left: contentLeftInset + 12,
+                right: contentRightInset + 12,
+              }}
+            >
+              <Toast message={gt`Saved to Photos`} singleLine />
+            </View>
+          ) : null}
+        </View>
+      </PresentationSource>
+      {/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */}
+    </No3yThreadPlaces>
   );
+  /* fork:end no3y-sprint-transcript-rows */
 });
 
 function ThreadFeedGapControl(props: { onLoad: () => Promise<unknown> }) {

@@ -1,7 +1,9 @@
 import { createContext, use, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { deriveDeviceType, isDuoDevice, type DeviceType } from "../lib/device-type";
-import type { NativeLayoutMetrics } from "../lib/reserved-regions";
+/* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+import { nativeLayoutMetricsEqual, type NativeLayoutMetrics } from "../lib/reserved-regions";
+/* fork:end fork-perf-optimizations */
 import { NativeLayoutObserver } from "./NativeLayoutObserver";
 
 const IS_PAD = Platform.OS === "ios" && Platform.isPad;
@@ -46,7 +48,9 @@ export function NativeLayoutMetricsProvider(props: { readonly children: ReactNod
   const publish = (next: NativeLayoutMetrics) => {
     latestMetrics = next;
     for (const settle of metricsWaiters) settle(next);
-    setMetrics(next);
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    setMetrics((current) => (nativeLayoutMetricsEqual(current, next) ? current : next));
+    /* fork:end fork-perf-optimizations */
   };
   const deviceType = deriveDeviceType({ isPad: IS_PAD, metrics });
   return (

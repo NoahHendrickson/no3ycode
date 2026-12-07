@@ -13,7 +13,7 @@ import {
   menuIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import type { MenuAction } from "@react-native-menu/menu";
-import type { ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
 import { Menu } from "../src/components/ui/Menu";
@@ -35,26 +35,75 @@ type Trigger =
   /** A 44pt glass capsule around RN content (icon and text, laid out in a row). */
   | { readonly label: ReactNode; readonly icon?: undefined; readonly filled?: undefined };
 
-export function No3yGlassMenuButton(
-  props: Trigger & {
-    readonly palette: FlatGlassPalette;
-    readonly accessibilityLabel: string;
-    readonly title?: string;
-    readonly selected?: boolean;
-    /** Defaults to the 44pt header control; the composer's are 40pt. */
-    readonly size?: number;
-    readonly actions: ReadonlyArray<MenuAction>;
-    readonly onPressAction: (id: string) => void;
-  },
-) {
-  const { palette } = props;
+type GlassMenuButtonProps = Trigger & {
+  readonly palette: FlatGlassPalette;
+  readonly accessibilityLabel: string;
+  readonly title?: string;
+  readonly selected?: boolean;
+  /** Defaults to the 44pt header control; the composer's are 40pt. */
+  readonly size?: number;
+  readonly actions: ReadonlyArray<MenuAction>;
+  readonly onPressAction: (id: string) => void;
+};
+
+function menuActionsEqual(
+  left: ReadonlyArray<MenuAction>,
+  right: ReadonlyArray<MenuAction>,
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index++) {
+    const a = left[index]!;
+    const b = right[index]!;
+    if (
+      a.id !== b.id ||
+      a.title !== b.title ||
+      a.subtitle !== b.subtitle ||
+      a.image !== b.image ||
+      a.imageColor !== b.imageColor ||
+      a.state !== b.state ||
+      a.displayInline !== b.displayInline ||
+      a.attributes?.disabled !== b.attributes?.disabled ||
+      a.attributes?.destructive !== b.attributes?.destructive ||
+      a.attributes?.hidden !== b.attributes?.hidden
+    ) {
+      return false;
+    }
+    const aSub = a.subactions;
+    const bSub = b.subactions;
+    if (aSub !== bSub) {
+      if (!aSub || !bSub || !menuActionsEqual(aSub, bSub)) return false;
+    }
+  }
+  return true;
+}
+
+function glassMenuButtonPropsEqual(
+  prev: GlassMenuButtonProps,
+  next: GlassMenuButtonProps,
+): boolean {
+  return (
+    prev.palette === next.palette &&
+    prev.accessibilityLabel === next.accessibilityLabel &&
+    prev.title === next.title &&
+    prev.selected === next.selected &&
+    prev.size === next.size &&
+    prev.icon === next.icon &&
+    prev.filled === next.filled &&
+    prev.label === next.label &&
+    menuActionsEqual(prev.actions, next.actions)
+  );
+}
+
+function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
+  const { palette, onPressAction } = props;
   const size = props.size ?? NO3Y_CONTROL_SIZE;
   const items =
     props.title === undefined ? (
-      <No3yMenuItems actions={props.actions} onPressAction={props.onPressAction} />
+      <No3yMenuItems actions={props.actions} onPressAction={onPressAction} />
     ) : (
       <Section title={props.title}>
-        <No3yMenuItems actions={props.actions} onPressAction={props.onPressAction} />
+        <No3yMenuItems actions={props.actions} onPressAction={onPressAction} />
       </Section>
     );
   const content =
@@ -74,7 +123,7 @@ export function No3yGlassMenuButton(
       <Menu
         {...(props.title === undefined ? {} : { title: props.title })}
         actions={[...props.actions]}
-        onPressAction={({ nativeEvent }) => props.onPressAction(nativeEvent.event)}
+        onPressAction={({ nativeEvent }) => onPressAction(nativeEvent.event)}
       >
         {props.icon !== undefined ? (
           <No3yCircleButton
@@ -159,4 +208,17 @@ export function No3yGlassMenuButton(
       </SwiftUIMenu>
     </Host>
   );
+}
+
+const MemoizedGlassMenuButton = memo(No3yGlassMenuButtonInner, glassMenuButtonPropsEqual);
+
+export function No3yGlassMenuButton(props: GlassMenuButtonProps) {
+  const onPressActionRef = useRef(props.onPressAction);
+  useLayoutEffect(() => {
+    onPressActionRef.current = props.onPressAction;
+  }, [props.onPressAction]);
+  const handlePressAction = useCallback((id: string) => {
+    onPressActionRef.current(id);
+  }, []);
+  return <MemoizedGlassMenuButton {...props} onPressAction={handlePressAction} />;
 }

@@ -40,7 +40,7 @@ describe("no3y-sprint-transcript-rows", () => {
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
     expect(pending).toMatch(/\|\s*No3yHostFeedEntry;/u);
-    expect(feed).toMatch(/return withNo3yThreadPlaces\(\s*no3yThreadPlaces,/u);
+    expect(feed).toMatch(/<No3yThreadPlaces\s+placesKey=\{no3yThreadPlaces\}/u);
   });
 
   it("answers a thread's request in the feed, which holds still meanwhile", () => {

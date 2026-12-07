@@ -119,7 +119,15 @@ export class VoiceInputSession {
     const focusedOwners = new Set(this.snapshot.focusedOwners);
     if (focused) focusedOwners.add(ownerKey);
     else focusedOwners.delete(ownerKey);
-    this.publish({ ...this.snapshot, focusedOwners });
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    // Only the active dictation owner affects the floating pill; skip notifying all screens when idle.
+    const next = { ...this.snapshot, focusedOwners };
+    if (this.snapshot.ownerKey === ownerKey) {
+      this.publish(next);
+    } else {
+      this.snapshot = next;
+    }
+    /* fork:end fork-perf-optimizations */
   }
 
   cancel(ownerKey: string | null): void {

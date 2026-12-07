@@ -91,10 +91,26 @@ export type GroupedThreadFeedRow = ThreadFeedRow & {
 export function createThreadFeedGrouping() {
   const rows = new WeakMap<ThreadFeedRow, GroupedThreadFeedRow>();
   const ungrouped = resolveUserMessageGrouping(undefined, undefined, undefined);
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  let lastFeed: ReadonlyArray<ThreadFeedRow> | null = null;
+  let lastWorkflowOpeningMessageId: string | undefined;
+  let lastSetupAnchorIndex: number | undefined;
+  let lastResult: ReadonlyArray<GroupedThreadFeedRow> | null = null;
+  /* fork:end fork-perf-optimizations */
   return (
     feed: ReadonlyArray<ThreadFeedRow>,
     options: { readonly workflowOpeningMessageId?: string; readonly setupAnchorIndex?: number },
   ): ReadonlyArray<GroupedThreadFeedRow> => {
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    if (
+      lastResult !== null &&
+      lastFeed === feed &&
+      lastWorkflowOpeningMessageId === options.workflowOpeningMessageId &&
+      lastSetupAnchorIndex === options.setupAnchorIndex
+    ) {
+      return lastResult;
+    }
+    /* fork:end fork-perf-optimizations */
     const groupingMessage = (index: number) => {
       const entry = feed[index];
       return entry?.type === "message" &&
@@ -104,7 +120,7 @@ export function createThreadFeedGrouping() {
         ? entry.message
         : undefined;
     };
-    return feed.map((entry, index) => {
+    const result = feed.map((entry, index) => {
       const message = groupingMessage(index);
       const grouping =
         message === undefined
@@ -125,6 +141,13 @@ export function createThreadFeedGrouping() {
       rows.set(entry, row);
       return row;
     });
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    lastFeed = feed;
+    lastWorkflowOpeningMessageId = options.workflowOpeningMessageId;
+    lastSetupAnchorIndex = options.setupAnchorIndex;
+    lastResult = result;
+    return result;
+    /* fork:end fork-perf-optimizations */
   };
 }
 
@@ -220,6 +243,13 @@ export function appendAcceptedThreadMessages(
 export function createPendingTurnAppender() {
   let fold: PendingFoldFeedEntry | null = null;
   let activity: Extract<ThreadFeedEntry, { readonly type: "thinking" }> | null = null;
+  /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+  let lastFeed: ReadonlyArray<PendingThreadFeedEntry> | null = null;
+  let lastZen = false;
+  let lastFold: PendingFoldFeedEntry | null = null;
+  let lastActivity: Extract<ThreadFeedEntry, { readonly type: "thinking" }> | null = null;
+  let lastResult: ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry> | null = null;
+  /* fork:end fork-perf-optimizations */
   return (
     feed: ReadonlyArray<PendingThreadFeedEntry>,
     options: { readonly zen: boolean },
@@ -250,7 +280,18 @@ export function createPendingTurnAppender() {
         label,
       };
     }
-    if (options.zen) return [...feed, activity];
+    /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
+    if (options.zen) {
+      if (lastResult !== null && lastFeed === feed && lastZen && lastActivity === activity) {
+        return lastResult;
+      }
+      lastFeed = feed;
+      lastZen = true;
+      lastFold = null;
+      lastActivity = activity;
+      lastResult = [...feed, activity];
+      return lastResult;
+    }
     if (fold?.messageId !== last.id) {
       fold = {
         type: "pending-fold",
@@ -259,7 +300,22 @@ export function createPendingTurnAppender() {
         messageId: last.id,
       };
     }
-    return [...feed, fold, activity];
+    if (
+      lastResult !== null &&
+      lastFeed === feed &&
+      !lastZen &&
+      lastFold === fold &&
+      lastActivity === activity
+    ) {
+      return lastResult;
+    }
+    lastFeed = feed;
+    lastZen = false;
+    lastFold = fold;
+    lastActivity = activity;
+    lastResult = [...feed, fold, activity];
+    return lastResult;
+    /* fork:end fork-perf-optimizations */
   };
 }
 
