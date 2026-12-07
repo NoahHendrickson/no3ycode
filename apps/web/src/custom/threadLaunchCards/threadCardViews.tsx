@@ -6,9 +6,9 @@
  */
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
-import { ComposerControl } from "~/components/chat/ComposerControl";
 import { DiffStatLabel } from "~/components/chat/DiffStatLabel";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
@@ -241,25 +241,31 @@ export function ForkThreadReadyToMergeView(
   );
 }
 
-/** Merge PR as drawn: once sent it holds on "Sent to thread". */
-export function ForkMergeRequestChipView(props: {
+type MergeButtonProps = {
   readonly sent: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
-}) {
-  const { sent } = props;
+};
+
+function MergeButton(props: MergeButtonProps & { readonly label: string }) {
+  const Icon = props.sent ? CheckIcon : GitMergeIcon;
   return (
-    <ComposerControl
-      size="xs"
-      data-fork-composer-status-chip="merge"
-      disabled={props.disabled || sent}
+    <Button
+      size="sm"
+      data-fork-composer-notice-action="primary"
+      disabled={props.disabled || props.sent}
       onClick={props.onClick}
     >
-      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-      {sent ? "Sent to thread" : "Merge PR"}
-    </ComposerControl>
+      <Icon aria-hidden className="size-3.5" />
+      {props.label}
+    </Button>
   );
+}
+
+/** Merge PR as drawn: once sent it holds on "Sent to thread". */
+export function ForkMergeRequestChipView(props: MergeButtonProps) {
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+  return <MergeButton {...props} label={props.sent ? "Sent to thread" : "Merge PR"} />;
 }
 
 /** A thread's open question: the composer's Questions panel in the inline card surface, or
@@ -333,13 +339,15 @@ export function ForkThreadTypedAnswer(props: {
 /** The question card's Open thread, at the end of its actions. */
 export function ForkThreadOpenButton(props: { readonly onClick: () => void }) {
   return (
-    <button
-      type="button"
-      className="ms-auto h-8 shrink-0 rounded-md px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    <Button
+      size="sm"
+      variant="ghost"
+      className="ms-auto"
+      data-fork-composer-notice-action="secondary"
       onClick={props.onClick}
     >
       Open thread
-    </button>
+    </Button>
   );
 }
 
@@ -460,24 +468,9 @@ export function ForkMergeCardView(props: {
 }
 
 /** A ready group's Merge all: sends each thread its turn, then holds on "Sent to threads". */
-export function ForkMergeAllChipView(props: {
-  readonly sent: boolean;
-  readonly disabled: boolean;
-  readonly onClick: () => void;
-}) {
-  const { sent } = props;
-  return (
-    <ComposerControl
-      size="xs"
-      data-fork-composer-status-chip="merge"
-      disabled={props.disabled || sent}
-      onClick={props.onClick}
-    >
-      {sent ? <CheckIcon aria-hidden /> : <GitMergeIcon aria-hidden />}
-      {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
-      {sent ? "Sent to threads" : "Merge all in order"}
-    </ComposerControl>
-  );
+export function ForkMergeAllChipView(props: MergeButtonProps) {
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+  return <MergeButton {...props} label={props.sent ? "Sent to threads" : "Merge all in order"} />;
 }
 
 /** A "needs you" line's caret, which opens the request's card under the line and folds it again

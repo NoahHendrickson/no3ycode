@@ -2849,6 +2849,17 @@
 :root[data-fork="noahhendrickson-t3code"] {
   --fork-notice-action-height: 32px;
   --fork-notice-action-radius: 10px;
+  --fork-notice-action-text: var(--fork-text-chip);
+  --fork-notice-action-weight: 500;
+}
+
+/* In a conversation's cards (next steps, merge, question, approval, "needs you") the buttons read
+   quieter than the row titles (owner, 2026-12-07), and stand as tall as the PR chip beside them. */
+:root[data-fork="noahhendrickson-t3code"] [data-timeline-root] {
+  --fork-notice-action-height: calc(var(--fork-composer-chip-text) * 2);
+  --fork-notice-action-radius: var(--radius-lg);
+  --fork-notice-action-text: var(--fork-chat-text-sm);
+  --fork-notice-action-weight: 400;
 }
 
 /* Primaries and Dismiss are stamped in ChatView / ComposerBannerStack —
@@ -2867,8 +2878,8 @@
   min-height: var(--fork-notice-action-height);
   border-radius: var(--fork-notice-action-radius);
   padding-inline: calc(var(--spacing) * 3);
-  font-size: var(--fork-text-chip);
-  font-weight: 500;
+  font-size: var(--fork-notice-action-text);
+  font-weight: var(--fork-notice-action-weight);
   line-height: calc(var(--spacing) * 4);
 }
 
@@ -3566,18 +3577,27 @@
   white-space: normal;
 }
 
-/* Approve, Decline and More sit under the request at the notice cards' action size. */
-:root[data-fork="noahhendrickson-t3code"] [data-fork-approval-actions] [data-slot="button"] {
+/* Approve, Decline and More sit under the request at the notice cards' action size, as does every
+   button in a conversation's cards, in any theme. */
+:root[data-fork="noahhendrickson-t3code"]
+  :is(
+    [data-fork-approval-actions] [data-slot="button"],
+    [data-timeline-root]
+      :is(
+        [data-fork-composer-notice-action="primary"],
+        [data-fork-composer-notice-action="secondary"]
+      )
+  ) {
   height: var(--fork-notice-action-height);
   min-height: var(--fork-notice-action-height);
   border-radius: var(--fork-notice-action-radius);
   padding-inline: calc(var(--spacing) * 3);
-  font-size: var(--fork-text-chip);
-  font-weight: 500;
+  font-size: var(--fork-notice-action-text);
+  font-weight: var(--fork-notice-action-weight);
   line-height: calc(var(--spacing) * 4);
 }
 
-/* More is the row's menu trigger: a 32px square. Matched by its slot, not its (translated) label. */
+/* More is the row's menu trigger: a square. Matched by its slot, not its (translated) label. */
 /* design-lint-disable-next-line C1 -- the approval row's More trigger is a square at the notice action size; Button has no size for it */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-approval-actions] [data-slot="menu-trigger"] {
   width: var(--fork-notice-action-height);

@@ -226,7 +226,7 @@ const meta = {
   title: "Fork/Thread request card",
   component: RequestCard,
   tags: ["autodocs"],
-  parameters: { surface: "stage" },
+  parameters: { surface: "timeline" },
 } satisfies Meta<typeof RequestCard>;
 
 export default meta;

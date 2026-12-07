@@ -94,7 +94,7 @@ const meta = {
   title: "Fork/Ready to merge",
   component: ReadyToMerge,
   tags: ["autodocs"],
-  parameters: { surface: "stage" },
+  parameters: { surface: "timeline" },
   args: { merge: "offered" },
   argTypes: {
     merge: { control: "inline-radio", options: ["offered", "sent", "disabled", "none"] },
