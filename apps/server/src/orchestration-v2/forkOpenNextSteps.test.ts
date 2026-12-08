@@ -34,6 +34,8 @@ import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+import * as ProviderSessionManager from "./ProviderSessionManager.ts";
+import * as RuntimeRequestService from "./RuntimeRequestService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -577,7 +579,8 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
           work.threadId,
           requestId,
         );
-        assert.equal(request?.status, "resolved");
+        // What clients hand a half-typed answer back on.
+        assert.equal(request?.status, "cancelled");
         assert.equal(request?.decision, "cancel");
         assert.isUndefined(request?.answers);
         assert.equal(item?.status, "cancelled");
@@ -591,6 +594,24 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       const response = JSON.parse(responses[0]?.payload_json ?? "");
       assert.include(response.answers.pick, because);
       assert.notProperty(response, "decision");
+      // The adapter gets it although the request is cancelled, or that turn would wait forever.
+      const delivered: Array<unknown> = [];
+      const layerRespond = Layer.fresh(RuntimeRequestService.layer).pipe(
+        Layer.provide(
+          Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
+            get: () =>
+              Effect.succeedSome({
+                respondToRuntimeRequest: (input: unknown) =>
+                  Effect.sync(() => void delivered.push(input)),
+              } as never),
+          }),
+        ),
+      );
+      yield* RuntimeRequestService.RuntimeRequestServiceV2.pipe(
+        Effect.flatMap((service) => service.respond({ ...response, threadId: work.threadId })),
+        Effect.provide(layerRespond),
+      );
+      assert.deepEqual(delivered, [{ requestId: live, answers: response.answers }]);
       const { messages } = yield* lead.store.getThreadProjection(work.threadId);
       const sent = messages.filter(({ text }) => text.includes(because));
       assert.deepEqual(

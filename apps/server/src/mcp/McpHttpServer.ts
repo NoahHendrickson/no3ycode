@@ -127,6 +127,7 @@ import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { isListedThreadLineage } from "@t3tools/contracts";
 import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-lead-clears-cards */
 
@@ -419,7 +420,9 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       limited.thread !== undefined &&
       Option.isSome(projections) &&
       (yield* projections.value.getThread(limited.thread.threadId).pipe(
-        Effect.map((thread) => isForkSprintThread(thread.tags)),
+        Effect.map(
+          (thread) => isForkSprintThread(thread.tags) && isListedThreadLineage(thread.lineage),
+        ),
         Effect.orElseSucceed(() => false),
         // No failed read, defects included, may refuse every other tool.
         Effect.catchDefect(() => Effect.succeed(false)),

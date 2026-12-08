@@ -12854,7 +12854,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   });
 
   /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-  /** Closes a question as a dismissal does, with no answer recorded, and tells the thread that asked
+  /** Closes a question with no answer recorded, and tells the thread that asked
       why: in place of the answer its turn waits on, or as the lead's message when no turn waits. */
   const dispatchForkQuestionWithdraw = Effect.fn("Orchestrator.dispatchForkQuestionWithdraw")(
     function* (
@@ -12871,6 +12871,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         { type: "runtime-request.respond", commandId, threadId, requestId, decision: "cancel" },
         events,
         effects,
+      );
+      // Cancelled, not resolved: clients then hand back an answer the owner was still typing.
+      yield* Ref.update(events, (pending) =>
+        pending.map((event) =>
+          event.type === "runtime-request.updated" && event.payload.id === requestId
+            ? { ...event, payload: { ...event.payload, status: "cancelled" as const } }
+            : event,
+        ),
       );
       const text = withdrawnQuestionText(withdrawn.because);
       if (request?.responseCapability.type !== "live") {

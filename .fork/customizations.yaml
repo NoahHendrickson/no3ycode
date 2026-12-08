@@ -9137,7 +9137,8 @@
     can't reach another project's cards or an approval, which the list never reads. Only leads see
     the tool, so it costs other agents no context (forkProjectLeadsOnly). Next steps go the way the
     owner's Dismiss does, by a tag; a click that races it is still the owner's message and arrives.
-    A question is closed as a dismissal, with no answer recorded, and the thread that asked is told
+    A question is cancelled, with no answer recorded, so clients hand back an answer the owner was
+    still typing, as they do after a Stop. The thread that asked is told
     it was withdrawn and why (forkWithdrawn on thread.user-input.dismiss): where its answer would
     go when its turn waits on one, else as the lead's message. A live question of another provider
     than Claude or Codex is left out, since it can be a form that would take the words as its value.
@@ -9156,6 +9157,7 @@
     - apps/server/src/mcp/toolkits/message/tools.ts
     - apps/server/src/orchestration-v2/Orchestrator.ts
     - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/RuntimeRequestService.ts
     - apps/server/src/provider/AgentContextBudget.test.ts
     - packages/contracts/src/orchestrationV2.ts
     - packages/shared/src/t3McpToolPresentation.ts

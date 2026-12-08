@@ -87,7 +87,11 @@ export const layer: Layer.Layer<
             });
           }
           // Dispatch persists resolution before this effect runs; pending requests are not executable.
-          if (request.status !== "resolved") {
+          /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+          // A question the lead withdrew is cancelled, and its turn still waits for the notice.
+          const withdrawn = request.status === "cancelled" && request.decision === "cancel";
+          if (request.status !== "resolved" && !withdrawn) {
+            /* fork:end fork-lead-clears-cards */
             return yield* new RuntimeRequestResponseExecutionError({
               reason: "request-not-ready",
               threadId: input.threadId,
