@@ -9196,6 +9196,10 @@
     mentions a project; a removed project's line goes with the notes on and under it, and the
     turn hook shows the sprint the lines that went (a copy in .claude/projects-seen.md, as for
     CREW.md). Removing one changes nothing on disk.
+    The picker's "Add a folder" opens the palette's Add project flow for the sprint's machine only
+    (openCommandPalette addFor, custom/addFolderFor): the folder it adds goes into PROJECTS.md, no
+    draft opens and the panel stays. A clone goes in once it is done, so a cancelled one never does.
+    Everywhere else the flow is upstream's.
 
     Its threads own their pull requests by default (the seeded CREW.md, new sprints only): open
     one when the change is ready, link and watch it, fix failing checks and answer reviews, but
@@ -9365,6 +9369,7 @@
     - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
     - apps/web/src/custom/sprints/NewSprintDialog.tsx
     - apps/web/src/custom/sprints/SprintGoal.tsx
+    - apps/web/src/custom/addFolderFor.ts
     - apps/web/src/custom/sprints/SprintSettings.tsx
     - apps/web/src/custom/sprints/sprintProjectsFile.ts
     - apps/web/src/custom/sprints/useSprintProjectChoices.ts
@@ -9399,6 +9404,11 @@
     - apps/web/src/custom/useSnoozeGateNow.ts
   shadows: []
   watch:
+    - apps/web/src/commandPaletteBus.ts
+    - apps/web/src/components/CommandPalette.tsx
+    - apps/web/src/components/CommandPalette.logic.ts
+    - apps/web/src/lib/addProjectToMachine.ts
+    - apps/web/src/hooks/useNewProject.ts
     # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
     - packages/client-runtime/package.json
     # The empty conversation's slot picks a sprint's starters.
@@ -9416,6 +9426,7 @@
     - apps/server/src/workspace/WorkspaceFileSystem.ts
     - apps/server/src/workspace/WorkspaceFileSystem.test.ts
   verify:
+    - apps/web/src/components/CommandPalette.composition.browser.test.tsx
     - packages/client-runtime/src/forkBotDigestLinks.test.ts
     - packages/client-runtime/src/forkThreadRunsRevision.test.ts
     - packages/client-runtime/src/forkSprintThreads.test.ts

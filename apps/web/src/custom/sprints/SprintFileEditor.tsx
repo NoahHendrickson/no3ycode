@@ -7,7 +7,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { type ReactNode, useContext, useRef, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { Button } from "~/components/ui/button";
@@ -43,6 +43,10 @@ export interface SprintFileLens {
 
 type SprintFileSave = "saved" | "failed" | "moved";
 
+/** One rewrite of a file at a time, whichever view asks: each starts from a fresh read, and two at
+    once would drop one's change. Only settled promises, so a failed one never stops the next. */
+const rewriteQueues = new Map<string, Promise<unknown>>();
+
 /** One of the sprint's files as an editor sees it: on disk, the owner's draft, and saving. */
 export function useSprintFile(
   sprintRef: ScopedThreadRef,
@@ -60,8 +64,6 @@ export function useSprintFile(
   // The text just saved, for the read under this key only.
   const [saved, setSaved] = useState<{ readonly text: string; readonly key: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  /** One rewrite at a time: each starts from a fresh read, and two at once would drop one's change. */
-  const rewrites = useRef<Promise<unknown>>(Promise.resolve());
   const query = canReadFiles
     ? projectEnvironment.readFile({
         environmentId,
@@ -142,14 +144,19 @@ export function useSprintFile(
       setRevision((current) => current + 1);
       return outcome;
     },
-    /** Another change to the file, from a fresh read, outside the editor. */
+    /** Another change to the file, from a fresh read, outside the editor. It can be called after
+        the view closed, as when a clone ends, so the read after it reaches every open view. */
     rewrite: (change: (current: string) => string): Promise<boolean> => {
-      const rewrite = rewrites.current.then(async () => {
+      const queueKey = JSON.stringify([environmentId, folder, relativePath]);
+      const rewrite = (rewriteQueues.get(queueKey) ?? Promise.resolve()).then(async () => {
         const written = await writeFresh(change);
-        if (written) setRevision((current) => current + 1);
+        if (written) await readFresh();
         return written;
       });
-      rewrites.current = rewrite;
+      rewriteQueues.set(
+        queueKey,
+        rewrite.catch(() => {}),
+      );
       return rewrite;
     },
   };

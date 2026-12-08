@@ -109,7 +109,7 @@ export function DraftProjectPillView({
     <DraftProjectPicker
       choices={choices}
       selection={{ mode: "single", value: choices.value, onPick: choices.pick }}
-      draftId={draftId}
+      onAddFolder={() => openAddProject(draftId ?? null)}
     >
       <ComboboxTrigger
         ref={ref}

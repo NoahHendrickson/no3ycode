@@ -9,6 +9,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { type ReactNode, useId, useRef, useState } from "react";
 
+import { openCommandPalette } from "~/commandPaletteBus";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { Button } from "~/components/ui/button";
 import { ComboboxTrigger } from "~/components/ui/combobox";
@@ -20,6 +21,7 @@ import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
+import type { AddedFolder } from "../addFolderFor";
 import { DraftProjectPicker } from "../DraftProjectPicker";
 import { FolderIcon, PlusIcon, XIcon } from "../icons/lucide-hugeicons";
 import { useSprintFile } from "./SprintFileEditor";
@@ -37,7 +39,7 @@ type SettingsSprint = Pick<
   "environmentId" | "id" | "title" | "projectId"
 > & { readonly worktreePath: string };
 
-const asListed = (project: EnvironmentProject): SprintOtherProject => ({
+const asListed = (project: AddedFolder): SprintOtherProject => ({
   id: project.id,
   title: project.title,
   root: project.workspaceRoot,
@@ -150,8 +152,19 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
       }),
     );
   };
-  const add = (project: EnvironmentProject) =>
+  const add = (project: AddedFolder) =>
     void change((current) => withSprintProject(current, asListed(project)));
+  const addNew = () =>
+    openCommandPalette({
+      open: "add-project",
+      addFor: {
+        environmentId,
+        onAdded: (folder) => {
+          // The base folder is in the project already.
+          if (folder.id !== projectId) add(folder);
+        },
+      },
+    });
   const remove = (otherId: string) =>
     void change((current) => withoutSprintProject(current, otherId));
 
@@ -188,6 +201,7 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
       <div className="flex">
         <DraftProjectPicker
           side="bottom"
+          onAddFolder={addNew}
           choices={{
             ...rows,
             entries: rows.entries.filter((entry) => choiceByKey.has(entry.group.projectKey)),

@@ -1,6 +1,5 @@
 /** The draft's project picker, opened from the project chip: search, pinned projects first,
     sorted by recent use or name — see `.fork/customizations.yaml#fork-new-agent-draft`. */
-import type { DraftId } from "~/composerDraftStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
@@ -80,8 +79,8 @@ export function DraftProjectPicker(props: {
   readonly children: ReactNode;
   readonly defaultOpen?: boolean | undefined;
   readonly side?: "top" | "bottom" | undefined;
-  /** The draft an added project takes over; without one it opens a fresh draft. */
-  readonly draftId?: DraftId | null | undefined;
+  /** What "Add a folder" does; without one the added folder opens a fresh draft. */
+  readonly onAddFolder?: (() => void) | undefined;
 }) {
   const { choices, selection } = props;
   const checkedValues = selection.mode === "multiple" ? selection.values : null;
@@ -211,7 +210,8 @@ export function DraftProjectPicker(props: {
             variant="ghost-muted"
             onClick={() => {
               close();
-              openAddProject(props.draftId ?? null);
+              if (props.onAddFolder) props.onAddFolder();
+              else openAddProject(null);
             }}
           >
             <FolderPlusIcon />
