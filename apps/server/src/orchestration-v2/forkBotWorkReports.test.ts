@@ -35,6 +35,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
+import { forkBotWorkOwnerId } from "./forkBotWork.ts";
 import * as ForkBotWorkReports from "./forkBotWorkReports.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -715,17 +716,15 @@ it("names the bot a listed thread works for, never a subagent's or side chat's",
   const botId = ThreadId.make("thread:bot");
   const lineage = { parentThreadId: null, relationshipToParent: null, rootThreadId: botId };
   const tags = [`bot-work:${botId}`];
-  assert.equal(ForkBotWorkReports.forkBotWorkOwnerId({ tags, lineage }), botId);
-  assert.isNull(ForkBotWorkReports.forkBotWorkOwnerId({ tags: [], lineage }));
+  assert.equal(forkBotWorkOwnerId({ tags, lineage }), botId);
+  assert.isNull(forkBotWorkOwnerId({ tags: [], lineage }));
   assert.isNull(
-    ForkBotWorkReports.forkBotWorkOwnerId({
+    forkBotWorkOwnerId({
       tags,
       lineage: { ...lineage, parentThreadId: botId, relationshipToParent: "subagent" },
     }),
   );
-  assert.isNull(
-    ForkBotWorkReports.forkBotWorkOwnerId({ tags, lineage: { ...lineage, sideChat: true } }),
-  );
+  assert.isNull(forkBotWorkOwnerId({ tags, lineage: { ...lineage, sideChat: true } }));
 });
 
 /** A sprint per child, so no queued notice covers another child's report. */

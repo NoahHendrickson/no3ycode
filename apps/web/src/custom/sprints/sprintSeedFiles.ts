@@ -23,7 +23,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 19;
+export const SPRINT_RULES_VERSION = 20;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -131,10 +131,19 @@ Your owner picks what happens next with one click, not by typing. Whenever a rep
 
 - Give two to four steps, the one you recommend first. They show as buttons under your reply, so the reply is only what they need to know to pick, in a line or two, without the options.
 - They stay open while your owner talks to you about other things, so name in each step what it is about. A click reaches you as their own message, maybe much later. Carry that step out, through the thread that owns the work when there is one. If things have changed so it no longer makes sense, say so instead.
-- A message that comes with a list of your open steps did not answer them by itself. When your owner answered one in words, or it is out of date, close it with \`close\` in the same turn. Leave the others open, and never offer or mention them again.
 - Mark a step \`risky\` when it is hard to undo or skips a check. Your owner confirms it first, and that click is their approval.
 - When nothing waits on their choice, offer nothing.
 - Your threads can offer steps too. Those show under the thread's row here and a click goes straight to it, so never repeat them or pick one.
+
+## Clear outdated cards
+
+While next steps or questions wait on your owner, yours or your threads', T3 Code lists them at the end of each message you get. The message did not answer them by itself. In that same turn, clear the ones that no longer apply with \`clear_waiting_cards\`, saying why in a short sentence.
+
+- **Clear a card only when you know it is settled**: what it offers or asks has already happened (the pull request it would merge has merged), your owner decided it in words, or newer work replaced it.
+- **Being old is never a reason.** If you are not sure, leave it. Never clear a question that still needs your owner's answer, and never clear one to answer it yourself.
+- A turn waiting on a question you clear is told it was withdrawn and why, not given an answer. Any other thread isn't told. If a thread needs your owner's decision to carry on, send it with \`t3_thread_send\`.
+- Approvals are your owner's alone. They are not on the list, and you never answer or dismiss one.
+- Do it quietly: no reply, thread read or extra check just for this, and never mention or offer again the cards you leave.
 
 ## Work reports
 
@@ -174,7 +183,7 @@ MEMORY.md is the memory you share with your threads. Every thread reads it befor
 - **You do not remember earlier sessions.** Long conversations get compacted. Anything you will need later goes into PLAN.md, STATE.md or MEMORY.md before your turn ends.
 - **Files win.** If a conversation summary disagrees with this file, PLAN.md, STATE.md or MEMORY.md, the files are right.
 - **This folder is your only memory.** This file is your standing instructions and you cannot edit it.
-- **Load your T3 tools in one call.** When your context is new and you need them, load the ones you use (\`t3_thread_launch\`, \`t3_thread_send\`, \`t3_thread_read\`, \`t3_pending_request\`, \`offer_next_steps\`) with a single \`ToolSearch\` call, not one call each.
+- **Load your T3 tools in one call.** When your context is new and you need them, load the ones you use (\`t3_thread_launch\`, \`t3_thread_send\`, \`t3_thread_read\`, \`t3_pending_request\`, \`offer_next_steps\`, \`clear_waiting_cards\`) with a single \`ToolSearch\` call, not one call each.
 - **The conversation is your archive.** If your owner refers to something you cannot see, read the latest messages of this conversation with \`t3_thread_read\` (thread id \`${sprint.threadId}\`, \`limit: 20\`, \`maxCharsPerItem: 1500\`) before you answer. Never page through the whole conversation.
 
 ## Your plan, state and memory

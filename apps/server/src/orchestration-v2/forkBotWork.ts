@@ -4,7 +4,13 @@
  * launches carries the tag `bot-work:<bot thread id>`, and a thread launched by one of those (or by
  * a bot's subagent) inherits it, so clients keep the bot's work off the sidebar and in its panel.
  */
-import { CommandId, type OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import {
+  CommandId,
+  isListedThreadLineage,
+  type OrchestrationV2AppThread,
+  type OrchestrationV2ThreadShell,
+  ThreadId,
+} from "@t3tools/contracts";
 import {
   FORK_BOT_CREW_FILE,
   forkBotWorkOwner,
@@ -16,6 +22,16 @@ import type * as FileSystem from "effect/FileSystem";
 import * as NodePath from "node:path";
 
 import type { ThreadManagementService } from "./ThreadManagementService.ts";
+
+/** The bot `thread` works for, when it is a top-level thread of a bot's work. */
+export function forkBotWorkOwnerId(
+  thread: Pick<OrchestrationV2AppThread, "tags" | "lineage">,
+): ThreadId | null {
+  // A subagent or side chat inherits its parent's tags; its parent reports for it.
+  if (!isListedThreadLineage(thread.lineage)) return null;
+  const owner = forkBotWorkOwner(thread.tags);
+  return owner === null ? null : ThreadId.make(owner);
+}
 
 /** The thread tag schema's limit (contracts threadTags). */
 const THREAD_TAG_MAX_LENGTH = 64;

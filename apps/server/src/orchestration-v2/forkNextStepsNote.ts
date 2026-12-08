@@ -1,9 +1,11 @@
 /** What a thread's agent is told of its open next steps — see `.fork/customizations.yaml#fork-next-steps`. */
 import type { ForkNextStepsOffer, MessageId, ThreadId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
 import { picksForkStep } from "./forkOpenNextSteps.ts";
+import { type ForkWaitingCard, readForkWaitingCards } from "./forkWaitingCards.ts";
 import type { ProjectionStoreV2 } from "./ProjectionStore.ts";
 
 const labelsOf = (offers: ReadonlyArray<Pick<ForkNextStepsOffer, "steps">>) =>
@@ -11,11 +13,66 @@ const labelsOf = (offers: ReadonlyArray<Pick<ForkNextStepsOffer, "steps">>) =>
     .map((offer) => offer.steps.map((step) => JSON.stringify(step.label)).join(", "))
     .join("; ");
 
+/** How many of its threads' cards a lead's note gives in full, oldest first. The rest, and never its
+    own, go without what they ask, but keep the key that clears them. */
+const FULL_THREAD_CARDS = 12;
+
+const quoted = (text: string, chars: number) =>
+  JSON.stringify(text.length > chars ? `${text.slice(0, chars).trimEnd()}…` : text);
+
+function age(since: string, now: DateTime.Utc): string {
+  const hours = Math.floor((DateTime.toEpochMillis(now) - Date.parse(since)) / 3_600_000);
+  return hours >= 48 ? `${Math.floor(hours / 24)}d old` : hours >= 1 ? `${hours}h old` : "new";
+}
+
+/** One line a lead judges a card by: what it asks, which thread, how old, and its latest PRs. */
+function cardLine(
+  card: ForkWaitingCard,
+  leadId: ThreadId,
+  now: DateTime.Utc,
+  full: boolean,
+): string {
+  const pullRequests = (card.thread.pullRequests ?? [])
+    .filter((link) => link.source !== "stack-dismissed" && link.snapshot !== null)
+    .slice(-2)
+    .map((link) => `#${link.number} ${link.snapshot?.state}`);
+  const from =
+    card.thread.id === leadId
+      ? ["yours"]
+      : [
+          quoted(card.thread.title, 60),
+          ...(pullRequests.length > 0 ? [`PR ${pullRequests.join(", ")}`] : []),
+        ];
+  const facts = `- ${card.key}: ${[...from, card.kind === "steps" ? "next steps" : "question", age(card.since, now)].join(", ")}`;
+  if (!full) return facts;
+  const picks = card.picks.slice(0, 4).map((pick) => quoted(pick, 60));
+  return `${facts}: ${[...(card.asks === "" ? [] : [quoted(card.asks, 160)]), picks.join(" / ")].join(" ")}`;
+}
+
+/** What a project's lead reads with each message while cards wait on its owner. */
+function forkWaitingCardsNote(
+  cards: ReadonlyArray<ForkWaitingCard>,
+  leadId: ThreadId,
+  now: DateTime.Utc,
+): string | null {
+  if (cards.length === 0) return null;
+  const own = cards.filter((card) => card.thread.id === leadId);
+  const theirs = cards.filter((card) => card.thread.id !== leadId);
+  return [
+    "Cards in this project still waiting on your owner:",
+    ...own.map((card) => cardLine(card, leadId, now, true)),
+    ...theirs.map((card, index) => cardLine(card, leadId, now, index < FULL_THREAD_CARDS)),
+    "Clear only those that clearly no longer apply, with clear_waiting_cards. Leave the rest open and don't mention them.",
+  ].join("\n");
+}
+
 /** What the agent reads after a message sent while its offers were open: which one it picks from,
     since the chat may have moved on, and what is still open, so it closes what the message settles. */
 function forkNextStepsNote(
   openBefore: ReadonlyArray<ForkNextStepsOffer>,
   text: string,
+  /** A lead's own open offers are among its cards; null for any other thread. */
+  cards: { readonly note: string | null } | null,
 ): string | null {
   const from = openBefore.find((offer) => picksForkStep(offer, text) !== undefined);
   const stillOpen = openBefore.filter((offer) => offer !== from);
@@ -24,9 +81,11 @@ function forkNextStepsNote(
     from === undefined
       ? null
       : `This message picks one of the next steps you offered earlier: ${labelsOf([from])}.${detail === undefined ? "" : ` You described it as ${JSON.stringify(detail)}.`} Those buttons are closed now.`,
-    stillOpen.length === 0
-      ? null
-      : `Next steps you offered earlier are still open to the user as buttons: ${labelsOf(stillOpen)}. If any are now answered or out of date, close them with offer_next_steps (\`close\`). Leave the rest open and don't repeat them.`,
+    cards !== null
+      ? cards.note
+      : stillOpen.length === 0
+        ? null
+        : `Next steps you offered earlier are still open to the user as buttons: ${labelsOf(stillOpen)}. If any are now answered or out of date, close them with offer_next_steps (\`close\`). Leave the rest open and don't repeat them.`,
   ].filter((note) => note !== null);
   return notes.length === 0 ? null : `[T3 Code: ${notes.join(" ")}]`;
 }
@@ -35,17 +94,26 @@ function forkNextStepsNote(
     added, an empty message asks the agent to continue and must stay empty, and no failed read,
     defects included, may hold a message back. */
 export const withForkNextStepsNote = Effect.fn("withForkNextStepsNote")(function* (
-  projections: Pick<ProjectionStoreV2["Service"], "getForkOpenOffers">,
+  projections: Pick<ProjectionStoreV2["Service"], "getForkOpenOffers"> &
+    Parameters<typeof readForkWaitingCards>[0],
   threadId: ThreadId,
   message: { readonly id: MessageId; readonly role: string; readonly text: string },
   text: string,
 ) {
   if (message.text.trim() === "" || isSlashCommandMessage(message)) return text;
   const readFailed = (cause: unknown) =>
-    Effect.logWarning("fork-next-steps.read-failed", { threadId, cause }).pipe(Effect.as([]));
+    Effect.logWarning("fork-next-steps.read-failed", { threadId, cause }).pipe(Effect.as(null));
   const openBefore = yield* projections
     .getForkOpenOffers(threadId, message.id)
     .pipe(Effect.catch(readFailed), Effect.catchDefect(readFailed));
-  const note = forkNextStepsNote(openBefore, message.text);
+  const waiting = yield* readForkWaitingCards(projections, threadId).pipe(
+    Effect.catch(readFailed),
+    Effect.catchDefect(readFailed),
+  );
+  const note = forkNextStepsNote(
+    openBefore ?? [],
+    message.text,
+    waiting && { note: forkWaitingCardsNote(waiting, threadId, yield* DateTime.now) },
+  );
   return note === null ? text : `${text}\n\n${note}`;
 });
