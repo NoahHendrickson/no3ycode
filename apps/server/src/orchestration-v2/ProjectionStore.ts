@@ -159,7 +159,6 @@ import {
   forkOpenNextStepsColumn,
   forkOpenOffers,
 } from "./forkOpenNextSteps.ts";
-import { type ForkWaitingCard, readForkWaitingCards } from "./forkWaitingCards.ts";
 /* fork:end fork-next-steps */
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import {
@@ -746,10 +745,6 @@ export interface ProjectionStoreV2Shape {
     threadId: ThreadId,
     except: MessageId,
   ) => Effect.Effect<ReturnType<typeof forkOpenOffers>, ProjectionStoreV2Error>;
-  /** The cards open in the project this thread leads, oldest first; null when it leads none. */
-  readonly getForkWaitingCards: (
-    leadId: ThreadId,
-  ) => Effect.Effect<ReadonlyArray<ForkWaitingCard> | null, ProjectionStoreV2Error>;
   /* fork:end fork-next-steps */
   readonly hasProviderThread: (
     threadId: ThreadId,
@@ -10848,10 +10843,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       (effect, threadId) =>
         effect.pipe(Effect.mapError((cause) => new ProjectionStoreReadError({ threadId, cause }))),
     );
-    const getForkWaitingCards: ProjectionStoreV2Shape["getForkWaitingCards"] = (leadId) =>
-      readForkWaitingCards(sql, isIdleCompactionMessage, decodeThreadPayload, leadId).pipe(
-        Effect.mapError((cause) => new ProjectionStoreReadError({ threadId: leadId, cause })),
-      );
     /* fork:end fork-next-steps */
 
     const getThreadShell: ProjectionStoreV2Shape["getThreadShell"] = (threadId) =>
@@ -10959,7 +10950,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getThreadShell: readOnReader(getThreadShell),
       /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
       getForkOpenOffers: readOnReader(getForkOpenOffers),
-      getForkWaitingCards: readOnReader(getForkWaitingCards),
       /* fork:end fork-next-steps */
       hasProviderThread: readOnReader(hasProviderThread),
       findGuestShareThreadId: readOnReader(findGuestShareThreadId),

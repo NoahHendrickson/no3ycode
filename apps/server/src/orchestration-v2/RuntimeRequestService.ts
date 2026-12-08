@@ -13,6 +13,9 @@ import * as Schema from "effect/Schema";
 
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { isWithdrawnQuestion } from "./forkWaitingCards.ts";
+/* fork:end fork-lead-clears-cards */
 
 export class RuntimeRequestResponseExecutionError extends Schema.TaggedError<RuntimeRequestResponseExecutionError>()(
   "RuntimeRequestResponseExecutionError",
@@ -88,9 +91,7 @@ export const layer: Layer.Layer<
           }
           // Dispatch persists resolution before this effect runs; pending requests are not executable.
           /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-          // A question the lead withdrew is cancelled, and its turn still waits for the notice.
-          const withdrawn = request.status === "cancelled" && request.decision === "cancel";
-          if (request.status !== "resolved" && !withdrawn) {
+          if (request.status !== "resolved" && !isWithdrawnQuestion(request)) {
             /* fork:end fork-lead-clears-cards */
             return yield* new RuntimeRequestResponseExecutionError({
               reason: "request-not-ready",

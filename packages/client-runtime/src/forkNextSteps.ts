@@ -3,7 +3,7 @@
  * Picking a next step or dismissing an offer, shared by the Mac and iOS — see
  * `.fork/customizations.yaml#fork-next-steps`. A thread's shell carries its open offers.
  */
-import { forkOfferDismissedTag, staleForkDismissedTags } from "@t3tools/shared/forkNextSteps";
+import { forkOfferDismissal } from "@t3tools/shared/forkNextSteps";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 
 /** A risky step's button after its first click, e.g. "Confirm merge"; an acronym keeps its case. */
@@ -63,10 +63,10 @@ export async function dismissForkOffer(
     readonly readTags: () => ReadonlyArray<string> | undefined;
   },
 ): Promise<(() => void) | null> {
-  const dismissed = forkOfferDismissedTag(offerId);
-  if (!(await thread.setTag(dismissed, true))) return null;
-  for (const stale of staleForkDismissedTags(thread.readTags())) void thread.setTag(stale, false);
-  return () => void thread.setTag(dismissed, false);
+  const { add, remove } = forkOfferDismissal(thread.readTags(), offerId);
+  if (!(await thread.setTag(add, true))) return null;
+  for (const stale of remove) void thread.setTag(stale, false);
+  return () => void thread.setTag(add, false);
 }
 
 /** A failed send can still have arrived (its reply was lost), so the words never say it did not. */

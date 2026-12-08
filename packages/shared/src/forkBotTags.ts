@@ -39,6 +39,14 @@ export function isForkSprintThread(tags: ReadonlyArray<string> | undefined): boo
   return isForkBotThread(tags) && tags?.includes(FORK_SPRINT_TAG) === true;
 }
 
+/** The one definition of a project's lead: a listed sprint. Its side chats carry its tags too. */
+export function isForkProjectLead(thread: {
+  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly lineage: OrchestrationV2AppThreadLineage;
+}): boolean {
+  return isForkSprintThread(thread.tags) && isListedThreadLineage(thread.lineage);
+}
+
 /** The tag that makes a thread a coordinator — see `.fork/customizations.yaml#fork-coordinator-threads`.
     Here, beside the bot tags, so the server words its notices to one by the same spelling. */
 export const FORK_COORDINATOR_TAG = "coordinator";

@@ -765,6 +765,9 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "runtime-request.respond":
     case "runtime-request.delivery.fail":
     case "thread.user-input.dismiss":
+    /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+    case "thread.user-input.withdraw":
+    /* fork:end fork-lead-clears-cards */
     case "checkpoint.rollback":
     case "checkpoint.rollback.fail":
     case "thread.background-work.settle":
@@ -12387,6 +12390,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  // Upstream's check in dispatchRuntimeRequestRespond, moved here for a withdrawal to make too.
+  const refuseAboveAskingTurnModes = Effect.fnUntraced(function* (
+    command: Extract<
+      OrchestrationV2ServerCommand,
+      { readonly type: "runtime-request.respond" | "thread.user-input.withdraw" }
+    >,
+    node: OrchestrationV2ExecutionNode | undefined,
+  ) {
+    if ((yield* DispatchModeLimit) === undefined) return;
+    // The answer goes into the turn that asked, which keeps the modes it started with.
+    const live = yield* projectionStore
+      .getThreadRecords(command.threadId, ["runs", "attempts"])
+      .pipe(
+        Effect.mapError(
+          (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
+        ),
+      );
+    yield* refuseAboveDispatchModeLimit(
+      command,
+      command.threadId,
+      turnStartedModes(
+        live.attempts,
+        live.runs.find((run) => run.id === node?.runId),
+      ),
+    );
+  });
+  /* fork:end fork-lead-clears-cards */
+
   const dispatchRuntimeRequestRespond = Effect.fn("Orchestrator.dispatchRuntimeRequestRespond")(
     function* (
       command: Extract<OrchestrationV2Command, { readonly type: "runtime-request.respond" }>,
@@ -12445,24 +12477,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         runtimeRequest.responseCapability.type === "live"
           ? runtimeRequest.responseCapability.providerSessionId
           : null;
-      if (providerSessionId !== null && (yield* DispatchModeLimit) !== undefined) {
-        // The answer goes into the turn that asked, which keeps the modes it started with.
-        const live = yield* projectionStore
-          .getThreadRecords(command.threadId, ["runs", "attempts"])
-          .pipe(
-            Effect.mapError(
-              (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
-            ),
-          );
-        yield* refuseAboveDispatchModeLimit(
-          command,
-          command.threadId,
-          turnStartedModes(
-            live.attempts,
-            live.runs.find((run) => run.id === context.node?.runId),
-          ),
-        );
-      }
+      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+      if (providerSessionId !== null) yield* refuseAboveAskingTurnModes(command, context.node);
+      /* fork:end fork-lead-clears-cards */
       const providerSession = context.session;
       if (providerSessionId !== null && providerSession === undefined) {
         return yield* new OrchestratorDispatchError({
@@ -12854,72 +12871,74 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   });
 
   /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-  /** Closes a question with no answer recorded, and tells the thread that asked
-      why: in place of the answer its turn waits on, or as the lead's message when no turn waits. */
+  /** Closes a question with no answer recorded. A turn that waits on it gets why in place of the
+      answer. Cancelled, not resolved: clients then hand back an answer the owner was typing. */
   const dispatchForkQuestionWithdraw = Effect.fn("Orchestrator.dispatchForkQuestionWithdraw")(
     function* (
-      command: Extract<OrchestrationV2Command, { readonly type: "thread.user-input.dismiss" }>,
-      withdrawn: NonNullable<typeof command.forkWithdrawn>,
+      command: Extract<
+        OrchestrationV2InternalCommand,
+        { readonly type: "thread.user-input.withdraw" }
+      >,
       events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
       effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     ) {
       const { commandId, threadId, requestId } = command;
-      const { request, item } = yield* projectionStore
+      const { request, node, item } = yield* projectionStore
         .getRuntimeResponseContext(threadId, requestId)
         .pipe(mapDispatchError(command));
-      yield* dispatchRuntimeRequestRespond(
-        { type: "runtime-request.respond", commandId, threadId, requestId, decision: "cancel" },
-        events,
-        effects,
-      );
-      // Cancelled, not resolved: clients then hand back an answer the owner was still typing.
-      yield* Ref.update(events, (pending) =>
-        pending.map((event) =>
-          event.type === "runtime-request.updated" && event.payload.id === requestId
-            ? { ...event, payload: { ...event.payload, status: "cancelled" as const } }
-            : event,
-        ),
-      );
-      const text = withdrawnQuestionText(withdrawn.because);
-      if (request?.responseCapability.type !== "live") {
-        const questions = item?.type === "user_input_request" ? item.questions : [];
-        return yield* dispatchMessage(
-          {
-            type: "message.dispatch",
-            commandId,
-            threadId,
-            messageId: MessageId.make(`fork-withdrawn:${requestId}`),
-            text: [...questions.map(({ question }) => `> ${question}`), text].join("\n\n"),
-            attachments: [],
-            createdBy: "agent",
-            creationSource: "mcp",
-            senderThreadId: withdrawn.by,
-            dispatchMode: { type: "queue_after_active" },
-          },
-          events,
-          effects,
-        );
+      if (
+        request === undefined ||
+        !canWithdrawQuestion(request) ||
+        node === undefined ||
+        item?.type !== "user_input_request"
+      ) {
+        return yield* new OrchestratorDispatchError({
+          commandId,
+          commandType: command.type,
+          cause: "This question is no longer open.",
+        });
       }
-      const answers =
-        item?.type === "user_input_request"
-          ? Object.fromEntries(item.questions.map(({ id }) => [id, text]))
-          : {};
-      yield* Ref.update(effects, (pending) =>
-        pending.map((effect) =>
-          effect.request.type === "runtime-request.respond" &&
-          effect.request.requestId === requestId
-            ? {
-                ...effect,
-                request: {
-                  type: effect.request.type,
-                  providerSessionId: effect.request.providerSessionId,
-                  requestId,
-                  answers,
-                },
-              }
-            : effect,
-        ),
-      );
+      const capability = request.responseCapability;
+      if (capability.type === "live") yield* refuseAboveAskingTurnModes(command, node);
+      const now = yield* DateTime.now;
+      const emitEvent = emit(events, command);
+      const at = {
+        threadId,
+        nodeId: node.id,
+        ...(node.runId === null ? {} : { runId: node.runId }),
+        occurredAt: now,
+      };
+      yield* emitEvent({
+        ...at,
+        type: "runtime-request.updated",
+        payload: { ...request, status: "cancelled", decision: "cancel", resolvedAt: now },
+      });
+      yield* emitEvent({
+        ...at,
+        type: "node.updated",
+        payload: { ...node, status: "cancelled", completedAt: now },
+      });
+      yield* emitEvent({
+        ...at,
+        type: "turn-item.updated",
+        payload: { ...item, status: "cancelled", completedAt: now, updatedAt: now },
+      });
+      if (capability.type !== "live") return;
+      const notice = withdrawnQuestionText(command.because);
+      yield* Ref.update(effects, (existing) => [
+        ...existing,
+        {
+          id: `effect:${commandId}:runtime-request.respond:${requestId}`,
+          commandId,
+          threadId,
+          request: {
+            type: "runtime-request.respond",
+            providerSessionId: capability.providerSessionId,
+            requestId,
+            answers: Object.fromEntries(item.questions.map(({ id }) => [id, notice])),
+          },
+        } satisfies PendingOrchestrationEffectV2,
+      ]);
     },
   );
   /* fork:end fork-lead-clears-cards */
@@ -12944,12 +12963,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: "This question has already been answered.",
         });
       }
-      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-      const withdrawn = command.forkWithdrawn;
-      if (withdrawn !== undefined && canWithdrawQuestion(request)) {
-        return yield* dispatchForkQuestionWithdraw(command, withdrawn, events, effects);
-      }
-      /* fork:end fork-lead-clears-cards */
       if (request.kind !== "user_input" || request.responseCapability.type !== "message") {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
@@ -17429,6 +17442,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.user-input.dismiss":
         yield* dispatchThreadUserInputDismiss(command, events, effects);
         break;
+      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+      case "thread.user-input.withdraw":
+        yield* dispatchForkQuestionWithdraw(command, events, effects);
+        break;
+      /* fork:end fork-lead-clears-cards */
       case "subagent.stop":
         yield* dispatchSubagentStop(command, events, effects);
         break;

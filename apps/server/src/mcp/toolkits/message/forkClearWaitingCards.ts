@@ -8,13 +8,16 @@ import {
   RuntimeRequestId,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
-import { forkOfferDismissedTag, staleForkDismissedTags } from "@t3tools/shared/forkNextSteps";
+import { forkOfferDismissal } from "@t3tools/shared/forkNextSteps";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool } from "effect/ai";
 
-import type { ForkWaitingCard } from "../../../orchestration-v2/forkWaitingCards.ts";
+import {
+  type ForkWaitingCard,
+  readForkWaitingCards,
+} from "../../../orchestration-v2/forkWaitingCards.ts";
 import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import { assertSameLink } from "../../linkOrigin.ts";
@@ -32,7 +35,7 @@ import {
 /* oxlint-disable t3code/no-untranslated-copy -- read by the agent, never shown as UI copy */
 export const ForkClearWaitingCardsTool = Tool.make("clear_waiting_cards", {
   description:
-    "Project leads only. Clear cards waiting on your owner that clearly no longer apply, by the keys T3 Code lists with your messages: what they ask has happened, your owner decided it in words, or newer work replaced it. Age alone is no reason; when unsure, leave it. A thread whose question you clear is told `because` and carries on without an answer.",
+    "Project leads only. Clear cards waiting on your owner that clearly no longer apply, by the keys T3 Code lists with your messages: what they ask has happened, your owner decided it in words, or newer work replaced it. Age alone is no reason; when unsure, leave it. A turn waiting on a question you clear is told `because` and carries on without an answer.",
   parameters: Schema.Struct({
     cards: Schema.NonEmptyArray(
       Schema.Struct({
@@ -72,26 +75,26 @@ const clearCard = Effect.fn("mcp.forkClearWaitingCard")(function* (
   if (card.kind === "question") {
     yield* threads
       .dispatch({
-        type: "thread.user-input.dismiss",
+        type: "thread.user-input.withdraw",
         commandId: yield* newCommandId(),
         threadId,
         requestId: RuntimeRequestId.make(card.id),
-        forkWithdrawn: { by: caller.caller.id, because },
+        because,
       })
       .pipe(Effect.mapError(dispatchFailure));
-    return;
+    return card.waitingTurn
+      ? "cleared."
+      : "cleared. No turn was waiting on it, so its thread wasn't told. If it has work left to do, tell it with t3_thread_send.";
   }
-  // As the owner's Dismiss does (client-runtime dismissForkOffer).
   const setTag = Effect.fnUntraced(function* (tag: string, tagged: boolean) {
     yield* threads
       .dispatch({ type: "thread.tag.set", commandId: yield* newCommandId(), threadId, tag, tagged })
       .pipe(Effect.mapError(dispatchFailure));
   });
-  const dismissed = forkOfferDismissedTag(card.id);
-  yield* setTag(dismissed, true);
-  for (const stale of staleForkDismissedTags([...(card.thread.tags ?? []), dismissed])) {
-    yield* setTag(stale, false).pipe(Effect.ignore);
-  }
+  const { add, remove } = forkOfferDismissal(card.thread.tags, card.id);
+  yield* setTag(add, true);
+  for (const stale of remove) yield* setTag(stale, false).pipe(Effect.ignore);
+  return "cleared.";
 });
 
 export const forkClearWaitingCards = McpToolAccess.writesThreads(
@@ -106,7 +109,7 @@ export const forkClearWaitingCards = McpToolAccess.writesThreads(
     const open =
       caller === undefined
         ? null
-        : yield* projections.getForkWaitingCards(caller.id).pipe(Effect.mapError(unavailable));
+        : yield* readForkWaitingCards(projections, caller.id).pipe(Effect.mapError(unavailable));
     if (caller === undefined || open === null) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",
@@ -118,7 +121,7 @@ export const forkClearWaitingCards = McpToolAccess.writesThreads(
       // Said, not refused: the owner may have just answered or dismissed it.
       if (card === undefined) return Effect.succeed(`${key}: not open, nothing to clear.`);
       return clearCard({ ...context, caller }, card, because).pipe(
-        Effect.as(`${key}: cleared.`),
+        Effect.map((outcome) => `${key}: ${outcome}`),
         Effect.catch((error) => Effect.succeed(`${key}: not cleared. ${error.message}`)),
       );
     });

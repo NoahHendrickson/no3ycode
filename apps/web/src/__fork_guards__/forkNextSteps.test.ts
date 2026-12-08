@@ -68,7 +68,7 @@ describe("fork guard: fork-next-steps", () => {
       "...(forkProjectLead && { forkProjectLead }),",
     );
     expect(readSibling(`${server}/orchestration-v2/Orchestrator.ts`)).toContain(
-      "return yield* dispatchForkQuestionWithdraw(",
+      "yield* dispatchForkQuestionWithdraw(",
     );
   });
 });

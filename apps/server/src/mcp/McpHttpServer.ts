@@ -127,8 +127,7 @@ import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-import { isListedThreadLineage } from "@t3tools/contracts";
-import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-lead-clears-cards */
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
@@ -370,6 +369,22 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
             Effect.orElseSucceed(() => undefined),
           ),
   });
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  // Only for which tools to list: clear_waiting_cards checks its caller again.
+  const leadsProject = yield* Cache.make({
+    capacity: 1_000,
+    timeToLive: Duration.minutes(1),
+    lookup: (threadId: ThreadId) =>
+      Option.isNone(projections)
+        ? Effect.succeed(false)
+        : projections.value.getThread(threadId).pipe(
+            Effect.map(isForkProjectLead),
+            Effect.orElseSucceed(() => false),
+            // No failed read, defects included, may refuse every other tool.
+            Effect.catchDefect(() => Effect.succeed(false)),
+          ),
+  });
+  /* fork:end fork-lead-clears-cards */
   const authenticateRequest = Effect.fn("McpHttpServer.authenticateRequest")(function* (
     request: HttpServerRequest.HttpServerRequest,
   ) {
@@ -417,16 +432,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
     const forkProjectLead =
-      limited.thread !== undefined &&
-      Option.isSome(projections) &&
-      (yield* projections.value.getThread(limited.thread.threadId).pipe(
-        Effect.map(
-          (thread) => isForkSprintThread(thread.tags) && isListedThreadLineage(thread.lineage),
-        ),
-        Effect.orElseSucceed(() => false),
-        // No failed read, defects included, may refuse every other tool.
-        Effect.catchDefect(() => Effect.succeed(false)),
-      ));
+      limited.thread !== undefined && (yield* Cache.get(leadsProject, limited.thread.threadId));
     /* fork:end fork-lead-clears-cards */
     return {
       ...limited,

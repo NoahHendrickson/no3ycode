@@ -26,7 +26,6 @@ import {
   FORK_BOT_WORK_REPORT_PREFIXES,
   FORK_BOT_WORK_SEEN_NOTE_PREFIX,
   FORK_BOT_WORK_SEEN_PREFIX,
-  forkBotWorkOwner,
   isForkBotThread,
 } from "@t3tools/shared/forkBotTags";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
@@ -45,6 +44,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { forkParked } from "../serverActivation.ts";
+import { forkBotWorkOwnerId } from "./forkBotWork.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { ACTIVE_RUN_STATUSES } from "./ThreadManagementService.ts";
@@ -163,16 +163,6 @@ const WAITING_REQUEST_KINDS: Partial<
   "mcp-elicitation": "approval",
   permission: "approval",
 };
-
-/** The bot `thread` works for, when it is a top-level thread of a bot's work. */
-export function forkBotWorkOwnerId(
-  thread: Pick<OrchestrationV2AppThread, "tags" | "lineage">,
-): ThreadId | null {
-  // A subagent or side chat inherits its parent's tags; its parent reports for it.
-  if (!isListedThreadLineage(thread.lineage)) return null;
-  const owner = forkBotWorkOwner(thread.tags);
-  return owner === null ? null : ThreadId.make(owner);
-}
 
 type Report =
   | { readonly kind: "settled"; readonly run: OrchestrationV2Run }

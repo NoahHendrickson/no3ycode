@@ -3982,10 +3982,6 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     requestId: RuntimeRequestId,
-    /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-    /** Set when the project's lead clears the question: the thread that asked is told why. */
-    forkWithdrawn: Schema.optional(Schema.Struct({ by: ThreadId, because: Schema.String })),
-    /* fork:end fork-lead-clears-cards */
   }),
   Schema.Struct({
     type: Schema.Literal("checkpoint.rollback"),
@@ -4073,6 +4069,16 @@ export type OrchestrationV2Command = typeof OrchestrationV2Command.Type;
 
 // Excluded from dispatchCommand so only the server can send these.
 const OrchestrationV2InternalCommand = Schema.Union([
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  /** A project's lead clears a question of one of its threads, which `clear_waiting_cards` checked. */
+  Schema.Struct({
+    type: Schema.Literal("thread.user-input.withdraw"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    requestId: RuntimeRequestId,
+    because: Schema.String,
+  }),
+  /* fork:end fork-lead-clears-cards */
   // The server issues this after checking the value against the run's declared schema.
   Schema.Struct({
     type: Schema.Literal("run.output.submit"),

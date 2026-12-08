@@ -31,6 +31,7 @@ import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
+import { readForkWaitingCards } from "./forkWaitingCards.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
@@ -495,9 +496,9 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
     yield* lead.run(1, "completed");
     const work = yield* offeringThread(`${name}-work`, `bot-work:${lead.threadId}`);
     yield* work.run(1, "completed");
-    const cards = lead.store
-      .getForkWaitingCards(lead.threadId)
-      .pipe(Effect.map((open) => open ?? []));
+    const cards = readForkWaitingCards(lead.store, lead.threadId).pipe(
+      Effect.map((open) => open ?? []),
+    );
     return { lead, work, cards };
   });
 
@@ -540,45 +541,32 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
 
   it.effect("withdraws a thread's question without answering it, and never an approval", () =>
     Effect.gen(function* () {
-      const { lead, work, cards } = yield* project("asks");
+      const { lead, cards } = yield* project("asks");
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const sql = yield* SqlClient.SqlClient;
-      const now = yield* DateTime.now;
-      yield* lead.store.apply({
-        id: EventId.make("session:asks"),
-        type: "provider-session.attached",
-        threadId: work.threadId,
-        occurredAt: now,
-        payload: {
-          id: ProviderSessionId.make("session:asks"),
-          driver: codex,
-          providerInstanceId,
-          status: "ready",
-          cwd: "/repo",
-          model: modelSelection.model,
-          capabilities: CodexProviderCapabilitiesV2,
-          createdAt: now,
-          updatedAt: now,
-          lastError: null,
-        },
+      const asks = Effect.fnUntraced(function* (
+        name: string,
+        kind: OrchestrationV2RuntimeRequest["kind"],
+        capability: "live" | "message",
+        driver = codex,
+      ) {
+        const { threadId } = yield* offeringThread(`asks-${name}`, `bot-work:${lead.threadId}`);
+        return { threadId, requestId: yield* ask(threadId, name, kind, capability, driver) };
       });
-      const live = yield* ask(work.threadId, "live", "user_input", "live");
-      const later = yield* ask(work.threadId, "later", "user_input", "message");
-      const form = ProviderDriverKind.make("opencode");
-      yield* ask(work.threadId, "form", "user_input", "live", form);
-      yield* ask(work.threadId, "command", "command", "live");
-      yield* ask(work.threadId, "permission", "permission", "live");
+      const live = yield* asks("live", "user_input", "live");
+      const later = yield* asks("later", "user_input", "message");
+      yield* asks("form", "user_input", "live", ProviderDriverKind.make("opencode"));
+      yield* asks("command", "command", "live");
+      yield* asks("permission", "permission", "live");
       const questions = (yield* cards).filter(({ kind }) => kind === "question");
-      assert.deepEqual(questions.map(({ id }) => id).toSorted(), [later, live].toSorted());
+      assert.deepEqual(questions.map(({ id }) => id).toSorted(), [later.requestId, live.requestId]);
 
       const because = "The owner dropped the colors.";
       const told = yield* clear(lead.threadId, ...questions.map(({ key }) => ({ key, because })));
       assert.lengthOf(told.match(/cleared\./gu) ?? [], 2, told);
-      for (const requestId of [live, later]) {
-        const { request, item } = yield* lead.store.getRuntimeResponseContext(
-          work.threadId,
-          requestId,
-        );
+      assert.lengthOf(told.match(/tell it with t3_thread_send/gu) ?? [], 1);
+      for (const { threadId, requestId } of [live, later]) {
+        const { request, item } = yield* lead.store.getRuntimeResponseContext(threadId, requestId);
         // What clients hand a half-typed answer back on.
         assert.equal(request?.status, "cancelled");
         assert.equal(request?.decision, "cancel");
@@ -586,10 +574,10 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
         assert.equal(item?.status, "cancelled");
         assert.isTrue(item?.type === "user_input_request" && item.questionAnswer === undefined);
       }
-      // The waiting turn gets the notice where its answer would go; the other, the lead's message.
+      // The waiting turn gets the notice where its answer would go.
       const responses = yield* sql<{ readonly payload_json: string }>`
         SELECT payload_json FROM orchestration_v2_effect_outbox
-        WHERE thread_id = ${work.threadId} AND effect_type = 'runtime-request.respond'`;
+        WHERE thread_id IN (${live.threadId}, ${later.threadId})`;
       assert.lengthOf(responses, 1);
       const response = JSON.parse(responses[0]?.payload_json ?? "");
       assert.include(response.answers.pick, because);
@@ -608,25 +596,20 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
         ),
       );
       yield* RuntimeRequestService.RuntimeRequestServiceV2.pipe(
-        Effect.flatMap((service) => service.respond({ ...response, threadId: work.threadId })),
+        Effect.flatMap((service) => service.respond({ ...response, threadId: live.threadId })),
         Effect.provide(layerRespond),
       );
-      assert.deepEqual(delivered, [{ requestId: live, answers: response.answers }]);
-      const { messages } = yield* lead.store.getThreadProjection(work.threadId);
-      const sent = messages.filter(({ text }) => text.includes(because));
-      assert.deepEqual(
-        sent.map(({ createdBy, senderThreadId }) => [createdBy, senderThreadId]),
-        [["agent", lead.threadId]],
-      );
-      assert.include(sent[0]?.text, "Which later?");
+      assert.deepEqual(delivered, [{ requestId: live.requestId, answers: response.answers }]);
+      // As with the owner's Dismiss, no turn starts where none was waiting.
+      const { messages } = yield* lead.store.getThreadProjection(later.threadId);
+      assert.lengthOf(messages, 1);
 
       // The owner's answer lost the race: refused, and told why.
       const late = yield* orchestrator
         .dispatch({
           type: "runtime-request.respond",
           commandId: CommandId.make("late-answer"),
-          threadId: work.threadId,
-          requestId: live,
+          ...live,
           answers: { pick: "Blue" },
         })
         .pipe(Effect.flip);
@@ -652,6 +635,15 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       assert.include(note, "clear_waiting_cards");
       assert.notInclude(yield* told(work.threadId), "clear_waiting_cards");
       assert.lengthOf(yield* lead.open, 1);
+
+      // Past the first dozen a card loses its details, never its key.
+      for (let index = 0; index < 13; index++) {
+        const { run } = yield* offeringThread(`list-${index}`, `bot-work:${lead.threadId}`);
+        yield* run(1, "completed");
+      }
+      const long = yield* told(lead.threadId);
+      assert.match(long, /: yours, next steps, new: "Merge 1"/u);
+      assert.match(long, /\n- \w+: "list-\w+", [a-z ]+, new\n/u);
     }),
   );
 });

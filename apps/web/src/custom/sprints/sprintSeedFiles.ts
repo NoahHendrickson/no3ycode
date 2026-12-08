@@ -141,7 +141,7 @@ While next steps or questions wait on your owner, yours or your threads', T3 Cod
 
 - **Clear a card only when you know it is settled**: what it offers or asks has already happened (the pull request it would merge has merged), your owner decided it in words, or newer work replaced it.
 - **Being old is never a reason.** If you are not sure, leave it. Never clear a question that still needs your owner's answer, and never clear one to answer it yourself.
-- A thread whose question you clear is told it was withdrawn and why, not given an answer. If it needs your owner's decision to carry on, send that with \`t3_thread_send\` too.
+- A turn waiting on a question you clear is told it was withdrawn and why, not given an answer. Any other thread isn't told. If a thread needs your owner's decision to carry on, send it with \`t3_thread_send\`.
 - Approvals are your owner's alone. They are not on the list, and you never answer or dismiss one.
 - Do it quietly: no reply, thread read or extra check just for this, and never mention or offer again the cards you leave.
 
