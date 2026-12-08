@@ -37,6 +37,7 @@ function Card(props: Partial<ComponentProps<typeof ForkNextStepsCardView>>) {
         picked={picked === null ? undefined : { index: picked, sent: true }}
         disabled={false}
         onPick={setPicked}
+        onDismiss={() => {}}
         {...props}
       />
     </div>
