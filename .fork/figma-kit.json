@@ -345,7 +345,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
-    "hash": "2aeb095b92d1fa67",
+    "hash": "4e83d4a300ea3553",
     "node": null,
     "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
