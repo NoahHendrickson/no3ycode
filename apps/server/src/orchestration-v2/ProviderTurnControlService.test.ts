@@ -147,6 +147,7 @@ function layerProjectionStore(
       getThreadShell: () => Effect.die("unused getThreadShell"),
       // fork-next-steps
       getForkOpenOffers: () => Effect.succeed([]),
+      getForkWaitingCards: () => Effect.succeed(null),
       hasProviderThread: () => Effect.die("unused hasProviderThread"),
       getForkSourceRunIds: () => Effect.die("unused getForkSourceRunIds"),
       getThreadTitles: () => Effect.die("unused getThreadTitles"),

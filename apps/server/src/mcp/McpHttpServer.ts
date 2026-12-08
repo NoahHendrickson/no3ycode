@@ -126,6 +126,9 @@ import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolki
 import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-lead-clears-cards */
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
   requestUrl(request).pipe(
@@ -411,6 +414,17 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
             Effect.map(Option.getOrUndefined),
           );
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
+    /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+    const forkProjectLead =
+      limited.thread !== undefined &&
+      Option.isSome(projections) &&
+      (yield* projections.value.getThread(limited.thread.threadId).pipe(
+        Effect.map((thread) => isForkSprintThread(thread.tags)),
+        Effect.orElseSucceed(() => false),
+        // No failed read, defects included, may refuse every other tool.
+        Effect.catchDefect(() => Effect.succeed(false)),
+      ));
+    /* fork:end fork-lead-clears-cards */
     return {
       ...limited,
       linkedEnvironments,
@@ -419,6 +433,9 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       origin,
       ...(forge === undefined ? {} : { forge }),
       ...(toolExposure === undefined ? {} : { toolExposure }),
+      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+      ...(forkProjectLead && { forkProjectLead }),
+      /* fork:end fork-lead-clears-cards */
     };
   });
   // Untraced: a span here would wrap the tool call; the HTTP server span already covers it.

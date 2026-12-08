@@ -3982,6 +3982,10 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     requestId: RuntimeRequestId,
+    /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+    /** Set when the project's lead clears the question: the thread that asked is told why. */
+    forkWithdrawn: Schema.optional(Schema.Struct({ by: ThreadId, because: Schema.String })),
+    /* fork:end fork-lead-clears-cards */
   }),
   Schema.Struct({
     type: Schema.Literal("checkpoint.rollback"),

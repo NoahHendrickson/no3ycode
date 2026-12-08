@@ -200,26 +200,12 @@ interface Notice {
   };
 }
 
-/** The thread's open offers of next steps (fork-next-steps); `fresh` is the reported turn's. */
-interface OpenOffers {
-  readonly fresh: ForkNextStepsOffer | undefined;
-  readonly earlier: ReadonlyArray<ForkNextStepsOffer>;
-}
-
-/** What a notice says of the thread's offers, which the owner sees as buttons. */
-function offerLines(open: OpenOffers | null): string {
-  if (open === null) return "";
-  const labels = (offers: ReadonlyArray<ForkNextStepsOffer>) =>
-    offers.flatMap((offer) => offer.steps.map((step) => `"${step.label}"`)).join(", ");
-  const fresh =
-    open.fresh === undefined
-      ? ""
-      : `\n\nIt offered your owner next steps, shown as buttons under your reply: ${labels([open.fresh])}. A click goes straight to the thread. Say in a line what it finished, with its link, and do not repeat or pick a step.`;
-  const earlier =
-    open.earlier.length === 0
-      ? ""
-      : `\n\nThe next steps it offered earlier are still open to your owner as buttons: ${labels(open.earlier)}.`;
-  return fresh + earlier;
+/** What a notice says of the next steps the reported turn offered (fork-next-steps), which the
+    owner sees as buttons. The lead's list of open cards has the earlier ones. */
+function offerLine(offer: ForkNextStepsOffer | undefined): string {
+  if (offer === undefined) return "";
+  const labels = offer.steps.map((step) => `"${step.label}"`).join(", ");
+  return `\n\nIt offered your owner next steps, shown as buttons under your reply: ${labels}. A click goes straight to the thread. Say in a line what it finished, with its link, and do not repeat or pick a step.`;
 }
 
 /** How much of a settled turn's last reply a notice carries, so most reports need no thread read. */
@@ -298,7 +284,7 @@ function notice(
   report: Report,
   sweeps: boolean,
   reply: string | null,
-  open: OpenOffers | null,
+  offer: ForkNextStepsOffer | undefined,
 ): Notice {
   const named = `your thread "${work.title}" (${work.id})`;
   const words = noticeWords(sweeps);
@@ -310,8 +296,8 @@ function notice(
         prefix: loud,
         command: FORK_BOT_WORK_REPORT_PREFIX,
         // A failure or a new offer is always said outright, never left to a notice about other work.
-        coveredBy: failed || open?.fresh !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLines(open)}\n\n${words.handle}`,
+        coveredBy: failed || offer !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLine(offer)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
@@ -323,7 +309,7 @@ function notice(
         command: FORK_BOT_WORK_SEEN_PREFIX,
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy:
-          open?.fresh !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
+          offer !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
         text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${words.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
@@ -397,13 +383,11 @@ const make = Effect.gen(function* () {
     return text ?? null;
   });
 
-  const openOffers = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+  /** The next steps `run` offered, while they are open. */
+  const freshOffer = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
     const shell = yield* projections.getThreadShell(threadId);
     const offers = shell === null ? [] : forkOffersOnShell(shell);
-    return {
-      fresh: offers.find((offer) => offer.runId === run.id),
-      earlier: offers.filter((offer) => offer.runId !== run.id),
-    } satisfies OpenOffers;
+    return offers.find((offer) => offer.runId === run.id);
   });
 
   /** A settled report waiting, one per thread, while that thread is not done: a newer turn or its
@@ -496,9 +480,9 @@ const make = Effect.gen(function* () {
     // different command ids), and the restart pass and the live handler can decide differently.
     if (value.kind !== "request" && (yield* noticed(botId, key))) return;
     const sweeps = bot.runs.length > 0;
-    const open = value.kind === "request" ? null : yield* openOffers(work.id, value.run);
+    const offer = value.kind === "request" ? undefined : yield* freshOffer(work.id, value.run);
     // What covers a notice never depends on the reply, so a covered one reads none.
-    const { coveredBy } = notice(work, value, sweeps, null, open);
+    const { coveredBy } = notice(work, value, sweeps, null, offer);
     if (
       bot.runs.some(
         (run) =>
@@ -513,7 +497,7 @@ const make = Effect.gen(function* () {
       value,
       sweeps,
       value.kind === "request" ? null : yield* lastReply(work.id, value.run),
-      open,
+      offer,
     );
     yield* engine.dispatch({
       type: "message.dispatch",
@@ -572,10 +556,7 @@ const make = Effect.gen(function* () {
     const key = settledKey(work.id, run);
     const wait = settledReportWait(start, run);
     // A new offer waits on the owner, so it skips a wake's quiet spell.
-    if (
-      wait === null ||
-      (start.by === "wake" && (yield* openOffers(work.id, run)).fresh !== undefined)
-    ) {
+    if (wait === null || (start.by === "wake" && (yield* freshOffer(work.id, run)) !== undefined)) {
       yield* report(work, botId, key, { kind: "settled", run });
       return true;
     }

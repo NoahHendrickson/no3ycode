@@ -9063,7 +9063,8 @@
     thread), its agent names it in a later call's `close`, or the thread is settled or archived. Any
     other message leaves it open (owner, 2026-12-07: "i dont like that questions disappear if i put
     a new message"). Only the agent can tell an answer in words, so each message it gets while offers
-    are open ends with a note of them, and of which one the message picks from. Calls from before
+    are open ends with a note of them (a lead's lists its whole project's cards instead,
+    fork-lead-clears-cards), and of which one the message picks from. Calls from before
     `close` open nothing, so old offers never come back. Clients hold no rule of their own, since each
     copy of it drifted from the others.
     Once the chat moves on, a chip above the composer opens the cards that still wait (ForkWaiting;
@@ -9123,6 +9124,44 @@
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
+- id: fork-lead-clears-cards
+  intent: >
+    A project's lead clears cards that no longer apply, its own and its threads', so old ones don't
+    pile up on the owner (owner, 2026-12-08: "the project main thread should also kind of be like
+    looking at those and auto dismissing them if they're like irrelevant now"). It looks only on
+    turns it already has: each message it gets ends with its project's open cards, oldest first and
+    capped (forkNextStepsNote), with what each asks, its thread, its age and its thread's latest PRs.
+    No timer, poll or extra turn. The seeded rules say when: never for age alone, never when unsure,
+    and quietly.
+    clear_waiting_cards takes only keys from that list (orchestration-v2/forkWaitingCards), so it
+    can't reach another project's cards or an approval, which the list never reads. Only leads see
+    the tool, so it costs other agents no context (forkProjectLeadsOnly). Next steps go the way the
+    owner's Dismiss does, by a tag; a click that races it is still the owner's message and arrives.
+    A question is closed as a dismissal, with no answer recorded, and the thread that asked is told
+    it was withdrawn and why (forkWithdrawn on thread.user-input.dismiss): where its answer would
+    go when its turn waits on one, else as the lead's message. A live question of another provider
+    than Claude or Codex is left out, since it can be a form that would take the words as its value.
+    The first of an answer and a clear wins. Clients needed no change: they draw cards from the
+    thread's shell and requests.
+  tier: 3
+  files:
+    - apps/server/src/mcp/toolkits/message/forkClearWaitingCards.ts
+    - apps/server/src/orchestration-v2/forkWaitingCards.ts
+  shadows: []
+  watch:
+    - apps/server/src/mcp/McpHttpServer.ts
+    - apps/server/src/mcp/McpInvocationContext.ts
+    - apps/server/src/mcp/toolkits/core.test.ts
+    - apps/server/src/mcp/toolkits/message/handlers.ts
+    - apps/server/src/mcp/toolkits/message/tools.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/provider/AgentContextBudget.test.ts
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/shared/src/t3McpToolPresentation.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkNextSteps.test.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
 - id: fork-bot-crew-rules
   intent: >
     A bot's CREW.md (seeded in its folder with the owner's default limits: no push, pull

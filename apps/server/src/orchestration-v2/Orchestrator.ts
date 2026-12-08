@@ -247,6 +247,9 @@ import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { FORK_BOT_QUIET_REPLY, isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-coordinator-threads */
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { canWithdrawQuestion, withdrawnQuestionText } from "./forkWaitingCards.ts";
+/* fork:end fork-lead-clears-cards */
 
 const isMessageQuestionAnswer = Schema.is(
   Schema.Union([TrimmedNonEmptyString, Schema.NonEmptyArray(TrimmedNonEmptyString)]),
@@ -12409,7 +12412,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: `Runtime request ${command.requestId} is ${runtimeRequest.status}.`,
+          /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+          cause:
+            runtimeRequest.kind === "user_input" && runtimeRequest.decision === "cancel"
+              ? "This question was cleared before your answer arrived. Send it as a message instead."
+              : `Runtime request ${command.requestId} is ${runtimeRequest.status}.`,
+          /* fork:end fork-lead-clears-cards */
         });
       }
       if (runtimeRequest.responseCapability.type === "not_resumable") {
@@ -12845,6 +12853,69 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
   });
 
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  /** Closes a question as a dismissal does, with no answer recorded, and tells the thread that asked
+      why: in place of the answer its turn waits on, or as the lead's message when no turn waits. */
+  const dispatchForkQuestionWithdraw = Effect.fn("Orchestrator.dispatchForkQuestionWithdraw")(
+    function* (
+      command: Extract<OrchestrationV2Command, { readonly type: "thread.user-input.dismiss" }>,
+      withdrawn: NonNullable<typeof command.forkWithdrawn>,
+      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+      effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
+    ) {
+      const { commandId, threadId, requestId } = command;
+      const { request, item } = yield* projectionStore
+        .getRuntimeResponseContext(threadId, requestId)
+        .pipe(mapDispatchError(command));
+      yield* dispatchRuntimeRequestRespond(
+        { type: "runtime-request.respond", commandId, threadId, requestId, decision: "cancel" },
+        events,
+        effects,
+      );
+      const text = withdrawnQuestionText(withdrawn.because);
+      if (request?.responseCapability.type !== "live") {
+        const questions = item?.type === "user_input_request" ? item.questions : [];
+        return yield* dispatchMessage(
+          {
+            type: "message.dispatch",
+            commandId,
+            threadId,
+            messageId: MessageId.make(`fork-withdrawn:${requestId}`),
+            text: [...questions.map(({ question }) => `> ${question}`), text].join("\n\n"),
+            attachments: [],
+            createdBy: "agent",
+            creationSource: "mcp",
+            senderThreadId: withdrawn.by,
+            dispatchMode: { type: "queue_after_active" },
+          },
+          events,
+          effects,
+        );
+      }
+      const answers =
+        item?.type === "user_input_request"
+          ? Object.fromEntries(item.questions.map(({ id }) => [id, text]))
+          : {};
+      yield* Ref.update(effects, (pending) =>
+        pending.map((effect) =>
+          effect.request.type === "runtime-request.respond" &&
+          effect.request.requestId === requestId
+            ? {
+                ...effect,
+                request: {
+                  type: effect.request.type,
+                  providerSessionId: effect.request.providerSessionId,
+                  requestId,
+                  answers,
+                },
+              }
+            : effect,
+        ),
+      );
+    },
+  );
+  /* fork:end fork-lead-clears-cards */
+
   const dispatchThreadUserInputDismiss = Effect.fn("Orchestrator.dispatchThreadUserInputDismiss")(
     function* (
       command: Extract<OrchestrationV2Command, { readonly type: "thread.user-input.dismiss" }>,
@@ -12865,6 +12936,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: "This question has already been answered.",
         });
       }
+      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+      const withdrawn = command.forkWithdrawn;
+      if (withdrawn !== undefined && canWithdrawQuestion(request)) {
+        return yield* dispatchForkQuestionWithdraw(command, withdrawn, events, effects);
+      }
+      /* fork:end fork-lead-clears-cards */
       if (request.kind !== "user_input" || request.responseCapability.type !== "message") {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,

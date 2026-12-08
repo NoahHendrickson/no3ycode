@@ -38,6 +38,9 @@ import {
 
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../config.ts";
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
+/* fork:end fork-lead-clears-cards */
 import * as ProviderAdapterRegistry from "../../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadLaunchService from "../../orchestration-v2/ThreadLaunchService.ts";
 import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
@@ -326,6 +329,10 @@ it.effect("captures send_to_user results for providers that drop MCP outputs", (
         Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
         Layer.provideMerge(McpProviderSessions.layer),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
+        /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+        Layer.provide(Layer.mock(ProjectionStore.ProjectionStoreV2)({})),
+        Layer.provide(NodeCrypto.layer),
+        /* fork:end fork-lead-clears-cards */
       ),
     ),
   ),
