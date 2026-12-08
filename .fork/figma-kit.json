@@ -364,7 +364,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "a3eea92b17e0686d",
+    "hash": "602cc3ed90c9677d",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {

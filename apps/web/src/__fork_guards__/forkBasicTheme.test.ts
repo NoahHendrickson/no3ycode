@@ -135,7 +135,9 @@ describe("fork guard: fork-basic-theme", () => {
       shared.some(
         (rule) =>
           rule.selector.includes("[data-fork-thread-row]") &&
-          /border-radius:\s*var\(--fork-flat-radius\)/u.test(rule.body),
+          /border-radius:\s*var\(--fork-thread-radius, var\(--fork-flat-radius\)\)/u.test(
+            rule.body,
+          ),
       ),
     ).toBe(true);
     expect(shared.some((rule) => rule.selector.includes("[data-fork-stage-card-title]"))).toBe(

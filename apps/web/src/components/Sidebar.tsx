@@ -1566,6 +1566,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const sortable = props.sortable;
   // Rows a sweep will apply to take the selected fill, like upstream's.
   const isSwept = props.sweepAction !== null;
+  /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
+  const rowShape = threadRowShape({ variant, compact: props.compact === true });
+  /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
     threadRowSurfaceClassName({
       isActive: props.isActive,
@@ -1578,7 +1581,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       recedes: variant === "card" ? cardRecedes : shouldRecede,
       /* fork:end sidebar-v2-card-rows */
       /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
-      shape: threadRowShape({ variant, compact: props.compact === true }),
+      shape: rowShape,
       /* fork:end sidebar-v2-compact-cards */
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
       onOpenPair: props.onOpenSplitPair === true,
@@ -1833,6 +1836,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
         data-fork-status-section={props.inStatusSection === true ? "" : undefined}
         /* fork:end sidebar-v2-status-grouping */
+        /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme
+           A shelf row keeps the row corner; compact, it is a pill like the cards. */
+        data-fork-thread-shape={rowShape}
+        /* fork:end fork-cool-darker-theme */
         {...(fileDropHandlers ?? {})}
         className="list-none [content-visibility:auto] [contain-intrinsic-size:auto_36px]"
       >
