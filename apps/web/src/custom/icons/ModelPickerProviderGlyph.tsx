@@ -1,7 +1,7 @@
 /* The model picker's provider marks, see `.fork/customizations.yaml#fork-model-picker`.
    Codex's cloud masks a solid purple over a white patch that fills the prompt cutout; other
-   providers keep their instance icon. Hosts restyle the marks only through --fork-mark-ink,
-   --fork-mark-cutout and --fork-mark-size (Codex's alone through --fork-codex-mark-size). */
+   providers keep their instance icon. Hosts size the marks through
+   --fork-mark-size (Codex's alone through --fork-codex-mark-size). */
 import { ProviderDriverKind } from "@t3tools/contracts";
 import type { CSSProperties, JSX, ReactNode } from "react";
 
@@ -16,17 +16,17 @@ const MARK_SIZE = "var(--fork-mark-size, 1rem)";
 
 const CLAUDE_MARK_STYLE: CSSProperties = {
   width: MARK_SIZE,
-  fill: `var(--fork-mark-ink, ${CLAUDE_INK})`,
+  fill: CLAUDE_INK,
 };
 const CODEX_MARK_SIZE = `var(--fork-codex-mark-size, ${MARK_SIZE})`;
 const CODEX_MARK_STYLE: CSSProperties = { width: CODEX_MARK_SIZE, height: CODEX_MARK_SIZE };
-const CODEX_PATCH_STYLE: CSSProperties = { backgroundColor: "var(--fork-mark-cutout, #fff)" };
+const CODEX_PATCH_STYLE: CSSProperties = { backgroundColor: "#fff" };
 const CODEX_CLOUD_STYLE: CSSProperties = {
   maskImage: `url(${codexMarkUrl})`,
   maskSize: "contain",
   maskRepeat: "no-repeat",
   maskPosition: "center",
-  backgroundColor: `var(--fork-mark-ink, ${CODEX_INK})`,
+  backgroundColor: CODEX_INK,
 };
 
 function ClaudeCodeMark() {
@@ -83,12 +83,6 @@ export function ForkProviderMarkOr(props: {
     </span>
   );
 }
-
-/** The fork marks' brand colours, for a host that tints a surface behind them. */
-export const FORK_MARK_INK_BY_DRIVER: Partial<Record<ProviderDriverKind, string>> = {
-  [ProviderDriverKind.make("claudeAgent")]: CLAUDE_INK,
-  [ProviderDriverKind.make("codex")]: CODEX_INK,
-};
 
 export function ModelPickerProviderGlyph(props: {
   readonly entry: ProviderInstanceEntry;

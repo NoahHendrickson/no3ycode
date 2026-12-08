@@ -11,8 +11,6 @@ const RESOLVED_VIRTUAL_ID = "\0" + VIRTUAL_ID;
 export const SPLIT_STATIC_FILES = new Set([
   "theme.custom.basic.css",
   "theme.custom.glass.css",
-  "theme.custom.glass-surfaces.css",
-  "theme.custom.glass-stage.css",
   "theme.custom.inlet.css",
   "theme.custom.inlet-composer.css",
   "theme.custom.inlet-menus.css",
@@ -55,8 +53,6 @@ export const post = [];
 import palettesBasic from ${ref("theme.custom.palettes.css", "fork-palette-part=basic")};
 import glassBase from ${ref("theme.custom.glass.css", "fork-palette-raw")};
 import palettesGlass from ${ref("theme.custom.palettes.css", "fork-palette-part=cool-darker")};
-import glassSurfaces from ${ref("theme.custom.glass-surfaces.css", "fork-palette-raw")};
-import glassStage from ${ref("theme.custom.glass-stage.css", "fork-palette-raw")};
 import inletBase from ${ref("theme.custom.inlet.css", "fork-palette-raw")};
 import inletComposer from ${ref("theme.custom.inlet-composer.css", "fork-palette-raw")};
 import inletMenus from ${ref("theme.custom.inlet-menus.css", "fork-palette-raw")};
@@ -69,7 +65,7 @@ import interfaceSize from ${ref("theme.custom.interface-size.css", "fork-palette
 export const enabled = true;
 export const palettes = {
   basic: [basicBase, palettesBasic],
-  "cool-darker": [glassBase, palettesGlass, glassSurfaces, glassStage],
+  "cool-darker": [glassBase, palettesGlass],
   inlet: [inletBase, inletComposer, inletMenus, inletPeek, inletBlack, palettesInlet],
 };
 export const post = [focusRings, interfaceSize];

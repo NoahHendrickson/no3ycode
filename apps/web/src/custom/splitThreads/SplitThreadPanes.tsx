@@ -674,7 +674,7 @@ export function SplitThreadPanes(props: {
   });
   return (
     <>
-      {/* Above every pane, so a split's panes and the stage cards start level under it. */}
+      {/* Above every pane, so a split's panes start level under it. */}
       <CollapsedThreadTabs paneThreadRefs={split ? [layout.left, layout.right] : NO_PANE_THREADS} />
       <div
         data-fork-thread-panes=""

@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off
 /* Fork guard, see `.fork/customizations.yaml#fork-collapsed-thread-tabs`. A sync that drops
-   the mount, the header-inset rule or the selected glass loses the tabs or their look. */
+   the mount or the header-inset rule loses the tabs or their place. */
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
@@ -13,7 +13,6 @@ function readSibling(relativePath: string): string {
 const panes = readSibling("../custom/splitThreads/SplitThreadPanes.tsx");
 const strip = readSibling("../custom/CollapsedThreadTabs.tsx");
 const theme = readSibling("../theme.custom.css");
-const glassSurfaces = readSibling("../theme.custom.glass-surfaces.css");
 const sidebar = readSibling("../components/Sidebar.tsx");
 const panelControls = readSibling("../components/chat/PanelLayoutControls.tsx");
 
@@ -66,23 +65,5 @@ describe("fork guard: fork-collapsed-thread-tabs", () => {
     expect(strip).toContain("openSidebarThreadMenu(threadRef, position)");
     expect(strip).toContain("settleAndAdvance(threadRef)");
     expect(sidebar).toContain("if (!isMobile) setSidebarOpen(true);");
-  });
-
-  it("dresses the selected tab and project in the selected card's glass", () => {
-    const start = glassSurfaces.indexOf("fork:begin fork-collapsed-thread-tabs");
-    const block = glassSurfaces.slice(
-      start,
-      glassSurfaces.indexOf("fork:end fork-collapsed-thread-tabs"),
-    );
-    expect(start).toBeGreaterThan(-1);
-    expect(block).toContain('[data-fork-thread-tab][data-active="true"]');
-    expect(block).toContain("[data-fork-segmented-tab][data-pressed]");
-    for (const token of [
-      "--fork-glass-selected-shadow",
-      "--fork-glass-selected-glint",
-      "--fork-glass-dark-edge",
-    ]) {
-      expect(block).toContain(`var(${token})`);
-    }
   });
 });

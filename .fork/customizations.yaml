@@ -1966,7 +1966,7 @@
     from before the cut is never read.
     Settings › Appearance › Theme shows Basic, Glass and Inlet as cards
     (custom/ForkThemePicker.tsx) with the picked theme's own rows below:
-    Basic's new agent background, Inlet's colour, Glass's picture and depth.
+    Basic's new agent background, Inlet's colour, Glass's picture.
     index.html pre-paints the appearance's base.
     Header rows (workspace, panels, tab strip, sidebar) are 44px rather than 52,
     and the desktop moves the macOS window buttons onto that axis over the fork's
@@ -2043,22 +2043,17 @@
     palette that carries the wallpaper vibrancy
     (fork-cool-darker-sidebar-vibrancy) — hence the name. The label is Glass;
     the storage id and fence ids stay "cool-darker", a persisted preference.
-    Same cool-gray family (barely cool, not blue-slate). Chat stage #141618
-    (well below Westworld's #26272c); sidebar #181b1e; composer vessel
-    #222629 (a step above the sidebar so the control row contrasts); prompt
-    surface + context chips #282d30. Stage --card/--popover stay at #1c1f22, one
-    step above the sidebar, so menus and popovers float over the panel rather
-    than merging into it. The ladder moves as a unit — every surface
-    shifts by the same per-channel amount — so the steps between surfaces are
-    fixed and the floor is the only thing that travels. It sits 6 below its
-    first cut, having gone 14 down and then 8 back up once the glass sidebar
-    made the stage read as a hole beside it. Must not alter Westworld, Neutral
+    It has one look, the owner's Flat Glass: an opaque neutral ladder of
+    #1d1d1d under flattened 4/8/12/16% white washes, so cards, composer, chips
+    and borders blend with the stage and the unfocused macOS sidebar. The 3D
+    glass setting and its Full look were removed (owner, 2026-12-08); a stored
+    t3code:fork:glass-3d:v1 is ignored. Must not alter Westworld, Neutral
     Dark, Neutral Darker, or default Dark fills.
 
     Same fork palette overlay as Westworld (t3code:fork-theme = cool-darker,
     upstream theme = dark, data-fork-theme="cool-darker"). Palette tokens
     live in theme.custom.palettes.css (two-block stage + v2 panel). index.html
-    pre-paints #141618.
+    pre-paints #1d1d1d.
 
     The sidebar's project chrome — the Projects row, the recent-projects
     strip's + marks, each project and status section header, and each
@@ -2070,68 +2065,32 @@
     cards read a step brighter: receded (Idle, Done) titles at 80% and every
     card's second line at 75% (owner, 2026-12-05).
 
-    On Flat (glass-3d off), search placeholders — the threads panel's bar and
-    every menu or combobox search, such as "Search folders" — are white at
-    50%, the composer's whisper, where other fields keep the opaque #8a8a8a.
-    The card inks above apply on Full 3D too, like the rest of the quiet ink.
+    Search placeholders — the threads panel's bar and every menu or combobox
+    search, such as "Search folders" — are white at 50%, the composer's
+    whisper, where other fields keep the opaque #8a8a8a. The composer control
+    row's ink is a 57% white wash; the new-agent draft keeps its own white
+    ink. The collapsed thread tab strip takes a divider along its foot in the
+    sidebar seam's grey.
 
-    The thread you are on is a pane of glass (Figma 532:6527): a hairline
-    glint on the top and bottom runs, a dark 1px halo, soft inner sheens, and
-    a reflection just inside the edges tinted by the icons in the card.
+    The open thread's sidebar card is a pane of glass (Figma 532:6527): a
+    hairline glint on the top and bottom runs, a dark 1px edge and halo, soft
+    inner sheens, and a reflection just inside the edges tinted by the icons
+    in the card. It is the one look kept from 3D glass (owner, 2026-12-08),
+    so it stays on thread cards: Projects and Coordinators rows, tabs and
+    chips keep their flat fills.
 
-    The composer, the chips above it, the menus they open and the composer's
-    model and effort menu are the same glass: the halo, the glint and the
-    sheens. The menus also take the reflection; the composer cannot, since
-    it may not carry a backdrop-filter. Composer popups are found by the
-    data-chat-composer-floating-layer upstream already stamps on them; the
-    fork's own popups that are not composer layers (the draft's project
-    menu, the thread sort and settings menus, the thread
-    details card) carry data-fork-glass-rim. The selected segment of every
-    segmented toggle group (tabs, and the pickers drawn as tabs) and of the
-    fork's SegmentedTabs is one more chip of it, as is the design panel's
-    segment strip, which stamps SegmentedTab's marker; outline pickers and a
-    lone segmented Toggle keep their look. The rules live in
-    theme.custom.glass-surfaces.css, loaded after the palettes sheet.
-    The send button (Figma 467:22121) has a translucent white face, white
-    glyph and bright inset rim. Its highlight hues follow the existing
-    wallpaper-derived --fork-popup-glass-floor, lifted in lightness and
-    chroma to reflect light instead of the panel's dark tint; the palette's
-    fallback applies when wallpaper sampling is unavailable. The floor exists
-    only under desktop vibrancy, so the reads carry a neutral fallback that
-    keeps send's rim, in white, on web and non-macOS Glass. Static shadows
-    approximate Figma's refraction without a backdrop filter. The shared
-    send stamp covers expanded, collapsed-phone and dictation slots while
-    preserving their geometry and touch targets. Disabled keeps upstream's
-    opacity and still draws the glass rim, because an empty prompt leaves
-    send disabled.
-    Stop shares the glass geometry with red-only rim and inner highlights,
-    a translucent red face and white glyph so interrupt remains visually
-    distinct from send regardless of the wallpaper.
-    Page segmented tabs (Usage, Automations triggers) use the Code / Chat
-    switch's 12px track with a 10px chip, not upstream's 4px.
   tier: 2
   files:
     - apps/web/src/custom/forkTheme.ts
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
-    - apps/web/src/theme.custom.glass-surfaces.css
   watch:
     - apps/web/src/components/settings/SettingsPanels.tsx
     - apps/web/index.html
-    # Fenced data-fork-glass-rim on the details card.
-    - apps/web/src/components/chat/ThreadDetailsCard.tsx
-    # Fenced data-fork-thread-card-actions on the row's hover actions cell.
+    # Fenced data-fork-thread-list and data-fork-thread-card-actions; upstream's
+    # data-thread-item and aria-current, which the open card keys on.
     - apps/web/src/components/Sidebar.tsx
-    # Imports the glass surfaces sheet after the palettes sheet (fenced).
-    - apps/web/src/main.tsx
-    # Stamps data-chat-composer-floating-layer on every composer popup, which
-    # the glass rim keys on.
-    - apps/web/src/components/chat/composerEventScope.ts
-    # Send and stop stamps the glass button rules key on.
-    - apps/web/src/components/chat/ComposerPrimaryActions.tsx
-    - apps/web/src/components/chat/ChatComposer.tsx
-    - apps/web/src/custom/voice/ForkDictationControl.tsx
-    # Stamps the slot and variant the selected-tab rules key on.
+    # Stamps the slot and variant the segmented-tab rules key on.
     - apps/web/src/components/ui/toggle.tsx
     - apps/web/src/components/ui/toggle-group.tsx
     # Stamps data-fork-segmented-tabs and data-fork-segmented-tab.
@@ -2140,7 +2099,6 @@
     - apps/web/src/custom/designMode/panel/DesignPanelLayoutControls.tsx
   verify:
     - apps/web/src/__fork_guards__/forkCoolDarkerTheme.test.ts
-    - apps/web/src/__fork_guards__/forkGlassSurfaces.test.ts
     - apps/web/src/custom/forkTheme.test.ts
 
 - id: fork-cool-darker-sidebar-vibrancy
@@ -2198,10 +2156,7 @@
     always appear together.
 
     While it floats it paints an opaque neutral #262626 rather than falling back
-    to the palette's #181b1e. Opaque is the point of the gate; the cool cast is
-    not, and against neighbouring surfaces that are all the neutral glass tint it
-    read as a different material instead of the same panel with its glass
-    suspended. #262626 is 88% of the neutral tint over the material's ~99
+    to the palette's own opaque fill. Opaque is the point of the gate. #262626 is 88% of the neutral tint over the material's ~99
     sample, the earlier fallback's derivation moved onto the new tint. It sits
     darker than the docked panel on purpose: 88% is the opacity at which
     overlapping transcript text stops reading through.
@@ -2254,7 +2209,7 @@
     Windows 11 keep whole-window vibrancy. The CSS in theme.custom.palettes.css
     gates on that marker rather
     than on the palette. A web, remote, Linux or Windows client running Cool
-    Darker therefore keeps the solid #181b1e panel instead of punching
+    Darker therefore keeps the solid #1d1d1d panel instead of punching
     transparent holes into an opaque window. forkTheme.ts drives it from
     syncForkPaletteFromStorage, outside the synchronous chrome repaint, because
     it is an async IPC round trip.
@@ -2362,7 +2317,7 @@
     control to a featureless white pill.
 
     `.bg-card` gets the same class treatment but a wash rather than a clear:
-    --card is an opaque #1c1f22 and about thirty components paint it inside the
+    --card is opaque and about thirty components paint it inside the
     inset, the right panel's "Open a surface" tiles most visibly, each reading as
     a rectangle of missing wallpaper. 5% white, so the glass cards read as one
     kind of surface, and scoped to the inset because the
@@ -2410,9 +2365,9 @@
     pseudo-elements stay invisible to the search.
 
     Hover and selected fills under glass are white washes, not the palette's
-    opaque cool --accent: the stage is a neutral tint with the wallpaper's
+    opaque --accent: the stage is a neutral tint with the wallpaper's
     cast, the cards are washes and the popups stand on the warm floor, so an
-    opaque #282d30 on any of them reads as a bluish slab instead of the
+    opaque fill on any of them reads as a slab instead of the
     surface lifting. The glass root block and the docked panel block both
     restate --accent (and the header pills' --fork-pill-hover) as
     rgb(255 255 255 / 8%), which lands on the stage where the opaque token
@@ -2529,11 +2484,10 @@
 
     Around the card the stage takes the panel's colour through one shared
     token: --fork-glass-panel, declared in the palettes sheet beside the v2
-    panel's --sidebar once per client (#181b1e opaque, the
+    panel's --sidebar once per client (#1d1d1d opaque, the
     --fork-glass-panel tint under the glass marker), so a retuned panel moves the gutter
-    and the frost floor with it. Two inset rules because the two clients
-    paint it differently — an opaque colour, or a gradient over the cleared
-    inset, since an opaque fill under the marker would cover the material;
+    with it. An opaque stage is already that colour; under the marker it is a
+    gradient over the cleared inset, since an opaque fill would cover the material;
     a draft has no transcript to keep legible, which is the only reason the
     stage's reading value exists, so meeting the panel's alpha costs
     nothing the vibrancy guard protects. The v2 container's seam takes the
@@ -2544,11 +2498,9 @@
     wallpaper down the seam.
 
     The draft composer's fills are restated on the overlay every composer
-    element descends from, the way Westworld's draft does, and settled
-    lighter than the frame's (vessel white 16%, well rgb(30 30 30) at 50%):
-    vessel white 5%, pills none with 8% on hover, well black 41% so the text
-    area reads darker than the control row, hairline white 24% with 38% on
-    focus, the control row's ink white 80% and the effort label white 65%.
+    element descends from, in the palettes sheet. The baked frost below is for
+    window vibrancy only; an opaque stage (web, Liquid Glass) blurs the
+    picture with a real backdrop-filter.
 
     The frost is BAKED, not filtered. A backdrop-filter cannot do this under
     the desktop glass — the renderer blurs the picture in its own composite
@@ -2568,9 +2520,8 @@
     `cover` crop on the same box lands every pixel of the blurred copy on
     its sharp twin. Beneath the twin is the stage as it reads on screen
     (--fork-glass-frost-floor, on the chat view so the header's hosts
-    inherit it too: --fork-glass-panel on an opaque client,
-    fork-glass-floor-color's measured --fork-popup-glass-floor under the
-    desktop glass, so the composer carries the wallpaper's cast like the
+    inherit it too: fork-glass-floor-color's measured
+    --fork-popup-glass-floor, so the composer carries the wallpaper's cast like the
     stage around it rather than reading as a neutral slab), and on top is
     the host's own wash. One recipe, one rule: the hosts differ only in the
     wash, the radius they clip at and whether they carry the fade mask, and
@@ -2650,12 +2601,11 @@
     Basic's backgrounds (fork-basic-theme). Any other pick stands the whole
     stage down, so a draft paints on the started thread's stage with the
     composer still centred, and BasicNewAgentBackdrop draws the pick there,
-    the texture in Glass's stage and ink. Over the opaque pictures (Mountain
+    the texture on its own #141618 ground, darker than the stage. Over the opaque pictures (Mountain
     Dither, Jolly Petal, which stamp data-fork-opaque-backdrop) the composer,
-    its pills and the popups wholly inside the picture share a translucent
-    white tint (--fork-glass-picture-tint, white 24%, with the prompt box a
-    step brighter at 10% white over it) with a real backdrop-filter
-    blur, which does reach the screen there because no wallpaper sits under
+    its pills and the launchpad cards take a real backdrop-filter blur, and
+    the popups wholly inside the picture the same blur under a grey tint
+    (--fork-glass-picture-menu-tint), which does reach the screen there because no wallpaper sits under
     it (checked in the desktop app, 2026-11-19); the vibrancy guard's
     no-filter rule exempts only this state. Dither and the texture leave
     wallpaper under the composer, so they keep the native glass. Device-local
@@ -2670,6 +2620,9 @@
     - apps/web/src/custom/forkGlassPopupCutout.ts
     # The background pick: storage, the root attribute the sheet gates on.
     - apps/web/src/custom/forkGlassNewAgentPicture.ts
+    # Device-local settings the root carries as an attribute.
+    - apps/web/src/custom/forkRootSetting.ts
+    - apps/web/src/custom/forkRootSetting.test.ts
   watch:
     # @imports the sheet at its top, after Westworld's, and names
     # --fork-glass-panel beside the v2 panel's --sidebar.
@@ -2691,96 +2644,6 @@
   verify:
     - apps/web/src/__fork_guards__/forkGlassNewAgentStage.test.ts
     - apps/web/src/custom/forkRootSetting.test.ts
-
-- id: fork-glass-stage-card
-  intent: >
-    Under Glass every thread sits on the new-agent draft's stage, not only an
-    empty draft: the chat view is a rounded card 8px inside the stage, the
-    gutter round it takes the panel's colour (--fork-glass-panel) and the
-    seam between panel and gutter goes, so the panel and the gutter read as
-    one surface with the card set into it. Holds with the draft picture
-    switched off; while the picture is on, it paints over this card.
-
-    The card's inset is declared once at the Glass root
-    (--fork-glass-card-inset, 8px, and --fork-glass-card-inset-left, which
-    follows it) in the palettes sheet, outside the draft picture's and the
-    3D switches; the card, the picture,
-    its frost copies and custom/forkGlassPopupCutout.ts all read those two
-    tokens. Beside a docked sidebar the left is 3px, not 8px, and the
-    sidebar's groups give up their right padding (the list to 0 beside its
-    6px scrollbar gutter, the top rows and the Projects row to 6px), so
-    every row ends 10px from the card against 8px from the window. Not
-    closer: the chat view's ancestors clip at its edge, and under ~3px the
-    card's halo is cut off on that side; the gutter holds the scrollbar's
-    width whether or not it shows.
-
-    The card is a pane of the selected thread card's glass: a dark 1px halo,
-    a device-pixel glint along the top and a dimmer one along the foot, a
-    faint side hairline and soft sheens over a white 4% wash, all on the
-    chat view's ::before. Under the desktop glass the inset paints the gutter at the
-    panel's alpha and the card adds --fork-glass-card-alpha of the same tint,
-    compositing back to the stage's reading value, and carries the stage ramp
-    to the panel's alpha at the
-    floor where a transcript is masked. That ramp's top layer is
-    --fork-glass-stage-dither, a static tile of ±1-level binary noise: over
-    the material the ramp spans only a few 8-bit levels and, undithered,
-    paints as horizontal bands. The right panel and terminal drawers
-    are the chat view's siblings and sit in the gutter beside the card.
-
-    Loaded from main.tsx after the palettes sheet, so the gutter wins its tie
-    with the stage ramp on source order.
-
-    The Automations page (custom/scheduled/ScheduledPage.tsx) sits on the
-    same card: its root carries data-fork-stage-card, which the card, gutter,
-    seam and docked-sidebar rules take alongside the chat view. Its title
-    sits 16px inside the card and its scroll area is inset to the card, so
-    rows never scroll across the gutter. Settings and Usage keep the flat
-    stage.
-
-    The content sits inside the card rather than on its edge. The header
-    keeps the shared topbar height, centred 26px down the window on the
-    traffic lights' and the sidebar toggle's axis, which leaves the title
-    7px inside the card's 8px top inset. The title sits 16px in from the
-    card's left (sidebar open, wide window), the header's fixed controls
-    16px in from its right, and the composer 20px off its foot, its floor
-    dropped on every client since the cutoff mask already ends the
-    transcript above it. The docked details card keeps the layout's own
-    placement (threadDetailsCardLayout.ts), which its lane and overlap checks
-    are computed from. The controls' and the title's offsets do not apply
-    under Windows' window-controls overlay, which sets its own.
-
-    The right panel sits in the gutter beside the card, so under the desktop
-    glass it adds the card's alpha over the gutter and composites back to
-    the stage's reading value. On an opaque client the chat's structural
-    bg-background layers (the workspace root, the header, the messages
-    wrapper) clear so the gutter shows; slotted form controls keep their
-    fills. While a desktop tab floats over the chat the chat view gives up
-    its stacking context, as the picture sheet does, so the tab's chrome
-    stays above the webview. A split's panes each sit on their own card, so
-    the line between them (fork-split-threads) is hidden (its drag area stays), and the right card
-    keeps only 3px (its halo's reach) off its pane while the pane overlaps the
-    left one's gutter by 3px: the cards stand as far apart as from the window.
-  tier: 2
-    Upstream's embedded side chat sits in the right panel, which supplies
-    the card's tint and wash, so under the desktop glass its own nested
-    card paints no fill.
-  files:
-    - apps/web/src/theme.custom.glass-stage.css
-    # The Automations page's card host and its named title and body.
-    - apps/web/src/custom/scheduled/ScheduledPage.tsx
-  watch:
-    # Imports the sheet after the palettes sheet (fenced).
-    - apps/web/src/main.tsx
-    # The root the card paints on, the workspace root and the bg-background
-    # fills it clears.
-    - apps/web/src/components/ChatView.tsx
-    # The right panel's data-preview-panel-mode root, which takes its own
-    # fill beside the card.
-    - apps/web/src/components/preview/PreviewPanelShell.tsx
-    # --workspace-topbar-height and the controls group's top/right variables.
-    - apps/web/src/index.css
-  verify:
-    - apps/web/src/__fork_guards__/forkGlassStageCard.test.ts
 
 - id: fork-inlet-theme
   intent: >
@@ -3286,7 +3149,7 @@
   intent: >
     /usage is a workspace page in the main panel, as /scheduled is, rather
     than upstream's modal over the last thread: the page shell is the
-    sidebar inset with Glass's stage card and the workspace header (no close
+    sidebar inset with the stage card stamp Inlet reads and the workspace header (no close
     button), and mainAppLocation counts /usage as a utility page (Back in the
     sidebar footer) instead of an app modal, so the chat layout renders it
     in place of the thread. The sidebar footer's Usage icon navigates there. Upstream's return-location browser test closes
@@ -5671,9 +5534,7 @@
     verbatim and both shadows keep upstream's relative imports. Reaches every
     entry point through ProviderModelPicker (composer and Settings). Provider
     scopes sit in a horizontal top segmented Tabs strip above the search field,
-    model list, and traits panel. Under Glass
-    (theme.custom.glass-surfaces.css), at Full 3D the selected provider tab
-    wears the segmented tabs' glass chip. An editable select whose one value is
+    model list, and traits panel. An editable select whose one value is
     already in force (Cyber Access for a login without Daybreak) offers no
     choice (composerModelTraits' offersChoice): it gets no row and stays out of
     the trigger label, the stored selection is untouched, and a model with
@@ -5697,7 +5558,6 @@
     - apps/web/src/custom/icons/ModelPickerProviderGlyph.tsx
     - apps/web/src/custom/assets/codex-mark.png
     - apps/web/src/theme.custom.css
-    - apps/web/src/theme.custom.glass-surfaces.css
   shadows:
     - apps/web/src/components/chat/ProviderModelPicker.tsx
     - apps/web/src/components/chat/ModelPickerContent.tsx
@@ -5831,50 +5691,6 @@
     - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2Helix.test.ts
-
-- id: fork-glass-3d
-  intent: >
-    Settings → Appearance → Interface → 3D glass (shown only under Glass)
-    switches between Full 3D and Flat. Full 3D (default): the stage card a
-    thread sits in (fork-glass-stage-card) and the glints, sheens and halos
-    on selected rows, chips, tabs, the send/stop buttons and popups
-    (theme.custom.glass-surfaces.css). Flat (`off`): the flat stage and
-    fills without the 3D card/surfaces layer. The lighter tint (#214) and
-    everything else stays in every mode. The setting stamps
-    data-fork-glass-3d="off" on the root before first render (absent at Full
-    3D). The sheets nest under parents that carry the gate through a
-    zero-specificity :where(): both stage and surfaces skip Flat. & takes a
-    parent's specificity, so every rule ranks as it did flat. The card-inset
-    and radius tokens are shared with the new-agent picture and live in the
-    palettes sheet, outside the setting, with a rule that returns the
-    picture's corners to 8px in Flat. Both Glass settings are configurations
-    of custom/forkRootSetting.ts: device-local (localStorage) like the
-    palette, and Restore defaults resets them. The macOS traffic-light
-    position from #203 is theme-independent and stays.
-    In Flat, with no card to edge the column, the collapsed thread tab
-    strip takes a divider along its foot in the sidebar seam's grey.
-    Flat's composer control row reads its ink as a 57% white wash (what
-    the solid #a6a6a6 fallback was over the lift-2 vessel). The new-agent
-    draft hero keeps its own white ink.
-  tier: 4
-  files:
-    - apps/web/src/custom/forkGlass3d.ts
-    - apps/web/src/custom/forkRootSetting.ts
-    - apps/web/src/custom/forkRootSetting.test.ts
-    - apps/web/src/theme.custom.palettes.css
-    - apps/web/src/theme.custom.glass-stage.css
-    - apps/web/src/theme.custom.glass-surfaces.css
-    - apps/web/src/theme.custom.glass.css
-  shadows: []
-  watch:
-    # Fenced import and initializer call.
-    - apps/web/src/main.tsx
-    # Fenced import, state, restore-defaults entry and the Interface row.
-    - apps/web/src/components/settings/SettingsPanels.tsx
-    - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
-  verify:
-    - apps/web/src/__fork_guards__/forkGlass3d.test.ts
-    - apps/web/src/custom/forkRootSetting.test.ts
 
 - id: mobile-current-checkout-branch
   intent: >
@@ -6979,9 +6795,8 @@
     is the one surface: it is built with the vibrancy material, its palette
     sync paints its own window (fork-cool-darker-sidebar-vibrancy) and its
     floor colour samples the wallpaper under it (fork-glass-floor-color);
-    surface.ts stamps data-fork-side-chat on the root, and the stage card
-    fills the window with no gutter, corners or rim
-    (theme.custom.glass-stage.css). Hiding sends the fresh-chat signal
+    surface.ts stamps data-fork-side-chat on the root, where Inlet drops its
+    frame. Hiding sends the fresh-chat signal
     (forkDesktopBridge sideChat.onFresh): a draft is kept as it is — empty is
     already fresh, and typed text waits for the next open — and any other
     chat reloads the window back to `/`. ⌘N starts another draft in place.
@@ -7017,10 +6832,9 @@
     - apps/web/src/routes/__root.tsx
     - apps/web/src/appInit.tsx
     - apps/web/src/hooks/useSettings.ts
-    # Its Glass: the per-window material, the full-window card and the headline.
+    # Its Glass: the per-window material and the headline.
     - apps/desktop/src/fork/ForkSidebarVibrancy.ts
     - apps/desktop/src/fork/ForkGlassState.ts
-    - apps/web/src/theme.custom.glass-stage.css
     - apps/web/src/overrides/components/chat/DraftHeroHeadline.tsx
   verify:
     - apps/web/src/__fork_guards__/forkSideChat.test.ts
@@ -7382,10 +7196,8 @@
 - id: fork-settings-glass
   intent: >
     Settings on Glass wears the same controls as the rest of the app. Its
-    menus, popovers, selects and comboboxes open on the composer popups'
-    glass rim (halo, glint ring, sheens, 12px corners, 8px rows); its outline
-    buttons and select triggers are the composer's chips, outline toggles and
-    destructive-outline excepted; its groups take the stage card's 5% white
+    outline buttons and select triggers are the composer's chips, outline toggles and
+    destructive-outline excepted; its groups take the stage's 5% white card
     wash under desktop vibrancy instead of upstream's 40% --card, which
     composited darker than the stage; and its active section is drawn as the
     sidebar's selected row. Settings opens as upstream's route modal
@@ -7393,16 +7205,12 @@
     modal is a glass popup itself (the popup recipe and its cutout), the
     stage's bg-background clear and card wash reach into it, and its docked
     section nav drops bg-sidebar to stand on the same glass (below md the
-    nav is an overlay and keeps it). The chips' fill and hover hold with 3D
-    glass off (palettes sheet); only Full 3D drops their hairline for the rim, so below
-    it they keep upstream's --input edge and never vanish into the card.
-    These sit in Tailwind's utilities layer at the replaced utilities' weight,
-    so the trigger's focus and invalid borders still win; their halo and light, like the rim, need Full 3D
-    (glass surfaces sheet). The popups portal out of the page, so the open
-    Settings route stamps data-fork-settings on the root (a :root:has() would
-    put the whole document on the invalidation path), and the rim's Settings
-    arm sits in :where() so it adds no weight to the rim rules, which nest
-    under one copy of the rim's popup list. Glass only; every other palette
+    nav is an overlay and keeps it). The chips keep upstream's --input edge,
+    so they never vanish into the card. Their rules sit in Tailwind's
+    utilities layer at the replaced utilities' weight, so the trigger's focus
+    and invalid borders still win. The open Settings route stamps
+    data-fork-settings on the root (a :root:has() would put the whole document
+    on the invalidation path). Glass only; every other palette
     keeps upstream's Settings. Scoped to Settings because that is the surface
     that was audited, not because the look is Settings-specific: dialogs and
     the diff and PR panels still wear upstream's controls, and widening this
@@ -7410,7 +7218,6 @@
   tier: 4
   files:
     - apps/web/src/custom/forkSettingsGlass.ts
-    - apps/web/src/theme.custom.glass-surfaces.css
     - apps/web/src/theme.custom.palettes.css
   shadows: []
   watch:
@@ -8007,7 +7814,7 @@
   intent: >
     While the desktop sidebar is collapsed, a row above the thread panes
     (SplitThreadPanes mounts it once, spanning a split and the right panel, so
-    every pane and stage card starts level under it) shows the threads that are Working, Completed or Need input as tabs,
+    every pane starts level under it) shows the threads that are Working, Completed or Need input as tabs,
     ordered Needs input, Completed, Working. A three-dot menu between the
     project switcher and the tabs checks which statuses show (Needs input,
     Completed, Working, Idle; the first three by default, persisted per
@@ -8054,10 +7861,9 @@
     sidebar. Headers drop the collapsed-sidebar inset and keep their
     breadcrumb, and a lone pane's window-fixed panel controls move down to its
     header row (split and floating panes contain their own); the native window
-    controls' inset (Windows/Linux overlay) stays with the strip. Under Glass's
-    stage cards the panes tuck the card's 8px top inset under the row's empty
-    foot (--fork-thread-tabs-overlap), so a card sits as far below the tabs as
-    they sit below the window's top. In a split, its two
+    controls' inset (Windows/Linux overlay) stays with the strip. Under
+    Inlet the panes tuck their panel's top margin under the row's empty foot
+    (--fork-thread-tabs-overlap). In a split, its two
     threads share one capsule, both selected, left then right (every split
     puts the thread it was made from on the left), in place of the first of
     them to hold a tab (else leading the row), under any project filter and
@@ -8070,11 +7876,7 @@
     keeps its tab until its thread's shell arrives. It renders only while the desktop sidebar is collapsed, never on
     mobile; under an open sidebar a render-nothing observer keeps feeding the
     Completed-hold tracker, so a thread that comes to rest there is still held
-    when the sidebar collapses. Under Glass the open thread's tab and the chosen project wear the
-    selected thread card's glass (selected shadow, glint, dark edge) unless
-    3D glass is off, and every tab's provider mark sits white on a 20px glass
-    disc of its provider's colour (Claude terracotta, Codex purple, else a
-    neutral wash), concentric with the tab's left end. Unselected tabs have no fill. Hovering a tab (or
+    when the sidebar collapses. Unselected tabs have no fill. Hovering a tab (or
     focusing into it) fades its title under two actions: a check that
     settles through the sidebar's own settleAndAdvance path, shown only where
     the server supports settlement, and a three-dot button (or right-click)
@@ -8098,7 +7900,6 @@
     - apps/web/src/custom/sidebarActionsBridge.ts
     - apps/web/src/custom/SegmentedTabs.tsx
     - apps/web/src/theme.custom.css
-    - apps/web/src/theme.custom.glass-surfaces.css
   shadows: []
   watch:
     - apps/web/src/components/ui/sidebar.tsx
@@ -8109,7 +7910,6 @@
     - apps/web/src/components/chat/PanelLayoutControls.tsx
   verify:
     - apps/web/src/__fork_guards__/forkCollapsedThreadTabs.test.ts
-    - apps/web/src/__fork_guards__/forkGlass3d.test.ts
     - apps/web/src/custom/collapsedThreadTabsModel.test.ts
 
 - id: fork-sidebar-rail-accent
@@ -8136,7 +7936,7 @@
     the real sidebar down beneath it as a floating card, like a dropdown menu.
     The panel stays collapsed throughout: no cookie write, no layout push, and
     the floating toggle and collapsed thread tabs stay mounted. The card sits
-    14px off the window's left (clear of the stage card's 8px edge; nearer
+    14px off the window's left (nearer
     the edge where the toggle is, so the tail clears the corner), just under
     the toggle with a short tail centred on its glyph, and 60% of the run to
     8px off the window's bottom, floating
@@ -8171,7 +7971,6 @@
     - apps/web/src/custom/sidebarPeek.ts
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
-    - apps/web/src/theme.custom.glass-surfaces.css
   shadows: []
   watch:
     # Fenced: store subscription, the panel's peek prop, the wrapper attribute,
@@ -8331,9 +8130,8 @@
     data-fork-has-stage-card, data-fork-has-thread-tabs and
     data-fork-draft-hero-shown, all from stable module-level refs so a render
     never re-stamps :root; ChatView (fenced) stamps its column with
-    data-fork-draft-hero and marks its workspace root and messages wrapper,
-    which MessagesTimeline (fenced) stamps data-fork-has-rows while it
-    renders rows. The docked
+    data-fork-draft-hero and marks its workspace root and messages wrapper.
+    The docked
     details panel and the find bar (fenced) stamp their column with
     data-fork-has-docked-details and data-fork-has-find-bar. The fork's own
     markup carries data-fork-thread-list (Sidebar, fenced),
@@ -8362,7 +8160,6 @@
   verify:
     - apps/web/src/__fork_guards__/forkStageStamps.test.ts
     - apps/web/src/__fork_guards__/forkGlassNewAgentStage.test.ts
-    - apps/web/src/__fork_guards__/forkGlassStageCard.test.ts
 
 - id: fork-inlet-black-texture
   intent: >
@@ -8802,8 +8599,7 @@
     clears it. Filter narrows to chosen status sections and, where
     the bot's threads span more than one, to chosen projects; a filtered button draws pressed.
     The filter and sort menus are the sidebar Threads header's sort and settings menus over
-    again: hung from their buttons on Inlet with the one-shape morph (fork-inlet-theme), the
-    glass rim on Glass, and the sort menu shaped as the sidebar's (data-fork-thread-sort).
+    again: hung from their buttons on Inlet with the one-shape morph (fork-inlet-theme).
     Search and filter are held per bot for the session only (botThreadsPanelStore
     useBotThreadsViewStore), outside the panel because it remounts as the bot's threads open, and
     never saved, so a filter cannot hide threads after a restart. Sort orders the rows inside
@@ -9580,10 +9376,9 @@
     the app's real components (apps/web/src through the override tree, never
     copies). Its preview stores Basic before any app module loads, loads exactly
     main.tsx's stylesheets in main.tsx's order, runs main.tsx's theme startup
-    (applyForkMarker, initializeForkTheme, initializeForkGlass3d,
-    installInletMenuMorph), and offers every theme in the toolbar, opening on
-    Flat Glass (glass_off), the primary theme, with Basic's two tones, Glass 3D
-    and Inlet's colours a pick away, moved through
+    (applyForkMarker, initializeForkTheme, installInletMenuMorph), and offers every theme in the toolbar, opening on
+    Flat Glass (glass), the primary theme, with Basic's two tones and Inlet's
+    colours a pick away, moved through
     setForkAppearance / setAppearanceMode / setForkInletColor as Settings ›
     Appearance moves them. Glass stands in a desktop bridge that reports the
     window material (appearance.ts) as macOS 26+ sidebar Liquid Glass, and paints
@@ -10650,8 +10445,8 @@
     vite.config.ts always applies: the shadcn rules re-enabled for custom/ and
     overrides/, plus the fork's three oxlint rules (no-hand-built-primitives,
     no-hand-built-status-marks, no-direct-icon-imports). Flat Glass, Basic
-    Darker Neutral, Basic Light, Inlet Black and Inlet Cream are enforced;
-    Glass 3D is best effort. No ratchet: a rule passes or fails. Sheets are
+    Darker Neutral, Basic Light, Inlet Black and Inlet Cream are enforced.
+    No ratchet: a rule passes or fails. Sheets are
     read by design-lint/css.mjs, which the guards' cssRules.ts reads through
     too, so the two never disagree about a sheet.
   tier: 4
@@ -10806,7 +10601,6 @@
     - apps/web/src/custom/devHouseLook.ts
     # Non-hook setters the house look calls.
     - apps/web/src/custom/forkRootSetting.ts
-    - apps/web/src/custom/forkGlass3d.ts
     - apps/web/src/custom/forkGlassNewAgentPicture.ts
     - apps/web/src/custom/forkTypographyScale.ts
     - apps/web/src/custom/forkWorkingMark.ts

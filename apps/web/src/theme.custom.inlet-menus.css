@@ -334,7 +334,7 @@
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
   [data-thread-details-panel]
-  > [data-thread-details-card].dropdown-glass[data-fork-glass-rim] {
+  > [data-thread-details-card].dropdown-glass {
   border-color: transparent;
 }
 

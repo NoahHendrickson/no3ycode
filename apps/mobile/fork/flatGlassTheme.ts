@@ -1,6 +1,6 @@
 /**
  * Flat Glass visual tokens for no3y Code mobile — translated from
- * `apps/web/src/theme.custom.palettes.css` (`cool-darker`, Glass 3D off) and
+ * `apps/web/src/theme.custom.palettes.css` (`cool-darker`) and
  * `apps/web/src/theme.custom.css` (`sidebar-v2-status-*`).
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */

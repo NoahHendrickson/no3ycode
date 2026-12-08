@@ -7,14 +7,12 @@
 import { observeResize } from "~/lib/observeResize";
 
 import { stageChatColumn } from "./bots/stagePanels";
-import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
 import {
   type PanelGlassFrame,
   readForkLiquidGlassBridge,
   syncNativeGlass,
 } from "./forkNativeGlassSync";
 import {
-  FLAT_GLASS_BACKING_RGB,
   FORK_SIDEBAR_VIBRANCY_ATTRIBUTE,
   isForkSidebarLiquidGlassApplied,
 } from "./forkSidebarVibrancy";
@@ -23,14 +21,7 @@ export const FORK_PANEL_LIQUID_GLASS_ATTRIBUTE = "data-fork-panel-liquid-glass";
 /** On the stage row and inset the panel sits in: their opaque fills would hide the glass. */
 export const FORK_PANEL_LIQUID_GLASS_BEHIND_ATTRIBUTE = "data-fork-panel-liquid-glass-behind";
 
-type PanelGlassSetter = (frame: PanelGlassFrame | null, backing: number) => Promise<boolean>;
-
-/** Flat Glass with the sidebar's Liquid Glass on: the only place a panel takes it. */
-function wantsPanelGlass(root: Element): boolean {
-  return (
-    isForkSidebarLiquidGlassApplied(root) && root.getAttribute(FORK_GLASS_3D_ATTRIBUTE) === "off"
-  );
-}
+type PanelGlassSetter = (frame: PanelGlassFrame | null) => Promise<boolean>;
 
 function readPanelFrame(host: HTMLElement): PanelGlassFrame | null {
   const rect = host.getBoundingClientRect();
@@ -89,13 +80,13 @@ function followPanel(
 
   const glass = syncNativeGlass({
     view,
-    read: () => (wantsPanelGlass(root) ? readPanelFrame(host) : null),
+    read: () => (isForkSidebarLiquidGlassApplied(root) ? readPanelFrame(host) : null),
     key: (frame) =>
       frame === null ? "null" : `${frame.x},${frame.y},${frame.width}x${frame.height}`,
     send: (frame) => {
       // Opaque before the glass goes, so the clear panel never shows the window's bare fill.
       if (frame === null) stamp(false);
-      return setPanelGlass(frame, FLAT_GLASS_BACKING_RGB);
+      return setPanelGlass(frame);
     },
     onAnswer: (frame, applied) => stamp(applied && frame !== null),
   });
@@ -107,7 +98,7 @@ function followPanel(
   const glassMode = new MutationObserver(glass.schedule);
   glassMode.observe(root, {
     attributes: true,
-    attributeFilter: [FORK_SIDEBAR_VIBRANCY_ATTRIBUTE, FORK_GLASS_3D_ATTRIBUTE],
+    attributeFilter: [FORK_SIDEBAR_VIBRANCY_ATTRIBUTE],
   });
   view.addEventListener("resize", glass.schedule);
   glass.schedule();
@@ -118,7 +109,7 @@ function followPanel(
     glassMode.disconnect();
     view.removeEventListener("resize", glass.schedule);
     stamp(false);
-    void setPanelGlass(null, FLAT_GLASS_BACKING_RGB).catch(() => undefined);
+    void setPanelGlass(null).catch(() => undefined);
   };
 }
 

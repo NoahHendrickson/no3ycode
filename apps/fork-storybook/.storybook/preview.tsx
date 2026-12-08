@@ -5,14 +5,11 @@ import "~/index.css";
 import "~/theme.custom.css";
 import "~/theme.custom.split-threads.css";
 import "~/theme.custom.palettes.css";
-import "~/theme.custom.glass-surfaces.css";
-import "~/theme.custom.glass-stage.css";
 import "~/theme.custom.focus-rings.css";
 import "~/theme.custom.interface-size.css";
 
 import type { Decorator, Preview } from "@storybook/react-vite";
 
-import { FORK_GLASS_3D_ATTRIBUTE, initializeForkGlass3d } from "~/custom/forkGlass3d";
 import { applyForkMarker } from "~/custom/forkMarker";
 import {
   BASIC_THEME,
@@ -36,7 +33,6 @@ import { Surface, type SurfaceName } from "../stories/Surface.tsx";
 // main.tsx's theme startup, unchanged.
 applyForkMarker(document.documentElement);
 initializeForkTheme();
-initializeForkGlass3d();
 installInletMenuMorph();
 // AppRoot.tsx's i18n, English only: useGT, useMessages and m() read GT's config.
 initializeI18n(() => {});
@@ -73,11 +69,6 @@ const preview: Preview = {
   // through selectors extended in place, once per sheet rather than from a render.
   beforeEach: ({ globals }) => {
     const theme = storyTheme(globals);
-    if (theme.palette === "glass" && theme.glass3d === "off") {
-      document.documentElement.setAttribute(FORK_GLASS_3D_ATTRIBUTE, "off");
-    } else {
-      document.documentElement.removeAttribute(FORK_GLASS_3D_ATTRIBUTE);
-    }
     if (theme.palette === "basic") {
       setForkAppearance(BASIC_THEME, setTheme);
       setAppearanceMode(theme.appearance);

@@ -53,7 +53,7 @@ const BASIC_LABEL = "Basic";
 export const COOL_DARKER_THEME = "cool-darker" as const;
 export const COOL_DARKER_LABEL = "Glass";
 /** Pre-paint / overscroll colour for Glass — matches stage `--background`. */
-export const COOL_DARKER_BACKGROUND = "#141618";
+export const COOL_DARKER_BACKGROUND = "#1d1d1d";
 
 export const INLET_THEME = "inlet" as const;
 export const INLET_LABEL = "Inlet";

@@ -16,6 +16,5 @@ describe("fork guard: fork-dev-house-look", () => {
     const call = main.indexOf("applyDevHouseLook();");
     expect(call).toBeGreaterThan(-1);
     expect(call).toBeLessThan(main.indexOf("initializeForkTheme();"));
-    expect(call).toBeLessThan(main.indexOf("initializeForkGlass3d();"));
   });
 });

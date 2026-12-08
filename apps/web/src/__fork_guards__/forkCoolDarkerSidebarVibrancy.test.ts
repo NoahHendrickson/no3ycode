@@ -181,7 +181,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
   });
 
   it("washes the cards in the stage instead of leaving them opaque", () => {
-    // `--card` is an opaque #1c1f22, and roughly thirty components paint it
+    // `--card` is opaque, and roughly thirty components paint it
     // inside the inset — the right panel's surface tiles most visibly. Each one
     // reads as a rectangle of missing wallpaper. Washed rather than cleared,
     // because a card is meant to sit a step above the stage.
@@ -551,9 +551,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
   });
 
   it("keeps the floating panel neutral rather than falling back to the palette tint", () => {
-    // Opaque is correct while it floats, cool-tinted is not: every surface
-    // around it under glass is neutral, so the palette's #181b1e reads as a
-    // different material rather than as the same panel without its glass.
+    // Opaque is correct while it floats, and neutral like every surface around it.
     const floating = glassRules.find(
       (rule) =>
         rule.selector.includes('[data-sidebar-version="v2"]') &&
@@ -647,7 +645,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     expect(stops.length, "the chat stage must declare explicit stops").toBeGreaterThan(0);
 
     // SidebarInset carries `bg-background`, an opaque fill that paints UNDER a
-    // background-image. Without this the gradient composites over #141618 and
+    // background-image. Without this the gradient composites over it and
     // the glass silently does nothing — the same class of failure as the
     // !important on the chrome background.
     expect(
@@ -724,7 +722,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
   });
 
   it("lifts hover and selected fills with a wash instead of the opaque accent", () => {
-    // Under glass nothing --accent lands on is #282d30 any more: the stage is
+    // Under glass nothing --accent lands on is its opaque fill: the stage is
     // the neutral tint with the wallpaper's cast, the cards are washes, the
     // popups stand on the warm floor. An opaque cool fill on any of them is a
     // bluish slab; a white wash lifts whatever is underneath. Stated in the
@@ -900,7 +898,7 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
   it("never lets the renderer choose the window's opaque restore colour", () => {
     // An earlier cut shipped Glass's stage colour as the restore fill on
     // every call, so switching to Light, Dark, Westworld or either Neutral
-    // palette repainted the window with #141618. The renderer only knows the
+    // palette repainted the window in Glass. The renderer only knows the
     // palette it is moving to; the main process resolves the colour from
     // nativeTheme instead.
     expect(forkVibrancy).not.toMatch(/opaqueBackground|COOL_DARKER_BACKGROUND/u);
@@ -1084,12 +1082,11 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     }
   });
 
-  it("spans Flat Glass's tab row as a top band and hands the glass back to the sidebar", async () => {
+  it("spans the tab row as a top band and hands the glass back to the sidebar", async () => {
     // The row mounts as the collapse starts; the sliding sidebar keeps its glass till it is gone.
     using dom = stubDockedSidebar(256, { right: 1100, bottom: 44 });
     const glass = stubLiquidGlassBridge(() => true);
     const root = makeRoot();
-    root.setAttribute("data-fork-glass-3d", "off");
     root.setAttribute("data-fork-has-thread-tabs", "");
     try {
       await syncForkSidebarVibrancy(true, root);

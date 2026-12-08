@@ -1,7 +1,6 @@
 /** C5: every [data-fork-*] attribute (and value) fork CSS selects on is set somewhere. */
 
 import { finding } from "../sources.mjs";
-import { themesFor } from "../themes.mjs";
 
 /** A CSS string or identifier with its escapes (\2e , \.) decoded. */
 const cssUnescape = (text) =>
@@ -26,10 +25,6 @@ export function checkDeadForkAttributes(sheets, sourceText) {
         ),
       ]);
       const names = new Set(attributes.map((match) => match[1]));
-      // Themes from the selectors that hold the attribute: one only Glass 3D can match never blocks.
-      const themesOf = (name) => [
-        ...new Set(rule.selectors.filter((s) => s.includes(name)).flatMap(themesFor)),
-      ];
       for (const name of names) {
         if (!checked.has(name)) {
           const used =
@@ -43,7 +38,6 @@ export function checkDeadForkAttributes(sheets, sourceText) {
             finding("C5", sheet.path, rule.line, `[${name}] is set nowhere in source`, {
               attribute: name,
               selector: rule.selectors[0],
-              themes: themesOf(name),
             }),
           );
         }
@@ -60,7 +54,7 @@ export function checkDeadForkAttributes(sheets, sourceText) {
               sheet.path,
               rule.line,
               `[${name}="${value}"]: no source sets "${value}"`,
-              { attribute: name, selector: rule.selectors[0], themes: themesOf(name) },
+              { attribute: name, selector: rule.selectors[0] },
             ),
           );
         }
