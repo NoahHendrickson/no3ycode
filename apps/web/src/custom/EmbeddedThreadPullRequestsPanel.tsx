@@ -6,9 +6,9 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { T } from "gt-react";
+import type { ReactNode } from "react";
 
 import { pullRequestPanelContext } from "~/components/pullRequest/pullRequestDetail.logic";
-import { ThreadPullRequestsPanel } from "~/components/pullRequest/ThreadPullRequestsPanel";
 import { type RightPanelSurface, useRightPanelStore } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentShellStatus } from "~/state/shell";
@@ -16,11 +16,13 @@ import { isThreadRouteSnapshotAuthoritative } from "~/threadRoutes";
 
 import { RightPanelOwnerContext } from "./rightPanelOwnerContext";
 
-/** Renders a foreign (embedded) thread's PR list inside a host panel, guarding against unloaded
- * or deleted child threads so an orphaned tab never shows a live "Link pull request" empty state. */
+/** Holds a foreign (embedded) thread's PR list inside a host panel, guarding against unloaded
+ * or deleted child threads so an orphaned tab never shows a live "Link pull request" empty state.
+ * The list comes as children: importing it here would load it with every thread. */
 export function EmbeddedThreadPullRequestsPanel(props: {
   readonly threadRef: ScopedThreadRef;
   readonly panelRef: ScopedThreadRef;
+  readonly children: ReactNode;
 }) {
   const { threadRef, panelRef } = props;
   const shell = useQuietThreadShell(threadRef);
@@ -35,11 +37,7 @@ export function EmbeddedThreadPullRequestsPanel(props: {
       </p>
     );
   }
-  return (
-    <RightPanelOwnerContext value={panelRef}>
-      <ThreadPullRequestsPanel threadRef={threadRef} />
-    </RightPanelOwnerContext>
-  );
+  return <RightPanelOwnerContext value={panelRef}>{props.children}</RightPanelOwnerContext>;
 }
 
 /** Resolves `PullRequestDetailPanel`'s `context` and `onBack` from a foreign originating thread

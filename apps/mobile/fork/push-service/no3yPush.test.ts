@@ -100,6 +100,23 @@ describe("no3y push transitions", () => {
     ]);
   });
 
+  it("alerts once per sign-in wait of the thread's own, whatever its subagent asks", () => {
+    const t = tracker();
+    const waiting = (taskId: string, needsUserActionAt: string) =>
+      thread({
+        pendingBackgroundTasks: [
+          { kind: "command", taskId, needsUserAction: true, needsUserActionAt },
+        ],
+      });
+    observeThread(t, thread({}), true);
+    observeThread(t, waiting("login", "2026-12-08T12:00:00.000Z"), false);
+    observeThread(t, subagent(approval("child-a")), false);
+    observeThread(t, subagent(null), false);
+    expect(t.sent).toHaveLength(1);
+    observeThread(t, waiting("login-2", "2026-12-08T12:05:00.000Z"), false);
+    expect(t.sent).toHaveLength(2);
+  });
+
   it("alerts on the top-level thread when its subagent waits on an approval", () => {
     const t = tracker();
     observeThread(t, thread({}), true);

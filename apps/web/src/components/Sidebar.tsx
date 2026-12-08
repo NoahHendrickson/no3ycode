@@ -12,6 +12,7 @@ import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import { formatModelSlugName } from "@t3tools/shared/model";
 /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
    Upstream moved its sensors, collision and sorting into Sidebar.pointer; the
    fork's two DndContexts still import them here. */
@@ -1349,7 +1350,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   );
   const modelLabel = selectedModel
     ? getTriggerDisplayModelName(selectedModel, providerEntry?.driverKind)
-    : thread.modelSelection.model;
+    : formatModelSlugName(thread.modelSelection.model);
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
 
@@ -3719,10 +3720,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
   useEffect(() => registerSettleAndAdvance(attemptSettle), [attemptSettle]);
   // Send-and-next stops at the end of the list (new thread) instead of wrapping to the top.
-  const planNextThreadStable = useStableCallback(
-    (threadRef: ScopedThreadRef) =>
-      planForwardNavigation(scopedThreadKey(threadRef), undefined, false) ?? (() => {}),
-  );
+  const planNextThreadStable = useStableCallback((threadRef: ScopedThreadRef) => {
+    const threadKey = scopedThreadKey(threadRef);
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
+       Projects and coordinators have no row in this list, so no next thread: send and stay. */
+    if (!orderedThreadKeysRef.current.includes(routeRowThreadKeyRef.current ?? threadKey)) {
+      return () => {};
+    }
+    /* fork:end fork-coordinator-threads */
+    return planForwardNavigation(threadKey, undefined, false) ?? (() => {});
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's list order in the module-level advanceToNextThread registry
   useEffect(() => registerAdvanceToNextThread(planNextThreadStable), [planNextThreadStable]);
   // Post-settle navigation must skip threads settling in this same batch —

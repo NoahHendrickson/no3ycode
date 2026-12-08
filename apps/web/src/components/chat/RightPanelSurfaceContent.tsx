@@ -274,7 +274,9 @@ export function RightPanelSurfaceContent(props: {
               key={surface.id}
               threadRef={surface.threadRef}
               panelRef={threadRef}
-            />
+            >
+              <ThreadPullRequestsPanel threadRef={surface.threadRef} />
+            </EmbeddedThreadPullRequestsPanel>
           )}
         </Suspense>
       );

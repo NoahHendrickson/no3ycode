@@ -9404,6 +9404,8 @@
     - apps/web/src/custom/useSnoozeGateNow.ts
   shadows: []
   watch:
+    # Fenced: the Thread groups section from upstream is left out.
+    - docs/user/thread-sidebar.md
     - apps/mobile/src/features/settings/ThreadSettingsSections.tsx
     - apps/web/src/components/settings/LabsSettingsPanel.tsx
     - apps/web/src/components/settings/settingsSearch.ts
@@ -10203,6 +10205,7 @@
     - apps/mobile/fork/no3yAutomationRuns.test.ts
   shadows: []
   watch:
+    - apps/mobile/src/features/settings/SettingsServerControlsRouteScreen.test.tsx
     - apps/mobile/src/features/settings/ThreadSettingsSections.tsx
     - apps/mobile/src/Stack.tsx
     - apps/mobile/src/native/SelectableMarkdownText.types.ts
@@ -11830,9 +11833,11 @@
     deleted that folder, so the check failed and Revert files too stopped halfway on a Mac. The
     folder is recreated first. Drop this once upstream does the same.
   tier: 4
-  files: []
+  files:
+    - apps/web/src/__fork_guards__/forkRestoreEmptiedWorkspace.test.ts
   shadows: []
   watch:
     - apps/server/src/vcs/GitVcsDriver.ts
   verify:
+    - apps/web/src/__fork_guards__/forkRestoreEmptiedWorkspace.test.ts
     - apps/server/src/vcs/GitVcsDriver.test.ts

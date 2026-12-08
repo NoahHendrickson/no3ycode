@@ -262,7 +262,9 @@ describe("embedded child PR list", () => {
     await using panelScreen = await render(
       <AppAtomRegistryProvider>
         <div style={{ display: "flex", flexDirection: "column", height: 480, width: 360 }}>
-          <EmbeddedThreadPullRequestsPanel threadRef={listThreadRef} panelRef={hostRef} />
+          <EmbeddedThreadPullRequestsPanel threadRef={listThreadRef} panelRef={hostRef}>
+            <ThreadPullRequestsPanel threadRef={listThreadRef} />
+          </EmbeddedThreadPullRequestsPanel>
         </div>
         <DetailPropsProbe />
       </AppAtomRegistryProvider>,
@@ -301,7 +303,9 @@ describe("embedded child PR list", () => {
     // A deleted/missing embedded child renders an unavailable notice with no Link button.
     await using missingScreen = await render(
       <AppAtomRegistryProvider>
-        <EmbeddedThreadPullRequestsPanel threadRef={deletedChildRef} panelRef={hostRef} />
+        <EmbeddedThreadPullRequestsPanel threadRef={deletedChildRef} panelRef={hostRef}>
+          <ThreadPullRequestsPanel threadRef={deletedChildRef} />
+        </EmbeddedThreadPullRequestsPanel>
       </AppAtomRegistryProvider>,
     );
     await expect

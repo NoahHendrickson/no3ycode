@@ -511,6 +511,16 @@ function shellSilentReason(
   return null;
 }
 
+/** The thread's own wait only the user can end (a sign-in link). subagentUserWait reads just
+    those marks from a side chat, so this borrows its id, which changes when a new wait starts. */
+function ownUserWaitId(thread: ObservedThread) {
+  return subagentUserWait({
+    ...thread,
+    pendingRuntimeRequest: null,
+    lineage: { ...thread.lineage, sideChat: true },
+  })?.id;
+}
+
 function observeListedThread(
   tracker: Tracker,
   thread: ObservedThread,
@@ -519,7 +529,10 @@ function observeListedThread(
 ) {
   const subagent = pendingSubagentRequest(tracker, thread.id);
   const state = awareness(tracker, thread, subagent);
-  const key = alertKey(state, thread.pendingRuntimeRequest?.id ?? subagent?.requestId ?? null);
+  const key = alertKey(
+    state,
+    thread.pendingRuntimeRequest?.id ?? ownUserWaitId(thread) ?? subagent?.requestId ?? null,
+  );
   // Like the relay, settling a thread during the hold doesn't take back its finish.
   if (
     key === null &&

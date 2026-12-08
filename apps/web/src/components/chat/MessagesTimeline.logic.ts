@@ -2166,7 +2166,10 @@ export function deriveMessagesTimelineRows(
       : deriveStandaloneTrailingWorkEntryIds({
           turnGroups,
           terminalAssistantMessageIds,
-          unfoldedRunIds: activeVisualResponseRunIds,
+          /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
+             Upstream: activeVisualResponseRunIds, as the folds above. */
+          unfoldedRunIds: forkFoldableActiveRunIds(activeVisualResponseRunIds, input),
+          /* fork:end fork-quiet-live-turn */
           runlessWorkActive,
         });
   /* fork:begin fork-inline-turn-diff — see .fork/customizations.yaml#fork-inline-turn-diff */

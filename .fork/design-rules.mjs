@@ -137,6 +137,8 @@ export const DESIGN_LINT_ALLOWLIST = [
     "designMode/ForkPreviewDesignMode.tsx": ["ForkPreviewDesignMode"],
     // Renders whatever the picker's host passes for a model row.
     "modelRowControl.tsx": ["RowControlSlot"],
+    // Holds upstream's PR list as children; its own line shows only when the thread is gone.
+    "EmbeddedThreadPullRequestsPanel.tsx": ["EmbeddedThreadPullRequestsPanel"],
   }),
   ...b5Exempt("backdrop", "full-bleed art behind a screen", {
     "BasicNewAgentBackdrop.tsx": ["BasicNewAgentBackdrop"],
@@ -237,9 +239,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarV2SectionMarkRead.tsx": { SidebarV2MarkReadMenuItem: "MenuItem" },
     "ComposerModelPicker.tsx": { ComposerModelPicker: "ProviderModelPicker" },
     "DraftMachineChip.tsx": { DraftMachineChip: "BranchToolbarEnvironmentSelector" },
-    "EmbeddedThreadPullRequestsPanel.tsx": {
-      EmbeddedThreadPullRequestsPanel: "ThreadPullRequestsPanel",
-    },
   }),
   ...b5Exempt("frame", "draws only the slots its storied callers fill", {
     "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
