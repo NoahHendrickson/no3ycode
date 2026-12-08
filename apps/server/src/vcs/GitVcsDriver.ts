@@ -2491,6 +2491,9 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
         // removing `components/a` deletes the `Components/a` it just wrote. The index now matches
         // the checkpoint, so a second pass only writes back what is missing.
         if (ignoreCase) {
+          // fork:begin fork-restore-emptied-workspace — see .fork/customizations.yaml#fork-restore-emptied-workspace
+          yield* recreateWorkspace;
+          // fork:end fork-restore-emptied-workspace
           const missing = yield* execute({
             operation,
             cwd: input.cwd,

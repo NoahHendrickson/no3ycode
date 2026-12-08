@@ -11817,3 +11817,17 @@
   verify:
     - apps/web/src/__fork_guards__/sidebarSectionMarkRead.test.ts
     - apps/web/src/custom/sidebarV2StatusGrouping.test.ts
+
+- id: fork-restore-emptied-workspace
+  intent: >
+    Upstream's #50743 checks for missing files after a checkpoint restore on case-insensitive
+    disks. When the restore removed the last tracked file of a workspace in a subfolder, Git has
+    deleted that folder, so the check failed and Revert files too stopped halfway on a Mac. The
+    folder is recreated first. Drop this once upstream does the same.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/server/src/vcs/GitVcsDriver.ts
+  verify:
+    - apps/server/src/vcs/GitVcsDriver.test.ts
