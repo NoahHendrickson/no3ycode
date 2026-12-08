@@ -231,6 +231,7 @@
     - apps/server/src/vcs/GitVcsDriver.test.ts
     - apps/server/src/vcs/GitVcsDriverCore.test.ts
     - apps/server/src/provider/Drivers/AntigravityDriver.test.ts
+    - apps/server/src/provider/Drivers/AntigravityRuntimeHealth.test.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
   verify:
     - apps/web/src/__fork_guards__/forkCommitChecks.test.ts

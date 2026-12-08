@@ -135,7 +135,10 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
   const profileDirectory = directories.profile;
   // Ends with the vendor CLI folder, so the driver appends nothing whatever the host PATH holds.
-  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)}/.local/bin`;
+  // fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
+  // The vendor CLI folder is under the temp HOME this harness runs with.
+  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${path.join(root, "home")}/.local/bin`;
+  // fork:end fork-commit-checks
 
   const agentExecutables = new Set<string>();
   const makeExecutable = Effect.fn("AntigravityDriverTest.makeExecutable")(function* (
