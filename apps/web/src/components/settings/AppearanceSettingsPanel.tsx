@@ -71,14 +71,6 @@ import {
 } from "../../custom/inletNewAgentBackdropSetting";
 /* fork:end fork-inlet-black-texture */
 /* fork:end fork-glass-new-agent-stage */
-/* fork:begin fork-glass-3d — see .fork/customizations.yaml#fork-glass-3d */
-import {
-  DEFAULT_FORK_GLASS_3D_MODE,
-  FORK_GLASS_3D_MODE_LABELS,
-  FORK_GLASS_3D_MODES,
-  useForkGlass3d,
-} from "../../custom/forkGlass3d";
-/* fork:end fork-glass-3d */
 /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
 import {
   FORK_WORKING_MARK_LABELS,
@@ -172,9 +164,6 @@ export function AppearanceSettingsPanel() {
   /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
   const [glassNewAgentBackdrop, setGlassNewAgentBackdrop] = useGlassNewAgentBackdrop();
   /* fork:end fork-glass-new-agent-stage */
-  /* fork:begin fork-glass-3d — see .fork/customizations.yaml#fork-glass-3d */
-  const [glass3d, setGlass3d] = useForkGlass3d();
-  /* fork:end fork-glass-3d */
   /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
   const workingMark = useForkWorkingMark();
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
@@ -235,7 +224,6 @@ export function AppearanceSettingsPanel() {
             value={appearance}
             basicAppearance={basicAppearance}
             inletColor={inletColor}
-            glass3d={glass3d}
             onChange={setAppearance}
           />
         </div>
@@ -332,31 +320,6 @@ export function AppearanceSettingsPanel() {
           />
         ) : null}
         {/* fork:end fork-glass-new-agent-stage */}
-        {/* fork:begin fork-glass-3d — see .fork/customizations.yaml#fork-glass-3d */}
-        {appearance === COOL_DARKER_THEME ? (
-          <SettingsRow
-            title="3D glass"
-            description="Which parts of Glass get depth."
-            resetAction={
-              glass3d === DEFAULT_FORK_GLASS_3D_MODE ? null : (
-                <SettingResetButton
-                  ariaLabel="Reset 3D glass to default"
-                  onClick={() => setGlass3d(DEFAULT_FORK_GLASS_3D_MODE)}
-                />
-              )
-            }
-            control={
-              <ForkChoiceSelect
-                value={glass3d}
-                options={FORK_GLASS_3D_MODES}
-                labels={FORK_GLASS_3D_MODE_LABELS}
-                onChange={setGlass3d}
-                ariaLabel="3D glass"
-              />
-            }
-          />
-        ) : null}
-        {/* fork:end fork-glass-3d */}
         {/* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */}
         <SettingsRow
           title="Working indicator"

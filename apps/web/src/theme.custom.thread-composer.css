@@ -10,7 +10,7 @@
    Scoped to the thread composer's body (ComposerShell): a new agent's draft keeps its own
    composer, and the scheduled editor reuses the vessel, box and surface markers. */
 :root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
+    .dark[data-fork-theme="cool-darker"],
     [data-fork-theme="basic"]
   )
   [data-chat-composer-overlay="true"]:not([data-draft-hero])
@@ -45,7 +45,7 @@
 /* The / and @ menu is one of those cards (fork-composer-command-card). It is portaled out of the
    body, so it keys on the root's draft stamp instead. */
 :root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
+    .dark[data-fork-theme="cool-darker"],
     [data-fork-theme="basic"]
   ):not([data-fork-draft-hero-shown])
   [data-composer-drawer-layer]

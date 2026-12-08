@@ -1,4 +1,4 @@
-/** C3: every token fork CSS and TSX reads is defined in each enforced theme it can apply in. */
+/** C3: every token fork CSS and TSX reads is defined in each theme it can apply in. */
 
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
@@ -98,7 +98,7 @@ export function tsxReferences(text) {
 }
 
 /**
- * C3. A consumer applies in the themes its rule can match; each of those enforced themes needs a
+ * C3. A consumer applies in the themes its rule can match; each of those themes needs a
  * definition that can apply there. A var() with a fallback is satisfied by the fallback.
  */
 export function checkThemeContract(consumers, definitions, themes = THEMES) {
@@ -119,9 +119,6 @@ export function checkThemeContract(consumers, definitions, themes = THEMES) {
           consumer.file,
           consumer.line,
           `${consumer.name} is not defined in ${theme.id}`,
-          {
-            enforced: theme.enforced,
-          },
         ),
       );
     }

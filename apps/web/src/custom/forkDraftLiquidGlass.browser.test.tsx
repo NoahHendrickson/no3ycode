@@ -30,17 +30,15 @@ function DraftStage() {
   );
 }
 
-/** Marks the window as Flat Glass with native sidebar glass, and installs `setDraftGlass`. */
+/** Marks the window as Glass with native sidebar glass, and installs `setDraftGlass`. */
 function stubLiquidGlassWindow(setDraftGlass: (state: unknown) => Promise<boolean>) {
   const root = document.documentElement;
   root.setAttribute("data-fork-sidebar-vibrancy", "liquid-glass");
-  root.setAttribute("data-fork-glass-3d", "off");
   const globals = globalThis as { forkDesktopBridge?: unknown };
   globals.forkDesktopBridge = { sidebarLiquidGlass: { setDraftGlass } };
   return {
     [Symbol.dispose]() {
       root.removeAttribute("data-fork-sidebar-vibrancy");
-      root.removeAttribute("data-fork-glass-3d");
       delete globals.forkDesktopBridge;
     },
   };

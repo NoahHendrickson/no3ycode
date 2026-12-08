@@ -28,91 +28,11 @@
 /* ---------------------------------------------------------------------------
    Glass — see `.fork/customizations.yaml#fork-cool-darker-theme`.
 
-   A cool-gray family (B ≥ R, low chroma), pushed down. Storage id stays
-   "cool-darker": it is a preference already on disk. Stage #141618; sidebar #181b1e;
-   composer vessel #222629 (a step above the sidebar so the control row
-   contrasts); prompt/chips #282d30. Stage --card/--popover stay at #1c1f22, one
-   step above the sidebar, so menus and popovers read as floating over the panel
-   rather than merging into it. The ladder moves as a unit — every surface
-   shifts by the same per-channel amount — so the steps between surfaces are
-   fixed and the floor is the only thing that travels. It sits 6 below its
-   first cut, having gone 14 down and then 8 back up once the glass sidebar
-   made the stage read as a hole beside it. */
+   Storage id stays "cool-darker": it is a preference already on disk. The opaque stage ladder is
+   one neutral base (#1d1d1d) under flattened white washes (Basic's 4%/8%/12%/16% lift steps), so
+   cards, composer, chips and borders stay opaque while blending with the stage and the unfocused
+   macOS sidebar. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"] {
-  --background: #141618;
-  --app-chrome-background: #141618;
-  --foreground: #e8e8e8;
-  --card: #1c1f22;
-  --card-foreground: #e8e8e8;
-  --popover: #1c1f22;
-  --popover-foreground: #e8e8e8;
-  --primary: #ffffff;
-  --primary-foreground: #141618;
-  --ring: #ffffff;
-  --secondary: #282d30;
-  --secondary-foreground: #e8e8e8;
-  --muted: #282d30;
-  --muted-foreground: #8a8a8a;
-  --accent: #282d30;
-  --accent-foreground: #e8e8e8;
-  --border: #2f3336;
-  --input: #2f3336;
-  --surface-grain: none;
-  --fork-pill-border: #2f3336;
-  --fork-pill-fg: #e8e8e8;
-  --fork-pill-hover: #282d30;
-  --fork-composer-vessel-bg: #222629;
-  --fork-composer-bg: #282d30;
-  --fork-composer-border: rgb(255 255 255 / 12%);
-  --fork-composer-border-focus: #444a4f;
-  --fork-context-chip-bg: #282d30;
-  --fork-context-chip-bg-hover: #2f3437;
-  /* The v2 panel's fill (--sidebar in the panel block below), restated at
-     the root so the new-agent draft's gutter and frost floor
-     (theme.custom.glass.css, fork-glass-new-agent-stage) read one token;
-     the panel block keeps the literal. Retune both together. */
-  --fork-glass-panel: #181b1e;
-}
-
-/* The card's inset from the chat view and its radius: shared geometry for
-   the stage card (theme.custom.glass-stage.css), the new-agent picture and
-   its frost copies (theme.custom.glass.css) and the popup cutout
-   (custom/forkGlassPopupCutout.ts). The left reads its own token, which a
-   docked sidebar overrides on the card. Here rather than in either sheet,
-   so it holds with either switch off. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"] {
-  --fork-glass-card-inset: 8px;
-  --fork-glass-card-inset-left: var(--fork-glass-card-inset);
-  --fork-glass-card-radius: 12px;
-  /* The red stop button's fill at rest, hovered and pressed. */
-  --fork-glass-stop-fill: rgb(234 49 80 / 48%);
-  --fork-glass-stop-fill-hover: rgb(234 49 80 / 56%);
-  --fork-glass-stop-fill-pressed: rgb(234 49 80 / 40%);
-  /* The docked sidebar's edge on desktop glass, and over a light picture. */
-  --fork-glass-sidebar-edge: rgb(64 64 64 / 60%);
-  --fork-glass-sidebar-edge-light: rgb(210 210 210 / 42%);
-}
-
-/* Short of Full 3D (custom/forkGlass3d.ts) there is no card for the
-   picture to match, so it takes the 8px corners it had before the card. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d].dark[data-fork-theme="cool-darker"] {
-  --fork-glass-card-radius: 8px;
-}
-
-/* On Flat Glass, match Basic's compact 44px header height (with native macOS
-   traffic lights recentered via forkTopbarHeight.ts). Windows' caption overlay
-   (.wco) keeps the height the OS gives it. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]:not(
-    .wco
-  ) {
-  --workspace-topbar-height: 44px;
-}
-
-/* On Flat Glass, derive the opaque stage ladder from one neutral base (#1d1d1d)
-   using flattened white washes (matching Basic's 4%/8%/12%/16% lift steps) so
-   cards, composer, chips, and borders stay opaque while blending naturally
-   with the stage and unfocused macOS sidebar. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
   --fork-flat-glass-base: #1d1d1d;
   --fork-flat-glass-lift-1: color-mix(in srgb, #ffffff 4%, var(--fork-flat-glass-base));
   --fork-flat-glass-lift-2: color-mix(in srgb, #ffffff 8%, var(--fork-flat-glass-base));
@@ -120,14 +40,23 @@
   --fork-flat-glass-lift-4: color-mix(in srgb, #ffffff 16%, var(--fork-flat-glass-base));
   --background: var(--fork-flat-glass-base);
   --app-chrome-background: var(--fork-flat-glass-base);
-  --primary-foreground: var(--fork-flat-glass-base);
+  --foreground: #e8e8e8;
   --card: var(--fork-flat-glass-lift-1);
+  --card-foreground: #e8e8e8;
   --popover: var(--fork-flat-glass-lift-2);
+  --popover-foreground: #e8e8e8;
+  --primary: #ffffff;
+  --primary-foreground: var(--fork-flat-glass-base);
+  --ring: #ffffff;
   --secondary: var(--fork-flat-glass-lift-2);
+  --secondary-foreground: #e8e8e8;
   --muted: var(--fork-flat-glass-lift-2);
+  --muted-foreground: #8a8a8a;
   --accent: var(--fork-flat-glass-lift-2);
+  --accent-foreground: #e8e8e8;
   --border: rgb(255 255 255 / 8%);
   --input: rgb(255 255 255 / 12%);
+  --surface-grain: none;
   --sidebar: var(--fork-flat-glass-base);
   --sidebar-border: rgb(255 255 255 / 8%);
   --sidebar-stage-fade: var(--fork-flat-glass-base);
@@ -135,8 +64,8 @@
   --sidebar-row-hover: var(--fork-flat-glass-lift-1);
   --sidebar-row-active: var(--fork-flat-glass-lift-2);
   --sidebar-row-selected: var(--fork-flat-glass-lift-2);
-  --fork-glass-panel: var(--fork-flat-glass-base);
   --fork-pill-border: rgb(255 255 255 / 8%);
+  --fork-pill-fg: #e8e8e8;
   --fork-pill-hover: var(--fork-flat-glass-lift-2);
   --fork-composer-vessel-bg: var(--fork-flat-glass-lift-2);
   --fork-composer-bg: color-mix(in srgb, #ffffff 4%, var(--fork-flat-glass-lift-2));
@@ -147,6 +76,27 @@
   /* The control row's ink as a wash: 57% white over the lift-2 vessel (#2e2e2e). */
   --fork-composer-control-ink: rgb(255 255 255 / 57%);
   --fork-thread-composer-card: var(--fork-flat-glass-lift-2);
+  /* The new-agent draft's gutter and frost floor (theme.custom.glass.css). */
+  --fork-glass-panel: var(--fork-flat-glass-base);
+  /* The new-agent picture's inset from the chat view and its radius, shared with its frost copies
+     (theme.custom.glass.css) and the popup cutout (custom/forkGlassPopupCutout.ts). */
+  --fork-glass-card-inset: 8px;
+  --fork-glass-card-radius: 8px;
+  /* The docked sidebar's edge on desktop glass, and over a light picture. */
+  --fork-glass-sidebar-edge: rgb(64 64 64 / 60%);
+  --fork-glass-sidebar-edge-light: rgb(210 210 210 / 42%);
+  --fork-glass-tabs-line: var(--border);
+  --fork-segmented-track: var(--fork-white-8);
+  --fork-segmented-hover: var(--fork-white-4);
+  --fork-segmented-hover-disabled: var(--fork-white-0);
+  --fork-segmented-pick: var(--fork-white-12);
+  --fork-segmented-line: var(--fork-white-8);
+}
+
+/* Basic's compact 44px header height (with native macOS traffic lights recentered via
+   forkTopbarHeight.ts). Windows' caption overlay (.wco) keeps the height the OS gives it. */
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]:not(.wco) {
+  --workspace-topbar-height: 44px;
 }
 
 /* A started thread's composer menus (model, permissions, mode chips, branch and environment
@@ -154,7 +104,7 @@
    stage instead of over a blur: only text sits behind them. A new agent's draft keeps the frost,
    since its menus open over a picture. Tokens only: the popup rule still paints, so Liquid Glass
    cutouts and draft-glass popups keep their own fills. The combobox's glass is its wrapper. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]:not(
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]:not(
     [data-fork-draft-hero-shown]
   )
   :is(
@@ -191,46 +141,35 @@
   color: var(--sidebar-foreground);
 }
 
-/* With no card under the collapsed tab strip, the strip and a started thread's header take the
-   sidebar seam's line along their foot. Under the desktop glass these sit on the stage's tint,
-   not the bare material the seam does, so the seam's 60% grey would land darker: white 13% over
-   the tint lands where the seam does. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d].dark[data-fork-theme="cool-darker"] {
-  --fork-glass-tabs-line: #2f3336;
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"] {
+/* The collapsed tab strip and a started thread's header take the sidebar seam's line along their
+   foot. Under the desktop glass these sit on the stage's tint, not the bare material the seam
+   does, so the seam's 60% grey would land darker: white 13% over the tint lands where the seam
+   does. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"] {
   --fork-glass-tabs-line: rgb(255 255 255 / 13%);
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d][data-fork-has-thread-tabs].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-has-thread-tabs].dark[data-fork-theme="cool-darker"]
   [data-fork-thread-started]
   [data-chat-header] {
   box-shadow: inset 0 -1px 0 var(--fork-glass-tabs-line, var(--border));
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
-  --fork-glass-tabs-line: var(--border);
-  --fork-segmented-track: var(--fork-white-8);
-  --fork-segmented-hover: var(--fork-white-4);
-  --fork-segmented-hover-disabled: var(--fork-white-0);
-  --fork-segmented-pick: var(--fork-white-12);
-  --fork-segmented-line: var(--fork-white-8);
-}
-
+/* Sidebars off the native glass (floating narrow overlay, collapsed peek, web, Linux) stay on the
+   stage's ladder; the docked macOS glass overrides this below with higher specificity. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-sidebar-version="v2"] {
-  --background: #181b1e;
+  --background: var(--fork-flat-glass-base);
   --foreground: #e8e8e8;
-  --card: #181b1e;
+  --card: var(--fork-flat-glass-base);
   --card-foreground: #e8e8e8;
-  --sidebar: #181b1e;
+  --sidebar: var(--fork-flat-glass-base);
   --sidebar-foreground: #e8e8e8;
-  --border: #2f3336;
-  --sidebar-border: #2f3336;
-  --sidebar-stage-fade: #181b1e;
-  --muted: #282d30;
-  --accent: #282d30;
+  --border: rgb(255 255 255 / 8%);
+  --sidebar-border: rgb(255 255 255 / 8%);
+  --sidebar-stage-fade: var(--fork-flat-glass-base);
+  --muted: var(--fork-flat-glass-lift-2);
+  --accent: var(--fork-flat-glass-lift-2);
   --accent-foreground: #e8e8e8;
   --muted-foreground: #8a8a8a;
   /* index.css derives these at :root, where Glass's vibrancy block makes
@@ -249,38 +188,10 @@
      be the one flat grey left among them. gray-400 is only that colour's
      dark ink in apps/web; the Glass guard holds that. */
   --color-gray-400: var(--fork-glass-quiet-ink);
-  --sidebar-control-surface: #2f3437;
-  --sidebar-row-hover: #282d30;
-  --sidebar-row-active: #2c3134;
-  --sidebar-row-selected: #2c3134;
-}
-
-/* On Flat Glass, non-Liquid-Glass sidebars (floating narrow overlay, collapsed
-   peek, web, Linux, macOS < 26) stay on the Flat Glass base ladder instead
-   of falling back to cool blue-grey #181b1e. Docked macOS Liquid Glass overrides
-   this below with higher specificity. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
-  [data-sidebar-version="v2"] {
-  --background: var(--fork-flat-glass-base);
-  --card: var(--fork-flat-glass-base);
-  --sidebar: var(--fork-flat-glass-base);
-  --border: rgb(255 255 255 / 8%);
-  --sidebar-border: rgb(255 255 255 / 8%);
-  --sidebar-stage-fade: var(--fork-flat-glass-base);
-  --muted: var(--fork-flat-glass-lift-2);
-  --accent: var(--fork-flat-glass-lift-2);
   --sidebar-control-surface: var(--fork-flat-glass-lift-2);
   --sidebar-row-hover: var(--fork-flat-glass-lift-1);
   --sidebar-row-active: var(--fork-flat-glass-lift-2);
   --sidebar-row-selected: var(--fork-flat-glass-lift-2);
-}
-
-/* Glass's top sidebar rows (Search, New agent, Usage, Automations, …) are
-   pills, hovered or active, whatever the 3D glass setting. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  :is([data-sidebar-version="v2"], [data-app-modal])
-  [data-fork-chrome-row] {
-  border-radius: var(--fork-pill-radius);
 }
 
 /* Flat Glass's shapes, which Basic shares: Basic differs only in colour. Every Flat Glass
@@ -293,7 +204,7 @@
    which extend ~1.5x along the edge), so engines supporting superellipse(1.6) bump the token to
    12px (18px on the concentric model picker shell) while others fall back to 8px (14px). */
 :root[data-fork="noahhendrickson-t3code"]:is(
-    [data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
+    .dark[data-fork-theme="cool-darker"],
     [data-fork-theme="basic"]
   ) {
   --fork-flat-radius: 8px;
@@ -600,10 +511,98 @@
   --contrast-muted-foreground: var(--fork-white-75);
 }
 
-/* On Flat Glass, search placeholders take the composer's whisper (below)
+/* The open thread's card as a pane of glass (Figma 532:6527): a dark halo, a tight sheen and two
+   inner glows close to the edges. The one look kept from 3D glass (owner, 2026-12-08), so it stays
+   on thread cards. Keyed on the row's own hook: a card fading out of the list drops
+   data-thread-item. The shadow list carries Tailwind's ring variables so focus and file-drag rings
+   still draw. */
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
+  [data-fork-thread-list] {
+  & [data-fork-thread-row][aria-current="page"] {
+    position: relative;
+    /* Chromium drops the reflection's mask inside a superellipse clip and blurs the whole card. */
+    corner-shape: round;
+    box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 0 2px 1px var(--fork-black-25),
+      inset 0 2px 3px -2px var(--fork-white-6),
+      inset 0 -2px 3px -2px var(--fork-white-4),
+      inset 0 5px 14px var(--fork-white-4),
+      inset 0 -5px 14px var(--fork-white-4);
+  }
+
+  /* Its glint: two crescents, thickest on the top and bottom runs, that thin away round the
+     corners. Over the reflection band, which would blur them away. */
+  & [data-fork-thread-row][aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 1px -0.5px var(--fork-white-34),
+      inset 0 -1px 1px -0.5px var(--fork-white-16);
+    pointer-events: none;
+  }
+
+  /* Its reflection band blurs and saturates the card's own contents, so the project icon and
+     status mark tint the glass near them. It stops short of the content's 8px padding, so no text
+     is ever under the blur. Above the card's z-10 content layer, or the backdrop holds only the
+     fill. */
+  & [data-fork-thread-row][aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    border-radius: inherit;
+    backdrop-filter: blur(12px) saturate(6) brightness(1.5);
+    mask: linear-gradient(rgb(0 0 0 / 40%), #0000 4px calc(100% - 4px), rgb(0 0 0 / 30%));
+    pointer-events: none;
+  }
+
+  /* A row's li skips offscreen paint with content-visibility: auto, whose paint containment clips
+     the halo away, so the open card's is exempt. It also draws the dark edge, 1px proud of the
+     card: darkest at the middle of each end, the way a glass rod darkens at its ends. */
+  & li.list-none:has(> [data-fork-thread-row][aria-current="page"]) {
+    position: relative;
+    content-visibility: visible;
+  }
+
+  & li.list-none:has(> [data-fork-thread-row][aria-current="page"])::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: calc(var(--fork-flat-radius) + 1px);
+    background: linear-gradient(
+      #0000,
+      var(--fork-black-18) 12%,
+      var(--fork-black-32) 30%,
+      var(--fork-black-35) 50%,
+      var(--fork-black-32) 70%,
+      var(--fork-black-18) 88%,
+      #0000
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* Figma's 6% white fill, the docked panel's selected step under window vibrancy. An open split
+   pair already fills both its cards. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
+  [data-fork-thread-list]
+  [data-fork-thread-row][aria-current="page"]:not(li[data-fork-split-pair][data-active] *) {
+  background-color: var(--sidebar-row-selected);
+}
+
+/* Search placeholders take the composer's whisper (below)
    rather than the opaque #8a8a8a other fields keep: the threads panel's bar
    and every menu or combobox search ("Search folders"). */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   :is(
     [data-fork-bot-threads-search-bar],
     [data-slot="menu-popup"],
@@ -952,27 +951,22 @@
      hooks/useTheme.ts assigns `documentElement.style.backgroundColor` and
      `body.style.backgroundColor` as INLINE styles on every palette change, and
      an inline declaration outranks any normal author rule regardless of
-     specificity. Without `!important` here the stage paints #141618 straight
+     specificity. Without `!important` here the stage paints its base straight
      over the vibrancy view and the glass silently does nothing. */
   background-color: transparent !important;
 }
 
 /* The glass tint, declared once. Every translucent Glass surface (the docked
-   panel, the gutter, the stage, the stage card and the popups over it) is
-   this one neutral triple at one of three alphas, so they read as one
+   panel, the new-agent gutter, the stage and the popups over it) is
+   this one neutral triple at one of two alphas, so they read as one
    material at different depths. Retune here.
 
-   The stage card paints over the gutter (theme.custom.glass-stage.css) and
-   must composite back to the stage's reading value:
-   card = 1 − (1 − stage) / (1 − panel). A literal because calc() cannot
-   divide by a percentage; fork-glass-stage-card's guard checks the identity.
    The desktop's wallpaper estimate (ForkGlassFloorColor.ts) cannot read
    these and restates the tint and panel alpha; its guard ties them here. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"] {
   --fork-glass-tint: 30 30 30;
   --fork-glass-panel-alpha: 60%;
   --fork-glass-stage-alpha: 68%;
-  --fork-glass-card-alpha: 20%;
   --fork-glass-panel: rgb(var(--fork-glass-tint) / var(--fork-glass-panel-alpha));
   --fork-glass-stage: rgb(var(--fork-glass-tint) / var(--fork-glass-stage-alpha));
 }
@@ -1020,7 +1014,7 @@
   [data-slot="sidebar-inset"] {
   /* Cleared, not merely unset. SidebarInset carries `bg-background` itself, and
      that utility paints an opaque fill UNDER any background-image — the gradient
-     would composite over #141618 and none of this would show. The flat version
+     would composite over the stage's base and none of this would show. The flat version
      of this rule got away with it by overriding the colour directly. */
   background-color: transparent;
   background-image: linear-gradient(to bottom, var(--fork-glass-stage) 0 100%);
@@ -1098,11 +1092,11 @@
      desktop the wallpaper estimate replaces it. The one dial if the wallpaper
      changes and the overlays drift from the panel. */
   --fork-popup-glass-floor: rgb(91 52 69);
-  /* Hover and selected fills. The palette's --accent is an opaque cool
-     #282d30, and under glass nothing it lands on is that colour any more: the
+  /* Hover and selected fills. The palette's --accent is an opaque
+     lift of the #1d1d1d stage, and under glass nothing it lands on is that colour: the
      stage is the neutral glass tint with the wallpaper's cast, the cards are 5%
-     washes, the popups are washes on the glass itself. An opaque cool fill on
-     any of them reads as a bluish slab dropped onto the surface rather than
+     washes, the popups are washes on the glass itself. An opaque fill on
+     any of them reads as a slab dropped onto the surface rather than
      the surface lifting under the pointer. A white wash lifts whatever is
      underneath — the same answer the sidebar rows, the composer controls and
      the design chrome already use. 8% lands on the stage where the opaque
@@ -1153,7 +1147,7 @@
    Fields take the context chips' 12% for the same reason the chips do: with the
    surface painting nothing they sit on the bare stage, one layer lower than a
    composer ring, so they need the doubled alpha to land at the same lightness.
-   --muted matches it — the base block already keeps the two equal (both #282d30)
+   --muted matches it — the base block already keeps the two equal
    and only the colour picker's hex input reads it, at /40, so the relationship
    that makes that input recede survives the move to a wash.
 
@@ -1173,8 +1167,8 @@
 }
 
 /* The Scheduled page's cards (custom/scheduled/scheduledPageChrome.tsx) paint
-   `bg-card/30`, an alpha of the opaque cool #1c1f22 that the exact-class wash
-   below cannot see, so each read as a cooler, darker patch of missing
+   `bg-card/30`, an alpha of the opaque --card that the exact-class wash
+   below cannot see, so each read as a darker patch of missing
    wallpaper. A 5% white wash instead; nothing nests in them. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-scheduled-card] {
@@ -1194,7 +1188,7 @@
 
 /* Every other card in the stage, by class for the reason the `.bg-background`
    clear gives: the right panel's "Open a surface" tiles, and 30-odd more, all
-   paint `--card` (an opaque #1c1f22) and each one reads as a rectangle of
+   paint the opaque `--card` and each one reads as a rectangle of
    missing wallpaper. Washed rather than cleared — a card is meant to sit a step
    above the stage, and clearing it would erase that step along with the slab.
    The same 5% wash as the other glass cards, so they read as one kind of surface.
@@ -1242,13 +1236,11 @@
 
 /* Settings' outline buttons and select triggers on Glass
    (fork-settings-glass): a hairline box on a wash of --input upstream, the
-   composer's chips here, so the chip fill and hover. Only Full 3D drops the
-   hairline, as the glass surfaces sheet's rim is the edge there; below Full
-   nothing else draws one and the chip vanished into the card. Keyed on the
+   composer's chips here, so the chip fill and hover, and the hairline stays:
+   without it the chip vanishes into the card. Keyed on the
    wash both variants share, on button or anchor so text inputs, which carry
    it too, keep their wells; outline toggles and destructive-outline keep
-   their look. The chips' depth is the glass
-   surfaces sheet's.
+   their look.
 
    Scoped to popups: the Settings modal is one, and its own dialogs and menus
    portal out of it to <body>. The chat behind is inert while it is open.
@@ -1257,16 +1249,6 @@
    the weight of what they replace (dark: adds an :is(.dark *)), so the
    trigger's focus and invalid borders, a step heavier, still win. */
 @layer utilities {
-  :where(
-    :root[data-fork="noahhendrickson-t3code"]:not(
-        [data-fork-glass-3d]
-      ).dark[data-fork-theme="cool-darker"][data-fork-settings]
-      [data-slot$="popup"]
-      :is(button, a):not([data-slot="toggle"], .text-destructive-foreground)
-  ).dark\:bg-input\/32 {
-    border-color: var(--fork-white-0);
-  }
-
   :where(
       :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"][data-fork-settings]
         [data-slot$="popup"]
@@ -1619,13 +1601,11 @@
 /* The exception to the rule above (fork-glass-new-agent-stage): a new agent drawn on an
    opaque Settings picture (Mountain Dither, Jolly Petal), which leaves no wallpaper for the
    filter to flatten; on screen it does blur them (checked in the desktop app, 2026-11-19).
-   The composer, its pills and the popups that open over the picture (stamped by
-   custom/forkGlassPopupCutout.ts instead of cut) share a smoked neutral-gray tint, with the
-   prompt box a step lighter over the vessel. Keyed on the picture's later siblings, so a
+   The popups that open over the picture (stamped by custom/forkGlassPopupCutout.ts instead of
+   cut) take a smoked neutral-gray tint; the composer and its cards keep the draft's own fills
+   (below). Keyed on the picture's later siblings, so a
    draft without one (a translucent pick, an embedded side chat) keeps the native glass. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-picture="off"].dark[data-fork-theme="cool-darker"] {
-  --fork-glass-picture-tint: rgb(150 150 150 / 30%);
-  --fork-glass-picture-tint-hover: rgb(150 150 150 / 38%);
   --fork-glass-picture-menu-tint: rgb(84 84 84 / 48%);
   --fork-glass-picture-blur: blur(24px);
 }
@@ -1643,60 +1623,14 @@
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-picture="off"].dark[data-fork-theme="cool-darker"]
   [data-fork-opaque-backdrop]
-  ~ * {
-  --fork-composer-vessel-bg: var(--fork-glass-picture-tint);
-  --fork-composer-bg: rgb(255 255 255 / 8%);
-  --fork-composer-border: rgb(255 255 255 / 22%);
-  --fork-composer-border-focus: rgb(255 255 255 / 38%);
-  --fork-composer-control-hover: rgb(255 255 255 / 12%);
-  --fork-context-chip-bg: var(--fork-glass-picture-tint);
-  --fork-context-chip-bg-hover: var(--fork-glass-picture-tint-hover);
-
-  &
-    :is(
-      [data-fork-composer-vessel],
-      [data-fork-composer-status-chip="stash"],
-      [data-fork-draft-launchpad-card]
-    ) {
-    -webkit-backdrop-filter: var(--fork-glass-picture-blur);
-    backdrop-filter: var(--fork-glass-picture-blur);
-  }
-
-  & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {
-    --contrast-muted-foreground: rgb(255 255 255 / 92%);
-  }
-
-  & [data-fork-composer-status-chip="stash"] {
-    --fork-composer-control-hover: var(--fork-black-8);
-  }
-
-  & [data-fork-draft-launchpad-card] {
-    --card: var(--fork-glass-picture-tint);
-    --contrast-border: var(--fork-composer-border);
-    --contrast-foreground: #fff;
-    --accent: var(--fork-composer-control-hover);
-    --contrast-accent: var(--accent);
-    --contrast-accent-foreground: #fff;
-  }
-
-  & [data-fork-draft-launchpad-card] {
-    background: var(--fork-glass-picture-tint);
-    border-color: var(--fork-composer-border);
-  }
-
-  &
-    :is(
-      [data-fork-composer-action="attach"],
-      [data-fork-composer-action="dictate"],
-      [data-fork-composer-status-chip="stash"],
-      [data-fork-composer-control-row] :is(button, [data-slot="button"], [data-fork-context-chip])
-    ) {
-    color: var(--fork-white);
-  }
-
-  & [data-chat-provider-model-picker-traits] {
-    color: var(--fork-white-70);
-  }
+  ~ *
+  :is(
+    [data-fork-composer-vessel],
+    [data-fork-composer-status-chip="stash"],
+    [data-fork-draft-launchpad-card]
+  ) {
+  -webkit-backdrop-filter: var(--fork-glass-picture-blur);
+  backdrop-filter: var(--fork-glass-picture-blur);
 }
 
 /* `body` outranks the popup rule above, whose :is() weighs as much as this otherwise. */
@@ -1794,7 +1728,7 @@
 
    So the tint is gated on the panel not floating. narrowChatOverlay stamps the
    flag on the wrapper and `data-sidebar-version` sits on the sidebar below it,
-   hence the ancestor form. While it floats the palette's opaque #181b1e applies,
+   hence the ancestor form. While it floats the floating block's opaque #262626 applies,
    which is the correct read for a panel over content. The window keeps its
    vibrancy either way; only this fill changes. The collapsed sidebar's peek
    card floats too but keeps the tint: theme.custom.css cuts the stage away
@@ -1835,8 +1769,7 @@
      so a translucent --sidebar leaks its alpha into the glyph: it ends up at
      60% plus 40% of the panel's alpha, and the rest is wallpaper showing
      through the icon itself, which reads as the icons taking on the desktop's
-     colour. Frozen to the value that mix resolves to against the opaque panel (#d0d4d6 60% over
-     #181b1e). The freeze guards against that accidental leak of the panel's
+     colour. Frozen to the value that mix resolves to against an opaque panel. The freeze guards against that accidental leak of the panel's
      alpha, so anything else derived from the panel fill needs the same
      treatment. The deliberate flat white wash some elements take instead
      (--fork-glass-quiet-ink, the footer included) is a separate, intended
@@ -1886,10 +1819,9 @@
 }
 
 /* The floating panel stays opaque (see the gate above), but it should not also
-   be the only cool-tinted surface on screen. Under glass everything around it
-   is the neutral --fork-glass-tint; the palette's #181b1e carries Glass's blue
-   cast, so while floating the panel reads as a different material rather than
-   as the same panel with its glass suspended.
+   read as a different material. Under glass everything around it is the
+   --fork-glass-tint over the wallpaper, lighter than the palette's base, so
+   while floating the panel takes the glass's own lightness.
 
    #262626 is 88% of the neutral tint over the material's ~99 sample (38 per
    channel), the same derivation as the earlier fallback moved onto the new
@@ -1912,9 +1844,8 @@
   --card: #262626;
   --sidebar: #262626;
   --sidebar-stage-fade: #262626;
-  /* The palette's cool #282d30 would be the one tinted fill on this neutral
-     panel; the docked block's wash over an opaque #262626 resolves to a
-     neutral #373737 and keeps the hover the same material as the panel. */
+  /* The docked block's wash over an opaque #262626 resolves to #373737 and
+     keeps the hover the same material as the panel. */
   --accent: rgb(255 255 255 / 8%);
 }
 
@@ -1940,10 +1871,10 @@
   border-color: var(--fork-glass-sidebar-edge);
 }
 
-/* Over a bright new-agent picture on flat/selection Glass, 60% #404040 lands
+/* Over a bright new-agent picture, 60% #404040 lands
    right at the midpoint between the dark sidebar and the bright picture and
    vanishes. Lift the seam so the sidebar/stage divider reads clearly. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d][data-fork-glass-picture="off"][data-fork-draft-hero-shown].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-picture="off"][data-fork-draft-hero-shown].dark[data-fork-theme="cool-darker"]
   [data-slot="sidebar-container"][data-sidebar-version="v2"] {
   border-color: var(--fork-glass-sidebar-edge-light);
 }
@@ -1956,7 +1887,7 @@
    the docked sidebar (ForkLiquidGlass.ts), `forkSidebarVibrancy.ts` stamps
    `data-fork-sidebar-vibrancy="liquid-glass"` instead of `"true"`. Every
    whole-window vibrancy rule above is gated on `="true"`, so the chat stage,
-   stage card, composer, popups and modals automatically keep their opaque
+   composer, popups and modals automatically keep their opaque
    Glass fills while only the docked sidebar goes clear over the live glass. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"],
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
@@ -1973,9 +1904,8 @@
    above), so a popup's frost over the sidebar left the rows under it sharp. A popup wholly over
    the docked sidebar has the page cut away beneath it (forkGlassPopupCutout.ts) and paints
    nothing, so it shows the sidebar's own glass, which follows the wallpaper and window focus. One
-   reaching past the sidebar is solid in the sidebar's colour instead: on Flat Glass the glass as
-   measured on screen over its #1d1d1e backing (forkSidebarVibrancy.ts), on Full Glass its
-   backing with a 4% lift. */
+   reaching past the sidebar is solid in the sidebar's colour instead: the glass as measured on
+   screen over its #1d1d1e backing (desktop ForkLiquidGlass.ts). */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-fork-liquid-glass-popup] {
   background: transparent;
@@ -1984,10 +1914,6 @@
 }
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"] {
-  --fork-liquid-glass-sidebar: color-mix(in srgb, #ffffff 4%, #141618);
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
   --fork-liquid-glass-sidebar: #282427;
 }
 
@@ -2043,10 +1969,10 @@
   border-color: var(--fork-white-16);
 }
 
-/* Flat Glass's collapsed-sidebar tab row is the window's titlebar: the sidebar glass spans the
+/* The collapsed-sidebar tab row is the window's titlebar: the sidebar glass spans the
    row (forkSidebarVibrancy.ts) and the stage paints everything below it. Its tabs lift with the
    docked sidebar's washes, since an opaque fill over the glass reads as a plaque. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"][data-fork-has-thread-tabs].dark[data-fork-theme="cool-darker"] {
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-has-thread-tabs].dark[data-fork-theme="cool-darker"] {
   /* Behind a glass Threads panel the inset clears whole (the panel glass block below). */
   & [data-slot="sidebar-inset"]:not([data-fork-panel-liquid-glass-behind]) {
     background-color: transparent;
@@ -2091,7 +2017,7 @@
    The transcript's cutoff mask (.fork-timeline-cutoff) ends it above the composer, so the clear
    composer floor hides nothing, and the composer's prompt and cards are washes by the stage's
    steps. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"] {
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"] {
   & [data-fork-panel-liquid-glass] {
     --background: transparent;
     --app-chrome-background: transparent;
@@ -2146,46 +2072,29 @@
   }
 }
 
-/* Page tabs (Usage, Automations' triggers) take the Code / Chat switch's 12px
-   track in Full 3D; Flat Glass switches every tab strip to Basic's 8px/6px
-   translucent glass strip below. */
-:root[data-fork="noahhendrickson-t3code"]:not(
-    [data-fork-glass-3d="off"]
-  ).dark[data-fork-theme="cool-darker"] {
-  --fork-page-tabs-radius: var(--radius-xl);
-  /* Full 3D keeps upstream's popup and menu-row corners where its rim rules leave them. */
-  --fork-menu-radius: var(--radius-lg);
-  --fork-menu-row-radius: var(--radius-sm);
-}
-
-/* Each theme sets the page tabs' radius; the fallback is Inlet's. The chip's corner is
-   calc(var(--radius-sm) - 2px), so the strip carries it as --radius-sm too. */
-:root[data-fork="noahhendrickson-t3code"]:not(
-    [data-fork-glass-3d="off"]
-  ).dark[data-fork-theme="cool-darker"]
-  [data-slot="sidebar-inset"]
-  [data-fork-segmented-tabs]:not([data-fork-thread-tabs] *),
+/* Inlet's page tabs. The chip's corner is calc(var(--radius-sm) - 2px), so the strip carries its
+   radius as --radius-sm too. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
   [data-slot="sidebar-inset"]
   [data-fork-segmented-tabs]:not([data-fork-thread-tabs] *) {
-  --radius-sm: var(--fork-page-tabs-radius, var(--radius-lg));
-  border-radius: var(--fork-page-tabs-radius, var(--radius-lg));
+  --radius-sm: var(--fork-page-tabs-radius);
+  border-radius: var(--fork-page-tabs-radius);
 }
 
-/* On Flat Glass, a new-agent draft's header paints nothing; its contents hide with Basic's in the
+/* A new-agent draft's header paints nothing; its contents hide with Basic's in the
    shared shapes block above. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-chat-column]:not([data-fork-thread-started]):not([data-fork-split-pane] [data-chat-column])
   [data-chat-header] {
   background: none;
 }
 
-/* The Flat Glass new-agent stage's glass inner glow (Figma no3y-code 13:3284, "Rays"): a broad
+/* The new-agent stage's glass inner glow (Figma no3y-code 13:3284, "Rays"): a broad
    lift up from the foot, a softer one down from the top and a faint 1px rim, over the picture
    whichever draws it (DOM or the native Liquid Glass layer beneath the page). Always painted;
    only its opacity moves, on the picture's 400ms clock, so the first send fades it with the
    picture. Deliberately softer than the Figma frame, whose top rim read as a harsh line. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away]::before {
   content: "";
   position: absolute;
@@ -2200,25 +2109,25 @@
   transition: opacity 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]::before {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+  :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away]::before {
     transition: none;
   }
 }
 
-/* On Flat Glass, the new-agent draft composer matches Figma 19:6831's glass
+/* The new-agent draft composer matches Figma 19:6831's glass
    surfaces: a 16% black vessel blurred at 100px Figma (50px CSS) behind a
    subtle 16% white inside stroke, an 8% white prompt well with an 8% white
    inside stroke, a 50% white whisper placeholder, white footer ink, and plain
    ghost mode controls.
-   Applies across every new-agent background without touching Full 3D. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+   Applies across every new-agent background. */
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: rgb(0 0 0 / 16%);
   --fork-composer-bg: rgb(255 255 255 / 8%);
@@ -2277,9 +2186,8 @@
 }
 
 /* On opaque stages (macOS Liquid Glass and web), real backdrop-filter blurs
-   both the portrait and Settings pictures directly, replacing the portrait's
-   baked frost copy on the Flat Glass draft composer. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"]:not(
+   both the portrait and Settings pictures directly. */
+:root[data-fork="noahhendrickson-t3code"]:not(
     [data-fork-sidebar-vibrancy="true"]
   ).dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
@@ -2289,10 +2197,10 @@
     [data-fork-draft-launchpad-card]
   ) {
   background: var(--fork-composer-vessel-bg);
-  clip-path: none;
   -webkit-backdrop-filter: blur(50px);
   backdrop-filter: blur(50px);
 
+  /* The stash button's own top highlight. */
   &::before {
     content: none;
   }
@@ -2305,25 +2213,25 @@
   }
 }
 
-/* Native macOS Liquid Glass behind the Flat Glass new-agent composer and
+/* Native macOS Liquid Glass behind the new-agent composer and
    launchpad (forkDraftLiquidGlass.ts): clear the DOM backdrop and card fills
    so the native backdrop image + NSGlassEffectView cards behind Chromium show
    through while composer text and controls stay crisp on top. The hook stamps
    the still picture it drew natively; one it did not (a split pane, a refused or
    pending apply) keeps its DOM backdrop and the CSS blur fallback. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"].dark[data-fork-theme="cool-darker"]
   :is([data-slot="sidebar-inset"], [data-fork-workspace-root]) {
   background: transparent;
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
   [data-fork-opaque-backdrop][data-fork-draft-liquid-glass] {
   opacity: 0;
 }
 
 /* A still picture's prompt well, native or fallback. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-fork-opaque-backdrop]
   ~ *
   [data-chat-composer-overlay="true"][data-draft-hero] {
@@ -2332,7 +2240,7 @@
   --fork-composer-border-focus: rgb(255 255 255 / 18%);
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
   [data-fork-opaque-backdrop][data-fork-draft-liquid-glass]
   ~ *
@@ -2364,21 +2272,21 @@
 /* The fallback, where Figma's 16% black reads as a white wash over the picture: a wash as dark
    as the native cards it stands in for (18% black over the dark glass material). Estimated.
    The launchpad cards take it too, through the opaque-stage rule's vessel-token background. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-fork-opaque-backdrop]:not([data-fork-draft-liquid-glass])
   ~ *
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: rgb(0 0 0 / 40%);
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"].dark[data-fork-theme="cool-darker"]
   body
   .dropdown-glass[data-fork-draft-glass-popup="true"] {
   --contrast-muted-foreground: rgb(255 255 255 / 72%);
   --contrast-border: rgb(255 255 255 / 14%);
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"][data-fork-draft-liquid-glass="true"].dark[data-fork-theme="cool-darker"]
   body
   .dropdown-glass[data-fork-draft-glass-popup="true"] {
   /* The page is cut away beneath it (forkGlassPopupCutout.ts), so the native card is the menu. */

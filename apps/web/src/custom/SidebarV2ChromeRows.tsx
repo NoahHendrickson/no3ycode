@@ -171,8 +171,7 @@ function ChromeLabeledAction({
       aria-label={ariaLabel}
       title={title}
       data-testid={testId}
-      // Glass styles these rows' corners and active state like a thread card's
-      // (theme.custom.glass-surfaces.css).
+      // The palettes style these rows' corners and active state by it.
       data-fork-chrome-row=""
       {...rest}
     >
@@ -713,13 +712,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
               </TooltipTrigger>
               <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
             </Tooltip>
-            <MenuPopup
-              align="end"
-              data-fork-glass-rim
-              data-fork-thread-sort
-              data-fork-tab-menu="sidebar"
-              className="min-w-48"
-            >
+            <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-48">
               <MenuRadioGroup
                 value={props.projectSortOrder}
                 onValueChange={(value) =>
@@ -763,12 +756,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
               </TooltipTrigger>
               <TooltipPopup side="top">{filterTooltip}</TooltipPopup>
             </Tooltip>
-            <MenuPopup
-              align="end"
-              data-fork-glass-rim
-              data-fork-tab-menu="sidebar"
-              className="min-w-56"
-            >
+            <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
               <ThreadsViewMenuContent {...props} onProjectActions={handleProjectActions} />
             </MenuPopup>
           </Menu>
@@ -814,12 +802,7 @@ export function SidebarV2CardSettingsMenu(props: {
         </TooltipTrigger>
         <TooltipPopup side="top">{label}</TooltipPopup>
       </Tooltip>
-      <MenuPopup
-        align="end"
-        data-fork-glass-rim
-        data-fork-tab-menu={props.tabMenu ?? "sidebar"}
-        className="min-w-48"
-      >
+      <MenuPopup align="end" data-fork-tab-menu={props.tabMenu ?? "sidebar"} className="min-w-48">
         <OptionCheckboxItem
           checked={props.compactCards}
           onCheckedChange={props.onCompactCardsChange}

@@ -24,7 +24,7 @@ import {
   resolveActiveForkPalette,
 } from "../custom/forkTheme";
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
-import { cssRules, declarationHex, parseHex, ruleBodyFor } from "./cssRules";
+import { cssRules, declarationHex, ruleBodyFor } from "./cssRules";
 
 function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
@@ -44,16 +44,6 @@ const settingsPanels =
   readSibling("../custom/ForkThemePicker.tsx");
 const forkTheme = readSibling("../custom/forkTheme.ts");
 const customizations = readSibling("../../../../.fork/customizations.yaml");
-
-function srgbToLinear(channel: number): number {
-  const c = channel / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(hex: string): number {
-  const [r, g, b] = parseHex(hex);
-  return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
-}
 
 const DARKER_STAGE = [`${MARKER}.dark[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]`];
 const DARKER_PANEL = [
@@ -100,40 +90,34 @@ describe("fork guard: fork-cool-darker-theme", () => {
     expect(attrs.has(FORK_THEME_ATTRIBUTE)).toBe(false);
   });
 
-  it("paints a darker cool stage and a darker sidebar above it", () => {
+  it("paints every opaque surface from one neutral base", () => {
     const stage = ruleBodyFor(themeRules, DARKER_STAGE);
     const panel = ruleBodyFor(themeRules, DARKER_PANEL);
-    const stageBg = declarationHex(stage, "--background");
-    const panelBg = declarationHex(panel, "--background");
-
-    expect(stageBg).toBe(COOL_DARKER_BACKGROUND);
-
-    expect(panelBg).toBe("#181b1e");
-    expect(panel).toContain("--sidebar: #181b1e");
-    expect(relativeLuminance(panelBg)).toBeGreaterThan(relativeLuminance(stageBg));
-
-    expect(stage).toContain("--fork-composer-vessel-bg: #222629");
-    expect(relativeLuminance(declarationHex(stage, "--fork-composer-vessel-bg"))).toBeGreaterThan(
-      relativeLuminance(panelBg),
+    expect(declarationHex(stage, "--fork-flat-glass-base")).toBe(COOL_DARKER_BACKGROUND);
+    expect(stage).toContain("--background: var(--fork-flat-glass-base);");
+    expect(stage).toContain("--fork-composer-control-ink: rgb(255 255 255 / 57%);");
+    expect(panel).toContain("--sidebar: var(--fork-flat-glass-base);");
+    // The rows are the base's lift steps, which are opaque: a wash over an opaque panel is not glass.
+    expect(stage).toMatch(
+      /--fork-flat-glass-lift-2:\s*color-mix\([^;]*var\(--fork-flat-glass-base\)\);/u,
     );
-    expect(stage).toContain("--fork-composer-bg: #282d30");
+    expect(panel).toContain("--sidebar-row-hover: var(--fork-flat-glass-lift-1);");
+    expect(panel).toContain("--sidebar-row-active: var(--fork-flat-glass-lift-2);");
+    expect(panel).toContain("--sidebar-row-selected: var(--fork-flat-glass-lift-2);");
   });
 
-  it("keeps Glass barely cool without going blue-slate", () => {
-    const [r, , b] = parseHex(
-      declarationHex(ruleBodyFor(themeRules, DARKER_STAGE), "--background"),
-    );
-    expect(b).toBeGreaterThanOrEqual(r);
-    expect(b - r).toBeLessThan(8);
-  });
-
-  it("states Glass row fills as opaque values", () => {
-    const panel = ruleBodyFor(themeRules, DARKER_PANEL);
-    expect(panel).toContain("--sidebar-row-hover: #282d30");
-    expect(panel).toContain("--sidebar-row-active: #2c3134");
-    expect(panel).toContain("--sidebar-row-selected: #2c3134");
-    expect(panel).not.toMatch(
-      /--sidebar-row-(?:hover|active|selected):[^;]*(?:color-mix|--alpha)/u,
+  it("draws the open thread's card as a pane of glass", () => {
+    const list = [...DARKER_STAGE, "[data-fork-thread-list]"];
+    const open = '[data-fork-thread-row][aria-current="page"]';
+    const card = ruleBodyFor(themeRules, [...list, open]);
+    // Focus and file-drag rings share the card's box-shadow.
+    expect(card).toContain("var(--tw-ring-shadow, 0 0 #0000)");
+    // A superellipse clip loses the reflection's mask, so the blur covers the title.
+    expect(card).toContain("corner-shape: round;");
+    expect(ruleBodyFor(themeRules, [...list, `${open}::after`])).toContain("mask:");
+    // content-visibility: auto would clip the card's halo at its li.
+    expect(ruleBodyFor(themeRules, [...list, `li.list-none:has(> ${open})`])).toContain(
+      "content-visibility: visible;",
     );
   });
 
@@ -208,37 +192,20 @@ describe("fork guard: fork-cool-darker-theme", () => {
     );
     expect(indexHtml).toContain('setAttribute("data-fork-theme", activeForkPalette)');
     expect(indexHtml).toMatch(
-      /html\.dark\[data-fork-theme="cool-darker"\] body\s*\{[^}]*background:\s*#141618/u,
+      /html\.dark\[data-fork-theme="cool-darker"\] body\s*\{[^}]*background:\s*#1d1d1d/u,
     );
     expect(indexHtml).toContain("fork:begin fork-cool-darker-theme");
   });
 
   it("does not leak Glass fills into light mode", () => {
-    // Every opaque fill the palette declares, stage block and v2 panel both.
-    // #1c1f22 used to cover the sidebar too — it was --card and --sidebar at
-    // once — so when they split, the sidebar fill and the row fills silently
-    // stopped being checked by the guard that exists to catch exactly this.
-    const darkerHexes = [
-      "#141618",
-      "#1c1f22",
-      "#181b1e",
-      "#222629",
-      "#282d30",
-      "#2c3134",
-      "#2f3336",
-      "#2f3437",
-      "#444a4f",
-    ];
     const lightRules = cssRules(theme).filter(
       (rule) => rule.selector.includes(MARKER) && !rule.selector.includes(".dark"),
     );
     for (const rule of lightRules) {
-      for (const hex of darkerHexes) {
-        expect(
-          rule.body,
-          `${hex} declared outside a .dark scope in: ${rule.selector}`,
-        ).not.toContain(hex);
-      }
+      expect(
+        rule.body,
+        `Glass's base declared outside a .dark scope in: ${rule.selector}`,
+      ).not.toContain(COOL_DARKER_BACKGROUND);
     }
   });
 });

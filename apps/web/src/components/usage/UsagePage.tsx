@@ -537,7 +537,7 @@ export function UsagePage() {
   return (
     /* fork:begin fork-usage-page — see .fork/customizations.yaml#fork-usage-page
        A page in the main panel, as Automations is, rather than a modal over the
-       thread: no close button, and the stage card under Glass. */
+       thread, with no close button. */
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none isolate">
       <div
         ref={forkStageCardRef}
@@ -552,7 +552,7 @@ export function UsagePage() {
           {topbarContent}
         </WorkspacePageHeader>
 
-        <ScrollArea className="min-h-0 flex-1" observeContent data-fork-stage-card-body="">
+        <ScrollArea className="min-h-0 flex-1" observeContent>
           {/* fork:end fork-usage-page */}
           <WorkspacePageContainer width="wide">
             {accessPrompts.length > 0 ? (

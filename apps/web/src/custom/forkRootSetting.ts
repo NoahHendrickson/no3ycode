@@ -1,6 +1,6 @@
 /**
  * A device-local setting the stylesheets read from the root — see
- * `.fork/customizations.yaml#fork-glass-3d`.
+ * `.fork/customizations.yaml#fork-glass-new-agent-stage`.
  *
  * Every value but the default stamps an attribute or a CSS variable on <html>,
  * which the rules it governs read, so no component subscribes to it. Device-local, like
@@ -33,11 +33,9 @@ export function createForkRootSetting<T extends string | number | boolean, E>(
     readonly storageKey: string;
     readonly schema: Schema.Codec<T, E>;
     readonly defaultValue: T;
-    /** Optional side-effect invoked whenever the stamp is applied. */
-    readonly onApply?: (value: T) => void;
   } & ForkRootStamp<T>,
 ): ForkRootSetting<T> {
-  const { storageKey, schema, defaultValue, onApply } = options;
+  const { storageKey, schema, defaultValue } = options;
   // One module-level store per setting, so the setter is stable without a
   // memo and every mounted hook hears a change made by any of them.
   const listeners = new Set<() => void>();
@@ -63,7 +61,6 @@ export function createForkRootSetting<T extends string | number | boolean, E>(
       if (stamp === null) root.style.removeProperty(options.cssVariable);
       else root.style.setProperty(options.cssVariable, stamp);
     }
-    onApply?.(value);
   };
 
   const sync = () => {

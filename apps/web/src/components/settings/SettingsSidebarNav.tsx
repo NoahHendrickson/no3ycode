@@ -451,8 +451,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                   onFocus={() => preloadSection(to)}
                                   onClick={() => handleSectionClick(to)}
                                   /* fork:begin fork-settings-glass — see .fork/customizations.yaml#fork-settings-glass
-                                     Glass draws the active section like the main sidebar's
-                                     active top rows (theme.custom.glass-surfaces.css). */
+                                     The palettes draw the active section like the main
+                                     sidebar's active top rows. */
                                   data-fork-chrome-row=""
                                   /* fork:end fork-settings-glass */
                                 >

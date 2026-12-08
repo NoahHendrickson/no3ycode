@@ -3,10 +3,9 @@
  * Fork guard — see `.fork/README.md` §4b and
  * `.fork/customizations.yaml#fork-settings-glass`.
  *
- * Settings on Glass wears the composer's controls: its dropdowns take the
- * glass rim, its outline buttons and select triggers the chips' material,
- * its groups the stage card's wash, and its active section the sidebar's
- * selected-row glass. Every rule keys on markup upstream owns (a utility
+ * Settings on Glass wears the composer's controls: its outline buttons and
+ * select triggers take the chips' material, its groups the stage's card wash,
+ * and its active section the sidebar's selected row. Every rule keys on markup upstream owns (a utility
  * class, a data-slot) or on a fenced stamp, so a sync that renames one turns
  * Settings back into upstream's look without failing anything else.
  */
@@ -22,38 +21,11 @@ function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
 }
 
-const surfacesSheet = readSibling("../theme.custom.glass-surfaces.css");
-const surfaces = cssRules(surfacesSheet);
 const palettes = cssRules(readSibling("../theme.custom.palettes.css"));
-const SETTINGS = `:root[${FORK_SETTINGS_ATTRIBUTE}]`;
 
 describe("fork guard: settings glass", () => {
   it("stamps the root while Settings is open", () => {
     expect(readSibling("../routes/_chat.settings.tsx")).toContain("useForkSettingsMarker();");
-  });
-
-  it("puts Settings' dropdowns on the glass rim without outweighing it", () => {
-    // The rim's popup list is written once and its rules nest under it, so
-    // the Settings arm reaches every part of the rim or none of it.
-    expect(surfacesSheet.split(SETTINGS)).toHaveLength(2);
-    const parts = [
-      "border-radius: var(--radius-xl)",
-      "padding: 0.5px",
-      "backdrop-filter: blur(12px)",
-    ];
-    for (const part of parts) {
-      const rule = surfaces.find(
-        (candidate) =>
-          candidate.selector.includes("[data-fork-glass-rim]") && candidate.body.includes(part),
-      );
-      expect(rule?.selector, part).toContain(SETTINGS);
-    }
-    for (const slot of ["menu-popup", "popover-popup", "select-popup", "combobox-popup"]) {
-      expect(surfacesSheet).toContain(`[data-slot="${slot}"]`);
-    }
-    // The thread sort menu outranks the rim by one attribute; a weighted arm
-    // would flatten its 18px corners back to 12px.
-    expect(surfacesSheet).toMatch(/:where\(\s*:root\[data-fork-settings\]/u);
   });
 
   it("draws outline buttons and select triggers as the composer's chips", () => {
@@ -68,22 +40,9 @@ describe("fork guard: settings glass", () => {
     expect(fill?.atRules).toContain("@layer utilities");
     // destructive-outline shares the wash and keeps its red hover.
     expect(fill?.selector).toContain(".text-destructive-foreground");
-    // Only Full 3D trades the hairline for the rim; below it nothing else
-    // edges the chip, and upstream's top highlight is dropped instead.
-    const atFull = /:not\(\s*\[data-fork-glass-3d\]\s*\)/u;
-    const noHairline = palettes.find(
-      (rule) => settings(rule) && rule.body.includes("border-color"),
-    );
-    expect(noHairline?.selector).toMatch(atFull);
-    expect(noHairline?.atRules).toContain("@layer utilities");
+    // Its one edge is the hairline, so upstream's top highlight is dropped.
     const highlight = palettes.find((rule) => settings(rule) && rule.selector.endsWith("::before"));
     expect(highlight?.body).toContain("box-shadow: none");
-    expect(highlight?.selector).toContain('[data-fork-glass-3d="off"]');
-    expect(highlight?.selector).not.toMatch(atFull);
-    const depth = surfaces.find(
-      (rule) => settings(rule) && rule.body.includes("--fork-glass-halo-soft"),
-    );
-    expect(depth?.selector).toContain(".text-destructive-foreground");
     expect(readSibling("../components/ui/button.tsx")).toMatch(
       /outline:\s*\n?\s*"[^"]*dark:bg-input\/32/u,
     );

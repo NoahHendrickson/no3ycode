@@ -29,7 +29,6 @@ const appInit = readSibling("../appInit.tsx");
 const shell = readSibling("../custom/sideChat/SideChatShell.tsx");
 const settings = readSibling("../hooks/useSettings.ts");
 const surface = readSibling("../custom/sideChat/surface.ts");
-const glassStage = readSibling("../theme.custom.glass-stage.css");
 const headline = readSibling("../overrides/components/chat/DraftHeroHeadline.tsx");
 
 describe("fork guard: fork-side-chat", () => {
@@ -91,15 +90,8 @@ describe("fork guard: fork-side-chat", () => {
     expect(sideChatWindow).toMatch(
       /vibrancy: FORK_VIBRANCY_MATERIAL,\s*visualEffectState: "active",/u,
     );
-    // The stage card fills the window: no gutter, corners or rim.
     expect(surface).toContain(
       'document.documentElement.setAttribute("data-fork-side-chat", "true");',
-    );
-    expect(glassStage).toMatch(
-      /\[data-fork-side-chat="true"\][^{]*\{\s*--fork-glass-card-inset: 0px;\s*--fork-glass-card-radius: 0px;\s*\}/u,
-    );
-    expect(glassStage).toMatch(
-      /\[data-fork-side-chat="true"\][^{]*\[data-fork-stage-card\]\)::before[^{]*\{\s*box-shadow: none;\s*\}/u,
     );
   });
 

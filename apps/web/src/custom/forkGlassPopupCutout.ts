@@ -301,15 +301,12 @@ function draftCard(appRoot: HTMLElement): DraftStage | null {
   if (view === null) return null;
   const style = getComputedStyle(view);
   const inset = Number.parseFloat(style.getPropertyValue("--fork-glass-card-inset")) || 0;
-  // A docked sidebar brings the card's left side closer
-  // (theme.custom.glass-stage.css).
-  const left = Number.parseFloat(style.getPropertyValue("--fork-glass-card-inset-left")) || 0;
   const rect = view.getBoundingClientRect();
   return {
     rect: {
-      x: rect.left + left,
+      x: rect.left + inset,
       y: rect.top + inset,
-      width: rect.width - left - inset,
+      width: rect.width - inset * 2,
       height: rect.height - inset * 2,
     },
     attribute: FORK_GLASS_FROST_ATTRIBUTE,

@@ -23,8 +23,8 @@ const FORK_SET_SIDEBAR_LIQUID_GLASS_FRAME_CHANNEL = "fork:set-sidebar-liquid-gla
 const FORK_SET_DRAFT_LIQUID_GLASS_CHANNEL = "fork:set-draft-liquid-glass";
 const FORK_SET_PANEL_LIQUID_GLASS_CHANNEL = "fork:set-panel-liquid-glass";
 
-/** Window backing colour behind AppKit's floating sidebar capsule (`#141618` for Full Glass). */
-export const FORK_LIQUID_GLASS_BACKING_RGB = 0x141618;
+/** Glass's window backing behind AppKit's floating sidebar capsule and the panel glass. */
+export const FORK_LIQUID_GLASS_BACKING_RGB = 0x1d1d1e;
 
 /** CSS px: the docked sidebar's column runs the window's full height; a `height` makes it a band
     that tall along the window's top (Flat Glass's tab row). */
@@ -37,7 +37,6 @@ export type ForkSidebarLiquidGlassFrame = typeof ForkSidebarLiquidGlassFrame.Typ
 
 const ForkSidebarLiquidGlassFrameRequest = Schema.Struct({
   frame: Schema.NullOr(ForkSidebarLiquidGlassFrame),
-  backing: Schema.Number,
 });
 
 const ForkRect2D = Schema.Struct({
@@ -78,7 +77,6 @@ export type ForkDraftLiquidGlassState = typeof ForkDraftLiquidGlassState.Type;
 /** CSS px from the window content's top left; null removes the panel's glass. */
 const ForkPanelLiquidGlassRequest = Schema.Struct({
   frame: Schema.NullOr(ForkRect2D),
-  backing: Schema.Number,
 });
 
 export type ForkPanelLiquidGlassFrame = typeof ForkRect2D.Type;
@@ -182,12 +180,6 @@ export function toClampedPoints(css: number, zoomFactor: number, limit: number):
   return points > 0 ? points : null;
 }
 
-function normalizeBackingRgb(backingRgb: number): number {
-  return Number.isFinite(backingRgb) && backingRgb >= 0 && backingRgb <= 0xffffff
-    ? Math.trunc(backingRgb)
-    : FORK_LIQUID_GLASS_BACKING_RGB;
-}
-
 /** True when macOS 26+ Liquid Glass is loadable and currently available. */
 export function isForkLiquidGlassSupported(platform: NodeJS.Platform): boolean {
   if (platform !== "darwin") return false;
@@ -281,7 +273,6 @@ function applyForkDraftLiquidGlass(
 export function applyForkSidebarLiquidGlassFrame(
   window: Electron.BrowserWindow,
   frame: ForkSidebarLiquidGlassFrame | null,
-  backingRgb: number = FORK_LIQUID_GLASS_BACKING_RGB,
 ): boolean {
   if (window.isDestroyed()) return false;
 
@@ -299,7 +290,7 @@ export function applyForkSidebarLiquidGlassFrame(
   const addon = loadNativeAddon();
   if (addon === null) return false;
 
-  const backing = normalizeBackingRgb(backingRgb);
+  const backing = FORK_LIQUID_GLASS_BACKING_RGB;
 
   try {
     return addon.show(
@@ -316,7 +307,6 @@ export function applyForkSidebarLiquidGlassFrame(
 export function applyForkPanelLiquidGlass(
   window: Electron.BrowserWindow,
   frame: ForkPanelLiquidGlassFrame | null,
-  backingRgb: number,
 ): boolean {
   if (window.isDestroyed()) return false;
   const addon = loadNativeAddon();
@@ -335,8 +325,13 @@ export function applyForkPanelLiquidGlass(
       addon.hidePanelGlass(handle);
       return true;
     }
-    const backing = normalizeBackingRgb(backingRgb);
-    return addon.showPanelGlass(handle, { x, y, width, height, backing });
+    return addon.showPanelGlass(handle, {
+      x,
+      y,
+      width,
+      height,
+      backing: FORK_LIQUID_GLASS_BACKING_RGB,
+    });
   } catch {
     return false;
   }
@@ -365,7 +360,7 @@ export const setForkSidebarLiquidGlassFrame = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.fork.setSidebarLiquidGlassFrame")(function* (request, event) {
     const target = yield* resolveLiquidGlassWindow(event, request.frame !== null);
     if (target === null) return false;
-    return applyForkSidebarLiquidGlassFrame(target, request.frame, request.backing);
+    return applyForkSidebarLiquidGlassFrame(target, request.frame);
   }),
 });
 
@@ -387,6 +382,6 @@ export const setForkPanelLiquidGlass = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.fork.setPanelLiquidGlass")(function* (request, event) {
     const target = yield* resolveLiquidGlassWindow(event, request.frame !== null);
     if (target === null) return false;
-    return applyForkPanelLiquidGlass(target, request.frame, request.backing);
+    return applyForkPanelLiquidGlass(target, request.frame);
   }),
 });

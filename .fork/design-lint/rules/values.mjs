@@ -1,7 +1,7 @@
 /** A1–A4: fork CSS takes colours, radii, spacing and type from tokens. */
 
 import { finding } from "../sources.mjs";
-import { rootCompound, themesFor } from "../themes.mjs";
+import { rootCompound } from "../themes.mjs";
 import { primitiveFindings, primitiveTarget } from "./primitives.mjs";
 
 const NAMED_COLORS = new Set(
@@ -142,11 +142,10 @@ export function checkStylesheet(sheet, slots = new Set()) {
     if (rule.kind === "at" && rule.name !== "theme" && !rule.selectors) continue;
     const tokenBlock = isTokenBlock(rule);
     const selectors = rule.selectors ?? [];
-    const themes = [...new Set(selectors.flatMap(themesFor))];
     const target = primitiveTarget(rule, slots);
     for (const declaration of rule.declarations) {
       if (!sheet.owns(declaration.line)) continue;
-      const at = { ruleLine: rule.line, selector: selectors[0] ?? `@${rule.name}`, themes };
+      const at = { ruleLine: rule.line, selector: selectors[0] ?? `@${rule.name}` };
       out.push(
         ...valueFindings(sheet, declaration, at, tokenBlock),
         ...primitiveFindings(sheet, rule, declaration, at, target),

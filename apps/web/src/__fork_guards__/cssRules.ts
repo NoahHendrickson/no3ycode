@@ -80,12 +80,6 @@ export function declarationHex(body: string, prop: string): string {
   return hex.toLowerCase();
 }
 
-/** `#rrggbb` → [r, g, b] bytes. */
-export function parseHex(hex: string): readonly [number, number, number] {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
-}
-
 /**
  * Bodies of every at-rule block with this header (`@font-face`), in source order. `cssRules`
  * treats an `@…` header as a wrapper and returns only the rules inside it, so these never come
@@ -106,12 +100,4 @@ export function fontFamilies(stack: string): string[] {
     .split(",")
     .map((family) => family.trim().replace(/^["']|["']$/gu, ""))
     .filter((family) => family.length > 0);
-}
-
-/** Headers of the top-level blocks, at-rules included, in source order. */
-export function topLevelHeaders(css: string): ReadonlyArray<string> {
-  return readCss(css)
-    .blocks.filter((block) => block.atHeaders.length === 0 && block.parents.length === 0)
-    .sort((left, right) => left.open - right.open)
-    .map((block) => block.header);
 }
