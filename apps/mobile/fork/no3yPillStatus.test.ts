@@ -43,7 +43,17 @@ describe("no3y pill status", () => {
     ["nothing while a request owns the slot", { open: false, workingSince: "x" }, null],
     [
       "upstream's goal once nothing of the pill's own is live",
-      { upstream: { kind: "goal", label: "g", accessibilityLabel: "g", actions: [] } },
+      {
+        upstream: {
+          kind: "goal",
+          label: "g",
+          usage: null,
+          objective: "g",
+          accessibilityLabel: "g",
+          onPress: () => {},
+          actions: [],
+        },
+      },
       "goal",
     ],
   ])("%s", (_name, input, kind) => {

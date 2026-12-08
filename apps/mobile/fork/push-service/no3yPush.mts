@@ -16,7 +16,7 @@ import {
 } from "@t3tools/contracts";
 import {
   projectThreadAwarenessV2,
-  subagentAwaitsUser,
+  subagentUserWait,
   type AgentAwarenessState,
   type ProjectThreadAwarenessV2Input,
   type SubagentRequestAwareness,
@@ -427,14 +427,14 @@ function pendingSubagentRequest(
   let pending: SubagentRequestAwareness | null = null;
   for (const childId of tracker.waitingSubagents) {
     const child = tracker.threads.get(childId);
-    const request = child?.pendingRuntimeRequest;
-    if (child === undefined || request == null) continue;
+    const wait = child === undefined ? null : subagentUserWait(child);
+    if (child === undefined || wait === null) continue;
     if (topLevelThreadId(tracker, child) !== topLevelId) continue;
     if (pending === null || DateTime.isGreaterThan(child.updatedAt, pending.updatedAt)) {
       pending = {
-        requestId: request.id,
+        requestId: wait.id,
         updatedAt: child.updatedAt,
-        waitsForInput: request.kind === "user_input",
+        waitsForInput: wait.waitsForInput,
       };
     }
   }
@@ -456,7 +456,7 @@ export function observeThread(tracker: Tracker, thread: ObservedThread, silent: 
     return;
   }
   // A subagent has no row of its own: its wait alerts on its top-level thread.
-  const waiting = thread.archivedAt === null && subagentAwaitsUser(thread);
+  const waiting = thread.archivedAt === null && subagentUserWait(thread) !== null;
   const wasWaiting = tracker.waitingSubagents.has(thread.id);
   if (waiting) tracker.waitingSubagents.add(thread.id);
   else tracker.waitingSubagents.delete(thread.id);

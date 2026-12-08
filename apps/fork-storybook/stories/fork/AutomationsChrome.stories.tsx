@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
-import { ScheduledRelativeLabel } from "~/custom/scheduled/ScheduledRelativeLabel";
+import { ScheduledRelativeLabel } from "~/components/settings/ScheduledRelativeLabel";
 import { ScheduledCard, ScheduledSectionLabel } from "~/custom/scheduled/scheduledPageChrome";
 import { ScheduledTriggerTabs } from "~/custom/scheduled/ScheduledTriggerTabs";
 

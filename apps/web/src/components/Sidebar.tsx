@@ -6,7 +6,7 @@ import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thr
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import { ThreadHoverCard } from "./ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "./ThreadStatusIndicators";
-import { requestCustomSnooze } from "./CustomSnoozeDialog";
+import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -45,7 +45,10 @@ import {
   asLaunchingThread,
   createInboxReturnTracker,
 } from "@t3tools/client-runtime/state/thread-inbox";
-import { sortWorkingThreadsBySend } from "@t3tools/client-runtime/state/thread-inbox";
+import {
+  sortInboxThreadsByReturn,
+  sortWorkingThreadsBySend,
+} from "@t3tools/client-runtime/state/thread-inbox";
 import {
   resolveOlderSettledScopes,
   resolveThreadListSection,
@@ -215,6 +218,7 @@ import { isUnassignedDraft } from "~/custom/newAgentDraft";
 import { useStartNewAgentDraft } from "~/custom/useNewAgentDraft";
 /* fork:end fork-new-agent-draft */
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
+import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
 import {
@@ -311,7 +315,6 @@ import {
   resolveThreadLastVisitedAt,
   shouldNavigateAfterThreadPark,
   sidebarThreadKeyAtY,
-  sortInboxThreadsByReturn,
   sortPinnedThreadsForSidebar,
   useRetainedValue,
   useSidebarRowSubscriptionLease,
@@ -3560,7 +3563,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // was the last active one. Callers snapshot the plan BEFORE the command
   // mutates the partition; background parks never navigate (null plan).
   const planForwardNavigation = useCallback(
-    (threadKey: string, coParkingKeys?: ReadonlySet<string>): (() => void) | null => {
+    (threadKey: string, coParkingKeys?: ReadonlySet<string>, wrap = true): (() => void) | null => {
       if (routeThreadKeyRef.current !== threadKey) return null;
       /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs
          A tab can settle the open thread while the list hides its card: start in its project, not at home. */
@@ -3576,17 +3579,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const nextCardRefs =
         currentIndex === -1
           ? []
-          : [...orderedKeys.slice(currentIndex + 1), ...orderedKeys.slice(0, currentIndex)].flatMap(
-              (key) => {
-                const thread = threadByKeyRef.current.get(key);
-                return thread &&
-                  !settledKeys.has(key) &&
-                  !snoozedKeys.has(key) &&
-                  !coParkingKeys?.has(key)
-                  ? [scopeThreadRef(thread.environmentId, thread.id)]
-                  : [];
-              },
-            );
+          : [
+              ...orderedKeys.slice(currentIndex + 1),
+              ...(wrap ? orderedKeys.slice(0, currentIndex) : []),
+            ].flatMap((key) => {
+              const thread = threadByKeyRef.current.get(key);
+              return thread &&
+                !settledKeys.has(key) &&
+                !snoozedKeys.has(key) &&
+                !coParkingKeys?.has(key)
+                ? [scopeThreadRef(thread.environmentId, thread.id)]
+                : [];
+            });
       return () => {
         // Another client can delete, settle or snooze a candidate while the park is pending.
         const now = new Date().toISOString();
@@ -3714,6 +3718,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // The thread.settle shortcut parks the open thread through this same path.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
   useEffect(() => registerSettleAndAdvance(attemptSettle), [attemptSettle]);
+  // Send-and-next stops at the end of the list (new thread) instead of wrapping to the top.
+  const planNextThreadStable = useStableCallback(
+    (threadRef: ScopedThreadRef) =>
+      planForwardNavigation(scopedThreadKey(threadRef), undefined, false) ?? (() => {}),
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's list order in the module-level advanceToNextThread registry
+  useEffect(() => registerAdvanceToNextThread(planNextThreadStable), [planNextThreadStable]);
   // Post-settle navigation must skip threads settling in this same batch —
   // they are all leaving the card block together. Rows that are already
   // explicitly settled are skipped: nothing to do on a valid mixed selection.
@@ -4902,7 +4913,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (isInsideKeybindingCapture(event.target)) return;
       const command = resolveShortcutCommand(event, keybindings, {
         platform: navigator.platform,
-        context: threadShortcutContext(routeThreadRef),
+        matchCommand: (candidate) =>
+          capture
+            ? threadTraversalDirectionFromCommand(candidate) !== null
+            : threadJumpIndexFromCommand(candidate) !== null,
+        readContext: () => threadShortcutContext(routeThreadRef),
       });
       const navigateToThreadKey = (targetThreadKey: string | null) => {
         if (!targetThreadKey) return false;

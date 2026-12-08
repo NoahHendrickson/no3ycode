@@ -90,7 +90,7 @@ export function useResumeCompactionBanner(input: {
     noticeCard: true,
     icon: <ChevronsDownUpIcon />,
     title: "Resume with less context",
-    description: `${formatContextWindowTokens(contextWindow.usedTokens)} tokens from an older session.`,
+    description: `${formatContextWindowTokens(contextWindow.usedTokens, undefined)} tokens from an older session.`,
     actions: compactDisabled ? (
       <Tooltip>
         <TooltipTrigger render={<span className="inline-flex">{compactAction}</span>} />

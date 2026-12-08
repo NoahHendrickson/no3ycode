@@ -85,12 +85,10 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(desktopWindow).toContain("fork:end fork-sidebar-chrome");
     // Upstream derives the position from its topbar constants; assert the
     // resolved number so a retune of either constant still turns this red.
-    const topbarHeight = Number(/MACOS_WORKSPACE_TOPBAR_HEIGHT = (\d+)/u.exec(desktopWindow)?.[1]);
+    const topbarHeight = Number(/const WORKSPACE_TOPBAR_HEIGHT = (\d+)/u.exec(desktopWindow)?.[1]);
     const buttonRadius = Number(/MACOS_WINDOW_BUTTON_RADIUS = (\d+)/u.exec(desktopWindow)?.[1]);
     expect(topbarHeight / 2 - buttonRadius).toBe(19);
-    expect(desktopWindow).toContain(
-      "y: MACOS_WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS",
-    );
+    expect(desktopWindow).toContain("y: WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS");
     const start = chrome.indexOf("<SidebarTrigger");
     const trigger = chrome.slice(start, chrome.indexOf("/>", start));
     expect(trigger).toContain("[&_svg]:size-4!");

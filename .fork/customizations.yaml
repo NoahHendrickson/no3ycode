@@ -3472,6 +3472,7 @@
     - apps/web/src/custom/scheduled/AutomationRunBackButton.tsx
   shadows: []
   watch:
+    - packages/contracts/src/orchestrationV2ShellWire.ts
     - apps/web/src/components/Sidebar.logic.ts
     - apps/web/src/custom/SidebarV2ChromeRows.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
@@ -7631,9 +7632,6 @@
     - apps/web/src/theme.custom.split-threads.css
   shadows: []
   watch:
-    # Find keeps one attached timeline per thread, so split panes do not steal it.
-    - apps/web/src/components/chat/threadFindStore.ts
-    - apps/web/src/components/chat/threadFindStore.test.ts
     # Fenced: the route thread's split layout and SplitThreadPanes in place of {view},
     # and useOpenThreadFamily exported so a pane holds its own thread's family too.
     - apps/web/src/components/ThreadRouteView.tsx
@@ -8675,7 +8673,6 @@
     - apps/server/src/scheduledTasks/forkBotTasks.ts
     - apps/web/src/custom/bots/BotHeaderIcon.tsx
     - apps/web/src/custom/bots/useBotThreadCreation.ts
-    - apps/web/src/custom/scheduled/ScheduledRelativeLabel.tsx
     - apps/web/src/custom/bots/useIsBotThread.ts
     - apps/web/src/custom/bots/quietBotWakes.ts
     - apps/web/src/custom/SidebarV2ListSection.tsx
@@ -8689,8 +8686,6 @@
     - apps/web/src/components/Sidebar.logic.test.ts
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
-    # ScheduledRelativeLabel lives in custom/ (re-exported here), which Storybook draws alone.
-    - apps/web/src/components/settings/ScheduledTasksSettings.tsx
     - apps/web/src/components/ThreadNotificationCoordinator.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/useThreadLifecycle.tsx
@@ -9100,6 +9095,7 @@
     - packages/shared/src/forkNextSteps.ts
   shadows: []
   watch:
+    - packages/contracts/src/orchestrationV2ShellWire.ts
     - apps/mobile/src/features/threads/ThreadDetailScreen.tsx
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     - apps/mobile/src/lib/filePreview.test.ts
@@ -9404,6 +9400,9 @@
     - apps/web/src/custom/useSnoozeGateNow.ts
   shadows: []
   watch:
+    - apps/mobile/src/features/settings/ThreadSettingsSections.tsx
+    - apps/web/src/components/settings/LabsSettingsPanel.tsx
+    - apps/web/src/components/settings/settingsSearch.ts
     - apps/web/src/commandPaletteBus.ts
     - apps/web/src/components/CommandPalette.tsx
     - apps/web/src/components/CommandPalette.logic.ts

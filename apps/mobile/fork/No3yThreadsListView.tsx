@@ -51,7 +51,6 @@ import {
 import type { HomeListFilterMenuEnvironment } from "../src/features/home/home-list-filter-menu";
 import type { HomeProjectScope } from "../src/features/home/homeThreadList";
 import { SwipeableScrollGateProvider } from "../src/features/home/thread-swipe-actions";
-import type { SavedRemoteConnection } from "../src/lib/connection";
 import { scopedProjectKey, scopedThreadKey } from "../src/lib/scopedEntities";
 import { NativeScrollViewMarker } from "../src/native/NativeScrollViewMarker";
 import { nativeHeaderScrollEdgeEffects } from "../src/native/scrollEdgeEffects";
@@ -120,7 +119,7 @@ export function No3yThreadsListView(props: {
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
   readonly projectTitleByProjectKey: ReadonlyMap<string, string>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
-  readonly savedConnectionsById: Readonly<Record<string, SavedRemoteConnection>>;
+  readonly environmentLabelsById: ReadonlyMap<EnvironmentId, string>;
   readonly environments: ReadonlyArray<
     HomeListFilterMenuEnvironment & Pick<WorkspaceEnvironment, "connectionState">
   >;
@@ -276,7 +275,8 @@ export function No3yThreadsListView(props: {
 
   const handleListScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     onFabScroll?.(event);
-    if (workspace) {
+    // A shrinking result list clamps the offset; keep the pre-search position.
+    if (workspace && props.searchQuery.trim().length === 0) {
       workspace.recordScrollOffset(
         "threads",
         Math.max(0, event.nativeEvent.contentOffset.y + contentTopInset),
@@ -404,9 +404,8 @@ export function No3yThreadsListView(props: {
           project={props.projectByKey.get(pendingScopeKey) ?? null}
           projectTitle={props.projectTitleByProjectKey.get(pendingScopeKey)}
           environmentLabel={
-            Object.keys(props.savedConnectionsById).length > 1
-              ? (props.savedConnectionsById[item.pendingTask.environmentId]?.environmentLabel ??
-                null)
+            props.environmentLabelsById.size > 1
+              ? (props.environmentLabelsById.get(item.pendingTask.environmentId) ?? null)
               : null
           }
           onSelectPendingTask={props.onSelectPendingTask}
@@ -422,7 +421,8 @@ export function No3yThreadsListView(props: {
     return (
       <No3yThreadRow
         thread={thread}
-        variant={item.item.variant}
+        // Upstream's project folders are off here, so no row is a folder row.
+        variant={item.item.variant === "folder" ? "card" : item.item.variant}
         statusKind={item.statusKind}
         statusSection={item.statusSection}
         selected={scopedThreadKey(thread.environmentId, thread.id) === props.selectedThreadKey}
@@ -439,8 +439,8 @@ export function No3yThreadsListView(props: {
         providerInstance={resolveProviderInstance(thread)}
         providers={props.providersByEnvironmentId.get(thread.environmentId)}
         environmentLabel={
-          Object.keys(props.savedConnectionsById).length > 1
-            ? (props.savedConnectionsById[thread.environmentId]?.environmentLabel ?? null)
+          props.environmentLabelsById.size > 1
+            ? (props.environmentLabelsById.get(thread.environmentId) ?? null)
             : null
         }
         environmentMachine={props.machineByEnvironmentId.get(thread.environmentId)}
@@ -567,7 +567,7 @@ export function No3yThreadsListView(props: {
                   activeNewTask,
                   projectByKey: props.projectByKey,
                   projectTitleByProjectKey: props.projectTitleByProjectKey,
-                  savedConnectionsById: props.savedConnectionsById,
+                  environmentLabelsById: props.environmentLabelsById,
                   searchQuery: props.searchQuery,
                   selectedThreadKey: props.selectedThreadKey,
                   searchMatchByKey: props.searchMatchByKey,

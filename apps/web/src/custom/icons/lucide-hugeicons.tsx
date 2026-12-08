@@ -375,6 +375,7 @@ export const MonitorIcon = icon("monitor", Hg.MonitorIcon, "themed");
 export const MonitorUpIcon = icon("monitor-up", Hg.MonitorUpIcon, "themed");
 export const LaptopIcon = icon("laptop", Hg.LaptopIcon, "themed");
 export const SmartphoneIcon = icon("smartphone", Hg.SmartphoneIcon, "themed");
+export const MonitorSmartphoneIcon = icon("monitor-smartphone", Hg.MonitorSmartphoneIcon, "stroke");
 export const ActivityIcon = icon("activity", Hg.ActivityIcon, "stroke");
 // Fork-only glyphs matching the iOS status pill and queue card.
 export const ComputerActivityIcon = icon("computer-activity", Hg.ComputerActivityIcon, "stroke");
@@ -702,6 +703,8 @@ export const Plug2Icon = icon("plug-2", Hg.PlugIcon, "themed");
 export const PlugIcon = icon("plug", Hg.PlugIcon, "themed");
 export const Volume2Icon = Volume2;
 export const VolumeOffIcon = VolumeOff;
+export const VolumeXIcon = icon("volume-x", Hg.VolumeXIcon, "stroke");
+export const UngroupIcon = icon("ungroup", Hg.UngroupItemsIcon, "stroke");
 export const ReplyIcon = icon("reply", Hg.ReplyIcon, "stroke");
 export const ListPlusIcon = icon("list-plus", Hg.ListPlusIcon, "stroke");
 export const ListEndIcon = icon("list-end", Hg.ListEndIcon, "stroke");

@@ -331,7 +331,7 @@ describe("fork guard: fork-model-picker", () => {
     expect(effectEnd).toBeGreaterThan(effectStart);
     // That first dependency list is the controlled-update effect's own.
     expect(tiptap.slice(effectEnd)).toMatch(
-      /^\}, \[\s*clampEditorCursor,\s*cursor,[\s\S]*?editor,[\s\S]*?skillLabelFor,[\s\S]*?value,\s*\]\);/u,
+      /^\}, \[\s*cursor,[\s\S]*?editor,[\s\S]*?skillLabelFor,[\s\S]*?value,\s*\]\);/u,
     );
     expect(tiptap.slice(effectStart, effectEnd)).not.toMatch(/\.focus\(/u);
     // Effort sits on the selected model's row as a plain button; a click opens the effort menu,

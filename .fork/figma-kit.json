@@ -230,7 +230,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": {
-    "hash": "be7b6bed34faf510",
+    "hash": "d5f6b118444c0fed",
     "node": null,
     "reason": "predates kit node recording"
   },
@@ -245,15 +245,15 @@
     "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "b674c13cf304436f",
+    "hash": "4f91729eb96fc105",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "5e619034a85850a0",
+    "hash": "5ccc0a2115143ee4",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "d4dc8202e4b2e80d",
+    "hash": "86cc7be4a9d40249",
     "node": null,
     "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use, its Question card (321:626) has no minimize chevron and its Status chip (321:869) no Answer question kind (2026-12-07): they need the Kit bridge, since their text is Cinnabar"
   },
@@ -296,7 +296,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "315f7b4519e83fee",
+    "hash": "db8842924ac83cef",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -309,11 +309,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "7afbd6ac2250ceb3",
+    "hash": "0ce0e5a280fc6545",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "a5d9dc2e29f48f58",
+    "hash": "cac34ea9440a7c29",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -366,7 +366,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "cf2c3e67a5baf517",
+    "hash": "c09d0a8869d84b66",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -375,7 +375,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "c4a795e1a058d259",
+    "hash": "d855882b36d3a596",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -392,11 +392,11 @@
     "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "53d6c022e2ee16b4",
+    "hash": "3f80d9cb20083d00",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "57f67ef2b3a5a541",
+    "hash": "eb4e7b99e2ee0f52",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -424,7 +424,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "a2629d74b1456651",
+    "hash": "5aba607d42049d52",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -470,7 +470,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "e85f7deee4d720b9",
+    "hash": "917666cc59784d1f",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {

@@ -553,7 +553,7 @@ function StatusRow(props: {
           palette={palette}
           leading={leading}
           title={status.label}
-          meta={status.accessibilityLabel}
+          meta={status.usage === null ? status.objective : `${status.usage}: ${status.objective}`}
         />
       );
     case "extension":
