@@ -13,6 +13,7 @@ import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { m } from "~/i18n/messages";
+import type { AddedFolder } from "~/custom/addFolderFor";
 import { waitForProject } from "~/state/entities";
 import { projectEnvironment } from "~/state/projects";
 import { sourceControlEnvironment } from "~/state/sourceControl";
@@ -75,6 +76,10 @@ export function useNewProject() {
       readonly environmentId: EnvironmentId;
       readonly name: string;
       readonly publishTo: NewProjectPublishTarget | null;
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      /** Takes the created project and returns true when it is not to be opened. */
+      readonly handOver: (folder: AddedFolder) => boolean;
+      /* fork:end fork-sprints */
     },
     openProject: (projectRef: ScopedProjectRef, project: EnvironmentProject) => Promise<void>,
   ): Promise<boolean> => {
@@ -121,6 +126,9 @@ export function useNewProject() {
       });
     }
 
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    if (input.handOver({ id: projectId, title: input.name, workspaceRoot })) return true;
+    /* fork:end fork-sprints */
     const projectRef = scopeProjectRef(input.environmentId, projectId);
     // Wait for the stored project path; drafts use it as their key.
     const project = await waitForProject(projectRef).catch((error: unknown) => {

@@ -9408,6 +9408,7 @@
     - apps/web/src/components/CommandPalette.tsx
     - apps/web/src/components/CommandPalette.logic.ts
     - apps/web/src/lib/addProjectToMachine.ts
+    - apps/web/src/hooks/useNewProject.ts
     # Exports ./fork-bot-digest-links, the row PR chips web and iOS import.
     - packages/client-runtime/package.json
     # The empty conversation's slot picks a sprint's starters.

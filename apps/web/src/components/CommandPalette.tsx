@@ -300,7 +300,11 @@ import { readPullRequestListPreferences } from "~/components/pullRequest/pullReq
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { handOverClonedFolder } from "~/custom/addFolderFor";
+import {
+  type AddedFolder,
+  handOverClonedFolder,
+  refuseFolderOnAnotherMachine,
+} from "~/custom/addFolderFor";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -619,9 +623,13 @@ function OpenCommandPaletteDialog(props: {
     props.openIntent?.kind === "add-project" ? (props.openIntent.draftId ?? null) : null,
   );
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-  const [addFolderFor] = useState(() =>
+  const [addFolderFor, setAddFolderFor] = useState(() =>
     props.openIntent?.kind === "add-project" ? (props.openIntent.addFor ?? null) : null,
   );
+  const handOver = (folder: AddedFolder): boolean => {
+    addFolderFor?.onAdded(folder);
+    return addFolderFor !== null;
+  };
   /* fork:end fork-sprints */
   const captureProjectOpen = () => {
     const draftId = addProjectDraftId;
@@ -658,12 +666,6 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject,
     pathnameAtSubmit: string,
   ): Promise<boolean> => {
-    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-    if (addFolderFor !== null) {
-      addFolderFor.onAdded(project);
-      return true;
-    }
-    /* fork:end fork-sprints */
     if (addProjectDraftId === null || !moveDraftToProject(addProjectDraftId, project)) {
       return false;
     }
@@ -677,10 +679,7 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject | null,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
-    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-    // A newer add decides what opens, but each folder added here still goes to its sprint.
-    if (addFolderFor === null && !projectOpen.isCurrent()) return;
-    /* fork:end fork-sprints */
+    if (!projectOpen.isCurrent()) return;
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {
       await handleNewThread(projectRef);
@@ -691,12 +690,13 @@ function OpenCommandPaletteDialog(props: {
     created: Project,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    if (handOver(created)) return;
+    /* fork:end fork-sprints */
     // Project defaults read the synced record, but a lagging shell must not strand the draft.
     const project =
-      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-      addProjectDraftId === null && addFolderFor === null
-        ? /* fork:end fork-sprints */
-          null
+      addProjectDraftId === null
+        ? null
         : ((await waitForProject(projectRef, 3_000).catch(() => null)) ?? {
             ...created,
             environmentId: projectRef.environmentId,
@@ -1143,6 +1143,10 @@ function OpenCommandPaletteDialog(props: {
     setAddProjectCloneFlow(null);
     setNewProjectFlow(null);
     if (viewStack.length <= 1) {
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      // Backed out to the whole palette, where an add is an ordinary one.
+      setAddFolderFor(null);
+      /* fork:end fork-sprints */
       setAddProjectEnvironmentId(null);
     } else if (newProjectFlow?.sourcesEnvironmentId) {
       setAddProjectEnvironmentId(newProjectFlow.sourcesEnvironmentId);
@@ -2229,6 +2233,12 @@ function OpenCommandPaletteDialog(props: {
           input: { projectId: existing.id, archived: false },
         }).then((result) => reportProjectFailure(gt`Failed to unarchive project`, result));
       }
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      if (handOver(existing)) {
+        closeProjectView();
+        return;
+      }
+      /* fork:end fork-sprints */
       if (await moveDraftToAddedProject(existing, router.latestLocation.pathname)) {
         closeProjectView();
         return;
@@ -2417,6 +2427,9 @@ function OpenCommandPaletteDialog(props: {
           environmentId: newProjectFlow.environmentId,
           name: newProjectName,
           publishTo: newProjectPublishes ? newProjectPublishTarget : null,
+          /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+          handOver,
+          /* fork:end fork-sprints */
         },
         (projectRef, project) => openSyncedProject(projectRef, project, projectOpen),
       ),
@@ -2628,16 +2641,11 @@ function OpenCommandPaletteDialog(props: {
     const palette = useCommandPaletteStore.getState();
     /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
     if (addFolderFor !== null) {
-      if (palette === paletteAtStart && cloneLookupGeneration.current === flowGeneration) {
-        setOpen(false);
-      }
       void handOverClonedFolder(addFolderFor, {
-        environmentId: addProjectCloneFlow.environmentId,
         id: startResult.value.projectId,
         title: inferProjectTitleFromPath(startResult.value.cwd),
         workspaceRoot: startResult.value.cwd,
       });
-      return;
     }
     /* fork:end fork-sprints */
     if (
@@ -2648,6 +2656,9 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
     if (palette.open) setOpen(false);
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    if (addFolderFor !== null) return;
+    /* fork:end fork-sprints */
     const projectRef = scopeProjectRef(
       addProjectCloneFlow.environmentId,
       startResult.value.projectId,
@@ -3320,6 +3331,12 @@ function OpenCommandPaletteDialog(props: {
         );
         return;
       }
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      if (addFolderFor !== null && selection.environmentId !== addFolderFor.environmentId) {
+        refuseFolderOnAnotherMachine();
+        return;
+      }
+      /* fork:end fork-sprints */
       await handleAddProjectForEnvironment(
         {
           environmentId: selection.environmentId,

@@ -209,13 +209,20 @@ it("hands a folder added for a sprint to it, offering only its machine, and open
   await userEvent.keyboard("{Escape}");
   expect(onAdded).not.toHaveBeenCalled();
 
+  // Backed out to the whole palette, an add is an ordinary one on any machine.
+  await act(() => openCommandPalette({ open: "add-project", addFor: { environmentId, onAdded } }));
+  await userEvent.keyboard("{Backspace}");
+  await page.getByText("Add project", { exact: true }).click();
+  await expect.element(page.getByText("Build machine", { exact: true })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+
   await act(() => openCommandPalette({ open: "add-project", addFor: { environmentId, onAdded } }));
   await page.getByText("Local folder", { exact: true }).click();
   await page.getByRole("combobox").fill("/workspace/api");
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() =>
     expect(onAdded).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ environmentId, workspaceRoot: "/workspace/api" }),
+      expect.objectContaining({ workspaceRoot: "/workspace/api" }),
     ),
   );
   await expect.element(page.getByTestId("command-palette")).not.toBeInTheDocument();

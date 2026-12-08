@@ -161,16 +161,7 @@ function SprintFolders(props: { readonly sprint: SettingsSprint }) {
         environmentId,
         onAdded: (folder) => {
           // The base folder is in the project already.
-          if (folder.id === projectId) return;
-          if (folder.environmentId === environmentId) return add(folder);
-          // Only a WSL folder picked in Windows' own dialog gets here.
-          toastManager.add(
-            stackedThreadToast({
-              type: "error",
-              title: "Could not add the folder to this project",
-              description: "It is on another machine.",
-            }),
-          );
+          if (folder.id !== projectId) add(folder);
         },
       },
     });

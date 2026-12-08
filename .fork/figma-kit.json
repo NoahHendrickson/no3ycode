@@ -296,11 +296,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "fed304ea1275706f",
+    "hash": "315f7b4519e83fee",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
-    "hash": "b8697062def4f7d5",
+    "hash": "aaea917ff3778e89",
     "node": "225:841"
   },
   "apps/fork-storybook/stories/fork/EnvironmentLabel.stories.tsx": {
