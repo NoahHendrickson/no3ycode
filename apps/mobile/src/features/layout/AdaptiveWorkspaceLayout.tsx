@@ -141,7 +141,7 @@ import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import { showNo3yHomeTab } from "../../../fork/no3yHomeTabs";
+import { readNo3yHomeTabs, showNo3yHomeTab } from "../../../fork/no3yHomeTabs";
 /* fork:end no3y-mobile-redesign */
 
 export { useAdaptiveWorkspaceLayout, useWorkspacePaneState };
@@ -584,6 +584,10 @@ function AdaptiveWorkspaceLayoutContent(
         // Chats that is already selected opens on its list, like any selected tab pressed again.
         fromAnotherTab:
           Platform.OS === "ios" &&
+          /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+          // Every dock item comes back through Threads, so a reopened chat would cover its tab.
+          !readNo3yHomeTabs().enabled &&
+          /* fork:end no3y-mobile-redesign */
           (workspace?.isTabActive("threads") !== true ||
             routes.some((route) => route.name === "Settings")),
         check: workspaceSelectionCheck,
