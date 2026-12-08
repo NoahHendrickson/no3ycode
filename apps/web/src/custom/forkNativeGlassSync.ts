@@ -19,12 +19,8 @@ export type PanelGlassFrame = {
 };
 
 type ForkLiquidGlassBridge = {
-  readonly setFrame:
-    | ((frame: SidebarGlassFrame | null, backing: number) => Promise<boolean>)
-    | null;
-  readonly setPanelGlass:
-    | ((frame: PanelGlassFrame | null, backing: number) => Promise<boolean>)
-    | null;
+  readonly setFrame: ((frame: SidebarGlassFrame | null) => Promise<boolean>) | null;
+  readonly setPanelGlass: ((frame: PanelGlassFrame | null) => Promise<boolean>) | null;
   readonly setDraftGlass: ((state: DraftLiquidGlassPayload | null) => Promise<boolean>) | null;
 };
 

@@ -18,8 +18,6 @@ import {
 export const FORK_SIDEBAR_VIBRANCY_ATTRIBUTE = "data-fork-sidebar-vibrancy";
 export const FORK_SIDEBAR_LIQUID_GLASS_VALUE = "liquid-glass";
 
-/** Glass's window fill behind the native glass; panel glass (forkPanelLiquidGlass.ts) sends it too. */
-export const GLASS_BACKING_RGB = 0x1d1d1e;
 const THREAD_TABS_STAMP = "data-fork-has-thread-tabs";
 
 export type ForkSidebarVibrancyMode = "off" | "vibrancy" | "liquid-glass";
@@ -111,7 +109,7 @@ function stopTracking(): void {
   stopLiquidGlassTracking = null;
 }
 
-type SidebarGlassSetter = (frame: SidebarGlassFrame | null, backing: number) => Promise<boolean>;
+type SidebarGlassSetter = (frame: SidebarGlassFrame | null) => Promise<boolean>;
 
 function startLiquidGlassTracking(
   setFrame: SidebarGlassSetter,
@@ -135,7 +133,7 @@ function startLiquidGlassTracking(
     view: window,
     read: () => readSidebarGlass(root),
     key: (frame) => (frame === null ? "null" : `${frame.width}x${frame.height ?? "full"}`),
-    send: (frame) => setFrame(frame, GLASS_BACKING_RGB),
+    send: setFrame,
     onAnswer: (_value, applied) => stampMarker(root, applied ? "liquid-glass" : "off"),
     isStale,
   });

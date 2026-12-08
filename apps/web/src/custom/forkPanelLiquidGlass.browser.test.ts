@@ -14,7 +14,7 @@ type Frame = { x: number; y: number; width: number; height: number } | null;
 function stubDockedPanel(answer: (frame: Frame) => boolean) {
   const root = document.documentElement;
   root.setAttribute("data-fork-sidebar-vibrancy", "liquid-glass");
-  const setPanelGlass = vi.fn((frame: Frame, _backing: number) => Promise.resolve(answer(frame)));
+  const setPanelGlass = vi.fn((frame: Frame) => Promise.resolve(answer(frame)));
   const globals = globalThis as { forkDesktopBridge?: unknown };
   globals.forkDesktopBridge = { sidebarLiquidGlass: { setPanelGlass } };
 

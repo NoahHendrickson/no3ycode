@@ -95,8 +95,9 @@ describe("fork-storybook", () => {
       /\[data-fork-liquid-glass-popup="solid"\][^{]*\{\s*background: var\(--fork-liquid-glass-sidebar\);/u,
     );
     expect(head).toContain("var(--fork-liquid-glass-sidebar)");
-    const vibrancy = read("../custom/forkSidebarVibrancy.ts");
-    const backing = / GLASS_BACKING_RGB = 0x([0-9a-f]{6});/u.exec(vibrancy)?.[1] ?? "missing";
+    const desktop = read("../../../desktop/src/fork/ForkLiquidGlass.ts");
+    const backing =
+      / FORK_LIQUID_GLASS_BACKING_RGB = 0x([0-9a-f]{6});/u.exec(desktop)?.[1] ?? "missing";
     expect(head).toContain(
       `html[data-fork-sidebar-vibrancy="liquid-glass"] { background-image: linear-gradient(#${backing}, #${backing}); }`,
     );

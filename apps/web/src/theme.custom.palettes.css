@@ -513,98 +513,90 @@
 
 /* The open thread's card as a pane of glass (Figma 532:6527): a dark halo, a tight sheen and two
    inner glows close to the edges. The one look kept from 3D glass (owner, 2026-12-08), so it stays
-   on thread cards. The shadow list carries Tailwind's ring variables so focus and file-drag rings
+   on thread cards. Keyed on the row's own hook: a card fading out of the list drops
+   data-thread-item. The shadow list carries Tailwind's ring variables so focus and file-drag rings
    still draw. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
-  [data-thread-item]
-  > [aria-current="page"] {
-  position: relative;
-  /* Chromium drops the reflection's mask inside a superellipse clip and blurs the whole card. */
-  corner-shape: round;
-  box-shadow:
-    var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000),
-    0 0 2px 1px var(--fork-black-25),
-    inset 0 2px 3px -2px var(--fork-white-6),
-    inset 0 -2px 3px -2px var(--fork-white-4),
-    inset 0 5px 14px var(--fork-white-4),
-    inset 0 -5px 14px var(--fork-white-4);
+  [data-fork-thread-list] {
+  & [data-fork-thread-row][aria-current="page"] {
+    position: relative;
+    /* Chromium drops the reflection's mask inside a superellipse clip and blurs the whole card. */
+    corner-shape: round;
+    box-shadow:
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      0 0 2px 1px var(--fork-black-25),
+      inset 0 2px 3px -2px var(--fork-white-6),
+      inset 0 -2px 3px -2px var(--fork-white-4),
+      inset 0 5px 14px var(--fork-white-4),
+      inset 0 -5px 14px var(--fork-white-4);
+  }
+
+  /* Its glint: two crescents, thickest on the top and bottom runs, that thin away round the
+     corners. Over the reflection band, which would blur them away. */
+  & [data-fork-thread-row][aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 1px -0.5px var(--fork-white-34),
+      inset 0 -1px 1px -0.5px var(--fork-white-16);
+    pointer-events: none;
+  }
+
+  /* Its reflection band blurs and saturates the card's own contents, so the project icon and
+     status mark tint the glass near them. It stops short of the content's 8px padding, so no text
+     is ever under the blur. Above the card's z-10 content layer, or the backdrop holds only the
+     fill. */
+  & [data-fork-thread-row][aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    border-radius: inherit;
+    backdrop-filter: blur(12px) saturate(6) brightness(1.5);
+    mask: linear-gradient(rgb(0 0 0 / 40%), #0000 4px calc(100% - 4px), rgb(0 0 0 / 30%));
+    pointer-events: none;
+  }
+
+  /* A row's li skips offscreen paint with content-visibility: auto, whose paint containment clips
+     the halo away, so the open card's is exempt. It also draws the dark edge, 1px proud of the
+     card: darkest at the middle of each end, the way a glass rod darkens at its ends. */
+  & li.list-none:has(> [data-fork-thread-row][aria-current="page"]) {
+    position: relative;
+    content-visibility: visible;
+  }
+
+  & li.list-none:has(> [data-fork-thread-row][aria-current="page"])::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: calc(var(--fork-flat-radius) + 1px);
+    background: linear-gradient(
+      #0000,
+      var(--fork-black-18) 12%,
+      var(--fork-black-32) 30%,
+      var(--fork-black-35) 50%,
+      var(--fork-black-32) 70%,
+      var(--fork-black-18) 88%,
+      #0000
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
 }
 
-/* Its glint: two crescents, thickest on the top and bottom runs, that thin away round the corners.
-   Over the reflection band, which would blur them away. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
-  [data-thread-item]
-  > [aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 1px 1px -0.5px var(--fork-white-34),
-    inset 0 -1px 1px -0.5px var(--fork-white-16);
-  pointer-events: none;
-}
-
-/* Its reflection band blurs and saturates the card's own contents, so the project icon and status
-   mark tint the glass near them. It stops short of the content's 8px padding, so no text is ever
-   under the blur. Above the card's z-10 content layer, or the backdrop holds only the fill. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
-  [data-thread-item]
-  > [aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 11;
-  border-radius: inherit;
-  backdrop-filter: blur(12px) saturate(6) brightness(1.5);
-  mask: linear-gradient(rgb(0 0 0 / 40%), #0000 4px calc(100% - 4px), rgb(0 0 0 / 30%));
-  pointer-events: none;
-}
-
-/* A row's li skips offscreen paint with content-visibility: auto, whose paint containment clips the
-   halo away, so the open card's is exempt. It also draws the dark edge, 1px proud of the card:
-   darkest at the middle of each end, the way a glass rod darkens at its ends. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
-  [data-thread-item]:has(> [aria-current="page"]) {
-  position: relative;
-  content-visibility: visible;
-}
-
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
-  [data-thread-item]:has(> [aria-current="page"])::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  padding: 1px;
-  border-radius: calc(var(--fork-flat-radius) + 1px);
-  background: linear-gradient(
-    #0000,
-    var(--fork-black-18) 12%,
-    var(--fork-black-32) 30%,
-    var(--fork-black-35) 50%,
-    var(--fork-black-32) 70%,
-    var(--fork-black-18) 88%,
-    #0000
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-
-/* Figma's 6% white fill, where the panel is real glass and sets it (below). */
+/* Figma's 6% white fill, the docked panel's selected step under window vibrancy. An open split
+   pair already fills both its cards. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-fork-thread-list]
-  [data-thread-item]
-  > [aria-current="page"] {
-  background-color: var(--fork-selected-card-fill, var(--contrast-sidebar-row-active));
+  [data-fork-thread-row][aria-current="page"]:not(li[data-fork-split-pair][data-active] *) {
+  background-color: var(--sidebar-row-selected);
 }
 
 /* Search placeholders take the composer's whisper (below)
@@ -1100,11 +1092,11 @@
      desktop the wallpaper estimate replaces it. The one dial if the wallpaper
      changes and the overlays drift from the panel. */
   --fork-popup-glass-floor: rgb(91 52 69);
-  /* Hover and selected fills. The palette's --accent is an opaque cool
-     #282d30, and under glass nothing it lands on is that colour any more: the
+  /* Hover and selected fills. The palette's --accent is an opaque
+     lift of the #1d1d1d stage, and under glass nothing it lands on is that colour: the
      stage is the neutral glass tint with the wallpaper's cast, the cards are 5%
-     washes, the popups are washes on the glass itself. An opaque cool fill on
-     any of them reads as a bluish slab dropped onto the surface rather than
+     washes, the popups are washes on the glass itself. An opaque fill on
+     any of them reads as a slab dropped onto the surface rather than
      the surface lifting under the pointer. A white wash lifts whatever is
      underneath — the same answer the sidebar rows, the composer controls and
      the design chrome already use. 8% lands on the stage where the opaque
@@ -1155,7 +1147,7 @@
    Fields take the context chips' 12% for the same reason the chips do: with the
    surface painting nothing they sit on the bare stage, one layer lower than a
    composer ring, so they need the doubled alpha to land at the same lightness.
-   --muted matches it — the base block already keeps the two equal (both #282d30)
+   --muted matches it — the base block already keeps the two equal
    and only the colour picker's hex input reads it, at /40, so the relationship
    that makes that input recede survives the move to a wash.
 
@@ -1175,8 +1167,8 @@
 }
 
 /* The Scheduled page's cards (custom/scheduled/scheduledPageChrome.tsx) paint
-   `bg-card/30`, an alpha of the opaque cool #1c1f22 that the exact-class wash
-   below cannot see, so each read as a cooler, darker patch of missing
+   `bg-card/30`, an alpha of the opaque --card that the exact-class wash
+   below cannot see, so each read as a darker patch of missing
    wallpaper. A 5% white wash instead; nothing nests in them. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-scheduled-card] {
@@ -1196,7 +1188,7 @@
 
 /* Every other card in the stage, by class for the reason the `.bg-background`
    clear gives: the right panel's "Open a surface" tiles, and 30-odd more, all
-   paint `--card` (an opaque #1c1f22) and each one reads as a rectangle of
+   paint the opaque `--card` and each one reads as a rectangle of
    missing wallpaper. Washed rather than cleared — a card is meant to sit a step
    above the stage, and clearing it would erase that step along with the slab.
    The same 5% wash as the other glass cards, so they read as one kind of surface.
@@ -1795,7 +1787,6 @@
   --sidebar-row-hover: rgb(255 255 255 / 5%);
   --sidebar-row-active: rgb(255 255 255 / 8%);
   --sidebar-row-selected: rgb(255 255 255 / 6%);
-  --fork-selected-card-fill: var(--fork-white-6);
   /* The panel's own block restates the palette's opaque --accent, which the
      chrome rows' pressed toggle and hover fills read; same slab, same wash. */
   --accent: rgb(255 255 255 / 8%);
@@ -1914,7 +1905,7 @@
    the docked sidebar has the page cut away beneath it (forkGlassPopupCutout.ts) and paints
    nothing, so it shows the sidebar's own glass, which follows the wallpaper and window focus. One
    reaching past the sidebar is solid in the sidebar's colour instead: the glass as measured on
-   screen over its #1d1d1e backing (forkSidebarVibrancy.ts). */
+   screen over its #1d1d1e backing (desktop ForkLiquidGlass.ts). */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-fork-liquid-glass-popup] {
   background: transparent;
@@ -2195,8 +2186,7 @@
 }
 
 /* On opaque stages (macOS Liquid Glass and web), real backdrop-filter blurs
-   both the portrait and Settings pictures directly, replacing the portrait's
-   baked frost copy on the draft composer. */
+   both the portrait and Settings pictures directly. */
 :root[data-fork="noahhendrickson-t3code"]:not(
     [data-fork-sidebar-vibrancy="true"]
   ).dark[data-fork-theme="cool-darker"]
@@ -2207,10 +2197,10 @@
     [data-fork-draft-launchpad-card]
   ) {
   background: var(--fork-composer-vessel-bg);
-  clip-path: none;
   -webkit-backdrop-filter: blur(50px);
   backdrop-filter: blur(50px);
 
+  /* The stash button's own top highlight. */
   &::before {
     content: none;
   }

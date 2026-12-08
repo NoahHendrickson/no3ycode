@@ -172,7 +172,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
       "position: relative; isolation: isolate; anchor-name: --fork-glass-card;",
     );
     expect(flat(root[1]?.body)).toBe(
-      '--fork-glass-card-fade: linear-gradient(to bottom, #000 59%, rgb(0 0 0 / 35%) 94%); --fork-glass-card-scrim: linear-gradient(to bottom, rgb(12 12 14 / 55%), rgb(12 12 14 / 0%) 96px); --fork-glass-frost-image: url("./custom/assets/glass-hero-frost.png"); --fork-glass-frost-veil: 10%; --fork-glass-frost-floor: var(--fork-glass-panel); --fork-glass-frost-mask: var(--fork-glass-card-fade);',
+      '--fork-glass-card-fade: linear-gradient(to bottom, #000 59%, rgb(0 0 0 / 35%) 94%); --fork-glass-card-scrim: linear-gradient(to bottom, rgb(12 12 14 / 55%), rgb(12 12 14 / 0%) 96px); --fork-glass-frost-image: url("./custom/assets/glass-hero-frost.png"); --fork-glass-frost-veil: 10%; --fork-glass-frost-mask: var(--fork-glass-card-fade);',
     );
     expect(flat(root[2]?.body)).toBe("--fork-glass-frost-floor: var(--fork-popup-glass-floor);");
     // A floating preview's chrome must out-stack its root-level webview, so
@@ -267,7 +267,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
   it("colours the gutter like the sidebar on both clients through one shared token", () => {
     // --fork-glass-panel is declared beside the panel's own --sidebar in the
     // palettes sheet, once per client, with the same value — so a retuned
-    // panel moves the gutter and the frost floor with it.
+    // panel moves the gutter with it.
     const paletteRules = cssRules(palettes);
     const glassScope = `[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]`;
     const opaquePanel = paletteRules.find(
@@ -302,19 +302,16 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
       "--fork-glass-panel: rgb(var(--fork-glass-tint) / var(--fork-glass-panel-alpha));",
     );
 
-    const opaque = find(`${GLASS}:not(${VIBRANCY})${SHOWN}[data-slot="sidebar-inset"]`);
-    expect(flat(opaque?.body)).toBe("background-color: var(--fork-glass-panel);");
     const glassGutter = find(
       `${MARKER}${VIBRANCY}.dark[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]${SHOWN}[data-slot="sidebar-inset"]`,
     );
     expect(flat(glassGutter?.body)).toBe(
       "background-image: linear-gradient(var(--fork-glass-panel) 0 100%);",
     );
-    // Only these two rules paint the inset, and the opaque one never reaches
-    // the glass client — an opaque fill there covers the material.
+    // Only this rule paints the inset: an opaque fill there covers the material.
     expect(
       rules.filter((rule) => rule.selector.includes('[data-slot="sidebar-inset"]')),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
 
     // No seam: the panel's own fill on the container's border, read through
     // the sidebar wrapper, the nearest ancestor of both the panel and the draft.
@@ -331,20 +328,22 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     // on the stage picture wherever the sidebar, panel and window put it.
     const host = find(`${GLASS}${DRAFT}${HOSTS}`);
     expect(host?.atRules).toEqual(SUPPORTS);
-    expect(flat(host?.body)).toBe(
-      "isolation: isolate; clip-path: inset(0 round var(--fork-glass-frost-radius)); scale: none;",
+    expect(flat(host?.body)).toBe("isolation: isolate; scale: none;");
+    // Only where the copy is drawn: the opaque stages blur for real and clip nothing.
+    const DRAWN = GLASS.replace(".dark", `:where(${VIBRANCY}).dark`);
+    expect(flat(find(`${DRAWN}${DRAFT}${HOSTS}`)?.body)).toBe(
+      "clip-path: inset(0 round var(--fork-glass-frost-radius));",
     );
     // The clip steps out for the focus ring, on the host or anything in it
     // except the prompt editor: an editing host is focus-visible on every
     // click and draws no ring, so counting it haloed the vessel on focus.
-    // Only where the copy is drawn: the opaque stages blur for real and clip nothing.
     const focus = find(
-      `${GLASS.replace(".dark", `:where(${VIBRANCY}).dark`)}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
+      `${DRAWN}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
     );
     expect(flat(focus?.body)).toBe(
       "clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));",
     );
-    const frost = find(`${GLASS}${DRAFT}${HOSTS}::before`);
+    const frost = find(`${DRAWN}${DRAFT}${HOSTS}::before`);
     expect(frost?.atRules).toEqual(SUPPORTS);
     expect(frost?.body).toMatch(/position:\s*fixed/u);
     for (const edge of ["top", "right", "bottom", "left"]) {

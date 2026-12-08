@@ -1966,7 +1966,7 @@
     from before the cut is never read.
     Settings › Appearance › Theme shows Basic, Glass and Inlet as cards
     (custom/ForkThemePicker.tsx) with the picked theme's own rows below:
-    Basic's new agent background, Inlet's colour, Glass's picture and depth.
+    Basic's new agent background, Inlet's colour, Glass's picture.
     index.html pre-paints the appearance's base.
     Header rows (workspace, panels, tab strip, sidebar) are 44px rather than 52,
     and the desktop moves the macOS window buttons onto that axis over the fork's
@@ -2079,8 +2079,6 @@
     so it stays on thread cards: Projects and Coordinators rows, tabs and
     chips keep their flat fills.
 
-    Page segmented tabs (Usage, Automations triggers) use the Code / Chat
-    switch's 12px track with a 10px chip, not upstream's 4px.
   tier: 2
   files:
     - apps/web/src/custom/forkTheme.ts
@@ -2319,7 +2317,7 @@
     control to a featureless white pill.
 
     `.bg-card` gets the same class treatment but a wash rather than a clear:
-    --card is an opaque #1c1f22 and about thirty components paint it inside the
+    --card is opaque and about thirty components paint it inside the
     inset, the right panel's "Open a surface" tiles most visibly, each reading as
     a rectangle of missing wallpaper. 5% white, so the glass cards read as one
     kind of surface, and scoped to the inset because the
@@ -2367,9 +2365,9 @@
     pseudo-elements stay invisible to the search.
 
     Hover and selected fills under glass are white washes, not the palette's
-    opaque cool --accent: the stage is a neutral tint with the wallpaper's
+    opaque --accent: the stage is a neutral tint with the wallpaper's
     cast, the cards are washes and the popups stand on the warm floor, so an
-    opaque #282d30 on any of them reads as a bluish slab instead of the
+    opaque fill on any of them reads as a slab instead of the
     surface lifting. The glass root block and the docked panel block both
     restate --accent (and the header pills' --fork-pill-hover) as
     rgb(255 255 255 / 8%), which lands on the stage where the opaque token
@@ -2488,9 +2486,8 @@
     token: --fork-glass-panel, declared in the palettes sheet beside the v2
     panel's --sidebar once per client (#1d1d1d opaque, the
     --fork-glass-panel tint under the glass marker), so a retuned panel moves the gutter
-    and the frost floor with it. Two inset rules because the two clients
-    paint it differently — an opaque colour, or a gradient over the cleared
-    inset, since an opaque fill under the marker would cover the material;
+    with it. An opaque stage is already that colour; under the marker it is a
+    gradient over the cleared inset, since an opaque fill would cover the material;
     a draft has no transcript to keep legible, which is the only reason the
     stage's reading value exists, so meeting the panel's alpha costs
     nothing the vibrancy guard protects. The v2 container's seam takes the
@@ -2501,11 +2498,9 @@
     wallpaper down the seam.
 
     The draft composer's fills are restated on the overlay every composer
-    element descends from, the way Westworld's draft does, and settled
-    lighter than the frame's (vessel white 16%, well rgb(30 30 30) at 50%):
-    vessel white 5%, pills none with 8% on hover, well black 41% so the text
-    area reads darker than the control row, hairline white 24% with 38% on
-    focus, the control row's ink white 80% and the effort label white 65%.
+    element descends from, in the palettes sheet. The baked frost below is for
+    window vibrancy only; an opaque stage (web, Liquid Glass) blurs the
+    picture with a real backdrop-filter.
 
     The frost is BAKED, not filtered. A backdrop-filter cannot do this under
     the desktop glass — the renderer blurs the picture in its own composite
@@ -2525,9 +2520,8 @@
     `cover` crop on the same box lands every pixel of the blurred copy on
     its sharp twin. Beneath the twin is the stage as it reads on screen
     (--fork-glass-frost-floor, on the chat view so the header's hosts
-    inherit it too: --fork-glass-panel on an opaque client,
-    fork-glass-floor-color's measured --fork-popup-glass-floor under the
-    desktop glass, so the composer carries the wallpaper's cast like the
+    inherit it too: fork-glass-floor-color's measured
+    --fork-popup-glass-floor, so the composer carries the wallpaper's cast like the
     stage around it rather than reading as a neutral slab), and on top is
     the host's own wash. One recipe, one rule: the hosts differ only in the
     wash, the radius they clip at and whether they carry the fade mask, and
@@ -2607,7 +2601,7 @@
     Basic's backgrounds (fork-basic-theme). Any other pick stands the whole
     stage down, so a draft paints on the started thread's stage with the
     composer still centred, and BasicNewAgentBackdrop draws the pick there,
-    the texture in Glass's stage and ink. Over the opaque pictures (Mountain
+    the texture on its own #141618 ground, darker than the stage. Over the opaque pictures (Mountain
     Dither, Jolly Petal, which stamp data-fork-opaque-backdrop) the composer,
     its pills and the launchpad cards take a real backdrop-filter blur, and
     the popups wholly inside the picture the same blur under a grey tint

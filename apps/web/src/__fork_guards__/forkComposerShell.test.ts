@@ -827,8 +827,7 @@ describe("fork guard: fork-composer-shell", () => {
     );
     // The CSS belt owns the flattened strip geometry — upstream's className
     // (negative margin, inset widths, clearance padding) ships untouched and
-    // every reset happens here. Glass alone re-pads the inline edges to clear
-    // its chip halo, with a cancelling margin (forkGlassSurfaces pins it).
+    // every reset happens here.
     expect(strip?.body).toMatch(/margin:\s*0/u);
     expect(strip?.body).toMatch(/padding:\s*0/u);
     expect(strip?.body).toMatch(/width:\s*auto/u);

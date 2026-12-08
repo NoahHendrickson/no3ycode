@@ -90,19 +90,14 @@
      dims the picture beyond the asset's baked alpha. Relative colour syntax
      so the veil follows whatever floor is in force. */
   --fork-glass-frost-veil: 10%;
-  /* What the frost copies composite onto: the stage as it reads on screen.
-     On an opaque client that is the draft gutter's own fill — the v2 panel's
-     colour, which the palettes sheet names once as --fork-glass-panel — so
-     where the fade thins a copy it meets the card's surround and not a
-     darker slab. The desktop glass overrides it below. */
-  --fork-glass-frost-floor: var(--fork-glass-panel);
   /* The mask the frost copies carry: the picture's own fade, so a copy keeps
      matching what is behind it down the fade. Header hosts clear it — they
      sit where the mask is solid, and a mask costs a surface. */
   --fork-glass-frost-mask: var(--fork-glass-card-fade);
 }
 
-/* Under the desktop glass the stage is the wallpaper through the tint, and
+/* What the frost copies composite onto. Under the desktop glass, the only
+   place they draw, the stage is the wallpaper through the tint, and
    fork-glass-floor-color already measures that colour for the opaque
    surface-glass overlays; the frost stands on the same estimate, so the
    composer and the header's controls carry the wallpaper's cast like the
@@ -213,23 +208,13 @@
 
 /* Around the card, the stage is the sidebar's own colour, so the panel and
    the gutter read as one surface the card is set into. --fork-glass-panel
-   is the v2 panel's fill as the palettes sheet names it beside --sidebar:
-   the stage's base on an opaque client, the --fork-glass-panel tint under the
-   desktop glass. Two rules because the two clients paint it differently —
-   an opaque colour, or a gradient over the cleared inset (the vibrancy
-   block paints the inset with background-image, and an opaque fill there
-   would cover the material). A draft has no transcript to keep legible,
+   is the v2 panel's fill as the palettes sheet names it beside --sidebar.
+   On an opaque client the stage is already that colour; under the desktop
+   glass it is a gradient over the cleared inset (the vibrancy block paints
+   the inset with background-image, and an opaque fill there would cover the
+   material). A draft has no transcript to keep legible,
    which is the whole reason the stage's reading value exists, so
    meeting the panel's alpha here costs nothing the vibrancy guard protects. */
-:root[data-fork="noahhendrickson-t3code"]:where(
-    :not([data-fork-glass-picture="off"])
-  ).dark[data-fork-theme="cool-darker"]:not(
-    [data-fork-sidebar-vibrancy="true"]
-  )[data-fork-draft-hero-shown]
-  [data-slot="sidebar-inset"] {
-  background-color: var(--fork-glass-panel);
-}
-
 :root[data-fork="noahhendrickson-t3code"]:where(
     :not([data-fork-glass-picture="off"])
   )[data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"][data-fork-draft-hero-shown]
@@ -319,13 +304,27 @@
       [data-chat-header] [data-fork-pill]
     ) {
     isolation: isolate;
-    clip-path: inset(0 round var(--fork-glass-frost-radius));
     scale: none;
   }
 
+  /* The copy is drawn only under window vibrancy: an opaque stage blurs the picture for real
+     (theme.custom.palettes.css). */
+  :root[data-fork="noahhendrickson-t3code"]:where(:not([data-fork-glass-picture="off"])):where(
+      [data-fork-sidebar-vibrancy="true"]
+    ).dark[data-fork-theme="cool-darker"]
+    [data-chat-column-maximized-away][data-fork-draft-hero]
+    :is(
+      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
+      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-draft-launchpad-card],
+      [data-chat-header] [data-fork-pill]
+    ) {
+    clip-path: inset(0 round var(--fork-glass-frost-radius));
+  }
+
   /* The launchpad cards take the draft's own wash instead (theme.custom.palettes.css). */
-  :root[data-fork="noahhendrickson-t3code"]:where(
-      :not([data-fork-glass-picture="off"])
+  :root[data-fork="noahhendrickson-t3code"]:where(:not([data-fork-glass-picture="off"])):where(
+      [data-fork-sidebar-vibrancy="true"]
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
@@ -349,8 +348,8 @@
     clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));
   }
 
-  :root[data-fork="noahhendrickson-t3code"]:where(
-      :not([data-fork-glass-picture="off"])
+  :root[data-fork="noahhendrickson-t3code"]:where(:not([data-fork-glass-picture="off"])):where(
+      [data-fork-sidebar-vibrancy="true"]
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(

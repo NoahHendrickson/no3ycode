@@ -13,7 +13,6 @@ import {
   syncNativeGlass,
 } from "./forkNativeGlassSync";
 import {
-  GLASS_BACKING_RGB,
   FORK_SIDEBAR_VIBRANCY_ATTRIBUTE,
   isForkSidebarLiquidGlassApplied,
 } from "./forkSidebarVibrancy";
@@ -22,7 +21,7 @@ export const FORK_PANEL_LIQUID_GLASS_ATTRIBUTE = "data-fork-panel-liquid-glass";
 /** On the stage row and inset the panel sits in: their opaque fills would hide the glass. */
 export const FORK_PANEL_LIQUID_GLASS_BEHIND_ATTRIBUTE = "data-fork-panel-liquid-glass-behind";
 
-type PanelGlassSetter = (frame: PanelGlassFrame | null, backing: number) => Promise<boolean>;
+type PanelGlassSetter = (frame: PanelGlassFrame | null) => Promise<boolean>;
 
 function readPanelFrame(host: HTMLElement): PanelGlassFrame | null {
   const rect = host.getBoundingClientRect();
@@ -87,7 +86,7 @@ function followPanel(
     send: (frame) => {
       // Opaque before the glass goes, so the clear panel never shows the window's bare fill.
       if (frame === null) stamp(false);
-      return setPanelGlass(frame, GLASS_BACKING_RGB);
+      return setPanelGlass(frame);
     },
     onAnswer: (frame, applied) => stamp(applied && frame !== null),
   });
@@ -110,7 +109,7 @@ function followPanel(
     glassMode.disconnect();
     view.removeEventListener("resize", glass.schedule);
     stamp(false);
-    void setPanelGlass(null, GLASS_BACKING_RGB).catch(() => undefined);
+    void setPanelGlass(null).catch(() => undefined);
   };
 }
 

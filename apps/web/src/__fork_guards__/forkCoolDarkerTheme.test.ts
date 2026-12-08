@@ -106,22 +106,19 @@ describe("fork guard: fork-cool-darker-theme", () => {
     expect(panel).toContain("--sidebar-row-selected: var(--fork-flat-glass-lift-2);");
   });
 
-  it("draws the open thread's card as a pane of glass, and no other row", () => {
-    const item = [...DARKER_STAGE, "[data-fork-thread-list]", "[data-thread-item]"];
-    const card = ruleBodyFor(themeRules, [...item, '> [aria-current="page"]']);
+  it("draws the open thread's card as a pane of glass", () => {
+    const list = [...DARKER_STAGE, "[data-fork-thread-list]"];
+    const open = '[data-fork-thread-row][aria-current="page"]';
+    const card = ruleBodyFor(themeRules, [...list, open]);
     // Focus and file-drag rings share the card's box-shadow.
     expect(card).toContain("var(--tw-ring-shadow, 0 0 #0000)");
     // A superellipse clip loses the reflection's mask, so the blur covers the title.
     expect(card).toContain("corner-shape: round;");
-    expect(ruleBodyFor(themeRules, [...item, '> [aria-current="page"]::after'])).toContain("mask:");
+    expect(ruleBodyFor(themeRules, [...list, `${open}::after`])).toContain("mask:");
     // content-visibility: auto would clip the card's halo at its li.
-    expect(
-      ruleBodyFor(themeRules, [
-        ...DARKER_STAGE,
-        "[data-fork-thread-list]",
-        '[data-thread-item]:has(> [aria-current="page"])',
-      ]),
-    ).toContain("content-visibility: visible;");
+    expect(ruleBodyFor(themeRules, [...list, `li.list-none:has(> ${open})`])).toContain(
+      "content-visibility: visible;",
+    );
   });
 
   it("states the panel's quiet ink once, as white at 65%", () => {
