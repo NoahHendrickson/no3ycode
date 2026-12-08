@@ -5,8 +5,6 @@
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { dismissForkOffer } from "@t3tools/client-runtime/fork-next-steps";
 import {
   createForkWaitingAtom,
   forkWaitingAtEnd,
@@ -14,12 +12,7 @@ import {
   type ForkWaitingItem,
   forkWaitingLabel,
 } from "@t3tools/client-runtime/fork-waiting";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type ForkNextStepsOffer,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -27,12 +20,10 @@ import { KeyboardController } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import * as Dialog from "../src/components/ui/Dialog";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useMessageTimeFormatter } from "../src/features/threads/useMessageTimeFormatter";
-import { appAtomRegistry } from "../src/state/atom-registry";
 import { useEnvironmentScope } from "../src/state/session";
-import { environmentThreadShells, threadEnvironment } from "../src/state/threads";
+import { environmentThreadShells } from "../src/state/threads";
 import { useQuietThreadStructure } from "../src/state/use-thread-detail";
 import { flatGlassPalette, type FlatGlassPalette, NO3Y_CONTROL_SIZE } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
@@ -40,7 +31,7 @@ import { no3yCardDivider } from "./No3yGlassCard";
 import { NO3Y_PANEL_MARGIN, No3yGlassLayer } from "./No3yGlass";
 import { CARD_LINE, CARD_PADDING } from "./No3yMergeCards";
 import { NO3Y_GLASS_RISE_IN, NO3Y_LAYOUT } from "./no3yMotion";
-import { No3yNextStepRows } from "./No3yNextSteps";
+import { dismissNo3yNextSteps, No3yNextStepRows } from "./No3yNextSteps";
 import { No3yPillButton } from "./No3yPillButton";
 import { useNo3yOpenThread } from "./No3yThreadParts";
 
@@ -94,41 +85,6 @@ export function useNo3yWaiting(input: {
       } else setOpen(true);
     },
   };
-}
-
-/** Puts an offer away for good, on every device. No toast here to undo it from, so it asks first. */
-function dismiss(threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) {
-  Dialog.confirm({
-    title: "Dismiss these next steps?",
-    message: offer.steps.map((step) => step.label).join("\n"),
-    confirmText: "Dismiss",
-    destructive: true,
-    onConfirm: () => void confirmDismiss(threadRef, offer),
-  });
-}
-
-async function confirmDismiss(
-  { environmentId, threadId }: ScopedThreadRef,
-  offer: ForkNextStepsOffer,
-) {
-  const dismissed = await dismissForkOffer(offer.id, {
-    setTag: async (tag, tagged) =>
-      (
-        await runAtomCommand(
-          appAtomRegistry,
-          threadEnvironment.setTag,
-          { environmentId, input: { threadId, tag, tagged } },
-          { label: threadEnvironment.setTag.label, reportFailure: true },
-        )
-      )._tag === "Success",
-    readTags: () =>
-      appAtomRegistry.get(
-        environmentThreadShells.threadShellAtom(scopeThreadRef(environmentId, threadId)),
-      )?.source.tags,
-  });
-  if (dismissed === null) {
-    Dialog.alert("Those steps may still be open", "Check your connection, then try again.");
-  }
 }
 
 function IconButton(props: {
@@ -244,7 +200,7 @@ function WaitingSection(props: {
             icon={Cancel01Icon}
             label="Dismiss next steps"
             palette={palette}
-            onPress={() => dismiss(item.threadRef, item.offer)}
+            onPress={() => dismissNo3yNextSteps(item.threadRef, item.offer)}
           />
         ) : null}
       </WaitingHeader>
