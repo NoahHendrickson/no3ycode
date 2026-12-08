@@ -5,7 +5,6 @@
  * and approvals. The cards in the chat stay where they are.
  */
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { dismissForkOffer } from "@t3tools/client-runtime/fork-next-steps";
 import {
   createForkWaitingAtom,
   forkWaitingAtEnd,
@@ -13,24 +12,17 @@ import {
   forkWaitingLabel,
 } from "@t3tools/client-runtime/fork-waiting";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import {
-  AuthOrchestrationOperateScope,
-  type ForkNextStepsOffer,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 
-import { toastManager } from "~/components/ui/toast";
 import { useClientSettings } from "~/hooks/useSettings";
-import { readThreadShell, useQuietThreadShell } from "~/state/entities";
-import { useEnvironmentScope } from "~/state/session";
-import { environmentThreadShells, threadEnvironment } from "~/state/threads";
-import { useOrchestrationCommand } from "~/state/use-orchestration-command";
+import { useQuietThreadShell } from "~/state/entities";
+import { environmentThreadShells } from "~/state/threads";
 import { formatDayAwareTimestamp } from "~/timestampFormat";
 
 import { useOpenThreadBeside } from "../threadLaunchCards/ForkThreadLaunchCards";
 import { ThreadApproval, ThreadQuestion } from "../threadLaunchCards/ForkThreadRequestCard";
 import { type ForkThreadHost, ForkThreadHostContext } from "../threadLaunchCards/forkThreadHost";
-import { ForkNextStepsCard } from "./ForkNextSteps";
+import { ForkNextStepsCard, useDismissOffer } from "./ForkNextSteps";
 import {
   FORK_WAITING_STEPS_CLASS,
   ForkWaitingCardView,
@@ -39,31 +31,6 @@ import {
 } from "./ForkWaitingView";
 
 const waitingAtom = createForkWaitingAtom(environmentThreadShells);
-
-function useDismissOffer(): (threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) => void {
-  const setTag = useOrchestrationCommand(threadEnvironment.setTag);
-  return ({ environmentId, threadId }, offer) => {
-    void dismissForkOffer(offer.id, {
-      setTag: async (tag, tagged) =>
-        (await setTag({ environmentId, input: { threadId, tag, tagged } }))._tag === "Success",
-      readTags: () => readThreadShell({ environmentId, threadId })?.source.tags,
-    }).then((undo) => {
-      if (undo === null) return;
-      const toast = toastManager.add({
-        /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-        title: "Next steps dismissed",
-        actionProps: {
-          children: "Undo",
-          /* oxlint-enable t3code/no-untranslated-copy */
-          onClick: () => {
-            toastManager.close(toast);
-            undo();
-          },
-        },
-      });
-    });
-  };
-}
 
 /** Where an item comes from: its thread, or the time its own conversation offered it. */
 function useWaitingTitle(item: ForkWaitingItem): string {
@@ -86,17 +53,13 @@ function WaitingSection(props: {
   const thread = useQuietThreadShell(item.threadRef);
   const title = useWaitingTitle(item);
   const openThread = useOpenThreadBeside(hostRef, item.threadRef);
-  const canDismiss = useEnvironmentScope(
-    item.threadRef.environmentId,
-    AuthOrchestrationOperateScope,
-  );
-  const dismiss = useDismissOffer();
+  const dismiss = useDismissOffer(item.threadRef);
   return (
     <ForkWaitingSectionView
       title={title}
       onOpenThread={item.own ? undefined : openThread}
       onDismiss={
-        item.kind === "offer" && canDismiss ? () => dismiss(item.threadRef, item.offer) : undefined
+        item.kind === "offer" && dismiss !== undefined ? () => dismiss(item.offer) : undefined
       }
       onMinimize={props.onMinimize}
     >
@@ -104,6 +67,7 @@ function WaitingSection(props: {
         <ForkNextStepsCard
           offer={item.offer}
           threadRef={item.threadRef}
+          dismissible={false}
           className={FORK_WAITING_STEPS_CLASS}
         />
       ) : thread === null ? null : item.kind === "question" ? (

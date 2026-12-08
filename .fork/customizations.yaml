@@ -9070,7 +9070,8 @@
     the owner picked it over a card that follows the latest reply): the conversation's offers and,
     in a project's chat, its threads' offers, questions and approvals. A thread's card may not be in
     sight or drawn at all, so what its threads wait on always shows the chip. The cards in the chat
-    stay where they are.
+    stay where they are. A next steps card there ends in a quiet Dismiss for all of it (owner,
+    2026-12-08), which does what the x on the chip's card does (useDismissOffer).
     The agent's own offer sits under the last reply of the turn that made it. A thread's offer also
     shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
     where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
