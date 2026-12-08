@@ -6,7 +6,7 @@ Object.defineProperty(window, "localStorage", {
   value: window.sessionStorage,
 });
 
-// The toolbar default, Flat Glass, stored before any app module loads so a page with no story
+// The toolbar default, Glass, stored before any app module loads so a page with no story
 // (Introduction) paints it too. Glass keeps its palette only on upstream's dark theme. The toolbar
 // then moves the palette and mode as Settings › Appearance does.
 const PREFERENCES = {
@@ -14,7 +14,6 @@ const PREFERENCES = {
   "t3code:theme-appearance-mode": "dark",
   "t3code:theme-follow-system": "false",
   "t3code:fork-theme": "cool-darker",
-  "t3code:fork:glass-3d:v1": '"off"',
 };
 
 for (const [key, value] of Object.entries(PREFERENCES)) {

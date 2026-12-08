@@ -103,10 +103,8 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
         align="start"
         {...composerFloatingLayerProps}
         /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-           Glass draws the mode menu's selected row as a pane of glass
-           (theme.custom.glass-surfaces.css). It opens above the chip, like the model menu
-           beside it, and flips below only when there is no room above. */
-        data-fork-glass-selection
+           Opens above the chip, like the model menu beside it, and flips below only when there
+           is no room above. */
         side="top"
         /* fork:end fork-composer-shell */
       >

@@ -30,9 +30,7 @@ describe("fork guard: fork-message-bubble-shape", () => {
   it("lifts the bubble 3% on Flat Glass and dark Basic", () => {
     const lift = rules.find((rule) => rule.body.includes("--fork-message-bubble-lift:"));
     const scope = lift?.selector.replace(/\s+/gu, " ") ?? "";
-    expect(scope).toContain(
-      `${MARKER}[data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]`,
-    );
+    expect(scope).toContain(`${MARKER}.dark[data-fork-theme="cool-darker"]`);
     expect(scope).toContain(`${MARKER}[data-fork-theme="basic"].dark`);
     expect(lift?.body).toMatch(/--fork-message-bubble-lift:\s*3%/u);
   });

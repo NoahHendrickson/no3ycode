@@ -6,40 +6,28 @@ import { compounds, simpleSelectors, splitTopLevel } from "./css.mjs";
 export const THEMES = [
   {
     id: "flat-glass",
-    enforced: true,
     classes: ["dark"],
-    attrs: { "data-fork-theme": "cool-darker", "data-fork-glass-3d": "off" },
+    attrs: { "data-fork-theme": "cool-darker" },
   },
   {
     id: "basic-darker-neutral",
-    enforced: true,
     classes: ["dark"],
     attrs: { "data-fork-theme": "basic", "data-fork-basic-tone": "darker-neutral" },
   },
   {
     id: "basic-light",
-    enforced: true,
     classes: [],
     attrs: { "data-fork-theme": "basic", "data-fork-basic-tone": "light" },
   },
   {
     id: "inlet-black",
-    enforced: true,
     classes: [],
     attrs: { "data-fork-theme": "inlet", "data-fork-inlet-color": "black" },
   },
   {
     id: "inlet-cream",
-    enforced: true,
     classes: ["dark"],
     attrs: { "data-fork-theme": "inlet", "data-fork-inlet-color": "cream" },
-  },
-  // Best effort: reported, never blocking.
-  {
-    id: "glass-3d",
-    enforced: false,
-    classes: ["dark"],
-    attrs: { "data-fork-theme": "cool-darker" },
   },
 ];
 
@@ -48,7 +36,6 @@ const ALWAYS_ROOT_ATTRS = { "data-fork": "noahhendrickson-t3code" };
 const KNOWN_ROOT_ATTRS = new Set([
   "data-fork",
   "data-fork-theme",
-  "data-fork-glass-3d",
   "data-fork-basic-tone",
   "data-fork-inlet-color",
 ]);
@@ -128,13 +115,6 @@ export function themeKey(selector) {
   return { theme: theme.join(""), tail: `${rest.join("")} ${tail}` };
 }
 
-/** What picks a theme on the root: the palette, its tone or colour, Glass's 3D mode, and dark. */
+/** What picks a theme on the root: the palette, its tone or colour, and dark. */
 const THEME_QUALIFIER =
-  /^(?:\.dark|:(?:not|is|where)\(\s*\.dark\s*\)|(?::(?:not|is|where)\(\s*)?\[\s*data-fork-(?:theme|basic-tone|inlet-color|glass-3d)\b)/u;
-
-/** Glass 3D is best effort: a finding only it can see is reported, never blocking. */
-export function isBlocking(entry) {
-  if (entry.rule === "C3") return entry.enforced;
-  if (!entry.themes || entry.themes.length === 0) return true;
-  return entry.themes.some((id) => THEMES.find((theme) => theme.id === id)?.enforced);
-}
+  /^(?:\.dark|:(?:not|is|where)\(\s*\.dark\s*\)|(?::(?:not|is|where)\(\s*)?\[\s*data-fork-(?:theme|basic-tone|inlet-color)\b)/u;

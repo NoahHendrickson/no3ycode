@@ -5,8 +5,7 @@ hold fork code to that. They cover fork-owned code only: `apps/web/src/custom/**
 `apps/web/src/overrides/**`, every `apps/web/src/theme.custom*.css`, CSS under `custom/` and
 `overrides/`, and the fork's fenced hunks in `index.css`.
 
-Enforced themes: Flat Glass (primary), Basic Darker Neutral, Basic Light, Inlet Black and Inlet
-Cream. Glass 3D gets best effort: a finding only it can see is printed but never blocks.
+Themes: Flat Glass (primary), Basic Darker Neutral, Basic Light, Inlet Black and Inlet Cream.
 
 CI runs `node .fork/design-lint.mjs --check` and `vp lint` carries the TSX rules. There's no
 ratchet or baseline: a rule either passes or it fails.
@@ -41,7 +40,7 @@ B4 applies to `custom/` only. Upstream files (and their copies in `overrides/`) 
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | C1  | Theme CSS sets no geometry (width/height, padding, border-radius, font-size) on a `components/ui` `[data-slot]`                                    | Geometry belongs to the primitive's variants, not to whichever theme restyles it | A variant, or a token the primitive reads                               |
 | C2  | No CSS that cancels a primitive's own paint (`::before`/`::after` `display: none`, `border: 0`, `mask-image`/`box-shadow`/`backdrop-filter: none`) | Cancelling paint fights the primitive and breaks on its next change              | A variant that doesn't paint it                                         |
-| C3  | Every token fork CSS and TSX reads is defined in each enforced theme the rule can apply in                                                         | An undefined token silently paints nothing                                       | Define it in that theme's token block                                   |
+| C3  | Every token fork CSS and TSX reads is defined in each theme the rule can apply in                                                                  | An undefined token silently paints nothing                                       | Define it in that theme's token block                                   |
 | C4  | No `:has()` on large ancestors (already enforced: the `forkStageStamps` guard and `t3code/no-unscoped-has`)                                        | Each insertion beneath restyles most of the page                                 | An attribute stamped from React (`custom/forkStageStamps.ts`)           |
 | C5  | Every `[data-fork-*]` attribute (and value) in fork CSS is set somewhere in source                                                                 | Dead selectors hide real ones and cost style matching                            | Delete the rule                                                         |
 | C6  | Don't restate the same rule per theme root                                                                                                         | Two copies drift apart                                                           | One rule over `:is(…)` of the roots, or one rule over a per-theme token |

@@ -179,15 +179,13 @@ describe("fork guard: fork-design-lint", () => {
   });
 
   describe("theme matching", () => {
-    it("knows which enforced themes a root compound selects", () => {
+    it("knows which themes a root compound selects", () => {
       expect(DesignLint.themesFor(`${ROOT}[data-fork-theme="basic"]:not(.dark) .x`)).toEqual([
         "basic-light",
       ]);
-      expect(
-        DesignLint.themesFor(
-          `${ROOT}[data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"]`,
-        ),
-      ).toEqual(["flat-glass"]);
+      expect(DesignLint.themesFor(`${ROOT}.dark[data-fork-theme="cool-darker"]`)).toEqual([
+        "flat-glass",
+      ]);
       expect(DesignLint.themesFor(`${ROOT}.wco[data-fork-theme="inlet"] .x`)).toEqual([
         "inlet-black",
         "inlet-cream",
@@ -196,25 +194,7 @@ describe("fork guard: fork-design-lint", () => {
       expect(DesignLint.themesFor(`${ROOT}.dark[data-fork-theme="inlet"] .x`)).toEqual([
         "inlet-cream",
       ]);
-      expect(DesignLint.themesFor(`[data-slot="button"]`)).toHaveLength(6);
-    });
-
-    it("never blocks on a finding only Glass 3D can see", () => {
-      expect(DesignLint.isBlocking({ rule: "A1", themes: ["glass-3d"] })).toBe(false);
-      expect(DesignLint.isBlocking({ rule: "A1", themes: ["glass-3d", "flat-glass"] })).toBe(true);
-      expect(DesignLint.isBlocking({ rule: "B5" })).toBe(true);
-      // A dead attribute only Glass 3D can match stays non-blocking beside a live Basic selector.
-      const glassOnly = DesignLint.checkDeadForkAttributes(
-        [
-          sheet(
-            `${ROOT}.dark[data-fork-theme="cool-darker"]:not([data-fork-glass-3d="off"]) [data-fork-gone], ${BASIC} .fork-live { color: red; }`,
-          ),
-        ],
-        `data-fork-theme="cool-darker" data-fork-theme="basic" data-fork-glass-3d="off"`,
-      );
-      expect(
-        glassOnly.map((finding: Finding) => [finding.message, DesignLint.isBlocking(finding)]),
-      ).toEqual([["[data-fork-gone] is set nowhere in source", false]]);
+      expect(DesignLint.themesFor(`[data-slot="button"]`)).toHaveLength(5);
     });
   });
 

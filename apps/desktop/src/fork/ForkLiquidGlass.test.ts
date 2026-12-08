@@ -37,7 +37,7 @@ describe("ForkLiquidGlass", () => {
     assert.isNull(toClampedPoints(0, 1, 1200));
   });
 
-  it("shows, updates width and backing, hides sidebar without clearing draft glass, and gates on darwin", () => {
+  it("shows, updates width, hides sidebar without clearing draft glass, and gates on darwin", () => {
     const showCalls: Array<readonly [Buffer, SidebarGlassShowOptions]> = [];
     const hideCalls: Array<Buffer> = [];
     const hideDraftCalls: Array<Buffer> = [];
@@ -66,7 +66,7 @@ describe("ForkLiquidGlass", () => {
 
       const { window, handle } = makeFakeWindow([1200, 800], 1);
       assert.isTrue(applyForkSidebarLiquidGlassFrame(window, { width: 256 }));
-      assert.isTrue(applyForkSidebarLiquidGlassFrame(window, { width: 310 }, 0x1f1c1b));
+      assert.isTrue(applyForkSidebarLiquidGlassFrame(window, { width: 310 }));
       assert.strictEqual(showCalls.length, 2);
       assert.strictEqual(showCalls[0]?.[0], handle);
       assert.deepStrictEqual(showCalls[0]?.[1], {
@@ -75,17 +75,21 @@ describe("ForkLiquidGlass", () => {
       });
       assert.deepStrictEqual(showCalls[1]?.[1], {
         width: 310,
-        backing: 0x1f1c1b,
+        backing: FORK_LIQUID_GLASS_BACKING_RGB,
       });
       // Flat Glass's tab row: a band at the top, clamped to the content height.
-      assert.isTrue(
-        applyForkSidebarLiquidGlassFrame(window, { width: 1100, height: 44 }, 0x1d1d1e),
-      );
-      assert.isTrue(
-        applyForkSidebarLiquidGlassFrame(window, { width: 1100, height: 900 }, 0x1d1d1e),
-      );
-      assert.deepStrictEqual(showCalls[2]?.[1], { width: 1100, backing: 0x1d1d1e, height: 44 });
-      assert.deepStrictEqual(showCalls[3]?.[1], { width: 1100, backing: 0x1d1d1e, height: 800 });
+      assert.isTrue(applyForkSidebarLiquidGlassFrame(window, { width: 1100, height: 44 }));
+      assert.isTrue(applyForkSidebarLiquidGlassFrame(window, { width: 1100, height: 900 }));
+      assert.deepStrictEqual(showCalls[2]?.[1], {
+        width: 1100,
+        backing: FORK_LIQUID_GLASS_BACKING_RGB,
+        height: 44,
+      });
+      assert.deepStrictEqual(showCalls[3]?.[1], {
+        width: 1100,
+        backing: FORK_LIQUID_GLASS_BACKING_RGB,
+        height: 800,
+      });
 
       assert.isTrue(applyForkSidebarLiquidGlassFrame(window, null));
       assert.strictEqual(hideCalls.length, 1);
@@ -125,19 +129,19 @@ describe("ForkLiquidGlass", () => {
     try {
       const { window, handle } = makeFakeWindow([1200, 800], 1.25);
       const frame = { x: 600, y: 0, width: 320, height: 700 };
-      assert.isTrue(applyForkPanelLiquidGlass(window, frame, 0x1d1d1e));
+      assert.isTrue(applyForkPanelLiquidGlass(window, frame));
       // 1.25x zoom: 750 + 400 fits the 1200pt window; 875 tall is clamped to its 800.
       assert.deepStrictEqual(panelCalls[0], {
         x: 750,
         y: 0,
         width: 400,
         height: 800,
-        backing: 0x1d1d1e,
+        backing: FORK_LIQUID_GLASS_BACKING_RGB,
       });
 
       // Closed to nothing, or null: the glass goes.
-      assert.isTrue(applyForkPanelLiquidGlass(window, { ...frame, width: 0 }, 0x1d1d1e));
-      assert.isTrue(applyForkPanelLiquidGlass(window, null, 0x1d1d1e));
+      assert.isTrue(applyForkPanelLiquidGlass(window, { ...frame, width: 0 }));
+      assert.isTrue(applyForkPanelLiquidGlass(window, null));
       assert.deepStrictEqual(hidePanelCalls, [handle, handle]);
 
       clearForkLiquidGlass(window);

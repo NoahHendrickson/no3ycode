@@ -122,7 +122,6 @@ describe("fork guard: fork-basic-theme", () => {
       namesFlatAndBasic(args) && args.split(",").length === 2;
     const namesFlatAndBasic = (args: string) =>
       args.includes('[data-fork-theme="basic"]') &&
-      args.includes('[data-fork-glass-3d="off"]') &&
       args.includes('[data-fork-theme="cool-darker"]');
     const sharesFlatGlass = (selector: string) =>
       isGroups(selector).some(([, args]) => namesFlatAndBasic(args ?? ""));

@@ -2,7 +2,6 @@
     the sidebar wrapper or inset, the chat column). Chromium re-checks such a :has() for every
     element inserted under it and restyles the page, so a thread switch paid for each one.
     Root stamps are counted, so split panes and the side chat share them. */
-import { useLayoutEffect } from "react";
 
 const holders = new Map<string, { count: number }>();
 
@@ -49,15 +48,3 @@ export const forkThreadTabsRef = rootStampRef("data-fork-has-thread-tabs");
 /** ChatView's column, and the draft greeting it renders only while the new-agent draft hero shows. */
 export const forkChatColumnRef = rootStampRef("data-fork-has-chat-column");
 export const forkDraftHeroShownRef = rootStampRef("data-fork-draft-hero-shown");
-
-/** `data-fork-has-rows` on ChatView's messages wrapper while the timeline renders rows: the
-    wrapper is ChatView's, the rows MessagesTimeline's, so neither can say it alone. */
-export function useForkTimelineRowsStamp(viewport: HTMLElement | null, hasRows: boolean) {
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stamps an ancestor React renders elsewhere
-  useLayoutEffect(() => {
-    const wrapper = viewport?.closest("[data-fork-messages-wrapper]");
-    if (!hasRows || !wrapper) return;
-    wrapper.setAttribute("data-fork-has-rows", "");
-    return () => wrapper.removeAttribute("data-fork-has-rows");
-  }, [viewport, hasRows]);
-}

@@ -8,7 +8,7 @@ import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thr
 import { useRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { useShallow } from "zustand/react/shallow";
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
@@ -93,10 +93,7 @@ import {
   PlusIcon,
   XIcon,
 } from "./icons/lucide-hugeicons";
-import {
-  FORK_MARK_INK_BY_DRIVER,
-  ModelPickerProviderGlyph,
-} from "./icons/ModelPickerProviderGlyph";
+import { ModelPickerProviderGlyph } from "./icons/ModelPickerProviderGlyph";
 import { SegmentedTab, SegmentedTabs } from "./SegmentedTabs";
 import { ScopeCheckboxItem } from "./SidebarV2ChromeRows";
 import { openSidebarThreadMenu, startSidebarThreadInProject } from "./sidebarActionsBridge";
@@ -621,11 +618,11 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
           </TooltipPopup>
         </Tooltip>
       </span>
-      {/* px-1 and py-1 keep the selected tab's glass halo inside the clip. */}
+      {/* px-1 and py-1 keep a tab's focus ring inside the clip. */}
       <nav
         ref={measureNav}
         aria-label="Active threads"
-        // The min width keeps More (72px) and the halo padding on screen.
+        // The min width keeps More (72px) and that padding on screen.
         className="-mx-1 -my-1 flex min-w-20 flex-1 items-center gap-1.5 overflow-hidden px-1 py-1"
         {...splitDropProps}
       >
@@ -944,15 +941,10 @@ function DraftTab(
   );
 }
 
-/** Glass seats the mark on a disc of its provider's colour (theme.custom.glass-surfaces.css). */
+/** Inlet seats the mark in a cutout through the tab (theme.custom.inlet.css). */
 function TabProviderMark(props: { readonly entry: ProviderInstanceEntry }) {
-  const ink = FORK_MARK_INK_BY_DRIVER[props.entry.driverKind];
   return (
-    <span
-      data-fork-tab-provider-mark={ink ? "branded" : ""}
-      style={ink ? ({ "--fork-tab-mark-brand": ink } as CSSProperties) : undefined}
-      className="flex shrink-0 items-center justify-center"
-    >
+    <span data-fork-tab-provider-mark="" className="flex shrink-0 items-center justify-center">
       <ModelPickerProviderGlyph entry={props.entry} showBadge={false} />
     </span>
   );

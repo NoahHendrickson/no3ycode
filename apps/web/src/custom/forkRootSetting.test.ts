@@ -104,15 +104,14 @@ describe("createForkRootSetting", () => {
   });
 });
 
-describe("the Glass settings", () => {
+describe("the Glass new agent background", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  async function stamp(glass3d: string | null, backdrop = '"portrait"') {
+  async function stamp(backdrop: string) {
     vi.resetModules();
     const values = new Map([["t3code:fork:glass-new-agent-backdrop:v1", backdrop]]);
-    if (glass3d !== null) values.set("t3code:fork:glass-3d:v1", glass3d);
     const attributes = new Map<string, string>();
     vi.stubGlobal("window", {
       localStorage: { getItem: (key: string) => values.get(key) ?? null },
@@ -124,29 +123,14 @@ describe("the Glass settings", () => {
         removeAttribute: (name: string) => attributes.delete(name),
       },
     });
-    const glass3dModule = await import("./forkGlass3d");
     const picture = await import("./forkGlassNewAgentPicture");
-    glass3dModule.initializeForkGlass3d();
     picture.initializeForkGlassNewAgentPicture();
     return Object.fromEntries(attributes);
   }
 
-  it("stamps nothing at Full, the picture on", async () => {
-    expect(await stamp(null)).toEqual({});
-    expect(await stamp('"full"')).toEqual({});
-  });
-
-  it("stamps Flat mode on the root", async () => {
-    expect(await stamp('"off"')).toEqual({ "data-fork-glass-3d": "off" });
-  });
-
-  it("reads an unknown or retired stored value as Full 3D", async () => {
-    expect(await stamp("false")).toEqual({});
-    expect(await stamp('"selection"')).toEqual({});
-  });
-
   it("stands the portrait down for any other new agent background", async () => {
-    expect(await stamp(null, '"jollyPetal"')).toEqual({ "data-fork-glass-picture": "off" });
-    expect(await stamp(null, "false")).toEqual({});
+    expect(await stamp('"portrait"')).toEqual({});
+    expect(await stamp('"jollyPetal"')).toEqual({ "data-fork-glass-picture": "off" });
+    expect(await stamp("false")).toEqual({});
   });
 });

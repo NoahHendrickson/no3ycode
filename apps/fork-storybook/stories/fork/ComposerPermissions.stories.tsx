@@ -49,7 +49,7 @@ function PermissionsMenu(props: SectionProps) {
   return (
     <Menu defaultOpen modal={false}>
       <MenuTrigger render={<Button variant="outline" size="sm" />}>Permissions</MenuTrigger>
-      <MenuPopup align="start" {...composerFloatingLayerProps} data-fork-glass-selection>
+      <MenuPopup align="start" {...composerFloatingLayerProps}>
         <ComposerPermissionsSection {...props} />
       </MenuPopup>
     </Menu>

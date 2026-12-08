@@ -1,4 +1,3 @@
-import { FORK_GLASS_3D_MODE_LABELS, type ForkGlass3dMode } from "~/custom/forkGlass3d";
 import {
   BASIC_APPEARANCES,
   BASIC_OPTIONS,
@@ -10,11 +9,10 @@ import {
   type InletColor,
 } from "~/custom/forkTheme";
 
-/** What the toolbar's Theme picks: Basic at an appearance, Glass (Full 3D or Flat), or an Inlet
-    colour. */
+/** What the toolbar's Theme picks: Basic at an appearance, Glass, or an Inlet colour. */
 export type StoryTheme =
   | { readonly palette: "basic"; readonly appearance: BasicAppearance }
-  | { readonly palette: "glass"; readonly glass3d: ForkGlass3dMode }
+  | { readonly palette: "glass" }
   | { readonly palette: "inlet"; readonly color: InletColor };
 
 /** The toolbar's choices, in Settings › Appearance's order: Basic's tones, Glass, Inlet's colours. */
@@ -24,16 +22,7 @@ export const STORY_THEME_ITEMS = [
     title: `Basic · ${BASIC_OPTIONS[appearance].label}`,
     right: appearance,
   })),
-  {
-    value: "glass",
-    title: `${COOL_DARKER_LABEL} · ${FORK_GLASS_3D_MODE_LABELS.full}`,
-    right: "dark",
-  },
-  {
-    value: "glass_off",
-    title: `${COOL_DARKER_LABEL} · ${FORK_GLASS_3D_MODE_LABELS.off}`,
-    right: "dark",
-  },
+  { value: "glass", title: COOL_DARKER_LABEL, right: "dark" },
   ...INLET_COLORS.map((color) => ({
     value: `inlet_${color}`,
     title: `${INLET_LABEL} · ${INLET_COLOR_OPTIONS[color].label}`,
@@ -41,8 +30,8 @@ export const STORY_THEME_ITEMS = [
   })),
 ];
 
-/** Flat Glass, the primary theme: what the library opens on. */
-export const DEFAULT_STORY_THEME = "glass_off";
+/** Glass, the primary theme: what the library opens on. */
+export const DEFAULT_STORY_THEME = "glass";
 
 /** The toolbar's theme, the one reader of `globals.theme` for the preview and the stories. */
 export function storyTheme(globals: Readonly<Record<string, unknown>>): StoryTheme {
@@ -50,8 +39,7 @@ export function storyTheme(globals: Readonly<Record<string, unknown>>): StoryThe
   const value = STORY_THEME_ITEMS.some((item) => item.value === raw)
     ? (raw as string)
     : DEFAULT_STORY_THEME;
-  if (value === "glass") return { palette: "glass", glass3d: "full" };
-  if (value === "glass_off") return { palette: "glass", glass3d: "off" };
+  if (value === "glass") return { palette: "glass" };
   const [palette, choice] = value.split("_");
   if (palette === "inlet" && (INLET_COLORS as ReadonlyArray<string>).includes(choice ?? "")) {
     return { palette: "inlet", color: choice as InletColor };
@@ -69,9 +57,7 @@ export function storyThemeKey(globals: Readonly<Record<string, unknown>>): strin
     ? `basic_${theme.appearance}`
     : theme.palette === "inlet"
       ? `inlet_${theme.color}`
-      : theme.glass3d === "off"
-        ? "glass_off"
-        : "glass";
+      : "glass";
 }
 
 /** Basic's appearance for the Basic-only stories (the ramp, the tone table); null under Glass or

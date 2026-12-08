@@ -625,12 +625,12 @@ contextBridge.exposeInMainWorld("forkDesktopBridge", {
   setSidebarVibrancy: (enabled: boolean): Promise<ForkSidebarVibrancyMode> =>
     ipcRenderer.invoke("fork:set-sidebar-vibrancy", { enabled }),
   sidebarLiquidGlass: {
-    setFrame: (frame: ForkSidebarLiquidGlassFrame | null, backing: number): Promise<boolean> =>
-      ipcRenderer.invoke("fork:set-sidebar-liquid-glass-frame", { frame, backing }),
+    setFrame: (frame: ForkSidebarLiquidGlassFrame | null): Promise<boolean> =>
+      ipcRenderer.invoke("fork:set-sidebar-liquid-glass-frame", { frame }),
     setDraftGlass: (state: ForkDraftLiquidGlassState | null): Promise<boolean> =>
       ipcRenderer.invoke("fork:set-draft-liquid-glass", { state }),
-    setPanelGlass: (frame: ForkPanelLiquidGlassFrame | null, backing: number): Promise<boolean> =>
-      ipcRenderer.invoke("fork:set-panel-liquid-glass", { frame, backing }),
+    setPanelGlass: (frame: ForkPanelLiquidGlassFrame | null): Promise<boolean> =>
+      ipcRenderer.invoke("fork:set-panel-liquid-glass", { frame }),
   },
   /* fork:begin fork-basic-theme — see .fork/customizations.yaml#fork-basic-theme */
   // Mirrored by apps/web/src/custom/forkTopbarHeight.ts; fork/ForkTopbarHeight.ts answers it.

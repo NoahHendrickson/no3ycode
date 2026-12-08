@@ -62,7 +62,7 @@ describe("fork guard: fork-composer-command-card", () => {
 
   it("takes the thread composer's card fill and 12px corners under Flat Glass and Basic", () => {
     const thread =
-      ':root[data-fork="noahhendrickson-t3code"]:is([data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"], [data-fork-theme="basic"]):not([data-fork-draft-hero-shown])';
+      ':root[data-fork="noahhendrickson-t3code"]:is(.dark[data-fork-theme="cool-darker"], [data-fork-theme="basic"]):not([data-fork-draft-hero-shown])';
     const rule = (suffix: string) =>
       threadRules.find((candidate) => flat(candidate.selector) === `${thread} ${DRAWER}${suffix}`);
     expect(rule("")?.body).toMatch(/--fork-composer-radius:\s*12px/u);

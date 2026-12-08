@@ -32,7 +32,6 @@ import { useForkDraftLiquidGlass } from "./forkDraftLiquidGlass";
 import { useGlassNewAgentBackdrop } from "./forkGlassNewAgentPicture";
 import {
   BASIC_OPTIONS,
-  COOL_DARKER_BACKGROUND,
   COOL_DARKER_THEME,
   INLET_BACKGROUND,
   INLET_COLOR_OPTIONS,
@@ -43,8 +42,8 @@ import {
 import { useInletNewAgentBackdrop } from "./inletNewAgentBackdropSetting";
 import { PixelTextureBackdrop } from "./pixelTexture/PixelTextureBackdrop";
 
-/** Glass's stage and ink (theme.custom.palettes.css), for the texture's tiles. */
-const GLASS_TEXTURE_COLORS = { ground: COOL_DARKER_BACKGROUND, text: "#e8e8e8" };
+/** The texture's tiles on Glass: a ground darker than the stage, and the stage's ink. */
+const GLASS_TEXTURE_COLORS = { ground: "#141618", text: "#e8e8e8" };
 
 /** Each Inlet colour's panel (the other colour's frame) and ink (theme.custom.palettes.css). */
 const INLET_TEXTURE_COLORS: Record<InletColor, { ground: string; text: string }> = {
@@ -133,7 +132,6 @@ function StillBackdrop(props: {
       ref={ref}
       aria-hidden
       // Covers the column opaquely, so Glass may blur it (theme.custom.palettes.css).
-      data-fork-new-agent-backdrop=""
       data-fork-opaque-backdrop=""
       className="pointer-events-none absolute inset-0 bg-no-repeat [image-rendering:pixelated]"
       style={
@@ -170,7 +168,6 @@ function DitherBackdrop() {
     <div
       ref={ref}
       aria-hidden
-      data-fork-new-agent-backdrop=""
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{ maskImage: RAYS_FADE, WebkitMaskImage: RAYS_FADE }}
     >

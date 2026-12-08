@@ -14,14 +14,6 @@ import "./theme.custom.split-threads.css";
 import "./theme.custom.palettes.css";
 import { applyForkMarker } from "./custom/forkMarker";
 /* fork:end fork-marker */
-/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme
-   After the palettes sheet, so its glass ties with palettes rules on order. */
-import "./theme.custom.glass-surfaces.css";
-/* fork:end fork-cool-darker-theme */
-/* fork:begin fork-glass-stage-card — see .fork/customizations.yaml#fork-glass-stage-card
-   After the palettes sheet, so its gutter wins ties against the stage ramp. */
-import "./theme.custom.glass-stage.css";
-/* fork:end fork-glass-stage-card */
 /* fork:begin fork-outset-focus-rings — see .fork/customizations.yaml#fork-outset-focus-rings */
 import "./theme.custom.focus-rings.css";
 /* fork:end fork-outset-focus-rings */
@@ -43,9 +35,6 @@ import { initializeForkGlassNewAgentPicture } from "./custom/forkGlassNewAgentPi
 /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
 import { initializeForkSidebarMode } from "./custom/chatMode";
 /* fork:end fork-chat-mode */
-/* fork:begin fork-glass-3d — see .fork/customizations.yaml#fork-glass-3d */
-import { initializeForkGlass3d } from "./custom/forkGlass3d";
-/* fork:end fork-glass-3d */
 /* fork:begin fork-typography-settings — see .fork/customizations.yaml#fork-typography-settings */
 import {
   initializeForkChatTextScale,
@@ -90,9 +79,6 @@ initializeForkGlassNewAgentPicture();
 /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
 initializeForkSidebarMode();
 /* fork:end fork-chat-mode */
-/* fork:begin fork-glass-3d — see .fork/customizations.yaml#fork-glass-3d */
-initializeForkGlass3d();
-/* fork:end fork-glass-3d */
 /* fork:begin fork-typography-settings — see .fork/customizations.yaml#fork-typography-settings */
 initializeForkSidebarFontSize();
 initializeForkChatTextScale();

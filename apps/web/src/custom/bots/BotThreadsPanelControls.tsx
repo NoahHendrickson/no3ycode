@@ -78,12 +78,7 @@ export function BotPanelFilterMenu(props: {
         </TooltipTrigger>
         <TooltipPopup side="bottom">{label}</TooltipPopup>
       </Tooltip>
-      <MenuPopup
-        align="end"
-        data-fork-glass-rim
-        data-fork-tab-menu="bot-threads"
-        className="min-w-48"
-      >
+      <MenuPopup align="end" data-fork-tab-menu="bot-threads" className="min-w-48">
         {props.groups
           .filter((group) => group.options.length > 0)
           .map((group, index) => (
@@ -179,13 +174,7 @@ export function BotThreadsPanelControls(props: {
           </TooltipTrigger>
           <TooltipPopup side="bottom">{sortLabel}</TooltipPopup>
         </Tooltip>
-        <MenuPopup
-          align="end"
-          data-fork-glass-rim
-          data-fork-thread-sort
-          data-fork-tab-menu="bot-threads"
-          className="min-w-40"
-        >
+        <MenuPopup align="end" data-fork-tab-menu="bot-threads" className="min-w-40">
           <MenuRadioGroup
             value={sort}
             onValueChange={(value) => setBotThreadsSort(value as BotWorkSort)}

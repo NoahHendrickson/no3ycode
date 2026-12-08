@@ -240,7 +240,7 @@ export const MenuRows: Story = {
           <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="View options" />}>
             <SettingsIcon className="size-4" />
           </MenuTrigger>
-          <MenuPopup align="start" data-fork-glass-rim className="min-w-56">
+          <MenuPopup align="start" className="min-w-56">
             <OptionCheckboxItem
               checked={compact}
               onCheckedChange={setCompact}

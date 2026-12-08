@@ -127,8 +127,7 @@ export function ScheduledPage() {
 
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none isolate">
-      {/* Glass sets the page on the stage card, as a chat view is
-          (theme.custom.glass-stage.css). */}
+      {/* Inlet sets the page in its panel, as a chat view is (theme.custom.inlet.css). */}
       <div ref={forkStageCardRef} data-fork-stage-card="" className="flex min-h-0 flex-1 flex-col">
         <WorkspacePageHeader electron={isElectron} data-fork-stage-card-title="">
           <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -136,7 +135,7 @@ export function ScheduledPage() {
             <span className="font-normal">Automations</span>
           </div>
         </WorkspacePageHeader>
-        <ScrollArea className="min-h-0 flex-1" data-fork-stage-card-body="">
+        <ScrollArea className="min-h-0 flex-1">
           <WorkspacePageContainer width="wide">
             {search.task !== undefined && environmentId !== null ? (
               <ScheduledTaskDetail

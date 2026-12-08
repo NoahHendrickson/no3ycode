@@ -210,8 +210,7 @@ const NESTING_AT_RULES = /^@(media|supports|layer|container|document|scope)\b/i;
 const OPAQUE_AT_RULES = /^@(keyframes|-webkit-keyframes|font-face|property|page|counter-style)\b/i;
 
 const THEME_ATTR_RE = /\[data-fork-theme="(basic|cool-darker|inlet)"\]/g;
-const GLASS_ONLY_ATTR_RE =
-  /\[data-fork-(?:glass-3d|glass-picture|sidebar-vibrancy)(?:[=~|^$*]?="[^"]*")?\]/;
+const GLASS_ONLY_ATTR_RE = /\[data-fork-(?:glass-picture|sidebar-vibrancy)(?:[=~|^$*]?="[^"]*")?\]/;
 
 /**
  * Determine which fork palette(s) a single selector can ever match.

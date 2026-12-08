@@ -10,7 +10,6 @@ import { isElectron } from "~/env";
 import { setTheme } from "~/hooks/useTheme";
 import { updateClientSettings } from "~/hooks/useSettings";
 
-import { setForkGlass3d } from "./forkGlass3d";
 import { setGlassNewAgentBackdrop } from "./forkGlassNewAgentPicture";
 import { COOL_DARKER_THEME, setForkAppearance } from "./forkTheme";
 import { setForkSidebarFontSize } from "./forkTypographyScale";
@@ -28,7 +27,6 @@ export function applyDevHouseLook(): void {
   } catch {
     return;
   }
-  setForkGlass3d("off");
   setForkAppearance(COOL_DARKER_THEME, setTheme);
   setGlassNewAgentBackdrop("jollyPetal");
   setForkWorkingMark("bead");

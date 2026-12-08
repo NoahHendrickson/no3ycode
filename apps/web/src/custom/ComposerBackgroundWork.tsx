@@ -75,7 +75,6 @@ export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProp
           sideOffset={6}
           width={props.items.some((item) => item.kind === "subagent") ? "md" : "sm"}
           padding="compact"
-          data-fork-glass-rim
           data-fork-background-work-popup
         >
           <ul data-fork-monitoring-tasks className="flex max-h-60 flex-col overflow-y-auto">
