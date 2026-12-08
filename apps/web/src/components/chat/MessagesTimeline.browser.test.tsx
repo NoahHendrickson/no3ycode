@@ -2277,7 +2277,10 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
   await expect.element(screen.getByText("The provider stopped this turn.")).toBeVisible();
   expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull();
 
-  await click(screen.button(/^Worked/));
+  // fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary
+  // The fork's fold names its work ("Ran 1 command"), not "Worked for".
+  await click(screen.button(/^Ran/));
+  // fork:end fork-turn-fold-summary
   await vi.waitFor(() => {
     const row = screen.container.querySelector('[data-work-entry-id="cmd-before-error"]');
     expect(row).not.toBeNull();

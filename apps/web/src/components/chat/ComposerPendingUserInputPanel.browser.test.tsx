@@ -77,16 +77,16 @@ it("picks an option with Alt+1 from the answer box while keeping bare digits typ
   const onToggleOption = vi.fn(() => true);
   await using screen = await render(
     <>
-      <button type="button" aria-label="Outside" />
       <div contentEditable data-testid="composer-editor" role="textbox" aria-label="Answer" />
       {panel(onToggleOption)}
     </>,
   );
-  const optionButton = screen.getByRole("button", { name: /Incremental/ });
-  await expect.element(optionButton.getByText(/^1$/)).toBeVisible();
+  // fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+  // The fork's card shows no shortcut badges, so only the keys are checked.
+  await expect.element(screen.getByText("Incremental")).toBeVisible();
 
   screen.getByLabelText("Answer").element().focus();
-  await expect.element(optionButton.getByText(/^(?:⌥|Alt\+)1$/)).toBeVisible();
+  // fork:end fork-pending-user-input
 
   await userEvent.keyboard("{Alt>}1{/Alt}");
   expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
@@ -95,9 +95,6 @@ it("picks an option with Alt+1 from the answer box while keeping bare digits typ
   await userEvent.keyboard("{Meta>}1{/Meta}{Alt>}{Shift>}1{/Shift}{/Alt}1");
   expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
   expect(screen.getByLabelText("Answer").element().textContent).toBe("1");
-
-  screen.getByLabelText("Outside").element().focus();
-  await expect.element(optionButton.getByText(/^1$/)).toBeVisible();
 });
 
 it.each<{ focus: string; html: string; nested?: boolean; typed: string; toggles: boolean }>([
@@ -189,11 +186,7 @@ it("lets active option digits answer the question before type-to-focus types int
 
   expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
   expect(composerKeys).toEqual(["2", "a"]);
-
-  await userEvent.click(screen.getByTitle("Hide the question and its options"));
-  await userEvent.click(screen.getByLabelText("Timeline"));
-  await userEvent.keyboard("1");
-
-  expect(onToggleOption.mock.calls).toEqual([["question", "Incremental"]]);
-  expect(composerKeys).toEqual(["2", "a", "1"]);
+  // fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input
+  // The fork's card has no collapsed state: minimizing unmounts it.
+  // fork:end fork-pending-user-input
 });

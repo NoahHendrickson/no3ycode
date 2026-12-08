@@ -5492,6 +5492,8 @@
   shadows:
     - apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx
   watch:
+    # Fenced: upstream tests of the badges and collapse our card lacks.
+    - apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
     # In question mode the composer keeps only a round arrow (data-fork-pending-user-input-action
     # "advance"); Previous and Submit moved into the card.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
@@ -10953,6 +10955,7 @@
     - packages/client-runtime/src/forkBackgroundWork.ts
   shadows: []
   watch:
+    - apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/guest/GuestPage.browser.test.tsx
