@@ -2,34 +2,42 @@
  * One-click next steps on the phone — see `.fork/customizations.yaml#fork-next-steps`. The Mac's
  * ForkNextSteps: the agent's own offer sits under its reply, a thread's latest offer under that
  * thread's row in its project's chat. A tap sends the step as the owner's message to the agent that
- * offered it; a risky one asks in an alert first.
+ * offered it; a risky one asks in an alert first. Dismiss, under the steps, puts the whole card away.
  */
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  dismissForkOffer,
   FORK_STEP_UNCONFIRMED,
   forkConfirmLabel,
   forkPickedLabel,
   forkPickedStepsAtom,
   sendForkNextStep,
 } from "@t3tools/client-runtime/fork-next-steps";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
   type ForkNextStepsOffer,
   type RunId,
+  type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { useEnvironmentScope } from "../src/state/session";
-import { environmentThreadShells } from "../src/state/threads";
-import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
+import { environmentThreadShells, threadEnvironment } from "../src/state/threads";
+import {
+  flatGlassPalette,
+  type FlatGlassPalette,
+  NO3Y_CONTROL_SIZE,
+  NO3Y_FONT,
+} from "./flatGlassTheme";
 import { No3yGlassCard, no3yCardDivider } from "./No3yGlassCard";
 import { No3yPillButton } from "./No3yPillButton";
 import { tellNo3yThread } from "./no3yTellThread";
@@ -54,6 +62,41 @@ async function sendStep(thread: OfferThread, offer: ForkNextStepsOffer, index: n
 function confirmStep(thread: OfferThread, offer: ForkNextStepsOffer, index: number) {
   if (isOpen(thread, offer)) void sendStep(thread, offer, index);
   else Dialog.alert("Nothing was sent", "Those steps closed before you confirmed.");
+}
+
+/** Puts an offer away for good, on every device. No toast here to undo it from, so it asks first. */
+export function dismissNo3yNextSteps(threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) {
+  Dialog.confirm({
+    title: "Dismiss these next steps?",
+    message: offer.steps.map((step) => step.label).join("\n"),
+    confirmText: "Dismiss",
+    destructive: true,
+    onConfirm: () => void confirmDismiss(threadRef, offer),
+  });
+}
+
+async function confirmDismiss(
+  { environmentId, threadId }: ScopedThreadRef,
+  offer: ForkNextStepsOffer,
+) {
+  const dismissed = await dismissForkOffer(offer.id, {
+    setTag: async (tag, tagged) =>
+      (
+        await runAtomCommand(
+          appAtomRegistry,
+          threadEnvironment.setTag,
+          { environmentId, input: { threadId, tag, tagged } },
+          { label: threadEnvironment.setTag.label, reportFailure: true },
+        )
+      )._tag === "Success",
+    readTags: () =>
+      appAtomRegistry.get(
+        environmentThreadShells.threadShellAtom(scopeThreadRef(environmentId, threadId)),
+      )?.source.tags,
+  });
+  if (dismissed === null) {
+    Dialog.alert("Those steps may still be open", "Check your connection, then try again.");
+  }
 }
 
 /** An offer's steps, for a card of the caller's own. */
@@ -135,6 +178,39 @@ export function No3yNextStepRows(props: {
   );
 }
 
+/** The card's last line, for all of its steps. */
+function DismissLine(props: {
+  readonly thread: OfferThread;
+  readonly offer: ForkNextStepsOffer;
+  readonly palette: FlatGlassPalette;
+}) {
+  const { offer, palette, thread } = props;
+  const canDismiss = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
+  const picked = useAtomValue(forkPickedStepsAtom, (steps) => steps[offer.id] !== undefined);
+  const disabled = !canDismiss || picked;
+  return (
+    <View style={[{ alignItems: "flex-end" }, no3yCardDivider(palette, true)]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss next steps"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() =>
+          dismissNo3yNextSteps(scopeThreadRef(thread.environmentId, thread.threadId), offer)
+        }
+        style={({ pressed }) => ({
+          minHeight: NO3Y_CONTROL_SIZE,
+          justifyContent: "center",
+          paddingHorizontal: 32,
+          opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
+        })}
+      >
+        <Text style={{ ...NO3Y_FONT.regular, fontSize: 15, color: palette.metaInk }}>Dismiss</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** The thread's latest open offer, or with `runId` the one that turn made. */
 export function No3yNextSteps(props: OfferThread & { readonly runId?: RunId | null }) {
   const { runId } = props;
@@ -149,9 +225,11 @@ export function No3yNextSteps(props: OfferThread & { readonly runId?: RunId | nu
           ),
   );
   if (offer === undefined) return null;
+  const palette = flatGlassPalette(themeAppearance);
   return (
-    <No3yGlassCard palette={flatGlassPalette(themeAppearance)}>
+    <No3yGlassCard palette={palette}>
       <No3yNextStepRows thread={props} offer={offer} />
+      <DismissLine thread={props} offer={offer} palette={palette} />
     </No3yGlassCard>
   );
 }
