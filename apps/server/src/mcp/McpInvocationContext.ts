@@ -180,6 +180,10 @@ export interface McpInvocationScope {
   readonly forge?: boolean;
   /** Set from `t3-tool-exposure` when an ACP client defers optional T3 MCP tools. */
   readonly toolExposure?: McpToolExposureMode | undefined;
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  /** True when the calling thread leads a project (a sprint); `/mcp` reads it per request. */
+  readonly forkProjectLead?: boolean;
+  /* fork:end fork-lead-clears-cards */
 }
 
 /**
@@ -236,6 +240,15 @@ export const hiddenWithoutBackgroundWait = (): boolean => {
     scope === undefined || (scope.thread !== undefined && scope.capabilities.has("background-wait"))
   );
 };
+
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+/** `McpSchema.EnabledWhen` for a project lead's own tools, which cost other agents no context. */
+export const forkProjectLeadsOnly = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope?.forkProjectLead === true;
+};
+/* fork:end fork-lead-clears-cards */
 
 /** `McpSchema.EnabledWhen` for tools only a client outside a thread drives, such as the CLI. */
 export const hiddenFromThreads = (): boolean => {

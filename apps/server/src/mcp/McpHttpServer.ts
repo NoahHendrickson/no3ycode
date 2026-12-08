@@ -126,6 +126,9 @@ import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolki
 import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-lead-clears-cards */
 
 const mcpResourceMetadataUrl = (request: HttpServerRequest.HttpServerRequest) =>
   requestUrl(request).pipe(
@@ -389,6 +392,22 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
             Effect.orElseSucceed(() => undefined),
           ),
   });
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  // Only for which tools to list: clear_waiting_cards checks its caller again.
+  const leadsProject = yield* Cache.make({
+    capacity: 1_000,
+    timeToLive: Duration.minutes(1),
+    lookup: (threadId: ThreadId) =>
+      Option.isNone(projections)
+        ? Effect.succeed(false)
+        : projections.value.getThread(threadId).pipe(
+            Effect.map(isForkProjectLead),
+            Effect.orElseSucceed(() => false),
+            // No failed read, defects included, may refuse every other tool.
+            Effect.catchDefect(() => Effect.succeed(false)),
+          ),
+  });
+  /* fork:end fork-lead-clears-cards */
   const authenticateRequest = Effect.fn("McpHttpServer.authenticateRequest")(function* (
     request: HttpServerRequest.HttpServerRequest,
   ) {
@@ -437,6 +456,10 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
             Effect.map(Option.getOrUndefined),
           );
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
+    /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+    const forkProjectLead =
+      limited.thread !== undefined && (yield* Cache.get(leadsProject, limited.thread.threadId));
+    /* fork:end fork-lead-clears-cards */
     return {
       ...limited,
       linkedEnvironments,
@@ -446,6 +469,9 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       origin,
       ...(forge === undefined ? {} : { forge }),
       ...(toolExposure === undefined ? {} : { toolExposure }),
+      /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+      ...(forkProjectLead && { forkProjectLead }),
+      /* fork:end fork-lead-clears-cards */
     };
   });
   // Untraced: a span here would wrap the tool call; the HTTP server span already covers it.

@@ -1,16 +1,21 @@
-// Fork test — see `.fork/customizations.yaml#fork-next-steps`.
+// Fork test — see `.fork/customizations.yaml#fork-next-steps` and `#fork-lead-clears-cards`.
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
+  CommandId,
+  EnvironmentId,
   EventId,
   MessageId,
   NodeId,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2RunStatus,
+  type OrchestrationV2RuntimeRequest,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
+  ProviderSessionId,
   RunId,
+  RuntimeRequestId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
@@ -18,10 +23,23 @@ import { forkOfferDismissedTag, forkOffersOnShell } from "@t3tools/shared/forkNe
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { McpSchema, McpServer } from "effect/ai";
+import * as SqlClient from "effect/sql/SqlClient";
 
+import * as McpHttpServer from "../mcp/McpHttpServer.ts";
+import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
+import { readForkWaitingCards } from "./forkWaitingCards.ts";
+import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+import * as ProviderSessionManager from "./ProviderSessionManager.ts";
+import * as RuntimeRequestService from "./RuntimeRequestService.ts";
+import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ThreadManagementService from "./ThreadManagementService.ts";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 const layerTest = ProjectionStore.layer.pipe(
   Layer.provideMerge(SqlitePersistence.layerMemory),
@@ -302,6 +320,332 @@ it.layer(layerTest)("a thread's open next steps", (it) => {
       assert.equal(yield* told("/compact"), "/compact");
       // Continue sends no text, and gets its instruction only while there is none.
       assert.equal(yield* told(""), "");
+    }),
+  );
+});
+
+const codex = ProviderDriverKind.make("codex");
+const layerOrchestrator = Layer.mergeAll(
+  layerTest,
+  ProviderReplayHarness.layerWithRegistry(
+    { name: "lead-clears-cards" },
+    ProviderAdapterRegistry.layerFromAdapters([
+      {
+        instanceId: providerInstanceId,
+        driver: codex,
+        getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+        planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
+        openSession: () => Effect.die("No provider process needed"),
+      } as ProviderAdapter.ProviderAdapterV2["Service"],
+    ]),
+    { databaseLayer: SqlitePersistence.layerMemory, runEffectWorker: false },
+  ),
+);
+/** The orchestrator behind the service the tool dispatches through; its caller is mid-turn. */
+const layerThreads = Layer.effect(
+  ThreadManagementService.ThreadManagementService,
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const store = yield* ProjectionStore.ProjectionStoreV2;
+    return yield* Effect.service(ThreadManagementService.ThreadManagementService).pipe(
+      Effect.provide(
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          dispatch: orchestrator.dispatch as never,
+          getThreadShell: ((id: ThreadId) =>
+            store
+              .getThreadShell(id)
+              .pipe(
+                Effect.map((shell) => shell && { ...shell, activeRunId: RunId.make("run:caller") }),
+              )) as never,
+        }),
+      ),
+    );
+  }),
+);
+const layerTool = McpHttpServer.layerMessageToolkit.pipe(
+  Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+  Layer.provide(layerThreads),
+  Layer.provide(NodeCrypto.layer),
+  Layer.provideMerge(layerOrchestrator),
+);
+
+const clear = Effect.fnUntraced(function* (
+  callerId: ThreadId,
+  ...cards: ReadonlyArray<{ readonly key: string; readonly because: string }>
+) {
+  const server = yield* McpServer.McpServer;
+  const result = yield* server.callTool({ name: "clear_waiting_cards", arguments: { cards } }).pipe(
+    Effect.provideService(McpInvocationContext.McpInvocationContext, {
+      environmentId: EnvironmentId.make("environment"),
+      requestNamespace: "lead",
+      thread: { threadId: callerId, providerSessionId: "lead", providerInstanceId },
+      client: undefined,
+      issuedAt: 0,
+      capabilities: new Set(["orchestration"] as const),
+      forkProjectLead: true,
+    }),
+    Effect.provideService(
+      McpSchema.McpServerClient,
+      McpSchema.McpServerClient.of({
+        clientId: 1,
+        protocolVersion: "2025-06-18",
+        clientCapabilities: {},
+        clientInfo: { name: "lead", version: "1" },
+        initializePayload: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "lead", version: "1" },
+        },
+        getClient: Effect.die("unused"),
+      }),
+    ),
+  );
+  const [content] = result.content;
+  return content?.type === "text" ? content.text : "";
+});
+
+/** A pending request on `threadId`: a question, or an approval. */
+const ask = Effect.fnUntraced(function* (
+  threadId: ThreadId,
+  name: string,
+  kind: OrchestrationV2RuntimeRequest["kind"],
+  capability: "live" | "message",
+  driver = codex,
+) {
+  const store = yield* ProjectionStore.ProjectionStoreV2;
+  const now = yield* DateTime.now;
+  const requestId = RuntimeRequestId.make(`request:${name}`);
+  const nodeId = NodeId.make(`node:${name}`);
+  const event = (id: string) => ({ id: EventId.make(`${id}:${name}`), threadId, occurredAt: now });
+  yield* store.apply({
+    ...event("request"),
+    type: "runtime-request.updated",
+    payload: {
+      id: requestId,
+      nodeId,
+      providerTurnId: null,
+      nativeRequestRef: { driver, nativeId: name, strength: "strong" },
+      kind,
+      status: "pending",
+      responseCapability:
+        capability === "live"
+          ? { type: "live", providerSessionId: ProviderSessionId.make("session:asks") }
+          : { type: "message" },
+      createdAt: now,
+      resolvedAt: null,
+    },
+  });
+  yield* store.apply({
+    ...event("node"),
+    type: "node.updated",
+    payload: {
+      id: nodeId,
+      threadId,
+      runId: null,
+      parentNodeId: null,
+      rootNodeId: nodeId,
+      kind: "user_input_request",
+      status: "waiting",
+      countsForRun: false,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      runtimeRequestId: requestId,
+      checkpointScopeId: null,
+      startedAt: now,
+      completedAt: null,
+    },
+  });
+  yield* store.apply({
+    ...event("item"),
+    type: "turn-item.updated",
+    payload: {
+      id: TurnItemId.make(`item:${name}`),
+      threadId,
+      runId: null,
+      nodeId,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: 1_000,
+      status: "waiting",
+      title: null,
+      startedAt: now,
+      completedAt: null,
+      updatedAt: now,
+      type: "user_input_request",
+      requestId,
+      questions: [
+        {
+          id: "pick",
+          header: "Pick",
+          question: `Which ${name}?`,
+          options: [{ label: "Blue", description: "Blue" }],
+        },
+      ],
+    },
+  });
+  return requestId;
+});
+
+it.layer(layerTool)("a lead clearing its project's cards", (it) => {
+  const project = Effect.fnUntraced(function* (name: string) {
+    const lead = yield* offeringThread(`${name}-lead`, "bot");
+    yield* lead.thread(null, ["bot", "sprint"]);
+    yield* lead.run(1, "completed");
+    const work = yield* offeringThread(`${name}-work`, `bot-work:${lead.threadId}`);
+    yield* work.run(1, "completed");
+    const cards = readForkWaitingCards(lead.store, lead.threadId).pipe(
+      Effect.map((open) => open ?? []),
+    );
+    return { lead, work, cards };
+  });
+
+  it.effect("clears its own next steps and a thread's, and nothing outside its project", () =>
+    Effect.gen(function* () {
+      const { lead, work, cards } = yield* project("steps");
+      const other = yield* project("other");
+      const open = yield* cards;
+      assert.deepEqual(open.map(({ thread }) => thread.id).toSorted(), [
+        lead.threadId,
+        work.threadId,
+      ]);
+      const [foreign] = yield* other.cards;
+      assert.ok(foreign);
+      assert.match(
+        yield* clear(lead.threadId, { key: foreign.key, because: "It merged." }),
+        /not open, nothing to clear/u,
+      );
+      assert.match(
+        yield* clear(work.threadId, { key: foreign.key, because: "It merged." }),
+        /Only a project's lead/u,
+      );
+      assert.lengthOf(yield* other.cards, 2);
+
+      const told = yield* clear(
+        lead.threadId,
+        ...open.map(({ key }) => ({ key, because: "It merged." })),
+      );
+      assert.lengthOf(told.match(/cleared\./gu) ?? [], 2);
+      assert.deepEqual(yield* cards, []);
+      assert.deepEqual([yield* lead.open, yield* work.open], [[], []]);
+      // A click that raced the clear is still the owner's message, and the agent learns of it.
+      yield* work.turn(2, "running", { text: "Merge 1" });
+      assert.match(
+        yield* clear(lead.threadId, { key: open[0]?.key ?? "", because: "It merged." }),
+        /not open, nothing to clear/u,
+      );
+    }),
+  );
+
+  it.effect("withdraws a thread's question without answering it, and never an approval", () =>
+    Effect.gen(function* () {
+      const { lead, cards } = yield* project("asks");
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const sql = yield* SqlClient.SqlClient;
+      const asks = Effect.fnUntraced(function* (
+        name: string,
+        kind: OrchestrationV2RuntimeRequest["kind"],
+        capability: "live" | "message",
+        driver = codex,
+      ) {
+        const { threadId } = yield* offeringThread(`asks-${name}`, `bot-work:${lead.threadId}`);
+        return { threadId, requestId: yield* ask(threadId, name, kind, capability, driver) };
+      });
+      const live = yield* asks("live", "user_input", "live");
+      const later = yield* asks("later", "user_input", "message");
+      yield* asks("form", "user_input", "live", ProviderDriverKind.make("opencode"));
+      yield* asks("command", "command", "live");
+      // An approval on the same thread doesn't hide its question.
+      yield* ask(later.threadId, "behind", "command", "live");
+      yield* asks("permission", "permission", "live");
+      const questions = (yield* cards).filter(({ kind }) => kind === "question");
+      assert.deepEqual(questions.map(({ id }) => id).toSorted(), [later.requestId, live.requestId]);
+
+      const because = "The owner dropped the colors.";
+      const told = yield* clear(lead.threadId, ...questions.map(({ key }) => ({ key, because })));
+      assert.lengthOf(told.match(/cleared\./gu) ?? [], 2, told);
+      assert.lengthOf(told.match(/tell it with t3_thread_send/gu) ?? [], 1);
+      for (const { threadId, requestId } of [live, later]) {
+        const { request, item } = yield* lead.store.getRuntimeResponseContext(threadId, requestId);
+        // What clients hand a half-typed answer back on.
+        assert.equal(request?.status, "cancelled");
+        assert.equal(request?.decision, "cancel");
+        assert.isUndefined(request?.answers);
+        assert.equal(item?.status, "cancelled");
+        assert.isTrue(item?.type === "user_input_request" && item.questionAnswer === undefined);
+      }
+      // The waiting turn gets the notice where its answer would go.
+      const responses = yield* sql<{ readonly payload_json: string }>`
+        SELECT payload_json FROM orchestration_v2_effect_outbox
+        WHERE thread_id IN (${live.threadId}, ${later.threadId})`;
+      assert.lengthOf(responses, 1);
+      const response = JSON.parse(responses[0]?.payload_json ?? "");
+      assert.include(response.answers.pick, because);
+      assert.notProperty(response, "decision");
+      // The adapter gets it although the request is cancelled, or that turn would wait forever.
+      const delivered: Array<unknown> = [];
+      const layerRespond = Layer.fresh(RuntimeRequestService.layer).pipe(
+        Layer.provide(
+          Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
+            get: () =>
+              Effect.succeedSome({
+                respondToRuntimeRequest: (input: unknown) =>
+                  Effect.sync(() => void delivered.push(input)),
+              } as never),
+          }),
+        ),
+      );
+      yield* RuntimeRequestService.RuntimeRequestServiceV2.pipe(
+        Effect.flatMap((service) => service.respond({ ...response, threadId: live.threadId })),
+        Effect.provide(layerRespond),
+      );
+      assert.deepEqual(delivered, [{ requestId: live.requestId, answers: response.answers }]);
+      // As with the owner's Dismiss, no turn starts where none was waiting.
+      const { messages } = yield* lead.store.getThreadProjection(later.threadId);
+      assert.lengthOf(messages, 1);
+
+      // The owner's answer lost the race: refused, and told why.
+      const late = yield* orchestrator
+        .dispatch({
+          type: "runtime-request.respond",
+          commandId: CommandId.make("late-answer"),
+          ...live,
+          answers: { pick: "Blue" },
+        })
+        .pipe(Effect.flip);
+      assert.include(String(late.cause), "cleared before your answer arrived");
+    }),
+  );
+
+  it.effect("lists the project's cards with each message, for the lead only", () =>
+    Effect.gen(function* () {
+      const { lead, work } = yield* project("list");
+      yield* ask(work.threadId, "color", "user_input", "message");
+      const told = (threadId: ThreadId) =>
+        withForkNextStepsNote(
+          lead.store,
+          threadId,
+          { id: MessageId.make("message:new"), role: "user", text: "and the tab?" },
+          "and the tab?",
+        );
+      const note = yield* told(lead.threadId);
+      assert.match(note, /: yours, next steps, new: "Merge 1" \/ "Leave 1"/u);
+      assert.match(note, /: "list-work", next steps, new: /u);
+      assert.match(note, /: "list-work", question, new: "Which color\?" "Blue"/u);
+      assert.include(note, "clear_waiting_cards");
+      assert.notInclude(yield* told(work.threadId), "clear_waiting_cards");
+      assert.lengthOf(yield* lead.open, 1);
+
+      // Past the first dozen a card loses its details, never its key.
+      for (let index = 0; index < 13; index++) {
+        const { run } = yield* offeringThread(`list-${index}`, `bot-work:${lead.threadId}`);
+        yield* run(1, "completed");
+      }
+      const long = yield* told(lead.threadId);
+      assert.match(long, /: yours, next steps, new: "Merge 1"/u);
+      assert.match(long, /\n- \w+: "list-\w+", [a-z ]+, new\n/u);
     }),
   );
 });

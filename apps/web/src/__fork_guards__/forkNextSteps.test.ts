@@ -57,4 +57,18 @@ describe("fork guard: fork-next-steps", () => {
       "send.to.user|offer.next.steps",
     );
   });
+
+  // fork-lead-clears-cards
+  it("serves a project's lead, and only it, the tool that clears outdated cards", () => {
+    const server = "../../../server/src";
+    expect(readSibling(`${server}/mcp/toolkits/message/tools.ts`)).toContain(
+      "  ForkClearWaitingCardsTool,",
+    );
+    expect(readSibling(`${server}/mcp/McpHttpServer.ts`)).toContain(
+      "...(forkProjectLead && { forkProjectLead }),",
+    );
+    expect(readSibling(`${server}/orchestration-v2/Orchestrator.ts`)).toContain(
+      "yield* dispatchForkQuestionWithdraw(",
+    );
+  });
 });

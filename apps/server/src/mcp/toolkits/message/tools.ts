@@ -8,6 +8,9 @@ import * as McpInvocationContext from "../../McpInvocationContext.ts";
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { ForkOfferNextStepsTool } from "./forkNextSteps.ts";
 /* fork:end fork-next-steps */
+/* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+import { ForkClearWaitingCardsTool } from "./forkClearWaitingCards.ts";
+/* fork:end fork-lead-clears-cards */
 
 // Claude 5.1+ returns text written before a tool call only as a short summary; tool input arrives intact.
 // It affects only the caller's thread, so read-only sandboxes and plan mode may use it.
@@ -45,4 +48,7 @@ export const MessageToolkit = Toolkit.make(
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
   ForkOfferNextStepsTool,
   /* fork:end fork-next-steps */
+  /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
+  ForkClearWaitingCardsTool,
+  /* fork:end fork-lead-clears-cards */
 );
