@@ -981,16 +981,25 @@ describe("mobile composer drafts", () => {
     };
     setComposerDraftText(key, "Main five ");
     appendComposerDraftAttachments(key, [photo], { appendReference: true });
-    const [chip] = getComposerDraftSnapshot(key).context!.records;
-    // Cutting the chip leaves the photo in the strip.
-    setComposerDraftText(key, "Main five ");
+    /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip
+       Adding the photo writes no chip, so the copied one is built here. */
+    const chip = {
+      version: 1 as const,
+      kind: "image" as const,
+      label: photo.name,
+      attachmentId: photo.id,
+      name: photo.name,
+      mimeType: photo.mimeType,
+      sizeBytes: photo.sizeBytes,
+    };
+    /* fork:end no3y-media-attachment-no-chip */
     expect(getComposerDraftSnapshot(key).attachments).toEqual([photo]);
 
     // The copied chip names the draft's photo, so the paste reuses it instead of importing a copy.
     const environmentId = EnvironmentId.make("environment-1");
     const cut = cutComposerDraftImageIds(getComposerDraftSnapshot(key), environmentId);
     expect([...cut]).toEqual([["photo", "photo"]]);
-    const record = { ...chip!, contextId: ComposerContextId.make("pasted") };
+    const record = { ...chip, contextId: ComposerContextId.make("pasted") };
     insertComposerDraftContext(key, {
       text: formatComposerContextReference(record),
       context: { version: 1, records: [record] },

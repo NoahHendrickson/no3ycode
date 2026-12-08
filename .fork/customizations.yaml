@@ -10199,6 +10199,7 @@
     - apps/mobile/fork/no3yAutomationRuns.test.ts
   shadows: []
   watch:
+    - apps/mobile/src/features/settings/ThreadSettingsSections.tsx
     - apps/mobile/src/Stack.tsx
     - apps/mobile/src/native/SelectableMarkdownText.types.ts
     - apps/mobile/src/features/threads/CopyTextButton.tsx

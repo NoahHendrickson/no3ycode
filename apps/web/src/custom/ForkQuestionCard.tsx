@@ -18,6 +18,8 @@ export function ForkQuestionCard(props: {
   readonly options?: ReactNode;
   readonly hint?: string;
   readonly multiSelect?: boolean;
+  /** How many options the number keys pick now, which type-to-focus then leaves to the card. */
+  readonly optionKeyCount?: number;
   /** In place of options, e.g. the command an approval would run. */
   readonly body?: ReactNode;
   /** The card's buttons, bottom left; none draws no footer row. */
@@ -27,7 +29,12 @@ export function ForkQuestionCard(props: {
 }) {
   const hasOptions = props.options !== undefined && props.options !== null;
   return (
-    <div data-fork-pending-user-input="true" dir={props.dir} className="flex flex-col">
+    <div
+      data-fork-pending-user-input="true"
+      data-pending-user-input-options={props.optionKeyCount || undefined}
+      dir={props.dir}
+      className="flex flex-col"
+    >
       {/* The question is the card's header, ruled off from its options. */}
       <div data-fork-pending-user-input-question className="flex items-start gap-4 px-4 py-3">
         <div className="flex max-h-40 min-w-0 flex-1 flex-col gap-1 overflow-y-auto text-sm wrap-anywhere">

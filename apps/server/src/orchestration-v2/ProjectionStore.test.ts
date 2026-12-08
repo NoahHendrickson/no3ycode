@@ -3129,7 +3129,14 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
       SET payload_json = '{' WHERE thread_id = ${id("aliased-child")}`;
     assert.sameMembers(
       [...(yield* store.listActiveSubagentThreadIds())],
-      [id("child"), id("grandchild")],
+      [
+        id("child"),
+        id("grandchild"),
+        /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
+        id("bot-child"),
+        id("bot-work-subagent"),
+        /* fork:end fork-panel-trimmed-children */
+      ],
     );
   }).pipe(Effect.provide(layerTest)),
 );

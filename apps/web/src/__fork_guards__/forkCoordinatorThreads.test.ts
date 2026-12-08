@@ -187,7 +187,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     ) => ({
       id,
       hasPendingApprovals: pending.approval === true,
-      hasPendingUserInput: pending.question === true,
+      source: { pendingRuntimeRequest: pending.question ? { kind: "user_input" } : null },
       lineage: {
         ...root,
         parentThreadId: ThreadId.make("coordinator"),
@@ -200,7 +200,8 @@ describe("fork guard: fork-coordinator-threads", () => {
       child(`${delegated}question`, { question: true }),
       child(`${delegated}approval`, { approval: true }),
       child(`${delegated}both`, { approval: true, question: true }),
-      // No inline card for these: each keeps its line.
+      // No inline card for these: each keeps its line. The first waits on a sign-in link.
+      child(`${delegated}link`, {}),
       child(`${delegated}side`, { question: true }, { sideChat: true }),
       child(`${delegated}nested`, { question: true }, { parentThreadId: ThreadId.make("child") }),
       child("thread:provider:claude:native", { question: true }),
@@ -208,6 +209,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(coordinatorChildInputs("coordinator", children).map((entry) => entry.id)).toEqual([
       `${delegated}approval`,
       `${delegated}both`,
+      `${delegated}link`,
       `${delegated}side`,
       `${delegated}nested`,
       "thread:provider:claude:native",

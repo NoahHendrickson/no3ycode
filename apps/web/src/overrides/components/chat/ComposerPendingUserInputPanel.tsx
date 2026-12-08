@@ -134,15 +134,16 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   // cannot answer. The hook owns the click and number-key guards
   // from the same two inputs; the option buttons mirror them visually.
   const interactionDisabled = disabled || isResponding;
-  const { progress, activeQuestion, handleOptionSelection } = useComposerPendingUserInputCard({
-    prompt,
-    disabled,
-    isResponding,
-    answers,
-    questionIndex,
-    onToggleOption,
-    numberKeys,
-  });
+  const { progress, activeQuestion, shortcutOptionCount, handleOptionSelection } =
+    useComposerPendingUserInputCard({
+      prompt,
+      disabled,
+      isResponding,
+      answers,
+      questionIndex,
+      onToggleOption,
+      numberKeys,
+    });
 
   if (!activeQuestion) {
     return null;
@@ -207,6 +208,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       }
       hint={multiSelect ? "Select one or more" : "Select one"}
       multiSelect={multiSelect}
+      optionKeyCount={shortcutOptionCount}
       options={
         <>
           {activeQuestion.options.map((option, index) => {
