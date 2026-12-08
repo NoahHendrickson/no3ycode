@@ -31,23 +31,25 @@ import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { useTellThread } from "../useTellThread";
 import { ForkNextStepsCardView } from "./ForkNextStepsCardView";
 
-/** Puts an offer away from its card here or above the composer; undefined where the owner may not. */
-export function useDismissOffer(
-  threadRef: ScopedThreadRef,
-): ((offer: ForkNextStepsOffer) => void) | undefined {
-  const { environmentId, threadId } = threadRef;
-  const canDismiss = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+/** Puts an offer away, from its card in the chat or the one above the composer. */
+export function useDismissOffer(): (threadRef: ScopedThreadRef, offer: ForkNextStepsOffer) => void {
   const setTag = useOrchestrationCommand(threadEnvironment.setTag);
-  if (!canDismiss) return undefined;
-  return (offer) => {
+  return ({ environmentId, threadId }, offer) => {
     void dismissForkOffer(offer.id, {
       setTag: async (tag, tagged) =>
         (await setTag({ environmentId, input: { threadId, tag, tagged } }))._tag === "Success",
       readTags: () => readThreadShell({ environmentId, threadId })?.source.tags,
     }).then((undo) => {
-      if (undo === null) return;
+      /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
+      if (undo === null) {
+        toastManager.add({
+          type: "error",
+          title: "Those steps may still be open",
+          description: "Check your connection, then try again.",
+        });
+        return;
+      }
       const toast = toastManager.add({
-        /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
         title: "Next steps dismissed",
         actionProps: {
           children: "Undo",
@@ -73,7 +75,7 @@ export function ForkNextStepsCard(props: {
   const canSend = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const picked = useAtomValue(forkPickedStepsAtom, (steps) => steps[offer.id]);
   const tellThread = useTellThread();
-  const dismiss = useDismissOffer(threadRef);
+  const dismiss = useDismissOffer();
   const pick = async (index: number) => {
     const confirmed = await sendForkNextStep(appAtomRegistry, offer.id, index, () =>
       tellThread(threadRef, offer.steps[index]!.label),
@@ -88,7 +90,7 @@ export function ForkNextStepsCard(props: {
       picked={picked}
       disabled={!canSend}
       onPick={(index) => void pick(index)}
-      onDismiss={props.dismissible && dismiss !== undefined ? () => dismiss(offer) : undefined}
+      onDismiss={props.dismissible ? () => dismiss(threadRef, offer) : undefined}
       className={props.className}
     />
   );

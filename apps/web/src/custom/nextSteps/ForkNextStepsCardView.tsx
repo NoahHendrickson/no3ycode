@@ -9,12 +9,17 @@ import {
   forkPickedLabel,
 } from "@t3tools/client-runtime/fork-next-steps";
 import type { ForkNextStepsOffer } from "@t3tools/contracts";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/cardSurface";
+
+/** A held Enter clicks again and again, which must not confirm a step or repeat a dismissal. */
+const ignoreHeldKey = (event: KeyboardEvent) => {
+  if (event.repeat) event.preventDefault();
+};
 
 /** One row per step, its button on the right; a risky step's button asks once more first. */
 export function ForkNextStepsCardView(props: {
@@ -75,10 +80,7 @@ export function ForkNextStepsCardView(props: {
               aria-label={`${label}: ${step.label}`}
               disabled={props.disabled || props.picked !== undefined}
               onBlur={() => setConfirming(null)}
-              // A held Enter clicks again and again, which must not confirm.
-              onKeyDown={(event) => {
-                if (event.repeat) event.preventDefault();
-              }}
+              onKeyDown={ignoreHeldKey}
               onClick={(event) => {
                 // Nor may the second click of a double-click.
                 if (event.detail > 1) return;
@@ -100,8 +102,12 @@ export function ForkNextStepsCardView(props: {
             className="min-w-20"
             data-fork-composer-notice-action="secondary"
             aria-label="Dismiss next steps"
-            disabled={props.picked !== undefined}
-            onClick={props.onDismiss}
+            disabled={props.disabled || props.picked !== undefined}
+            onKeyDown={ignoreHeldKey}
+            // An older offer can take this one's place under the second click of a double-click.
+            onClick={(event) => {
+              if (event.detail <= 1) props.onDismiss?.();
+            }}
           >
             Dismiss
           </Button>

@@ -12,10 +12,11 @@ import {
   forkWaitingLabel,
 } from "@t3tools/client-runtime/fork-waiting";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 
 import { useClientSettings } from "~/hooks/useSettings";
 import { useQuietThreadShell } from "~/state/entities";
+import { useEnvironmentScope } from "~/state/session";
 import { environmentThreadShells } from "~/state/threads";
 import { formatDayAwareTimestamp } from "~/timestampFormat";
 
@@ -53,13 +54,17 @@ function WaitingSection(props: {
   const thread = useQuietThreadShell(item.threadRef);
   const title = useWaitingTitle(item);
   const openThread = useOpenThreadBeside(hostRef, item.threadRef);
-  const dismiss = useDismissOffer(item.threadRef);
+  const canDismiss = useEnvironmentScope(
+    item.threadRef.environmentId,
+    AuthOrchestrationOperateScope,
+  );
+  const dismiss = useDismissOffer();
   return (
     <ForkWaitingSectionView
       title={title}
       onOpenThread={item.own ? undefined : openThread}
       onDismiss={
-        item.kind === "offer" && dismiss !== undefined ? () => dismiss(item.offer) : undefined
+        item.kind === "offer" && canDismiss ? () => dismiss(item.threadRef, item.offer) : undefined
       }
       onMinimize={props.onMinimize}
     >
