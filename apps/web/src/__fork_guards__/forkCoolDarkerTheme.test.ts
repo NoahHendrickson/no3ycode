@@ -111,9 +111,8 @@ describe("fork guard: fork-cool-darker-theme", () => {
     const card = ruleBodyFor(themeRules, [...item, '> [aria-current="page"]']);
     // Focus and file-drag rings share the card's box-shadow.
     expect(card).toContain("var(--tw-ring-shadow, 0 0 #0000)");
-    expect(ruleBodyFor(themeRules, [...item, '> [aria-current="page"]::before'])).toContain(
-      "corner-shape: inherit;",
-    );
+    // A superellipse clip loses the reflection's mask, so the blur covers the title.
+    expect(card).toContain("corner-shape: round;");
     expect(ruleBodyFor(themeRules, [...item, '> [aria-current="page"]::after'])).toContain("mask:");
     // content-visibility: auto would clip the card's halo at its li.
     expect(
