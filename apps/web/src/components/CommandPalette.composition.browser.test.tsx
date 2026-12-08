@@ -194,6 +194,35 @@ async function submitProjectAdd(source: string, input: string, draftId?: DraftId
 
 const environmentId = EnvironmentId.make("local");
 
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+it("hands a folder added for a sprint to it, offering only its machine, and opens no draft", async () => {
+  setup();
+  scopes.hasRemote = true;
+  scopes.addProject.mockImplementation(async (command) => ({
+    _tag: "Success",
+    value: { id: command!.input.projectId, workspaceRoot: command!.input.workspaceRoot },
+  }));
+  const onAdded = vi.fn();
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  await act(() => openCommandPalette({ open: "add-project", addFor: { environmentId, onAdded } }));
+  await page.getByText("Local folder", { exact: true }).click();
+  await userEvent.keyboard("{Escape}");
+  expect(onAdded).not.toHaveBeenCalled();
+
+  await act(() => openCommandPalette({ open: "add-project", addFor: { environmentId, onAdded } }));
+  await page.getByText("Local folder", { exact: true }).click();
+  await page.getByRole("combobox").fill("/workspace/api");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(onAdded).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ environmentId, workspaceRoot: "/workspace/api" }),
+    ),
+  );
+  await expect.element(page.getByTestId("command-palette")).not.toBeInTheDocument();
+  expect(scopes.openDraft).not.toHaveBeenCalled();
+});
+/* fork:end fork-sprints */
+
 it.each([
   {
     submits: ["next", "right"],

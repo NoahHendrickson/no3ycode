@@ -82,6 +82,8 @@ export function DraftProjectPicker(props: {
   readonly side?: "top" | "bottom" | undefined;
   /** The draft an added project takes over; without one it opens a fresh draft. */
   readonly draftId?: DraftId | null | undefined;
+  /** What "Add a folder" does instead. */
+  readonly onAddFolder?: (() => void) | undefined;
 }) {
   const { choices, selection } = props;
   const checkedValues = selection.mode === "multiple" ? selection.values : null;
@@ -211,7 +213,8 @@ export function DraftProjectPicker(props: {
             variant="ghost-muted"
             onClick={() => {
               close();
-              openAddProject(props.draftId ?? null);
+              if (props.onAddFolder) props.onAddFolder();
+              else openAddProject(props.draftId ?? null);
             }}
           >
             <FolderPlusIcon />

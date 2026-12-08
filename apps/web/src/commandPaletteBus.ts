@@ -1,6 +1,7 @@
 import type { EnvironmentId, PullRequestLinkedThreadsResult } from "@t3tools/contracts";
 
 import type { DraftId } from "./composerDraftStore";
+import type { AddFolderFor } from "./custom/addFolderFor";
 import { dispatchCommandPalette, isCommandPaletteMounted } from "./commandPaletteStore";
 
 export interface CommandPaletteLinkedThreads {
@@ -12,6 +13,10 @@ export interface CommandPaletteOpenDetail {
   readonly open?: "add-project" | "new-thread-in";
   /** With add-project: the draft the new project is picked for. */
   readonly draftId?: DraftId | null;
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  /** With add-project: what takes the new project, instead of a draft. */
+  readonly addFor?: AddFolderFor;
+  /* fork:end fork-sprints */
   readonly query?: string;
   readonly linkedThreads?: CommandPaletteLinkedThreads;
 }
@@ -26,6 +31,9 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
     dispatchCommandPalette({
       _tag: "OpenAddProject",
       ...(detail.draftId ? { draftId: detail.draftId } : {}),
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      ...(detail.addFor ? { addFor: detail.addFor } : {}),
+      /* fork:end fork-sprints */
     });
   } else if (detail.query !== undefined) {
     dispatchCommandPalette({

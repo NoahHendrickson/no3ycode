@@ -300,6 +300,7 @@ import { readPullRequestListPreferences } from "~/components/pullRequest/pullReq
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
+import { handOverClonedFolder } from "~/custom/addFolderFor";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -617,6 +618,11 @@ function OpenCommandPaletteDialog(props: {
   const [addProjectDraftId] = useState(() =>
     props.openIntent?.kind === "add-project" ? (props.openIntent.draftId ?? null) : null,
   );
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  const [addFolderFor] = useState(() =>
+    props.openIntent?.kind === "add-project" ? (props.openIntent.addFor ?? null) : null,
+  );
+  /* fork:end fork-sprints */
   const captureProjectOpen = () => {
     const draftId = addProjectDraftId;
     const request = Symbol();
@@ -652,6 +658,12 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject,
     pathnameAtSubmit: string,
   ): Promise<boolean> => {
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    if (addFolderFor !== null) {
+      addFolderFor.onAdded(project);
+      return true;
+    }
+    /* fork:end fork-sprints */
     if (addProjectDraftId === null || !moveDraftToProject(addProjectDraftId, project)) {
       return false;
     }
@@ -665,7 +677,10 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject | null,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
-    if (!projectOpen.isCurrent()) return;
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    // A newer add decides what opens, but each folder added here still goes to its sprint.
+    if (addFolderFor === null && !projectOpen.isCurrent()) return;
+    /* fork:end fork-sprints */
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {
       await handleNewThread(projectRef);
@@ -678,8 +693,10 @@ function OpenCommandPaletteDialog(props: {
   ): Promise<void> => {
     // Project defaults read the synced record, but a lagging shell must not strand the draft.
     const project =
-      addProjectDraftId === null
-        ? null
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      addProjectDraftId === null && addFolderFor === null
+        ? /* fork:end fork-sprints */
+          null
         : ((await waitForProject(projectRef, 3_000).catch(() => null)) ?? {
             ...created,
             environmentId: projectRef.environmentId,
@@ -731,6 +748,12 @@ function OpenCommandPaletteDialog(props: {
   const addProjectEnvironmentOptions = (() => {
     const options = environments
       .filter((environment) => canCreateProjectInEnvironment(environment.connection.phase))
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      .filter(
+        ({ environmentId }) =>
+          addFolderFor === null || environmentId === addFolderFor.environmentId,
+      )
+      /* fork:end fork-sprints */
       .map((environment): AddProjectEnvironmentOption => {
         const isPrimary = environment.entry.target._tag === "PrimaryConnectionTarget";
         return {
@@ -2603,6 +2626,20 @@ function OpenCommandPaletteDialog(props: {
       addProjectCloneFlow.remoteUrl,
     );
     const palette = useCommandPaletteStore.getState();
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+    if (addFolderFor !== null) {
+      if (palette === paletteAtStart && cloneLookupGeneration.current === flowGeneration) {
+        setOpen(false);
+      }
+      void handOverClonedFolder(addFolderFor, {
+        environmentId: addProjectCloneFlow.environmentId,
+        id: startResult.value.projectId,
+        title: inferProjectTitleFromPath(startResult.value.cwd),
+        workspaceRoot: startResult.value.cwd,
+      });
+      return;
+    }
+    /* fork:end fork-sprints */
     if (
       palette.session !== paletteAtStart.session ||
       (palette.open &&
