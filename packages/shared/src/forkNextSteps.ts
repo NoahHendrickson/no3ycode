@@ -74,11 +74,14 @@ export function isForkOfferDismissed(
   return tags?.includes(forkOfferDismissedTag(offerId)) === true;
 }
 
-/** The dismissed tags a thread no longer needs once it gets one more. */
-export function staleForkDismissedTags(
+/** The tag that dismisses an offer, and the older ones a thread tagged `tags` then no longer needs. */
+export function forkOfferDismissal(
   tags: ReadonlyArray<string> | undefined,
-): ReadonlyArray<string> {
-  return (tags ?? [])
-    .filter((tag) => tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX))
-    .slice(0, -FORK_NEXT_STEPS_LOOKBACK);
+  offerId: string,
+): { readonly add: string; readonly remove: ReadonlyArray<string> } {
+  const add = forkOfferDismissedTag(offerId);
+  const dismissed = (tags ?? []).filter(
+    (tag) => tag !== add && tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX),
+  );
+  return { add, remove: [...dismissed, add].slice(0, -FORK_NEXT_STEPS_LOOKBACK) };
 }
