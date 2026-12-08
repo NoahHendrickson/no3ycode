@@ -2079,8 +2079,10 @@
     so it stays on thread cards: Projects and Coordinators rows, tabs and
     chips keep their flat fills. Every thread card in the sidebar list, open
     or not, has plain 20px corners (owner, 2026-12-08), as does an open split
-    pair; a compact row is a pill. Slim shelf rows and every other sidebar
-    row keep the shared row corner. Basic shares the shape.
+    pair; with compact cards on, every row in the list is a pill. Otherwise
+    slim shelf rows (data-fork-thread-shape="shelf") keep the shared row
+    corner, as every other sidebar row does, Projects and Coordinators
+    included. Basic shares the shape.
 
   tier: 2
   files:
@@ -2090,7 +2092,7 @@
   watch:
     - apps/web/src/components/settings/SettingsPanels.tsx
     - apps/web/index.html
-    # Fenced data-fork-thread-list and data-fork-thread-card-actions; upstream's
+    # Fenced data-fork-thread-list, -thread-shape and -thread-card-actions; upstream's
     # data-thread-item and aria-current, which the open card keys on.
     - apps/web/src/components/Sidebar.tsx
     # Stamps the slot and variant the segmented-tab rules key on.

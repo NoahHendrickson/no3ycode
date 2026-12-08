@@ -197,9 +197,9 @@
 /* Flat Glass's shapes, which Basic shares: Basic differs only in colour. Every Flat Glass
    corner, ring, hairline and edge goes in this block; colours go in each theme's own rules.
 
-   List rows across the sidebar (threads, top chrome rows, active split pairs, project group
-   headers, collapsed thread tabs), menus, selects, command palette items,
-   the model picker search field, and the draft launchpad cards share one 8px continuous
+   List rows across the sidebar (slim thread rows, top chrome rows, project group headers,
+   collapsed thread tabs), menus, selects, command palette items, the model picker search
+   field, and the draft launchpad cards share one 8px continuous
    (iOS-smoothed) corner radius. CSS corner-shape stays inside border-radius (unlike iOS/Figma,
    which extend ~1.5x along the edge), so engines supporting superellipse(1.6) bump the token to
    12px (18px on the concentric model picker shell) while others fall back to 8px (14px). */
@@ -222,9 +222,7 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
-      [data-fork-thread-row],
       [data-fork-chrome-row],
-      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -264,9 +262,7 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
-      [data-fork-thread-row],
       [data-fork-chrome-row],
-      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -279,12 +275,22 @@
 
   /* Thread cards, and the split pair that fills for two, take a plain 20px corner, open or not, so
      a card keeps its shape when it opens (owner, 2026-12-08). It rounds a compact row fully. Slim
-     shelf rows (rounded-md) keep the row corner. */
+     shelf rows, and thread rows outside the list (Projects, Coordinators), keep the row corner. */
+  & [data-fork-thread-list] {
+    --fork-thread-radius: var(--radius-3xl);
+    --fork-thread-corner: round;
+  }
+
+  & [data-fork-thread-list] li[data-fork-thread-shape="shelf"] {
+    --fork-thread-radius: var(--fork-flat-radius);
+    --fork-thread-corner: superellipse(1.6);
+  }
+
   &
-    [data-fork-thread-list]
-    :is([data-fork-thread-row]:not(.rounded-md), li[data-fork-split-pair] > ul) {
-    border-radius: var(--radius-3xl);
-    corner-shape: round;
+    :is([data-sidebar-version="v2"], [data-app-modal])
+    :is([data-fork-thread-row], li[data-fork-split-pair] > ul) {
+    border-radius: var(--fork-thread-radius, var(--fork-flat-radius));
+    corner-shape: var(--fork-thread-corner, superellipse(1.6));
   }
 
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
@@ -585,7 +591,7 @@
     position: absolute;
     inset: -1px;
     padding: 1px;
-    border-radius: calc(var(--radius-3xl) + 1px);
+    border-radius: calc(var(--fork-thread-radius) + 1px);
     background: linear-gradient(
       #0000,
       var(--fork-black-18) 12%,
@@ -599,10 +605,6 @@
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
-  }
-
-  & li.list-none:has(> .rounded-md[data-fork-thread-row][aria-current="page"])::before {
-    border-radius: calc(var(--fork-flat-radius) + 1px);
   }
 }
 

@@ -26,6 +26,7 @@ import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2I
 import { SidebarV2ProjectGroupHeader } from "~/custom/SidebarV2ProjectGroupHeader";
 import type { SidebarV2Grouping } from "~/custom/sidebarV2ProjectGrouping";
 import { SidebarV2SectionLabel } from "~/custom/SidebarV2SectionLabel";
+import { cn } from "~/lib/utils";
 
 import { POPUP_ANCHOR, Row, Stack } from "../Specimen.tsx";
 
@@ -338,9 +339,17 @@ export const ProjectHeaders: Story = {
 };
 
 /** Stand-in cards, for the pair row's fill and divider. */
-function PairCard({ title, docked = false }: { title: string; docked?: boolean }) {
+function PairCard({
+  title,
+  docked = false,
+  compact = false,
+}: {
+  title: string;
+  docked?: boolean;
+  compact?: boolean;
+}) {
   return (
-    <li className="flex h-11 min-w-0 items-center gap-1.5 px-3 text-sm">
+    <li className={cn("flex min-w-0 items-center gap-1.5 px-3 text-sm", compact ? "h-8" : "h-11")}>
       <span className="min-w-0 flex-1 truncate">{title}</span>
       {docked ? <SidebarDockedMark /> : null}
     </li>
@@ -364,8 +373,8 @@ export const SplitPair: Story = {
           <PairCard title="Capture the before" docked />
         </SidebarSplitPairRow>
         <SidebarSplitPairRow projectSection={false} shape="pill" active>
-          <PairCard title="Compact pair" />
-          <PairCard title="Its partner" />
+          <PairCard title="Compact pair" compact />
+          <PairCard title="Its partner" compact />
         </SidebarSplitPairRow>
       </ul>
     </Column>
