@@ -123,11 +123,8 @@ const ALLOWED: ReadonlyArray<{ readonly sheet: string; readonly has: string }> =
   // A desktop tab floating over the chat.
   { sheet: "theme.custom.css", has: MINI_PLAYER },
   { sheet: "theme.custom.glass.css", has: MINI_PLAYER },
-  { sheet: "theme.custom.glass-stage.css", has: MINI_PLAYER },
-  { sheet: "theme.custom.glass-surfaces.css", has: MINI_PLAYER },
   { sheet: "theme.custom.palettes.css", has: MINI_PLAYER },
   // The transcript's cutoff mask: one element, no message row carries the class.
-  { sheet: "theme.custom.glass-stage.css", has: ":has(.fork-timeline-cutoff)" },
   { sheet: "theme.custom.palettes.css", has: ":has(.fork-timeline-cutoff)" },
   // A sidebar peek, and a chip's menu opening below it.
   { sheet: "theme.custom.inlet-peek.css", has: ':has([data-fork-sidebar-peek="open"])' },
@@ -180,14 +177,6 @@ const STAMPS: ReadonlyArray<{
   {
     stamp: "data-fork-has-thread-tabs",
     producers: [["custom/CollapsedThreadTabs.tsx", "ref={forkThreadTabsRef}"]],
-  },
-  {
-    stamp: "data-fork-has-rows",
-    producers: [
-      ["custom/forkStageStamps.ts", 'setAttribute("data-fork-has-rows", "")'],
-      ["components/chat/MessagesTimeline.tsx", "useForkTimelineRowsStamp("],
-      ["components/ChatView.tsx", 'data-fork-messages-wrapper=""'],
-    ],
   },
   {
     stamp: "data-fork-workspace-root",

@@ -18,8 +18,6 @@ const read = (file: string) => NodeFS.readFileSync(NodePath.join(webSrcDir, file
 const PALETTE_FILES: Record<string, ForkPaletteBucket> = {
   "theme.custom.basic.css": "basic",
   "theme.custom.glass.css": "cool-darker",
-  "theme.custom.glass-surfaces.css": "cool-darker",
-  "theme.custom.glass-stage.css": "cool-darker",
   "theme.custom.inlet.css": "inlet",
   "theme.custom.inlet-composer.css": "inlet",
   "theme.custom.inlet-menus.css": "inlet",

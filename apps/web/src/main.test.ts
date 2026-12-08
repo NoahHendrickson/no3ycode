@@ -14,7 +14,6 @@ vi.mock("./custom/forkGlassNewAgentPicture", () => ({
   initializeForkGlassNewAgentPicture: () => {},
 }));
 vi.mock("./custom/chatMode", () => ({ initializeForkSidebarMode: () => {} }));
-vi.mock("./custom/forkGlass3d", () => ({ initializeForkGlass3d: () => {} }));
 vi.mock("./custom/forkTypographyScale", () => ({
   initializeForkSidebarFontSize: () => {},
   initializeForkChatTextScale: () => {},

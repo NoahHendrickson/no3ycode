@@ -23,8 +23,8 @@ const FORK_SET_SIDEBAR_LIQUID_GLASS_FRAME_CHANNEL = "fork:set-sidebar-liquid-gla
 const FORK_SET_DRAFT_LIQUID_GLASS_CHANNEL = "fork:set-draft-liquid-glass";
 const FORK_SET_PANEL_LIQUID_GLASS_CHANNEL = "fork:set-panel-liquid-glass";
 
-/** Window backing colour behind AppKit's floating sidebar capsule (`#141618` for Full Glass). */
-export const FORK_LIQUID_GLASS_BACKING_RGB = 0x141618;
+/** Window backing colour behind AppKit's floating sidebar capsule, unless the page sends its own. */
+export const FORK_LIQUID_GLASS_BACKING_RGB = 0x1d1d1e;
 
 /** CSS px: the docked sidebar's column runs the window's full height; a `height` makes it a band
     that tall along the window's top (Flat Glass's tab row). */

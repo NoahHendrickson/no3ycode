@@ -59,7 +59,7 @@ describe("fork-tabs", () => {
     expect(at).toBeGreaterThan(-1);
     const head = palettes.slice(palettes.lastIndexOf(":root[", at), at);
     expect(head).toContain('[data-fork-theme="basic"]');
-    expect(head).toContain('[data-fork-glass-3d="off"]');
+    expect(head).toContain('[data-fork-theme="cool-darker"]');
     expect(palettes.slice(at)).toMatch(
       /\{\s*gap: calc\(var\(--spacing\) \* 0\.5\);\s*padding: calc\(var\(--spacing\) \* 0\.5\);\s*border-radius: var\(--radius-lg\);\s*background-color: var\(--fork-segmented-track\);\s*&\s*>\s*\*\s*\{[^}]*?font-size:\s*var\(--fork-segmented-tab-font-size\);/u,
     );

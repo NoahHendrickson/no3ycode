@@ -235,9 +235,8 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": {
-    "hash": "9f104f0e53076d83",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "16393a9ae6c98e82",
+    "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
     "hash": "1d89ed7be0d84e30",
@@ -263,9 +262,8 @@
     "reason": "kit search (2026-11-29) finds no next-step pill component; #623 only changed which PR its auto-merge read uses, nothing visual"
   },
   "apps/fork-storybook/stories/fork/ComposerPermissions.stories.tsx": {
-    "hash": "54a0980506432061",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "4b8259c6d00cebe7",
+    "node": "242:1016"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
     "hash": "635e6f3195c9aae6",
@@ -296,7 +294,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "315f7b4519e83fee",
+    "hash": "b2bebb54d1933274",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -309,7 +307,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "7afbd6ac2250ceb3",
+    "hash": "f885917051d00226",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -366,7 +364,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "cf2c3e67a5baf517",
+    "hash": "bd266a0dffba9840",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -375,7 +373,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "c4a795e1a058d259",
+    "hash": "9b9b013ebbce5f56",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -400,13 +398,12 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "f73cd3106f9eee85",
+    "hash": "61994769c10e2236",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "93c9ac5996e7f110",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "0ecc39f399f6348c",
+    "node": "99:1032"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
     "hash": "d8ffbf2af8d4e575",
@@ -419,9 +416,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ThemePicker.stories.tsx": {
-    "hash": "a2126cc56e899b30",
+    "hash": "8b0386b33458f08c",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
     "hash": "a2629d74b1456651",
@@ -441,7 +438,7 @@
     "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons, the small PR chip and the old approval notice; the 28px regular buttons, the composer's PR chip and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "1d1582888c6ff3f4",
+    "hash": "962d850db74c03a8",
     "node": null,
     "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
   },

@@ -36,7 +36,7 @@ import {
   walk,
   WEB_SRC,
 } from "./design-lint/sources.mjs";
-import { isBlocking, THEMES } from "./design-lint/themes.mjs";
+import { THEMES } from "./design-lint/themes.mjs";
 import { allowlisted, applySuppressions } from "./design-lint/suppressions.mjs";
 import { DESIGN_LINT_ALLOWLIST } from "./design-rules.mjs";
 
@@ -58,7 +58,7 @@ export {
   storyImports,
 } from "./design-lint/rules/stories.mjs";
 export { checkStylesheet } from "./design-lint/rules/values.mjs";
-export { isBlocking, themesFor } from "./design-lint/themes.mjs";
+export { themesFor } from "./design-lint/themes.mjs";
 export { applySuppressions } from "./design-lint/suppressions.mjs";
 
 export function collectFindings(root = REPO_ROOT) {
@@ -153,13 +153,12 @@ function main() {
     process.exit(2);
   }
   const findings = collectFindings(REPO_ROOT);
-  const blocking = findings.filter(isBlocking);
-  for (const entry of blocking) {
+  for (const entry of findings) {
     console.error(`  ${entry.file}:${entry.line}  ${entry.rule}  ${entry.message}`);
   }
-  if (blocking.length > 0) {
+  if (findings.length > 0) {
     console.error(
-      `\ndesign-lint: ${blocking.length} finding(s). Rules and fixes: .fork/DESIGN-RULES.md`,
+      `\ndesign-lint: ${findings.length} finding(s). Rules and fixes: .fork/DESIGN-RULES.md`,
     );
     process.exit(1);
   }

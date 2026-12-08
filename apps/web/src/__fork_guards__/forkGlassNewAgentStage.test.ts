@@ -270,7 +270,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     // panel moves the gutter and the frost floor with it.
     const paletteRules = cssRules(palettes);
     const glassScope = `[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]`;
-    const panelHex = paletteRules.find(
+    const opaquePanel = paletteRules.find(
       (rule) =>
         rule.selector.includes(glassScope) &&
         !rule.selector.includes(VIBRANCY) &&
@@ -283,9 +283,9 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
         !rule.selector.includes(VIBRANCY) &&
         rule.body.includes("--fork-glass-panel:"),
     );
-    const sidebarHex = /--sidebar:\s*(#[0-9a-f]{6})/iu.exec(panelHex?.body ?? "")?.[1];
-    expect(sidebarHex).toBeDefined();
-    expect(opaqueToken?.body).toContain(`--fork-glass-panel: ${sidebarHex};`);
+    const sidebarFill = /--sidebar:\s*([^;]+);/u.exec(opaquePanel?.body ?? "")?.[1];
+    expect(sidebarFill).toBeDefined();
+    expect(opaqueToken?.body).toContain(`--fork-glass-panel: ${sidebarFill};`);
 
     // Under the glass the docked panel and the gutter read one token.
     const panelTint = paletteRules.find(
@@ -324,15 +324,6 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     expect(flat(seam?.body)).toBe("border-color: var(--sidebar);");
   });
 
-  it("restates the draft composer's fills and ink on the overlay", () => {
-    const fills = find(`${GLASS}${HERO}`);
-    expect(flat(fills?.body)).toBe(
-      "--fork-composer-vessel-bg: rgb(255 255 255 / 5%); --fork-composer-bg: rgb(0 0 0 / 41%); --fork-composer-border: rgb(255 255 255 / 24%); --fork-composer-border-focus: rgb(255 255 255 / 38%); --fork-context-chip-bg: rgb(255 255 255 / 0%); --fork-context-chip-bg-hover: rgb(255 255 255 / 8%); --fork-composer-control-ink: rgb(255 255 255 / 80%);",
-    );
-    const traits = find(`${GLASS}${HERO}[data-chat-provider-model-picker-traits]`);
-    expect(flat(traits?.body)).toBe("color: var(--fork-white-65);");
-  });
-
   it("frosts the composer, its pills and the header's controls with one anchored copy each", () => {
     // One host rule, one ::before, one focus rule — the hosts differ only in
     // the three tokens they state. The copy's box is the whole card, placed
@@ -341,13 +332,14 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     const host = find(`${GLASS}${DRAFT}${HOSTS}`);
     expect(host?.atRules).toEqual(SUPPORTS);
     expect(flat(host?.body)).toBe(
-      "isolation: isolate; clip-path: inset(0 round var(--fork-glass-frost-radius)); background: var(--fork-glass-frost-floor); scale: none;",
+      "isolation: isolate; clip-path: inset(0 round var(--fork-glass-frost-radius)); scale: none;",
     );
     // The clip steps out for the focus ring, on the host or anything in it
     // except the prompt editor: an editing host is focus-visible on every
     // click and draws no ring, so counting it haloed the vessel on focus.
+    // Only where the copy is drawn: the opaque stages blur for real and clip nothing.
     const focus = find(
-      `${GLASS}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
+      `${GLASS.replace(".dark", `:where(${VIBRANCY}).dark`)}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
     );
     expect(flat(focus?.body)).toBe(
       "clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));",
@@ -355,7 +347,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     const frost = find(`${GLASS}${DRAFT}${HOSTS}::before`);
     expect(frost?.atRules).toEqual(SUPPORTS);
     expect(frost?.body).toMatch(/position:\s*fixed/u);
-    for (const edge of ["top", "right", "bottom"]) {
+    for (const edge of ["top", "right", "bottom", "left"]) {
       expect(frost?.body).toMatch(
         new RegExp(
           `${edge}:\\s*calc\\(anchor\\(--fork-glass-card ${edge}\\) \\+ var\\(--fork-glass-card-inset\\)\\)`,
@@ -363,11 +355,6 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
         ),
       );
     }
-    // The left reads the stage card's own left inset, which a docked
-    // sidebar brings closer (fork-glass-stage-card).
-    expect(flat(frost?.body)).toContain(
-      "left: calc(anchor(--fork-glass-card left) + var(--fork-glass-card-inset-left));",
-    );
     expect(frost?.body).toContain("z-index: -1");
     expect(frost?.body).toContain("pointer-events: none");
     expect(frost?.body).toContain("background: var(--fork-glass-frost-layers);");

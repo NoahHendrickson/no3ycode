@@ -1084,12 +1084,11 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     }
   });
 
-  it("spans Flat Glass's tab row as a top band and hands the glass back to the sidebar", async () => {
+  it("spans the tab row as a top band and hands the glass back to the sidebar", async () => {
     // The row mounts as the collapse starts; the sliding sidebar keeps its glass till it is gone.
     using dom = stubDockedSidebar(256, { right: 1100, bottom: 44 });
     const glass = stubLiquidGlassBridge(() => true);
     const root = makeRoot();
-    root.setAttribute("data-fork-glass-3d", "off");
     root.setAttribute("data-fork-has-thread-tabs", "");
     try {
       await syncForkSidebarVibrancy(true, root);

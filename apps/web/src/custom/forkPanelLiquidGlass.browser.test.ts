@@ -8,13 +8,12 @@ import {
 
 type Frame = { x: number; y: number; width: number; height: number } | null;
 
-/** Flat Glass with the sidebar's native glass, a bridge answering `answer`, and a stage row of
+/** Glass with the sidebar's native glass, a bridge answering `answer`, and a stage row of
     an inset holding a conversation, a docked Threads panel and the right panel after it. Disposing
     stops every tracker it started, so a failed assertion cannot leave the glass claimed. */
 function stubDockedPanel(answer: (frame: Frame) => boolean) {
   const root = document.documentElement;
   root.setAttribute("data-fork-sidebar-vibrancy", "liquid-glass");
-  root.setAttribute("data-fork-glass-3d", "off");
   const setPanelGlass = vi.fn((frame: Frame, _backing: number) => Promise.resolve(answer(frame)));
   const globals = globalThis as { forkDesktopBridge?: unknown };
   globals.forkDesktopBridge = { sidebarLiquidGlass: { setPanelGlass } };
@@ -53,7 +52,6 @@ function stubDockedPanel(answer: (frame: Frame) => boolean) {
       for (const stop of stops) stop();
       inset.remove();
       root.removeAttribute("data-fork-sidebar-vibrancy");
-      root.removeAttribute("data-fork-glass-3d");
       delete globals.forkDesktopBridge;
     },
   };
@@ -77,8 +75,8 @@ describe("trackForkPanelLiquidGlass", () => {
       expect(stage.sent().at(-1)).toEqual({ x: 500, y: 0, width: 300, height: 600 }),
     );
 
-    // Leaving Flat Glass: opaque first, then the glass goes.
-    stage.root.setAttribute("data-fork-glass-3d", "full");
+    // Leaving Glass: opaque first, then the glass goes.
+    stage.root.removeAttribute("data-fork-sidebar-vibrancy");
     await vi.waitFor(() => expect(stage.sent().at(-1)).toBeNull());
     expect(stage.host.hasAttribute(FORK_PANEL_LIQUID_GLASS_ATTRIBUTE)).toBe(false);
     expect(stage.row.hasAttribute(FORK_PANEL_LIQUID_GLASS_BEHIND_ATTRIBUTE)).toBe(false);

@@ -10,7 +10,6 @@ import { type RefObject, useEffect } from "react";
 
 import { observeResize } from "~/lib/observeResize";
 
-import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
 import { NOT_OPENED_FROM_MODAL } from "./forkGlassPopupCutout";
 import { readForkLiquidGlassBridge } from "./forkNativeGlassSync";
 import { isForkSidebarLiquidGlassApplied } from "./forkSidebarVibrancy";
@@ -100,14 +99,6 @@ function loadImageBase64(url: string): Promise<string | null> {
   })();
   imageBase64Cache.set(url, pending);
   return pending;
-}
-
-function isFlatDraftLiquidGlassEligible(): boolean {
-  if (typeof document === "undefined") return false;
-  return (
-    isForkSidebarLiquidGlassApplied() &&
-    document.documentElement.getAttribute(FORK_GLASS_3D_ATTRIBUTE) === "off"
-  );
 }
 
 function roundRect(rect: DraftLiquidGlassRect): DraftLiquidGlassRect {
@@ -559,7 +550,7 @@ export function useForkDraftLiquidGlass(input: {
     const sync = () => {
       rafId = null;
       if (disposed) return;
-      if (!isFlatDraftLiquidGlassEligible()) {
+      if (!isForkSidebarLiquidGlassApplied()) {
         detachActiveObservers();
         clearNative();
         return;
@@ -635,7 +626,7 @@ export function useForkDraftLiquidGlass(input: {
     const rootObserver = new MutationObserver(() => scheduleSync());
     rootObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-fork-theme", "data-fork-sidebar-vibrancy", FORK_GLASS_3D_ATTRIBUTE],
+      attributeFilter: ["data-fork-theme", "data-fork-sidebar-vibrancy"],
     });
 
     sync();

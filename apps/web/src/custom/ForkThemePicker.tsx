@@ -14,6 +14,7 @@ import {
   BASIC_OPTIONS,
   BASIC_THEME,
   type BasicAppearance,
+  COOL_DARKER_BACKGROUND,
   COOL_DARKER_THEME,
   FORK_PALETTE_LABELS,
   FORK_PALETTES,
@@ -23,7 +24,6 @@ import {
   INLET_THEME,
   type InletColor,
 } from "./forkTheme";
-import type { ForkGlass3dMode } from "./forkGlass3d";
 
 const FORK_PALETTE_DESCRIPTIONS = {
   [BASIC_THEME]: "One colour, light borders.",
@@ -51,30 +51,18 @@ function previewFor(
   palette: ForkPalette,
   basicAppearance: BasicAppearance,
   inletColor: InletColor,
-  glass3d: ForkGlass3dMode,
 ) {
   if (palette === BASIC_THEME) return basicPreview(basicAppearance);
   if (palette === COOL_DARKER_THEME) {
-    if (glass3d === "off") {
-      const base = "#1d1d1d";
-      const lift = (percent: number) => `color-mix(in srgb, #ffffff ${percent}%, ${base})`;
-      return {
-        sidebar: base,
-        canvas: base,
-        surface: lift(8),
-        accentSurface: lift(8),
-        accent: lift(16),
-        messageSurface: lift(4),
-        messageAction: "#ffffff",
-      };
-    }
+    const lift = (percent: number) =>
+      `color-mix(in srgb, #ffffff ${percent}%, ${COOL_DARKER_BACKGROUND})`;
     return {
-      sidebar: "#181b1e",
-      canvas: "#141618",
-      surface: "#222629",
-      accentSurface: "#282d30",
-      accent: "#2c3134",
-      messageSurface: "#282d30",
+      sidebar: COOL_DARKER_BACKGROUND,
+      canvas: COOL_DARKER_BACKGROUND,
+      surface: lift(8),
+      accentSurface: lift(8),
+      accent: lift(16),
+      messageSurface: lift(4),
       messageAction: "#ffffff",
     };
   }
@@ -94,7 +82,6 @@ export function ForkThemePicker(props: {
   readonly value: ForkPalettePreference;
   readonly basicAppearance: BasicAppearance;
   readonly inletColor: InletColor;
-  readonly glass3d?: ForkGlass3dMode;
   readonly onChange: (palette: ForkPalette) => void;
 }) {
   return (
@@ -127,12 +114,7 @@ export function ForkThemePicker(props: {
               className="h-30"
               panes={[
                 {
-                  colors: previewFor(
-                    palette,
-                    props.basicAppearance,
-                    props.inletColor,
-                    props.glass3d ?? "full",
-                  ),
+                  colors: previewFor(palette, props.basicAppearance, props.inletColor),
                 },
               ]}
             />

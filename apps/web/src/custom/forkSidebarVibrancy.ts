@@ -9,7 +9,6 @@
 
 import { observeResize } from "~/lib/observeResize";
 
-import { FORK_GLASS_3D_ATTRIBUTE } from "./forkGlass3d";
 import {
   readForkLiquidGlassBridge,
   type SidebarGlassFrame,
@@ -19,9 +18,8 @@ import {
 export const FORK_SIDEBAR_VIBRANCY_ATTRIBUTE = "data-fork-sidebar-vibrancy";
 export const FORK_SIDEBAR_LIQUID_GLASS_VALUE = "liquid-glass";
 
-const FULL_GLASS_BACKING_RGB = 0x141618;
-/** Flat Glass's window fill behind the native glass; panel glass (forkPanelLiquidGlass.ts) sends it too. */
-export const FLAT_GLASS_BACKING_RGB = 0x1d1d1e;
+/** Glass's window fill behind the native glass; panel glass (forkPanelLiquidGlass.ts) sends it too. */
+export const GLASS_BACKING_RGB = 0x1d1d1e;
 const THREAD_TABS_STAMP = "data-fork-has-thread-tabs";
 
 export type ForkSidebarVibrancyMode = "off" | "vibrancy" | "liquid-glass";
@@ -84,12 +82,11 @@ function readDockedSidebarGlassWidth(
   return width > 0 ? width : null;
 }
 
-/** On Flat Glass the collapsed sidebar's tab row (fork-collapsed-thread-tabs) is the window's
+/** The collapsed sidebar's tab row (fork-collapsed-thread-tabs) is the window's
     titlebar, so the glass is a band behind the row alone: full height, it would cover the new
     agent screen's native picture and cards. */
 function readThreadTabsGlass(doc: Document | null, root: Element): SidebarGlassFrame | null {
   if (doc === null || typeof root.getAttribute !== "function") return null;
-  if (root.getAttribute(FORK_GLASS_3D_ATTRIBUTE) !== "off") return null;
   if (root.getAttribute(THREAD_TABS_STAMP) === null) return null;
   const strip = doc.querySelector<HTMLElement>("[data-fork-thread-tabs]");
   if (strip === null) return null;
@@ -105,13 +102,6 @@ function readSidebarGlass(root: Element): SidebarGlassFrame | null {
   const doc = typeof document === "undefined" ? null : document;
   const width = readDockedSidebarGlassWidth(doc);
   return width === null ? readThreadTabsGlass(doc, root) : { width };
-}
-
-function readLiquidGlassBackingRgb(root: Element): number {
-  if (typeof root.getAttribute !== "function") return FULL_GLASS_BACKING_RGB;
-  return root.getAttribute(FORK_GLASS_3D_ATTRIBUTE) === "off"
-    ? FLAT_GLASS_BACKING_RGB
-    : FULL_GLASS_BACKING_RGB;
 }
 
 let stopLiquidGlassTracking: (() => void) | null = null;
@@ -143,10 +133,9 @@ function startLiquidGlassTracking(
 
   const glass = syncNativeGlass({
     view: window,
-    read: () => ({ frame: readSidebarGlass(root), backing: readLiquidGlassBackingRgb(root) }),
-    key: ({ frame, backing }) =>
-      frame === null ? "null" : `${frame.width}x${frame.height ?? "full"}:${backing}`,
-    send: ({ frame, backing }) => setFrame(frame, backing),
+    read: () => readSidebarGlass(root),
+    key: (frame) => (frame === null ? "null" : `${frame.width}x${frame.height ?? "full"}`),
+    send: (frame) => setFrame(frame, GLASS_BACKING_RGB),
     onAnswer: (_value, applied) => stampMarker(root, applied ? "liquid-glass" : "off"),
     isStale,
   });
@@ -201,7 +190,7 @@ function startLiquidGlassTracking(
     typeof MutationObserver === "function" ? new MutationObserver(() => schedulePush()) : null;
   rootObserver?.observe(root, {
     attributes: true,
-    attributeFilter: [FORK_GLASS_3D_ATTRIBUTE, THREAD_TABS_STAMP],
+    attributeFilter: [THREAD_TABS_STAMP],
   });
 
   window.addEventListener("resize", schedulePush);

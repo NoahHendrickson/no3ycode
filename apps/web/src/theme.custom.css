@@ -843,7 +843,6 @@
 :root[data-fork="noahhendrickson-t3code"] {
   --fork-white: #ffffff;
   --fork-white-0: rgb(255 255 255 / 0%);
-  --fork-white-3: rgb(255 255 255 / 3%);
   --fork-white-4: rgb(255 255 255 / 4%);
   --fork-white-5: rgb(255 255 255 / 5%);
   --fork-white-6: rgb(255 255 255 / 6%);
@@ -851,18 +850,13 @@
   --fork-white-8: rgb(255 255 255 / 8%);
   --fork-white-10: rgb(255 255 255 / 10%);
   --fork-white-12: rgb(255 255 255 / 12%);
-  --fork-white-14: rgb(255 255 255 / 14%);
   --fork-white-16: rgb(255 255 255 / 16%);
   --fork-white-18: rgb(255 255 255 / 18%);
-  --fork-white-20: rgb(255 255 255 / 20%);
   --fork-white-22: rgb(255 255 255 / 22%);
   --fork-white-25: rgb(255 255 255 / 25%);
-  --fork-white-28: rgb(255 255 255 / 28%);
-  --fork-white-32: rgb(255 255 255 / 32%);
-  --fork-white-40: rgb(255 255 255 / 40%);
+  --fork-white-34: rgb(255 255 255 / 34%);
   --fork-white-50: rgb(255 255 255 / 50%);
   --fork-white-65: rgb(255 255 255 / 65%);
-  --fork-white-70: rgb(255 255 255 / 70%);
   --fork-white-75: rgb(255 255 255 / 75%);
   --fork-white-80: rgb(255 255 255 / 80%);
   --fork-black: #000000;
@@ -872,7 +866,6 @@
   --fork-black-20: rgb(0 0 0 / 20%);
   --fork-black-25: rgb(0 0 0 / 25%);
   --fork-black-28: rgb(0 0 0 / 28%);
-  --fork-black-30: rgb(0 0 0 / 30%);
   --fork-black-32: rgb(0 0 0 / 32%);
   --fork-black-35: rgb(0 0 0 / 35%);
   --fork-black-45: rgb(0 0 0 / 45%);
@@ -1352,7 +1345,7 @@
 }
 
 /* Flat send (tone="flat"): in dark mode the send button is flat pure white
-   with a black icon (Glass repaints it in theme.custom.glass-surfaces.css).
+   with a black icon.
    The fork's send is its normal button on every build, so
    the tone is always "flat" and the Dev/Nightly stage art upstream paints
    behind the glyph is hidden below rather than shown as a channel fill.
@@ -1376,7 +1369,7 @@
 }
 
 /* Stop is a ghost icon button, like attach and the mic: no red fill, the control row's ink,
-   and their hover wash. 3D Glass still repaints it with its own lighting. */
+   and their hover wash. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-action="stop"] {
   border-radius: var(--radius-lg);
   background: transparent;
@@ -1830,7 +1823,7 @@
    down beneath it as a card (custom/sidebarPeek.ts stamps the wrapper). The
    panel stays collapsed — the gap spacer is already zero — so only the
    container moves: in from off-canvas, 14px in from the window's left so it
-   does not line up with the stage card's 8px edge, with a short tail up to
+   does not line up with a panel set 8px in, with a short tail up to
    the toggle's glyph, and 60% of the run to 8px off the window's bottom.
    No backdrop blur: a blur this size over a streaming transcript would
    repaint every token. Under Glass the stage is cut away beneath it instead
@@ -3060,9 +3053,7 @@
    without a popup and takes the same branch. What is the panel's own here
    is the radius: the composer vessel's, because the panel docks under the
    header the way the composer sits under the transcript, and both are
-   cards on the stage; upstream's 22px read as a different object. Under
-   Glass the popup rim (theme.custom.glass-surfaces.css) rounds it to 12px
-   and drops its border, with the other glass popups. */
+   cards on the stage; upstream's 22px read as a different object. */
 :root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
   [data-thread-details-card].dropdown-glass {
   border-radius: var(--fork-card-radius);
@@ -3431,7 +3422,7 @@
 }
 
 /* Flat Glass and dark Basic lift the sent bubble 3% white off the card (fork-message-bubble-shape). */
-:root[data-fork="noahhendrickson-t3code"][data-fork-glass-3d="off"].dark[data-fork-theme="cool-darker"],
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="basic"].dark {
   --fork-message-bubble-lift: 3%;
 }
@@ -3573,7 +3564,7 @@
    controls itself. Under it the panes lay out as they do beside an open sidebar: headers drop
    the collapsed-sidebar inset, and a lone pane's window-fixed panel controls move down to its
    header row. Split and floating panes contain their own controls already. The panes can tuck
-   --fork-thread-tabs-overlap under the row's empty foot (Glass's stage cards do). */
+   --fork-thread-tabs-overlap under the row's empty foot (Inlet's panels do). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-thread-tabs] {
   margin-bottom: calc(-1 * var(--fork-thread-tabs-overlap, 0px));
 }

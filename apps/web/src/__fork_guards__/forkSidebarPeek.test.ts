@@ -91,11 +91,6 @@ describe("fork-sidebar-peek", () => {
     const floating = palettes.find((rule) => rule.body.includes("--sidebar: #262626"));
     expect(flat(floating?.selector)).toContain(`:not(${glassPeekState})`);
 
-    const rows = cssRules(readSibling("../theme.custom.glass-surfaces.css")).find((rule) =>
-      rule.body.includes("background-color: var(--fork-white-6)"),
-    );
-    expect(flat(rows?.selector)).toContain(glassPeek);
-
     const sheet = cssRules(readSibling("../theme.custom.css"));
     const hole = sheet.find(
       (rule) =>

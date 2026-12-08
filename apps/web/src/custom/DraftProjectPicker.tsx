@@ -144,7 +144,6 @@ export function DraftProjectPicker(props: {
         align="start"
         side={props.side ?? "top"}
         anchor={selection.mode === "multiple" ? selection.anchor : undefined}
-        data-fork-glass-rim
         data-fork-chip-menu=""
         className="w-72"
         // On touch, focusing the search raises the on-screen keyboard over the list.
@@ -246,12 +245,7 @@ function DraftProjectSortMenu(props: {
         </TooltipTrigger>
         <TooltipPopup side="top">{label}</TooltipPopup>
       </Tooltip>
-      <MenuPopup
-        align="end"
-        data-fork-glass-rim
-        className="min-w-36"
-        finalFocus={props.returnFocusTo}
-      >
+      <MenuPopup align="end" className="min-w-36" finalFocus={props.returnFocusTo}>
         <MenuRadioGroup
           value={props.sort}
           onValueChange={(value) => {
