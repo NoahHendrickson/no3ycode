@@ -277,6 +277,16 @@
     border-radius: var(--fork-flat-radius);
   }
 
+  /* Thread cards, and the split pair that fills for two, take a plain 20px corner, open or not, so
+     a card keeps its shape when it opens (owner, 2026-12-08). It rounds a compact row fully. Slim
+     shelf rows (rounded-md) keep the row corner. */
+  &
+    [data-fork-thread-list]
+    :is([data-fork-thread-row]:not(.rounded-md), li[data-fork-split-pair] > ul) {
+    border-radius: var(--radius-3xl);
+    corner-shape: round;
+  }
+
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
   &
     :is(li[data-fork-status-section-header], [data-testid="sidebar-v2-project-group-header"])
@@ -520,7 +530,8 @@
   [data-fork-thread-list] {
   & [data-fork-thread-row][aria-current="page"] {
     position: relative;
-    /* Chromium drops the reflection's mask inside a superellipse clip and blurs the whole card. */
+    /* For a slim row: Chromium drops the reflection's mask inside a superellipse clip and blurs
+       the whole card. */
     corner-shape: round;
     box-shadow:
       var(--tw-ring-offset-shadow, 0 0 #0000),
@@ -574,7 +585,7 @@
     position: absolute;
     inset: -1px;
     padding: 1px;
-    border-radius: calc(var(--fork-flat-radius) + 1px);
+    border-radius: calc(var(--radius-3xl) + 1px);
     background: linear-gradient(
       #0000,
       var(--fork-black-18) 12%,
@@ -588,6 +599,10 @@
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
+  }
+
+  & li.list-none:has(> .rounded-md[data-fork-thread-row][aria-current="page"])::before {
+    border-radius: calc(var(--fork-flat-radius) + 1px);
   }
 }
 

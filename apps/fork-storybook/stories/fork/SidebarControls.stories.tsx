@@ -354,7 +354,7 @@ export const SplitPair: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <Column>
-      <ul className="flex flex-col gap-2">
+      <ul data-fork-thread-list="" className="flex flex-col gap-2">
         <SidebarSplitPairRow projectSection={false} shape="card" active={false}>
           <PairCard title="Fix the tab glide" />
           <PairCard title="Review the glide fix" docked />

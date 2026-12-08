@@ -2077,7 +2077,10 @@
     inner sheens, and a reflection just inside the edges tinted by the icons
     in the card. It is the one look kept from 3D glass (owner, 2026-12-08),
     so it stays on thread cards: Projects and Coordinators rows, tabs and
-    chips keep their flat fills.
+    chips keep their flat fills. Every thread card in the sidebar list, open
+    or not, has plain 20px corners (owner, 2026-12-08), as does an open split
+    pair; a compact row is a pill. Slim shelf rows and every other sidebar
+    row keep the shared row corner. Basic shares the shape.
 
   tier: 2
   files:
