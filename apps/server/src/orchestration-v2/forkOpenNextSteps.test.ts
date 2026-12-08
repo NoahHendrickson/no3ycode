@@ -557,6 +557,8 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       const later = yield* asks("later", "user_input", "message");
       yield* asks("form", "user_input", "live", ProviderDriverKind.make("opencode"));
       yield* asks("command", "command", "live");
+      // An approval on the same thread doesn't hide its question.
+      yield* ask(later.threadId, "behind", "command", "live");
       yield* asks("permission", "permission", "live");
       const questions = (yield* cards).filter(({ kind }) => kind === "question");
       assert.deepEqual(questions.map(({ id }) => id).toSorted(), [later.requestId, live.requestId]);

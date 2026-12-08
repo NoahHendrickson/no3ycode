@@ -79,7 +79,7 @@ export function withdrawnQuestionText(because: string): string {
 export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* (
   projections: Pick<
     ProjectionStoreV2["Service"],
-    "getThread" | "getShellSnapshot" | "getRuntimeResponseContext"
+    "getThread" | "getShellSnapshot" | "getThreadRecords" | "getRuntimeResponseContext"
   >,
   leadId: ThreadId,
 ) {
@@ -99,21 +99,27 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
         picks: offer.steps.map((step) => step.label),
       });
     }
-    const pending = thread.pendingRuntimeRequest;
-    if (thread.id === leadId || pending?.kind !== "user_input") continue;
-    const { request, item } = yield* projections.getRuntimeResponseContext(thread.id, pending.id);
-    if (request === undefined || !canWithdrawQuestion(request)) continue;
-    const questions = item?.type === "user_input_request" ? item.questions : [];
-    cards.push({
-      key: cardKey(request.id),
-      kind: "question",
-      id: request.id,
-      thread,
-      since: DateTime.formatIso(request.createdAt),
-      asks: questions.map((question) => question.question).join(" "),
-      picks: questions.flatMap((question) => question.options.map((option) => option.label)),
-      waitingTurn: request.responseCapability.type === "live",
-    });
+    if (thread.id === leadId || thread.pendingRuntimeRequest === null) continue;
+    // The shell has one request, approvals first, and a question can wait behind it.
+    const { runtimeRequests } = yield* projections.getThreadRecords(
+      thread.id,
+      ["runtimeRequests"],
+      { runtimeRequestStatuses: ["pending"] },
+    );
+    for (const request of runtimeRequests.filter(canWithdrawQuestion)) {
+      const { item } = yield* projections.getRuntimeResponseContext(thread.id, request.id);
+      const questions = item?.type === "user_input_request" ? item.questions : [];
+      cards.push({
+        key: cardKey(request.id),
+        kind: "question",
+        id: request.id,
+        thread,
+        since: DateTime.formatIso(request.createdAt),
+        asks: questions.map((question) => question.question).join(" "),
+        picks: questions.flatMap((question) => question.options.map((option) => option.label)),
+        waitingTurn: request.responseCapability.type === "live",
+      });
+    }
   }
   return cards.sort((left, right) => left.since.localeCompare(right.since));
 });
