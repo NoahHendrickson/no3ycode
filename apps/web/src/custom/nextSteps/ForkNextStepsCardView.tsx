@@ -2,18 +2,24 @@
  * The next steps an agent offers, as drawn — see `.fork/customizations.yaml#fork-next-steps`. Plain
  * props only, so Storybook draws it on its own.
  */
+/* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 import {
   type ForkPickedStep,
   forkConfirmLabel,
   forkPickedLabel,
 } from "@t3tools/client-runtime/fork-next-steps";
 import type { ForkNextStepsOffer } from "@t3tools/contracts";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 import { FORK_THREAD_CARD_SURFACE } from "../threadLaunchCards/cardSurface";
+
+/** A held Enter clicks again and again, which must not confirm a step or repeat a dismissal. */
+const ignoreHeldKey = (event: KeyboardEvent) => {
+  if (event.repeat) event.preventDefault();
+};
 
 /** One row per step, its button on the right; a risky step's button asks once more first. */
 export function ForkNextStepsCardView(props: {
@@ -22,6 +28,8 @@ export function ForkNextStepsCardView(props: {
   readonly picked: ForkPickedStep | undefined;
   readonly disabled: boolean;
   readonly onPick: (index: number) => void;
+  /** Puts the whole card away, from a quiet last line. */
+  readonly onDismiss?: (() => void) | undefined;
   /** The risky step first shown as asking to confirm, for Storybook. */
   readonly defaultConfirming?: number;
   readonly className?: string;
@@ -72,10 +80,7 @@ export function ForkNextStepsCardView(props: {
               aria-label={`${label}: ${step.label}`}
               disabled={props.disabled || props.picked !== undefined}
               onBlur={() => setConfirming(null)}
-              // A held Enter clicks again and again, which must not confirm.
-              onKeyDown={(event) => {
-                if (event.repeat) event.preventDefault();
-              }}
+              onKeyDown={ignoreHeldKey}
               onClick={(event) => {
                 // Nor may the second click of a double-click.
                 if (event.detail > 1) return;
@@ -89,6 +94,25 @@ export function ForkNextStepsCardView(props: {
           </li>
         );
       })}
+      {props.onDismiss === undefined ? null : (
+        <li className="flex justify-end border-t border-border px-4 py-1">
+          <Button
+            size="sm"
+            variant="ghost-muted"
+            className="min-w-20"
+            data-fork-composer-notice-action="secondary"
+            aria-label="Dismiss next steps"
+            disabled={props.disabled || props.picked !== undefined}
+            onKeyDown={ignoreHeldKey}
+            // An older offer can take this one's place under the second click of a double-click.
+            onClick={(event) => {
+              if (event.detail <= 1) props.onDismiss?.();
+            }}
+          >
+            Dismiss
+          </Button>
+        </li>
+      )}
     </ul>
   );
 }
