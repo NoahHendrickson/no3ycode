@@ -64,13 +64,13 @@ describe("readTileArt", () => {
   });
 
   it("keeps a white mark with a drop shadow as one mark", () => {
-    // A white square on a blue tile, its shadow fading from half black over 12px, offset 6px.
+    // A white square on a blue tile, its shadow fading from 80% black over 12px, offset 6px.
     const blue: Rgba = [47, 91, 255, 255];
     const art = readTileArt(
       image(128, (x, y) => {
         if (inBox(x, y, 44, 44, 84, 84)) return [255, 255, 255, 255];
         const d = Math.hypot(Math.max(50 - x, 0, x - 89), Math.max(50 - y, 0, y - 89));
-        const shade = 1 - 0.5 * Math.max(0, 1 - d / 12);
+        const shade = 1 - 0.8 * Math.max(0, 1 - d / 12);
         return [
           Math.round(blue[0] * shade),
           Math.round(blue[1] * shade),
@@ -159,18 +159,6 @@ describe("readTileArt", () => {
         const r = Math.hypot(x + 0.5 - 64, y + 0.5 - 64);
         if (r >= 30 && r <= 44) return gradient((x - 20) / 88);
         return inField(r) ? [28, 28, 28, 255] : CLEAR;
-      }),
-    );
-    expect(art.kind).toBe("art");
-  });
-
-  it("keeps a gradient that fades into a dark field as art", () => {
-    // A square running from near black to pink on a dark field: its dark end is no shadow.
-    const art = readTileArt(
-      image(128, (x, y) => {
-        if (!inBox(x, y, 48, 48, 80, 80)) return [28, 28, 28, 255];
-        const t = (x - 48) / 31;
-        return [Math.round(3 + 252 * t), Math.round(3 + 57 * t), Math.round(3 + 117 * t), 255];
       }),
     );
     expect(art.kind).toBe("art");

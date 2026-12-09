@@ -38,6 +38,7 @@ const SIGNIFICANT_SHARE = 0.04;
 /** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
+const BLACK = rgbToOklab(0, 0, 0);
 
 const toRgb = (lab: Oklab) => {
   const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
@@ -145,14 +146,12 @@ export function readTileArt(pixels: TilePixels): TileArt {
   // A mark with two or more colours of its own (tones of one hue count) would lose them as one
   // white shape; a transparent logo needs three (`field` is its commonest). Near clusters are one
   // colour, edge blends with the field none. On a dominant field a gradient's bands are slivers, so
-  // they are weighed against the mark's own ink; a drop shadow (the field up to 60% darker) is not.
+  // they are weighed against the mark's own ink; the field's shades (a drop shadow) against all.
   const offField = list.filter((c) => distance(c.lab, field.lab) > DISTINCT_COLOR);
   const markInk = offField.reduce((sum, c) => sum + c.share, 0);
   const markScale = fieldDominates && markInk > 0.03 ? markInk : 1;
-  const fieldRgb = toRgb(field.lab);
-  const deepShade = rgbToOklab(fieldRgb[0] * 0.4, fieldRgb[1] * 0.4, fieldRgb[2] * 0.4);
   const apart = offField.filter(
-    (c) => c.share / (isBlend(c.lab, field.lab, deepShade) ? 1 : markScale) > SIGNIFICANT_SHARE,
+    (c) => c.share / (isBlend(c.lab, field.lab, BLACK) ? 1 : markScale) > SIGNIFICANT_SHARE,
   );
   const markColors = apart.filter(
     (c) => !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
