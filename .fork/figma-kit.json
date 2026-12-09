@@ -272,7 +272,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "30903c2796d71238",
+    "hash": "98b7b98286a5aa0f",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {

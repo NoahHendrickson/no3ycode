@@ -313,11 +313,33 @@ describe("fork guard: fork-composer-shell", () => {
         branch: "t3/child",
         inWorktree: true,
         variant: "branch",
+        environment: null,
       }),
     );
     expect(markup).not.toContain('data-testid="thread-project-readout"');
     expect(markup).toContain('data-testid="thread-branch-readout"');
     expect(markup).toContain("t3/child");
+  });
+
+  it("names the thread's machine once more than one machine is linked", () => {
+    expect(chatView).toContain(
+      "environment={environments.length > 1 ? activeEnvironmentOption : null}",
+    );
+    const name = "env-pc";
+    const markup = renderToStaticMarkup(
+      createElement(ThreadContextReadout, {
+        project: { title: "no3ycode", repositoryIdentity: null },
+        branch: "main",
+        inWorktree: false,
+        variant: "project-and-branch",
+        environment: { label: name, machine: "server" },
+      }),
+    );
+    expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeGreaterThan(-1);
+    expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeLessThan(
+      markup.indexOf('data-testid="thread-project-readout"'),
+    );
+    expect(markup).toContain("env-pc");
   });
 
   it("keeps composer styling scoped to the fork marker", () => {
