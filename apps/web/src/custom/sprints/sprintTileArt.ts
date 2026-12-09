@@ -141,9 +141,14 @@ export function readTileArt(pixels: TilePixels): TileArt {
   // white shape. `field` is the commonest colour even with no background, so a transparent logo
   // needs three. Clusters close together are one colour split by the clustering grid; an edge
   // blend between the field and a mark colour is not a colour of its own.
-  const apart = significant.filter(
+  const offField = list.filter(
     (c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR,
   );
+  // On a field that is most of the ink (an app icon's dark square), a gradient mark's colours are
+  // each a sliver of the whole, so they are weighed against the mark's own ink instead.
+  const markInk = offField.reduce((sum, c) => sum + c.share, 0);
+  const onField = field !== undefined && field.share > 0.3 && markInk > 0.03;
+  const apart = offField.filter((c) => c.share > 0.04 || (onField && c.share / markInk > 0.04));
   const markColors = apart.filter(
     (c) => field === undefined || !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
   );

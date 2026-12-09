@@ -119,6 +119,28 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("art");
   });
 
+  it("shows a gradient mark on a dark app-icon square as it is", () => {
+    // A ring a fifth of the icon, its colour running blue to pink to orange across it, on a dark
+    // square: each band of the gradient is a sliver of the whole image.
+    const stops: Rgba[] = [
+      [42, 134, 255, 255],
+      [228, 129, 248, 255],
+      [245, 177, 61, 255],
+    ];
+    const gradient = (t: number): Rgba => {
+      const [a, b, u] = t < 0.5 ? [stops[0]!, stops[1]!, t * 2] : [stops[1]!, stops[2]!, t * 2 - 1];
+      const mix = (i: number) => Math.round(a[i]! + (b[i]! - a[i]!) * u);
+      return [mix(0), mix(1), mix(2), 255];
+    };
+    const art = readTileArt(
+      image(128, (x, y) => {
+        const r = Math.hypot(x + 0.5 - 64, y + 0.5 - 64);
+        return r >= 30 && r <= 44 ? gradient((x - 20) / 88) : [28, 28, 28, 255];
+      }),
+    );
+    expect(art.kind).toBe("art");
+  });
+
   it("gives a black-and-white logo no colour, which the tile draws graphite", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 10, 10, 22, 22) ? [255, 255, 255, 255] : [14, 14, 17, 255])),
