@@ -87,9 +87,12 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("glyph");
   });
 
-  it("keeps a 16px white mark's edge with its shadow out of its colours", () => {
-    // A white disc with a black shadow 1px down and right on a blue tile, 4×4 supersampled, read
-    // at 16× without smoothing: the grey where the two meet is a sizeable block.
+  it.each([
+    ["white", [255, 255, 255]],
+    ["orange", [255, 80, 40]],
+  ])("keeps a 16px %s mark's edge with its shadow out of its colours", (_, mark) => {
+    // A disc with a black shadow 1px down and right on a blue tile, 4×4 supersampled, read at 16×
+    // without smoothing: where the two meet is a sizeable block of its own.
     const blue: Rgba = [47, 91, 255, 255];
     const pixel = (x: number, y: number): Rgba => {
       const sum = [0, 0, 0];
@@ -98,7 +101,7 @@ describe("readTileArt", () => {
           const [px, py] = [x + (sx + 0.5) / 4, y + (sy + 0.5) / 4];
           const color =
             Math.hypot(px - 8, py - 8) <= 4
-              ? [255, 255, 255]
+              ? mark
               : Math.hypot(px - 9, py - 9) <= 4
                 ? [0, 0, 0]
                 : blue;

@@ -34,12 +34,9 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 
 /** Oklab distance past which two colours read as different ones, not one colour's shades. */
 const DISTINCT_COLOR = 0.1;
-/** The share of the ink a colour needs to count as one of the image's colours. */
-const SIGNIFICANT_SHARE = 0.04;
 /** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
-const BLACK = rgbToOklab(0, 0, 0);
 
 const toRgb = (lab: Oklab) => {
   const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
@@ -107,8 +104,8 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
       lab: [c.sum[0] / c.n, c.sum[1] / c.n, c.sum[2] / c.n] as const,
     }))
     .sort((p, q) => q.share - p.share);
-  const significant = list.filter((c) => c.share > SIGNIFICANT_SHARE);
-  let field: Cluster = list[0]!;
+  const significant = list.filter((c) => c.share > 0.04);
+  let field: Cluster | undefined = list[0];
 
   // A favicon that fills its box is its own tile; its field is the edge's colour, when flat.
   const ownTile = ink / ((x1 - x0 + 1) * (y1 - y0 + 1)) > 0.85;
@@ -137,42 +134,51 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
       }
     }
   }
-  // The field is most of the ink: the tile or disc the mark sits on, or a transparent logo's main
-  // colour.
-  const fieldDominates = field.share > 0.3;
 
   const chromatic = significant.filter((c) => oklabChroma(c.lab) > 0.05);
   const hueGroups = new Set(
     chromatic.map((c) => Math.round((oklabHue(c.lab) + Math.PI) / (Math.PI / 4))),
   );
   // A mark with two or more colours of its own (tones of one hue count) would lose them as one
-  // white shape; a transparent logo needs three (`field` is its commonest). Near clusters are one
-  // colour, edge blends with the field none. On a dominant field a gradient's coloured bands are
-  // slivers, so they are weighed against the mark's own ink; greys and the field's shades are not.
-  const offField = list.filter((c) => distance(c.lab, field.lab) > DISTINCT_COLOR);
-  const markInk = offField.reduce((sum, c) => sum + c.share, 0);
-  const markScale = fieldDominates && markInk > 0.03 ? markInk : 1;
-  const isBand = (c: Cluster) =>
-    oklabChroma(c.lab) > 0.05 &&
-    distance(c.lab, BLACK) >= DISTINCT_COLOR &&
-    !isBlend(c.lab, field.lab, BLACK);
-  const apart = offField.filter((c) => c.share / (isBand(c) ? markScale : 1) > SIGNIFICANT_SHARE);
+  // white shape. `field` is the commonest colour even with no background, so a transparent logo
+  // needs three. Clusters close together are one colour split by the clustering grid; an edge
+  // blend between the field and a mark colour is not a colour of its own.
+  const apart = significant.filter(
+    (c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR,
+  );
   const markColors = apart.filter(
-    (c) => !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
+    (c) => field === undefined || !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
   );
   const toned = markColors.some((c, i) =>
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
   );
+  // A mark whose own colours point several ways round the hue wheel, as a gradient's do, is art
+  // however thinly each colour is spread: their chroma-weighted hues cancel out. A shadow or an
+  // anti-aliased edge keeps its colour's hue, so it never adds a direction.
+  let markChroma = 0;
+  let markA = 0;
+  let markB = 0;
+  let markInk = 0;
+  for (let i = 0; i < n; i++) {
+    const lab = labs[i];
+    if (lab === undefined || alpha[i]! < 0.5) continue;
+    if (field !== undefined && distance(lab, field.lab) <= DISTINCT_COLOR) continue;
+    markChroma += oklabChroma(lab);
+    markA += lab[1];
+    markB += lab[2];
+    markInk++;
+  }
+  const manyHues = markChroma > 0.05 * markInk && Math.hypot(markA, markB) < 0.7 * markChroma;
   const busy =
     toned ||
+    manyHues ||
     (ownTile && !flatEdge && significant.length >= 3) ||
     hueGroups.size >= 4 ||
     (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);
 
-  // The tile's colour, from the whole image: the field's when it has one, else the most colourful
-  // sizeable cluster.
+  // The tile's colour: the field's when it has one, else the most colourful sizeable cluster.
   const base =
-    oklabChroma(field.lab) > 0.05
+    field !== undefined && oklabChroma(field.lab) > 0.05
       ? field.lab
       : ([...chromatic].sort(
           (p, q) => q.share * oklabChroma(q.lab) - p.share * oklabChroma(p.lab),
@@ -181,7 +187,7 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
   const kind = markKind ?? (busy ? "art" : "glyph");
   if (kind === "art") return { kind: "art", base, ownTile };
 
-  if (fieldDominates) {
+  if (field !== undefined && field.share > 0.3) {
     const melted = new Float32Array(n);
     let left = 0;
     const [from, to] = ownTile ? [0.1, 0.2] : [0.07, 0.16];
