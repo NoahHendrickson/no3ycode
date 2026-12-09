@@ -6,8 +6,7 @@
   },
   "apps/fork-storybook/stories/components/AlertDialog.stories.tsx": {
     "hash": "52c1114ad1c0c8b8",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "59:93"
   },
   "apps/fork-storybook/stories/components/Autocomplete.stories.tsx": {
     "hash": "840366223421481f",
@@ -63,8 +62,7 @@
   },
   "apps/fork-storybook/stories/components/Dialog.stories.tsx": {
     "hash": "86f02cf5c5d9e25c",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "46:3"
   },
   "apps/fork-storybook/stories/components/DiscoveryList.stories.tsx": {
     "hash": "bf4c05d7c7816e2a",
@@ -185,8 +183,7 @@
   },
   "apps/fork-storybook/stories/components/StandalonePage.stories.tsx": {
     "hash": "263df7645cbf4f8f",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "67:8"
   },
   "apps/fork-storybook/stories/components/Switch.stories.tsx": {
     "hash": "91957c1252211f72",
@@ -254,7 +251,7 @@
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
     "hash": "86cc7be4a9d40249",
     "node": null,
-    "reason": "Kit frame 318:655 draws these cards, but its Approval card (318:654) is still the old notice, not the question card approvals now use, its Question card (321:626) has no minimize chevron and its Status chip (321:869) no Answer question kind (2026-12-07): they need the Kit bridge, since their text is Cinnabar"
+    "reason": "Kit frame 318:655 draws these cards and its Approval card (318:654) is the question-card approval since 2026-12-09, but its Question card (321:626) still has no minimize chevron and its Status chip (321:869) no Answer question kind"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
     "hash": "e867fdbc9b006d16",
@@ -267,7 +264,7 @@
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
     "hash": "635e6f3195c9aae6",
-    "node": "551:2943"
+    "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
     "hash": "0cba360b38774b7c",
@@ -299,7 +296,7 @@
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
     "hash": "aaea917ff3778e89",
-    "node": "225:841"
+    "node": "225:834"
   },
   "apps/fork-storybook/stories/fork/EnvironmentLabel.stories.tsx": {
     "hash": "020e961363209468",
@@ -351,8 +348,7 @@
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
     "hash": "cb890634d29dacd5",
-    "node": null,
-    "reason": "Kit frame 563:10497 still draws the row and down arm above the card; the one-line card and its solid Merge PR (2026-12-07) need the Kit bridge, since the text is Cinnabar"
+    "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
     "hash": "6375b002f2311f8a",
@@ -378,8 +374,7 @@
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
     "hash": "ee366ec7a55c46b2",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
     "hash": "0ae0fcbaf29d8c79",
@@ -434,8 +429,7 @@
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
     "hash": "6620dafada3f2202",
-    "node": null,
-    "reason": "Kit frame 563:10659 still draws 32px medium-weight buttons, the small PR chip and the old approval notice; the 28px regular buttons, the composer's PR chip and the question-card approval (2026-12-07) need the Kit bridge, since the text is Cinnabar"
+    "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
     "hash": "962d850db74c03a8",
