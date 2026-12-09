@@ -11,6 +11,7 @@ import {
   decodeSprintTile,
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
+  type SprintFaviconTileKind,
   type SprintTile,
   type SprintTileChoices,
   sprintTileColor,
@@ -163,13 +164,17 @@ function artPng(image: HTMLImageElement, smooth: boolean, ownTile: boolean): str
   return canvas.toDataURL("image/png");
 }
 
-/** The tile for a favicon, or null when it shows nothing usable. Throws when it cannot be read. */
-async function tileFromFavicon(source: FaviconSource): Promise<SprintTile | null> {
+/** The tile for a favicon, made as `markKind` when the owner picked one, or null when it shows
+    nothing usable. Throws when it cannot be read. */
+async function tileFromFavicon(
+  source: FaviconSource,
+  markKind: SprintFaviconTileKind | undefined,
+): Promise<SprintTile | null> {
   const image = await loadImage(source.url);
   const natural = naturalSize(image);
   const smooth = Math.max(natural.width, natural.height) > PIXEL_ART_MAX;
   const { context } = fitted(image, READ_SIZE, smooth);
-  const art = readTileArt(context.getImageData(0, 0, READ_SIZE, READ_SIZE));
+  const art = readTileArt(context.getImageData(0, 0, READ_SIZE, READ_SIZE), markKind);
   if (art.kind === "empty") return null;
   const image64 =
     art.kind === "art" ? artPng(image, smooth, art.ownTile) : glyphPng(art.mask, smooth);
@@ -206,24 +211,54 @@ export interface SprintTileTarget {
   readonly baseProjectId: string;
 }
 
-/** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
-    the favicon its folders give now. A sprint still being seeded (no PROJECTS.md yet) is left
-    alone; its creation makes the tile once seeding is done. Throws when it cannot tell, leaving the
-    stored tile as it is. */
-export async function keepSprintTile(
+type TileFiles = ReturnType<typeof quietFolderFiles>;
+
+/** The favicon the sprint's tile is made from (null when its folders have none), or undefined
+    while the sprint is still being seeded (no PROJECTS.md yet). */
+async function tileSource(
   registry: AtomRegistry.AtomRegistry,
+  files: TileFiles,
   target: SprintTileTarget,
-): Promise<void> {
-  const files = quietFolderFiles(registry, target.folder);
+): Promise<FaviconSource | null | undefined> {
   const projectsFile = await files.read(SPRINT_PROJECTS_FILE);
-  if (projectsFile === null) return;
-  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+  if (projectsFile === null) return undefined;
   const projects = sprintProjects(
     target.folder.environmentId,
     target.baseProjectId,
     listedSprintProjects(projectsFile).map((project) => project.id),
   );
-  const source = await firstFaviconSource(registry, projects);
+  return firstFaviconSource(registry, projects);
+}
+
+/** Makes the tile from the favicon as `markKind` (the guess when undefined) and writes it in one go
+    with that pick and the owner's other picks. */
+async function makeSprintTile(
+  files: TileFiles,
+  source: FaviconSource | null,
+  markKind: SprintFaviconTileKind | undefined,
+): Promise<void> {
+  const tile = (source === null ? null : await tileFromFavicon(source, markKind)) ?? MONOGRAM;
+  // Read again after the slow favicon work, so a fill or size picked meanwhile is not written over.
+  const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+  await files.write(
+    SPRINT_TILE_FILE,
+    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale, markKind }),
+  );
+  // Reading it refreshes the query every drawn tile watches.
+  await files.read(SPRINT_TILE_FILE);
+}
+
+/** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
+    the favicon its folders give now. A sprint still being seeded is left alone; its creation makes
+    the tile once seeding is done. Throws when it cannot tell, leaving the stored tile as it is. */
+export async function keepSprintTile(
+  registry: AtomRegistry.AtomRegistry,
+  target: SprintTileTarget,
+): Promise<void> {
+  const files = quietFolderFiles(registry, target.folder);
+  const source = await tileSource(registry, files, target);
+  if (source === undefined) return;
+  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   const current =
     stored !== null &&
     (source === null
@@ -231,16 +266,7 @@ export async function keepSprintTile(
       : stored.kind !== "monogram" &&
         stored.source.projectId === source.projectId &&
         stored.source.revision === source.revision);
-  if (current) return;
-  const tile = (source === null ? null : await tileFromFavicon(source)) ?? MONOGRAM;
-  // Read again after the slow favicon work, so a pick made meanwhile is not written over.
-  const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
-  await files.write(
-    SPRINT_TILE_FILE,
-    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale }),
-  );
-  // Reading it refreshes the query every drawn tile watches.
-  await files.read(SPRINT_TILE_FILE);
+  if (!current) await makeSprintTile(files, source, stored?.markKind);
 }
 
 /** Sets the owner's picks on the sprint's tile; a pick set to undefined goes back to the made one
@@ -255,4 +281,16 @@ export async function setSprintTileChoice(
   const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE)) ?? MONOGRAM;
   await files.write(SPRINT_TILE_FILE, JSON.stringify({ ...stored, ...patch }));
   await files.read(SPRINT_TILE_FILE);
+}
+
+/** Makes the sprint's tile again from its favicon as `markKind` (undefined goes back to the guess),
+    and stores the pick with it. */
+export async function setSprintTileMarkKind(
+  registry: AtomRegistry.AtomRegistry,
+  target: SprintTileTarget,
+  markKind: SprintFaviconTileKind | undefined,
+): Promise<void> {
+  const files = quietFolderFiles(registry, target.folder);
+  const source = await tileSource(registry, files, target);
+  if (source !== undefined) await makeSprintTile(files, source, markKind);
 }

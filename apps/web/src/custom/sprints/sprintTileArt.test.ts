@@ -130,4 +130,27 @@ describe("readTileArt", () => {
   it("reads an empty image as empty", () => {
     expect(readTileArt(image(8, () => CLEAR)).kind).toBe("empty");
   });
+
+  it("makes the kind the owner picked over the guess", () => {
+    const blue: Rgba = [47, 91, 255, 255];
+    const mark = image(32, (x, y) => (inBox(x, y, 12, 12, 20, 20) ? [255, 255, 255, 255] : blue));
+    expect(readTileArt(mark, "art")).toMatchObject({ kind: "art", ownTile: true });
+
+    const hues: Rgba[] = [
+      [220, 40, 40, 255],
+      [40, 180, 60, 255],
+      [40, 80, 220, 255],
+      [240, 200, 30, 255],
+    ];
+    const art = readTileArt(
+      image(32, (x, y) =>
+        inBox(x, y, 4, 4, 28, 28) ? hues[(x < 16 ? 0 : 1) + (y < 16 ? 0 : 2)]! : CLEAR,
+      ),
+      "glyph",
+    );
+    expect(art.kind).toBe("glyph");
+    if (art.kind === "glyph") {
+      expect(maskBounds(art.mask, 32)).toEqual({ x: 4, y: 4, width: 24, height: 24 });
+    }
+  });
 });
