@@ -403,6 +403,7 @@ import { forkQueuedItemCount } from "~/custom/forkQueuedItems";
 import { composerBackgroundWorkItems } from "~/custom/composerBackgroundWork.logic";
 import {
   resolveThreadContextBranch,
+  resolveThreadContextEnvironment,
   ThreadContextReadout,
   threadContextReadoutVariant,
 } from "~/custom/ThreadContextReadout";
@@ -4373,6 +4374,7 @@ export default function ChatView(props: ChatViewProps) {
         branch={threadContextBranch}
         inWorktree={activeWorktreePath !== null}
         variant={threadContextVariant}
+        environment={resolveThreadContextEnvironment(environments, activeProject.environmentId)}
       />
     ) : null;
   // What leads the context row: a draft's project chooser or a server thread's

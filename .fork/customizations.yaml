@@ -3928,7 +3928,10 @@
     read-only at the context row's left, the worktree mark in place of the branch glyph when it
     runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
     chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
-    context (custom/ThreadContextReadout threadContextReadoutVariant). On narrow composers
+    context (custom/ThreadContextReadout threadContextReadoutVariant). Once more than one
+    machine is linked, the readout leads with the machine the thread runs on (its machine icon
+    and name, resolveThreadContextEnvironment); below a 560px composer only the icon shows, the
+    name in its tooltip. On narrow composers
     the control row wraps so the left context slot never gets squeezed
     off-screen; while collapsed
     on mobile or showing mobile pending answers, the in-vessel context slot is

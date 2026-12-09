@@ -3,6 +3,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -25,6 +26,7 @@ import {
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
 import {
   resolveThreadContextBranch,
+  resolveThreadContextEnvironment,
   ThreadContextReadout,
   threadContextReadoutVariant,
 } from "../custom/ThreadContextReadout";
@@ -318,6 +320,35 @@ describe("fork guard: fork-composer-shell", () => {
     expect(markup).not.toContain('data-testid="thread-project-readout"');
     expect(markup).toContain('data-testid="thread-branch-readout"');
     expect(markup).toContain("t3/child");
+  });
+
+  it("names the thread's machine once more than one machine is linked", () => {
+    const machine = (id: string) => ({
+      environmentId: id as EnvironmentId,
+      label: id,
+      serverConfig: null,
+    });
+    const [mac, pc] = [machine("env-mac"), machine("env-pc")];
+    expect(resolveThreadContextEnvironment([mac], mac.environmentId)).toBeNull();
+    const environment = resolveThreadContextEnvironment([mac, pc], pc.environmentId);
+    expect(environment).toEqual({ label: "env-pc", machine: "server" });
+    expect(chatView).toContain(
+      "environment={resolveThreadContextEnvironment(environments, activeProject.environmentId)}",
+    );
+    const markup = renderToStaticMarkup(
+      createElement(ThreadContextReadout, {
+        project: { title: "no3ycode", repositoryIdentity: null },
+        branch: "main",
+        inWorktree: false,
+        variant: "project-and-branch",
+        environment,
+      }),
+    );
+    expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeGreaterThan(-1);
+    expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeLessThan(
+      markup.indexOf('data-testid="thread-project-readout"'),
+    );
+    expect(markup).toContain("env-pc");
   });
 
   it("keeps composer styling scoped to the fork marker", () => {

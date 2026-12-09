@@ -10,10 +10,18 @@
  * `data-fork-context-chip`, so the row's CSS paints them like the draft's
  * interactive chips.
  */
+import type { EnvironmentPresentation } from "@t3tools/client-runtime/connection";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import {
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { resolveBranchToolbarValue, type EnvMode } from "~/components/BranchToolbar.logic";
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { readLocalApi } from "~/localApi";
 
 import { projectBranchUrl } from "./branchLinks";
@@ -43,6 +51,26 @@ export function resolveThreadContextBranch(input: {
   });
 }
 
+export interface ThreadContextEnvironment {
+  readonly label: string;
+  readonly machine: EnvironmentMachineKind;
+}
+
+/** The machine a thread runs on, named only once more than one machine is linked. */
+export function resolveThreadContextEnvironment(
+  environments: readonly (Pick<EnvironmentPresentation, "serverConfig"> & {
+    readonly environmentId: EnvironmentId;
+    readonly label: string;
+  })[],
+  environmentId: EnvironmentId,
+): ThreadContextEnvironment | null {
+  if (environments.length < 2) return null;
+  const environment = environments.find((candidate) => candidate.environmentId === environmentId);
+  return environment
+    ? { label: environment.label, machine: resolveEnvironmentMachineKind(environment.serverConfig) }
+    : null;
+}
+
 export type ThreadContextReadoutVariant = "project-and-branch" | "branch";
 
 /**
@@ -65,7 +93,10 @@ export function ThreadContextReadout(props: {
   readonly branch: string | null;
   readonly inWorktree: boolean;
   readonly variant: ThreadContextReadoutVariant;
+  /** From resolveThreadContextEnvironment. */
+  readonly environment?: ThreadContextEnvironment | null;
 }) {
+  const { environment } = props;
   const { branch } = props;
   const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
   const branchUrl = branch ? projectBranchUrl(props.project.repositoryIdentity, branch) : null;
@@ -100,6 +131,24 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
+      {environment ? (
+        <SharedTooltipTrigger
+          render={
+            <span
+              data-fork-context-chip="environment"
+              data-composer-context-control
+              data-testid="thread-environment-readout"
+              className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-48 shrink-0`}
+            />
+          }
+          label={environment.label}
+        >
+          <EnvironmentMachineIcon kind={environment.machine} className="size-3 shrink-0" />
+          <span className="min-w-0 truncate @max-[560px]/composer-surface:sr-only">
+            {environment.label}
+          </span>
+        </SharedTooltipTrigger>
+      ) : null}
       {props.variant === "branch" ? null : (
         <span
           data-fork-context-chip="project"
