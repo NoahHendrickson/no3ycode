@@ -144,12 +144,16 @@ export function readTileArt(pixels: TilePixels): TileArt {
   );
   // A mark with two or more colours of its own (tones of one hue count) would lose them as one
   // white shape; a transparent logo needs three (`field` is its commonest). Near clusters are one
-  // colour, edge blends with the field none. On a dominant field, colours are weighed against the
-  // mark's own ink: on a dark app-icon square each gradient band is a sliver of the whole.
+  // colour, edge blends with the field none. On a dominant field a gradient's bands are slivers, so
+  // they are weighed against the mark's own ink; a drop shadow (the field up to 60% darker) is not.
   const offField = list.filter((c) => distance(c.lab, field.lab) > DISTINCT_COLOR);
   const markInk = offField.reduce((sum, c) => sum + c.share, 0);
   const markScale = fieldDominates && markInk > 0.03 ? markInk : 1;
-  const apart = offField.filter((c) => c.share / markScale > SIGNIFICANT_SHARE);
+  const fieldRgb = toRgb(field.lab);
+  const deepShade = rgbToOklab(fieldRgb[0] * 0.4, fieldRgb[1] * 0.4, fieldRgb[2] * 0.4);
+  const apart = offField.filter(
+    (c) => c.share / (isBlend(c.lab, field.lab, deepShade) ? 1 : markScale) > SIGNIFICANT_SHARE,
+  );
   const markColors = apart.filter(
     (c) => !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
   );
