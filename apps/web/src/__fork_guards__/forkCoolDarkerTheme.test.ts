@@ -106,8 +106,16 @@ describe("fork guard: fork-cool-darker-theme", () => {
     expect(panel).toContain("--sidebar-row-selected: var(--fork-flat-glass-lift-2);");
   });
 
-  it("draws the open thread's card as a pane of glass", () => {
-    const list = [...DARKER_STAGE, "[data-fork-thread-list]"];
+  it("draws the open thread's card as a pane of glass only while the option is on", () => {
+    // The plain Flat Glass card is the default (owner, 2026-12-09).
+    const list = [
+      `${MARKER}[data-fork-glass-selected-card="on"].dark[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]`,
+      "[data-fork-thread-list]",
+    ];
+    // The cards round with it, all but slim shelf rows.
+    expect(ruleBodyFor(themeRules, [...list, `li[data-fork-thread-shape="shelf"]`])).toContain(
+      "--fork-thread-radius: var(--fork-flat-radius);",
+    );
     const open = '[data-fork-thread-row][aria-current="page"]';
     const card = ruleBodyFor(themeRules, [...list, open]);
     // Focus and file-drag rings share the card's box-shadow.

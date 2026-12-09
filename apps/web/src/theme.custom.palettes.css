@@ -222,7 +222,9 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
+      [data-fork-thread-row],
       [data-fork-chrome-row],
+      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -262,7 +264,9 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
+      [data-fork-thread-row],
       [data-fork-chrome-row],
+      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -271,26 +275,6 @@
   & [data-slot="command-item"],
   & [data-fork-model-picker="list"] > label {
     border-radius: var(--fork-flat-radius);
-  }
-
-  /* Thread cards, and the split pair that fills for two, take a plain 20px corner, open or not, so
-     a card keeps its shape when it opens (owner, 2026-12-08). It rounds a compact row fully. Slim
-     shelf rows, and thread rows outside the list (Projects, Coordinators), keep the row corner. */
-  & [data-fork-thread-list] {
-    --fork-thread-radius: var(--radius-3xl);
-    --fork-thread-corner: round;
-  }
-
-  & [data-fork-thread-list] li[data-fork-thread-shape="shelf"] {
-    --fork-thread-radius: var(--fork-flat-radius);
-    --fork-thread-corner: superellipse(1.6);
-  }
-
-  &
-    :is([data-sidebar-version="v2"], [data-app-modal])
-    :is([data-fork-thread-row], li[data-fork-split-pair] > ul) {
-    border-radius: var(--fork-thread-radius, var(--fork-flat-radius));
-    corner-shape: var(--fork-thread-corner, superellipse(1.6));
   }
 
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
@@ -527,13 +511,27 @@
   --contrast-muted-foreground: var(--fork-white-75);
 }
 
-/* The open thread's card as a pane of glass (Figma 532:6527): a dark halo, a tight sheen and two
-   inner glows close to the edges. The one look kept from 3D glass (owner, 2026-12-08), so it stays
-   on thread cards. Keyed on the row's own hook: a card fading out of the list drops
-   data-thread-item. The shadow list carries Tailwind's ring variables so focus and file-drag rings
-   still draw. */
-:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
+/* Glass's 3D selected thread, an option (owner, 2026-12-09; custom/forkGlassSelectedCard.ts): the
+   open thread's card as a pane of glass (Figma 532:6527), a dark halo, a tight sheen and two inner
+   glows close to the edges. Every thread card in the list, and an open split pair, takes the
+   round corner, so a card keeps its shape when it opens; slim shelf rows keep the row corner.
+   Keyed on the row's own hook: a card fading out of the list drops data-thread-item. The shadow
+   list carries Tailwind's ring variables so focus and file-drag rings still draw. */
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"].dark[data-fork-theme="cool-darker"]
   [data-fork-thread-list] {
+  --fork-thread-radius: var(--radius-3xl);
+  --fork-thread-corner: round;
+
+  & li[data-fork-thread-shape="shelf"] {
+    --fork-thread-radius: var(--fork-flat-radius);
+    --fork-thread-corner: superellipse(1.6);
+  }
+
+  & :is([data-fork-thread-row], li[data-fork-split-pair] > ul) {
+    border-radius: var(--fork-thread-radius);
+    corner-shape: var(--fork-thread-corner);
+  }
+
   & [data-fork-thread-row][aria-current="page"] {
     position: relative;
     /* For a slim row: Chromium drops the reflection's mask inside a superellipse clip and blurs
@@ -610,7 +608,7 @@
 
 /* Figma's 6% white fill, the docked panel's selected step under window vibrancy. An open split
    pair already fills both its cards. */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
+:root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-fork-thread-list]
   [data-fork-thread-row][aria-current="page"]:not(li[data-fork-split-pair][data-active] *) {
   background-color: var(--sidebar-row-selected);

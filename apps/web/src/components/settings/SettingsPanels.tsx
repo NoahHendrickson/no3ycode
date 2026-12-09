@@ -94,6 +94,12 @@ import {
 } from "../../custom/inletNewAgentBackdropSetting";
 /* fork:end fork-inlet-black-texture */
 /* fork:end fork-glass-new-agent-stage */
+/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+import {
+  DEFAULT_FORK_GLASS_SELECTED_CARD,
+  useForkGlassSelectedCard,
+} from "../../custom/forkGlassSelectedCard";
+/* fork:end fork-cool-darker-theme */
 /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
 import { useForkWorkingMarkPick } from "../../custom/forkWorkingMark";
 /* fork:end fork-working-mark */
@@ -574,6 +580,11 @@ export function useSettingsRestore(onRestored?: () => void) {
   const glassNewAgentBackdropChanged =
     appearance === COOL_DARKER_THEME && glassNewAgentBackdrop !== DEFAULT_GLASS_NEW_AGENT_BACKDROP;
   /* fork:end fork-glass-new-agent-stage */
+  /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+  const [glassSelectedCard, setGlassSelectedCard] = useForkGlassSelectedCard();
+  const glassSelectedCardChanged =
+    appearance === COOL_DARKER_THEME && glassSelectedCard !== DEFAULT_FORK_GLASS_SELECTED_CARD;
+  /* fork:end fork-cool-darker-theme */
   /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
   const workingMarkChanged = workingMarkPick !== null;
@@ -608,6 +619,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
     ...(glassNewAgentBackdropChanged ? ["Glass new agent background"] : []),
     /* fork:end fork-glass-new-agent-stage */
+    /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+    ...(glassSelectedCardChanged ? ["3D selected thread"] : []),
+    /* fork:end fork-cool-darker-theme */
     /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
     ...(workingMarkChanged ? ["Working indicator"] : []),
     /* fork:end fork-working-mark */
@@ -804,6 +818,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
     if (glassNewAgentBackdropChanged) setGlassNewAgentBackdrop(DEFAULT_GLASS_NEW_AGENT_BACKDROP);
     /* fork:end fork-glass-new-agent-stage */
+    /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+    if (glassSelectedCardChanged) setGlassSelectedCard(DEFAULT_FORK_GLASS_SELECTED_CARD);
+    /* fork:end fork-cool-darker-theme */
     /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
     if (workingMarkChanged) setWorkingMark(null);
     /* fork:end fork-working-mark */
