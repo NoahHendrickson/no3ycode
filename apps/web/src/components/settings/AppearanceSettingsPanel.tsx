@@ -71,6 +71,12 @@ import {
 } from "../../custom/inletNewAgentBackdropSetting";
 /* fork:end fork-inlet-black-texture */
 /* fork:end fork-glass-new-agent-stage */
+/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+import {
+  DEFAULT_FORK_GLASS_SELECTED_CARD,
+  useForkGlassSelectedCard,
+} from "../../custom/forkGlassSelectedCard";
+/* fork:end fork-cool-darker-theme */
 /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
 import {
   FORK_WORKING_MARK_LABELS,
@@ -164,6 +170,9 @@ export function AppearanceSettingsPanel() {
   /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
   const [glassNewAgentBackdrop, setGlassNewAgentBackdrop] = useGlassNewAgentBackdrop();
   /* fork:end fork-glass-new-agent-stage */
+  /* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+  const [glassSelectedCard, setGlassSelectedCard] = useForkGlassSelectedCard();
+  /* fork:end fork-cool-darker-theme */
   /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
   const workingMark = useForkWorkingMark();
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
@@ -320,6 +329,29 @@ export function AppearanceSettingsPanel() {
           />
         ) : null}
         {/* fork:end fork-glass-new-agent-stage */}
+        {/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */}
+        {appearance === COOL_DARKER_THEME ? (
+          <SettingsRow
+            title="3D selected thread"
+            description="Draws the open thread's sidebar card as a pane of glass."
+            resetAction={
+              glassSelectedCard === DEFAULT_FORK_GLASS_SELECTED_CARD ? null : (
+                <SettingResetButton
+                  ariaLabel="Reset 3D selected thread to default"
+                  onClick={() => setGlassSelectedCard(DEFAULT_FORK_GLASS_SELECTED_CARD)}
+                />
+              )
+            }
+            control={
+              <Switch
+                checked={glassSelectedCard}
+                onCheckedChange={(checked) => setGlassSelectedCard(Boolean(checked))}
+                aria-label="3D selected thread"
+              />
+            }
+          />
+        ) : null}
+        {/* fork:end fork-cool-darker-theme */}
         {/* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */}
         <SettingsRow
           title="Working indicator"

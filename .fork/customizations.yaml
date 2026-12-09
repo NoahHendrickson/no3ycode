@@ -2074,25 +2074,30 @@
     ink. The collapsed thread tab strip takes a divider along its foot in the
     sidebar seam's grey.
 
-    The open thread's sidebar card is a pane of glass (Figma 532:6527): a
-    hairline glint on the top and bottom runs, a dark 1px edge and halo, soft
-    inner sheens, and a reflection just inside the edges tinted by the icons
-    in the card. It is the one look kept from 3D glass (owner, 2026-12-08),
-    so it stays on thread cards: Projects and Coordinators rows, tabs and
-    chips keep their flat fills. Every thread card in the sidebar list, open
-    or not, has plain 20px corners (owner, 2026-12-08), as does an open split
-    pair; with compact cards on, every row in the list is a pill. Otherwise
-    slim shelf rows (data-fork-thread-shape="shelf") keep the shared row
-    corner, as every other sidebar row does, Projects and Coordinators
-    included. Basic shares the shape.
+    Appearance > 3D selected thread, a device-local switch shown under Glass
+    and off by default (owner, 2026-12-09; t3code:fork:glass-selected-card:v1,
+    stamped as data-fork-glass-selected-card="on"). Off, thread cards keep
+    Flat Glass's plain selected fill and the shared row corner, as before
+    3D glass was removed. On, the open thread's sidebar card is a pane of
+    glass (Figma 532:6527): a hairline glint on the top and bottom runs, a
+    dark 1px edge and halo, soft inner sheens, and a reflection just inside
+    the edges tinted by the icons in the card. Every thread card in the
+    sidebar list then rounds to match, open or not, as does an open split
+    pair; slim shelf rows (data-fork-thread-shape="shelf") keep the row
+    corner. Projects and Coordinators rows, tabs and chips are never
+    affected, and neither are Basic or Inlet.
 
   tier: 2
   files:
     - apps/web/src/custom/forkTheme.ts
+    - apps/web/src/custom/forkGlassSelectedCard.ts
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
   watch:
     - apps/web/src/components/settings/SettingsPanels.tsx
+    # The 3D selected thread switch: its row, its init before first render.
+    - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
+    - apps/web/src/main.tsx
     - apps/web/index.html
     # Fenced data-fork-thread-list, -thread-shape and -thread-card-actions; upstream's
     # data-thread-item and aria-current, which the open card keys on.

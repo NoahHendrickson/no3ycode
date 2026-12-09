@@ -13,6 +13,7 @@ vi.mock("./custom/forkTheme", () => ({ initializeForkTheme: () => {} }));
 vi.mock("./custom/forkGlassNewAgentPicture", () => ({
   initializeForkGlassNewAgentPicture: () => {},
 }));
+vi.mock("./custom/forkGlassSelectedCard", () => ({ initializeForkGlassSelectedCard: () => {} }));
 vi.mock("./custom/chatMode", () => ({ initializeForkSidebarMode: () => {} }));
 vi.mock("./custom/forkTypographyScale", () => ({
   initializeForkSidebarFontSize: () => {},

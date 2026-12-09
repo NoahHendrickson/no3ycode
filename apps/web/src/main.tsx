@@ -32,6 +32,9 @@ import { initializeForkTheme } from "./custom/forkTheme";
 /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
 import { initializeForkGlassNewAgentPicture } from "./custom/forkGlassNewAgentPicture";
 /* fork:end fork-glass-new-agent-stage */
+/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+import { initializeForkGlassSelectedCard } from "./custom/forkGlassSelectedCard";
+/* fork:end fork-cool-darker-theme */
 /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
 import { initializeForkSidebarMode } from "./custom/chatMode";
 /* fork:end fork-chat-mode */
@@ -76,6 +79,9 @@ initializeForkTheme();
 /* fork:begin fork-glass-new-agent-stage — see .fork/customizations.yaml#fork-glass-new-agent-stage */
 initializeForkGlassNewAgentPicture();
 /* fork:end fork-glass-new-agent-stage */
+/* fork:begin fork-cool-darker-theme — see .fork/customizations.yaml#fork-cool-darker-theme */
+initializeForkGlassSelectedCard();
+/* fork:end fork-cool-darker-theme */
 /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
 initializeForkSidebarMode();
 /* fork:end fork-chat-mode */
