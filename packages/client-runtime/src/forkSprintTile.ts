@@ -28,10 +28,16 @@ const PngDataUrl = Schema.String.check(
   Schema.isPattern(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/),
 );
 
+/** How a favicon tile shows its favicon: `glyph` as a white mark, `art` as it is. */
+const FaviconTileKind = Schema.Literals(["glyph", "art"]);
+export type SprintFaviconTileKind = typeof FaviconTileKind.Type;
+
 /** The owner's picks, which a regenerated tile keeps: a fill drawn as it is instead of being held
-    to the theme's band, and the mark's size as a multiple of its share. */
+    to the theme's band, the mark's size as a multiple of its share, and the favicon's kind in place
+    of the guessed one. */
 export const SprintTileChoices = Schema.Struct({
   fill: Schema.optional(HexColor),
+  markKind: Schema.optional(FaviconTileKind),
   markScale: Schema.optional(
     Schema.Number.check(
       Schema.isBetween({
@@ -47,7 +53,7 @@ export type SprintTileChoices = typeof SprintTileChoices.Type;
     favicon as it is. */
 const FaviconTile = Schema.Struct({
   version: Schema.Number,
-  kind: Schema.Literals(["glyph", "art"]),
+  kind: FaviconTileKind,
   /** The favicon's main colour, which the fill is drawn from; null has none (graphite). */
   color: Schema.NullOr(HexColor),
   ...SprintTileChoices.fields,

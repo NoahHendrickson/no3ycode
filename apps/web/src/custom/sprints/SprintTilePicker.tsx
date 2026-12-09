@@ -1,5 +1,5 @@
 /**
- * Choosing a sprint tile's fill and mark size — see `.fork/customizations.yaml#fork-sprint-tiles`.
+ * Choosing a sprint tile's fill, how it shows its favicon, and the mark's size — see `.fork/customizations.yaml#fork-sprint-tiles`.
  * The tile in the stage header opens it. Each swatch shows the sprint's own tile in that fill;
  * Automatic goes back to the colour made from its favicon.
  */
@@ -7,6 +7,7 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   SPRINT_TILE_HEIGHT,
   SPRINT_TILE_MARK_SCALE,
+  type SprintFaviconTileKind,
   type SprintTileChoices,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -17,11 +18,12 @@ import { useContext, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { cn } from "~/lib/utils";
 
 import { MinusIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
-import { setSprintTileChoice } from "./sprintTileMaker";
+import { setSprintTileChoice, setSprintTileMarkKind } from "./sprintTileMaker";
 
 /** Deep enough to carry a white mark in both themes. */
 const FILLS = [
@@ -48,7 +50,10 @@ const stepScale = (scale: number, by: number) => {
 };
 
 export function SprintTilePicker(props: {
-  readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
+  readonly sprint: Pick<
+    EnvironmentThreadShell,
+    "environmentId" | "projectId" | "title" | "worktreePath"
+  >;
 }) {
   const { sprint } = props;
   const gt = useGT();
@@ -70,14 +75,12 @@ export function SprintTilePicker(props: {
   const current = tile.fill ?? null;
   const scale = tile.markScale ?? 1;
 
-  const save = async (patch: SprintTileChoices) => {
+  const folder = { environmentId: sprint.environmentId, cwd: worktreePath };
+
+  const change = async (write: () => Promise<void>) => {
     if (saving) return;
     setSaving(true);
-    await setSprintTileChoice(
-      registry,
-      { environmentId: sprint.environmentId, cwd: worktreePath },
-      patch,
-    ).catch(() => {
+    await write().catch(() => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
@@ -88,6 +91,12 @@ export function SprintTilePicker(props: {
     });
     setSaving(false);
   };
+  const save = (patch: SprintTileChoices) =>
+    change(() => setSprintTileChoice(registry, folder, patch));
+  const pickKind = (markKind: SprintFaviconTileKind | undefined) =>
+    change(() =>
+      setSprintTileMarkKind(registry, { folder, baseProjectId: sprint.projectId }, markKind),
+    );
   const pick = (fill: string | null) => {
     if (fill !== current) void save({ fill: fill ?? undefined });
   };
@@ -159,6 +168,30 @@ export function SprintTilePicker(props: {
           />
           <T>Custom colour…</T>
         </label>
+        {tile.kind === "monogram" ? null : (
+          <div className="mt-2 flex items-center gap-1 pl-1">
+            <span className="flex-1 text-xs font-medium text-muted-foreground">
+              <T>Art</T>
+            </span>
+            {/* Neither pressed is Automatic: the kind guessed from the favicon. */}
+            <ToggleGroup
+              aria-label={gt`Art`}
+              value={tile.markKind === undefined ? [] : [tile.markKind]}
+              disabled={saving}
+              onValueChange={(value) => {
+                const next = value[0];
+                void pickKind(next === "glyph" || next === "art" ? next : undefined);
+              }}
+            >
+              <Toggle value="glyph">
+                <T context="a tile's art drawn as a plain white mark">White</T>
+              </Toggle>
+              <Toggle value="art">
+                <T context="a tile's art shown in its own colours">Original</T>
+              </Toggle>
+            </ToggleGroup>
+          </div>
+        )}
         <div className="mt-2 flex items-center gap-1 pl-1">
           <span className="flex-1 text-xs font-medium text-muted-foreground">
             <T>Art size</T>
