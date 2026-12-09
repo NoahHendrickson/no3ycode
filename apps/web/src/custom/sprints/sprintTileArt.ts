@@ -33,6 +33,8 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 
 /** Oklab distance past which two colours read as different ones, not one colour's shades. */
 const DISTINCT_COLOR = 0.1;
+/** The share of the ink a colour needs to count as one of the image's colours. */
+const SIGNIFICANT_SHARE = 0.04;
 /** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
@@ -102,8 +104,8 @@ export function readTileArt(pixels: TilePixels): TileArt {
       lab: [c.sum[0] / c.n, c.sum[1] / c.n, c.sum[2] / c.n] as const,
     }))
     .sort((p, q) => q.share - p.share);
-  const significant = list.filter((c) => c.share > 0.04);
-  let field: Cluster | undefined = list[0];
+  const significant = list.filter((c) => c.share > SIGNIFICANT_SHARE);
+  let field: Cluster = list[0]!;
 
   // A favicon that fills its box is its own tile; its field is the edge's colour, when flat.
   const ownTile = ink / ((x1 - x0 + 1) * (y1 - y0 + 1)) > 0.85;
@@ -132,25 +134,24 @@ export function readTileArt(pixels: TilePixels): TileArt {
       }
     }
   }
+  // The field is most of the ink: the tile or disc the mark sits on, or a transparent logo's main
+  // colour.
+  const fieldDominates = field.share > 0.3;
 
   const chromatic = significant.filter((c) => oklabChroma(c.lab) > 0.05);
   const hueGroups = new Set(
     chromatic.map((c) => Math.round((oklabHue(c.lab) + Math.PI) / (Math.PI / 4))),
   );
   // A mark with two or more colours of its own (tones of one hue count) would lose them as one
-  // white shape. `field` is the commonest colour even with no background, so a transparent logo
-  // needs three. Clusters close together are one colour split by the clustering grid; an edge
-  // blend between the field and a mark colour is not a colour of its own.
-  const offField = list.filter(
-    (c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR,
-  );
-  // On a field that is most of the ink (an app icon's dark square), a gradient mark's colours are
-  // each a sliver of the whole, so they are weighed against the mark's own ink instead.
+  // white shape; a transparent logo needs three (`field` is its commonest). Near clusters are one
+  // colour, edge blends with the field none. On a dominant field, colours are weighed against the
+  // mark's own ink: on a dark app-icon square each gradient band is a sliver of the whole.
+  const offField = list.filter((c) => distance(c.lab, field.lab) > DISTINCT_COLOR);
   const markInk = offField.reduce((sum, c) => sum + c.share, 0);
-  const onField = field !== undefined && field.share > 0.3 && markInk > 0.03;
-  const apart = offField.filter((c) => c.share > 0.04 || (onField && c.share / markInk > 0.04));
+  const markScale = fieldDominates && markInk > 0.03 ? markInk : 1;
+  const apart = offField.filter((c) => c.share / markScale > SIGNIFICANT_SHARE);
   const markColors = apart.filter(
-    (c) => field === undefined || !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
+    (c) => !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
   );
   const toned = markColors.some((c, i) =>
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
@@ -161,9 +162,10 @@ export function readTileArt(pixels: TilePixels): TileArt {
     hueGroups.size >= 4 ||
     (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);
 
-  // The tile's colour: the field's when it has one, else the most colourful sizeable cluster.
+  // The tile's colour, from the whole image: the field's when it has one, else the most colourful
+  // sizeable cluster.
   const base =
-    field !== undefined && oklabChroma(field.lab) > 0.05
+    oklabChroma(field.lab) > 0.05
       ? field.lab
       : ([...chromatic].sort(
           (p, q) => q.share * oklabChroma(q.lab) - p.share * oklabChroma(p.lab),
@@ -171,7 +173,7 @@ export function readTileArt(pixels: TilePixels): TileArt {
 
   if (busy) return { kind: "art", base, ownTile };
 
-  if (field !== undefined && field.share > 0.3) {
+  if (fieldDominates) {
     const melted = new Float32Array(n);
     let left = 0;
     const [from, to] = ownTile ? [0.1, 0.2] : [0.07, 0.16];

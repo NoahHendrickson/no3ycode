@@ -119,9 +119,12 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("art");
   });
 
-  it("shows a gradient mark on a dark app-icon square as it is", () => {
-    // A ring a fifth of the icon, its colour running blue to pink to orange across it, on a dark
-    // square: each band of the gradient is a sliver of the whole image.
+  it.each([
+    ["square", () => true],
+    ["disc", (r: number) => r <= 64],
+  ])("shows a gradient mark on a dark %s as it is", (_, inField) => {
+    // A ring, its colour running blue to pink to orange across it, on a dark app-icon square or a
+    // disc: each band of the gradient is a sliver of the whole image.
     const stops: Rgba[] = [
       [42, 134, 255, 255],
       [228, 129, 248, 255],
@@ -135,7 +138,8 @@ describe("readTileArt", () => {
     const art = readTileArt(
       image(128, (x, y) => {
         const r = Math.hypot(x + 0.5 - 64, y + 0.5 - 64);
-        return r >= 30 && r <= 44 ? gradient((x - 20) / 88) : [28, 28, 28, 255];
+        if (r >= 30 && r <= 44) return gradient((x - 20) / 88);
+        return inField(r) ? [28, 28, 28, 255] : CLEAR;
       }),
     );
     expect(art.kind).toBe("art");
