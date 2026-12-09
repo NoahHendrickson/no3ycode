@@ -117,9 +117,9 @@ const CONNECTED_NODES = [
   "323-1260",
   "327-732",
   "327-886",
-  // Nov 26 sync: one Provider mark set for every provider, split draft starters.
+  // Nov 26 sync: one Provider mark set for every provider; Dec 9: the Starter card set.
   "299-6887",
-  "507-12656",
+  "563-11362",
 ];
 
 describe("fork guard: fork-figma-code-connect", () => {

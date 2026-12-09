@@ -13,7 +13,13 @@
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { KeyboardEvent, MouseEvent } from "react";
 
-import { resolveBranchToolbarValue, type EnvMode } from "~/components/BranchToolbar.logic";
+import {
+  resolveBranchToolbarValue,
+  type EnvironmentOption,
+  type EnvMode,
+} from "~/components/BranchToolbar.logic";
+import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { readLocalApi } from "~/localApi";
 
 import { projectBranchUrl } from "./branchLinks";
@@ -65,8 +71,10 @@ export function ThreadContextReadout(props: {
   readonly branch: string | null;
   readonly inWorktree: boolean;
   readonly variant: ThreadContextReadoutVariant;
+  /** The machine the thread runs on, or null to leave it unnamed. */
+  readonly environment: Pick<EnvironmentOption, "label" | "machine"> | null;
 }) {
-  const { branch } = props;
+  const { branch, environment } = props;
   const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
   const branchUrl = branch ? projectBranchUrl(props.project.repositoryIdentity, branch) : null;
   const copyBranch = () => {
@@ -100,6 +108,24 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
+      {environment ? (
+        <SharedTooltipTrigger
+          render={
+            <span
+              data-fork-context-chip="environment"
+              data-composer-context-control
+              data-testid="thread-environment-readout"
+              className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-48 shrink-0`}
+            />
+          }
+          label={environment.label}
+        >
+          <EnvironmentMachineIcon kind={environment.machine} className="size-3 shrink-0" />
+          <span className="min-w-0 truncate @max-[560px]/composer-surface:sr-only">
+            {environment.label}
+          </span>
+        </SharedTooltipTrigger>
+      ) : null}
       {props.variant === "branch" ? null : (
         <span
           data-fork-context-chip="project"

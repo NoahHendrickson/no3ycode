@@ -22,12 +22,13 @@ const READOUT: ReadoutProps = {
   branch: "t3/design-lint-stories",
   inWorktree: false,
   variant: "project-and-branch",
+  environment: null,
 };
 
 /** The composer with the thread's project and branch read out above its prompt. */
 function Readout(props: ReadoutProps) {
   return (
-    <div className="w-[736px] max-w-full">
+    <div className="@container/composer-surface w-[736px] max-w-full">
       <StoryComposer prompt="Ask anything" context={<ThreadContextReadout {...props} />} />
     </div>
   );
@@ -49,7 +50,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /** On a branch, in a worktree, and outside git, where only the project shows. A thread opened in a
-    sprint's, coordinator's or workflow's panel shows only its branch, on a branch and in a worktree. */
+    sprint's, coordinator's or workflow's panel shows only its branch, on a branch and in a worktree.
+    Once more than one machine is linked, the machine the thread runs on leads the row. */
 export const Readouts: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
@@ -57,6 +59,7 @@ export const Readouts: Story = {
       <Readout {...READOUT} />
       <Readout {...READOUT} inWorktree />
       <Readout {...READOUT} branch={null} />
+      <Readout {...READOUT} environment={{ label: "MacBook Pro", machine: "laptop" }} />
       <Readout {...READOUT} variant="branch" />
       <Readout {...READOUT} variant="branch" inWorktree />
     </Stack>

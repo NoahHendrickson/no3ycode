@@ -7,6 +7,7 @@ import {
   oklabChroma,
   oklabHue,
   rgbToOklab,
+  type SprintFaviconTileKind,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 
@@ -63,8 +64,9 @@ interface Cluster {
 
 /** What the tile draws from these pixels. A colour field the favicon sits on (its own tile or
     disc) melts away and what is left is the white mark; a one-colour logo keeps its outline; art
-    with many hues, or a full square with no flat edge, is shown as it is. */
-export function readTileArt(pixels: TilePixels): TileArt {
+    with many hues, or a full square with no flat edge, is shown as it is. The owner's `markKind`
+    overrides the guess. */
+export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind): TileArt {
   const { width, height, data } = pixels;
   const n = width * height;
   const labs: Array<Oklab | undefined> = Array.from({ length: n });
@@ -176,7 +178,8 @@ export function readTileArt(pixels: TilePixels): TileArt {
           (p, q) => q.share * oklabChroma(q.lab) - p.share * oklabChroma(p.lab),
         )[0]?.lab ?? null);
 
-  if (busy) return { kind: "art", base, ownTile };
+  const kind = markKind ?? (busy ? "art" : "glyph");
+  if (kind === "art") return { kind: "art", base, ownTile };
 
   if (fieldDominates) {
     const melted = new Float32Array(n);

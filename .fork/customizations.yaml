@@ -3928,7 +3928,11 @@
     read-only at the context row's left, the worktree mark in place of the branch glyph when it
     runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
     chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
-    context (custom/ThreadContextReadout threadContextReadoutVariant). On narrow composers
+    context (custom/ThreadContextReadout threadContextReadoutVariant). Once more than one
+    machine is linked, the readout (both variants) leads with the machine the thread runs on (its
+    machine icon and name, ChatView's activeEnvironmentOption), a broader rule than the strip's
+    shouldShowEnvironmentIndicator (owner's pick); below a 560px composer only the icon shows, the
+    name in its tooltip. On narrow composers
     the control row wraps so the left context slot never gets squeezed
     off-screen; while collapsed
     on mobile or showing mobile pending answers, the in-vessel context slot is
@@ -11597,11 +11601,14 @@
     favicon art. A one-colour favicon becomes a white mark on its colour; busy art,
     or a mark with two or more colours of its own on its tile or disc (three on a
     transparent favicon; tones of one hue count, anti-aliased edges don't), is
-    shown as it is. A folder with a favicon never gets an acronym; the
-    monogram is only for sprints with no favicon. The web client makes the tile
-    when the sprint is created and remakes it once a session when it is missing,
-    from an older generator, or its favicon changed. It is stored as `icon.json`
-    in the sprint folder, so web and iOS draw the same tile. Sprint rows and the
+    shown as it is. That guess is the default; the tile picker's Art control
+    (White or Original, neither pressed = the guess) overrides it, and the pick,
+    like the fill and art size, survives a remake. A folder with a favicon never
+    gets an acronym; the monogram is only for sprints with no favicon. The web
+    client makes the tile when the sprint is created and remakes it once a
+    session when it is missing, from an older generator, or its favicon changed.
+    It is stored as `icon.json` in the sprint folder, so web and iOS draw the
+    same tile. Sprint rows and the
     stage header lead with the tile; the repo line keeps the folder favicon. A
     sprint's stage header sits 12px from its edges (plus the safe area on web) and always shows the title
     chevron.
