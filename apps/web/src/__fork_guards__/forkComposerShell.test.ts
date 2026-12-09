@@ -3,7 +3,6 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import type { EnvironmentId } from "@t3tools/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -26,7 +25,6 @@ import {
 import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
 import {
   resolveThreadContextBranch,
-  resolveThreadContextEnvironment,
   ThreadContextReadout,
   threadContextReadoutVariant,
 } from "../custom/ThreadContextReadout";
@@ -315,6 +313,7 @@ describe("fork guard: fork-composer-shell", () => {
         branch: "t3/child",
         inWorktree: true,
         variant: "branch",
+        environment: null,
       }),
     );
     expect(markup).not.toContain('data-testid="thread-project-readout"');
@@ -323,25 +322,17 @@ describe("fork guard: fork-composer-shell", () => {
   });
 
   it("names the thread's machine once more than one machine is linked", () => {
-    const machine = (id: string) => ({
-      environmentId: id as EnvironmentId,
-      label: id,
-      serverConfig: null,
-    });
-    const [mac, pc] = [machine("env-mac"), machine("env-pc")];
-    expect(resolveThreadContextEnvironment([mac], mac.environmentId)).toBeNull();
-    const environment = resolveThreadContextEnvironment([mac, pc], pc.environmentId);
-    expect(environment).toEqual({ label: "env-pc", machine: "server" });
     expect(chatView).toContain(
-      "environment={resolveThreadContextEnvironment(environments, activeProject.environmentId)}",
+      "environment={environments.length > 1 ? activeEnvironmentOption : null}",
     );
+    const name = "env-pc";
     const markup = renderToStaticMarkup(
       createElement(ThreadContextReadout, {
         project: { title: "no3ycode", repositoryIdentity: null },
         branch: "main",
         inWorktree: false,
         variant: "project-and-branch",
-        environment,
+        environment: { label: name, machine: "server" },
       }),
     );
     expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeGreaterThan(-1);

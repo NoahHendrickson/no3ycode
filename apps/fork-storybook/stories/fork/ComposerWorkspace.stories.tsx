@@ -22,6 +22,7 @@ const READOUT: ReadoutProps = {
   branch: "t3/design-lint-stories",
   inWorktree: false,
   variant: "project-and-branch",
+  environment: null,
 };
 
 /** The composer with the thread's project and branch read out above its prompt. */

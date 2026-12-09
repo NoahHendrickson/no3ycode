@@ -10,16 +10,14 @@
  * `data-fork-context-chip`, so the row's CSS paints them like the draft's
  * interactive chips.
  */
-import type { EnvironmentPresentation } from "@t3tools/client-runtime/connection";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import {
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-  resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
 import type { KeyboardEvent, MouseEvent } from "react";
 
-import { resolveBranchToolbarValue, type EnvMode } from "~/components/BranchToolbar.logic";
+import {
+  resolveBranchToolbarValue,
+  type EnvironmentOption,
+  type EnvMode,
+} from "~/components/BranchToolbar.logic";
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { readLocalApi } from "~/localApi";
@@ -51,26 +49,6 @@ export function resolveThreadContextBranch(input: {
   });
 }
 
-export interface ThreadContextEnvironment {
-  readonly label: string;
-  readonly machine: EnvironmentMachineKind;
-}
-
-/** The machine a thread runs on, named only once more than one machine is linked. */
-export function resolveThreadContextEnvironment(
-  environments: readonly (Pick<EnvironmentPresentation, "serverConfig"> & {
-    readonly environmentId: EnvironmentId;
-    readonly label: string;
-  })[],
-  environmentId: EnvironmentId,
-): ThreadContextEnvironment | null {
-  if (environments.length < 2) return null;
-  const environment = environments.find((candidate) => candidate.environmentId === environmentId);
-  return environment
-    ? { label: environment.label, machine: resolveEnvironmentMachineKind(environment.serverConfig) }
-    : null;
-}
-
 export type ThreadContextReadoutVariant = "project-and-branch" | "branch";
 
 /**
@@ -93,11 +71,10 @@ export function ThreadContextReadout(props: {
   readonly branch: string | null;
   readonly inWorktree: boolean;
   readonly variant: ThreadContextReadoutVariant;
-  /** From resolveThreadContextEnvironment. */
-  readonly environment?: ThreadContextEnvironment | null;
+  /** The machine the thread runs on, or null to leave it unnamed. */
+  readonly environment: Pick<EnvironmentOption, "label" | "machine"> | null;
 }) {
-  const { environment } = props;
-  const { branch } = props;
+  const { branch, environment } = props;
   const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
   const branchUrl = branch ? projectBranchUrl(props.project.repositoryIdentity, branch) : null;
   const copyBranch = () => {
