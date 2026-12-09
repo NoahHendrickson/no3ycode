@@ -38,9 +38,15 @@ const DISTINCT_COLOR = 0.1;
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
 
+const rgbOf = new WeakMap<Oklab, readonly [number, number, number]>();
 const toRgb = (lab: Oklab) => {
-  const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255] as const;
+  let rgb = rgbOf.get(lab);
+  if (rgb === undefined) {
+    const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
+    rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    rgbOf.set(lab, rgb);
+  }
+  return rgb;
 };
 
 /** Whether `p` is a mix of `a` and `b` in sRGB, as an anti-aliased edge between them is. */
@@ -154,29 +160,34 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
   );
   // A mark whose own colours point several ways round the hue wheel, as a gradient's do, is art
   // however thinly each colour is spread: their chroma-weighted hues cancel out. A shadow keeps its
-  // colour's hue, and edge blends with the field are left out, so neither adds a direction.
-  const markHues = list.filter(
-    (c) =>
-      field === undefined ||
-      (distance(c.lab, field.lab) > DISTINCT_COLOR &&
-        !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab))),
-  );
-  const markSum = (value: (c: Cluster) => number) =>
-    markHues.reduce((total, c) => total + c.share * value(c), 0);
-  const markChroma = markSum((c) => oklabChroma(c.lab));
-  const manyHues =
-    markChroma > 0.05 * markSum(() => 1) &&
-    Math.hypot(
-      markSum((c) => c.lab[1]),
-      markSum((c) => c.lab[2]),
-    ) <
-      0.7 * markChroma;
+  // colour's hue, and blends of the field with any mark colour are left out, so neither adds one.
+  // Checked last: it compares every pair of the mark's clusters.
+  const manyHues = () => {
+    const offField = list.filter(
+      (c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR,
+    );
+    const markHues = offField.filter(
+      (c) =>
+        field === undefined || !offField.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
+    );
+    const markSum = (value: (c: Cluster) => number) =>
+      markHues.reduce((total, c) => total + c.share * value(c), 0);
+    const markChroma = markSum((c) => oklabChroma(c.lab));
+    return (
+      markChroma > 0.05 * markSum(() => 1) &&
+      Math.hypot(
+        markSum((c) => c.lab[1]),
+        markSum((c) => c.lab[2]),
+      ) <
+        0.7 * markChroma
+    );
+  };
   const busy =
     toned ||
-    manyHues ||
     (ownTile && !flatEdge && significant.length >= 3) ||
     hueGroups.size >= 4 ||
-    (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);
+    (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6) ||
+    manyHues();
 
   // The tile's colour: the field's when it has one, else the most colourful sizeable cluster.
   const base =

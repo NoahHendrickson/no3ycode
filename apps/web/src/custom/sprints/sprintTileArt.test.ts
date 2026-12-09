@@ -116,6 +116,7 @@ describe("readTileArt", () => {
 
   it.each([
     ["ring on blue", [47, 91, 255], 3],
+    ["ring on purple", [80, 0, 255], 3],
     ["disc on purple", [80, 0, 255], 0],
   ])("keeps a 16px yellow %s as one mark", (_, field, inner) => {
     // The edge between complementary colours runs through other hues; 4×4 supersampled, read at
