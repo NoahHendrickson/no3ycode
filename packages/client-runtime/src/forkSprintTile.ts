@@ -203,7 +203,12 @@ export function sprintTileToDraw(
       : decodeSprintTile(file.contents);
   if (stored === null) return sprintMonogramTile(title);
   if (stored.kind !== "monogram") return stored;
-  return { ...sprintMonogramTile(title), fill: stored.fill, markScale: stored.markScale };
+  return {
+    ...sprintMonogramTile(title),
+    fill: stored.fill,
+    markScale: stored.markScale,
+    markKind: stored.markKind,
+  };
 }
 
 function withAlpha(hex: string, alpha: number): string {

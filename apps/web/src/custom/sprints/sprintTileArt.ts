@@ -166,7 +166,8 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
           (p, q) => q.share * oklabChroma(q.lab) - p.share * oklabChroma(p.lab),
         )[0]?.lab ?? null);
 
-  if (markKind === undefined ? busy : markKind === "art") return { kind: "art", base, ownTile };
+  const kind = markKind ?? (busy ? "art" : "glyph");
+  if (kind === "art") return { kind: "art", base, ownTile };
 
   if (field !== undefined && field.share > 0.3) {
     const melted = new Float32Array(n);

@@ -168,7 +168,8 @@ export function SprintTilePicker(props: {
           />
           <T>Custom colour…</T>
         </label>
-        {tile.kind === "monogram" ? null : (
+        {/* A monogram has no favicon to show, unless a pick made nothing and must be undone. */}
+        {tile.kind === "monogram" && tile.markKind === undefined ? null : (
           <div className="mt-2 flex items-center gap-1 pl-1">
             <span className="flex-1 text-xs font-medium text-muted-foreground">
               <T>Art</T>
