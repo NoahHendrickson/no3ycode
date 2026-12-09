@@ -153,22 +153,24 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
   );
   // A mark whose own colours point several ways round the hue wheel, as a gradient's do, is art
-  // however thinly each colour is spread: their chroma-weighted hues cancel out. A shadow or an
-  // anti-aliased edge keeps its colour's hue, so it never adds a direction.
-  let markChroma = 0;
-  let markA = 0;
-  let markB = 0;
-  let markInk = 0;
-  for (let i = 0; i < n; i++) {
-    const lab = labs[i];
-    if (lab === undefined || alpha[i]! < 0.5) continue;
-    if (field !== undefined && distance(lab, field.lab) <= DISTINCT_COLOR) continue;
-    markChroma += oklabChroma(lab);
-    markA += lab[1];
-    markB += lab[2];
-    markInk++;
-  }
-  const manyHues = markChroma > 0.05 * markInk && Math.hypot(markA, markB) < 0.7 * markChroma;
+  // however thinly each colour is spread: their chroma-weighted hues cancel out. A shadow keeps its
+  // colour's hue, and edge blends with the field are left out, so neither adds a direction.
+  const markHues = list.filter(
+    (c) =>
+      field === undefined ||
+      (distance(c.lab, field.lab) > DISTINCT_COLOR &&
+        !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab))),
+  );
+  const markSum = (value: (c: Cluster) => number) =>
+    markHues.reduce((total, c) => total + c.share * value(c), 0);
+  const markChroma = markSum((c) => oklabChroma(c.lab));
+  const manyHues =
+    markChroma > 0.05 * markSum(() => 1) &&
+    Math.hypot(
+      markSum((c) => c.lab[1]),
+      markSum((c) => c.lab[2]),
+    ) <
+      0.7 * markChroma;
   const busy =
     toned ||
     manyHues ||

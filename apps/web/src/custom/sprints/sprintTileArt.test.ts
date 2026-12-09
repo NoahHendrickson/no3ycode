@@ -114,6 +114,27 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("glyph");
   });
 
+  it.each([
+    ["ring on blue", [47, 91, 255], 3],
+    ["disc on purple", [80, 0, 255], 0],
+  ])("keeps a 16px yellow %s as one mark", (_, field, inner) => {
+    // The edge between complementary colours runs through other hues; 4×4 supersampled, read at
+    // 16× without smoothing.
+    const pixel = (x: number, y: number): Rgba => {
+      let yellow = 0;
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const r = Math.hypot(x + (sx + 0.5) / 4 - 8, y + (sy + 0.5) / 4 - 8);
+          if (r >= inner && r <= 4) yellow++;
+        }
+      }
+      const mix = (from: number, to: number) => Math.round(from + ((to - from) * yellow) / 16);
+      return [mix(field[0]!, 255), mix(field[1]!, 255), mix(field[2]!, 0), 255];
+    };
+    const art = readTileArt(image(256, (x, y) => pixel(Math.floor(x / 16), Math.floor(y / 16))));
+    expect(art.kind).toBe("glyph");
+  });
+
   it("keeps a one-colour logo's outline", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 8, 10, 24, 22) ? [230, 80, 40, 255] : CLEAR)),
