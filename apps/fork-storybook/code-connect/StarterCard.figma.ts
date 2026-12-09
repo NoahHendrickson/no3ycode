@@ -3,8 +3,7 @@
 // component=StarterCard
 import figma from "figma";
 
-// Kind=Split agent is SplitDraftStarters' card, Kind=Sprint is SprintEmptyConversation's; each
-// passes its own starters, and a row hands its prompt back to be added to the composer.
+// Its caller passes the starters; a row hands its prompt back to be added to the composer.
 export default {
   example: figma.tsx`<StarterCard starters={starters} onPick={insertStarter} />`,
   imports: ['import { StarterCard } from "~/custom/StarterCard";'],
