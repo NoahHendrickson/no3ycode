@@ -87,6 +87,30 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("glyph");
   });
 
+  it("keeps a 16px white mark's edge with its shadow out of its colours", () => {
+    // A white disc with a black shadow 1px down and right on a blue tile, 4×4 supersampled, read
+    // at 16× without smoothing: the grey where the two meet is a sizeable block.
+    const blue: Rgba = [47, 91, 255, 255];
+    const pixel = (x: number, y: number): Rgba => {
+      const sum = [0, 0, 0];
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const [px, py] = [x + (sx + 0.5) / 4, y + (sy + 0.5) / 4];
+          const color =
+            Math.hypot(px - 8, py - 8) <= 4
+              ? [255, 255, 255]
+              : Math.hypot(px - 9, py - 9) <= 4
+                ? [0, 0, 0]
+                : blue;
+          for (let i = 0; i < 3; i++) sum[i]! += color[i]!;
+        }
+      }
+      return [Math.round(sum[0]! / 16), Math.round(sum[1]! / 16), Math.round(sum[2]! / 16), 255];
+    };
+    const art = readTileArt(image(256, (x, y) => pixel(Math.floor(x / 16), Math.floor(y / 16))));
+    expect(art.kind).toBe("glyph");
+  });
+
   it("keeps a one-colour logo's outline", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 8, 10, 24, 22) ? [230, 80, 40, 255] : CLEAR)),
