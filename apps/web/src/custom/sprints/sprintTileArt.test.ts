@@ -63,14 +63,19 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("glyph");
   });
 
-  it("keeps a white mark with a drop shadow as one mark", () => {
-    // A white square on a blue tile, its shadow fading from 80% black over 12px, offset 6px.
+  it.each([
+    // Fading from 80% black over 12px, offset 6px.
+    ["soft", (d: number) => 0.8 * Math.max(0, 1 - d / 12), 6],
+    // Solid black, offset 4px.
+    ["hard", (d: number) => (d === 0 ? 1 : 0), 4],
+  ])("keeps a white mark with a %s drop shadow as one mark", (_, dark, offset) => {
     const blue: Rgba = [47, 91, 255, 255];
     const art = readTileArt(
       image(128, (x, y) => {
         if (inBox(x, y, 44, 44, 84, 84)) return [255, 255, 255, 255];
-        const d = Math.hypot(Math.max(50 - x, 0, x - 89), Math.max(50 - y, 0, y - 89));
-        const shade = 1 - 0.8 * Math.max(0, 1 - d / 12);
+        const [x0, x1] = [44 + offset, 83 + offset];
+        const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(x0 - y, 0, y - x1));
+        const shade = 1 - dark(d);
         return [
           Math.round(blue[0] * shade),
           Math.round(blue[1] * shade),

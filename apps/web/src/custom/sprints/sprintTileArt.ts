@@ -150,9 +150,9 @@ export function readTileArt(pixels: TilePixels): TileArt {
   const offField = list.filter((c) => distance(c.lab, field.lab) > DISTINCT_COLOR);
   const markInk = offField.reduce((sum, c) => sum + c.share, 0);
   const markScale = fieldDominates && markInk > 0.03 ? markInk : 1;
-  const apart = offField.filter(
-    (c) => c.share / (isBlend(c.lab, field.lab, BLACK) ? 1 : markScale) > SIGNIFICANT_SHARE,
-  );
+  const isShade = (c: Cluster) =>
+    distance(c.lab, BLACK) < DISTINCT_COLOR || isBlend(c.lab, field.lab, BLACK);
+  const apart = offField.filter((c) => c.share / (isShade(c) ? 1 : markScale) > SIGNIFICANT_SHARE);
   const markColors = apart.filter(
     (c) => !apart.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
   );
