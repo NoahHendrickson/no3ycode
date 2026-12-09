@@ -1,4 +1,5 @@
 import { msg } from "gt-react";
+import { trimMessageText } from "@t3tools/shared/model";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
@@ -136,7 +137,10 @@ async function submitQueuedRunEdit(input: {
 }): Promise<string | null> {
   const { environmentId, draftTarget, editing, content } = input;
   /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
-  const editText = appendDesignChangeRun(content.prompt.trim(), editing.forkDesignChangeRun);
+  const editText = appendDesignChangeRun(
+    trimMessageText(content.prompt),
+    editing.forkDesignChangeRun,
+  );
   /* fork:end fork-design-mode */
   const newAttachments = [...content.images, ...content.files];
   const uploadFiles = async (files: ReadonlyArray<ComposerFileAttachment>) => {

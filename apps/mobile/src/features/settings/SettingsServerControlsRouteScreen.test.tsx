@@ -51,6 +51,9 @@ vi.mock("./components/SourceControlProvidersSection", () => ({
 }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({}) }));
+// fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign
+vi.mock("../../../fork/no3yBottomNavEnabled", () => ({ useNo3yBottomNavEnabled: () => false }));
+// fork:end no3y-mobile-redesign
 vi.mock("../../state/session", () => ({
   readEnvironmentScope: () => true,
   useEnvironmentsWithScope: () =>

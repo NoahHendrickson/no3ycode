@@ -21,6 +21,7 @@ export const REWORDED: Readonly<Record<string, string>> = {
   "Project folder": "Folder",
   // Settings search keywords.
   "beta folders project tree classic sidebar": "beta folders tree classic sidebar",
+  "project folders": "folders",
   "Project folder updated": "Folder updated",
   "Change project folder": "Change folder",
   " under the Add project folder, like ": " under the Add folder base directory, like ",

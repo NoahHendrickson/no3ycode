@@ -6,6 +6,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
+import { threadTitleMatchesQuery } from "@t3tools/client-runtime/state/thread-search";
 import { AsyncResult } from "effect/reactivity";
 import {
   ChevronDownIcon,
@@ -57,9 +58,6 @@ import {
 import { msg, T, useGT, useLocale, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { m } from "../../i18n/messages";
 
-/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { ScheduledRelativeLabel } from "~/custom/scheduled/ScheduledRelativeLabel";
-/* fork:end fork-bots */
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
@@ -68,6 +66,7 @@ import { requestConfirmDialog } from "../../confirmDialog";
 import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { ScheduledRelativeLabel } from "./ScheduledRelativeLabel";
 import {
   useEnvironment,
   useEnvironmentHttpBaseUrl,
@@ -347,11 +346,6 @@ function Field({
     </div>
   );
 }
-
-/* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
-   Lives in custom/scheduled/ScheduledRelativeLabel.tsx, which Storybook draws without this page. */
-export { ScheduledRelativeLabel };
-/* fork:end fork-bots */
 
 function deliveryOutcomeVariant(outcome: string) {
   if (outcome === "accepted") return "success";
@@ -1384,10 +1378,9 @@ function ScheduledTaskDestination({
     currentThreadId: threadId,
     query,
   });
-  const search = query.trim().toLocaleLowerCase();
   const items: ReadonlyArray<string> = [
-    ...(search ? [] : [NEW_THREAD_DESTINATION]),
-    ...(threadId !== null && currentLabel.toLocaleLowerCase().includes(search) ? [threadId] : []),
+    ...(query.trim() ? [] : [NEW_THREAD_DESTINATION]),
+    ...(threadId !== null && threadTitleMatchesQuery(currentLabel, query) ? [threadId] : []),
     ...threads.map((row) => row.id),
   ];
   const handleOpenChange = (next: boolean) => {

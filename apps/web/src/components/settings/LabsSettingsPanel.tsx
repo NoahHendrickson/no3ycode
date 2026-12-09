@@ -39,6 +39,9 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt`Beta`}>
         <BoringSidebarRow />
+        {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+            No Thread groups row: our projects do that job, and our sidebar draws no groups. */}
+        {/* fork:end fork-sprints */}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <LinkedEnvironmentsRow />

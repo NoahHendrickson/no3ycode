@@ -5,6 +5,7 @@ import { Pressable } from "react-native";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
+import type { ComposerMediaSource } from "../../lib/composerImages";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
 import {
@@ -18,16 +19,17 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { useNo3yStashMenu } from "../../../fork/No3yPromptStashSheet";
 /* fork:end no3y-prompt-stash */
 
-const ATTACHMENT_MENU_ACTIONS: MenuAction[] = [
+const MEDIA_MENU_ACTIONS: MenuAction[] = [
+  { id: "camera", title: msg("Take Photo"), image: "camera" },
   { id: "photos", title: msg("Photo Library"), image: "photo" },
-  { id: "files", title: msg("Choose Files"), image: "folder" },
 ];
+const FILES_MENU_ACTION: MenuAction = { id: "files", title: msg("Choose Files"), image: "folder" };
 
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
   readonly size?: "regular" | "large";
   readonly supportsFiles: boolean;
-  readonly onPickMedia: () => Promise<void>;
+  readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
   readonly onPickFiles: () => Promise<void>;
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   readonly no3yStash?: { readonly draftKey: string; readonly projectTitle: string | null };
@@ -48,7 +50,6 @@ export function ComposerAttachmentButton(props: {
       icon={PlusIcon}
       leading
       disabled={props.disabled}
-      onPress={props.supportsFiles ? undefined : () => void props.onPickMedia()}
     />
   ) : (
     /* fork:end no3y-mobile-redesign */
@@ -58,7 +59,6 @@ export function ComposerAttachmentButton(props: {
       accessibilityState={{ disabled: props.disabled }}
       className="size-[44px] shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-50"
       disabled={props.disabled}
-      onPress={props.supportsFiles ? undefined : () => void props.onPickMedia()}
     >
       <SymbolView
         name="plus"
@@ -70,26 +70,24 @@ export function ComposerAttachmentButton(props: {
     </Pressable>
   );
 
+  const actions = props.supportsFiles
+    ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
+    : MEDIA_MENU_ACTIONS;
+  const pick = (id: string) => {
+    if (id === "camera") void props.onPickMedia("camera");
+    else if (id === "photos") void props.onPickMedia("library");
+    else if (id === "files") void props.onPickFiles();
+  };
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  if (
-    no3yCard &&
-    NATIVE_LIQUID_GLASS_SUPPORTED &&
-    !props.disabled &&
-    (stashMenu || props.supportsFiles)
-  ) {
+  if (no3yCard && NATIVE_LIQUID_GLASS_SUPPORTED && !props.disabled) {
     return (
       <No3yComposerMenuButton
         // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
         accessibilityLabel="Add attachment"
         icon={PlusIcon}
-        actions={[
-          ...(props.supportsFiles ? ATTACHMENT_MENU_ACTIONS : ATTACHMENT_MENU_ACTIONS.slice(0, 1)),
-          ...(stashMenu?.actions ?? []),
-        ]}
+        actions={[...actions, ...(stashMenu?.actions ?? [])]}
         onPressAction={(id) => {
-          if (stashMenu?.handle(id)) return;
-          if (id === "photos") void props.onPickMedia();
-          else if (id === "files") void props.onPickFiles();
+          if (!stashMenu?.handle(id)) pick(id);
         }}
       />
     );
@@ -103,14 +101,9 @@ export function ComposerAttachmentButton(props: {
         // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
         accessibilityLabel="Add attachment"
         accessibilityRole="button"
-        actions={[
-          ...(props.supportsFiles ? ATTACHMENT_MENU_ACTIONS : ATTACHMENT_MENU_ACTIONS.slice(0, 1)),
-          ...stashMenu.actions,
-        ]}
+        actions={[...actions, ...stashMenu.actions]}
         onPressAction={({ nativeEvent }) => {
-          if (stashMenu.handle(nativeEvent.event)) return;
-          if (nativeEvent.event === "photos") void props.onPickMedia();
-          else if (nativeEvent.event === "files") void props.onPickFiles();
+          if (!stashMenu.handle(nativeEvent.event)) pick(nativeEvent.event);
         }}
       >
         {button}
@@ -118,7 +111,7 @@ export function ComposerAttachmentButton(props: {
     );
   }
   /* fork:end no3y-prompt-stash */
-  if (props.disabled || !props.supportsFiles) {
+  if (props.disabled) {
     return button;
   }
 
@@ -127,14 +120,8 @@ export function ComposerAttachmentButton(props: {
       accessible
       accessibilityLabel={gt`Add attachment`}
       accessibilityRole="button"
-      actions={ATTACHMENT_MENU_ACTIONS.map((action) => ({ ...action, title: m(action.title) }))}
-      onPressAction={({ nativeEvent }) => {
-        if (nativeEvent.event === "photos") {
-          void props.onPickMedia();
-        } else if (nativeEvent.event === "files") {
-          void props.onPickFiles();
-        }
-      }}
+      actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
+      onPressAction={({ nativeEvent }) => pick(nativeEvent.event)}
     >
       {button}
     </Menu>

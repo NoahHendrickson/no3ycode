@@ -59,7 +59,7 @@ import { forkTopbarHeight } from "../fork/ForkTopbarHeightState.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
 
-const TITLEBAR_HEIGHT = 40;
+const WINDOWS_TITLEBAR_HEIGHT = 40;
 
 class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyError>()(
   "ContextMenuImageCopyError",
@@ -70,7 +70,7 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
   }
 }
 // Match --workspace-topbar-height in apps/web/src/index.css; native macOS buttons stay 14 points at any zoom.
-const MACOS_WORKSPACE_TOPBAR_HEIGHT = 52;
+const WORKSPACE_TOPBAR_HEIGHT = 52;
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
 /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
    21, not upstream's 16: the red light centres on the sidebar's nav icons
@@ -104,7 +104,7 @@ export function syncMacosWindowButtons(window: Electron.BrowserWindow): void {
     /* fork:end fork-sidebar-chrome */
     y: Math.round(
       /* fork:begin fork-basic-theme — see .fork/customizations.yaml#fork-basic-theme */
-      ((forkTopbarHeight(window) ?? MACOS_WORKSPACE_TOPBAR_HEIGHT) *
+      ((forkTopbarHeight(window) ?? WORKSPACE_TOPBAR_HEIGHT) *
         /* fork:end fork-basic-theme */
         window.webContents.getZoomFactor()) /
         2 -
@@ -369,7 +369,7 @@ function getWindowTitleBarOptions(
          52 / 2 - 7 = 19: the 14pt lights centre on the 52px header's axis. */
       trafficLightPosition: {
         x: MACOS_WINDOW_BUTTON_X,
-        y: MACOS_WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS,
+        y: WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS,
       },
       /* fork:end fork-sidebar-chrome */
     };
@@ -379,7 +379,7 @@ function getWindowTitleBarOptions(
     titleBarStyle: "hidden",
     titleBarOverlay: {
       color: TITLEBAR_COLOR,
-      height: TITLEBAR_HEIGHT,
+      height: platform === "win32" ? WINDOWS_TITLEBAR_HEIGHT : WORKSPACE_TOPBAR_HEIGHT,
       symbolColor: shouldUseDarkColors ? TITLEBAR_DARK_SYMBOL_COLOR : TITLEBAR_LIGHT_SYMBOL_COLOR,
     },
   };

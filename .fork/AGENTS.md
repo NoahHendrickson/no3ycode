@@ -146,8 +146,8 @@ and are unaffected.
 ## Verify before pushing
 
 The git hooks run CI's lint checks for you, in every worktree (`core.hooksPath=.vite-hooks`). A
-commit runs fmt, lint, knip and the fork lints (`lint-owned.mjs`, `design-lint.mjs --check`) on
-what it stages. A push runs `vp run check:changed`, which adds typecheck, the tests beside your
+commit runs fmt, lint and the fork lints (`lint-owned.mjs`, `design-lint.mjs --check`) on what it
+stages. A push runs `vp run check:changed`, which adds knip, typecheck, the tests beside your
 changes and, for web changes, the guard suite; run it yourself first and the push reuses its
 result. A hook failure is a CI failure caught early: fix it, never `--no-verify`. A worktree
 without dependencies can't commit until you run `vp i`. Also run the fork resolver tests

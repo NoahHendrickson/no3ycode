@@ -14,8 +14,23 @@ import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/
 import { derivePendingUserInputProgress } from "~/pendingUserInput";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { isEditableFocused } from "~/lib/editableFocus";
+import { isMacPlatform } from "~/lib/utils";
 import { type PendingUserInput } from "~/session-logic";
 import { useOwnsGlobalInput } from "./splitThreads/splitPaneContext";
+
+/** The digit a modifier picks with while the composer, where a bare digit types, has focus, by
+    upstream's rule: Option+digit, plus Control+digit on macOS, never the numpad; a macOS layout where
+    Option+digit types printable ASCII keeps typing. */
+function answerBoxShortcutDigit(event: globalThis.KeyboardEvent): number {
+  if (event.metaKey || event.shiftKey) return Number.NaN;
+  const isMac = isMacPlatform(navigator.platform);
+  const optionDigit = event.altKey && !event.ctrlKey;
+  const controlDigit = event.ctrlKey && !event.altKey && isMac;
+  if (!optionDigit && !controlDigit) return Number.NaN;
+  if (optionDigit && isMac && /^[!-/:-~]$/.test(event.key)) return Number.NaN;
+  const match = /^Digit([1-9])$/.exec(event.code);
+  return match ? Number(match[1]) : Number.NaN;
+}
 
 export function useComposerPendingUserInputCard({
   prompt,
@@ -63,28 +78,38 @@ export function useComposerPendingUserInputCard({
     latestRef.current.onToggleOption(questionId, optionValue);
   };
 
-  // Number keys 1-9 pick options when focus is outside editable fields: multi-select toggles
-  // in place, single-select selects. Only the pane that owns window input takes them
+  // Number keys 1-9 pick options when focus is outside editable fields, and with a modifier in the
+  // composer: multi-select toggles in place, single-select selects. Only the pane that owns window input takes them
   // (focused in a split, not behind Settings or Usage: fork-split-threads).
   const ownsInput = useOwnsGlobalInput();
+  const shortcutOptionCount =
+    numberKeys && activeQuestion && !responseDisabled && ownsInput
+      ? Math.min(activeQuestion.options.length, 9)
+      : 0;
   useEffect(() => {
-    if (!numberKeys) return;
-    if (!activeQuestion || responseDisabled || !ownsInput) return;
+    if (!activeQuestion || shortcutOptionCount === 0) return;
     const handler = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented) return;
       const target = event.target;
-      // Editable focus includes shadow-root inputs and role="textbox", as in upstream's panel.
-      if (isInSideChatPane(target) || isEditableFocused(target)) return;
-      // A digit typed into a menu, dialog or popup stays there, as upstream's panel does.
-      if (
-        target instanceof HTMLElement &&
-        target.closest(
-          '[role="dialog"], [aria-modal="true"], [role="menu"], [role="combobox"], [data-slot$="popup"]',
-        )
-      ) {
-        return;
+      if (isInSideChatPane(target)) return;
+      let digit: number;
+      if (target instanceof Element && target.closest('[data-testid="composer-editor"]') !== null) {
+        digit = answerBoxShortcutDigit(event);
+      } else {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        // Editable focus includes shadow-root inputs and role="textbox", as in upstream's panel.
+        if (isEditableFocused(target)) return;
+        // A digit typed into a menu, dialog or popup stays there, as upstream's panel does.
+        if (
+          target instanceof HTMLElement &&
+          target.closest(
+            '[role="dialog"], [aria-modal="true"], [role="menu"], [role="combobox"], [data-slot$="popup"]',
+          )
+        ) {
+          return;
+        }
+        digit = Number.parseInt(event.key, 10);
       }
-      const digit = Number.parseInt(event.key, 10);
       if (Number.isNaN(digit) || digit < 1 || digit > 9) return;
       const optionIndex = digit - 1;
       if (optionIndex >= activeQuestion.options.length) return;
@@ -96,12 +121,13 @@ export function useComposerPendingUserInputCard({
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [activeQuestion, responseDisabled, handleOptionSelection, ownsInput, numberKeys]);
+  }, [activeQuestion, shortcutOptionCount, handleOptionSelection]);
 
   return {
     progress,
     activeQuestion,
     responseDisabled,
+    shortcutOptionCount,
     handleOptionSelection,
   } as const;
 }

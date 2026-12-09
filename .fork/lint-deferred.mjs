@@ -34,13 +34,13 @@ export const DEFERRED_LINT_RULES = [
   ["react/exhaustive-effect-dependencies", 3],
   // Sidebar.tsx's context-menu callbacks list upstream's regenerateThreadTitle (2026-11-13 sync).
   ["react/memo-dependencies", 11],
-  ["react/refs", 15],
+  ["react/refs", 13],
   ["react/set-state-in-effect", 4],
   // +2 in the 2026-11-22 sync: Sidebar.tsx's route-departure callbacks for upstream's settle fix.
   ["t3code/no-manual-memo", 123],
   ["t3code/no-outset-state-indicators", 4],
   // Section dividers in the vendored design-mode engine, kept verbatim for re-syncs.
-  ["t3code/no-low-value-comments", 791],
+  ["t3code/no-low-value-comments", 789],
   ["t3code/no-raw-resize-observer", 3],
   // Upstream rules new in the 2026-10-28 sync; fork code predates them.
   ["react/preserve-manual-memoization", 1],

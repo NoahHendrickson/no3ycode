@@ -7,7 +7,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { T } from "gt-react";
 
-import { requestCustomSnooze } from "~/components/CustomSnoozeDialog";
+import { requestCustomSnooze } from "~/components/customSnoozeDialogStore";
 import {
   pickSnoozePreset,
   resolveSnoozePresets,
