@@ -222,7 +222,9 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
+      [data-fork-thread-row],
       [data-fork-chrome-row],
+      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -262,7 +264,9 @@
   &
     :is([data-sidebar-version="v2"], [data-app-modal], [data-fork-bot-threads-list])
     :is(
+      [data-fork-thread-row],
       [data-fork-chrome-row],
+      li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
       li[data-fork-status-section-header]
@@ -271,15 +275,6 @@
   & [data-slot="command-item"],
   & [data-fork-model-picker="list"] > label {
     border-radius: var(--fork-flat-radius);
-  }
-
-  /* Thread rows and split pairs take the row corner unless Glass's 3D selected thread sets the
-     list's own (below). */
-  &
-    :is([data-sidebar-version="v2"], [data-app-modal])
-    :is([data-fork-thread-row], li[data-fork-split-pair] > ul) {
-    border-radius: var(--fork-thread-radius, var(--fork-flat-radius));
-    corner-shape: var(--fork-thread-corner, superellipse(1.6));
   }
 
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
@@ -530,6 +525,11 @@
   & li[data-fork-thread-shape="shelf"] {
     --fork-thread-radius: var(--fork-flat-radius);
     --fork-thread-corner: superellipse(1.6);
+  }
+
+  & :is([data-fork-thread-row], li[data-fork-split-pair] > ul) {
+    border-radius: var(--fork-thread-radius);
+    corner-shape: var(--fork-thread-corner);
   }
 
   & [data-fork-thread-row][aria-current="page"] {
