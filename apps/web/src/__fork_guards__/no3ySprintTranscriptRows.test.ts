@@ -46,7 +46,7 @@ describe("no3y-sprint-transcript-rows", () => {
   it("answers a thread's request in the feed, which holds still meanwhile", () => {
     expect(feed).toContain("<No3yRequestRow listId={entry.id} request={entry.request}");
     expect(feed).toContain("answering: no3yAnswering !== null,");
-    expect(feed).toMatch(/onScrollBeginDrag=[\s\S]{0,400}no3yHold\.scrolled\(\);/u);
+    expect(feed).toMatch(/onScrollBeginDrag=[\s\S]{0,600}no3yHold\.scrolled\(\);/u);
     // Built in the feed instead of this hook, the host breaks React Compiler's memoized list props.
     expect(feed).toContain("const no3yFeedHost = useNo3yFeedHost(");
   });

@@ -32,20 +32,20 @@ function canCoordinate(shell: CoordinatorShell): boolean {
 }
 
 /** The threads that still get the "needs input" line at a coordinator's timeline end: all but its
-    own delegate_task children whose open request is a question, which is their card in its
-    conversation. Side chats, nested delegates and approvals keep their line. */
+    own delegate_task children whose open request is a question, which has a card in its
+    conversation. A child's wait on a sign-in link is no request, so it keeps its line. */
 export function coordinatorChildInputs<
   T extends {
     readonly id: string;
     readonly lineage: CoordinatorShell["lineage"];
     readonly hasPendingApprovals: boolean;
-    readonly hasPendingUserInput: boolean;
+    readonly source: { readonly pendingRuntimeRequest?: { readonly kind: string } | null };
   },
 >(coordinatorId: string, children: ReadonlyArray<T>): ReadonlyArray<T> {
   return children.filter(
     (child) =>
       child.hasPendingApprovals ||
-      !child.hasPendingUserInput ||
+      child.source.pendingRuntimeRequest?.kind !== "user_input" ||
       !isForkDelegatedTaskChildOf(child, coordinatorId),
   );
 }

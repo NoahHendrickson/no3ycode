@@ -107,11 +107,14 @@ export function composerBackgroundWorkItems(
 }
 
 /** The first index from which every token is a redirection, or null when the command has none. */
-function redirectionTailStart(tokens: ReadonlyArray<string>): number | null {
+function redirectionTailStart(
+  tokens: ReadonlyArray<string>,
+  redirections: ReadonlyMap<number, boolean>,
+): number | null {
   for (let start = 1; start < tokens.length; start++) {
     let index = start;
     while (index < tokens.length) {
-      const next = shell.indexAfterShellRedirection(tokens, index);
+      const next = shell.indexAfterShellRedirection(tokens, index, redirections);
       if (next === null || next > tokens.length) break;
       index = next;
     }
@@ -155,8 +158,9 @@ export function glanceCommandLabel(command: string): string {
   // The tokenizer reads a quote inside `$(...)` as closing the outer one, so a redirect-looking
   // word there could be quoted text.
   if (label.includes("$(") || label.includes("`")) return label;
-  const tokens = shell.tokenizeShellCommand(label);
-  const start = tokens === null ? null : redirectionTailStart(tokens);
+  const redirections = new Map<number, boolean>();
+  const tokens = shell.tokenizeShellCommand(label, redirections);
+  const start = tokens === null ? null : redirectionTailStart(tokens, redirections);
   if (tokens === null || start === null) return label;
   const kept = JSON.stringify(tokens.slice(0, start));
   // Drop whole words from the end until what is left reads as exactly the kept tokens.

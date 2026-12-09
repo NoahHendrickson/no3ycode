@@ -13,9 +13,11 @@ import { replaceComposerContextReferences } from "@t3tools/shared/composerContex
 import type {
   ChatAttachment as ContractChatAttachment,
   EnvironmentId,
+  KeybindingShortcut,
   RunId,
   ThreadId,
 } from "@t3tools/contracts";
+import { trimMessageText } from "@t3tools/shared/model";
 import {
   ArrowUpIcon,
   ChevronDownIcon,
@@ -42,6 +44,7 @@ import { InboxDownloadIcon, PencilEditIcon, QueueIcon } from "./icons/lucide-hug
 
 import { useAssetUrls } from "~/assets/assetUrls";
 import { m } from "~/i18n/messages";
+import { formatShortcutLabel } from "~/keybindings";
 import { MAX_STASH_ENTRIES } from "~/promptStashStore";
 import { assetEnvironment } from "~/state/assets";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
@@ -108,7 +111,7 @@ export function ForkQueuedRunsBanner({
   ...props
 }: {
   readonly ref?: Ref<QueuedRunsControlHandle>;
-  readonly steerShortcutLabel?: string | null;
+  readonly steerShortcut?: KeybindingShortcut | null;
   readonly editShortcutLabel?: string | null;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -280,8 +283,9 @@ export function ForkQueuedRunsBanner({
   useImperativeHandle(ref, () => ({
     steerNext(repeat) {
       const next = queued[0];
-      if (!next || !canSendRun(next.run.freshContext === true)) return false;
-      // Keep the chord while Stop settles or the message is being edited, or the composer takes it as a line break.
+      if (!next) return optimisticQueued.length > 0;
+      // Keep the chord whenever a queued head exists, even if blocked or being edited,
+      // so it cannot fall through to submit the composer draft or insert a line break.
       if (
         next.run.id === props.editingRunId ||
         !canSendRun(next.run.freshContext === true, next.stopBlocksPromotion)
@@ -419,12 +423,14 @@ export function ForkQueuedRunsBanner({
                 designChanges.blocks.length > 0
                   ? `${designChanges.blocks.length} design change${designChanges.blocks.length === 1 ? "" : "s"}`
                   : null;
-              const previewText = composerFileLinksToPlainText(
-                replaceComposerContextReferences(
-                  designChanges.promptText,
-                  (reference) => reference.label,
+              const previewText = trimMessageText(
+                composerFileLinksToPlainText(
+                  replaceComposerContextReferences(
+                    designChanges.promptText,
+                    (reference) => reference.label,
+                  ),
                 ),
-              ).trim();
+              );
               const rowRunId = item.runId;
               const rowServerIndex = item.serverIndex;
               const isEditing = rowRunId !== null && rowRunId === props.editingRunId;
@@ -598,7 +604,7 @@ export function ForkQueuedRunsBanner({
                             <TooltipPopup>
                               {!canSendRun(item.freshContext)
                                 ? "There is no active run to steer"
-                                : `${workflow?.canSendNow ? "Start a turn with this message" : workflow?.promoteSkipsCompaction ? "Skip compaction and send this message" : "Send as a steer instead"}${item.serverIndex === 0 && props.steerShortcutLabel ? ` (${props.steerShortcutLabel})` : ""}`}
+                                : `${workflow?.canSendNow ? "Start a turn with this message" : workflow?.promoteSkipsCompaction ? "Skip compaction and send this message" : "Send as a steer instead"}${item.serverIndex === 0 && props.steerShortcut ? ` (${formatShortcutLabel(props.steerShortcut)})` : ""}`}
                             </TooltipPopup>
                           </Tooltip>
                         )}

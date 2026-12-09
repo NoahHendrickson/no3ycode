@@ -35,7 +35,7 @@ describe("no3y-media-attachment-no-chip", () => {
       /serializeComposerMessageForServer\(\s*\/\* fork:begin[^\n]*\*\/\s*restoreAttachmentOnlyBootstrapPrompt\(\s*queuedMessage\.text,\s*prepared\.attachments\.length > 0,\s*\)/u,
     );
     expect(delivery).toMatch(
-      /serializeComposerMessageForServer\(\s*\/\* fork:begin[^\n]*\*\/\s*restoreAttachmentOnlyBootstrapPrompt\(\s*queuedMessage\.text\.trim\(\),\s*prepared\.attachments\.length > 0,\s*\)/u,
+      /serializeComposerMessageForServer\(\s*\/\* fork:begin[^\n]*\*\/\s*restoreAttachmentOnlyBootstrapPrompt\(\s*trimMessageText\(queuedMessage\.text\),\s*prepared\.attachments\.length > 0,\s*\)/u,
     );
   });
 

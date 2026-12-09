@@ -558,8 +558,8 @@ describe("fork guard: design mode", () => {
     expect(queuedEdit).toContain("store.setPrompt(target, forkQueuedEdit.promptText);");
     expect(queuedEdit).toContain("originalText: forkQueuedEdit.promptText,");
     expect(queuedEdit).toContain("forkDesignChangeRun: forkQueuedEdit.run,");
-    expect(queuedEdit).toContain(
-      "const editText = appendDesignChangeRun(content.prompt.trim(), editing.forkDesignChangeRun);",
+    expect(queuedEdit).toMatch(
+      /const editText = appendDesignChangeRun\(\s*trimMessageText\(content\.prompt\),\s*editing\.forkDesignChangeRun,\s*\);/u,
     );
     expect(queuedEdit).toContain(
       "text: restoreAttachmentOnlyBootstrapPrompt(editText, uploads.length > 0),",

@@ -638,7 +638,7 @@ describe("fork guard: fork-composer-shell", () => {
     ).toMatch(/color:\s*inherit/u);
     // #N inherits through upstream's tone wrapper; a reshaped badge regrays it.
     expect(readSibling("../components/ThreadStatusIndicators.tsx")).toMatch(
-      /toneClassName\)\}>\s*<Icon[^>]*\/>\s*<span className="max-w-16 truncate">\{text\}<\/span>/u,
+      /toneClassName\)\}>\s*<Icon[^>]*\/>\s*<span className=\{cn\("truncate", capText && "max-w-16"\)\}>\{text\}<\/span>/u,
     );
     const grow = rules.find(
       (rule) =>

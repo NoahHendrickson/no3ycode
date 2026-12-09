@@ -1,4 +1,5 @@
 export * from "./baseSchemas.ts";
+export * from "./canonicalDigest.ts";
 export * from "./assistantCitations.ts";
 export * from "./composerContext.ts";
 export * from "./composerContextClipboard.ts";
@@ -86,3 +87,5 @@ export * from "./clientRpcPermissions.ts";
 /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
 export * from "./githubPrAutomation.ts";
 /* fork:end fork-github-pr-automation */
+
+export * from "./readAloud.ts";

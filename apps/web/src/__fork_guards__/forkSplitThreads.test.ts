@@ -106,7 +106,7 @@ describe("fork guard: fork-split-threads", () => {
       /fork:begin fork-split-threads[\s\S]*?if \(!embedded && !ownsGlobalInput\) return;[\s\S]*?composer\.stash/u,
     );
     expect(questionCard).toContain(
-      "if (!activeQuestion || responseDisabled || !ownsInput) return;",
+      "numberKeys && activeQuestion && !responseDisabled && ownsInput",
     );
   });
 

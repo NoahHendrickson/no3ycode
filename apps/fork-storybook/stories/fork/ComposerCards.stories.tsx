@@ -382,6 +382,15 @@ function seedQueue() {
   appAtomRegistry.mount(atom);
 }
 
+const STEER_SHORTCUT = {
+  key: "enter",
+  metaKey: false,
+  ctrlKey: false,
+  shiftKey: false,
+  altKey: false,
+  modKey: true,
+};
+
 function QueuedRuns({ editing = false }: { editing?: boolean }) {
   seedQueue();
   const [expanded, setExpanded] = useState(true);
@@ -397,7 +406,7 @@ function QueuedRuns({ editing = false }: { editing?: boolean }) {
         onCancelEdit={noop}
         expanded={expanded}
         onExpandedChange={setExpanded}
-        steerShortcutLabel="⌘↵"
+        steerShortcut={STEER_SHORTCUT}
         editShortcutLabel="↑"
       />
     </AppAtomRegistryProvider>

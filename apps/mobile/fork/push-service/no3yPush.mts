@@ -16,7 +16,7 @@ import {
 } from "@t3tools/contracts";
 import {
   projectThreadAwarenessV2,
-  subagentAwaitsUser,
+  subagentUserWait,
   type AgentAwarenessState,
   type ProjectThreadAwarenessV2Input,
   type SubagentRequestAwareness,
@@ -427,14 +427,14 @@ function pendingSubagentRequest(
   let pending: SubagentRequestAwareness | null = null;
   for (const childId of tracker.waitingSubagents) {
     const child = tracker.threads.get(childId);
-    const request = child?.pendingRuntimeRequest;
-    if (child === undefined || request == null) continue;
+    const wait = child === undefined ? null : subagentUserWait(child);
+    if (child === undefined || wait === null) continue;
     if (topLevelThreadId(tracker, child) !== topLevelId) continue;
     if (pending === null || DateTime.isGreaterThan(child.updatedAt, pending.updatedAt)) {
       pending = {
-        requestId: request.id,
+        requestId: wait.id,
         updatedAt: child.updatedAt,
-        waitsForInput: request.kind === "user_input",
+        waitsForInput: wait.waitsForInput,
       };
     }
   }
@@ -456,7 +456,7 @@ export function observeThread(tracker: Tracker, thread: ObservedThread, silent: 
     return;
   }
   // A subagent has no row of its own: its wait alerts on its top-level thread.
-  const waiting = thread.archivedAt === null && subagentAwaitsUser(thread);
+  const waiting = thread.archivedAt === null && subagentUserWait(thread) !== null;
   const wasWaiting = tracker.waitingSubagents.has(thread.id);
   if (waiting) tracker.waitingSubagents.add(thread.id);
   else tracker.waitingSubagents.delete(thread.id);
@@ -511,6 +511,16 @@ function shellSilentReason(
   return null;
 }
 
+/** The thread's own wait only the user can end (a sign-in link). subagentUserWait reads just
+    those marks from a side chat, so this borrows its id, which changes when a new wait starts. */
+function ownUserWaitId(thread: ObservedThread) {
+  return subagentUserWait({
+    ...thread,
+    pendingRuntimeRequest: null,
+    lineage: { ...thread.lineage, sideChat: true },
+  })?.id;
+}
+
 function observeListedThread(
   tracker: Tracker,
   thread: ObservedThread,
@@ -519,7 +529,10 @@ function observeListedThread(
 ) {
   const subagent = pendingSubagentRequest(tracker, thread.id);
   const state = awareness(tracker, thread, subagent);
-  const key = alertKey(state, thread.pendingRuntimeRequest?.id ?? subagent?.requestId ?? null);
+  const key = alertKey(
+    state,
+    thread.pendingRuntimeRequest?.id ?? ownUserWaitId(thread) ?? subagent?.requestId ?? null,
+  );
   // Like the relay, settling a thread during the hold doesn't take back its finish.
   if (
     key === null &&

@@ -53,7 +53,8 @@ export function createSidebarV2ListMotion(list: HTMLUListElement) {
     },
     /** Before a drop: rows slide from where the drag left them, transforms included. */
     release() {
-      motion.release();
+      // No section label appears above this list while a row drags.
+      motion.release(0);
       releasing = true;
     },
     suspend() {

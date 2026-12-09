@@ -56,25 +56,22 @@ interface ThreadFindTimeline {
   readonly navigate: () => void;
 }
 
-/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-// One slot per thread: split panes each attach a timeline, and the last to re-render must not
-// take find away from the focused pane.
-const attachedTimelines = new Map<string, ThreadFindTimeline>();
+// One per mounted timeline, as a side chat shows its own beside the thread's.
+const attachedTimelines = new Set<ThreadFindTimeline>();
 
 function timelineFor(threadKey: string): ThreadFindTimeline | null {
-  return attachedTimelines.get(threadKey) ?? null;
+  let found: ThreadFindTimeline | null = null;
+  for (const timeline of attachedTimelines) if (timeline.threadKey === threadKey) found = timeline;
+  return found;
 }
 
 /** Attaches the timeline showing a thread; returns the detach. */
 export function attachThreadFindTimeline(timeline: ThreadFindTimeline): () => void {
-  attachedTimelines.set(timeline.threadKey, timeline);
+  attachedTimelines.add(timeline);
   return () => {
-    if (attachedTimelines.get(timeline.threadKey) === timeline) {
-      attachedTimelines.delete(timeline.threadKey);
-    }
+    attachedTimelines.delete(timeline);
   };
 }
-/* fork:end fork-split-threads */
 
 function readThreadFindPosition(threadKey: string, query: string): ThreadFindStart | undefined {
   return timelineFor(threadKey)?.readPosition(query);
