@@ -374,8 +374,7 @@
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
     "hash": "ee366ec7a55c46b2",
-    "node": null,
-    "reason": "predates kit node recording"
+    "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
     "hash": "0ae0fcbaf29d8c79",
