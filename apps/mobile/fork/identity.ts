@@ -67,13 +67,14 @@ export function no3yVariant<V extends UpstreamVariant>(
   };
 }
 
-/** The app icon's tile colour. */
-export const NO3Y_LAUNCH_TEAL = "#00DECE";
+/** The app icon's tile and mark colours. */
+export const NO3Y_ICON_TILE_COLOR = "#FF5353";
+export const NO3Y_ICON_MARK_COLOR = "#BEFF25";
 /** Drawn at this width (30pt a cell), centred, the frame the JS overlay's first frame matches. */
 export const NO3Y_SPLASH_IMAGE_WIDTH = 150;
 const NO3Y_SPLASH_IMAGE = "./fork/assets/no3y-splash-mark.png";
 
-// The iOS launch screen shows the white pixel mark on NO3Y_LAUNCH_TEAL; Android keeps upstream's.
+// The iOS launch screen shows the pixel mark in the app icon's colours; Android keeps upstream's.
 function withNo3ySplash(plugins: ExpoConfig["plugins"]): ExpoConfig["plugins"] {
   return plugins?.map((plugin) => {
     if (!Array.isArray(plugin) || plugin[0] !== "expo-splash-screen") return plugin;
@@ -81,7 +82,7 @@ function withNo3ySplash(plugins: ExpoConfig["plugins"]): ExpoConfig["plugins"] {
     const ios = {
       image: NO3Y_SPLASH_IMAGE,
       imageWidth: NO3Y_SPLASH_IMAGE_WIDTH,
-      backgroundColor: NO3Y_LAUNCH_TEAL,
+      backgroundColor: NO3Y_ICON_TILE_COLOR,
     };
     return [
       plugin[0],

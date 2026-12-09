@@ -46,12 +46,12 @@ it.each([
   });
   expect(config.owner).toBeUndefined();
   expect(config.updates).toEqual({ enabled: false });
-  // The launch screen is the white pixel mark on the app icon's teal, where the launch overlay starts.
+  // The launch screen is the pixel mark in the app icon's colours, where the launch overlay starts.
   expect(pluginOptions(config, "expo-splash-screen")).toMatchObject({
     image: "./fork/assets/no3y-splash-mark.png",
     imageWidth: 150,
-    backgroundColor: "#00DECE",
-    dark: { image: "./fork/assets/no3y-splash-mark.png", backgroundColor: "#00DECE" },
+    backgroundColor: "#FF5353",
+    dark: { image: "./fork/assets/no3y-splash-mark.png", backgroundColor: "#FF5353" },
   });
   expect(config.extra?.eas?.projectId).toBeUndefined();
   // Native permission copy is read before Metro's rename runs.

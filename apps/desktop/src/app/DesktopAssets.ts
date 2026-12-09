@@ -63,7 +63,7 @@ const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(func
 
 // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
 // Fork art in place of upstream's tables; on darwin dev this is the runtime dock icon.
-// Dev keeps the orange art so installed variants stay distinguishable; the fork ships no
+// Dev keeps the lime art so installed variants stay distinguishable; the fork ships no
 // per-channel ico/universal variants. Only the values and directory segment are fork-owned.
 const sourceTreeIconFileNames = {
   dev: {

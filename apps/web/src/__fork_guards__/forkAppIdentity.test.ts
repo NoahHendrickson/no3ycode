@@ -168,9 +168,9 @@ describe("fork guard: fork-app-identity", () => {
     );
     expect(windowsIco.readUInt32BE(ico256Offset + 16)).toBe(256);
 
-    // Dev (`vp run dev`) serves apps/web/public — the orange apple-touch family
-    // there, while packaged builds stamp the teal production family above.
-    // Favicons keep the teal tile in dev too, so dev serves the production set.
+    // Dev (`vp run dev`) serves apps/web/public — the lime apple-touch family
+    // there, while packaged builds stamp the coral production family above.
+    // Favicons keep the coral tile in dev too, so dev serves the production set.
     for (const [source, target] of [
       ["assets/fork/n3-web-favicon.ico", "apps/web/public/favicon.ico"],
       ["assets/fork/n3-web-favicon-16x16.png", "apps/web/public/favicon-16x16.png"],
@@ -199,7 +199,7 @@ describe("fork guard: fork-app-identity", () => {
     const developmentIcon = JSON.parse(
       read("assets/fork/dev-app-icon.icon/icon.json"),
     ) as IconComposerProject;
-    expect(developmentIcon.fill?.solid).toBe("srgb:1.00000,0.41569,0.00000,1.00000");
+    expect(developmentIcon.fill?.solid).toBe("srgb:0.74510,1.00000,0.14510,1.00000");
     for (const icon of [productionIcon, developmentIcon]) {
       // Glass would smear the mark's pixel cells, so only the tile takes it.
       expect(icon.groups[0]?.layers[0]).toMatchObject({
@@ -208,18 +208,18 @@ describe("fork guard: fork-app-identity", () => {
       });
       expect(icon.groups[0]?.translucency?.enabled).toBe(true);
     }
-    // Production is the Figma #00DECE tile (no3y-code 100:3180); development stays a solid orange tile.
-    expect(productionIcon.fill?.solid).toBe("srgb:0.00000,0.87059,0.80784,1.00000");
+    // Production is the Figma #FF5353 tile (Wallpapers 593:15577); development swaps its two colours.
+    expect(productionIcon.fill?.solid).toBe("srgb:1.00000,0.32549,0.32549,1.00000");
     expect(productionIcon.groups).toHaveLength(1);
     expect(developmentIcon.groups).toHaveLength(1);
 
     const mark = read("assets/fork/app-icon.icon/Assets/mark.svg");
     expect(mark).toContain('viewBox="0 0 1024 1024"');
     expect(mark).toContain(`d="${markPath(227, 114)}"`);
-    expect(
-      NodeFS.readFileSync(NodePath.join(repoRoot, "assets/fork/dev-app-icon.icon/Assets/mark.svg")),
-    ).toEqual(
-      NodeFS.readFileSync(NodePath.join(repoRoot, "assets/fork/app-icon.icon/Assets/mark.svg")),
+    expect(mark).toContain('fill="#BEFF25"');
+    // The same drawing in coral.
+    expect(read("assets/fork/dev-app-icon.icon/Assets/mark.svg")).toBe(
+      mark.replace('fill="#BEFF25"', 'fill="#FF5353"'),
     );
 
     const pngDimensions = (relativePath: string) => {
@@ -234,9 +234,9 @@ describe("fork guard: fork-app-identity", () => {
 
   it("shows the fork's own icon beside this repo's project", () => {
     expect(JSON.parse(read("t3.json")).iconPath).toBe("assets/fork/n3-project-icon.svg");
-    // The white mark on its teal tile, also the favicon rasters' source.
+    // The lime mark on its coral tile, also the favicon rasters' source.
     const projectIcon = read("assets/fork/n3-project-icon.svg");
-    expect(projectIcon).toContain('fill="#00DECE"');
+    expect(projectIcon).toContain('fill="#FF5353"');
     expect(projectIcon).toContain(`d="${markPath(6, 4)}"`);
   });
 

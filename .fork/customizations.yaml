@@ -443,7 +443,7 @@
     first V2 launch carries the fork's drafts over and never upstream's.
     The fork presents as "no3y Code": bundle id com.t3tools.t3code.fork,
     installs as "no3y Code.app", ships no3y-Code-* artifacts, packages the
-    white pixel mark from assets/fork on all three platforms (plus web splash
+    pixel mark from assets/fork on all three platforms (plus web splash
     and favicon), and keeps all filesystem state under ~/.t3-fork. The bundle
     id and the base directory are the stable identities and must never change
     across display renames; display strings are safe to rename precisely
@@ -478,13 +478,14 @@
     points at the fork's own constant instead of upstream's "T3 Code". Splash and favicon also ship from assets/fork (copied into
     apps/web/public for local/dev and into the packaged desktop client at
     build time via FORK_WEB_ICON_ASSETS + the shared applyWebIconOverrides
-    path). The app icon and favicon are the white pixel mark (Figma no3y-code
-    1qVCaK2XuosbVJtYqa3n0n 100:3180): 13 squares on a 5x5 grid, traced as one
+    path). The app icon and favicon are the pixel mark (Figma no3y-code
+    1qVCaK2XuosbVJtYqa3n0n 100:3180), lime #BEFF25 on coral #FF5353 (owner,
+    2026-12-08, Figma Wallpapers gTkJR0HHtaPzrWmgSYkC1g 593:15577): 13 squares on a 5x5 grid, traced as one
     outline (@t3tools/shared/forkNo3yMark) so touching squares leave no seams. The Icon Composer projects in
     assets/fork/app-icon.icon and assets/fork/dev-app-icon.icon are its
     app-icon source of truth, the mark placed as in that frame on a solid
-    tile: #00DECE teal for production, orange for development so installed
-    variants remain distinguishable in the Dock. Glass is off for the mark
+    tile: lime on coral for production, swapped to coral on lime for development
+    (owner's pick) so installed variants remain distinguishable in the Dock. Glass is off for the mark
     layer, which would smear the pixel cells; the tile still takes it. Every
     app-icon raster, including the Linux PNG, the Windows ICO, the 192/512
     installable web icons and the apps/web/public apple-touch and icon copies,
@@ -492,11 +493,11 @@
     only; `--check` reports stale files), so every packaged channel carries
     the same artwork. The macOS Dock exports add only a transparent outer
     canvas around the rendered artwork, matching the standard Mac icon
-    footprint. The local dev splash uses the orange family, while packaged
-    builds stamp the teal production family. The project icon
-    (assets/fork/n3-project-icon.svg) is the mark on a flat rounded teal tile,
+    footprint. The local dev splash uses the lime family, while packaged
+    builds stamp the coral production family. The project icon
+    (assets/fork/n3-project-icon.svg) is the mark on a flat rounded coral tile,
     slightly larger than in the app icon so its squares land on exactly 2 and
-    4 pixels at 16 and 32px; the tile stays because a bare white mark vanishes
+    4 pixels at 16 and 32px; the tile stays because a bare lime mark vanishes
     on light tabs. Web favicons are the same drawing. The n3-web-favicon* rasters (with
     apps/web/public copies) are rendered from it; export-icons.ts leaves
     them alone. The iOS launch screen shows the same mark
@@ -9500,8 +9501,8 @@
 
 - id: no3y-launch-mark
   intent: >
-    A cold launch of the no3y iPhone app opens on the app icon's white pixel
-    mark, 150pt wide (30pt a cell), on the icon's teal (#00DECE), in light and
+    A cold launch of the no3y iPhone app opens on the app icon's pixel
+    mark, 150pt wide (30pt a cell), in the icon's lime on its coral, in light and
     dark (owner, 2026-12-07; fork/identity.ts sets expo-splash-screen's iOS
     options). fork/assets/no3y-splash-mark.png is the mark at 3x. The JS
     overlay (fork/No3yLaunchMark.tsx, mounted in App.tsx) draws the same frame

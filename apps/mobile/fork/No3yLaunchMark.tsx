@@ -17,7 +17,7 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { NO3Y_LAUNCH_TEAL, NO3Y_SPLASH_IMAGE_WIDTH } from "./identity";
+import { NO3Y_ICON_MARK_COLOR, NO3Y_ICON_TILE_COLOR, NO3Y_SPLASH_IMAGE_WIDTH } from "./identity";
 import { createNo3yLaunchGate, NO3Y_LAUNCH_OUTRO_MS } from "./no3yLaunch";
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
@@ -75,7 +75,7 @@ function LaunchOverlay(props: { readonly onDone: (done: true) => void }) {
         StyleSheet.absoluteFill,
         {
           zIndex: 1000,
-          backgroundColor: NO3Y_LAUNCH_TEAL,
+          backgroundColor: NO3Y_ICON_TILE_COLOR,
           alignItems: "center",
           justifyContent: "center",
         },
@@ -84,7 +84,7 @@ function LaunchOverlay(props: { readonly onDone: (done: true) => void }) {
     >
       <Animated.View style={[{ width: size, height: size }, markStyle]}>
         <Svg width={size} height={size} viewBox="0 0 15 15">
-          <Path d={NO3Y_MARK_PATH} fill="white" />
+          <Path d={NO3Y_MARK_PATH} fill={NO3Y_ICON_MARK_COLOR} />
         </Svg>
       </Animated.View>
     </Animated.View>
