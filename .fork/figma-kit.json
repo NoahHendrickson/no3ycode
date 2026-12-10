@@ -377,7 +377,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "e026bbbb394976ac",
+    "hash": "9b0ba205fccf7473",
     "node": null,
     "reason": "New with the Projects grid (owner, 2026-12-10); the kit has no Projects grid yet"
   },

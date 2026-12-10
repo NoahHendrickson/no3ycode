@@ -5495,6 +5495,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           botWorkByKey={botWorkByKey}
           now={snoozeNow}
           activeThreadKey={routeRowThreadKey}
+          revealRef={revealActiveRow}
           onThreadClick={handleThreadClick}
           onContextMenu={handleThreadContextMenu}
         />

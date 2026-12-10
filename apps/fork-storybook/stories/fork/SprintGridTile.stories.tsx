@@ -89,7 +89,7 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   render: (args) => (
     <ul className="grid w-60 list-none grid-cols-4 gap-0.5 p-0">
-      <li className="contents">
+      <li className="flex min-w-0">
         <SprintGridTileView {...args} />
       </li>
     </ul>
@@ -101,7 +101,7 @@ export const States: Story = {
   render: () => (
     <ul className="grid w-60 list-none grid-cols-4 gap-0.5 p-0">
       {TILES.map((tile) => (
-        <li key={tile.title} className="contents">
+        <li key={tile.title} className="flex min-w-0">
           <SprintGridTileView {...tile} />
         </li>
       ))}
