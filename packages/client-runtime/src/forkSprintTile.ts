@@ -257,6 +257,11 @@ function darkFill(top: string): string {
   return `${sheen}, linear-gradient(180deg, ${lift}, ${top} 38%, ${top} 72%, ${lift})`;
 }
 
+/** The tile's corner radius in a theme at `height`, scaled from the 32px design. */
+export function sprintTileRadius(scheme: SprintTileScheme, height: number): number {
+  return (scheme === "dark" ? 10 : 7.2) * (height / 32);
+}
+
 /** The tile's fill, edge and corner radius in a theme, scaled from the 32px design, as CSS. CSS
     `box-shadow` syntax, which React Native's `boxShadow` also takes. */
 export function sprintTileLook(
@@ -271,13 +276,13 @@ export function sprintTileLook(
     return {
       background: darkFill(top),
       boxShadow: darkEdge(px),
-      borderRadius: 10 * u,
+      borderRadius: sprintTileRadius(scheme, height),
     };
   }
   return {
     background: `linear-gradient(180deg, ${top}, ${bottom})`,
     boxShadow: lightEdge(ink, px, u),
-    borderRadius: 7.2 * u,
+    borderRadius: sprintTileRadius(scheme, height),
   };
 }
 
@@ -334,4 +339,30 @@ export function sprintGridBadge<Kind extends SprintGridStatusKind>(
     case "connection":
       return null;
   }
+}
+
+/** The rounded hole a grid tile's mask cuts under its corner indicator (fork-sprints-grid,
+    no3y-projects-grid): the indicator's shape with `gap` all round, centred on `center` (from the
+    tile's top-left), in a masked box that has `edge` of room around the tile for its shadow. */
+export function sprintGridCutoutHole(input: {
+  readonly center: { readonly x: number; readonly y: number };
+  readonly shape: { readonly width: number; readonly height: number };
+  readonly gap: number;
+  readonly edge: number;
+}): {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rx: number;
+} {
+  const width = input.shape.width + input.gap * 2;
+  const height = input.shape.height + input.gap * 2;
+  return {
+    x: input.edge + input.center.x - width / 2,
+    y: input.edge + input.center.y - height / 2,
+    width,
+    height,
+    rx: height / 2,
+  };
 }

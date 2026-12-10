@@ -58,6 +58,33 @@ export function statusAccessibilityLabel(
   }
 }
 
+/** The share of its box a mark's glyph draws at: the bead ring fills it, the rest are drawn for a
+    16pt box. */
+export function statusGlyphShare(
+  kind: SidebarV2CardStatusKind | null,
+  idleMode?: "dot" | "draft",
+): number {
+  switch (kind) {
+    case "working":
+      return 1;
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+      return 13 / 16;
+    case "woke":
+      return 11 / 16;
+    case "done":
+    case "failed":
+    case "monitoring":
+    case "waiting":
+      return 10 / 16;
+    case "connection":
+    case null:
+      return idleMode === "draft" ? 11 / 16 : 10 / 16;
+  }
+}
+
 function statusGlyph(
   kind: SidebarV2CardStatusKind | null,
   idleMode: "dot" | "draft" | undefined,
@@ -67,20 +94,20 @@ function statusGlyph(
 ) {
   // Each mark is drawn for a 16pt box; scaling every measure keeps strokes in proportion.
   const scale = size / 16;
-  const dot = 10 * scale;
+  const glyph = size * statusGlyphShare(kind, idleMode);
   switch (kind) {
     case "working":
-      return <No3yBeadRing color={color} size={size} />;
+      return <No3yBeadRing color={color} size={glyph} />;
     case "approval":
     case "input":
     case "request":
     case "limited":
-      return <ProgressMark color={color} size={13 * scale} />;
+      return <ProgressMark color={color} size={glyph} />;
     case "woke":
       return (
         <SymbolView
           name="clock"
-          size={11 * scale}
+          size={glyph}
           tintColor={color}
           type="monochrome"
           weight="semibold"
@@ -93,9 +120,9 @@ function statusGlyph(
       return (
         <View
           style={{
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
+            width: glyph,
+            height: glyph,
+            borderRadius: glyph / 2,
             backgroundColor: color,
           }}
         />
@@ -105,7 +132,7 @@ function statusGlyph(
       return idleMode === "draft" ? (
         <SymbolView
           name="pencil"
-          size={11 * scale}
+          size={glyph}
           tintColor={palette.quietInk}
           type="monochrome"
           weight="medium"
@@ -113,9 +140,9 @@ function statusGlyph(
       ) : (
         <View
           style={{
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
+            width: glyph,
+            height: glyph,
+            borderRadius: glyph / 2,
             borderWidth: 1.25 * scale,
             borderColor: palette.statusIdleBorder,
           }}

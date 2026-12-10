@@ -9,6 +9,7 @@ import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
 import {
   SPRINT_TILE_ASPECT,
   sprintGridBadge,
+  sprintGridCutoutHole,
   type SprintGridPill,
   type SprintTileDrawn,
 } from "@t3tools/client-runtime/fork-sprint-tile";
@@ -101,11 +102,13 @@ function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
       : indicator.mark.mark === "dot"
         ? [12, 12]
         : [15, 15];
-  const holeW = w + GAP * 2;
-  const holeH = h + GAP * 2;
-  const x = EDGE + INDICATOR_X - holeW / 2;
-  const y = EDGE + INDICATOR_Y - holeH / 2;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><mask id='m'><rect width='${width}' height='${height}' fill='white'/><rect x='${x}' y='${y}' width='${holeW}' height='${holeH}' rx='${holeH / 2}' fill='black'/></mask><rect width='${width}' height='${height}' mask='url(%23m)'/></svg>`;
+  const hole = sprintGridCutoutHole({
+    center: { x: INDICATOR_X, y: INDICATOR_Y },
+    shape: { width: w, height: h },
+    gap: GAP,
+    edge: EDGE,
+  });
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><mask id='m'><rect width='${width}' height='${height}' fill='white'/><rect x='${hole.x}' y='${hole.y}' width='${hole.width}' height='${hole.height}' rx='${hole.rx}' fill='black'/></mask><rect width='${width}' height='${height}' mask='url(%23m)'/></svg>`;
   return `url("data:image/svg+xml,${svg}")`;
 }
 
