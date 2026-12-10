@@ -102,7 +102,7 @@ export function SprintGridTileView(props: {
   /** The working mark's phase. */
   readonly seed: string;
   readonly testId?: string;
-  readonly buttonRef?: ((button: HTMLButtonElement | null) => void) | undefined;
+  readonly buttonRef?: ((button: HTMLButtonElement | null) => (() => void) | undefined) | undefined;
   readonly onClick: (event: ReactMouseEvent) => void;
   readonly onContextMenu: (event: ReactMouseEvent) => void;
 }) {
@@ -187,7 +187,7 @@ function SprintGridTile(props: {
   readonly botWork: BotWork | null;
   readonly now: string;
   readonly isActive: boolean;
-  readonly revealRef: (row: HTMLElement, threadKey: string) => void;
+  readonly revealRef: (row: HTMLElement, threadKey: string) => (() => void) | undefined;
   readonly onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
   readonly onContextMenu: (
     threadRef: ScopedThreadRef,
@@ -230,9 +230,7 @@ function SprintGridTile(props: {
         testId={`sidebar-v2-sprint-tile-${sprint.id}`}
         buttonRef={
           props.isActive
-            ? (button) => {
-                if (button !== null) props.revealRef(button, threadKey);
-              }
+            ? (button) => (button === null ? undefined : props.revealRef(button, threadKey))
             : undefined
         }
         onClick={(event) => props.onThreadClick(event, threadRef)}
@@ -255,7 +253,7 @@ export function SidebarV2SprintsGrid(props: {
   readonly now: string;
   readonly activeThreadKey: string | null;
   /** Scrolls the open project's tile into view, as the cards do. */
-  readonly revealRef: (row: HTMLElement, threadKey: string) => void;
+  readonly revealRef: (row: HTMLElement, threadKey: string) => (() => void) | undefined;
   readonly onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
   readonly onContextMenu: (
     threadRef: ScopedThreadRef,

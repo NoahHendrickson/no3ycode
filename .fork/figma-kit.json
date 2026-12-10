@@ -377,9 +377,9 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "9b0ba205fccf7473",
+    "hash": "2eb4e7066d05b94c",
     "node": null,
-    "reason": "New with the Projects grid (owner, 2026-12-10); the kit has no Projects grid yet"
+    "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
     "hash": "0ae0fcbaf29d8c79",
