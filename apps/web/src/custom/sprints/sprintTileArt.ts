@@ -154,20 +154,21 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
   );
   // A gradient's colours point several ways round the hue wheel, so their chroma-weighted hues
-  // cancel out however thinly each is spread. Only read on a neutral field (or none): there a mark's
-  // shadows and edges keep its hue, where a coloured field's hue would mix into them.
-  const markHues =
+  // cancel out however thinly each is spread. Only read on a neutral field (or none), and only over
+  // coloured clusters: a mark's shadows and edges then keep its hue or carry next to none.
+  const mark =
     field === undefined || oklabChroma(field.lab) <= 0.05
       ? list.filter((c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR)
       : [];
-  const markSum = (value: (c: Cluster) => number) =>
-    markHues.reduce((total, c) => total + c.share * value(c), 0);
-  const markChroma = markSum((c) => oklabChroma(c.lab));
+  const markHues = mark.filter((c) => oklabChroma(c.lab) > 0.05);
+  const markSum = (clusters: readonly Cluster[], value: (c: Cluster) => number) =>
+    clusters.reduce((total, c) => total + c.share * value(c), 0);
+  const markChroma = markSum(markHues, (c) => oklabChroma(c.lab));
   const manyHues =
-    markChroma > 0.05 * markSum(() => 1) &&
+    markChroma > 0.05 * markSum(mark, () => 1) &&
     Math.hypot(
-      markSum((c) => c.lab[1]),
-      markSum((c) => c.lab[2]),
+      markSum(markHues, (c) => c.lab[1]),
+      markSum(markHues, (c) => c.lab[2]),
     ) <
       HUE_SPREAD * markChroma;
   const busy =
