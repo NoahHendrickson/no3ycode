@@ -115,22 +115,31 @@ describe("readTileArt", () => {
   });
 
   it.each([
-    ["ring on blue", [47, 91, 255], 3],
-    ["ring on purple", [80, 0, 255], 3],
-    ["disc on purple", [80, 0, 255], 0],
-  ])("keeps a 16px yellow %s as one mark", (_, field, inner) => {
+    ["ring on blue", [47, 91, 255], 3, 0],
+    ["ring on purple", [80, 0, 255], 3, 0],
+    ["disc on purple", [80, 0, 255], 0, 0],
+    ["ring with a black shadow on purple", [80, 0, 255], 3.2, 1],
+  ])("keeps a 16px yellow %s as one mark", (_, field, inner, shadow) => {
     // The edge between complementary colours runs through other hues; 4×4 supersampled, read at
     // 16× without smoothing.
+    const inRing = (x: number, y: number) => {
+      const r = Math.hypot(x - 8, y - 8);
+      return r >= inner && r <= 4;
+    };
     const pixel = (x: number, y: number): Rgba => {
-      let yellow = 0;
+      const sum = [0, 0, 0];
       for (let sy = 0; sy < 4; sy++) {
         for (let sx = 0; sx < 4; sx++) {
-          const r = Math.hypot(x + (sx + 0.5) / 4 - 8, y + (sy + 0.5) / 4 - 8);
-          if (r >= inner && r <= 4) yellow++;
+          const [px, py] = [x + (sx + 0.5) / 4, y + (sy + 0.5) / 4];
+          const color = inRing(px, py)
+            ? [255, 255, 0]
+            : shadow > 0 && inRing(px - shadow, py - shadow)
+              ? [0, 0, 0]
+              : field;
+          for (let i = 0; i < 3; i++) sum[i]! += color[i]!;
         }
       }
-      const mix = (from: number, to: number) => Math.round(from + ((to - from) * yellow) / 16);
-      return [mix(field[0]!, 255), mix(field[1]!, 255), mix(field[2]!, 0), 255];
+      return [Math.round(sum[0]! / 16), Math.round(sum[1]! / 16), Math.round(sum[2]! / 16), 255];
     };
     const art = readTileArt(image(256, (x, y) => pixel(Math.floor(x / 16), Math.floor(y / 16))));
     expect(art.kind).toBe("glyph");
