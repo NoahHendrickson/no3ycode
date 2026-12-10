@@ -3464,7 +3464,12 @@
    TOUCH_CONTEXT_MENU_SELECTOR. */
 @media (pointer: coarse) {
   :root[data-fork="noahhendrickson-t3code"]
-    :is([data-thread-item], [data-right-panel-tab-list] [data-active-tab], .group\/pr-row) {
+    :is(
+      [data-thread-item],
+      [data-right-panel-tab-list] [data-active-tab],
+      .group\/pr-row,
+      [data-fork-sprint-grid-tile]
+    ) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;

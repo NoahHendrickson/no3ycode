@@ -395,6 +395,13 @@ import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import { SprintTile } from "~/custom/sprints/SprintTile";
 /* fork:end fork-sprint-tiles */
+/* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
+import {
+  SidebarV2SprintsGrid,
+  SidebarV2SprintsGridMenuItem,
+  useSidebarV2SprintsGrid,
+} from "~/custom/sprints/SidebarV2SprintsGrid";
+/* fork:end fork-sprints-grid */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
@@ -2422,6 +2429,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [listSectionCompactCards, setListSectionCompactCards] =
     useSidebarV2ListSectionCompactCards();
   /* fork:end sidebar-v2-compact-cards */
+  /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
+  const [sprintsGrid, setSprintsGrid] = useSidebarV2SprintsGrid();
+  /* fork:end fork-sprints-grid */
   const {
     settleThread,
     unsettleThread,
@@ -5408,15 +5418,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      The Sprints and Coordinators headers carry only their own Compact cards gear, apart from the
      thread list's: grouping and the project add, sort and scope never touch their cards. Chat shows no list settings at all. */
-  const renderListSectionSettings = modePolicy.chat
-    ? undefined
-    : (onMenuOpenChange: (open: boolean) => void) => (
-        <SidebarV2CardSettingsMenu
-          compactCards={listSectionCompactCards}
-          onCompactCardsChange={setListSectionCompactCards}
-          onMenuOpenChange={onMenuOpenChange}
-        />
-      );
+  const listSectionSettings = (extraItems?: ReactNode) =>
+    modePolicy.chat
+      ? undefined
+      : (onMenuOpenChange: (open: boolean) => void) => (
+          <SidebarV2CardSettingsMenu
+            compactCards={listSectionCompactCards}
+            onCompactCardsChange={setListSectionCompactCards}
+            onMenuOpenChange={onMenuOpenChange}
+          >
+            {extraItems}
+          </SidebarV2CardSettingsMenu>
+        );
+  const renderListSectionSettings = listSectionSettings();
+  /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
+  const renderSprintsSectionSettings = listSectionSettings(
+    <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />,
+  );
+  const visibleSprints = visibleSectionThreads(
+    sprintThreads,
+    sprintsSectionCollapsed,
+    routeRowThreadKey,
+  );
+  /* fork:end fork-sprints-grid */
   const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
@@ -5453,7 +5477,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     <SidebarV2SprintsSection
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
-      renderTrailing={renderListSectionSettings}
+      /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
+      renderTrailing={renderSprintsSectionSettings}
+      /* fork:end fork-sprints-grid */
       /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
       renderMarkRead={(engaged) => (
         <SidebarV2HostsMarkRead
@@ -5465,15 +5491,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )}
       /* fork:end sidebar-section-mark-read */
     >
-      {visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
-        (sprint) =>
+      {/* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */}
+      {sprintsGrid ? (
+        <SidebarV2SprintsGrid
+          sprints={visibleSprints}
+          botWorkByKey={botWorkByKey}
+          now={snoozeNow}
+          activeThreadKey={routeRowThreadKey}
+          revealRef={revealActiveRow}
+          onThreadClick={handleThreadClick}
+          onContextMenu={handleThreadContextMenu}
+        />
+      ) : (
+        visibleSprints.map((sprint) =>
           renderOneThreadRow(sprint, "active", {
             inListSection: true,
             botWork:
               botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
               null,
           }),
+        )
       )}
+      {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
   const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;

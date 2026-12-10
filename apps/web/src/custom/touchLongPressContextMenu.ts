@@ -24,6 +24,7 @@ export const TOUCH_CONTEXT_MENU_SELECTOR = [
   "[data-thread-item]",
   "[data-right-panel-tab-list] [data-active-tab]",
   ".group\\/pr-row",
+  "[data-fork-sprint-grid-tile]",
 ].join(", ");
 
 /** Matches the platform's own long-press delay closely enough to feel native. */

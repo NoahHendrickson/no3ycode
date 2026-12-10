@@ -11696,3 +11696,26 @@
   verify:
     - apps/web/src/__fork_guards__/forkRestoreEmptiedWorkspace.test.ts
     - apps/server/src/vcs/GitVcsDriver.test.ts
+
+- id: fork-sprints-grid
+  intent: >
+    The sidebar's Projects section can show its projects as a grid of tiles instead of cards
+    (owner, 2026-12-10): "Show as grid" in the Projects header's View settings menu, under Compact
+    cards, saved per device in localStorage. Each project is only its 30px tile, four across at any
+    sidebar width, in cells whose hover and selected washes use the sidebar's row colours. The card's status sits at the tile's top-right corner, every indicator about the same
+    size and cut out of the tile: an amber count of the threads that need you (approval, input,
+    a guest request, a usage limit), a red "!" for a failure, a blue dot for an unread Done, or the
+    card's own mark (working, monitoring, woke). A tile with none of those is dimmed until hovered
+    or open. The tooltip names the project and its status. A click and the context menu act as
+    the card's do.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/SidebarV2SprintsGrid.tsx
+    - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts

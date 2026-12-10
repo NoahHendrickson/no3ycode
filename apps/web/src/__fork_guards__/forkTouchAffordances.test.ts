@@ -42,6 +42,11 @@ describe("fork guard: fork-touch-affordances", () => {
         "data-active-tab={props.active}",
       ],
       [".group\\/pr-row", "../components/pullRequest/PullRequestListRow.tsx", "group/pr-row"],
+      [
+        "[data-fork-sprint-grid-tile]",
+        "../custom/sprints/SidebarV2SprintsGrid.tsx",
+        "data-fork-sprint-grid-tile",
+      ],
     ];
     expect(TOUCH_CONTEXT_MENU_SELECTOR.split(", ")).toHaveLength(sources.length);
     for (const [selector, file, hook] of sources) {
