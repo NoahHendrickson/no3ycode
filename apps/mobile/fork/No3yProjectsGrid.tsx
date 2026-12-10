@@ -4,7 +4,7 @@
  * tile dims, as the Mac's grid does. A long press offers Rename and Archive, as the row does.
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { SPRINT_TILE_ASPECT } from "@t3tools/client-runtime/fork-sprint-tile";
+import { SPRINT_TILE_ASPECT, sprintGridBadge } from "@t3tools/client-runtime/fork-sprint-tile";
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 
@@ -13,12 +13,9 @@ import { Menu } from "../src/components/ui/Menu";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { flatGlassPalette, type FlatGlassPalette } from "./flatGlassTheme";
-import type { No3yHostListItem } from "./mobileStatusGrouping";
-import {
-  NO3Y_PROJECTS_GRID_COLUMNS,
-  no3yProjectsGridIndicator,
-  type No3yProjectsGridIndicator,
-} from "./no3yProjectsGridItems";
+import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
+import { NO3Y_PROJECTS_GRID_COLUMNS, type No3yHostListItem } from "./mobileStatusGrouping";
+import { NO3Y_HOST_MENU_ACTIONS } from "./No3yHostSections";
 import { No3ySprintTile } from "./No3ySprintTile";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
 
@@ -31,36 +28,51 @@ const INDICATOR_Y = 2.5;
 const GAP = 2;
 const PILL_HEIGHT = 13;
 
-function channels(color: string): [number, number, number, number] {
-  if (color.startsWith("#")) {
-    const hex = color.slice(1);
-    return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).concat(1) as [
-      number,
-      number,
-      number,
-      number,
-    ];
-  }
-  const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
-  return [r, g, b, a];
+interface LiftedStatus {
+  readonly kind: SidebarV2CardStatusKind | null;
+  readonly count: number;
 }
 
-/** `wash` laid over the opaque `base`, as one opaque colour: the gap must hide the tile. */
-function over(base: string, wash: string): string {
-  const [br, bg, bb] = channels(base);
-  const [wr, wg, wb, wa] = channels(wash);
-  const mix = (b: number, w: number) => Math.round(b + (w - b) * wa);
-  return `rgb(${mix(br, wr)}, ${mix(bg, wg)}, ${mix(bb, wb)})`;
+/** The status a project's tile shows: its own while it needs you, fails or works; otherwise lifted
+    by its children, as the Mac's withBotWorkAttention does: the threads that need you ("failed"
+    when the first of them failed), then a working child unless the project is done or woke. */
+function liftedHostStatus(host: No3yHostListItem): LiftedStatus {
+  const needYou = host.counts.input;
+  const attention: LiftedStatus | null =
+    needYou === 0
+      ? null
+      : {
+          kind: host.tree.branches[0]?.statusKind === "failed" ? "failed" : "input",
+          count: needYou,
+        };
+  switch (host.statusKind) {
+    case "working":
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+    case "failed":
+      return { kind: host.statusKind, count: Math.max(1, needYou) };
+    case "done":
+    case "woke":
+      return attention ?? { kind: host.statusKind, count: 0 };
+    case "waiting":
+    case "monitoring":
+    case "connection":
+    case null:
+      return attention ?? { kind: host.counts.working > 0 ? "working" : host.statusKind, count: 0 };
+  }
 }
+
+type Badge = NonNullable<ReturnType<typeof sprintGridBadge<SidebarV2CardStatusKind>>>;
 
 function Indicator(props: {
-  readonly indicator: Exclude<No3yProjectsGridIndicator, null>;
+  readonly badge: Badge;
   readonly palette: FlatGlassPalette;
-  readonly gapColor: string;
+  readonly wash: string;
 }) {
-  const { indicator, palette } = props;
-  const dot =
-    indicator.kind === "mark" && indicator.mark !== "working" && indicator.mark !== "woke";
+  const { badge, palette } = props;
+  const dot = badge.kind === "mark" && badge.mark !== "working" && badge.mark !== "woke";
   return (
     // A zero-size anchor at the corner point centres the indicator on it.
     <View
@@ -75,56 +87,63 @@ function Indicator(props: {
         justifyContent: "center",
       }}
     >
-      <View style={{ padding: GAP, borderRadius: 999, backgroundColor: props.gapColor }}>
-        {indicator.kind === "pill" ? (
-          <View
-            style={{
-              height: PILL_HEIGHT,
-              minWidth: PILL_HEIGHT,
-              paddingHorizontal: 3.5,
-              borderRadius: PILL_HEIGHT / 2,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor:
-                indicator.tone === "approval" ? palette.statusAttention : palette.statusFailed,
-            }}
-          >
-            <Text
-              allowFontScaling={false}
+      {/* The page under the cell's wash: together they paint the gap in the cell's own colour. */}
+      <View style={{ borderRadius: 999, backgroundColor: palette.stageBackground }}>
+        <View style={{ padding: GAP, borderRadius: 999, backgroundColor: props.wash }}>
+          {badge.kind === "pill" ? (
+            <View
               style={{
-                fontWeight: "700",
-                fontSize: 9,
-                lineHeight: PILL_HEIGHT,
-                fontVariant: ["tabular-nums"],
-                color: indicator.tone === "approval" ? "#000000" : "#ffffff",
+                height: PILL_HEIGHT,
+                minWidth: PILL_HEIGHT,
+                paddingHorizontal: 3.5,
+                borderRadius: PILL_HEIGHT / 2,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor:
+                  badge.tone === "approval" ? palette.statusAttention : palette.statusFailed,
               }}
             >
-              {indicator.text}
-            </Text>
-          </View>
-        ) : (
-          // A dot draws at 10/16 of its box, so a 19pt box draws the Mac's 12pt dot; the gap hugs
-          // the dot, not the box.
-          <View
-            style={{
-              width: dot ? 12 : 15,
-              height: dot ? 12 : 15,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <No3yStatusMark kind={indicator.mark} palette={palette} size={dot ? 19 : 15} />
-          </View>
-        )}
+              <Text
+                allowFontScaling={false}
+                style={{
+                  fontWeight: "700",
+                  fontSize: 9,
+                  lineHeight: PILL_HEIGHT,
+                  fontVariant: ["tabular-nums"],
+                  color: badge.tone === "approval" ? "#000000" : "#ffffff",
+                }}
+              >
+                {badge.text}
+              </Text>
+            </View>
+          ) : (
+            // A dot draws at 10/16 of its box, so a 19pt box draws the Mac's 12pt dot; the gap
+            // hugs the dot, not the box.
+            <View
+              style={{
+                width: dot ? 12 : 15,
+                height: dot ? 12 : 15,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <No3yStatusMark kind={badge.mark} palette={palette} size={dot ? 19 : 15} />
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
-function accessibilityLabel(title: string, indicator: No3yProjectsGridIndicator): string {
-  if (indicator === null) return title;
-  if (indicator.kind === "mark") return `${title}, ${statusAccessibilityLabel(indicator.mark)}`;
-  return indicator.tone === "failed" ? `${title}, failed` : `${title}, ${indicator.text} need you`;
+function accessibilityLabel(host: No3yHostListItem, status: LiftedStatus): string {
+  const { title } = host.thread;
+  if (status.kind === null) return title;
+  // Children that need you read as a count; the project's own status reads as its mark does.
+  if (status.kind === "input" && host.statusKind !== "input") {
+    return `${title}, ${status.count === 1 ? "1 thread needs you" : `${status.count} threads need you`}`;
+  }
+  return `${title}, ${statusAccessibilityLabel(status.kind)}`;
 }
 
 function ProjectTile(props: {
@@ -137,14 +156,14 @@ function ProjectTile(props: {
 }) {
   const { host, palette } = props;
   const { thread } = host;
-  const indicator = no3yProjectsGridIndicator(host);
+  const status = liftedHostStatus(host);
+  const badge = sprintGridBadge(status.kind, status.count);
+  const wash = (pressed: boolean) =>
+    props.selected ? palette.rowSelected : pressed ? palette.rowPressed : "transparent";
   return (
     <Menu
       shouldOpenOnLongPress
-      actions={[
-        { id: "rename", title: "Rename", image: "square.and.pencil" },
-        { id: "archive", title: "Archive", image: "archivebox" },
-      ]}
+      actions={NO3Y_HOST_MENU_ACTIONS}
       onPressAction={({ nativeEvent }) => {
         if (nativeEvent.event === "rename") props.onRename(thread);
         if (nativeEvent.event === "archive") props.onArchive(thread);
@@ -152,7 +171,7 @@ function ProjectTile(props: {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel(thread.title, indicator)}
+        accessibilityLabel={badge === null ? thread.title : accessibilityLabel(host, status)}
         accessibilityState={{ selected: props.selected }}
         onPress={() => props.onOpen(thread)}
         style={({ pressed }) => ({
@@ -160,30 +179,16 @@ function ProjectTile(props: {
           borderRadius: 14,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: props.selected
-            ? palette.rowSelected
-            : pressed
-              ? palette.rowPressed
-              : "transparent",
+          backgroundColor: wash(pressed),
         })}
       >
         {({ pressed }) => (
           <View style={{ width: TILE_WIDTH, height: TILE_HEIGHT }}>
-            <View style={{ opacity: indicator === null && !props.selected ? 0.55 : 1 }}>
+            <View style={{ opacity: badge === null && !props.selected ? 0.55 : 1 }}>
               <No3ySprintTile sprint={thread} size={TILE_HEIGHT} />
             </View>
-            {indicator === null ? null : (
-              <Indicator
-                indicator={indicator}
-                palette={palette}
-                gapColor={
-                  props.selected
-                    ? over(palette.stageBackground, palette.rowSelected)
-                    : pressed
-                      ? over(palette.stageBackground, palette.rowPressed)
-                      : palette.stageBackground
-                }
-              />
+            {badge === null ? null : (
+              <Indicator badge={badge} palette={palette} wash={wash(pressed)} />
             )}
           </View>
         )}

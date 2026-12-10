@@ -381,7 +381,7 @@ export function No3yHostThreadsSheet({
           unit="thread"
           isFirst={item.isFirst}
           collapsed={item.collapsed}
-          onToggle={() => toggleGroup(item.groupKey)}
+          onPress={() => toggleGroup(item.groupKey)}
         />
       );
     }

@@ -11716,6 +11716,7 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - packages/client-runtime/src/forkSprintTile.ts
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts
@@ -11733,12 +11734,14 @@
   tier: 4
   files:
     - apps/mobile/fork/No3yProjectsGrid.tsx
-    - apps/mobile/fork/no3yProjectsGridItems.ts
+    - apps/mobile/fork/useNo3yProjectsGrid.ts
     - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts
   shadows: []
   watch:
+    - apps/mobile/fork/mobileStatusGrouping.ts
     - apps/mobile/fork/No3yHostSections.tsx
     - apps/mobile/fork/No3yThreadsListView.tsx
+    - packages/client-runtime/src/forkSprintTile.ts
     - apps/mobile/src/persistence/mobile-preferences.ts
     - docs/user/thread-sidebar.md
   verify:

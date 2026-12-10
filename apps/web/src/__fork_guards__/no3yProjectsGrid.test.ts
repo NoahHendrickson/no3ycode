@@ -17,11 +17,12 @@ const read = (path: string) =>
   );
 
 describe("no3y-projects-grid", () => {
-  it("folds Home's project rows into grid rows when the preference is on", () => {
+  it("builds Home's project rows as grid rows when the preference is on", () => {
     const list = read("fork/No3yThreadsListView.tsx");
-    expect(list).toContain("no3yProjectsGridItems(groupedItems)");
+    expect(list).toContain("projectsGrid: projectsGrid.on,");
     expect(list).toContain("<No3yProjectsGridRow");
-    expect(read("fork/no3yProjectsGridItems.ts")).toContain(
+    expect(read("fork/mobileStatusGrouping.ts")).toContain('type: "no3y-projects-grid-row"');
+    expect(read("fork/useNo3yProjectsGrid.ts")).toContain(
       "no3yProjectsGrid: current.no3yProjectsGrid !== true",
     );
   });
@@ -29,7 +30,7 @@ describe("no3y-projects-grid", () => {
   it("offers Show as grid on the Projects header's long press", () => {
     const header = read("fork/No3yHostSections.tsx");
     expect(header).toContain('title: "Show as grid"');
-    expect(read("fork/No3yThreadsListView.tsx")).toContain('item.section === "sprints"');
+    expect(header).toContain('if (props.section === "sprints") return <ProjectsSectionLabel');
   });
 
   it("keeps the choice in device preferences", () => {

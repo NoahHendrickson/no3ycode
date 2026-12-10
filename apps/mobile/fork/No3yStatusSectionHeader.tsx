@@ -29,11 +29,10 @@ export function No3ySectionLabel(props: {
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly disabled?: boolean | undefined;
-  readonly onToggle: () => void;
-  /** Set by a wrapping long-press `Menu`, which guards the tap so opening the menu never folds the
-      section; `onPress` then stands in for `onToggle`. */
+  readonly onPress: PressableProps["onPress"];
+  /** A wrapping long-press `Menu` sets this beside its guarded `onPress`, so opening the menu
+      never folds the section. */
   readonly onTouchStart?: PressableProps["onTouchStart"];
-  readonly onPress?: PressableProps["onPress"];
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
@@ -51,7 +50,7 @@ export function No3ySectionLabel(props: {
         disabled={props.disabled}
         hitSlop={{ top: 8, bottom: 8, right: 24 }}
         onTouchStart={props.onTouchStart}
-        onPress={props.onPress ?? props.onToggle}
+        onPress={props.onPress}
         style={({ pressed }) => ({
           alignSelf: "flex-start",
           flexDirection: "row",
@@ -102,7 +101,7 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
       isFirst={props.isFirst}
       collapsed={props.collapsed}
       disabled={props.disabled}
-      onToggle={() => props.onToggle(props.section)}
+      onPress={() => props.onToggle(props.section)}
     />
   );
 });

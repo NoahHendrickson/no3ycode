@@ -6,7 +6,12 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
-import { SPRINT_TILE_ASPECT, type SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
+import {
+  SPRINT_TILE_ASPECT,
+  sprintGridBadge,
+  type SprintGridPill,
+  type SprintTileDrawn,
+} from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
@@ -67,34 +72,18 @@ const GAP = 2;
 
 /** What a tile wears at its top-right corner, or null when idle. */
 export type SprintGridTileIndicator =
-  | { readonly kind: "pill"; readonly text: string; readonly tone: "approval" | "failed" }
+  | SprintGridPill
   | { readonly kind: "mark"; readonly mark: SidebarV2TopStatusMark }
   | null;
 
-/** What a tile wears for its card status: a pill for a thread that needs you or failed, else the
-    card's own mark. */
 function sprintGridTileIndicator(
   kind: SidebarV2CardStatusKind | null,
   topStatus: SidebarV2CardTopStatus,
   count: number,
 ): SprintGridTileIndicator {
-  switch (kind) {
-    case "approval":
-    case "input":
-    case "request":
-    case "limited":
-      return { kind: "pill", text: count > 9 ? "9+" : String(count), tone: "approval" };
-    case "failed":
-      return { kind: "pill", text: "!", tone: "failed" };
-    case "working":
-    case "waiting":
-    case "connection":
-    case "done":
-    case "woke":
-    case "monitoring":
-    case null:
-      return topStatus === null ? null : { kind: "mark", mark: topStatus };
-  }
+  const badge = sprintGridBadge(kind, count);
+  if (badge?.kind !== "mark") return badge;
+  return topStatus === null ? null : { kind: "mark", mark: topStatus };
 }
 
 function pillWidth(text: string): number {

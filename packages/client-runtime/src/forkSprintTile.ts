@@ -287,3 +287,51 @@ export function sprintTileMarkShare(tile: SprintTileDrawn): number {
     tile.kind === "monogram" ? SPRINT_TILE_MONOGRAM_SHARE : SPRINT_TILE_MARK_SHARE[tile.kind];
   return share * (tile.markScale ?? 1);
 }
+
+/** A sprint card's status, as the web and iOS sidebars name it. */
+export type SprintGridStatusKind =
+  | "working"
+  | "waiting"
+  | "approval"
+  | "input"
+  | "request"
+  | "limited"
+  | "failed"
+  | "woke"
+  | "done"
+  | "monitoring"
+  | "connection";
+
+/** The count or "!" a grid tile wears at its corner. */
+export interface SprintGridPill {
+  readonly kind: "pill";
+  readonly text: string;
+  readonly tone: "approval" | "failed";
+}
+
+/** What a sprint's grid tile wears for its status (fork-sprints-grid, no3y-projects-grid): a pill
+    counting the threads that need you or marking a failure, the card's own status mark, or null
+    for none. */
+export function sprintGridBadge<Kind extends SprintGridStatusKind>(
+  kind: Kind | null,
+  count: number,
+): SprintGridPill | { readonly kind: "mark"; readonly mark: Kind } | null {
+  if (kind === null) return null;
+  switch (kind) {
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+      return { kind: "pill", text: count > 9 ? "9+" : String(count), tone: "approval" };
+    case "failed":
+      return { kind: "pill", text: "!", tone: "failed" };
+    case "working":
+    case "waiting":
+    case "done":
+    case "woke":
+    case "monitoring":
+      return { kind: "mark", mark: kind };
+    case "connection":
+      return null;
+  }
+}
