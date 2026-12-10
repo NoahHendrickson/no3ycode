@@ -106,14 +106,14 @@ export function SprintGridTileView(props: {
   readonly onClick: (event: ReactMouseEvent) => void;
   readonly onContextMenu: (event: ReactMouseEvent) => void;
 }) {
-  const { indicator, statusText } = props;
+  const { indicator, statusText, buttonRef } = props;
   const mask = indicator === null ? undefined : cutoutMask(indicator);
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <button
-            ref={props.buttonRef}
+            ref={buttonRef}
             type="button"
             data-testid={props.testId}
             data-fork-sprint-grid-tile=""
