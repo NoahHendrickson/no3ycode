@@ -100,6 +100,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarV2ChromeRows.tsx": ["SidebarV2ChromeActionRows", "SidebarV2ChatActionRows"],
     "CollapsedThreadTabs.tsx": ["CollapsedThreadTabs"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
+    "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
     "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
     "sprints/SprintGoal.tsx": ["SprintGoal"],
@@ -154,6 +155,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
     "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
+    "sprints/SidebarV2SprintsGrid.tsx": { SidebarV2SprintsGridMenuItem: "OptionCheckboxItem" },
     "SidebarV2SectionMarkRead.tsx": {
       BotThreadsSectionMarkRead: "SidebarV2MarkReadButton",
       SidebarV2HostsMarkRead: "SidebarV2MarkReadButton",

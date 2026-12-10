@@ -1,0 +1,276 @@
+/**
+ * The sidebar's Projects as a grid of tiles — see `.fork/customizations.yaml#fork-sprints-grid`.
+ * Each tile wears its card's status at the top-right corner, cut out of the tile.
+ */
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
+import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import type { SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
+import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import * as Schema from "effect/Schema";
+import { useGT } from "gt-react";
+import type { MouseEvent as ReactMouseEvent } from "react";
+
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
+import { contextMenuSourceOf } from "~/contextMenuSource";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { cn } from "~/lib/utils";
+import { useThreadSelectionStore } from "~/threadSelectionStore";
+import { useUiStateStore } from "~/uiStateStore";
+
+import { type BotWork, botWorkStatusText, withBotWorkAttention } from "../bots/botWork";
+import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
+import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
+import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
+
+const SPRINTS_GRID_STORAGE_KEY = "t3code:fork:sidebar-v2-sprints-grid:v1";
+
+/** Whether the Projects section shows tiles instead of cards; per device, like Compact cards. */
+export function useSidebarV2SprintsGrid(): [boolean, (value: boolean) => void] {
+  return useLocalStorage(SPRINTS_GRID_STORAGE_KEY, false, Schema.Boolean);
+}
+
+/** The Projects View settings menu item, under Compact cards. */
+export function SidebarV2SprintsGridMenuItem(props: {
+  readonly checked: boolean;
+  readonly onCheckedChange: (checked: boolean) => void;
+}) {
+  const gt = useGT();
+  return (
+    <OptionCheckboxItem
+      checked={props.checked}
+      onCheckedChange={props.onCheckedChange}
+      testId="sidebar-v2-sprints-grid-toggle"
+    >
+      {gt({ context: "sidebar view setting" })`Show as grid`}
+    </OptionCheckboxItem>
+  );
+}
+
+const TILE_HEIGHT = 30;
+const TILE_WIDTH = TILE_HEIGHT * 1.25;
+/** Room around the tile for its outer edge shadow, inside the masked box. */
+const EDGE = 2;
+/** Every indicator centres here, from the tile's top-right corner. */
+const INDICATOR_X = TILE_WIDTH - 0.5;
+const INDICATOR_Y = 2.5;
+/** The clear gap cut from the tile around an indicator. */
+const GAP = 2;
+
+/** What a tile wears at its top-right corner, or null when idle. */
+export type SprintGridTileIndicator =
+  | { readonly kind: "count"; readonly text: string; readonly tone: "approval" | "failed" }
+  | { readonly kind: "mark"; readonly mark: SidebarV2TopStatusMark }
+  | null;
+
+function pillWidth(text: string): number {
+  return Math.max(13, 7 + text.length * 5.5);
+}
+
+/** The tile's mask: everything but a rounded hole, `GAP` wider than the indicator, under it. It
+    shows whatever is behind the sidebar through the gap, Liquid Glass included. */
+function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
+  const width = TILE_WIDTH + EDGE * 2;
+  const height = TILE_HEIGHT + EDGE * 2;
+  const [w, h] =
+    indicator.kind === "count"
+      ? [pillWidth(indicator.text), 13]
+      : indicator.mark.mark === "dot"
+        ? [12, 12]
+        : [15, 15];
+  const holeW = w + GAP * 2;
+  const holeH = h + GAP * 2;
+  const x = EDGE + INDICATOR_X - holeW / 2;
+  const y = EDGE + INDICATOR_Y - holeH / 2;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><mask id='m'><rect width='${width}' height='${height}' fill='white'/><rect x='${x}' y='${y}' width='${holeW}' height='${holeH}' rx='${holeH / 2}' fill='black'/></mask><rect width='${width}' height='${height}' mask='url(%23m)'/></svg>`;
+  return `url("data:image/svg+xml,${svg}")`;
+}
+
+/** A project's grid tile as drawn: its tile, its corner indicator, and its name and status in a
+    tooltip. An idle tile dims until hovered or highlighted. */
+export function SprintGridTileView(props: {
+  readonly tile: SprintTileDrawn;
+  readonly title: string;
+  readonly indicator: SprintGridTileIndicator;
+  readonly statusText: string | null;
+  /** The open project, or one in the multi-selection. */
+  readonly highlighted: boolean;
+  readonly current: boolean;
+  /** The working mark's phase. */
+  readonly seed: string;
+  readonly testId?: string;
+  readonly onClick: (event: ReactMouseEvent) => void;
+  readonly onContextMenu: (event: ReactMouseEvent) => void;
+}) {
+  const { indicator, statusText } = props;
+  const mask = indicator === null ? undefined : cutoutMask(indicator);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            data-testid={props.testId}
+            data-fork-sprint-grid-tile=""
+            aria-current={props.current ? "page" : undefined}
+            aria-label={statusText === null ? props.title : `${props.title}, ${statusText}`}
+            className={cn(
+              "group/sprint-tile flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              props.highlighted ? "bg-sidebar-row-active" : "hover:bg-sidebar-row-hover",
+            )}
+            onClick={props.onClick}
+            onContextMenu={props.onContextMenu}
+          />
+        }
+      >
+        <span className="relative flex" style={{ width: TILE_WIDTH, height: TILE_HEIGHT }}>
+          <span
+            className={cn(
+              "flex",
+              indicator === null &&
+                !props.highlighted &&
+                "opacity-55 saturate-50 group-hover/sprint-tile:opacity-100 group-hover/sprint-tile:saturate-100",
+            )}
+            style={{ margin: -EDGE, padding: EDGE, maskImage: mask, WebkitMaskImage: mask }}
+          >
+            <SprintTileMark
+              tile={props.tile}
+              monogram={projectMonogram(props.title)}
+              size={TILE_HEIGHT}
+            />
+          </span>
+          {indicator === null ? null : (
+            <span
+              aria-hidden
+              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+              style={{ left: INDICATOR_X, top: INDICATOR_Y }}
+            >
+              {indicator.kind === "count" ? (
+                <span
+                  className={cn(
+                    "flex h-3.25 items-center justify-center rounded-full font-bold text-4xs leading-none tabular-nums",
+                    indicator.tone === "approval"
+                      ? "bg-sidebar-v2-status-approval text-black"
+                      : "bg-sidebar-v2-status-failed text-white",
+                  )}
+                  style={{ width: pillWidth(indicator.text) }}
+                >
+                  {indicator.text}
+                </span>
+              ) : (
+                // A dot draws 10px; at 1.2 it matches the 12px the cutout leaves it.
+                <span className={cn("flex", indicator.mark.mark === "dot" && "scale-120")}>
+                  <SidebarV2StatusMark status={indicator.mark} seed={props.seed} />
+                </span>
+              )}
+            </span>
+          )}
+        </span>
+      </TooltipTrigger>
+      <TooltipPopup side="bottom">
+        <span className="flex flex-col">
+          <span className="font-medium">{props.title}</span>
+          {statusText === null ? null : <span className="opacity-70">{statusText}</span>}
+        </span>
+      </TooltipPopup>
+    </Tooltip>
+  );
+}
+
+function SprintGridTile(props: {
+  readonly sprint: EnvironmentThreadShell;
+  readonly botWork: BotWork | null;
+  readonly now: string;
+  readonly isActive: boolean;
+  readonly onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
+  readonly onContextMenu: (
+    threadRef: ScopedThreadRef,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+  ) => void;
+}) {
+  const { sprint } = props;
+  const threadRef = scopeThreadRef(sprint.environmentId, sprint.id);
+  const threadKey = scopedThreadKey(threadRef);
+  const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
+  const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
+  const tile = useSprintTileDrawn(sprint);
+  const { kind, topStatus, botWork } = withBotWorkAttention(
+    resolveSidebarV2CardStatus(sprint, {
+      lastVisitedAt: resolveThreadLastVisitedAt(sprint.lastVisitedAt, localLastVisitedAt),
+      wokeAt: threadWokeAt(sprint, { now: props.now }),
+    }),
+    props.botWork,
+  );
+  const count = botWork?.count ?? 1;
+  const indicator: SprintGridTileIndicator =
+    kind === "approval" || kind === "input" || kind === "request" || kind === "limited"
+      ? { kind: "count", text: count > 9 ? "9+" : String(count), tone: "approval" }
+      : kind === "failed"
+        ? { kind: "count", text: "!", tone: "failed" }
+        : topStatus === null
+          ? null
+          : { kind: "mark", mark: topStatus };
+  return (
+    <li className="contents">
+      <SprintGridTileView
+        tile={tile}
+        title={sprint.title}
+        indicator={indicator}
+        statusText={botWork !== null ? botWorkStatusText(botWork) : (topStatus?.label ?? null)}
+        highlighted={props.isActive || isSelected}
+        current={props.isActive}
+        seed={threadKey}
+        testId={`sidebar-v2-sprint-tile-${sprint.id}`}
+        onClick={(event) => props.onThreadClick(event, threadRef)}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          props.onContextMenu(
+            threadRef,
+            { x: event.clientX, y: event.clientY },
+            contextMenuSourceOf(event),
+          );
+        }}
+      />
+    </li>
+  );
+}
+
+export function SidebarV2SprintsGrid(props: {
+  readonly sprints: ReadonlyArray<EnvironmentThreadShell>;
+  readonly botWorkByKey: ReadonlyMap<string, BotWork>;
+  readonly now: string;
+  readonly activeThreadKey: string | null;
+  readonly onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
+  readonly onContextMenu: (
+    threadRef: ScopedThreadRef,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+  ) => void;
+}) {
+  if (props.sprints.length === 0) return null;
+  return (
+    <li data-fork-sprints-grid="">
+      {/* Four across at any width: a wider sidebar widens each tile's hover and selected wash. */}
+      <ul className="grid list-none grid-cols-4 gap-0.5 p-0">
+        {props.sprints.map((sprint) => {
+          const threadKey = scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
+          return (
+            <SprintGridTile
+              key={threadKey}
+              sprint={sprint}
+              botWork={props.botWorkByKey.get(threadKey) ?? null}
+              now={props.now}
+              isActive={props.activeThreadKey === threadKey}
+              onThreadClick={props.onThreadClick}
+              onContextMenu={props.onContextMenu}
+            />
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
