@@ -181,8 +181,8 @@ Hover a card to see its project, branch, and model.
 To see more projects at once, open the settings menu on the **Projects** header and turn on
 **Show as grid**. Each project is then just its tile. A tile's corner shows how many threads
 need you, a blue dot when there is something new to read, a **!** when a thread failed, or a
-moving mark while work is running. A tile with nothing to report is dimmed. Hover a tile to see
-its name. Each device keeps its own choice.
+moving mark while work is running. A tile with nothing to report is dimmed. With a mouse, hover a
+tile to see its name; on a touchscreen, use the list view to see names. Each device keeps its own choice.
 
 <!-- fork:end fork-sprints-grid -->
 

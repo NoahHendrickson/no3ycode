@@ -37,18 +37,18 @@ const BASE: TileProps = {
   title: "Checkout v2",
   indicator: null,
   statusText: null,
-  highlighted: false,
   current: false,
+  selected: false,
   seed: "sprint-grid-story",
   onClick: noop,
   onContextMenu: noop,
 };
 
-/** Every corner indicator, then idle (dimmed) and the open project. */
+/** Every corner indicator, then idle (dimmed), a selected project and the open one. */
 const TILES: ReadonlyArray<TileProps> = [
   {
     ...BASE,
-    indicator: { kind: "count", text: "3", tone: "approval" },
+    indicator: { kind: "pill", text: "3", tone: "approval" },
     statusText: "3 threads need you",
   },
   {
@@ -62,7 +62,7 @@ const TILES: ReadonlyArray<TileProps> = [
     ...BASE,
     tile: { kind: "monogram", color: "#6a7fd8" },
     title: "Release notes",
-    indicator: { kind: "count", text: "!", tone: "failed" },
+    indicator: { kind: "pill", text: "!", tone: "failed" },
     statusText: "A thread failed",
   },
   {
@@ -73,7 +73,8 @@ const TILES: ReadonlyArray<TileProps> = [
   },
   { ...BASE, tile: DOTS, title: "Marketing site" },
   { ...BASE, tile: { kind: "monogram", color: "#c25e7a" }, title: "Pixel lab" },
-  { ...BASE, title: "Onboarding guide", highlighted: true, current: true },
+  { ...BASE, tile: DOTS, title: "Billing", selected: true },
+  { ...BASE, title: "Onboarding guide", current: true },
 ];
 
 const meta = {

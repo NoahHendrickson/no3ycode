@@ -395,13 +395,15 @@ import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import { SprintTile } from "~/custom/sprints/SprintTile";
 /* fork:end fork-sprint-tiles */
-/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
+/* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
 import {
   SidebarV2SprintsGrid,
   SidebarV2SprintsGridMenuItem,
   useSidebarV2SprintsGrid,
 } from "~/custom/sprints/SidebarV2SprintsGrid";
+/* fork:end fork-sprints-grid */
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
 import {
   listSidebarSprints,
@@ -5416,27 +5418,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      The Sprints and Coordinators headers carry only their own Compact cards gear, apart from the
      thread list's: grouping and the project add, sort and scope never touch their cards. Chat shows no list settings at all. */
-  const renderListSectionSettings = modePolicy.chat
-    ? undefined
-    : (onMenuOpenChange: (open: boolean) => void) => (
-        <SidebarV2CardSettingsMenu
-          compactCards={listSectionCompactCards}
-          onCompactCardsChange={setListSectionCompactCards}
-          onMenuOpenChange={onMenuOpenChange}
-        />
-      );
+  const listSectionSettings = (extraItems?: ReactNode) =>
+    modePolicy.chat
+      ? undefined
+      : (onMenuOpenChange: (open: boolean) => void) => (
+          <SidebarV2CardSettingsMenu
+            compactCards={listSectionCompactCards}
+            onCompactCardsChange={setListSectionCompactCards}
+            onMenuOpenChange={onMenuOpenChange}
+          >
+            {extraItems}
+          </SidebarV2CardSettingsMenu>
+        );
+  const renderListSectionSettings = listSectionSettings();
   /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
-  const renderSprintsSectionSettings = modePolicy.chat
-    ? undefined
-    : (onMenuOpenChange: (open: boolean) => void) => (
-        <SidebarV2CardSettingsMenu
-          compactCards={listSectionCompactCards}
-          onCompactCardsChange={setListSectionCompactCards}
-          onMenuOpenChange={onMenuOpenChange}
-        >
-          <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />
-        </SidebarV2CardSettingsMenu>
-      );
+  const renderSprintsSectionSettings = listSectionSettings(
+    <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />,
+  );
+  const visibleSprints = visibleSectionThreads(
+    sprintThreads,
+    sprintsSectionCollapsed,
+    routeRowThreadKey,
+  );
   /* fork:end fork-sprints-grid */
   const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
   /* fork:end fork-sprints */
@@ -5491,7 +5494,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */}
       {sprintsGrid ? (
         <SidebarV2SprintsGrid
-          sprints={visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey)}
+          sprints={visibleSprints}
           botWorkByKey={botWorkByKey}
           now={snoozeNow}
           activeThreadKey={routeRowThreadKey}
@@ -5500,15 +5503,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onContextMenu={handleThreadContextMenu}
         />
       ) : (
-        visibleSectionThreads(sprintThreads, sprintsSectionCollapsed, routeRowThreadKey).map(
-          (sprint) =>
-            renderOneThreadRow(sprint, "active", {
-              inListSection: true,
-              botWork:
-                botWorkByKey.get(
-                  scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id)),
-                ) ?? null,
-            }),
+        visibleSprints.map((sprint) =>
+          renderOneThreadRow(sprint, "active", {
+            inListSection: true,
+            botWork:
+              botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
+              null,
+          }),
         )
       )}
       {/* fork:end fork-sprints-grid */}

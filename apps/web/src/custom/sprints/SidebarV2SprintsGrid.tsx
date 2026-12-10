@@ -6,7 +6,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
-import type { SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
+import { SPRINT_TILE_ASPECT, type SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
@@ -19,9 +19,14 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useThreadSelectionStore } from "~/threadSelectionStore";
 import { useUiStateStore } from "~/uiStateStore";
+import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 
 import { type BotWork, botWorkStatusText, withBotWorkAttention } from "../bots/botWork";
-import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
+import {
+  resolveSidebarV2CardStatus,
+  type SidebarV2CardStatusKind,
+  type SidebarV2CardTopStatus,
+} from "../sidebarV2CardStatus";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
@@ -51,7 +56,7 @@ export function SidebarV2SprintsGridMenuItem(props: {
 }
 
 const TILE_HEIGHT = 30;
-const TILE_WIDTH = TILE_HEIGHT * 1.25;
+const TILE_WIDTH = TILE_HEIGHT * SPRINT_TILE_ASPECT;
 /** Room around the tile for its outer edge shadow, inside the masked box. */
 const EDGE = 2;
 /** Every indicator centres here, from the tile's top-right corner. */
@@ -62,9 +67,35 @@ const GAP = 2;
 
 /** What a tile wears at its top-right corner, or null when idle. */
 export type SprintGridTileIndicator =
-  | { readonly kind: "count"; readonly text: string; readonly tone: "approval" | "failed" }
+  | { readonly kind: "pill"; readonly text: string; readonly tone: "approval" | "failed" }
   | { readonly kind: "mark"; readonly mark: SidebarV2TopStatusMark }
   | null;
+
+/** What a tile wears for its card status: a pill for a thread that needs you or failed, else the
+    card's own mark. */
+function sprintGridTileIndicator(
+  kind: SidebarV2CardStatusKind | null,
+  topStatus: SidebarV2CardTopStatus,
+  count: number,
+): SprintGridTileIndicator {
+  switch (kind) {
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+      return { kind: "pill", text: count > 9 ? "9+" : String(count), tone: "approval" };
+    case "failed":
+      return { kind: "pill", text: "!", tone: "failed" };
+    case "working":
+    case "waiting":
+    case "connection":
+    case "done":
+    case "woke":
+    case "monitoring":
+    case null:
+      return topStatus === null ? null : { kind: "mark", mark: topStatus };
+  }
+}
 
 function pillWidth(text: string): number {
   return Math.max(13, 7 + text.length * 5.5);
@@ -76,7 +107,7 @@ function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
   const width = TILE_WIDTH + EDGE * 2;
   const height = TILE_HEIGHT + EDGE * 2;
   const [w, h] =
-    indicator.kind === "count"
+    indicator.kind === "pill"
       ? [pillWidth(indicator.text), 13]
       : indicator.mark.mark === "dot"
         ? [12, 12]
@@ -90,19 +121,21 @@ function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
 }
 
 /** A project's grid tile as drawn: its tile, its corner indicator, and its name and status in a
-    tooltip. An idle tile dims until hovered or highlighted. */
+    tooltip. An idle tile dims until hovered, focused, open or selected. */
 export function SprintGridTileView(props: {
   readonly tile: SprintTileDrawn;
   readonly title: string;
   readonly indicator: SprintGridTileIndicator;
   readonly statusText: string | null;
-  /** The open project, or one in the multi-selection. */
-  readonly highlighted: boolean;
+  /** The open project. */
   readonly current: boolean;
+  /** In the multi-selection. */
+  readonly selected: boolean;
   /** The working mark's phase. */
   readonly seed: string;
   readonly testId?: string;
   readonly buttonRef?: ((button: HTMLButtonElement | null) => (() => void) | undefined) | undefined;
+  readonly prefetch?: ReturnType<typeof useThreadIntentPrefetch>;
   readonly onClick: (event: ReactMouseEvent) => void;
   readonly onContextMenu: (event: ReactMouseEvent) => void;
 }) {
@@ -121,8 +154,15 @@ export function SprintGridTileView(props: {
             aria-label={statusText === null ? props.title : `${props.title}, ${statusText}`}
             className={cn(
               "group/sprint-tile flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-              props.highlighted ? "bg-sidebar-row-active" : "hover:bg-sidebar-row-hover",
+              props.current
+                ? "bg-sidebar-row-active"
+                : props.selected
+                  ? "bg-sidebar-row-selected"
+                  : "hover:bg-sidebar-row-hover",
             )}
+            onPointerEnter={props.prefetch?.onPointerEnter}
+            onPointerLeave={props.prefetch?.onPointerLeave}
+            onPointerDown={props.prefetch?.onPointerDown}
             onClick={props.onClick}
             onContextMenu={props.onContextMenu}
           />
@@ -133,8 +173,9 @@ export function SprintGridTileView(props: {
             className={cn(
               "flex",
               indicator === null &&
-                !props.highlighted &&
-                "opacity-55 saturate-50 group-hover/sprint-tile:opacity-100 group-hover/sprint-tile:saturate-100",
+                !props.current &&
+                !props.selected &&
+                "opacity-55 saturate-50 group-hover/sprint-tile:opacity-100 group-hover/sprint-tile:saturate-100 group-focus-visible/sprint-tile:opacity-100 group-focus-visible/sprint-tile:saturate-100",
             )}
             style={{ margin: -EDGE, padding: EDGE, maskImage: mask, WebkitMaskImage: mask }}
           >
@@ -150,7 +191,7 @@ export function SprintGridTileView(props: {
               className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
               style={{ left: INDICATOR_X, top: INDICATOR_Y }}
             >
-              {indicator.kind === "count" ? (
+              {indicator.kind === "pill" ? (
                 <span
                   className={cn(
                     "flex h-3.25 items-center justify-center rounded-full font-bold text-4xs leading-none tabular-nums",
@@ -201,6 +242,7 @@ function SprintGridTile(props: {
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
   const tile = useSprintTileDrawn(sprint);
+  const prefetch = useThreadIntentPrefetch(threadRef);
   const { kind, topStatus, botWork } = withBotWorkAttention(
     resolveSidebarV2CardStatus(sprint, {
       lastVisitedAt: resolveThreadLastVisitedAt(sprint.lastVisitedAt, localLastVisitedAt),
@@ -208,15 +250,7 @@ function SprintGridTile(props: {
     }),
     props.botWork,
   );
-  const count = botWork?.count ?? 1;
-  const indicator: SprintGridTileIndicator =
-    kind === "approval" || kind === "input" || kind === "request" || kind === "limited"
-      ? { kind: "count", text: count > 9 ? "9+" : String(count), tone: "approval" }
-      : kind === "failed"
-        ? { kind: "count", text: "!", tone: "failed" }
-        : topStatus === null
-          ? null
-          : { kind: "mark", mark: topStatus };
+  const indicator = sprintGridTileIndicator(kind, topStatus, botWork?.count ?? 1);
   return (
     <li className="flex min-w-0">
       <SprintGridTileView
@@ -224,8 +258,9 @@ function SprintGridTile(props: {
         title={sprint.title}
         indicator={indicator}
         statusText={botWork !== null ? botWorkStatusText(botWork) : (topStatus?.label ?? null)}
-        highlighted={props.isActive || isSelected}
         current={props.isActive}
+        selected={isSelected}
+        prefetch={prefetch}
         seed={threadKey}
         testId={`sidebar-v2-sprint-tile-${sprint.id}`}
         buttonRef={
