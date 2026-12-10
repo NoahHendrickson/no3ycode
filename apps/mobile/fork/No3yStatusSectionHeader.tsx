@@ -5,7 +5,7 @@
  */
 import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
 import { memo } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type PressableProps } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -29,7 +29,10 @@ export function No3ySectionLabel(props: {
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly disabled?: boolean | undefined;
-  readonly onToggle: () => void;
+  readonly onPress: PressableProps["onPress"];
+  /** A wrapping long-press `Menu` sets this beside its guarded `onPress`, so opening the menu
+      never folds the section. */
+  readonly onTouchStart?: PressableProps["onTouchStart"];
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
@@ -46,7 +49,8 @@ export function No3ySectionLabel(props: {
         accessibilityState={{ expanded: !props.collapsed, disabled: props.disabled }}
         disabled={props.disabled}
         hitSlop={{ top: 8, bottom: 8, right: 24 }}
-        onPress={props.onToggle}
+        onTouchStart={props.onTouchStart}
+        onPress={props.onPress}
         style={({ pressed }) => ({
           alignSelf: "flex-start",
           flexDirection: "row",
@@ -97,7 +101,7 @@ export const No3yStatusSectionHeader = memo(function No3yStatusSectionHeader(pro
       isFirst={props.isFirst}
       collapsed={props.collapsed}
       disabled={props.disabled}
-      onToggle={() => props.onToggle(props.section)}
+      onPress={() => props.onToggle(props.section)}
     />
   );
 });

@@ -179,6 +179,17 @@ export interface No3yHostListItem {
   readonly morePullRequests: number;
 }
 
+/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+/** Up to four projects drawn as tiles, when Home shows its Projects as a grid. */
+export interface No3yProjectsGridRowItem {
+  readonly type: "no3y-projects-grid-row";
+  readonly key: string;
+  readonly hosts: ReadonlyArray<No3yHostListItem>;
+}
+
+export const NO3Y_PROJECTS_GRID_COLUMNS = 4;
+/* fork:end no3y-projects-grid */
+
 /** The sections the home folds: the status sections, Pinned, and the two host sections. */
 export type No3yListSectionKey = SidebarV2StatusSectionKey | No3yHostSectionKey;
 
@@ -186,6 +197,7 @@ export type No3yStatusGroupedListItem =
   | No3yStatusSectionHeaderItem
   | No3yHostSectionHeaderItem
   | No3yHostListItem
+  | No3yProjectsGridRowItem
   | No3yPendingListItem
   | No3yThreadListItem;
 
@@ -269,6 +281,15 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.pullRequest?.snapshot === next.pullRequest?.snapshot &&
         previous.morePullRequests === next.morePullRequests
       );
+    case "no3y-projects-grid-row":
+      return (
+        previous.type === "no3y-projects-grid-row" &&
+        previous.hosts.length === next.hosts.length &&
+        previous.hosts.every((host, index) => {
+          const nextHost = next.hosts[index];
+          return nextHost !== undefined && no3yStatusGroupedItemsAreEqual(host, nextHost);
+        })
+      );
     case "no3y-pending":
       return previous.type === "no3y-pending" && previous.pendingTask === next.pendingTask;
     case "no3y-thread":
@@ -326,6 +347,9 @@ export function buildNo3yStatusGroupedList(input: {
   /** Exclude chat-tagged threads from the Threads (code) list when true. */
   readonly excludeChatThreads?: boolean;
   readonly sentChatKeys?: ReadonlySet<string>;
+  /** Draw the Projects section as rows of four tiles (no3y-projects-grid). A search keeps rows,
+      so a message match keeps its excerpt. */
+  readonly projectsGrid?: boolean;
 }): No3yStatusGroupedListResult {
   const now = input.now;
   const nowMs = input.nowMs ?? Date.parse(now);
@@ -390,13 +414,13 @@ export function buildNo3yStatusGroupedList(input: {
         isFirst: items.length === 0,
       });
       if (collapsed) continue;
-      for (const thread of threads) {
+      const hostItems = threads.map((thread): No3yHostListItem => {
         const key = scopedThreadKey(thread.environmentId, thread.id);
         const [pullRequest = null, ...otherPullRequests] = sprintPullRequests(input.threads, {
           environmentId: thread.environmentId,
           threadId: thread.id,
         });
-        items.push({
+        return {
           type: "no3y-host",
           key: `no3y-host:${key}`,
           thread,
@@ -405,6 +429,17 @@ export function buildNo3yStatusGroupedList(input: {
           tree: children.get(key)?.tree ?? NO3Y_EMPTY_HOST_TREE,
           pullRequest,
           morePullRequests: otherPullRequests.length,
+        };
+      });
+      if (section !== "sprints" || input.projectsGrid !== true || query.length > 0) {
+        items.push(...hostItems);
+        continue;
+      }
+      for (let start = 0; start < hostItems.length; start += NO3Y_PROJECTS_GRID_COLUMNS) {
+        items.push({
+          type: "no3y-projects-grid-row",
+          key: `no3y-projects-grid:${start}`,
+          hosts: hostItems.slice(start, start + NO3Y_PROJECTS_GRID_COLUMNS),
         });
       }
     }

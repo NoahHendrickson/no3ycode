@@ -377,7 +377,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "ba7191ed7cc38660",
+    "hash": "396e36646168f7ab",
     "node": null,
     "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },

@@ -171,6 +171,10 @@ export interface Preferences {
   /** The sprints and coordinators (scoped thread keys) whose Home row hides its thread tree. */
   readonly no3yCollapsedHostTrees?: readonly string[];
   /* fork:end no3y-home-sprint-tree */
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  /** Home shows its Projects as a grid of tiles. */
+  readonly no3yProjectsGrid?: boolean;
+  /* fork:end no3y-projects-grid */
   readonly dismissedDatabaseStorageNotices?: readonly string[];
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
@@ -287,6 +291,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
     no3yCollapsedHostTrees?: readonly string[];
     /* fork:end no3y-home-sprint-tree */
+    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+    no3yProjectsGrid?: boolean;
+    /* fork:end no3y-projects-grid */
     dismissedDatabaseStorageNotices?: readonly string[];
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
@@ -427,6 +434,11 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     );
   }
   /* fork:end no3y-home-sprint-tree */
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  if (typeof parsed.no3yProjectsGrid === "boolean") {
+    preferences.no3yProjectsGrid = parsed.no3yProjectsGrid;
+  }
+  /* fork:end no3y-projects-grid */
   if (Array.isArray(parsed.dismissedDatabaseStorageNotices)) {
     preferences.dismissedDatabaseStorageNotices = parsed.dismissedDatabaseStorageNotices.filter(
       (value): value is string => typeof value === "string",

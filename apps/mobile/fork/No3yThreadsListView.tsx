@@ -71,6 +71,10 @@ import {
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
 import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
+/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+import { No3yProjectsGridRow } from "./No3yProjectsGrid";
+import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
+/* fork:end no3y-projects-grid */
 import { useNo3yCollapsedHostTrees } from "./useNo3yCollapsedHostTrees";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
@@ -225,6 +229,9 @@ export function No3yThreadsListView(props: {
     toggleSnoozedShelf,
   } = useThreadListV2ShelfPreferences();
 
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  const projectsGrid = useNo3yProjectsGrid();
+  /* fork:end no3y-projects-grid */
   const { items, hiddenSettledCount, contentOnlyThreadKeys, olderSettledShelf, toggleSection } =
     useNo3yStatusGroupedList({
       threads: props.threads,
@@ -251,6 +258,9 @@ export function No3yThreadsListView(props: {
       toggleSnoozedShelf,
       toggleSettledShelf,
       selectedThreadKey: props.selectedThreadKey,
+      /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+      projectsGrid: projectsGrid.on,
+      /* fork:end no3y-projects-grid */
     });
 
   const handleSwipeableWillOpen = (methods: SwipeableMethods) => {
@@ -343,6 +353,19 @@ export function No3yThreadsListView(props: {
         />
       );
     }
+    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+    if (item.type === "no3y-projects-grid-row") {
+      return (
+        <No3yProjectsGridRow
+          hosts={item.hosts}
+          selectedThreadKey={props.selectedThreadKey}
+          onOpen={selectThread}
+          onRename={props.onRenameThread}
+          onArchive={props.onArchiveThread}
+        />
+      );
+    }
+    /* fork:end no3y-projects-grid */
     if (item.type === "no3y-host") {
       const hostSearchKey = threadSearchMatchKey({
         environmentId: item.thread.environmentId,

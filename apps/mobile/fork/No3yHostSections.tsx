@@ -10,7 +10,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useState, type ComponentProps, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -38,6 +38,7 @@ import { useNo3yToggleProgress } from "./no3yMotion";
 import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3ySprintTile } from "./No3ySprintTile";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
+import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
 
 const COUNT_LABELS: Record<(typeof NO3Y_HOST_COUNT_BUCKETS)[number], string> = {
   input: "need you",
@@ -216,6 +217,34 @@ function TreeChevron(props: {
   );
 }
 
+/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+/** The Projects label: a long press offers Show as grid; the menu guards the tap, so opening it
+    never also folds the section. */
+function ProjectsSectionLabel(
+  props: Omit<ComponentProps<typeof No3ySectionLabel>, "onTouchStart">,
+) {
+  const grid = useNo3yProjectsGrid();
+  return (
+    <Menu
+      shouldOpenOnLongPress
+      actions={[
+        {
+          id: "grid",
+          title: "Show as grid",
+          image: "square.grid.2x2",
+          state: grid.on ? "on" : "off",
+        },
+      ]}
+      onPressAction={({ nativeEvent }) => {
+        if (nativeEvent.event === "grid") grid.toggle();
+      }}
+    >
+      <No3ySectionLabel {...props} />
+    </Menu>
+  );
+}
+/* fork:end no3y-projects-grid */
+
 export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: {
   readonly section: No3yHostSectionKey;
   readonly count: number;
@@ -224,18 +253,28 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
   readonly onToggle: (section: No3yHostSectionKey) => void;
 }) {
   const { label, icon, unit } = SECTIONS[props.section];
-  return (
-    <No3ySectionLabel
-      label={label}
-      icon={icon}
-      count={props.count}
-      unit={unit}
-      isFirst={props.isFirst}
-      collapsed={props.collapsed}
-      onToggle={() => props.onToggle(props.section)}
-    />
-  );
+  const labelProps = {
+    label,
+    icon,
+    count: props.count,
+    unit,
+    isFirst: props.isFirst,
+    collapsed: props.collapsed,
+    onPress: () => props.onToggle(props.section),
+  };
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  if (props.section === "sprints") return <ProjectsSectionLabel {...labelProps} />;
+  /* fork:end no3y-projects-grid */
+  return <No3ySectionLabel {...labelProps} />;
 });
+
+/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+/** A project's long-press actions, on its row and its grid tile. */
+export const NO3Y_HOST_MENU_ACTIONS = [
+  { id: "rename", title: "Rename", image: "square.and.pencil" },
+  { id: "archive", title: "Archive", image: "archivebox" },
+];
+/* fork:end no3y-projects-grid */
 
 export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly item: No3yHostListItem;
@@ -303,8 +342,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                   : { id: "tree", title: "Collapse threads", image: "chevron.up" },
               ]
             : []),
-          { id: "rename", title: "Rename", image: "square.and.pencil" },
-          { id: "archive", title: "Archive", image: "archivebox" },
+          ...NO3Y_HOST_MENU_ACTIONS,
         ]}
         onPressAction={({ nativeEvent }) => {
           if (nativeEvent.event === "tree") props.onToggleTree(thread);
