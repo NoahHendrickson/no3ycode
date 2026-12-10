@@ -63,6 +63,90 @@ describe("readTileArt", () => {
     expect(art.kind).toBe("glyph");
   });
 
+  // Fading from 80% black over 12px, offset 6px; or solid black, offset 4px.
+  const soft = (d: number) => 0.8 * Math.max(0, 1 - d / 12);
+  const hard = (d: number) => (d === 0 ? 1 : 0);
+  it.each([
+    ["a white mark with a soft", soft, 6, [255, 255, 255, 255], [47, 91, 255]],
+    ["a white mark with a hard", hard, 4, [255, 255, 255, 255], [47, 91, 255]],
+    // The field is near-neutral, so its shadow keeps a trace of its blue.
+    ["an amber mark with a soft", soft, 6, [245, 158, 11, 255], [219, 234, 254]],
+  ] as const)("keeps %s drop shadow as one mark", (_, dark, offset, mark, field) => {
+    const art = readTileArt(
+      image(128, (x, y) => {
+        if (inBox(x, y, 44, 44, 84, 84)) return mark;
+        const [x0, x1] = [44 + offset, 83 + offset];
+        const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(x0 - y, 0, y - x1));
+        const shade = 1 - dark(d);
+        return [
+          Math.round(field[0] * shade),
+          Math.round(field[1] * shade),
+          Math.round(field[2] * shade),
+          255,
+        ];
+      }),
+    );
+    expect(art.kind).toBe("glyph");
+  });
+
+  it.each([
+    ["white on blue", [255, 255, 255], [47, 91, 255], 4],
+    ["orange on blue", [255, 80, 40], [47, 91, 255], 4],
+    ["small yellow on purple", [255, 255, 0], [80, 0, 255], 2],
+  ])("keeps a 16px %s mark's shadow out of its colours", (_, mark, field, radius) => {
+    // A disc with a black shadow 1px down and right on its tile, 4×4 supersampled, read at 16×
+    // without smoothing: where the two meet is a sizeable block of its own.
+    const pixel = (x: number, y: number): Rgba => {
+      const sum = [0, 0, 0];
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const [px, py] = [x + (sx + 0.5) / 4, y + (sy + 0.5) / 4];
+          const color =
+            Math.hypot(px - 8, py - 8) <= radius
+              ? mark
+              : Math.hypot(px - 9, py - 9) <= radius
+                ? [0, 0, 0]
+                : field;
+          for (let i = 0; i < 3; i++) sum[i]! += color[i]!;
+        }
+      }
+      return [Math.round(sum[0]! / 16), Math.round(sum[1]! / 16), Math.round(sum[2]! / 16), 255];
+    };
+    const art = readTileArt(image(256, (x, y) => pixel(Math.floor(x / 16), Math.floor(y / 16))));
+    expect(art.kind).toBe("glyph");
+  });
+
+  it.each([
+    ["ring on blue", [47, 91, 255], 3, 0],
+    ["ring on purple", [80, 0, 255], 3, 0],
+    ["disc on purple", [80, 0, 255], 0, 0],
+    ["ring with a black shadow on purple", [80, 0, 255], 3.2, 1],
+  ])("keeps a 16px yellow %s as one mark", (_, field, inner, shadow) => {
+    // The edge between complementary colours runs through other hues; 4×4 supersampled, read at
+    // 16× without smoothing.
+    const inRing = (x: number, y: number) => {
+      const r = Math.hypot(x - 8, y - 8);
+      return r >= inner && r <= 4;
+    };
+    const pixel = (x: number, y: number): Rgba => {
+      const sum = [0, 0, 0];
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const [px, py] = [x + (sx + 0.5) / 4, y + (sy + 0.5) / 4];
+          const color = inRing(px, py)
+            ? [255, 255, 0]
+            : shadow > 0 && inRing(px - shadow, py - shadow)
+              ? [0, 0, 0]
+              : field;
+          for (let i = 0; i < 3; i++) sum[i]! += color[i]!;
+        }
+      }
+      return [Math.round(sum[0]! / 16), Math.round(sum[1]! / 16), Math.round(sum[2]! / 16), 255];
+    };
+    const art = readTileArt(image(256, (x, y) => pixel(Math.floor(x / 16), Math.floor(y / 16))));
+    expect(art.kind).toBe("glyph");
+  });
+
   it("keeps a one-colour logo's outline", () => {
     const art = readTileArt(
       image(32, (x, y) => (inBox(x, y, 8, 10, 24, 22) ? [230, 80, 40, 255] : CLEAR)),
@@ -115,6 +199,32 @@ describe("readTileArt", () => {
     };
     const art = readTileArt(
       image(256, (x, y) => tones[rows[Math.floor(y / 16)]![Math.floor(x / 16)]!] ?? CLEAR),
+    );
+    expect(art.kind).toBe("art");
+  });
+
+  it.each([
+    ["square", () => true],
+    ["disc", (r: number) => r <= 64],
+  ])("shows a gradient mark on a dark %s as it is", (_, inField) => {
+    // A ring, its colour running blue to pink to orange across it, on a dark app-icon square or a
+    // disc: each band of the gradient is a sliver of the whole image.
+    const stops: Rgba[] = [
+      [42, 134, 255, 255],
+      [228, 129, 248, 255],
+      [245, 177, 61, 255],
+    ];
+    const gradient = (t: number): Rgba => {
+      const [a, b, u] = t < 0.5 ? [stops[0]!, stops[1]!, t * 2] : [stops[1]!, stops[2]!, t * 2 - 1];
+      const mix = (i: number) => Math.round(a[i]! + (b[i]! - a[i]!) * u);
+      return [mix(0), mix(1), mix(2), 255];
+    };
+    const art = readTileArt(
+      image(128, (x, y) => {
+        const r = Math.hypot(x + 0.5 - 64, y + 0.5 - 64);
+        if (r >= 30 && r <= 44) return gradient((x - 20) / 88);
+        return inField(r) ? [28, 28, 28, 255] : CLEAR;
+      }),
     );
     expect(art.kind).toBe("art");
   });

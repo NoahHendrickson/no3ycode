@@ -37,6 +37,7 @@ const DISTINCT_COLOR = 0.1;
 /** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
+const HUE_SPREAD = 0.9;
 
 const toRgb = (lab: Oklab) => {
   const value = Number.parseInt(sprintTileColor(lab)!.slice(1), 16);
@@ -152,11 +153,30 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
   const toned = markColors.some((c, i) =>
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
   );
+  // A gradient's colours point several ways round the hue wheel, so their chroma-weighted hues
+  // cancel out however thinly each is spread. Only read on a neutral field (or none), and only over
+  // coloured clusters: a mark's shadows and edges then keep its hue or carry next to none.
+  const mark =
+    field === undefined || oklabChroma(field.lab) <= 0.05
+      ? list.filter((c) => field === undefined || distance(c.lab, field.lab) > DISTINCT_COLOR)
+      : [];
+  const markHues = mark.filter((c) => oklabChroma(c.lab) > 0.05);
+  const markSum = (clusters: readonly Cluster[], value: (c: Cluster) => number) =>
+    clusters.reduce((total, c) => total + c.share * value(c), 0);
+  const markChroma = markSum(markHues, (c) => oklabChroma(c.lab));
+  const manyHues =
+    markChroma > 0.05 * markSum(mark, () => 1) &&
+    Math.hypot(
+      markSum(markHues, (c) => c.lab[1]),
+      markSum(markHues, (c) => c.lab[2]),
+    ) <
+      HUE_SPREAD * markChroma;
   const busy =
     toned ||
     (ownTile && !flatEdge && significant.length >= 3) ||
     hueGroups.size >= 4 ||
-    (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6);
+    (list.length > 60 && significant.reduce((sum, c) => sum + c.share, 0) < 0.6) ||
+    manyHues;
 
   // The tile's colour: the field's when it has one, else the most colourful sizeable cluster.
   const base =
