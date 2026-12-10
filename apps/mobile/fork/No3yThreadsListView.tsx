@@ -62,15 +62,19 @@ import { usePendingThreadOrder } from "../src/state/thread-order";
 import type { PendingNewTask } from "../src/state/use-pending-new-tasks";
 import type { WorkspaceEnvironment } from "../src/state/workspaceModel";
 import { flatGlassPalette } from "./flatGlassTheme";
-import {
-  no3yStatusGroupedItemsAreEqual,
-  type No3yStatusFilter,
-  type No3yStatusGroupedListItem,
-  type No3yThreadSortOrder,
-} from "./mobileStatusGrouping";
+import { type No3yStatusFilter, type No3yThreadSortOrder } from "./mobileStatusGrouping";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
 import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
+/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+import { No3yProjectsGridRow } from "./No3yProjectsGrid";
+import {
+  no3yHomeListItemsAreEqual,
+  no3yProjectsGridItems,
+  useNo3yProjectsGrid,
+  type No3yHomeListItem,
+} from "./no3yProjectsGridItems";
+/* fork:end no3y-projects-grid */
 import { useNo3yCollapsedHostTrees } from "./useNo3yCollapsedHostTrees";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
@@ -225,33 +229,46 @@ export function No3yThreadsListView(props: {
     toggleSnoozedShelf,
   } = useThreadListV2ShelfPreferences();
 
-  const { items, hiddenSettledCount, contentOnlyThreadKeys, olderSettledShelf, toggleSection } =
-    useNo3yStatusGroupedList({
-      threads: props.threads,
-      pendingTasks: props.pendingTasks,
-      environmentId: props.selectedEnvironmentId,
-      projectRefs: props.scopedProjectGroup === null ? null : props.scopedProjectGroup.projectRefs,
-      searchQuery: props.searchQuery,
-      searchMatches: props.searchMatchByKey,
-      projectTitleByKey: props.searchProjectTitleByKey,
-      environmentLabelById: props.searchEnvironmentLabelById,
-      statusFilter: props.statusFilter,
-      sortOrder: props.sortOrder,
-      settlementEnvironmentIds: props.settlementEnvironmentIds,
-      snoozeEnvironmentIds: props.snoozeEnvironmentIds,
-      pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
-      activeReorderEnvironmentIds: props.activeReorderEnvironmentIds,
-      queuedThreadKeys: props.queuedThreadKeys,
-      settledLimit: settledVisibleCount,
-      now: props.now,
-      pendingOrder,
-      shelfPreferencesLoaded,
-      snoozedShelfExpanded,
-      settledShelfExpanded,
-      toggleSnoozedShelf,
-      toggleSettledShelf,
-      selectedThreadKey: props.selectedThreadKey,
-    });
+  const {
+    items: groupedItems,
+    hiddenSettledCount,
+    contentOnlyThreadKeys,
+    olderSettledShelf,
+    toggleSection,
+  } = useNo3yStatusGroupedList({
+    threads: props.threads,
+    pendingTasks: props.pendingTasks,
+    environmentId: props.selectedEnvironmentId,
+    projectRefs: props.scopedProjectGroup === null ? null : props.scopedProjectGroup.projectRefs,
+    searchQuery: props.searchQuery,
+    searchMatches: props.searchMatchByKey,
+    projectTitleByKey: props.searchProjectTitleByKey,
+    environmentLabelById: props.searchEnvironmentLabelById,
+    statusFilter: props.statusFilter,
+    sortOrder: props.sortOrder,
+    settlementEnvironmentIds: props.settlementEnvironmentIds,
+    snoozeEnvironmentIds: props.snoozeEnvironmentIds,
+    pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
+    activeReorderEnvironmentIds: props.activeReorderEnvironmentIds,
+    queuedThreadKeys: props.queuedThreadKeys,
+    settledLimit: settledVisibleCount,
+    now: props.now,
+    pendingOrder,
+    shelfPreferencesLoaded,
+    snoozedShelfExpanded,
+    settledShelfExpanded,
+    toggleSnoozedShelf,
+    toggleSettledShelf,
+    selectedThreadKey: props.selectedThreadKey,
+  });
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid
+     A search lists projects as rows, so a message match keeps its excerpt. */
+  const projectsGrid = useNo3yProjectsGrid();
+  const projectsGridShown = projectsGrid.on && props.searchQuery.trim().length === 0;
+  const items: ReadonlyArray<No3yHomeListItem> = projectsGridShown
+    ? no3yProjectsGridItems(groupedItems)
+    : groupedItems;
+  /* fork:end no3y-projects-grid */
 
   const handleSwipeableWillOpen = (methods: SwipeableMethods) => {
     if (openSwipeableRef.current !== methods) {
@@ -319,7 +336,7 @@ export function No3yThreadsListView(props: {
     onSelectThread(thread);
   };
 
-  const renderItem = ({ item }: { readonly item: No3yStatusGroupedListItem }) => {
+  const renderItem = ({ item }: { readonly item: No3yHomeListItem }) => {
     if (item.type === "no3y-section-header") {
       return (
         <No3yStatusSectionHeader
@@ -340,9 +357,29 @@ export function No3yThreadsListView(props: {
           isFirst={item.isFirst}
           collapsed={item.collapsed}
           onToggle={toggleSection}
+          /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+          grid={
+            item.section === "sprints"
+              ? { on: projectsGrid.on, onToggle: projectsGrid.toggle }
+              : undefined
+          }
+          /* fork:end no3y-projects-grid */
         />
       );
     }
+    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+    if (item.type === "no3y-projects-grid-row") {
+      return (
+        <No3yProjectsGridRow
+          hosts={item.hosts}
+          selectedThreadKey={props.selectedThreadKey}
+          onOpen={selectThread}
+          onRename={props.onRenameThread}
+          onArchive={props.onArchiveThread}
+        />
+      );
+    }
+    /* fork:end no3y-projects-grid */
     if (item.type === "no3y-host") {
       const hostSearchKey = threadSearchMatchKey({
         environmentId: item.thread.environmentId,
@@ -559,7 +596,7 @@ export function No3yThreadsListView(props: {
                 renderItem={renderItem}
                 keyExtractor={(item) => item.key}
                 getItemType={(item) => item.type}
-                itemsAreEqual={no3yStatusGroupedItemsAreEqual}
+                itemsAreEqual={no3yHomeListItemsAreEqual}
                 estimatedItemSize={ESTIMATED_NO3Y_ROW_HEIGHT}
                 drawDistance={NO3Y_DRAW_DISTANCE}
                 recycleItems
@@ -573,6 +610,7 @@ export function No3yThreadsListView(props: {
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
                   collapsedHostTrees: hostTrees.loaded ? hostTrees.collapsed : null,
+                  projectsGrid: projectsGrid.on,
                 }}
                 ListHeaderComponent={
                   no3yBottomNav ? null : (

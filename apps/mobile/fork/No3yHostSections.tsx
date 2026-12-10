@@ -222,9 +222,13 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly onToggle: (section: No3yHostSectionKey) => void;
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  /** The Projects header's long-press menu: Show as grid. */
+  readonly grid?: { readonly on: boolean; readonly onToggle: () => void } | undefined;
+  /* fork:end no3y-projects-grid */
 }) {
   const { label, icon, unit } = SECTIONS[props.section];
-  return (
+  const sectionLabel = (
     <No3ySectionLabel
       label={label}
       icon={icon}
@@ -235,6 +239,28 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
       onToggle={() => props.onToggle(props.section)}
     />
   );
+  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+  const { grid } = props;
+  if (grid === undefined) return sectionLabel;
+  return (
+    <Menu
+      shouldOpenOnLongPress
+      actions={[
+        {
+          id: "grid",
+          title: "Show as grid",
+          image: "square.grid.2x2",
+          state: grid.on ? "on" : "off",
+        },
+      ]}
+      onPressAction={({ nativeEvent }) => {
+        if (nativeEvent.event === "grid") grid.onToggle();
+      }}
+    >
+      {sectionLabel}
+    </Menu>
+  );
+  /* fork:end no3y-projects-grid */
 });
 
 export const No3yHostRow = memo(function No3yHostRow(props: {

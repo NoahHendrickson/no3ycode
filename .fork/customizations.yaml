@@ -11719,3 +11719,27 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts
+
+- id: no3y-projects-grid
+  intent: >
+    The iPhone Home's Projects can show as a grid of tiles, matching the Mac's fork-sprints-grid
+    (owner, 2026-12-10): "Show as grid" in a long-press menu on the Projects header (a tap still
+    folds it), saved per device as the no3yProjectsGrid mobile preference. Project rows fold into
+    rows of four tiles; coordinators stay rows, and a search lists projects as rows so a message
+    match keeps its excerpt. Each tile wears its row's status at the top-right corner in a gap
+    painted the cell's colour: an amber count of the threads that need you, a red "!" for a
+    failure, or the row's own mark (working, done, monitoring, woke). A tile with none is dimmed.
+    A tap opens the project; a long press offers Rename and Archive, as the row does.
+  tier: 4
+  files:
+    - apps/mobile/fork/No3yProjectsGrid.tsx
+    - apps/mobile/fork/no3yProjectsGridItems.ts
+    - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts
+  shadows: []
+  watch:
+    - apps/mobile/fork/No3yHostSections.tsx
+    - apps/mobile/fork/No3yThreadsListView.tsx
+    - apps/mobile/src/persistence/mobile-preferences.ts
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts

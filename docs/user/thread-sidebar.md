@@ -186,6 +186,13 @@ tile to see its name; on a touchscreen, use the list view to see names. Each dev
 
 <!-- fork:end fork-sprints-grid -->
 
+<!-- fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid -->
+
+On iPhone, touch and hold the **Projects** label on Home and choose **Show as grid**. Searching
+lists projects by name again until you clear the search.
+
+<!-- fork:end no3y-projects-grid -->
+
 ## Settle, snooze, and archive
 
 | Action      | When to use          | Effect                                                                                                                                         |
