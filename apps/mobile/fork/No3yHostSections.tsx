@@ -228,20 +228,19 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
   /* fork:end no3y-projects-grid */
 }) {
   const { label, icon, unit } = SECTIONS[props.section];
-  const sectionLabel = (
-    <No3ySectionLabel
-      label={label}
-      icon={icon}
-      count={props.count}
-      unit={unit}
-      isFirst={props.isFirst}
-      collapsed={props.collapsed}
-      onToggle={() => props.onToggle(props.section)}
-    />
-  );
+  const toggle = () => props.onToggle(props.section);
+  const labelProps = {
+    label,
+    icon,
+    count: props.count,
+    unit,
+    isFirst: props.isFirst,
+    collapsed: props.collapsed,
+    onToggle: toggle,
+  };
   /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
   const { grid } = props;
-  if (grid === undefined) return sectionLabel;
+  if (grid === undefined) return <No3ySectionLabel {...labelProps} />;
   return (
     <Menu
       shouldOpenOnLongPress
@@ -257,7 +256,8 @@ export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: 
         if (nativeEvent.event === "grid") grid.onToggle();
       }}
     >
-      {sectionLabel}
+      {/* The menu wraps this onPress so a long press never also folds the section. */}
+      <No3ySectionLabel {...labelProps} onPress={toggle} />
     </Menu>
   );
   /* fork:end no3y-projects-grid */

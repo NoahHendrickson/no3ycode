@@ -5,7 +5,7 @@
  */
 import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
 import { memo } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type PressableProps } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -30,6 +30,10 @@ export function No3ySectionLabel(props: {
   readonly collapsed: boolean;
   readonly disabled?: boolean | undefined;
   readonly onToggle: () => void;
+  /** Set by a wrapping long-press `Menu`, which guards the tap so opening the menu never folds the
+      section; `onPress` then stands in for `onToggle`. */
+  readonly onTouchStart?: PressableProps["onTouchStart"];
+  readonly onPress?: PressableProps["onPress"];
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
@@ -46,7 +50,8 @@ export function No3ySectionLabel(props: {
         accessibilityState={{ expanded: !props.collapsed, disabled: props.disabled }}
         disabled={props.disabled}
         hitSlop={{ top: 8, bottom: 8, right: 24 }}
-        onPress={props.onToggle}
+        onTouchStart={props.onTouchStart}
+        onPress={props.onPress ?? props.onToggle}
         style={({ pressed }) => ({
           alignSelf: "flex-start",
           flexDirection: "row",
