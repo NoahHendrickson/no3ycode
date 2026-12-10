@@ -37,6 +37,7 @@ const DISTINCT_COLOR = 0.1;
 /** How far, in sRGB units, an anti-aliased edge sits off the straight line between its two
     colours: icons blend in sRGB, so only rounding and clustering move it. */
 const BLEND_SLACK = 10;
+const BLACK = rgbToOklab(0, 0, 0);
 
 const rgbOf = new WeakMap<Oklab, readonly [number, number, number]>();
 const toRgb = (lab: Oklab) => {
@@ -159,8 +160,8 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
     markColors.slice(i + 1).some((d) => distance(c.lab, d.lab) > DISTINCT_COLOR),
   );
   // A mark whose own colours point several ways round the hue wheel, as a gradient's do, is art
-  // however thinly each colour is spread: their chroma-weighted hues cancel out. A shadow keeps its
-  // colour's hue, and blends of the field with any mark colour are left out, so neither adds one.
+  // however thinly each colour is spread: their chroma-weighted hues cancel out. Shadows (black and
+  // the field's shades) and blends of the field with a mark colour are not the mark's colours.
   // Checked last: it compares every pair of the mark's clusters.
   const manyHues = () => {
     const offField = list.filter(
@@ -168,7 +169,10 @@ export function readTileArt(pixels: TilePixels, markKind?: SprintFaviconTileKind
     );
     const markHues = offField.filter(
       (c) =>
-        field === undefined || !offField.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)),
+        distance(c.lab, BLACK) > DISTINCT_COLOR &&
+        (field === undefined ||
+          (!offField.some((k) => k !== c && isBlend(c.lab, field.lab, k.lab)) &&
+            !isBlend(c.lab, field.lab, BLACK))),
     );
     const markSum = (value: (c: Cluster) => number) =>
       markHues.reduce((total, c) => total + c.share * value(c), 0);
