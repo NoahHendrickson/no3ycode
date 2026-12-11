@@ -11597,14 +11597,16 @@
 - id: fork-sprint-tiles
   intent: >
     Every sprint (a "project" in the UI) has its own tile: a rounded rectangle a
-    little wider than tall, with the PR chip's glass edge, showing its folders'
-    favicon art. A one-colour favicon becomes a white mark on its colour; busy art,
+    little wider than tall, with the PR chip's glass edge, showing its base
+    folder's favicon art (never another folder it works in: that would give it
+    another app's logo). A one-colour favicon becomes a white mark on its colour; busy art,
     or a mark with two or more colours of its own on its tile or disc (three on a
     transparent favicon; tones of one hue count, anti-aliased edges don't), is
     shown as it is. That guess is the default; the tile picker's Art control
     (White or Original, neither pressed = the guess) overrides it, and the pick,
-    like the fill and art size, survives a remake. A folder with a favicon never
-    gets an acronym; the monogram is only for sprints with no favicon. The web
+    like the fill and art size, survives a remake. A base folder with a favicon
+    never gets an acronym; the monogram is only for sprints whose base folder
+    has none. The web
     client makes the tile when the sprint is created and remakes it once a
     session when it is missing, from an older generator, or its favicon changed.
     It is stored as `icon.json` in the sprint folder, so web and iOS draw the

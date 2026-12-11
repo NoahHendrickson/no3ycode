@@ -1,6 +1,6 @@
 /**
  * A sprint's tile — see `.fork/customizations.yaml#fork-sprint-tiles`, shared with iOS. The web
- * client makes it from the sprint's folders' favicons and writes it to `icon.json` in the sprint's
+ * client makes it from the sprint's base folder's favicon and writes it to `icon.json` in the sprint's
  * folder; every client draws the tile's fill and edge live for its theme from the colour in it.
  */
 import type { ProjectReadFileResult } from "@t3tools/contracts";
