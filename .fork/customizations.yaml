@@ -11731,7 +11731,8 @@
     and the four spread to the rows' right edge. Each tile wears its row's status on its rounded
     top-right corner, cut out of the tile with a mask as on the Mac: an amber count of the threads
     that need you, a red "!" for a failure, or the row's own mark (working, done, monitoring,
-    woke). A tile with none is dimmed.
+    woke). Every tile keeps its full colour (owner, 2026-12-10): the Mac dims an idle tile until
+    hovered, and a phone has no hover to lift it.
     A tap opens the project; a long press offers Rename and Archive, as the row does.
   tier: 4
   files:
