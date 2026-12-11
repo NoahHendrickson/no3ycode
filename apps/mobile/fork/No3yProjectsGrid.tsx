@@ -1,7 +1,8 @@
 /**
  * A row of Home's Projects grid — see `.fork/customizations.yaml#no3y-projects-grid`. Each tile
  * wears its row's status on its top-right corner, cut out of the tile as the Mac's grid does, and
- * an idle tile dims. A long press offers Rename and Archive, as the row does.
+ * every tile keeps its full colour: the web and desktop grid dims an idle tile only until hovered,
+ * and a phone has no hover to lift it. A long press offers Rename and Archive, as the row does.
  */
 import { MaskedView } from "@expo/ui/community/masked-view";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -253,9 +254,7 @@ function ProjectTile(props: {
               }}
             />
             <BadgedTile badge={badge} palette={palette} width={width} height={size} radius={radius}>
-              <View style={{ opacity: badge === null && !props.selected ? 0.55 : 1 }}>
-                <No3ySprintTile sprint={thread} size={size} />
-              </View>
+              <No3ySprintTile sprint={thread} size={size} />
             </BadgedTile>
           </>
         )}
