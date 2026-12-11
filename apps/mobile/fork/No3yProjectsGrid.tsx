@@ -1,8 +1,8 @@
 /**
  * A row of Home's Projects grid — see `.fork/customizations.yaml#no3y-projects-grid`. Each tile
  * wears its row's status on its top-right corner, cut out of the tile as the Mac's grid does, and
- * every tile keeps its full colour: the Mac dims an idle tile only until hovered, and a phone has
- * no hover to lift it. A long press offers Rename and Archive, as the row does.
+ * every tile keeps its full colour: the web and desktop grid dims an idle tile only until hovered,
+ * and a phone has no hover to lift it. A long press offers Rename and Archive, as the row does.
  */
 import { MaskedView } from "@expo/ui/community/masked-view";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
