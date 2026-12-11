@@ -122,9 +122,9 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
       await remove(environmentId, threadId);
       return null;
     }
-    // The sidebar's refresh leaves a sprint still being seeded alone, so its tile is made here.
-    // Not awaited: the sidebar draws the monogram until the tile lands, and a failure is retried by
-    // a later session's refresh.
+    // The sidebar's refresh runs once a session, so a new sprint's tile is made here. Not awaited:
+    // the sidebar draws the monogram until the tile lands, and a failure is retried by a later
+    // session's refresh.
     void keepSprintTile(registry, {
       folder: { environmentId, cwd: folderPath },
       baseProjectId: project.id,

@@ -30,7 +30,6 @@ import { readPreparedConnection } from "~/state/session";
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
 import { quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
-import { SPRINT_PROJECTS_FILE } from "./sprintProjectsFile";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;
@@ -183,16 +182,13 @@ export interface SprintTileTarget {
 
 type TileFiles = ReturnType<typeof quietFolderFiles>;
 
-/** The favicon the sprint's tile is made from (null when its base folder has none), or undefined
-    while the sprint is still being seeded (no PROJECTS.md yet). Only the base folder counts: the
-    other folders are repos the sprint works in, and borrowing one's favicon gives the sprint that
-    app's logo. */
+/** The favicon the sprint's tile is made from, or null when its base folder has none. Only the
+    base folder counts: the other folders are repos the sprint works in, and borrowing one's
+    favicon gives the sprint that app's logo. */
 async function tileSource(
   registry: AtomRegistry.AtomRegistry,
-  files: TileFiles,
   target: SprintTileTarget,
-): Promise<FaviconSource | null | undefined> {
-  if ((await files.read(SPRINT_PROJECTS_FILE)) === null) return undefined;
+): Promise<FaviconSource | null> {
   const base = readProject({
     environmentId: target.folder.environmentId,
     projectId: ProjectId.make(target.baseProjectId),
@@ -220,15 +216,14 @@ async function makeSprintTile(
 }
 
 /** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
-    the favicon its base folder gives now. A sprint still being seeded is left alone; its creation makes
-    the tile once seeding is done. Throws when it cannot tell, leaving the stored tile as it is. */
+    the favicon its base folder gives now. Throws when it cannot tell, leaving the stored tile as it
+    is. */
 export async function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, files, target);
-  if (source === undefined) return;
+  const source = await tileSource(registry, target);
   const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   const current =
     stored !== null &&
@@ -262,6 +257,5 @@ export async function setSprintTileMarkKind(
   markKind: SprintFaviconTileKind | undefined,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, files, target);
-  if (source !== undefined) await makeSprintTile(files, source, markKind);
+  await makeSprintTile(files, await tileSource(registry, target), markKind);
 }
