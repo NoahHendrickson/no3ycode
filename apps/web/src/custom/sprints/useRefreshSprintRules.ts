@@ -1,6 +1,5 @@
 /** Runs refreshSprintRules for each listed sprint, once a session and after a rename — see
-    `#fork-sprint-rules-refresh` — then keepSprintTile (`#fork-sprint-tiles`), which reads the
-    PROJECTS.md the refresh may have just added. */
+    `#fork-sprint-rules-refresh` — then keepSprintTile (`#fork-sprint-tiles`). */
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 

@@ -1,5 +1,5 @@
 /**
- * Making a sprint's tile from its folders' favicons and keeping it current — see
+ * Making a sprint's tile from its base folder's favicon and keeping it current — see
  * `.fork/customizations.yaml#fork-sprint-tiles`. The tile is made when the sprint is created, and
  * again from the sidebar's once-a-session sprint refresh when it is missing, from an older
  * generator, or made from a favicon that has since changed.
@@ -16,7 +16,7 @@ import {
   type SprintTileChoices,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
-import { type EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts";
 import {
   isProjectFaviconFallbackUrl,
   projectFaviconRevision,
@@ -30,7 +30,6 @@ import { readPreparedConnection } from "~/state/session";
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
 import { quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
-import { listedSprintProjects, SPRINT_PROJECTS_FILE } from "./sprintProjectsFile";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;
@@ -69,18 +68,6 @@ async function faviconSource(
   const url = connection === null ? null : resolveAssetUrl(connection.httpBaseUrl, relativeUrl);
   if (url === null) throw new Error("The project's machine is not connected.");
   return { projectId: project.id, revision: projectFaviconRevision(relativeUrl), url };
-}
-
-/** The first of these projects with a favicon. */
-async function firstFaviconSource(
-  registry: AtomRegistry.AtomRegistry,
-  projects: ReadonlyArray<EnvironmentProject>,
-): Promise<FaviconSource | null> {
-  for (const project of projects) {
-    const source = await faviconSource(registry, project);
-    if (source !== null) return source;
-  }
-  return null;
 }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
@@ -188,24 +175,6 @@ async function tileFromFavicon(
   };
 }
 
-/** The sprint's folders, base first. The base project must have loaded; another one this client
-    does not know was removed (an environment's projects load together), so it is skipped. */
-function sprintProjects(
-  environmentId: EnvironmentId,
-  baseProjectId: string,
-  otherProjectIds: ReadonlyArray<string>,
-): EnvironmentProject[] {
-  const base = readProject({ environmentId, projectId: ProjectId.make(baseProjectId) });
-  if (base === null) throw new Error("The sprint's project has not loaded.");
-  return [
-    base,
-    ...otherProjectIds.flatMap((id) => {
-      const project = readProject({ environmentId, projectId: ProjectId.make(id) });
-      return project === null || project.id === base.id ? [] : [project];
-    }),
-  ];
-}
-
 export interface SprintTileTarget {
   readonly folder: HostFolder;
   readonly baseProjectId: string;
@@ -213,21 +182,19 @@ export interface SprintTileTarget {
 
 type TileFiles = ReturnType<typeof quietFolderFiles>;
 
-/** The favicon the sprint's tile is made from (null when its folders have none), or undefined
-    while the sprint is still being seeded (no PROJECTS.md yet). */
+/** The favicon the sprint's tile is made from, or null when its base folder has none. Only the
+    base folder counts: the other folders are repos the sprint works in, and borrowing one's
+    favicon gives the sprint that app's logo. */
 async function tileSource(
   registry: AtomRegistry.AtomRegistry,
-  files: TileFiles,
   target: SprintTileTarget,
-): Promise<FaviconSource | null | undefined> {
-  const projectsFile = await files.read(SPRINT_PROJECTS_FILE);
-  if (projectsFile === null) return undefined;
-  const projects = sprintProjects(
-    target.folder.environmentId,
-    target.baseProjectId,
-    listedSprintProjects(projectsFile).map((project) => project.id),
-  );
-  return firstFaviconSource(registry, projects);
+): Promise<FaviconSource | null> {
+  const base = readProject({
+    environmentId: target.folder.environmentId,
+    projectId: ProjectId.make(target.baseProjectId),
+  });
+  if (base === null) throw new Error("The sprint's project has not loaded.");
+  return faviconSource(registry, base);
 }
 
 /** Makes the tile from the favicon as `markKind` (the guess when undefined) and writes it in one go
@@ -249,15 +216,14 @@ async function makeSprintTile(
 }
 
 /** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
-    the favicon its folders give now. A sprint still being seeded is left alone; its creation makes
-    the tile once seeding is done. Throws when it cannot tell, leaving the stored tile as it is. */
+    the favicon its base folder gives now. Throws when it cannot tell, leaving the stored tile as it
+    is. */
 export async function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, files, target);
-  if (source === undefined) return;
+  const source = await tileSource(registry, target);
   const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   const current =
     stored !== null &&
@@ -291,6 +257,5 @@ export async function setSprintTileMarkKind(
   markKind: SprintFaviconTileKind | undefined,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, files, target);
-  if (source !== undefined) await makeSprintTile(files, source, markKind);
+  await makeSprintTile(files, await tileSource(registry, target), markKind);
 }

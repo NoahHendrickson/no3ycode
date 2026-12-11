@@ -1,5 +1,5 @@
 /**
- * A sprint's tile — see `.fork/customizations.yaml#fork-sprint-tiles`: its folders' favicon art on
+ * A sprint's tile — see `.fork/customizations.yaml#fork-sprint-tiles`: its base folder's favicon art on
  * a rounded rectangle a little wider than tall, with the PR chip's glass edge. The colour and
  * image come from the sprint's `icon.json`; without one the tile is the sprint's monogram.
  */
