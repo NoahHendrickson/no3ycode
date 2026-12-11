@@ -66,24 +66,36 @@ describe("fork guard: composer ring window", () => {
     label: kind,
     usedPercent: 10,
   });
+  const ringOf = (driver: string, windows: ServerProviderUsageWindow[]) =>
+    composerRingWindow(
+      provider({
+        driver: ProviderDriverKind.make(driver),
+        usageLimits: { checkedAt: "2026-12-11T00:00:00.000Z", windows },
+      }),
+    );
 
   it("prefers the session window, then Claude's seven_day", () => {
     const session = win("primary", "session");
-    expect(composerRingWindow([win("secondary", "weekly"), session])).toBe(session);
+    expect(ringOf("codex", [win("secondary", "weekly"), session])).toBe(session);
     const claudeWeekly = win("seven_day", "weekly");
-    expect(composerRingWindow([win("seven_day_opus", "weekly"), claudeWeekly])).toBe(claudeWeekly);
+    expect(ringOf("claudeAgent", [win("seven_day_opus", "weekly"), claudeWeekly])).toBe(
+      claudeWeekly,
+    );
   });
 
-  it("draws a Codex plan's only window, as Pro Lite reports its weekly", () => {
+  it("draws a Codex plan's only slot, as Pro Lite reports its weekly", () => {
     const proLite = { ...win("primary", "weekly"), windowDurationMins: 10080 };
-    expect(composerRingWindow([proLite])).toBe(proLite);
+    expect(ringOf("codex", [proLite])).toBe(proLite);
+    expect(ringOf("codex", [proLite, win("individual", "monthly")])).toBe(proLite);
   });
 
   it("stays off for other weekly-only shapes", () => {
-    const twoSlots = [win("primary", "monthly"), win("secondary", "weekly")];
-    expect(composerRingWindow(twoSlots)).toBeUndefined();
-    expect(composerRingWindow([win("gemini_family", "weekly")])).toBeUndefined();
-    expect(composerRingWindow([])).toBeUndefined();
+    expect(
+      ringOf("codex", [win("primary", "monthly"), win("secondary", "weekly")]),
+    ).toBeUndefined();
+    expect(ringOf("antigravity", [win("primary", "weekly")])).toBeUndefined();
+    expect(ringOf("antigravity", [win("seven_day", "weekly")])).toBeUndefined();
+    expect(composerRingWindow(undefined)).toBeUndefined();
   });
 });
 

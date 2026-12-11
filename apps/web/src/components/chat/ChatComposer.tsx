@@ -1338,7 +1338,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [isComposerFooterCompact, setIsComposerFooterCompact] = useState(false);
   /* fork:begin fork-composer-usage-limits — see .fork/customizations.yaml#fork-composer-usage-limits */
   const usageReadout = composerUsageReadout({
-    usageLimits: selectedProviderStatus?.usageLimits,
+    provider: selectedProviderStatus,
     enabled: !isComposerFooterCompact,
   });
   /* fork:end fork-composer-usage-limits */
