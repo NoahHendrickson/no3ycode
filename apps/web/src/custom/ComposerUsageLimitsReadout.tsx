@@ -1,10 +1,11 @@
 /**
- * The selected provider's session quota (or Claude's weekly one, without a session limit) as a
- * ring in the composer's control row, opening every provider's limits as a menu. See
+ * The selected provider's session quota (or, without a session limit, Claude's weekly one or a
+ * Codex plan's only window) as a ring in the composer's control row, opening every provider's
+ * limits as a menu. See
  * `.fork/customizations.yaml#fork-composer-usage-limits`.
  */
 import { useAtomValue } from "@effect/atom-react";
-import type { ServerProviderUsageLimits } from "@t3tools/contracts";
+import type { ServerProviderUsageLimits, ServerProviderUsageWindow } from "@t3tools/contracts";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { useGT } from "gt-react";
 import { memo, useState } from "react";
@@ -13,6 +14,23 @@ import { UsageLimitsPooled } from "~/components/usage/UsageLimitsPooled";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { environmentPresentations } from "~/state/presentation";
 import { UsageCircleMeter } from "./UsageMeter";
+
+/** Codex names its windows by slot (apps/server/src/provider/codexUsageLimits.ts). */
+const CODEX_SLOT_IDS: ReadonlySet<string> = new Set(["primary", "secondary"]);
+
+/**
+ * The ring's window: the session one, else Claude's account-wide weekly (plans with no 5-hour
+ * limit), else a Codex plan's single slot (Pro Lite reports only its weekly, as `primary`).
+ */
+export function composerRingWindow(
+  windows: ReadonlyArray<ServerProviderUsageWindow>,
+): ServerProviderUsageWindow | undefined {
+  return (
+    windows.find((window) => window.kind === "session") ??
+    windows.find((window) => window.id === "seven_day") ??
+    (windows.length === 1 && CODEX_SLOT_IDS.has(windows[0]!.id) ? windows[0] : undefined)
+  );
+}
 
 /** The composer's usage ring, or nothing while the footer is compact. */
 export function composerUsageReadout(props: {
@@ -28,11 +46,7 @@ const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(prop
   const gt = useGT();
   // The menu's clock advances on open rather than ticking while it shows.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
-  const windows = props.usageLimits?.windows ?? [];
-  // Claude plans without a 5-hour limit fall back to Claude's account-wide weekly window.
-  const ring =
-    windows.find((window) => window.kind === "session") ??
-    windows.find((window) => window.id === "seven_day");
+  const ring = composerRingWindow(props.usageLimits?.windows ?? []);
   if (!ring) return null;
   const remaining = remainingPercent(ring);
   return (

@@ -16,9 +16,11 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
+  type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import { composerRingWindow } from "../custom/ComposerUsageLimitsReadout";
 import { actionableLimitNotices } from "../custom/usageLimitNotices";
 
 function readSibling(relativePath: string): string {
@@ -50,11 +52,38 @@ describe("fork guard: fork-composer-usage-limits", () => {
     expect(composer).not.toContain("topVessel=");
     const readout = readSibling("../custom/ComposerUsageLimitsReadout.tsx");
     expect(readout).toContain("<UsageCircleMeter");
-    expect(readout).toContain('windows.find((window) => window.id === "seven_day")');
     expect(readout).toContain("<PopoverTrigger");
     expect(readout).toContain(
       "<UsageLimitsPooled presentations={presentations} now={props.now} compact />",
     );
+  });
+});
+
+describe("fork guard: composer ring window", () => {
+  const win = (id: string, kind: ServerProviderUsageWindow["kind"]): ServerProviderUsageWindow => ({
+    id,
+    kind,
+    label: kind,
+    usedPercent: 10,
+  });
+
+  it("prefers the session window, then Claude's seven_day", () => {
+    const session = win("primary", "session");
+    expect(composerRingWindow([win("secondary", "weekly"), session])).toBe(session);
+    const claudeWeekly = win("seven_day", "weekly");
+    expect(composerRingWindow([win("seven_day_opus", "weekly"), claudeWeekly])).toBe(claudeWeekly);
+  });
+
+  it("draws a Codex plan's only window, as Pro Lite reports its weekly", () => {
+    const proLite = { ...win("primary", "weekly"), windowDurationMins: 10080 };
+    expect(composerRingWindow([proLite])).toBe(proLite);
+  });
+
+  it("stays off for other weekly-only shapes", () => {
+    const twoSlots = [win("primary", "monthly"), win("secondary", "weekly")];
+    expect(composerRingWindow(twoSlots)).toBeUndefined();
+    expect(composerRingWindow([win("gemini_family", "weekly")])).toBeUndefined();
+    expect(composerRingWindow([])).toBeUndefined();
   });
 });
 
