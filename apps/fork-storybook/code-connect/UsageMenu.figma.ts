@@ -5,7 +5,7 @@ import figma from "figma";
 
 // The usage ring and the menu it opens (UsageLimitsPooled inside a Popover) come as one readout.
 export default {
-  example: figma.tsx`{composerUsageReadout({ usageLimits, enabled })}`,
+  example: figma.tsx`{composerUsageReadout({ provider, enabled })}`,
   imports: ['import { composerUsageReadout } from "~/custom/ComposerUsageLimitsReadout";'],
   id: "usage-menu",
 };
