@@ -16,9 +16,11 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
+  type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import { composerRingWindow } from "../custom/ComposerUsageLimitsReadout";
 import { actionableLimitNotices } from "../custom/usageLimitNotices";
 
 function readSibling(relativePath: string): string {
@@ -50,11 +52,50 @@ describe("fork guard: fork-composer-usage-limits", () => {
     expect(composer).not.toContain("topVessel=");
     const readout = readSibling("../custom/ComposerUsageLimitsReadout.tsx");
     expect(readout).toContain("<UsageCircleMeter");
-    expect(readout).toContain('windows.find((window) => window.id === "seven_day")');
     expect(readout).toContain("<PopoverTrigger");
     expect(readout).toContain(
       "<UsageLimitsPooled presentations={presentations} now={props.now} compact />",
     );
+  });
+});
+
+describe("fork guard: composer ring window", () => {
+  const win = (id: string, kind: ServerProviderUsageWindow["kind"]): ServerProviderUsageWindow => ({
+    id,
+    kind,
+    label: kind,
+    usedPercent: 10,
+  });
+  const ringOf = (driver: string, windows: ServerProviderUsageWindow[]) =>
+    composerRingWindow(
+      provider({
+        driver: ProviderDriverKind.make(driver),
+        usageLimits: { checkedAt: "2026-12-11T00:00:00.000Z", windows },
+      }),
+    );
+
+  it("prefers the session window, then Claude's seven_day", () => {
+    const session = win("primary", "session");
+    expect(ringOf("codex", [win("secondary", "weekly"), session])).toBe(session);
+    const claudeWeekly = win("seven_day", "weekly");
+    expect(ringOf("claudeAgent", [win("seven_day_opus", "weekly"), claudeWeekly])).toBe(
+      claudeWeekly,
+    );
+  });
+
+  it("draws a Codex plan's only slot, as Pro Lite reports its weekly", () => {
+    const proLite = { ...win("primary", "weekly"), windowDurationMins: 10080 };
+    expect(ringOf("codex", [proLite])).toBe(proLite);
+    expect(ringOf("codex", [proLite, win("individual", "monthly")])).toBe(proLite);
+  });
+
+  it("stays off for other weekly-only shapes", () => {
+    expect(
+      ringOf("codex", [win("primary", "monthly"), win("secondary", "weekly")]),
+    ).toBeUndefined();
+    expect(ringOf("antigravity", [win("primary", "weekly")])).toBeUndefined();
+    expect(ringOf("antigravity", [win("seven_day", "weekly")])).toBeUndefined();
+    expect(composerRingWindow(undefined)).toBeUndefined();
   });
 });
 
