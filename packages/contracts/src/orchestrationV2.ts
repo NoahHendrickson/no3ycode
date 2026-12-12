@@ -640,6 +640,10 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  /** Recovery must not wake a new owner for turns completed before attachment. */
+  forkWorkJoinedAtMs: Schema.optional(Schema.Number),
+  /* fork:end fork-linked-work */
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
   toolOverrides: Schema.optional(ThreadToolOverrides),
@@ -1624,6 +1628,25 @@ export const ForkNextStepsOffer = Schema.Struct({
   ),
 });
 export type ForkNextStepsOffer = typeof ForkNextStepsOffer.Type;
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+export const ForkLinkedReport = Schema.Struct({
+  work: Schema.Struct({ id: ThreadId, title: Schema.String }),
+  value: Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literals(["settled", "watched"]),
+      run: Schema.Struct({ id: RunId, status: Schema.Literals(["completed", "failed"]) }),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("request"),
+      request: Schema.Struct({ id: RuntimeRequestId }),
+      waits: ForkWorkRequestKind,
+    }),
+  ]),
+  offer: Schema.optional(ForkNextStepsOffer),
+  reply: Schema.NullOr(Schema.String),
+});
+export type ForkLinkedReport = typeof ForkLinkedReport.Type;
+/* fork:end fork-linked-work */
 /* fork:end fork-next-steps */
 
 /** Encode legacy background_command/background_task shapes first so older clients accept command/subagent sources. */
@@ -1669,6 +1692,7 @@ export const OrchestrationV2NotificationSource = kindUnionWithFallback(
          Optional and on the existing kind: older clients decode it as a plain system notice. */
       forkWorkReport: Schema.optional(
         Schema.Struct({
+          environmentId: Schema.optional(EnvironmentId),
           threadId: ThreadId,
           request: Schema.optional(
             Schema.Struct({ id: RuntimeRequestId, kind: ForkWorkRequestKind }),

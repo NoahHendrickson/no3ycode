@@ -5,7 +5,12 @@ import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /** Tags match by exact spelling and case after trimming. */
 export const ThreadTag = TrimmedNonEmptyString.check(
-  Schema.isMaxLength(64),
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  Schema.makeFilter(
+    (value) =>
+      value.length <= (value.startsWith("bot-work:@") ? 256 : 64) || "Thread tag is too long.",
+  ),
+  /* fork:end fork-linked-work */
   Schema.makeFilter((value) =>
     /[\p{Cc}]/u.test(value) ? "A thread tag must be a single line of text." : true,
   ),

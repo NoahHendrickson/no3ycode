@@ -1,3 +1,8 @@
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { FORK_LINK_REPORTS_ROUTE, ForkLinkedReport } from "@t3tools/contracts";
+import { forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
+import { ForkBotWorkReports } from "../orchestration-v2/forkBotWorkReports.ts";
+/* fork:end fork-linked-work */
 import {
   OrchestrationV2GetTurnItemResult,
   OrchestrationV2ThreadHistoryPage,
@@ -42,7 +47,7 @@ const refusal = (status: number, error: string) =>
  * Admits a peer link's session, as `/mcp` does: no browser origin, the link's own bearer, and the
  * Linked environments beta on here. Every access level may read, as each reads through `/mcp`.
  */
-const admitLink = Effect.gen(function* () {
+const admitSession = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   if (request.headers.origin !== undefined) return refusal(403, "origin_not_allowed");
   const auth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -60,14 +65,8 @@ const admitLink = Effect.gen(function* () {
   const params = new URLSearchParams(request.url.split("?", 2)[1] ?? "");
   const threadId = params.get("thread");
   if (!threadId) return refusal(400, "invalid_request");
-  const threads = yield* ThreadManagement.ThreadManagementService;
-  const shell = yield* threads.getThreadShell(ThreadId.make(threadId)).pipe(Effect.option);
-  if (shell._tag === "None") return refusal(500, "thread_read_failed");
-  if (shell.value === null || shell.value.deletedAt !== null) {
-    return refusal(404, "thread_not_found");
-  }
   return {
-    threadId: shell.value.id,
+    threadId: ThreadId.make(threadId),
     params,
     linkExpiresAt: client.value.linkExpiresAt,
     /** Completes once the link's session or the beta no longer admits it. */
@@ -80,6 +79,21 @@ const admitLink = Effect.gen(function* () {
   };
 });
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+const admitLink = Effect.gen(function* () {
+  const session = yield* admitSession;
+  if (HttpServerResponse.isHttpServerResponse(session)) return session;
+  const { threadId } = session;
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const shell = yield* threads.getThreadShell(ThreadId.make(threadId)).pipe(Effect.option);
+  if (shell._tag === "None") return refusal(500, "thread_read_failed");
+  if (shell.value === null || shell.value.deletedAt !== null) {
+    return refusal(404, "thread_not_found");
+  }
+  return session;
+});
+
+/* fork:end fork-linked-work */
 const withLinkExpiry = (
   response: HttpServerResponse.HttpServerResponse,
   linkExpiresAt: DateTime.Utc | undefined,
@@ -92,6 +106,27 @@ const withLinkExpiry = (
         DateTime.formatIso(linkExpiresAt),
       );
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+const encodeReport = Schema.encodeEffect(Schema.fromJsonString(ForkLinkedReport));
+export const reportsRoute = HttpRouter.add(
+  "GET",
+  FORK_LINK_REPORTS_ROUTE,
+  Effect.gen(function* () {
+    const session = yield* admitSession;
+    if (HttpServerResponse.isHttpServerResponse(session)) return session;
+    if (forkRemoteOwnerRef(session.threadId) === null) return refusal(400, "invalid_request");
+    const reports = yield* ForkBotWorkReports;
+    return withLinkExpiry(
+      eventStreamResponse(
+        reports.feed(session.threadId).pipe(Stream.interruptWhen(session.revoked)),
+        encodeReport,
+      ),
+      session.linkExpiresAt,
+    );
+  }),
+);
+
+/* fork:end fork-linked-work */
 // The owner's thread subscription with a bounded snapshot: the same items, in the same order.
 const streamRoute = HttpRouter.add(
   "GET",

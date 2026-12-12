@@ -5,6 +5,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  EnvironmentId,
   EventId,
   MessageId,
   type OrchestrationV2DomainEvent,
@@ -29,6 +30,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -427,7 +429,7 @@ it.effect(
         Effect.gen(function* () {
           const event = {
             ...settled(run, "completed"),
-            payload: { ...run, status, completedAt: now },
+            payload: { ...run, status, completedAt: yield* DateTime.now },
           };
           yield* projections.apply(event);
           yield* reactor.handle(event);
@@ -962,5 +964,67 @@ it.effect("sends at most the cap, counting only turns whose report is still miss
     );
     // The reported turn took none of the cap: only the oldest missing one is left out.
     assert.deepEqual(counts, [0, ...Array(limit).fill(1)]);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect("does not wake a new owner about a turn completed before attachment", () =>
+  Effect.gen(function* () {
+    const { orchestrator, reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const work = yield* child("existing");
+    yield* settleUnheard(work.run);
+    yield* TestClock.adjust("1 second");
+    const lead = yield* child("new-owner");
+    for (const [tag, tagged] of [
+      [`bot-work:${lead.sprintId}`, true],
+      [`bot-work:${work.sprintId}`, false],
+    ] as const) {
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        threadId: work.workId,
+        commandId: CommandId.make(tag),
+        tag,
+        tagged,
+      });
+    }
+    assert.equal((yield* reactor.resendMissed()).resent, 0);
+    assert.lengthOf(yield* keysOf(lead.sprintId), 0);
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
+it.effect("recovers a linked turn on the lead once, only from its chosen machine", () =>
+  Effect.gen(function* () {
+    const { orchestrator, reactor, child, settleUnheard, keysOf } = yield* restartHarness();
+    const { sprintId, workId, run } = yield* child("remote");
+    const owner = ThreadId.make(`@laptop/${sprintId}`);
+    for (const [threadId, tag] of [
+      [sprintId, "sprint"],
+      [sprintId, "bot-peer:box"],
+      [workId, `bot-work:${owner}`],
+    ] as const) {
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        threadId,
+        commandId: CommandId.make(tag),
+        tag,
+        tagged: true,
+      });
+    }
+    yield* settleUnheard(run, "failed");
+    const report = yield* reactor
+      .feed(owner)
+      .pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
+    yield* reactor.receive(sprintId, EnvironmentId.make("other"), report);
+    assert.lengthOf(yield* keysOf(sprintId), 0);
+    const box = EnvironmentId.make("box");
+    yield* reactor.receive(sprintId, box, report);
+    yield* reactor.receive(sprintId, box, report);
+    assert.lengthOf(yield* keysOf(sprintId), 1);
+    const { reportsOf } = yield* harness(yield* DateTime.now);
+    const message = (yield* reportsOf(sprintId))[0]!.message;
+    assert.include(message.text, "environmentId box");
+    assert.deepEqual(message.notification?.source, {
+      kind: "system",
+      forkWorkReport: { environmentId: box, threadId: workId },
+    });
   }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );

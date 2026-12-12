@@ -46,7 +46,7 @@ describe("threadParentOf", () => {
       "subagent",
     ],
   ] as const)("%s", (_name, open, threadId, kind) => {
-    expect(threadParentOf(open)).toEqual({ threadId, kind });
+    expect(threadParentOf(open)).toEqual({ environmentId: open.environmentId, threadId, kind });
   });
 
   it("gives any other thread no parent to go back to", () => {

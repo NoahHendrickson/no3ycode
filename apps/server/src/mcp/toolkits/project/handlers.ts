@@ -1,3 +1,6 @@
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { forkRemoteOwner } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-linked-work */
 import {
   CommandId,
   linkOriginIsFenced,
@@ -523,6 +526,20 @@ const launchesThread = McpToolAccess.startsThreads(
         ...(linkOrigin === undefined ? {} : { linkOrigin }),
         /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
         ...(caller === undefined ? {} : { launchedBy: caller.id }),
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+        ...(scope.client?.linked &&
+        scope.client.senderThread &&
+        scope.client.projectLead &&
+        input.delegatedFrom === undefined &&
+        input.workflowRun === undefined
+          ? {
+              remoteOwner: forkRemoteOwner(
+                scope.client.senderThread.environmentId,
+                scope.client.projectLead,
+              ),
+            }
+          : {}),
+        /* fork:end fork-linked-work */
         /* fork:end fork-bot-work-threads */
         // Kept only alongside linkOrigin: thread.create drops it otherwise.
         ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),

@@ -15,6 +15,7 @@ import {
   FORK_BOT_CREW_FILE,
   forkBotWorkOwner,
   forkBotWorkTag,
+  forkRemoteOwnerRef,
   isForkBotThread,
 } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";
@@ -106,6 +107,7 @@ export const withForkBotCrewRules = Effect.fn("ThreadLaunchService.withForkBotCr
     botId: ThreadId,
     text: string,
   ) {
+    if (forkRemoteOwnerRef(botId) !== null) return text;
     const bot = yield* threads.getThreadShell(botId);
     if (bot === null || !isForkBotThread(bot.tags) || bot.worktreePath === null) return text;
     const path = NodePath.join(bot.worktreePath, FORK_BOT_CREW_FILE);

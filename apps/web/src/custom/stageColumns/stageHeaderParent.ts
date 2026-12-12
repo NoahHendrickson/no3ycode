@@ -3,8 +3,7 @@
  * `.fork/customizations.yaml#fork-stage-header`: a subagent's parent (upstream's parent link), else
  * the bot a bot's work belongs to (fork-bot-work-threads), else none.
  */
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import { useQuietThreadShell } from "~/state/entities";
 
@@ -14,17 +13,13 @@ import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
     a bot that is gone leads nowhere. */
 export function useStageHeaderParent(
   ref: ScopedThreadRef | null,
-): { readonly threadId: ThreadId; readonly title: string } | null {
+): (ScopedThreadRef & { readonly title: string }) | null {
   const shell = useQuietThreadShell(ref);
   const parent = shell === null ? null : threadParentOf(shell);
-  const parentShell = useQuietThreadShell(
-    ref === null || parent === null ? null : scopeThreadRef(ref.environmentId, parent.threadId),
-  );
+  const parentShell = useQuietThreadShell(parent);
   if (parent === null) return null;
   if (parentShell === null) {
-    return parent.kind === "subagent"
-      ? { threadId: parent.threadId, title: "Parent thread" }
-      : null;
+    return parent.kind === "subagent" ? { ...parent, title: "Parent thread" } : null;
   }
-  return { threadId: parentShell.id, title: parentShell.title };
+  return { ...parent, title: parentShell.title };
 }

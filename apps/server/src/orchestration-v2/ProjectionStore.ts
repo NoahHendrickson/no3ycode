@@ -182,7 +182,7 @@ import {
 } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
 /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
-import { forkBotWorkTag } from "@t3tools/shared/forkBotTags";
+import { forkBotWorkTag, forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-panel-trimmed-children */
 
 export class ProjectionStoreApplyEventError extends Schema.TaggedError<ProjectionStoreApplyEventError>()(
@@ -11654,6 +11654,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     ) {
       if (options?.familyOf === undefined) return [];
       const { familyOf, ...rest } = options;
+      if (forkRemoteOwnerRef(familyOf) !== null) {
+        return yield* selectShellThreadRows(undefined, { ...rest, forkBotWorkOf: familyOf });
+      }
       const bot = yield* sql<{ readonly found: number }>`
         SELECT 1 AS found FROM orchestration_v2_projection_threads,
           json_each(CASE WHEN json_valid(payload_json) THEN payload_json END, '$.tags') tag

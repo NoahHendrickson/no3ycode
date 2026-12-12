@@ -5,6 +5,7 @@
  * follow. Shared by the Mac (custom/forkWorkReports reads timeline entries through it) and iOS.
  */
 import {
+  type EnvironmentId,
   type ForkWorkRequestKind,
   type OrchestrationV2NotificationSource,
   RuntimeRequestId,
@@ -84,6 +85,7 @@ export function forkWorkReportRequestId(key: string, threadId: string): RuntimeR
 }
 
 export interface ForkWorkReport {
+  readonly environmentId?: EnvironmentId;
   /** `threadId:requestId` for a question or approval, which ANSWERS.md and the pending check use. */
   readonly key: string;
   /** Null when only the key names it: resolve it with forkWorkReportThreadId. */
@@ -107,6 +109,7 @@ export function forkWorkReportOf(notice: {
           ? (forkWorkReportKey(notice.id) ?? threadId)
           : `${threadId}:${request.id}`,
       threadId,
+      ...(named.environmentId === undefined ? {} : { environmentId: named.environmentId }),
       requestKind: request?.kind ?? null,
     };
   }

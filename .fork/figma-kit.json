@@ -437,9 +437,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "962d850db74c03a8",
+    "hash": "304fdc5258962423",
     "node": null,
-    "reason": "The kit draws no Threads panel search bar, filter or sort controls (Stage panel button has only Close panel and Run back)"
+    "reason": "The kit draws no Threads panel search bar, filter or sort controls. The existing controls now read folders on linked machines."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",

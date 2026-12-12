@@ -42,6 +42,11 @@ import * as PeerLinks from "./PeerLinks.ts";
 import { descriptorOf, layerLinkingEnvironment, linkTo, servePeer } from "./PeerLinks.testkit.ts";
 import * as PeerThreadRelay from "./PeerThreadRelay.ts";
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { RuntimeRequestId } from "@t3tools/contracts";
+import { ForkBotWorkReports } from "../orchestration-v2/forkBotWorkReports.ts";
+/* fork:end fork-linked-work */
+
 const laptop = descriptorOf("environment-laptop", "Laptop");
 const box = descriptorOf("environment-box", "Box", { linkThreadStream: true });
 const boxThread = ThreadId.make("thread:box");
@@ -434,3 +439,41 @@ it.effect(
       }),
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+it.effect("relays a project report over the lead's outgoing read link", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const owner = ThreadId.make("@environment-laptop/lead");
+      const b = yield* servePeer(
+        { ...box, capabilities: { ...box.capabilities, forkLinkedWork: true } },
+        Layer.empty,
+        LinkThreadHttp.reportsRoute,
+      ).pipe(
+        Effect.provide(
+          Layer.mock(ForkBotWorkReports)({
+            feed: (id) =>
+              id !== owner
+                ? Stream.empty
+                : Stream.make({
+                    work: { id: boxThread, title: "Remote" },
+                    value: {
+                      kind: "request",
+                      request: { id: RuntimeRequestId.make("question") },
+                      waits: "question",
+                    },
+                    reply: null,
+                  }),
+          }),
+        ),
+      );
+      const a = yield* makeLaptop;
+      yield* linkTo(a.links, b, "read-only");
+      const report = yield* a.relay
+        .reports({ ...input, threadId: owner })
+        .pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
+      expect(report).toMatchObject({ work: { id: boxThread }, value: { waits: "question" } });
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+/* fork:end fork-linked-work */

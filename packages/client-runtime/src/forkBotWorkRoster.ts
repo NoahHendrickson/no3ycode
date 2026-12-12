@@ -4,8 +4,12 @@
  * launched carries `bot-work:<bot id>` (the server's orchestration-v2/forkBotWork). Shared by the
  * Mac (custom/bots/botWorkRoster) and iOS.
  */
-import { type OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
-import { forkBotWorkOwner } from "@t3tools/shared/forkBotTags";
+import {
+  isListedThreadLineage,
+  type OrchestrationV2ThreadShell,
+  ThreadId,
+} from "@t3tools/contracts";
+import { forkBotWorkOwner, forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
 
 import { threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
@@ -16,19 +20,34 @@ export function botWorkOwnerId(shell: Pick<OrchestrationV2ThreadShell, "tags">):
   return owner === null ? null : ThreadId.make(owner);
 }
 
+export function botWorkOwnerRef<E extends string>(thread: {
+  readonly environmentId: E;
+  readonly source: Pick<OrchestrationV2ThreadShell, "tags">;
+}) {
+  const owner = botWorkOwnerId(thread.source);
+  return owner === null
+    ? null
+    : (forkRemoteOwnerRef(owner) ?? { environmentId: thread.environmentId, threadId: owner });
+}
+
 /** The thread a thread belongs under: a subagent's parent, else the bot a bot's work names. The
     one answer for the header's back link and for whose Threads panel a thread shows. */
 export function threadParentOf(
-  thread: Pick<EnvironmentThreadShell, "lineage"> & {
+  thread: Pick<EnvironmentThreadShell, "lineage" | "environmentId"> & {
     readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
   },
-): { readonly threadId: ThreadId; readonly kind: "subagent" | "bot" } | null {
+) {
   const { lineage } = thread;
   if (lineage.relationshipToParent === "subagent" && lineage.parentThreadId !== null) {
-    return { threadId: lineage.parentThreadId, kind: "subagent" };
+    return {
+      environmentId: thread.environmentId,
+      threadId: lineage.parentThreadId,
+      kind: "subagent",
+    } as const;
   }
-  const bot = botWorkOwnerId(thread.source);
-  return bot === null ? null : { threadId: bot, kind: "bot" };
+  if (!isListedThreadLineage(lineage)) return null;
+  const bot = botWorkOwnerRef(thread);
+  return bot === null ? null : ({ ...bot, kind: "bot" } as const);
 }
 
 /** A status section, as each client folds its own status mark into one. */
@@ -93,15 +112,16 @@ type HostChildThread = Pick<
   | "runtime"
 > & { readonly source: Pick<EnvironmentThreadShell["source"], "tags"> };
 
-/** One of a host's children: the panel's live work, unarchived, in the host's environment. */
+/** One of a host's children: the panel's live work, unarchived, with a scoped parent. */
 export function isHostChild(
   thread: HostChildThread,
   host: { readonly environmentId: string; readonly threadId: string },
 ): boolean {
+  const parent = threadParentOf(thread);
   return (
-    thread.environmentId === host.environmentId &&
     thread.archivedAt === null &&
-    threadParentOf(thread)?.threadId === host.threadId
+    parent?.environmentId === host.environmentId &&
+    parent.threadId === host.threadId
   );
 }
 
@@ -195,7 +215,9 @@ export function filterHostChildren<
     if (filter.groups.size > 0 && !filter.groups.has(group.key)) return [];
     const rows = group.rows.filter(
       ({ thread }) =>
-        (filter.projectIds.size === 0 || filter.projectIds.has(thread.projectId)) &&
+        (filter.projectIds.size === 0 ||
+          filter.projectIds.has(thread.projectId) ||
+          filter.projectIds.has(`${thread.environmentId}:${thread.projectId}`)) &&
         (query === "" ||
           thread.title.toLowerCase().includes(query) ||
           (thread.branch?.toLowerCase().includes(query) ?? false)),

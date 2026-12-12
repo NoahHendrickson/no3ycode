@@ -3,7 +3,12 @@
  * and `#fork-bot-work-threads`. Shared so the server, the web client and provider-core's subagent
  * builder read one spelling.
  */
-import { isListedThreadLineage, type OrchestrationV2AppThreadLineage } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ThreadId,
+  isListedThreadLineage,
+  type OrchestrationV2AppThreadLineage,
+} from "@t3tools/contracts";
 
 /** The tag that makes a thread a bot. */
 export const FORK_BOT_THREAD_TAG = "bot";
@@ -19,6 +24,34 @@ export const FORK_BOT_CREW_FILE = "CREW.md";
 /** The tag that makes a thread `botId`'s work. */
 export function forkBotWorkTag(botId: string): string {
   return `${FORK_BOT_WORK_TAG_PREFIX}${botId}`;
+}
+
+/** Local owners keep their original spelling. A remote owner is also its family lookup key. */
+export function forkRemoteOwner(environmentId: string, threadId: string) {
+  return ThreadId.make(`@${encodeURIComponent(environmentId)}/${threadId}`);
+}
+
+export function forkRemoteOwnerRef(owner: string) {
+  const slash = owner.indexOf("/");
+  if (!owner.startsWith("@") || slash <= 1 || slash === owner.length - 1) return null;
+  try {
+    return {
+      environmentId: EnvironmentId.make(decodeURIComponent(owner.slice(1, slash))),
+      threadId: ThreadId.make(owner.slice(slash + 1)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export const FORK_BOT_PEER_PREFIX = "bot-peer:";
+
+export function forkBotPeers(tags: ReadonlyArray<string> | undefined) {
+  return (tags ?? []).flatMap((tag) =>
+    tag.startsWith(FORK_BOT_PEER_PREFIX) && tag.length > FORK_BOT_PEER_PREFIX.length
+      ? [EnvironmentId.make(tag.slice(FORK_BOT_PEER_PREFIX.length))]
+      : [],
+  );
 }
 
 /** The id of the bot whose work `tags` mark, or null. */

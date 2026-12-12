@@ -37,12 +37,14 @@ import {
 /** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
     own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
 export function botThreadsPanelBotId(
-  thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage">,
-  parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt"> | null,
+  thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage" | "environmentId">,
+  parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt" | "environmentId"> | null,
 ) {
   if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
+  const owner = threadParentOf(thread);
   return parent !== null &&
-    parent.id === threadParentOf(thread)?.threadId &&
+    parent.id === owner?.threadId &&
+    parent.environmentId === owner.environmentId &&
     (isListedSprint(parent) ||
       (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
     ? parent.id
@@ -119,15 +121,17 @@ export function botWorkByBot(
     if (thread.archivedAt !== null) continue;
     // Who the thread would count for first: the status read is the costly part, and most
     // threads are neither a bot nor anyone's subagent.
-    const botId = isBotThread(thread.source) ? thread.id : threadParentOf(thread)?.threadId;
-    if (botId !== undefined && isRunning(thread)) {
-      const key = `${thread.environmentId}:${botId}`;
+    const parent = threadParentOf(thread);
+    const bot = isBotThread(thread.source)
+      ? { environmentId: thread.environmentId, threadId: thread.id }
+      : parent;
+    if (bot !== null && isRunning(thread)) {
+      const key = `${bot.environmentId}:${bot.threadId}`;
       const previous = byBot.get(key);
       if (previous === undefined) byBot.set(key, BOT_WORKING);
       else if (!previous.working) byBot.set(key, { ...previous, working: true });
     }
     // A subagent inherits its parent's bot tag, but the panel files it under that parent.
-    const parent = threadParentOf(thread);
     if (parent?.kind !== "bot" || thread.pinnedAt !== null) continue;
     const owner = parent.threadId;
     const status = attentionStatus(resolveThreadListStatus(thread));
@@ -135,7 +139,7 @@ export function botWorkByBot(
     if (status === "failed" && (thread.settledOverride === "settled" || !failureUnread(thread))) {
       continue;
     }
-    const key = `${thread.environmentId}:${owner}`;
+    const key = `${parent.environmentId}:${owner}`;
     const previous = byBot.get(key);
     const attention = previous?.attention ?? null;
     byBot.set(key, {

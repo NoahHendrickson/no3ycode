@@ -413,7 +413,7 @@ export function forkThreadRowRef(
   if (row.kind === "launch") return launchThreadRef(row.launch, activeEnvironmentId);
   return row.report.threadId === null
     ? null
-    : scopeThreadRef(activeEnvironmentId, row.report.threadId);
+    : scopeThreadRef(row.report.environmentId ?? activeEnvironmentId, row.report.threadId);
 }
 
 export function forkThreadRowListsEqual(
@@ -438,6 +438,7 @@ export function forkThreadRowListsEqual(
       other.kind === "report" &&
       row.label === other.label &&
       row.report.key === other.report.key &&
+      row.report.environmentId === other.report.environmentId &&
       row.report.threadId === other.report.threadId
     );
   });

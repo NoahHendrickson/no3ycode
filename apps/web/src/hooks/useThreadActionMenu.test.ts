@@ -140,6 +140,11 @@ vi.mock("./useSettings", () => ({
 vi.mock("@t3tools/client-runtime/fork-coordinator-threads", () => ({
   coordinatorMenuItems: () => [],
 }));
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+vi.mock("../custom/bots/useProjectMembership", () => ({
+  useProjectMembership: () => ({ items: () => [], pick: () => false }),
+}));
+/* fork:end fork-linked-work */
 vi.mock("../custom/coordinator/useSetCoordinator", () => ({
   useCoordinatorMenuPick: () => () => false,
 }));

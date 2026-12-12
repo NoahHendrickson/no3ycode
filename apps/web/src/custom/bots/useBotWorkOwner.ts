@@ -15,13 +15,11 @@ import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 export function useBotThreadsPanelBot(ref: ScopedThreadRef | null): ScopedThreadRef | null {
   const shell = useQuietThreadShell(ref);
   const parentId = shell === null || isBotThread(shell.source) ? null : threadParentOf(shell);
-  const parent = useQuietThreadShell(
-    ref === null || parentId === null ? null : scopeThreadRef(ref.environmentId, parentId.threadId),
-  );
+  const parent = useQuietThreadShell(parentId);
   if (ref === null || shell === null) return null;
   const botId = botThreadsPanelBotId(shell, parent);
   if (botId === null) return null;
-  return botId === shell.id ? ref : scopeThreadRef(ref.environmentId, botId);
+  return parentId === null ? ref : scopeThreadRef(parentId.environmentId, botId);
 }
 
 /** Whether the bot's Threads panel is set open (a held panel still counts). */

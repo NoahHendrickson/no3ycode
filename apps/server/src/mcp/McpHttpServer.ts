@@ -283,7 +283,14 @@ const withSenderThread = (
     return invocation;
   if (rest.length > 0) return invocation;
   let decoded: Option.Option<OrchestrationV2LinkedSender>;
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  let projectLead;
+  /* fork:end fork-linked-work */
   try {
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    const lead = request.headers["t3-project-lead"];
+    if (lead !== undefined) projectLead = ThreadId.make(decodeURIComponent(lead));
+    /* fork:end fork-linked-work */
     decoded = decodeSenderThread({
       environmentId: decodeURIComponent(environmentId),
       threadId: decodeURIComponent(threadId),
@@ -294,7 +301,16 @@ const withSenderThread = (
   }
   return Option.isNone(decoded)
     ? invocation
-    : { ...invocation, client: { ...invocation.client, senderThread: decoded.value } };
+    : {
+        ...invocation,
+        client: {
+          ...invocation.client,
+          senderThread: decoded.value,
+          /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+          ...(projectLead === undefined ? {} : { projectLead }),
+          /* fork:end fork-linked-work */
+        },
+      };
 };
 
 /** Same bound as a client name at registration (`McpOAuth`). */

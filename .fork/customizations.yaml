@@ -8546,7 +8546,7 @@
     While its sprint lists (live, unarchived), such a thread is off the thread list
     (filterSidebarV2VisibleThreads, one set lookup per thread), unless pinned; deleting or
     archiving the bot brings its work back. Opening one lights its bot's card (Sidebar
-    routeRowThreadKey via botWorkRowThreadId), never widens the project scope (routeReveal), and
+    routeRowThreadKey via botWorkRowRef), never widens the project scope (routeReveal), and
     its header names the bot where a subagent names its parent, one click back (ChatView
     headerParentThreadLink, via botWorkRoster's threadParentOf). Notifications are
     unchanged.
@@ -11752,3 +11752,43 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts
+- id: fork-linked-work
+  intent: >
+    A project can include existing or newly launched threads on linked machines. Resolve the
+    owner tag on each child as a scoped reference throughout the roster. Local tags stay valid.
+    The lead registers each participating machine once with bot-peer so it can read reports over
+    its outgoing link while the app is closed. A launch carries the lead and its CREW.md through
+    the authenticated peer call. A machine subscription alone never makes a thread a member.
+  tier: 4
+  files:
+    - apps/server/src/peer/forkLinkedReports.ts
+    - apps/web/src/custom/bots/useProjectMembership.ts
+  shadows: []
+  watch:
+    - apps/server/src/environment/ServerEnvironment.ts
+    - apps/server/src/mcp/McpHttpServer.ts
+    - apps/server/src/mcp/McpInvocationContext.ts
+    - apps/server/src/mcp/toolkits/project/handlers.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/ThreadLaunchService.ts
+    - apps/server/src/peer/PeerForwarding.test.ts
+    - apps/server/src/peer/PeerForwarding.ts
+    - apps/server/src/peer/PeerMcpClient.ts
+    - apps/server/src/peer/PeerThreadRelay.test.ts
+    - apps/server/src/peer/PeerThreadRelay.ts
+    - apps/server/src/peer/linkThreadHttp.ts
+    - apps/server/src/server.ts
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/hooks/useThreadActionMenu.test.ts
+    - apps/web/src/hooks/useThreadActionMenu.ts
+    - packages/contracts/src/environment.ts
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/contracts/src/peerLink.ts
+    - packages/contracts/src/threadTags.ts
+  verify:
+    - apps/server/src/orchestration-v2/forkBotWorkReports.test.ts
+    - apps/server/src/peer/PeerForwarding.test.ts
+    - apps/server/src/peer/PeerThreadRelay.test.ts
+    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts

@@ -246,7 +246,7 @@ import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { isForkBotThread } from "@t3tools/shared/forkBotTags";
+import { FORK_BOT_WORK_TAG_PREFIX, isForkBotThread } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { FORK_BOT_QUIET_REPLY, isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
@@ -5613,6 +5613,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return { ...thread, group: command.group };
         case "thread.tag.set": {
           const current = thread.tags ?? [];
+          /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+          // Concurrent attaches leave one owner. An old detach can only remove its own tag.
+          if (command.tag.startsWith(FORK_BOT_WORK_TAG_PREFIX)) {
+            if (!command.tagged && current.includes(command.tag)) {
+              const { forkWorkJoinedAtMs: _, ...rest } = thread;
+              return { ...rest, tags: current.filter((tag) => tag !== command.tag) };
+            }
+            if (command.tagged && !current.includes(command.tag)) {
+              return {
+                ...thread,
+                forkWorkJoinedAtMs: DateTime.toEpochMillis(now),
+                tags: [
+                  ...current.filter((tag) => !tag.startsWith(FORK_BOT_WORK_TAG_PREFIX)),
+                  command.tag,
+                ],
+              };
+            }
+          }
+          /* fork:end fork-linked-work */
           return {
             ...thread,
             tags: command.tagged
