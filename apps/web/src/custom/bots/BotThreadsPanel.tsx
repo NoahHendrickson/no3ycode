@@ -163,7 +163,11 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
       ),
     sort,
   );
-  const projectIds = new Set(all.flatMap((group) => group.rows.map((row) => row.thread.projectId)));
+  const projectIds = new Set(
+    all.flatMap((group) =>
+      group.rows.map(({ thread }) => `${thread.environmentId}:${thread.projectId}`),
+    ),
+  );
   return {
     botKey,
     view,
@@ -178,10 +182,8 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
       }),
     /** The projects its work is in, for the filter. */
     projects: projects
-      .filter(
-        (project) => project.environmentId === botRef.environmentId && projectIds.has(project.id),
-      )
-      .map((project) => ({ id: project.id, title: project.title })),
+      .filter((project) => projectIds.has(`${project.environmentId}:${project.id}`))
+      .map((project) => ({ id: `${project.environmentId}:${project.id}`, title: project.title })),
   };
 }
 

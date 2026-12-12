@@ -146,6 +146,7 @@ export interface ThreadLaunchInput {
   /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
   /** The thread whose agent or task launched this one; a bot's work inherits its link. */
   readonly launchedBy?: ThreadId;
+  readonly remoteOwner?: import("@t3tools/contracts").ScopedThreadRef;
   /* fork:end fork-bot-work-threads */
   /** The workflow run this thread is an agent step of. */
   readonly workflowRun?: OrchestrationV2WorkflowOrigin;
@@ -1632,7 +1633,7 @@ const make = Effect.gen(function* () {
         const forkBotId =
           input.launchedBy !== undefined && input.reuseExistingThread !== true
             ? yield* forkBotIdFor(threads, input.launchedBy)
-            : null;
+            : (input.remoteOwner ?? null);
         /* fork:end fork-bot-work-threads */
         const initialMessage =
           input.initialMessage === undefined
@@ -1645,7 +1646,7 @@ const make = Effect.gen(function* () {
                     .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
                 /* fork:begin fork-bot-crew-rules — see .fork/customizations.yaml#fork-bot-crew-rules */
                 text:
-                  forkBotId === null
+                  typeof forkBotId !== "string"
                     ? input.initialMessage.text
                     : yield* forkBotCrewRules(forkBotId, input.initialMessage.text),
                 /* fork:end fork-bot-crew-rules */

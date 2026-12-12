@@ -247,6 +247,10 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as ServerSettings from "../serverSettings.ts";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+import { forkApplyMembership } from "./forkBotWork.ts";
+/* fork:end fork-linked-work */
 /* fork:end fork-bots */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { FORK_BOT_QUIET_REPLY, isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
@@ -736,6 +740,10 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.unpin":
     case "thread.pin.reorder":
     case "thread.active.reorder":
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    case "thread.project.track":
+    case "thread.project.set":
+    /* fork:end fork-linked-work */
     case "thread.tag.set":
     case "thread.group.set":
     case "thread.tool-overrides.set":
@@ -4795,6 +4803,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.pin"
           | "thread.unpin"
           | "thread.pin.reorder"
+          /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+          | "thread.project.track"
+          | "thread.project.set"
+          /* fork:end fork-linked-work */
           | "thread.tag.set"
           | "thread.group.set"
           | "thread.tool-overrides.set"
@@ -5482,6 +5494,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestRunCompletedAt, { milliseconds: 1 });
     }
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    if (command.type === "thread.project.set" && command.local && command.attached) {
+      const lead = yield* projectionStore
+        .getThreadShell(command.owner.threadId)
+        .pipe(mapDispatchError(command));
+      if (
+        !lead ||
+        lead.archivedAt !== null ||
+        lead.deletedAt !== null ||
+        !isForkProjectLead(lead)
+      ) {
+        return yield* new OrchestratorCommandRejectedError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Project is unavailable.",
+        });
+      }
+    }
+    /* fork:end fork-linked-work */
     const updatedThread: OrchestrationV2AppThread = (() => {
       switch (command.type) {
         case "thread.archive":
@@ -5611,6 +5642,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return { ...thread, toolOverrides: command.toolOverrides };
         case "thread.group.set":
           return { ...thread, group: command.group };
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+        case "thread.project.track":
+        case "thread.project.set":
+          return forkApplyMembership(thread, command, now);
+        /* fork:end fork-linked-work */
         case "thread.tag.set": {
           const current = thread.tags ?? [];
           return {
@@ -6084,6 +6120,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           };
       }
     })();
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    if (
+      (command.type === "thread.project.set" || command.type === "thread.project.track") &&
+      updatedThread === thread
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "Project membership changed or is unavailable.",
+      });
+    }
+    /* fork:end fork-linked-work */
     if (command.type === "thread.pull-request-watch.checks-reopen") {
       if (updatedThread === thread) return;
       yield* emit(
@@ -6147,6 +6195,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return "thread.pin-reordered" as const;
         case "thread.active.reorder":
           return "thread.active-reordered" as const;
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+        case "thread.project.track":
+        case "thread.project.set":
+          return "thread.project-updated" as const;
+        /* fork:end fork-linked-work */
         case "thread.tag.set":
           return "thread.tags-updated" as const;
         // Like a tag, a group is organization and not activity. Older clients decode this event.
@@ -17635,6 +17688,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.unpin":
       case "thread.pin.reorder":
       case "thread.active.reorder":
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+      case "thread.project.track":
+      case "thread.project.set":
+      /* fork:end fork-linked-work */
       case "thread.tag.set":
       case "thread.group.set":
       case "thread.tool-overrides.set":

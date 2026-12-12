@@ -1,3 +1,14 @@
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { CommandId, ThreadId } from "@t3tools/contracts";
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+import * as FileSystem from "effect/FileSystem";
+import {
+  forkBotActingShell,
+  forkBotWorkOwnerId,
+  setForkProjectMembership,
+  withForkBotCrewRules,
+} from "../orchestration-v2/forkBotWork.ts";
+/* fork:end fork-linked-work */
 import {
   type EnvironmentId,
   OrchestratorMcpFailure,
@@ -111,6 +122,9 @@ const readNewestOrRetry = Effect.fn("PeerForwarding.readNewestOrRetry")(function
 });
 
 const make = Effect.gen(function* () {
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  const files = yield* FileSystem.FileSystem;
+  /* fork:end fork-linked-work */
   const peers = yield* PeerMcpClient.PeerMcpClient;
   const links = yield* PeerLinks.PeerLinks;
   const crypto = yield* Digest.Digest;
@@ -196,7 +210,30 @@ const make = Effect.gen(function* () {
             threadId: caller.id,
             title: caller.title,
           };
-    return yield* peers.call({
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    const acting =
+      toolName === "t3_thread_launch" &&
+      caller !== undefined &&
+      args.delegatedFrom === undefined &&
+      args.workflowRun === undefined
+        ? yield* forkBotActingShell(threads, caller.id).pipe(Effect.mapError(unavailable))
+        : null;
+    const ownerId = acting && forkBotWorkOwnerId(acting);
+    const candidate = ownerId
+      ? yield* threads.getThreadShell(ownerId).pipe(Effect.mapError(unavailable))
+      : acting;
+    const peer =
+      candidate && isForkProjectLead(candidate) && candidate.archivedAt === null
+        ? yield* links.resolve(environmentId).pipe(Effect.mapError(PeerMcpClient.fromLinkError))
+        : undefined;
+    const lead = peer?.capabilities.forkLinkedWork === true ? candidate : null;
+    if (lead !== null && typeof args.message === "string" && args.message.trim()) {
+      args.message = yield* withForkBotCrewRules(threads, files, lead.id, args.message);
+    }
+    const result = yield* peers.call({
+      ...(peer ? { resolved: peer } : {}),
+      ...(lead === null ? {} : { projectLead: lead.id }),
+      /* fork:end fork-linked-work */
       environmentId,
       tool: toolName,
       arguments: args,
@@ -204,6 +241,29 @@ const make = Effect.gen(function* () {
       ...(sender === undefined ? {} : { sender }),
       success: success as Schema.Decoder<A>,
     });
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    if (
+      lead &&
+      result &&
+      typeof result === "object" &&
+      "threadId" in result &&
+      typeof result.threadId === "string"
+    ) {
+      const source = { environmentId, threadId: ThreadId.make(result.threadId) };
+      yield* setForkProjectMembership(threads, {
+        type: "thread.project.track",
+        commandId: CommandId.make(`fork-peer:${lead.id}:${environmentId}:${source.threadId}`),
+        threadId: lead.id,
+        source,
+        attached: true,
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.logWarning("fork-linked-work.track-failed", { source, error }),
+        ),
+      );
+    }
+    return result;
+    /* fork:end fork-linked-work */
   });
 
   const readThread: PeerForwarding["Service"]["readThread"] = (scope, environmentId, input) =>

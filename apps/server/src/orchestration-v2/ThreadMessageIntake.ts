@@ -16,6 +16,9 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as AttachmentClaims from "./AttachmentClaims.ts";
 import { isProviderSignOutPrompt } from "./CommandPolicy.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { setForkProjectMembership } from "./forkBotWork.ts";
+/* fork:end fork-linked-work */
 import * as ThreadManagement from "./ThreadManagementService.ts";
 
 // These failures precede commitCommand; generic dispatch errors can follow commits and remain ambiguous.
@@ -130,7 +133,10 @@ export const withQueuedAttachmentsOnSignOutText = Effect.fn(
  */
 export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(function* (
   incoming: OrchestrationV2Command,
-  sender: { readonly managesProviders: boolean },
+  sender: {
+    readonly managesProviders: boolean;
+    readonly environmentId?: Effect.Effect<import("@t3tools/contracts").EnvironmentId>;
+  },
 ) {
   const command =
     incoming.type === "message.dispatch"
@@ -139,6 +145,15 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
         ? yield* withQueuedAttachmentsOnSignOutText(incoming)
         : incoming;
   const threads = yield* ThreadManagement.ThreadManagementService;
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  if (command.type === "thread.project.set" || command.type === "thread.project.track") {
+    return yield* setForkProjectMembership(
+      threads,
+      command,
+      sender.environmentId && (yield* sender.environmentId),
+    );
+  }
+  /* fork:end fork-linked-work */
   if (command.type === "runtime-request.respond" && command.attachmentsByQuestionId) {
     const config = yield* ServerConfig.ServerConfig;
     const incomingByQuestionId = command.attachmentsByQuestionId;

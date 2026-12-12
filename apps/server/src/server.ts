@@ -11,6 +11,7 @@ import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReact
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
 /* fork:begin fork-bot-work-reports — see .fork/customizations.yaml#fork-bot-work-reports */
+import * as ForkLinkedReports from "./peer/forkLinkedReports.ts";
 import * as ForkBotWorkReports from "./orchestration-v2/forkBotWorkReports.ts";
 /* fork:end fork-bot-work-reports */
 import * as MilestoneHub from "./milestones/MilestoneHub.ts";
@@ -806,7 +807,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
       const service = yield* ForkBotWorkReports.ForkBotWorkReports;
       yield* service.start();
     }),
-  ).pipe(Layer.provide(ForkBotWorkReports.layer), Layer.provide(ProjectionStoreV2.layer)),
+  ).pipe(Layer.provideMerge(ForkBotWorkReports.layer), Layer.provide(ProjectionStoreV2.layer)),
   /* fork:end fork-bot-work-reports */
   Layer.effectDiscard(
     Effect.gen(function* () {
@@ -959,6 +960,10 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerAttachmentUploadRoute,
     GuestHttp.layer,
     LinkThreadHttp.layer,
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    LinkThreadHttp.reportsRoute,
+    ForkLinkedReports.layer,
+    /* fork:end fork-linked-work */
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,

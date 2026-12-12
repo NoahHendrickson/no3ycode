@@ -13,20 +13,21 @@ import {
 import {
   FORK_BOT_QUIET_REPLY,
   isForkBotThread,
+  forkBotWorkOwner,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 
-import { botWorkOwnerId } from "./forkBotWorkRoster.ts";
 import { isForkDelegatedTaskChildOf } from "./forkWorkReports.ts";
 import type { StartThreadTurnInput } from "./operations/commands.ts";
 
-type CoordinatorShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage">;
+type CoordinatorShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage" | "forkWorkOwner">;
 
 /** A listed thread that is no bot (a sprint), nor a bot's work: those coordinate by their own rules. */
 function canCoordinate(shell: CoordinatorShell): boolean {
   return (
     !isForkBotThread(shell.tags) &&
-    botWorkOwnerId(shell) === null &&
+    shell.forkWorkOwner === undefined &&
+    forkBotWorkOwner(shell.tags) === null &&
     isListedThreadLineage(shell.lineage)
   );
 }

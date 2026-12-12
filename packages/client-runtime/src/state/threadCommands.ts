@@ -61,6 +61,7 @@ import {
   setThreadToolOverrides,
   pinThread,
   /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+  setProjectMembership,
   setThreadTag,
   /* fork:end fork-chat-mode */
   reorderPinnedThread,
@@ -350,6 +351,14 @@ export function createThreadEnvironmentAtoms<R, E>(
       concurrency,
     }),
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    setProjectMembership: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:project-membership",
+      execute: setProjectMembership,
+      scheduler,
+      concurrency,
+    }),
+    /* fork:end fork-linked-work */
     setTag: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-tag",
       execute: setThreadTag,

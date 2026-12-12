@@ -333,9 +333,10 @@ function LaunchedThreadRow(props: {
   );
 }
 
-/** The thread a work report came from, on this conversation's machine. */
+/** The reporting machine is absent on local reports. */
 function useForkWorkReportThread(report: ForkWorkReport) {
-  const environmentId = use(TimelineRowCtx).activeThreadEnvironmentId;
+  const active = use(TimelineRowCtx).activeThreadEnvironmentId;
+  const environmentId = report.environmentId ?? active;
   // A report from an older server names its thread only in the key. The machine's thread list
   // changes only when a thread comes or goes, and its id index is built once per list, so a row
   // neither rescans every thread nor wakes on every update.

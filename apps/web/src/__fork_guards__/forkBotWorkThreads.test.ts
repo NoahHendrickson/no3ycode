@@ -8,7 +8,7 @@
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,
@@ -27,7 +27,7 @@ import {
   groupBotWork,
   withBotWorkAttention,
 } from "../custom/bots/botWork";
-import { botWorkRowThreadId } from "../custom/bots/botWorkRoster";
+import { botWorkRowRef } from "../custom/bots/botWorkRoster";
 import {
   toggleBotThreadsPanel,
   useBotThreadsPanelStore,
@@ -111,6 +111,35 @@ describe("fork guard: fork-bot-work-threads", () => {
     ]);
   });
 
+  it("keeps linked work on its machine and attributes it only to its scoped lead", () => {
+    const lead = bot("glean");
+    const remote = EnvironmentId.make("dolores-2");
+    const source = work("fix", "unused", {
+      environmentId: remote,
+      hasPendingUserInput: true,
+    });
+    const child = {
+      ...source,
+      source: {
+        ...source.source,
+        tags: [],
+        forkWorkOwner: { environmentId: lead.environmentId, threadId: lead.id, joinedAtMs: 0 },
+      },
+    };
+    const local = work("local", "glean", { environmentId: remote });
+    const threads = [lead, child, local];
+    const host = scopeThreadRef(lead.environmentId, lead.id);
+    expect(ids(filterSidebarV2VisibleThreads(threads, null, new Set()))).toEqual(["local"]);
+    expect(botWorkRowRef(child.id, remote, threads)).toEqual(host);
+    expect(botWorkByBot(threads).get(scopedThreadKey(host))?.attention?.count).toBe(1);
+    expect(
+      groupBotWork(threads, host, () => undefined).flatMap((group) =>
+        group.rows.map((row) => row.thread),
+      ),
+    ).toEqual([child]);
+    expect(ids(filterSidebarV2VisibleThreads([child], null, new Set()))).toEqual(["fix"]);
+  });
+
   it("never widens the project scope for work the sidebar leaves out", () => {
     const threads = [
       bot("mail"),
@@ -135,8 +164,8 @@ describe("fork guard: fork-bot-work-threads", () => {
   it("lights the bot's card while one of its threads is open", () => {
     const threads = [bot("mail"), work("mail-fix", "mail"), work("kept", "mail", { pinnedAt: AT })];
     const env = threads[0]!.environmentId;
-    expect(botWorkRowThreadId(ThreadId.make("mail-fix"), env, threads)).toBe("mail");
-    expect(botWorkRowThreadId(ThreadId.make("kept"), env, threads)).toBe("kept");
+    expect(botWorkRowRef(ThreadId.make("mail-fix"), env, threads).threadId).toBe("mail");
+    expect(botWorkRowRef(ThreadId.make("kept"), env, threads).threadId).toBe("kept");
   });
 
   it("puts what needs the owner on the bot's card ahead of its idle states", () => {
@@ -424,7 +453,9 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(kept({ query: " BET " })).toEqual([["working", ["Beta"]]]);
     expect(kept({ query: "webhooks" })).toEqual([["working", ["alpha"]]]);
     expect(kept({ groups: new Set(["input"] as const) })).toEqual([["input", ["asks"]]]);
-    expect(kept({ projectIds: new Set(["other"]) })).toEqual([["working", ["gamma"]]]);
+    expect(kept({ projectIds: new Set(["environment-test:other"]) })).toEqual([
+      ["working", ["gamma"]],
+    ]);
     expect(kept({ query: "nothing" })).toEqual([]);
   });
 

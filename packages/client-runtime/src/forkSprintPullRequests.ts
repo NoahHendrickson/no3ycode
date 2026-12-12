@@ -6,7 +6,7 @@
 import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
-import { threadParentOf } from "./forkBotWorkRoster.ts";
+import { isHostChild } from "./forkBotWorkRoster.ts";
 import { type ThreadPullRequestStage, threadPullRequestStage } from "./forkThreadRowLiveState.ts";
 import { sourceControlClients } from "./sourceControlClients.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
@@ -62,12 +62,7 @@ export function sprintPullRequests(
 ): ReadonlyArray<SprintPullRequest> {
   const rows: SprintPullRequest[] = [];
   const work = threads
-    .filter(
-      (thread) =>
-        thread.environmentId === sprint.environmentId &&
-        thread.archivedAt === null &&
-        threadParentOf(thread)?.threadId === sprint.threadId,
-    )
+    .filter((thread) => isHostChild(thread, sprint))
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   for (const thread of work) {
     for (const pr of threadPullRequests(thread)) {

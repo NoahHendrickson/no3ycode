@@ -5,12 +5,12 @@
  *
  * No runtime imports from the sidebar here: Sidebar.logic depends on this module.
  */
-import type { OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
-import { botWorkOwnerId } from "@t3tools/client-runtime/fork-bot-work-roster";
+import type { OrchestrationV2ThreadShell, ThreadId, EnvironmentId } from "@t3tools/contracts";
+import { botWorkOwnerRef } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 import { isListedSprint } from "./botThreads";
 
-type TaggedShell = { readonly source: Pick<OrchestrationV2ThreadShell, "tags"> };
+type TaggedShell = { readonly source: Pick<OrchestrationV2ThreadShell, "tags" | "forkWorkOwner"> };
 
 /** The bots the sidebar lists, as `environmentId:threadId`. One pass per roster. */
 export function listedBotKeys(
@@ -40,8 +40,8 @@ export function isBotWorkOffSidebar(
   listedBots: ReadonlySet<string>,
 ): boolean {
   if (thread.pinnedAt != null) return false;
-  const owner = botWorkOwnerId(thread.source);
-  return owner !== null && listedBots.has(`${thread.environmentId}:${owner}`);
+  const owner = botWorkOwnerRef(thread);
+  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
 }
 
 /** The thread with its bot, if it has one, so a one-thread roster check sees the bot too. */
@@ -49,31 +49,32 @@ export function withOwningBot<T extends TaggedShell & { readonly environmentId: 
   thread: T,
   findThread: (key: string) => T | undefined,
 ): T[] {
-  const owner = botWorkOwnerId(thread.source);
-  const bot = owner === null ? undefined : findThread(`${thread.environmentId}:${owner}`);
+  const owner = botWorkOwnerRef(thread);
+  const bot = owner === null ? undefined : findThread(`${owner.environmentId}:${owner.threadId}`);
   return bot === undefined ? [thread] : [thread, bot];
 }
 
 /** The row an open thread lights: its bot's card, for a bot's work the sidebar leaves out. */
-export function botWorkRowThreadId<
+export function botWorkRowRef<
   T extends TaggedShell & {
-    readonly environmentId: string;
+    readonly environmentId: EnvironmentId;
     readonly id: ThreadId;
     readonly archivedAt: string | null;
     readonly pinnedAt?: string | null | undefined;
   },
->(rowThreadId: ThreadId, environmentId: string, threads: ReadonlyArray<T>): ThreadId {
+>(rowThreadId: ThreadId, environmentId: EnvironmentId, threads: ReadonlyArray<T>) {
+  const row = { environmentId, threadId: rowThreadId };
   const thread = threads.find(
     (candidate) => candidate.id === rowThreadId && candidate.environmentId === environmentId,
   );
-  if (thread === undefined || thread.pinnedAt != null) return rowThreadId;
-  const owner = botWorkOwnerId(thread.source);
-  if (owner === null) return rowThreadId;
+  if (thread === undefined || thread.pinnedAt != null) return row;
+  const owner = botWorkOwnerRef(thread);
+  if (owner === null) return row;
   const bot = threads.find(
     (candidate) =>
-      candidate.id === owner &&
-      candidate.environmentId === environmentId &&
+      candidate.id === owner.threadId &&
+      candidate.environmentId === owner.environmentId &&
       isListedSprint(candidate),
   );
-  return bot?.id ?? rowThreadId;
+  return bot === undefined ? row : owner;
 }

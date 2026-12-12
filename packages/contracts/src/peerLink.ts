@@ -109,6 +109,9 @@ export const peerLinkFailureKind = (
  * subscription does; history pages and item detail are the owner's too.
  */
 const PEER_LINK_THREAD_ROUTE_PREFIX = "/api/links/thread";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+export const FORK_LINK_REPORTS_ROUTE = `${PEER_LINK_THREAD_ROUTE_PREFIX}/work-reports`;
+/* fork:end fork-linked-work */
 export const PEER_LINK_THREAD_STREAM_ROUTE = `${PEER_LINK_THREAD_ROUTE_PREFIX}/stream`;
 export const PEER_LINK_THREAD_HISTORY_ROUTE = `${PEER_LINK_THREAD_ROUTE_PREFIX}/history`;
 export const PEER_LINK_THREAD_ITEM_ROUTE = `${PEER_LINK_THREAD_ROUTE_PREFIX}/item`;

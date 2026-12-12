@@ -6,6 +6,9 @@
  */
 import {
   CommandId,
+  type EnvironmentId,
+  type ScopedThreadRef,
+  type ForkLinkedReport,
   type ForkNextStepsOffer,
   type ForkWorkRequestKind,
   MessageId,
@@ -27,6 +30,8 @@ import {
   FORK_BOT_WORK_SEEN_NOTE_PREFIX,
   FORK_BOT_WORK_SEEN_PREFIX,
   isForkBotThread,
+  forkWorkOwnerRef,
+  isForkProjectLead,
 } from "@t3tools/shared/forkBotTags";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import {
@@ -38,13 +43,14 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as PubSub from "effect/PubSub";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import { forkParked } from "../serverActivation.ts";
-import { forkBotWorkOwnerId } from "./forkBotWork.ts";
+import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { ACTIVE_RUN_STATUSES } from "./ThreadManagementService.ts";
@@ -256,8 +262,8 @@ function cutText(text: string, chars: number): string {
   return text.slice(0, last >= 0xd800 && last <= 0xdbff ? chars - 1 : chars);
 }
 
-function replyBlock(work: OrchestrationV2AppThread, reply: string | null): string {
-  const read = `t3_thread_read, threadId ${work.id}, limit 3`;
+function replyBlock(work: ForkLinkedReport["work"], reply: string | null, machine: string): string {
+  const read = `t3_thread_read, ${machine}threadId ${work.id}, limit 3`;
   // oxlint-disable-next-line t3code/no-untranslated-copy -- read by the bot's agent, never shown as UI copy
   if (reply === null) return `It left no reply. Read its latest messages with ${read}.`;
   const cut = reply.length > FORK_BOT_REPORT_REPLY_CHARS;
@@ -270,13 +276,15 @@ function replyBlock(work: OrchestrationV2AppThread, reply: string | null): strin
 }
 
 function notice(
-  work: OrchestrationV2AppThread,
-  report: Report,
+  work: ForkLinkedReport["work"],
+  report: ForkLinkedReport["value"],
   sweeps: boolean,
   reply: string | null,
   offer: ForkNextStepsOffer | undefined,
+  environmentId?: EnvironmentId,
 ): Notice {
-  const named = `your thread "${work.title}" (${work.id})`;
+  const machine = environmentId === undefined ? "" : `environmentId ${environmentId}, `;
+  const named = `your thread "${work.title}" (${machine}${work.id})`;
   const words = noticeWords(sweeps);
   const loud = sweeps ? FORK_BOT_WORK_REPORT_PREFIX : FORK_BOT_WORK_NOTE_PREFIX;
   switch (report.kind) {
@@ -287,7 +295,7 @@ function notice(
         command: FORK_BOT_WORK_REPORT_PREFIX,
         // A failure or a new offer is always said outright, never left to a notice about other work.
         coveredBy: failed || offer !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX],
-        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply)}${offerLine(offer)}\n\n${words.handle}`,
+        text: `Work report: ${named} ${failed ? "failed its latest turn" : "finished a turn"}. ${replyBlock(work, reply, machine)}${offerLine(offer)}\n\n${words.handle}`,
         summary: `${work.title} ${failed ? "failed" : "finished"}`,
         outcome: failed ? "failed" : "updated",
       };
@@ -300,7 +308,7 @@ function notice(
         // A queued quiet notice tells the bot to say nothing, so it never covers a real report.
         coveredBy:
           offer !== undefined ? [] : [FORK_BOT_WORK_REPORT_PREFIX, FORK_BOT_WORK_SEEN_PREFIX],
-        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply)}\n\n${words.quiet}`,
+        text: `Work report: your owner just watched ${named} ${failed ? "fail" : "finish"} a turn they started. ${replyBlock(work, reply, machine)}\n\n${words.quiet}`,
         summary: `${work.title} ${failed ? "failed" : "finished"} while you watched`,
         outcome: failed ? "failed" : "updated",
       };
@@ -313,7 +321,7 @@ function notice(
         // Someone is waiting: always said outright, never left to a notice about other work.
         coveredBy: [],
         text: question
-          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${SETTLES} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${words.handle}`
+          ? `Work report: ${named} asked a question and is waiting for an answer. Read it with t3_pending_request action read, ${machine}threadId ${work.id}, requestId ${report.request.id}. Answer it with action respond only when ${SETTLES} already settle it; otherwise tell your owner what it asks. If it is no longer pending, it was answered.\n\n${words.handle}`
           : `Work report: ${named} is waiting for your owner to approve an action. You cannot approve it: tell your owner what it wants to do.\n\n${words.handle}`,
         summary: `${work.title} ${question ? "has a question" : "needs an approval"}`,
         outcome: "updated",
@@ -326,6 +334,12 @@ function notice(
 export class ForkBotWorkReports extends Context.Service<
   ForkBotWorkReports,
   {
+    readonly feed: (owner: ScopedThreadRef) => Stream.Stream<ForkLinkedReport>;
+    readonly receive: (
+      lead: ThreadId,
+      environmentId: EnvironmentId,
+      report: ForkLinkedReport,
+    ) => Effect.Effect<void>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
     /** Sends what a restart lost: each recent latest turn of a bot's work with no notice yet.
@@ -339,11 +353,19 @@ export class ForkBotWorkReports extends Context.Service<
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
+  const here = yield* (yield* ServerEnvironment).getEnvironmentId;
+  const ownerOf = (
+    thread: Pick<OrchestrationV2AppThread, "tags" | "lineage" | "forkWorkOwner">,
+  ): ScopedThreadRef | null =>
+    isListedThreadLineage(thread.lineage) ? forkWorkOwnerRef(thread, here) : null;
+  const matches = (a: ScopedThreadRef | null, b: ScopedThreadRef) =>
+    a?.environmentId === b.environmentId && a.threadId === b.threadId;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   // Owner graces and quiet spells wait off the event stream, for as long as the server runs.
   const waitScope = yield* Effect.scope;
   // Waiting fibers and the stream report at once; one at a time, each sees the others' notices.
   const reportLock = yield* Semaphore.make(1);
+  const outgoing = yield* PubSub.unbounded<{ owner: ScopedThreadRef; report: ForkLinkedReport }>();
 
   const logFailure = (threadId: ThreadId) => (cause: unknown) =>
     Effect.logWarning("fork-bot-work-report.failed", { threadId, cause });
@@ -360,7 +382,10 @@ const make = Effect.gen(function* () {
   });
 
   /** The text of `run`'s last assistant reply, or null when it left none. */
-  const lastReply = Effect.fnUntraced(function* (threadId: ThreadId, run: OrchestrationV2Run) {
+  const lastReply = Effect.fnUntraced(function* (
+    threadId: ThreadId,
+    run: Pick<OrchestrationV2Run, "id">,
+  ) {
     const { messages } = yield* projections.getThreadRecords(threadId, ["messages"], {
       messageRunIds: [run.id],
       messageRoles: ["assistant"],
@@ -386,7 +411,7 @@ const make = Effect.gen(function* () {
   const held = new Map<
     ThreadId,
     {
-      readonly botId: ThreadId;
+      readonly botId: ScopedThreadRef;
       readonly key: string;
       readonly value: Extract<Report, { readonly run: OrchestrationV2Run }>;
     }
@@ -430,11 +455,11 @@ const make = Effect.gen(function* () {
     return lastVisitedAt !== null && DateTime.isGreaterThanOrEqualTo(lastVisitedAt, since);
   });
 
-  const report = Effect.fnUntraced(function* (
-    work: OrchestrationV2AppThread,
+  const notify = Effect.fnUntraced(function* (
     botId: ThreadId,
     key: string,
-    value: Report,
+    { work, value, reply, offer }: ForkLinkedReport,
+    origin: EnvironmentId,
   ) {
     const bot = yield* projections.getThreadRecords(botId, ["runs"], {
       runStatuses: BUSY_RUN_STATUSES,
@@ -443,9 +468,78 @@ const make = Effect.gen(function* () {
       !isForkBotThread(bot.thread.tags) ||
       bot.thread.archivedAt !== null ||
       bot.thread.deletedAt !== null
-    ) {
+    )
       return;
-    }
+    const local = origin === here;
+    if (
+      !local &&
+      (!isForkProjectLead(bot.thread) ||
+        !bot.thread.forkReportSources?.some(
+          (source) => source.environmentId === origin && source.threadId === work.id,
+        ))
+    )
+      return;
+    if (yield* noticed(botId, key)) return;
+    // A local sweep can only cover work the lead can list on its own server.
+    const runs = local ? bot.runs : [];
+    const environmentId = local ? undefined : origin;
+    const next = notice(work, value, runs.length > 0, reply, offer, environmentId);
+    if (
+      runs.some(
+        (run) =>
+          run.status === "queued" &&
+          next.coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
+      )
+    )
+      return;
+    yield* engine.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make(`server:${next.command.slice("message:".length)}${key}`),
+      threadId: botId,
+      messageId: MessageId.make(`${next.prefix}${key}`),
+      text: next.text,
+      notification: {
+        source: {
+          kind: "system",
+          forkWorkReport: {
+            threadId: work.id,
+            ...(environmentId === undefined ? {} : { environmentId }),
+            ...(next.request === undefined ? {} : { request: next.request }),
+          },
+        },
+        outcome: next.outcome,
+        summary: next.summary,
+        detail: next.text,
+      },
+      attachments: [],
+      dispatchMode: { type: "queue_after_active" },
+      createdBy: "agent",
+      creationSource: "server",
+    });
+  });
+
+  const receive: ForkBotWorkReports["Service"]["receive"] = Effect.fn("ForkBotWorkReports.receive")(
+    function* (botId, environmentId, report) {
+      const { work, value } = report;
+      const event =
+        value.kind === "request" ? value.request.id : `${value.run.id}:${value.run.status}`;
+      yield* notify(botId, `${work.id}:${event}:${environmentId}:${botId}`, report, environmentId);
+    },
+    reportLock.withPermits(1),
+    Effect.catchCause((cause) => Effect.logWarning("fork-linked-work.receive-failed", { cause })),
+  );
+
+  const route = (owner: ScopedThreadRef, key: string, report: ForkLinkedReport) =>
+    owner.environmentId === here
+      ? notify(owner.threadId, key, report, here)
+      : PubSub.publish(outgoing, { owner, report }).pipe(Effect.asVoid);
+
+  const report = Effect.fnUntraced(function* (
+    work: OrchestrationV2AppThread,
+    botId: ScopedThreadRef,
+    key: string,
+    value: Report,
+  ) {
     // One report per finished stretch of work: a failure always, a settled turn once the thread
     // has nothing newer and nothing of its own still running.
     if (value.kind !== "request") {
@@ -466,51 +560,31 @@ const make = Effect.gen(function* () {
         }
       }
     }
-    // One notice per turn, whoever judged it first. An owner's turn has two (watched or not, under
-    // different command ids), and the restart pass and the live handler can decide differently.
-    if (value.kind !== "request" && (yield* noticed(botId, key))) return;
-    const sweeps = bot.runs.length > 0;
-    const offer = value.kind === "request" ? undefined : yield* freshOffer(work.id, value.run);
-    // What covers a notice never depends on the reply, so a covered one reads none.
-    const { coveredBy } = notice(work, value, sweeps, null, offer);
+    const current = yield* projections.getThread(work.id);
     if (
-      bot.runs.some(
-        (run) =>
-          run.status === "queued" &&
-          coveredBy.some((prefix) => run.userMessageId.startsWith(prefix)),
-      )
-    ) {
+      !matches(ownerOf(current), botId) ||
+      (value.kind !== "request" &&
+        current.forkWorkOwner &&
+        value.run.completedAt &&
+        DateTime.toEpochMillis(value.run.completedAt) < current.forkWorkOwner.joinedAtMs)
+    )
       return;
-    }
-    const next = notice(
-      work,
-      value,
-      sweeps,
-      value.kind === "request" ? null : yield* lastReply(work.id, value.run),
+    const offer = value.kind === "request" ? undefined : yield* freshOffer(work.id, value.run);
+    const reply = value.kind === "request" ? null : yield* lastReply(work.id, value.run);
+    yield* route(botId, key, {
+      work: { id: work.id, title: work.title },
+      value:
+        value.kind === "request"
+          ? { kind: "request", request: { id: value.request.id }, waits: value.waits }
+          : {
+              kind: value.kind,
+              run: {
+                id: value.run.id,
+                status: value.run.status === "failed" ? "failed" : "completed",
+              },
+            },
+      reply: reply === null ? null : cutText(reply, FORK_BOT_REPORT_REPLY_CHARS + 1),
       offer,
-    );
-    yield* engine.dispatch({
-      type: "message.dispatch",
-      commandId: CommandId.make(`server:${next.command.slice("message:".length)}${key}`),
-      threadId: botId,
-      messageId: MessageId.make(`${next.prefix}${key}`),
-      text: next.text,
-      notification: {
-        source: {
-          kind: "system",
-          forkWorkReport: {
-            threadId: work.id,
-            ...(next.request === undefined ? {} : { request: next.request }),
-          },
-        },
-        outcome: next.outcome,
-        summary: next.summary,
-        detail: next.text,
-      },
-      attachments: [],
-      dispatchMode: { type: "queue_after_active" },
-      createdBy: "agent",
-      creationSource: "server",
     });
   }, reportLock.withPermits(1));
 
@@ -519,7 +593,7 @@ const make = Effect.gen(function* () {
   const afterWait = (
     wait: Duration.Input,
     work: OrchestrationV2AppThread,
-    botId: ThreadId,
+    botId: ScopedThreadRef,
     key: string,
     decide: Effect.Effect<Report | null, ProjectionStore.ProjectionStoreV2Error>,
   ) =>
@@ -536,11 +610,16 @@ const make = Effect.gen(function* () {
       finished at `since`. */
   const reportSettled = Effect.fnUntraced(function* (
     work: OrchestrationV2AppThread,
-    botId: ThreadId,
+    botId: ScopedThreadRef,
     run: OrchestrationV2Run,
     since: DateTime.Utc,
     waited = 0,
   ) {
+    if (
+      work.forkWorkOwner !== undefined &&
+      DateTime.toEpochMillis(since) < work.forkWorkOwner.joinedAtMs
+    )
+      return false;
     const start = yield* turnStart(work.id, run);
     if (start.by === "compaction") return false;
     const key = settledKey(work.id, run);
@@ -563,6 +642,56 @@ const make = Effect.gen(function* () {
     return true;
   });
 
+  const reportRequest = Effect.fnUntraced(function* (
+    work: OrchestrationV2AppThread,
+    botId: ScopedThreadRef,
+    request: OrchestrationV2RuntimeRequest,
+    waits: ForkWorkRequestKind,
+    runId: OrchestrationV2Run["id"] | undefined,
+  ) {
+    const run =
+      runId === undefined
+        ? undefined
+        : (yield* projections.getThreadRecords(work.id, ["runs"], { runIds: [runId] })).runs[0];
+    const by = run === undefined ? "other" : (yield* turnStart(work.id, run)).by;
+    if (by === "compaction") return;
+    const key = work.forkWorkOwner?.local
+      ? `${work.id}:${request.id}:${botId.threadId}`
+      : `${work.id}:${request.id}`;
+    const value: Report = { kind: "request", request, waits };
+    if (by !== "owner") return yield* report(work, botId, key, value);
+    // The owner answers it there if they saw it ask, and nothing is sent once it is answered.
+    yield* afterWait(
+      FORK_BOT_OWNER_WATCH_GRACE,
+      work,
+      botId,
+      key,
+      Effect.all([
+        projections.getRuntimeRequest(work.id, request.id),
+        ownerWasThere(work.id, request.createdAt),
+      ]).pipe(
+        Effect.map(([current, watched]) =>
+          current?.status !== "pending" || watched ? null : value,
+        ),
+      ),
+    );
+  });
+
+  const pendingRequests = Effect.fnUntraced(function* (
+    work: OrchestrationV2AppThread,
+    owner: ScopedThreadRef,
+    shell: OrchestrationV2ThreadShell,
+  ) {
+    const { runtimeRequests } = yield* projections.getThreadRecords(work.id, ["runtimeRequests"], {
+      runtimeRequestStatuses: ["pending"],
+    });
+    for (const request of runtimeRequests) {
+      const waits = WAITING_REQUEST_KINDS[request.kind];
+      if (waits !== undefined)
+        yield* reportRequest(work, owner, request, waits, shell.latestRunId ?? undefined);
+    }
+  });
+
   // Runs for every domain event; most return before reading anything.
   const handle: ForkBotWorkReports["Service"]["handle"] = Effect.fnUntraced(
     function* (event) {
@@ -580,7 +709,7 @@ const make = Effect.gen(function* () {
         const run = event.payload;
         if (run.status !== "completed" && run.status !== "failed") return;
         const work = yield* projections.getThread(event.threadId);
-        const botId = forkBotWorkOwnerId(work);
+        const botId = ownerOf(work);
         if (botId === null) return;
         yield* reportSettled(work, botId, run, run.completedAt ?? event.occurredAt);
         return;
@@ -590,33 +719,17 @@ const make = Effect.gen(function* () {
         const waits = WAITING_REQUEST_KINDS[request.kind];
         if (request.status !== "pending" || waits === undefined) return;
         const work = yield* projections.getThread(event.threadId);
-        const botId = forkBotWorkOwnerId(work);
+        const botId = ownerOf(work);
         if (botId === null) return;
-        const run =
-          event.runId === undefined
-            ? undefined
-            : (yield* projections.getThreadRecords(work.id, ["runs"], { runIds: [event.runId] }))
-                .runs[0];
-        const by = run === undefined ? "other" : (yield* turnStart(work.id, run)).by;
-        if (by === "compaction") return;
-        const key = `${work.id}:${request.id}`;
-        const value: Report = { kind: "request", request, waits };
-        if (by !== "owner") return yield* report(work, botId, key, value);
-        // The owner answers it there if they saw it ask, and nothing is sent once it is answered.
-        yield* afterWait(
-          FORK_BOT_OWNER_WATCH_GRACE,
-          work,
-          botId,
-          key,
-          Effect.all([
-            projections.getRuntimeRequest(work.id, request.id),
-            ownerWasThere(work.id, request.createdAt),
-          ]).pipe(
-            Effect.map(([current, watched]) =>
-              current?.status !== "pending" || watched ? null : value,
-            ),
-          ),
-        );
+        yield* reportRequest(work, botId, request, waits, event.runId);
+      }
+      if (event.type === "thread.project-updated") {
+        const owner = ownerOf(event.payload);
+        if (owner !== null) {
+          const shell = yield* projections.getThreadShell(event.threadId);
+          if (shell?.pendingRuntimeRequest != null)
+            yield* pendingRequests(event.payload, owner, shell);
+        }
       }
     },
     (effect, event) => effect.pipe(Effect.catchCause(logFailure(event.threadId))),
@@ -659,8 +772,8 @@ const make = Effect.gen(function* () {
             .getShellSnapshot({ location: "active", threadIds })
             .pipe(Effect.map((snapshot) => snapshot.threads));
     const works = (yield* shellsOf(recent)).flatMap((shell) => {
-      const botId = forkBotWorkOwnerId(shell);
-      return botId === null ? [] : [{ shell, botId }];
+      const owner = ownerOf(shell);
+      return owner?.environmentId === here ? [{ shell, botId: owner.threadId }] : [];
     });
     // A bot whose report was lost may itself have sat untouched, so bots are read by id. Only live
     // ones count toward the cap; report() is still what refuses an archived bot.
@@ -684,7 +797,7 @@ const make = Effect.gen(function* () {
         const since = run.completedAt ?? turn.finishedAt;
         return yield* reportSettled(
           yield* projections.getThread(turn.threadId),
-          turn.botId,
+          { environmentId: here, threadId: turn.botId },
           run,
           since,
           DateTime.toEpochMillis(now) - DateTime.toEpochMillis(since),
@@ -723,7 +836,57 @@ const make = Effect.gen(function* () {
     },
   );
 
-  return { start, handle, resendMissed } satisfies ForkBotWorkReports["Service"];
+  const feed = (owner: ScopedThreadRef) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        // Subscribe before recovery so a turn finishing during the read cannot fall in the gap.
+        const subscription = yield* PubSub.subscribe(outgoing);
+        const now = yield* DateTime.now;
+        const after = DateTime.subtractDuration(now, FORK_BOT_RESEND_WINDOW);
+        const { threads } = yield* projections.getShellSnapshot({
+          location: "active",
+          familyOf: owner.threadId,
+          ownerEnvironmentId: owner.environmentId,
+        });
+        const owned = threads.filter((shell) => matches(ownerOf(shell), owner));
+        for (const shell of owned) {
+          if (shell.pendingRuntimeRequest != null)
+            yield* pendingRequests(yield* projections.getThread(shell.id), owner, shell);
+        }
+        const turns = latestSettledTurns(
+          owned.map((shell) => ({ shell, botId: owner.threadId })),
+          new Set([owner.threadId]),
+          after,
+        );
+        for (const turn of turns.slice(-FORK_BOT_RESEND_LIMIT)) {
+          const work = yield* projections.getThread(turn.threadId);
+          const { runs } = yield* projections.getThreadRecords(turn.threadId, ["runs"], {
+            runIds: [turn.runId],
+          });
+          const run = runs[0];
+          if (run === undefined || (run.status !== "completed" && run.status !== "failed"))
+            continue;
+          const since = run.completedAt ?? turn.finishedAt;
+          yield* reportSettled(
+            work,
+            owner,
+            run,
+            since,
+            DateTime.toEpochMillis(now) - DateTime.toEpochMillis(since),
+          );
+        }
+        return Stream.fromSubscription(subscription).pipe(
+          Stream.filter((item) => matches(item.owner, owner)),
+          Stream.map((item) => item.report),
+        );
+      }),
+    ).pipe(
+      Stream.catchCause((cause) =>
+        Stream.fromEffectDrain(Effect.logWarning("fork-linked-work.recovery-failed", { cause })),
+      ),
+    );
+
+  return { start, handle, resendMissed, feed, receive } satisfies ForkBotWorkReports["Service"];
 });
 
 export const layer = Layer.effect(ForkBotWorkReports, make);

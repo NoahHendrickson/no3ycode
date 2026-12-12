@@ -1,3 +1,6 @@
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { FORK_LINK_REPORTS_ROUTE, ForkLinkedReport, type EnvironmentId } from "@t3tools/contracts";
+/* fork:end fork-linked-work */
 import {
   OrchestrationV2GetTurnItemResult,
   OrchestrationV2ThreadHistoryPage,
@@ -44,6 +47,11 @@ const SILENT_STREAM_TIMEOUT = Duration.seconds(75);
 export class PeerThreadRelay extends Context.Service<
   PeerThreadRelay,
   {
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    readonly reports: (
+      input: PeerLinkThreadInput & { ownerEnvironmentId: EnvironmentId },
+    ) => Stream.Stream<ForkLinkedReport, PeerLinkThreadReadError>;
+    /* fork:end fork-linked-work */
     /** A snapshot of the thread, then its live items, until the client or the peer ends it. */
     readonly subscribe: (
       input: PeerLinkSubscribeThreadInput,
@@ -59,6 +67,9 @@ export class PeerThreadRelay extends Context.Service<
   }
 >()("t3/peer/PeerThreadRelay") {}
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+const decodeReport = Schema.decodeUnknownOption(Schema.fromJsonString(ForkLinkedReport));
+/* fork:end fork-linked-work */
 const decodeStreamItem = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.toCodecJson(OrchestrationV2ThreadStreamItem)),
 );
@@ -171,7 +182,10 @@ const make = Effect.gen(function* () {
     const resolved = yield* links
       .resolve(input.environmentId)
       .pipe(Effect.mapError((error) => fromLinkError(error, label)));
-    if (resolved.capabilities.linkThreadStream !== true) {
+    if (
+      resolved.capabilities.linkThreadStream !== true ||
+      (route === FORK_LINK_REPORTS_ROUTE && !resolved.capabilities.forkLinkedWork)
+    ) {
       return yield* fromStatus(404, undefined, label);
     }
     const timeout = PeerLinks.probeTimeout(resolved.url);
@@ -263,6 +277,28 @@ const make = Effect.gen(function* () {
 
   return PeerThreadRelay.of({
     subscribe,
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    reports: (input) =>
+      Stream.unwrap(
+        open(input, FORK_LINK_REPORTS_ROUTE, { ownerEnvironmentId: input.ownerEnvironmentId }).pipe(
+          Effect.map(({ label, response }) =>
+            response.stream.pipe(
+              Stream.timeoutOrElse({
+                duration: SILENT_STREAM_TIMEOUT,
+                orElse: () => Stream.fail(unreachable(label)),
+              }),
+              Stream.decodeText,
+              Stream.pipeThroughChannel(Sse.decode()),
+              Stream.mapError((error) => unreachable(label, error)),
+              Stream.filterMap((event) => {
+                const item = decodeReport(event.data);
+                return Option.isSome(item) ? Result.succeed(item.value) : Result.failVoid;
+              }),
+            ),
+          ),
+        ),
+      ),
+    /* fork:end fork-linked-work */
     historyPage: Effect.fn("PeerThreadRelay.historyPage")((input) =>
       readJson(
         open(input, PEER_LINK_THREAD_HISTORY_ROUTE, { cursor: input.cursor, compactIds: "1" }),

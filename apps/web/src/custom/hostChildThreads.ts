@@ -12,15 +12,24 @@ import {
 import { hiddenThreadKeys, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { serverEnvironment } from "~/state/server";
 import { environmentThreadShells, threadFamilies } from "~/state/threads";
 
+export const hostFamiliesAtom = Atom.family((key: string) =>
+  Atom.make((get) => {
+    const host = parseThreadKey(key);
+    const shell = get(environmentThreadShells.quietThreadShellAtom(host));
+    return [host, ...(shell?.source.forkReportSources ?? [])];
+  }).pipe(Atom.withEquality(Equal.equals), Atom.withLabel(`fork-host-families:${key}`)),
+);
+
 const hostAtom = Atom.family((key: string) => {
-  const host = parseThreadKey(key);
-  const { environmentId, threadId } = host;
+  const [host, ref] = JSON.parse(key) as [ScopedThreadRef, ScopedThreadRef];
+  const { environmentId, threadId } = ref;
   return Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
     const threads = get(threadFamilies.omittedRowsAtom(environmentId, threadId));
     if (threads.length === 0) return [];
@@ -33,7 +42,7 @@ const hostAtom = Atom.family((key: string) => {
         },
       ],
       get(environmentThreadShells.hiddenThreadKeysAtom),
-      new Set([key]),
+      new Set([threadKey(host)]),
       get(environmentThreadShells.anyEnvironmentHidingAtom),
     );
     return threads
@@ -45,7 +54,15 @@ const hostAtom = Atom.family((key: string) => {
 
 const hostsAtom = Atom.family((keys: string) =>
   Atom.make((get) =>
-    keys === "" ? [] : keys.split("\n").flatMap((key) => [...get(hostAtom(key))]),
+    keys === ""
+      ? []
+      : keys
+          .split("\n")
+          .flatMap((key) =>
+            get(hostFamiliesAtom(key)).flatMap((ref) => [
+              ...get(hostAtom(JSON.stringify([parseThreadKey(key), ref]))),
+            ]),
+          ),
   ).pipe(Atom.withLabel(`fork-omitted-hosts-children:${keys}`)),
 );
 
@@ -57,15 +74,20 @@ export const omittedHostChildrenAtom = (hosts: ReadonlyArray<ScopedThreadRef>) =
 export async function readOmittedHostChildren(
   host: ScopedThreadRef,
 ): Promise<ReadonlyArray<EnvironmentThreadShell>> {
-  const family = threadFamilies.familyAtom(host.environmentId, host.threadId);
-  if (threadFamilyRead(appAtomRegistry.get(family)) === "failed") {
-    threadFamilies.refresh(appAtomRegistry, host.environmentId, host.threadId);
-  }
-  await Effect.runPromise(
-    AtomRegistry.getResult(appAtomRegistry, family, { suspendOnWaiting: true }).pipe(
-      Effect.timeout("5 seconds"),
-      Effect.ignore,
-    ),
+  const rows = await Promise.all(
+    appAtomRegistry.get(hostFamiliesAtom(threadKey(host))).map(async (ref) => {
+      const family = threadFamilies.familyAtom(ref.environmentId, ref.threadId);
+      if (threadFamilyRead(appAtomRegistry.get(family)) === "failed") {
+        threadFamilies.refresh(appAtomRegistry, ref.environmentId, ref.threadId);
+      }
+      await Effect.runPromise(
+        AtomRegistry.getResult(appAtomRegistry, family, { suspendOnWaiting: true }).pipe(
+          Effect.timeout("5 seconds"),
+          Effect.ignore,
+        ),
+      );
+      return appAtomRegistry.get(hostAtom(JSON.stringify([host, ref])));
+    }),
   );
-  return appAtomRegistry.get(hostAtom(threadKey(host)));
+  return rows.flat();
 }

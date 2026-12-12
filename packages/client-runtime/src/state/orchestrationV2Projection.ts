@@ -357,6 +357,9 @@ export function applyOrchestrationV2ProjectionEvent(
       return { ...base, thread: event.payload, updatedAt: event.payload.updatedAt };
     // Visited tracking, tags and tool overrides are not activity: skip the updatedAt bump.
     case "thread.visited":
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    case "thread.project-updated":
+    /* fork:end fork-linked-work */
     case "thread.tags-updated":
     case "thread.tool-overrides-updated":
     case "thread.marked-unread":

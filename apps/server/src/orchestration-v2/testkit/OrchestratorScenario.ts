@@ -154,6 +154,10 @@ function commandThreadIds(command: OrchestrationV2Command): ReadonlyArray<Thread
     case "thread.unpin":
     case "thread.pin.reorder":
     case "thread.active.reorder":
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    case "thread.project.track":
+    case "thread.project.set":
+    /* fork:end fork-linked-work */
     case "thread.tag.set":
     case "thread.group.set":
     case "thread.tool-overrides.set":

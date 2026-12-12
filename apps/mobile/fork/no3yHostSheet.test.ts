@@ -245,9 +245,11 @@ describe("filterNo3yHostThreads", () => {
       ),
     ).toEqual(["input"]);
     expect(
-      filterNo3yHostThreads(groups, { query: "", status: "all", projectId: PROJECT_B }).flatMap(
-        (group) => group.rows.map((row) => row.thread.id),
-      ),
+      filterNo3yHostThreads(groups, {
+        query: "",
+        status: "all",
+        projectId: `${ENV_ID}:${PROJECT_B}`,
+      }).flatMap((group) => group.rows.map((row) => row.thread.id)),
     ).toEqual(["idle"]);
   });
 });

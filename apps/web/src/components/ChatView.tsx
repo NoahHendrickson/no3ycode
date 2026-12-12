@@ -1255,7 +1255,9 @@ export default function ChatView(props: ChatViewProps) {
           }),
     };
   })();
-  // The header's breadcrumb opens a parent in this environment only.
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  // The header opens the parent's own environment, including a linked project lead.
+  /* fork:end fork-linked-work */
   const headerParentThreadLink =
     /* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header
        A subagent's parent as upstream had it, else a bot's work's bot (fork-bot-work-threads):

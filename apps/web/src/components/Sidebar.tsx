@@ -419,11 +419,14 @@ import {
   listSidebarCoordinators,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { SidebarV2CoordinatorsSection } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { useProjectMembership } from "~/custom/bots/useProjectMembership";
+/* fork:end fork-linked-work */
 import { useCoordinatorMenuPick } from "~/custom/coordinator/useSetCoordinator";
 /* fork:end fork-coordinator-threads */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { type BotWork, botWorkByBot, withBotWorkAttention } from "~/custom/bots/botWork";
-import { botWorkRowThreadId } from "~/custom/bots/botWorkRoster";
+import { botWorkRowRef } from "~/custom/bots/botWorkRoster";
 import { openBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 /* fork:end fork-bot-work-threads */
 /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
@@ -2377,6 +2380,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Coordinators list in their own section, the open mode's only, and never among the threads. */
   const pickCoordinatorMenuItem = useCoordinatorMenuPick();
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  const membership = useProjectMembership();
+  /* fork:end fork-linked-work */
   const coordinatorThreads = listSidebarCoordinators(threads).filter((thread) =>
     modePolicy.listsThread(thread),
   );
@@ -2537,19 +2543,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeListedThreadRef === null
       ? null
       : scopedThreadKey(
-          scopeThreadRef(
-            routeListedThreadRef.environmentId,
-            /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
-               A bot's work has no row either; its bot's card stands in for it. */
-            botWorkRowThreadId(
-              /* fork:end fork-bot-work-threads */
-              routeListedThreadRef.threadId,
-              /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-              routeListedThreadRef.environmentId,
-              threads,
-            ),
-            /* fork:end fork-bot-work-threads */
-          ),
+          /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
+          botWorkRowRef(routeListedThreadRef.threadId, routeListedThreadRef.environmentId, threads),
+          /* fork:end fork-bot-work-threads */
         );
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
@@ -4646,6 +4642,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 snoozePresets,
               }),
               /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+              /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+              ...membership.items(
+                thread,
+                readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope),
+              ),
+              /* fork:end fork-linked-work */
               ...coordinatorMenuItems(
                 thread.source,
                 readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
@@ -4664,6 +4666,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
         /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+        if (membership.pick(clicked.value, thread)) return;
+        /* fork:end fork-linked-work */
         if (pickCoordinatorMenuItem(clicked.value, thread, () => checkThreadOperations([thread]))) {
           return;
         }

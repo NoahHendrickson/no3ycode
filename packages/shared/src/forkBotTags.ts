@@ -3,7 +3,13 @@
  * and `#fork-bot-work-threads`. Shared so the server, the web client and provider-core's subagent
  * builder read one spelling.
  */
-import { isListedThreadLineage, type OrchestrationV2AppThreadLineage } from "@t3tools/contracts";
+import {
+  type ForkWorkOwner,
+  type ScopedThreadRef,
+  ThreadId,
+  isListedThreadLineage,
+  type OrchestrationV2AppThreadLineage,
+} from "@t3tools/contracts";
 
 /** The tag that makes a thread a bot. */
 export const FORK_BOT_THREAD_TAG = "bot";
@@ -19,6 +25,25 @@ export const FORK_BOT_CREW_FILE = "CREW.md";
 /** The tag that makes a thread `botId`'s work. */
 export function forkBotWorkTag(botId: string): string {
   return `${FORK_BOT_WORK_TAG_PREFIX}${botId}`;
+}
+
+export function forkWorkOwnerRef<E extends string>(
+  thread: {
+    readonly tags?: readonly string[] | undefined;
+    readonly forkWorkOwner?: ForkWorkOwner | undefined;
+  },
+  here: E,
+) {
+  if (thread.forkWorkOwner) {
+    const { environmentId, threadId } = thread.forkWorkOwner;
+    return { environmentId, threadId };
+  }
+  const local = forkBotWorkOwner(thread.tags);
+  return local === null ? null : { environmentId: here, threadId: ThreadId.make(local) };
+}
+
+export function forkBotPeers(sources: ReadonlyArray<ScopedThreadRef> | undefined) {
+  return [...new Set(sources?.map((source) => source.environmentId))];
 }
 
 /** The id of the bot whose work `tags` mark, or null. */
@@ -55,12 +80,14 @@ export const FORK_COORDINATOR_TAG = "coordinator";
     work, which keep their own rules. Side chats, and subagents made before forkSubagentTags
     dropped the tag, still carry it, hence the lineage. */
 export function isForkCoordinatorThread(thread: {
+  readonly forkWorkOwner?: ForkWorkOwner | undefined;
   readonly tags?: ReadonlyArray<string> | undefined;
   readonly lineage: OrchestrationV2AppThreadLineage;
 }): boolean {
   return (
     thread.tags?.includes(FORK_COORDINATOR_TAG) === true &&
     !isForkBotThread(thread.tags) &&
+    thread.forkWorkOwner === undefined &&
     forkBotWorkOwner(thread.tags) === null &&
     isListedThreadLineage(thread.lineage)
   );

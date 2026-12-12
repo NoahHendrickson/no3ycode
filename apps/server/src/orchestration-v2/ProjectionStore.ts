@@ -638,6 +638,9 @@ export interface ShellSnapshotOptions {
    * A bot also brings the threads it launched (fork-panel-trimmed-children).
    */
   readonly familyOf?: ThreadId;
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  readonly ownerEnvironmentId?: EnvironmentId;
+  /* fork:end fork-linked-work */
   readonly worktreePath?: string;
   readonly threadIds?: ReadonlyArray<ThreadId>;
 }
@@ -1292,6 +1295,9 @@ export function applyToProjection(
       };
     // Reordering and PR refreshes preserve the orchestrator's activity timestamp.
     case "thread.active-reordered":
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    case "thread.project-updated":
+    /* fork:end fork-linked-work */
     case "thread.tags-updated":
     case "thread.tool-overrides-updated":
     case "thread.pull-request-synced":
@@ -2307,6 +2313,12 @@ export function threadShellFromProjection(
     pinOrderKey: projection.thread.pinOrderKey ?? null,
     ...(projection.thread.group ? { group: projection.thread.group } : {}),
     ...(projection.thread.tags?.length ? { tags: projection.thread.tags } : {}),
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    ...(projection.thread.forkWorkOwner ? { forkWorkOwner: projection.thread.forkWorkOwner } : {}),
+    ...(projection.thread.forkReportSources
+      ? { forkReportSources: projection.thread.forkReportSources }
+      : {}),
+    /* fork:end fork-linked-work */
     ...(projection.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: projection.thread.toolOverrides }),
@@ -2641,6 +2653,14 @@ function shellFromState(input: {
     pinOrderKey: input.state.thread.pinOrderKey ?? null,
     ...(input.state.thread.group ? { group: input.state.thread.group } : {}),
     ...(input.state.thread.tags?.length ? { tags: input.state.thread.tags } : {}),
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    ...(input.state.thread.forkWorkOwner
+      ? { forkWorkOwner: input.state.thread.forkWorkOwner }
+      : {}),
+    ...(input.state.thread.forkReportSources
+      ? { forkReportSources: input.state.thread.forkReportSources }
+      : {}),
+    /* fork:end fork-linked-work */
     ...(input.state.thread.toolOverrides === undefined
       ? {}
       : { toolOverrides: input.state.thread.toolOverrides }),
@@ -2926,6 +2946,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             case "thread.unpinned":
             case "thread.pin-reordered":
             case "thread.active-reordered":
+            /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+            case "thread.project-updated":
+            /* fork:end fork-linked-work */
             case "thread.tags-updated":
             case "thread.tool-overrides-updated":
             case "thread.visited":
@@ -3821,6 +3844,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             event.type !== "thread.unpinned" &&
             event.type !== "thread.pin-reordered" &&
             event.type !== "thread.active-reordered" &&
+            /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+            event.type !== "thread.project-updated" &&
+            /* fork:end fork-linked-work */
             event.type !== "thread.tags-updated" &&
             event.type !== "thread.tool-overrides-updated" &&
             event.type !== "thread.visited" &&
@@ -10545,6 +10571,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         includeDeleted = false,
         /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
         forkBotWorkOf,
+        ownerEnvironmentId,
         /* fork:end fork-panel-trimmed-children */
       }: ShellSnapshotOptions & {
         readonly listedOnly?: boolean;
@@ -10826,10 +10853,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               forkBotWorkOf === undefined
                 ? sql``
                 : sql` AND json_extract(t.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
-                    AND CASE WHEN json_valid(t.payload_json) THEN EXISTS (
+                    AND ((json_extract(t.payload_json, '$.forkWorkOwner.threadId') = ${forkBotWorkOf}
+                    AND ${ownerEnvironmentId === undefined ? sql`json_extract(t.payload_json, '$.forkWorkOwner.local') = 1` : sql`json_extract(t.payload_json, '$.forkWorkOwner.environmentId') = ${ownerEnvironmentId}`})
+                    OR (${ownerEnvironmentId === undefined ? 1 : 0} AND EXISTS (
                       SELECT 1 FROM json_each(t.payload_json, '$.tags')
                       WHERE value = ${forkBotWorkTag(forkBotWorkOf)}
-                    ) END`
+                    )))`
               /* fork:end fork-panel-trimmed-children */
             }${
               worktreePath === undefined
@@ -11654,6 +11683,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     ) {
       if (options?.familyOf === undefined) return [];
       const { familyOf, ...rest } = options;
+      if (options.ownerEnvironmentId !== undefined) {
+        return yield* selectShellThreadRows(undefined, { ...rest, forkBotWorkOf: familyOf });
+      }
       const bot = yield* sql<{ readonly found: number }>`
         SELECT 1 AS found FROM orchestration_v2_projection_threads,
           json_each(CASE WHEN json_valid(payload_json) THEN payload_json END, '$.tags') tag
@@ -11673,7 +11705,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ? undefined
           : normalizeProjectPathForComparison(options.worktreePath);
       const targetThreadRows = [
-        ...(yield* selectShellThreadRows(undefined, options)),
+        ...(options?.ownerEnvironmentId !== undefined
+          ? []
+          : yield* selectShellThreadRows(undefined, options)),
         /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
         ...(yield* forkBotWorkFamilyRows(options)),
         /* fork:end fork-panel-trimmed-children */

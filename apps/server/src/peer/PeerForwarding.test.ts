@@ -16,6 +16,9 @@ import {
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import * as FileSystem from "effect/FileSystem";
+/* fork:end fork-linked-work */
 import * as Layer from "effect/Layer";
 import * as HandoffTestkit from "./handoff/ThreadHandoff.testkit.ts";
 import * as Option from "effect/Option";
@@ -50,7 +53,9 @@ import * as ThreadImportService from "../orchestration-v2/ThreadImportService.ts
 import { descriptorOf, layerLinkingEnvironment, linkTo, servePeer } from "./PeerLinks.testkit.ts";
 
 const laptop = descriptorOf("environment-laptop", "Laptop");
-const box = descriptorOf("environment-box", "Box");
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+const box = descriptorOf("environment-box", "Box", { forkLinkedWork: true });
+/* fork:end fork-linked-work */
 const boxProject = ProjectId.make("project:box");
 const boxThread = ThreadId.make("thread:box-auto");
 const boxRun = RunId.make("run:box-auto");
@@ -303,6 +308,12 @@ const mcpClient = McpSchema.McpServerClient.of({
  */
 const makeLaptop = Effect.gen(function* () {
   const linking = yield* layerLinkingEnvironment(laptop).pipe(Layer.build);
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  const files = Context.get(linking, FileSystem.FileSystem);
+  const subscriptions: string[] = [];
+  const crewFolder = yield* files.makeTempDirectoryScoped();
+  yield* files.writeFileString(`${crewFolder}/CREW.md`, "Check the changelog.");
+  /* fork:end fork-linked-work */
   const layerHere = Layer.mergeAll(
     McpHttpServer.layerOrchestratorToolkit,
     McpHttpServer.layerProjectRegistration,
@@ -328,20 +339,39 @@ const makeLaptop = Effect.gen(function* () {
     Layer.provide(NodeCrypto.layer),
     Layer.provideMerge(
       Layer.mock(ThreadManagement.ThreadManagementService)({
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+        dispatch: (command) =>
+          Effect.sync(() => {
+            if (command.type === "thread.project.track" && command.attached)
+              subscriptions.push(command.source.environmentId);
+            return { sequence: 0, storedEvents: [] };
+          }),
         getThreadShell: (threadId) =>
           Effect.succeed(
-            threadId === ThreadId.make("thread:laptop-from-desk")
+            threadId === ThreadId.make("thread:lead")
               ? {
                   ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
-                  // Work another environment's link started on this laptop.
-                  linkOrigin: { sessionId: "session:desk", label: "T3 Code · Desk" },
+                  tags: ["bot", "sprint"],
+                  worktreePath: crewFolder,
                 }
-              : liveThreadShell(
-                  threadId,
-                  threadId === ThreadId.make("thread:laptop-plan")
-                    ? { runtimeMode: "full-access", interactionMode: "plan" }
-                    : { runtimeMode: "full-access" },
-                ),
+              : threadId === ThreadId.make("thread:local-work")
+                ? {
+                    ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
+                    tags: ["bot-work:thread:lead"],
+                  }
+                : /* fork:end fork-linked-work */
+                  threadId === ThreadId.make("thread:laptop-from-desk")
+                  ? {
+                      ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
+                      // Work another environment's link started on this laptop.
+                      linkOrigin: { sessionId: "session:desk", label: "T3 Code · Desk" },
+                    }
+                  : liveThreadShell(
+                      threadId,
+                      threadId === ThreadId.make("thread:laptop-plan")
+                        ? { runtimeMode: "full-access", interactionMode: "plan" }
+                        : { runtimeMode: "full-access" },
+                    ),
           ),
         getProjectThreadRecords: ({ threadId }) =>
           Effect.succeed({
@@ -413,7 +443,7 @@ const makeLaptop = Effect.gen(function* () {
       }),
       Effect.provideService(McpSchema.McpServerClient, mcpClient),
     );
-  return { links: Context.get(linking, PeerLinks.PeerLinks), call, callAsClient };
+  return { links: Context.get(linking, PeerLinks.PeerLinks), call, callAsClient, subscriptions };
 });
 
 const failureOf = (result: McpSchema.CallToolResult) => {
@@ -659,6 +689,19 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       expect(failureOf(withUpload)).toMatchObject({ code: "invalid_request" });
       expect(yield* Ref.get(b.bearers)).toEqual([]);
       expect((yield* Ref.get(seen)).launches).toHaveLength(2);
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+      expect(launched?.remoteOwner).toBeUndefined();
+      expect(a.subscriptions).toEqual([]);
+      expect((yield* launch("thread:lead")).isError).toBe(false);
+      expect(
+        (yield* launch("thread:local-work", { clientRequestId: "child-launch" })).isError,
+      ).toBe(false);
+      expect(a.subscriptions).toEqual(["environment-box", "environment-box"]);
+      expect((yield* Ref.get(seen)).launches.at(-1)).toMatchObject({
+        remoteOwner: { environmentId: "environment-laptop", threadId: "thread:lead" },
+        initialMessage: { text: expect.stringContaining("Check the changelog.") },
+      });
+      /* fork:end fork-linked-work */
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

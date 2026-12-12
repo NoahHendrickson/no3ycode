@@ -42,7 +42,8 @@ export function forkOpenNextStepsColumn(
 ): Statement.Fragment {
   return sql`CASE WHEN t.archived_at IS NULL
     AND (
-      instr(t.payload_json, ${`"${FORK_BOT_THREAD_TAG}"`}) > 0
+      instr(t.payload_json, '"forkWorkOwner":') > 0
+      OR instr(t.payload_json, ${`"${FORK_BOT_THREAD_TAG}"`}) > 0
       OR instr(t.payload_json, ${`"${FORK_BOT_WORK_TAG_PREFIX}`}) > 0
     )
     AND json_extract(t.payload_json, '$.settledAt') IS NULL
