@@ -1,10 +1,5 @@
-import { ThreadId } from "@t3tools/contracts";
-import {
-  forkBotPeers,
-  forkRemoteOwner,
-  isForkProjectLead,
-  FORK_BOT_PEER_PREFIX,
-} from "@t3tools/shared/forkBotTags";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { forkBotPeers, isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
 import * as Layer from "effect/Layer";
@@ -27,38 +22,57 @@ export const layer = Layer.effectDiscard(
     const links = yield* PeerLinks;
     const sql = yield* SqlClient.SqlClient;
     const here = yield* (yield* ServerEnvironment).getEnvironmentId;
-    const followers = yield* FiberMap.make<ThreadId>();
+    const followers = yield* FiberMap.make<{
+      lead: ThreadId;
+      environmentId: EnvironmentId;
+      children: ReadonlySet<ThreadId>;
+    }>();
     const refresh = Effect.fn("ForkLinkedReports.refresh")(
       function* (lead: ThreadId) {
         const shell = yield* threads.getThreadShell(lead);
-        const peers =
+        const sources =
           shell !== null &&
           shell.archivedAt === null &&
           shell.deletedAt === null &&
           isForkProjectLead(shell)
-            ? forkBotPeers(shell.tags)
+            ? (shell.forkReportSources ?? [])
             : [];
-        if (peers.length === 0) return yield* FiberMap.remove(followers, lead);
-        yield* FiberMap.run(
-          followers,
-          lead,
-          Effect.forEach(
-            peers,
-            (environmentId) =>
-              relay.reports({ environmentId, threadId: forkRemoteOwner(here, lead) }).pipe(
-                Stream.runForEach((report) =>
-                  Effect.gen(function* () {
-                    if ((yield* links.enabled) && Option.isSome(yield* links.get(environmentId))) {
-                      yield* reports.receive(lead, environmentId, report);
-                    }
-                  }),
-                ),
-                Effect.ignore,
-                Effect.repeat({ schedule: Schedule.spaced("15 seconds") }),
+        const start = new Set(forkBotPeers(sources));
+        for (const [key] of followers) {
+          if (key.lead !== lead) continue;
+          // An added child may have asked a question before the lead registered its source.
+          const children = sources.filter((source) => source.environmentId === key.environmentId);
+          if (
+            children.length === key.children.size &&
+            children.every((source) => key.children.has(source.threadId))
+          ) {
+            start.delete(key.environmentId);
+          } else {
+            yield* FiberMap.remove(followers, key);
+          }
+        }
+        for (const environmentId of start) {
+          const children = new Set(
+            sources
+              .filter((source) => source.environmentId === environmentId)
+              .map((source) => source.threadId),
+          );
+          yield* FiberMap.run(
+            followers,
+            { lead, environmentId, children },
+            relay.reports({ environmentId, threadId: lead, ownerEnvironmentId: here }).pipe(
+              Stream.runForEach((report) =>
+                Effect.gen(function* () {
+                  if ((yield* links.enabled) && Option.isSome(yield* links.get(environmentId))) {
+                    yield* reports.receive(lead, environmentId, report);
+                  }
+                }),
               ),
-            { concurrency: "unbounded", discard: true },
-          ),
-        );
+              Effect.ignore,
+              Effect.repeat({ schedule: Schedule.spaced("15 seconds") }),
+            ),
+          );
+        }
       },
       Effect.catchCause((cause) => Effect.logWarning("fork-linked-work.follow-failed", { cause })),
     );
@@ -67,10 +81,11 @@ export const layer = Layer.effectDiscard(
         switch (event.type) {
           case "thread.tags-updated":
           case "thread.unarchived":
-            return refresh(event.threadId);
+            return event.payload.forkReportSources?.length ? refresh(event.threadId) : Effect.void;
+          case "thread.project-updated":
           case "thread.archived":
           case "thread.deleted":
-            return FiberMap.remove(followers, event.threadId);
+            return refresh(event.threadId);
           default:
             return Effect.void;
         }
@@ -81,7 +96,7 @@ export const layer = Layer.effectDiscard(
         const rows = yield* sql<{
           thread_id: string;
         }>`SELECT thread_id FROM orchestration_v2_projection_threads
-      WHERE archived_at IS NULL AND deleted_at IS NULL AND instr(payload_json, ${FORK_BOT_PEER_PREFIX}) > 0`;
+      WHERE archived_at IS NULL AND deleted_at IS NULL AND json_array_length(payload_json, '$.forkReportSources') > 0`;
         yield* Effect.forEach(rows, (row) => refresh(ThreadId.make(row.thread_id)), {
           discard: true,
         });

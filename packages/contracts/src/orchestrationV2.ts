@@ -578,6 +578,16 @@ export const ThreadGroup = Schema.Struct({
 });
 export type ThreadGroup = typeof ThreadGroup.Type;
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+const ForkWorkRef = Schema.Struct({ environmentId: EnvironmentId, threadId: ThreadId });
+export const ForkWorkOwner = Schema.Struct({
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  joinedAtMs: Schema.Number,
+  local: Schema.optionalKey(Schema.Literal(true)),
+});
+export type ForkWorkOwner = typeof ForkWorkOwner.Type;
+/* fork:end fork-linked-work */
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,
   id: ThreadId,
@@ -642,7 +652,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   tags: Schema.optional(StoredThreadTags),
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   /** Recovery must not wake a new owner for turns completed before attachment. */
-  forkWorkJoinedAtMs: Schema.optional(Schema.Number),
+  forkWorkOwner: Schema.optional(ForkWorkOwner),
+  forkReportSources: Schema.optional(Schema.Array(ForkWorkRef)),
   /* fork:end fork-linked-work */
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
@@ -2486,6 +2497,9 @@ export const OrchestrationV2DomainEvent = Schema.Union([
       "thread.unpinned",
       "thread.pin-reordered",
       "thread.active-reordered",
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+      "thread.project-updated",
+      /* fork:end fork-linked-work */
       "thread.tags-updated",
       "thread.tool-overrides-updated",
       "thread.visited",
@@ -2773,6 +2787,10 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeOrderKey: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  forkWorkOwner: Schema.optional(ForkWorkOwner),
+  forkReportSources: Schema.optional(Schema.Array(ForkWorkRef)),
+  /* fork:end fork-linked-work */
   tags: Schema.optional(StoredThreadTags),
   group: Schema.optional(Schema.NullOr(ThreadGroup)),
   /** MCP servers and skills this thread switches on or off. Absent: tools follow settings. */
@@ -2862,6 +2880,10 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   pinOrderKey: OrchestrationV2ThreadShell.fields.pinOrderKey,
   activeOrderKey: OrchestrationV2ThreadShell.fields.activeOrderKey,
   activeOrderAt: OrchestrationV2ThreadShell.fields.activeOrderAt,
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  forkWorkOwner: OrchestrationV2ThreadShell.fields.forkWorkOwner,
+  forkReportSources: OrchestrationV2ThreadShell.fields.forkReportSources,
+  /* fork:end fork-linked-work */
   tags: OrchestrationV2ThreadShell.fields.tags,
   group: OrchestrationV2ThreadShell.fields.group,
   /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
@@ -3620,6 +3642,9 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
       "thread.unpinned",
       "thread.pin-reordered",
       "thread.active-reordered",
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+      "thread.project-updated",
+      /* fork:end fork-linked-work */
       "thread.tags-updated",
       "thread.tool-overrides-updated",
       "thread.visited",
@@ -3903,6 +3928,23 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
   }),
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  Schema.Struct({
+    type: Schema.Literal("thread.project.track"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    source: ForkWorkRef,
+    attached: Schema.Boolean,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.project.set"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    owner: ForkWorkRef,
+    local: Schema.optionalKey(Schema.Literal(true)),
+    attached: Schema.Boolean,
+  }),
+  /* fork:end fork-linked-work */
   Schema.Struct({
     type: Schema.Literal("thread.tag.set"),
     commandId: CommandId,

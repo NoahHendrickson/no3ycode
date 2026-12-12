@@ -11,10 +11,7 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
-  FORK_BOT_PEER_PREFIX,
-  forkBotWorkOwner,
-  forkBotWorkTag,
-  forkRemoteOwner,
+  forkWorkOwnerRef,
   isForkBotThread,
   isForkCoordinatorThread,
   isForkProjectLead,
@@ -25,19 +22,19 @@ import { readEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-type MembershipAction = "add-to-sprint" | "remove-from-sprint" | `sprint:${string}`;
+type MembershipAction = "add-to-project" | "remove-from-project" | `project:${string}`;
 
 function targets(thread: EnvironmentThreadShell) {
   return readThreadShells().flatMap((lead) => {
     if (lead.archivedAt !== null || !isForkProjectLead(lead.source)) return [];
     const remote = lead.environmentId !== thread.environmentId;
-    const owner = remote ? forkRemoteOwner(lead.environmentId, lead.id) : lead.id;
+    const owner = { environmentId: lead.environmentId, threadId: lead.id };
     return [{ lead, remote, owner }];
   });
 }
 
 export function useProjectMembership() {
-  const setTag = useOrchestrationCommand(threadEnvironment.setTag);
+  const setMembership = useOrchestrationCommand(threadEnvironment.setProjectMembership);
   function items(
     thread: EnvironmentThreadShell,
     canOperate: boolean,
@@ -49,10 +46,10 @@ export function useProjectMembership() {
       thread.source.delegatedFrom != null
     )
       return [];
-    if (forkBotWorkOwner(thread.source.tags) !== null) {
+    if (forkWorkOwnerRef(thread.source, thread.environmentId) !== null) {
       return [
         {
-          id: "remove-from-sprint",
+          id: "remove-from-project",
           label: "Remove from project",
           icon: "ungroup",
           disabled: !canOperate,
@@ -60,7 +57,7 @@ export function useProjectMembership() {
       ];
     }
     const children = targets(thread).map(({ lead, remote, owner }) => ({
-      id: `sprint:${owner}` as const,
+      id: `project:${JSON.stringify(owner)}` as const,
       label: lead.title,
       ...(remote
         ? { detail: readEnvironment(lead.environmentId)?.label ?? lead.environmentId }
@@ -78,7 +75,7 @@ export function useProjectMembership() {
       ? []
       : [
           {
-            id: "add-to-sprint",
+            id: "add-to-project",
             label: "Add to project",
             icon: "list-tree",
             disabled: !canOperate,
@@ -87,28 +84,20 @@ export function useProjectMembership() {
         ];
   }
   async function change(id: string, thread: EnvironmentThreadShell) {
-    const owner = forkBotWorkOwner(thread.source.tags);
-    if (id === "remove-from-sprint" && owner !== null) {
-      await setTag({
+    const owner = forkWorkOwnerRef(thread.source, thread.environmentId);
+    if (id === "remove-from-project" && owner !== null) {
+      await setMembership({
         environmentId: thread.environmentId,
-        input: { threadId: thread.id, tag: forkBotWorkTag(owner), tagged: false },
+        input: { threadId: thread.id, owner, attached: false },
       });
       return;
     }
-    const target = targets(thread).find((entry) => `sprint:${entry.owner}` === id);
+    const target = targets(thread).find((entry) => `project:${JSON.stringify(entry.owner)}` === id);
     if (!target || owner !== null) return;
     const { lead, remote } = target;
-    const tag = FORK_BOT_PEER_PREFIX + thread.environmentId;
-    if (remote && !lead.source.tags?.includes(tag)) {
-      const result = await setTag({
-        environmentId: lead.environmentId,
-        input: { threadId: lead.id, tag, tagged: true },
-      });
-      if (result._tag !== "Success") return;
-    }
-    const attached = await setTag({
+    const attached = await setMembership({
       environmentId: thread.environmentId,
-      input: { threadId: thread.id, tag: forkBotWorkTag(target.owner), tagged: true },
+      input: { threadId: thread.id, owner: target.owner, attached: true },
     });
     if (!remote || attached._tag !== "Success") return;
     peerLinkEnvironment.refreshNamesLacking(appAtomRegistry, lead.environmentId, [
@@ -137,7 +126,7 @@ export function useProjectMembership() {
     }
   }
   function pick(id: string, thread: EnvironmentThreadShell): id is MembershipAction {
-    if (!id.startsWith("sprint:") && id !== "remove-from-sprint" && id !== "add-to-sprint")
+    if (!id.startsWith("project:") && id !== "remove-from-project" && id !== "add-to-project")
       return false;
     void change(id, thread);
     return true;

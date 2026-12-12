@@ -51,6 +51,7 @@ export class PeerMcpClient extends Context.Service<
       /** The thread here the call is made for, sent as `T3-Sender-Thread`. */
       readonly sender?: OrchestrationV2LinkedSender;
       /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+      readonly resolved?: PeerLinks.ResolvedPeerLink;
       readonly projectLead?: string;
       /* fork:end fork-linked-work */
       readonly success: S;
@@ -125,7 +126,7 @@ class PeerGatewayError extends Schema.TaggedError<PeerGatewayError>()("PeerGatew
 }) {}
 
 /** A peer link problem, as the agent that asked hears it. */
-const fromLinkError = (error: PeerLinkError) =>
+export const fromLinkError = (error: PeerLinkError) =>
   error.reason === "unreachable"
     ? transportFailure.unreachable(error.message)
     : new OrchestratorMcpFailure({
@@ -253,14 +254,8 @@ const make = Effect.gen(function* () {
 
   const call: PeerMcpClient["Service"]["call"] = Effect.fn("PeerMcpClient.call")(
     function* (input) {
-      const resolved = yield* links.resolve(input.environmentId);
       /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-      if (input.projectLead !== undefined && resolved.capabilities.forkLinkedWork !== true) {
-        return yield* new OrchestratorMcpFailure({
-          code: "capability_denied",
-          message: "Update the linked machine to launch project threads there.",
-        });
-      }
+      const resolved = input.resolved ?? (yield* links.resolve(input.environmentId));
       /* fork:end fork-linked-work */
       const limitHeader = {
         /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */

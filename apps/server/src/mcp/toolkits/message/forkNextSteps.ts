@@ -55,7 +55,9 @@ export const forkOfferNextSteps = McpToolAccess.actsAsCaller(
     if (
       caller === undefined ||
       !isListedThreadLineage(caller.lineage) ||
-      (!isForkBotThread(caller.tags) && forkBotWorkOwner(caller.tags) === null)
+      (!isForkBotThread(caller.tags) &&
+        !caller.forkWorkOwner &&
+        forkBotWorkOwner(caller.tags) === null)
     ) {
       return yield* new OrchestratorMcpFailure({
         code: "invalid_request",

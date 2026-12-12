@@ -1,6 +1,3 @@
-/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-import { forkRemoteOwner } from "@t3tools/shared/forkBotTags";
-/* fork:end fork-linked-work */
 import {
   CommandId,
   linkOriginIsFenced,
@@ -533,10 +530,10 @@ const launchesThread = McpToolAccess.startsThreads(
         input.delegatedFrom === undefined &&
         input.workflowRun === undefined
           ? {
-              remoteOwner: forkRemoteOwner(
-                scope.client.senderThread.environmentId,
-                scope.client.projectLead,
-              ),
+              remoteOwner: {
+                environmentId: scope.client.senderThread.environmentId,
+                threadId: scope.client.projectLead,
+              },
             }
           : {}),
         /* fork:end fork-linked-work */

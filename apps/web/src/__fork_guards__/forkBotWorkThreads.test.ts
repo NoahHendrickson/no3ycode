@@ -11,7 +11,6 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
-  forkRemoteOwner,
   FORK_BOT_WORK_TAG_PREFIX,
   FORK_COORDINATOR_TAG,
   FORK_SPRINT_TAG,
@@ -115,10 +114,18 @@ describe("fork guard: fork-bot-work-threads", () => {
   it("keeps linked work on its machine and attributes it only to its scoped lead", () => {
     const lead = bot("glean");
     const remote = EnvironmentId.make("dolores-2");
-    const child = work("fix", forkRemoteOwner(lead.environmentId, lead.id), {
+    const source = work("fix", "unused", {
       environmentId: remote,
       hasPendingUserInput: true,
     });
+    const child = {
+      ...source,
+      source: {
+        ...source.source,
+        tags: [],
+        forkWorkOwner: { environmentId: lead.environmentId, threadId: lead.id, joinedAtMs: 0 },
+      },
+    };
     const local = work("local", "glean", { environmentId: remote });
     const threads = [lead, child, local];
     const host = scopeThreadRef(lead.environmentId, lead.id);
@@ -446,7 +453,9 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(kept({ query: " BET " })).toEqual([["working", ["Beta"]]]);
     expect(kept({ query: "webhooks" })).toEqual([["working", ["alpha"]]]);
     expect(kept({ groups: new Set(["input"] as const) })).toEqual([["input", ["asks"]]]);
-    expect(kept({ projectIds: new Set(["other"]) })).toEqual([["working", ["gamma"]]]);
+    expect(kept({ projectIds: new Set(["environment-test:other"]) })).toEqual([
+      ["working", ["gamma"]],
+    ]);
     expect(kept({ query: "nothing" })).toEqual([]);
   });
 

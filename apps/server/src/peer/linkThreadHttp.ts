@@ -1,6 +1,6 @@
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
 import { FORK_LINK_REPORTS_ROUTE, ForkLinkedReport } from "@t3tools/contracts";
-import { forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
+import { EnvironmentId } from "@t3tools/contracts";
 import { ForkBotWorkReports } from "../orchestration-v2/forkBotWorkReports.ts";
 /* fork:end fork-linked-work */
 import {
@@ -114,11 +114,13 @@ export const reportsRoute = HttpRouter.add(
   Effect.gen(function* () {
     const session = yield* admitSession;
     if (HttpServerResponse.isHttpServerResponse(session)) return session;
-    if (forkRemoteOwnerRef(session.threadId) === null) return refusal(400, "invalid_request");
+    const id = session.params.get("ownerEnvironmentId");
+    if (!id?.trim()) return refusal(400, "invalid_request");
+    const owner = { environmentId: EnvironmentId.make(id), threadId: session.threadId };
     const reports = yield* ForkBotWorkReports;
     return withLinkExpiry(
       eventStreamResponse(
-        reports.feed(session.threadId).pipe(Stream.interruptWhen(session.revoked)),
+        reports.feed(owner).pipe(Stream.interruptWhen(session.revoked)),
         encodeReport,
       ),
       session.linkExpiresAt,

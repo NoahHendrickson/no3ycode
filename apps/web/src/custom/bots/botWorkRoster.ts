@@ -10,7 +10,7 @@ import { botWorkOwnerRef } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 import { isListedSprint } from "./botThreads";
 
-type TaggedShell = { readonly source: Pick<OrchestrationV2ThreadShell, "tags"> };
+type TaggedShell = { readonly source: Pick<OrchestrationV2ThreadShell, "tags" | "forkWorkOwner"> };
 
 /** The bots the sidebar lists, as `environmentId:threadId`. One pass per roster. */
 export function listedBotKeys(

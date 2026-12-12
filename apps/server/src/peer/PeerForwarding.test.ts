@@ -342,8 +342,8 @@ const makeLaptop = Effect.gen(function* () {
         /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
         dispatch: (command) =>
           Effect.sync(() => {
-            if (command.type === "thread.tag.set" && command.tagged)
-              subscriptions.push(command.tag);
+            if (command.type === "thread.project.track" && command.attached)
+              subscriptions.push(command.source.environmentId);
             return { sequence: 0, storedEvents: [] };
           }),
         getThreadShell: (threadId) =>
@@ -354,19 +354,24 @@ const makeLaptop = Effect.gen(function* () {
                   tags: ["bot", "sprint"],
                   worktreePath: crewFolder,
                 }
-              : /* fork:end fork-linked-work */
-                threadId === ThreadId.make("thread:laptop-from-desk")
+              : threadId === ThreadId.make("thread:local-work")
                 ? {
                     ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
-                    // Work another environment's link started on this laptop.
-                    linkOrigin: { sessionId: "session:desk", label: "T3 Code · Desk" },
+                    tags: ["bot-work:thread:lead"],
                   }
-                : liveThreadShell(
-                    threadId,
-                    threadId === ThreadId.make("thread:laptop-plan")
-                      ? { runtimeMode: "full-access", interactionMode: "plan" }
-                      : { runtimeMode: "full-access" },
-                  ),
+                : /* fork:end fork-linked-work */
+                  threadId === ThreadId.make("thread:laptop-from-desk")
+                  ? {
+                      ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
+                      // Work another environment's link started on this laptop.
+                      linkOrigin: { sessionId: "session:desk", label: "T3 Code · Desk" },
+                    }
+                  : liveThreadShell(
+                      threadId,
+                      threadId === ThreadId.make("thread:laptop-plan")
+                        ? { runtimeMode: "full-access", interactionMode: "plan" }
+                        : { runtimeMode: "full-access" },
+                    ),
           ),
         getProjectThreadRecords: ({ threadId }) =>
           Effect.succeed({
@@ -688,9 +693,12 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       expect(launched?.remoteOwner).toBeUndefined();
       expect(a.subscriptions).toEqual([]);
       expect((yield* launch("thread:lead")).isError).toBe(false);
-      expect(a.subscriptions).toEqual(["bot-peer:environment-box"]);
+      expect(
+        (yield* launch("thread:local-work", { clientRequestId: "child-launch" })).isError,
+      ).toBe(false);
+      expect(a.subscriptions).toEqual(["environment-box", "environment-box"]);
       expect((yield* Ref.get(seen)).launches.at(-1)).toMatchObject({
-        remoteOwner: "@environment-laptop/thread:lead",
+        remoteOwner: { environmentId: "environment-laptop", threadId: "thread:lead" },
         initialMessage: { text: expect.stringContaining("Check the changelog.") },
       });
       /* fork:end fork-linked-work */

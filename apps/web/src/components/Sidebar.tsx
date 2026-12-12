@@ -4642,10 +4642,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 snoozePresets,
               }),
               /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+              /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
               ...membership.items(
                 thread,
                 readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope),
               ),
+              /* fork:end fork-linked-work */
               ...coordinatorMenuItems(
                 thread.source,
                 readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
@@ -4664,7 +4666,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
         /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
         if (membership.pick(clicked.value, thread)) return;
+        /* fork:end fork-linked-work */
         if (pickCoordinatorMenuItem(clicked.value, thread, () => checkThreadOperations([thread]))) {
           return;
         }

@@ -2705,6 +2705,9 @@ export const layerWsRpc = (
                             "creationSource" in command ? command.creationSource : "web",
                         }),
                         {
+                          /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+                          environmentId: serverEnvironment.getEnvironmentId,
+                          /* fork:end fork-linked-work */
                           managesProviders:
                             currentSession.scopes.includes(AuthProvidersManageScope),
                         },

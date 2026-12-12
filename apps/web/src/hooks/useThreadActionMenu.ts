@@ -439,14 +439,18 @@ export function useThreadActionMenu(input: {
         readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
       const items = [
         ...menu.items,
+        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
         ...membership.items(thread, canOperate()),
+        /* fork:end fork-linked-work */
         ...coordinatorMenuItems(thread.source, canOperate()),
       ];
       /* fork:end fork-coordinator-threads */
       const clicked = await settlePromise(() => api.contextMenu.show(items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
       /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
       if (membership.pick(clicked.value, thread)) return;
+      /* fork:end fork-linked-work */
       if (pickCoordinatorMenuItem(clicked.value, thread, canOperate)) return;
       /* fork:end fork-coordinator-threads */
       await menu.run(clicked.value);

@@ -285,12 +285,16 @@ const withSenderThread = (
   let decoded: Option.Option<OrchestrationV2LinkedSender>;
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   let projectLead;
+  const lead = request.headers["t3-project-lead"];
+  if (lead) {
+    try {
+      projectLead = ThreadId.make(decodeURIComponent(lead));
+    } catch {
+      // A malformed project header leaves the authenticated sender intact.
+    }
+  }
   /* fork:end fork-linked-work */
   try {
-    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-    const lead = request.headers["t3-project-lead"];
-    if (lead !== undefined) projectLead = ThreadId.make(decodeURIComponent(lead));
-    /* fork:end fork-linked-work */
     decoded = decodeSenderThread({
       environmentId: decodeURIComponent(environmentId),
       threadId: decodeURIComponent(threadId),

@@ -4,7 +4,8 @@
  * builder read one spelling.
  */
 import {
-  EnvironmentId,
+  type ForkWorkOwner,
+  type ScopedThreadRef,
   ThreadId,
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
@@ -26,32 +27,23 @@ export function forkBotWorkTag(botId: string): string {
   return `${FORK_BOT_WORK_TAG_PREFIX}${botId}`;
 }
 
-/** Local owners keep their original spelling. A remote owner is also its family lookup key. */
-export function forkRemoteOwner(environmentId: string, threadId: string) {
-  return ThreadId.make(`@${encodeURIComponent(environmentId)}/${threadId}`);
-}
-
-export function forkRemoteOwnerRef(owner: string) {
-  const slash = owner.indexOf("/");
-  if (!owner.startsWith("@") || slash <= 1 || slash === owner.length - 1) return null;
-  try {
-    return {
-      environmentId: EnvironmentId.make(decodeURIComponent(owner.slice(1, slash))),
-      threadId: ThreadId.make(owner.slice(slash + 1)),
-    };
-  } catch {
-    return null;
+export function forkWorkOwnerRef<E extends string>(
+  thread: {
+    readonly tags?: readonly string[] | undefined;
+    readonly forkWorkOwner?: ForkWorkOwner | undefined;
+  },
+  here: E,
+) {
+  if (thread.forkWorkOwner) {
+    const { environmentId, threadId } = thread.forkWorkOwner;
+    return { environmentId, threadId };
   }
+  const local = forkBotWorkOwner(thread.tags);
+  return local === null ? null : { environmentId: here, threadId: ThreadId.make(local) };
 }
 
-export const FORK_BOT_PEER_PREFIX = "bot-peer:";
-
-export function forkBotPeers(tags: ReadonlyArray<string> | undefined) {
-  return (tags ?? []).flatMap((tag) =>
-    tag.startsWith(FORK_BOT_PEER_PREFIX) && tag.length > FORK_BOT_PEER_PREFIX.length
-      ? [EnvironmentId.make(tag.slice(FORK_BOT_PEER_PREFIX.length))]
-      : [],
-  );
+export function forkBotPeers(sources: ReadonlyArray<ScopedThreadRef> | undefined) {
+  return [...new Set(sources?.map((source) => source.environmentId))];
 }
 
 /** The id of the bot whose work `tags` mark, or null. */
@@ -88,12 +80,14 @@ export const FORK_COORDINATOR_TAG = "coordinator";
     work, which keep their own rules. Side chats, and subagents made before forkSubagentTags
     dropped the tag, still carry it, hence the lineage. */
 export function isForkCoordinatorThread(thread: {
+  readonly forkWorkOwner?: ForkWorkOwner | undefined;
   readonly tags?: ReadonlyArray<string> | undefined;
   readonly lineage: OrchestrationV2AppThreadLineage;
 }): boolean {
   return (
     thread.tags?.includes(FORK_COORDINATOR_TAG) === true &&
     !isForkBotThread(thread.tags) &&
+    thread.forkWorkOwner === undefined &&
     forkBotWorkOwner(thread.tags) === null &&
     isListedThreadLineage(thread.lineage)
   );

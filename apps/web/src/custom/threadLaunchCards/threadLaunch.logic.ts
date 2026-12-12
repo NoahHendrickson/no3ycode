@@ -107,7 +107,7 @@ export function forkLaunchedThreads(
   const hiddenReportIds = new Set<string>();
   const reportThreadsByRun = new Map<RunId, Set<ThreadId>>();
   const inlineThreadsByRun = new Map<RunId, Set<ThreadId>>();
-  const latestUnlaunched = new Map<ThreadId, string>();
+  const latestUnlaunched = new Map<string, string>();
   const reads = (entry: TimelineEntry) => readTimelineEntry(entry, () => false);
   for (const { entry, runId, report, threadId, launchedThreadId } of forkThreadReports(
     entries,
@@ -115,9 +115,10 @@ export function forkLaunchedThreads(
   )) {
     if (launchedThreadId === null) {
       if (threadId === null || report.requestKind !== null) continue;
-      const earlier = latestUnlaunched.get(threadId);
+      const key = JSON.stringify([report.environmentId, threadId]);
+      const earlier = latestUnlaunched.get(key);
       if (earlier !== undefined) hiddenReportIds.add(earlier);
-      latestUnlaunched.set(threadId, entry.id);
+      latestUnlaunched.set(key, entry.id);
       continue;
     }
     // A question or approval answered inline draws the thread in its own wake already.
@@ -221,8 +222,8 @@ function replyBeforeQuietReport(
     key that also holds the run, so its reports of one thread each keep a row. */
 function forkThreadRowKey(row: ForkThreadRow): string {
   return row.kind === "launch"
-    ? (row.launch.threadId ?? row.id)
-    : (row.report.threadId ?? row.report.key);
+    ? JSON.stringify([row.launch.environmentId, row.launch.threadId ?? row.id])
+    : JSON.stringify([row.report.environmentId, row.report.threadId ?? row.report.key]);
 }
 
 /** Hangs thread rows in replies above their actions, once per thread: a launch on its turn's last

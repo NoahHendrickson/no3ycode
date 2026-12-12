@@ -120,6 +120,9 @@ function shouldPublishAgentAwarenessEvent(
     case "thread.unpinned":
     case "thread.pin-reordered":
     case "thread.active-reordered":
+    /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+    case "thread.project-updated":
+    /* fork:end fork-linked-work */
     case "thread.tags-updated":
     case "thread.tool-overrides-updated":
     case "thread.visited":

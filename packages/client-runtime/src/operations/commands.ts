@@ -44,6 +44,9 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { EnvironmentRegistry } from "../connection/registry.ts";
+/* fork:end fork-linked-work */
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import {
   currentSession,
@@ -679,6 +682,54 @@ export const pinThread = Effect.fn("EnvironmentCommands.pinThread")(function* (
   });
 });
 
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+export const setProjectMembership = Effect.fn("EnvironmentCommands.setProjectMembership")(
+  function* (
+    input: ThreadCommandInput & {
+      readonly owner: import("@t3tools/contracts").ScopedThreadRef;
+      readonly attached: boolean;
+    },
+  ) {
+    const environmentId = (yield* EnvironmentSupervisor.EnvironmentSupervisor).target.environmentId;
+    const commandId = yield* allocateCommandId(input);
+    const { owner, attached, threadId } = input;
+    const set = {
+      type: "thread.project.set",
+      commandId,
+      threadId,
+      owner,
+      attached,
+    } as const;
+    const result = yield* resendAfterSocketLoss(dispatch(set));
+    if (owner.environmentId !== environmentId) {
+      const registry = yield* EnvironmentRegistry;
+      yield* registry
+        .run(
+          owner.environmentId,
+          resendAfterSocketLoss(
+            dispatch({
+              type: "thread.project.track",
+              commandId,
+              threadId: owner.threadId,
+              source: { environmentId, threadId },
+              attached,
+            }),
+          ),
+        )
+        .pipe(
+          Effect.onError(() =>
+            dispatch({
+              ...set,
+              commandId: CommandId.make(`${commandId}:rollback`),
+              attached: !attached,
+            }).pipe(Effect.ignore),
+          ),
+        );
+    }
+    return result;
+  },
+);
+/* fork:end fork-linked-work */
 /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
 export interface SetThreadTagInput extends ThreadCommandInput {
   readonly tag: string;

@@ -1,5 +1,5 @@
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-import { FORK_LINK_REPORTS_ROUTE, ForkLinkedReport } from "@t3tools/contracts";
+import { FORK_LINK_REPORTS_ROUTE, ForkLinkedReport, type EnvironmentId } from "@t3tools/contracts";
 /* fork:end fork-linked-work */
 import {
   OrchestrationV2GetTurnItemResult,
@@ -49,7 +49,7 @@ export class PeerThreadRelay extends Context.Service<
   {
     /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
     readonly reports: (
-      input: PeerLinkThreadInput,
+      input: PeerLinkThreadInput & { ownerEnvironmentId: EnvironmentId },
     ) => Stream.Stream<ForkLinkedReport, PeerLinkThreadReadError>;
     /* fork:end fork-linked-work */
     /** A snapshot of the thread, then its live items, until the client or the peer ends it. */
@@ -242,11 +242,13 @@ const make = Effect.gen(function* () {
       Effect.scoped,
     );
 
-  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-  const events = (opened: ReturnType<typeof open>) =>
+  const subscribe: PeerThreadRelay["Service"]["subscribe"] = (input) =>
     Stream.unwrap(
-      opened.pipe(
-        /* fork:end fork-linked-work */
+      open(input, PEER_LINK_THREAD_STREAM_ROUTE, {
+        ...(input.acceptCompactTurnItems === true ? { compactTurnItems: "1" } : {}),
+        ...(input.acceptDedupedBodies === true ? { dedupeBodies: "1" } : {}),
+        compactIds: "1",
+      }).pipe(
         Effect.map(({ label, response }) =>
           response.stream.pipe(
             Stream.timeoutOrElse({
@@ -255,6 +257,14 @@ const make = Effect.gen(function* () {
             }),
             Stream.decodeText,
             Stream.pipeThroughChannel(Sse.decode()),
+            // An item this version cannot read is skipped, as the owner's own client skips it.
+            // That includes an event type from a newer peer, which cannot be encoded again.
+            Stream.filterMap((event) => {
+              const item = decodeStreamItem(event.data);
+              return Option.isSome(item) && item.value.kind !== "unknown-event"
+                ? Result.succeed(item.value)
+                : Result.failVoid;
+            }),
             Stream.mapError((error) =>
               error._tag === "PeerLinkThreadReadError" ? error : unreachable(label, error),
             ),
@@ -266,27 +276,26 @@ const make = Effect.gen(function* () {
     ).pipe(Stream.withSpan("PeerThreadRelay.subscribe"));
 
   return PeerThreadRelay.of({
+    subscribe,
     /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-    subscribe: (input) =>
-      events(
-        open(input, PEER_LINK_THREAD_STREAM_ROUTE, {
-          ...(input.acceptCompactTurnItems === true ? { compactTurnItems: "1" } : {}),
-          ...(input.acceptDedupedBodies === true ? { dedupeBodies: "1" } : {}),
-          compactIds: "1",
-        }),
-      ).pipe(
-        Stream.filterMap((event) => {
-          const item = decodeStreamItem(event.data);
-          return Option.isSome(item) && item.value.kind !== "unknown-event"
-            ? Result.succeed(item.value)
-            : Result.failVoid;
-        }),
-      ),
     reports: (input) =>
-      events(open(input, FORK_LINK_REPORTS_ROUTE, {})).pipe(
-        Stream.map((event) => decodeReport(event.data)),
-        Stream.filterMap((item) =>
-          Option.isSome(item) ? Result.succeed(item.value) : Result.failVoid,
+      Stream.unwrap(
+        open(input, FORK_LINK_REPORTS_ROUTE, { ownerEnvironmentId: input.ownerEnvironmentId }).pipe(
+          Effect.map(({ label, response }) =>
+            response.stream.pipe(
+              Stream.timeoutOrElse({
+                duration: SILENT_STREAM_TIMEOUT,
+                orElse: () => Stream.fail(unreachable(label)),
+              }),
+              Stream.decodeText,
+              Stream.pipeThroughChannel(Sse.decode()),
+              Stream.mapError((error) => unreachable(label, error)),
+              Stream.filterMap((event) => {
+                const item = decodeReport(event.data);
+                return Option.isSome(item) ? Result.succeed(item.value) : Result.failVoid;
+              }),
+            ),
+          ),
         ),
       ),
     /* fork:end fork-linked-work */

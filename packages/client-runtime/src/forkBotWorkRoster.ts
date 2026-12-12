@@ -4,37 +4,24 @@
  * launched carries `bot-work:<bot id>` (the server's orchestration-v2/forkBotWork). Shared by the
  * Mac (custom/bots/botWorkRoster) and iOS.
  */
-import {
-  isListedThreadLineage,
-  type OrchestrationV2ThreadShell,
-  ThreadId,
-} from "@t3tools/contracts";
-import { forkBotWorkOwner, forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
+import { isListedThreadLineage, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import { forkWorkOwnerRef } from "@t3tools/shared/forkBotTags";
 
 import { threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 
-/** The id of the bot a thread works for, or null for every other thread. */
-export function botWorkOwnerId(shell: Pick<OrchestrationV2ThreadShell, "tags">): ThreadId | null {
-  const owner = forkBotWorkOwner(shell.tags);
-  return owner === null ? null : ThreadId.make(owner);
-}
-
 export function botWorkOwnerRef<E extends string>(thread: {
   readonly environmentId: E;
-  readonly source: Pick<OrchestrationV2ThreadShell, "tags">;
+  readonly source: Pick<OrchestrationV2ThreadShell, "tags" | "forkWorkOwner">;
 }) {
-  const owner = botWorkOwnerId(thread.source);
-  return owner === null
-    ? null
-    : (forkRemoteOwnerRef(owner) ?? { environmentId: thread.environmentId, threadId: owner });
+  return forkWorkOwnerRef(thread.source, thread.environmentId);
 }
 
 /** The thread a thread belongs under: a subagent's parent, else the bot a bot's work names. The
     one answer for the header's back link and for whose Threads panel a thread shows. */
 export function threadParentOf(
   thread: Pick<EnvironmentThreadShell, "lineage" | "environmentId"> & {
-    readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
+    readonly source: Pick<EnvironmentThreadShell["source"], "tags" | "forkWorkOwner">;
   },
 ) {
   const { lineage } = thread;
@@ -110,7 +97,7 @@ type HostChildThread = Pick<
   | "pullRequests"
   | "pendingBackgroundTasks"
   | "runtime"
-> & { readonly source: Pick<EnvironmentThreadShell["source"], "tags"> };
+> & { readonly source: Pick<EnvironmentThreadShell["source"], "tags" | "forkWorkOwner"> };
 
 /** One of a host's children: the panel's live work, unarchived, with a scoped parent. */
 export function isHostChild(
@@ -216,7 +203,6 @@ export function filterHostChildren<
     const rows = group.rows.filter(
       ({ thread }) =>
         (filter.projectIds.size === 0 ||
-          filter.projectIds.has(thread.projectId) ||
           filter.projectIds.has(`${thread.environmentId}:${thread.projectId}`)) &&
         (query === "" ||
           thread.title.toLowerCase().includes(query) ||

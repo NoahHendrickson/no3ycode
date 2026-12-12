@@ -194,7 +194,7 @@ export function No3yHostThreadsSheet({
   );
   const childProjects = projects
     .filter((project) => project.environmentId === environmentId && childProjectIds.has(project.id))
-    .map((project) => ({ id: project.id, title: project.title }));
+    .map((project) => ({ id: `${project.environmentId}:${project.id}`, title: project.title }));
   // A project whose threads all left no longer narrows the list, or the menu could not clear it.
   const activeProjectId =
     projectId !== null && childProjects.some((project) => project.id === projectId)

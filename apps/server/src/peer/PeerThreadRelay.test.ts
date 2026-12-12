@@ -444,7 +444,7 @@ it.effect(
 it.effect("relays a project report over the lead's outgoing read link", () =>
   Effect.scoped(
     Effect.gen(function* () {
-      const owner = ThreadId.make("@environment-laptop/lead");
+      const owner = ThreadId.make("lead");
       const b = yield* servePeer(
         { ...box, capabilities: { ...box.capabilities, forkLinkedWork: true } },
         Layer.empty,
@@ -453,7 +453,7 @@ it.effect("relays a project report over the lead's outgoing read link", () =>
         Effect.provide(
           Layer.mock(ForkBotWorkReports)({
             feed: (id) =>
-              id !== owner
+              id.threadId !== owner || id.environmentId !== laptop.environmentId
                 ? Stream.empty
                 : Stream.make({
                     work: { id: boxThread, title: "Remote" },
@@ -470,7 +470,7 @@ it.effect("relays a project report over the lead's outgoing read link", () =>
       const a = yield* makeLaptop;
       yield* linkTo(a.links, b, "read-only");
       const report = yield* a.relay
-        .reports({ ...input, threadId: owner })
+        .reports({ ...input, threadId: owner, ownerEnvironmentId: laptop.environmentId })
         .pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
       expect(report).toMatchObject({ work: { id: boxThread }, value: { waits: "question" } });
     }),

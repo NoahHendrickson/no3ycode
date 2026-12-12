@@ -6,6 +6,9 @@
  */
 import {
   CommandId,
+  type ScopedThreadRef,
+  type EnvironmentId,
+  type OrchestrationV2Command,
   isListedThreadLineage,
   type OrchestrationV2AppThread,
   type OrchestrationV2ThreadShell,
@@ -13,23 +16,93 @@ import {
 } from "@t3tools/contracts";
 import {
   FORK_BOT_CREW_FILE,
+  FORK_BOT_WORK_TAG_PREFIX,
+  isForkCoordinatorThread,
+  isForkProjectLead,
   forkBotWorkOwner,
   forkBotWorkTag,
-  forkRemoteOwnerRef,
   isForkBotThread,
 } from "@t3tools/shared/forkBotTags";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import * as NodePath from "node:path";
 
 import type { ThreadManagementService } from "./ThreadManagementService.ts";
 
+export function forkApplyMembership(
+  thread: OrchestrationV2AppThread,
+  command: Extract<OrchestrationV2Command, { type: "thread.project.set" | "thread.project.track" }>,
+  now: DateTime.Utc,
+): OrchestrationV2AppThread {
+  if (command.type === "thread.project.track") {
+    if (!isForkProjectLead(thread) || (command.attached && thread.archivedAt !== null))
+      return thread;
+    const { forkReportSources = [], ...rest } = thread;
+    const { source } = command;
+    const next = forkReportSources.filter(
+      (s) => s.environmentId !== source.environmentId || s.threadId !== source.threadId,
+    );
+    if (command.attached) next.push(source);
+    return next.length ? { ...rest, forkReportSources: next } : rest;
+  }
+  const { owner, attached } = command;
+  const current = thread.forkWorkOwner;
+  const legacy = forkBotWorkOwner(thread.tags);
+  if (
+    !isListedThreadLineage(thread.lineage) ||
+    thread.delegatedFrom != null ||
+    isForkBotThread(thread.tags) ||
+    isForkCoordinatorThread(thread)
+  )
+    return thread;
+  const matches = current
+    ? current.environmentId === owner.environmentId && current.threadId === owner.threadId
+    : command.local === true && legacy === owner.threadId;
+  if (attached) {
+    if (current || legacy !== null) return thread;
+    return {
+      ...thread,
+      forkWorkOwner: {
+        ...owner,
+        joinedAtMs: DateTime.toEpochMillis(now),
+        ...(command.local ? { local: true as const } : {}),
+      },
+    };
+  }
+  if (!matches) return thread;
+  const { forkWorkOwner: _, ...rest } = thread;
+  return {
+    ...rest,
+    tags: (thread.tags ?? []).filter((tag) => !tag.startsWith(FORK_BOT_WORK_TAG_PREFIX)),
+  };
+}
+
+export const setForkProjectMembership = Effect.fn("ForkProjectMembership.set")(function* (
+  threads: ThreadManagementService["Service"],
+  command: Extract<OrchestrationV2Command, { type: "thread.project.set" | "thread.project.track" }>,
+  here?: EnvironmentId,
+) {
+  if (command.type === "thread.project.track") {
+    // A deleted lead has no remaining subscription to revoke.
+    if (!command.attached && (yield* threads.getThreadShell(command.threadId)) === null) {
+      return { sequence: 0, storedEvents: [] };
+    }
+    return yield* threads.dispatch(command);
+  }
+  // The worker decides whether the owner is local. A linked launch always has a remote owner.
+  const { local: _, ...set } = command;
+  return yield* threads.dispatch(here === set.owner.environmentId ? { ...set, local: true } : set);
+});
+
 /** The bot `thread` works for, when it is a top-level thread of a bot's work. */
 export function forkBotWorkOwnerId(
-  thread: Pick<OrchestrationV2AppThread, "tags" | "lineage">,
+  thread: Pick<OrchestrationV2AppThread, "tags" | "lineage" | "forkWorkOwner">,
 ): ThreadId | null {
   // A subagent or side chat inherits its parent's tags; its parent reports for it.
   if (!isListedThreadLineage(thread.lineage)) return null;
+  if (thread.forkWorkOwner)
+    return thread.forkWorkOwner.local ? thread.forkWorkOwner.threadId : null;
   const owner = forkBotWorkOwner(thread.tags);
   return owner === null ? null : ThreadId.make(owner);
 }
@@ -66,6 +139,8 @@ function launcherBotId(launcher: Pick<OrchestrationV2ThreadShell, "id" | "tags">
 export const forkBotIdFor = Effect.fn("ThreadLaunchService.forkBotIdFor")(
   function* (threads: ThreadManagementService["Service"], launchedBy: ThreadId) {
     const launcher = yield* forkBotActingShell(threads, launchedBy);
+    if (launcher?.forkWorkOwner)
+      return launcher.forkWorkOwner.local ? launcher.forkWorkOwner.threadId : null;
     const botId = launcher === null ? null : launcherBotId(launcher);
     return botId === null ? null : ThreadId.make(botId);
   },
@@ -82,9 +157,19 @@ export const linkForkBotWork = Effect.fn("ThreadLaunchService.linkForkBotWork")(
     input: {
       readonly commandId: CommandId;
       readonly threadId: ThreadId;
-      readonly botId: ThreadId;
+      readonly botId: ThreadId | ScopedThreadRef;
     },
   ) {
+    if (typeof input.botId !== "string") {
+      yield* setForkProjectMembership(threads, {
+        type: "thread.project.set",
+        commandId: CommandId.make(`${input.commandId}:bot-work`),
+        threadId: input.threadId,
+        owner: input.botId,
+        attached: true,
+      });
+      return;
+    }
     yield* threads.dispatch({
       type: "thread.tag.set",
       commandId: CommandId.make(`${input.commandId}:bot-work`),
@@ -107,7 +192,6 @@ export const withForkBotCrewRules = Effect.fn("ThreadLaunchService.withForkBotCr
     botId: ThreadId,
     text: string,
   ) {
-    if (forkRemoteOwnerRef(botId) !== null) return text;
     const bot = yield* threads.getThreadShell(botId);
     if (bot === null || !isForkBotThread(bot.tags) || bot.worktreePath === null) return text;
     const path = NodePath.join(bot.worktreePath, FORK_BOT_CREW_FILE);

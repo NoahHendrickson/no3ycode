@@ -1255,6 +1255,9 @@ export default function ChatView(props: ChatViewProps) {
           }),
     };
   })();
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  // The header opens the parent's own environment, including a linked project lead.
+  /* fork:end fork-linked-work */
   const headerParentThreadLink =
     /* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header
        A subagent's parent as upstream had it, else a bot's work's bot (fork-bot-work-threads):
@@ -4550,16 +4553,7 @@ export default function ChatView(props: ChatViewProps) {
                 }
                 activeProject={activeProject ?? null}
                 parentThreadLink={headerParentThreadLink}
-                /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-                onOpenThread={(id) =>
-                  onOpenRelatedThreadStable(
-                    id,
-                    id === headerParentThreadLink?.threadId
-                      ? headerParentThreadLink.environmentId
-                      : undefined,
-                  )
-                }
-                /* fork:end fork-linked-work */
+                onOpenThread={onOpenRelatedThreadStable}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
                 onNewThreadInProject={handleNewThreadInActiveProjectStable}
                 {...(activeDraftLogicalProjectKey

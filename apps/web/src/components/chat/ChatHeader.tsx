@@ -67,8 +67,10 @@ interface ChatHeaderProps {
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
-  parentThreadLink: { threadId: ThreadId; title: string } | null;
-  onOpenThread: (threadId: ThreadId) => void;
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  parentThreadLink: { threadId: ThreadId; environmentId: EnvironmentId; title: string } | null;
+  onOpenThread: (threadId: ThreadId, environmentId: EnvironmentId) => void;
+  /* fork:end fork-linked-work */
   rightPanelOpen: boolean;
   onNewThreadInProject: () => void;
   onOpenProjectSettings?: (() => void) | undefined;
@@ -93,7 +95,7 @@ export const ChatHeader = memo(function ChatHeader({
   isServerThread,
   activeProject,
   parentThreadLink,
-  onOpenThread,
+  onOpenThread: openRelatedThread,
   /* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns
      It only chose the room held for window-pinned controls (below). */
   rightPanelOpen: _rightPanelOpen,
@@ -103,6 +105,12 @@ export const ChatHeader = memo(function ChatHeader({
   onFindInThread,
 }: ChatHeaderProps) {
   const gt = useGT();
+  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  const onOpenThread = () => {
+    if (parentThreadLink)
+      openRelatedThread(parentThreadLink.threadId, parentThreadLink.environmentId);
+  };
+  /* fork:end fork-linked-work */
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const activeProjectName = activeProject
@@ -348,7 +356,7 @@ export const ChatHeader = memo(function ChatHeader({
                   <button
                     type="button"
                     aria-label={gt`Open parent thread: ${{ title: parentThreadLink.title }}`}
-                    onClick={() => onOpenThread(parentThreadLink.threadId)}
+                    onClick={onOpenThread}
                     className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   />
                 }

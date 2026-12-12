@@ -3,7 +3,6 @@
  * older settled threads) — see `.fork/customizations.yaml#sidebar-section-mark-read`. Read without
  * mounting the family, which would re-render every list of threads.
  */
-import { forkBotPeers, forkRemoteOwner, forkRemoteOwnerRef } from "@t3tools/shared/forkBotTags";
 import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
 import {
@@ -24,19 +23,13 @@ export const hostFamiliesAtom = Atom.family((key: string) =>
   Atom.make((get) => {
     const host = parseThreadKey(key);
     const shell = get(environmentThreadShells.quietThreadShellAtom(host));
-    return [
-      host,
-      ...forkBotPeers(shell?.source.tags).map((environmentId) => ({
-        environmentId,
-        threadId: forkRemoteOwner(host.environmentId, host.threadId),
-      })),
-    ];
+    return [host, ...(shell?.source.forkReportSources ?? [])];
   }).pipe(Atom.withEquality(Equal.equals), Atom.withLabel(`fork-host-families:${key}`)),
 );
 
 const hostAtom = Atom.family((key: string) => {
-  const { environmentId, threadId } = parseThreadKey(key);
-  const host = forkRemoteOwnerRef(threadId) ?? { environmentId, threadId };
+  const [host, ref] = JSON.parse(key) as [ScopedThreadRef, ScopedThreadRef];
+  const { environmentId, threadId } = ref;
   return Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
     const threads = get(threadFamilies.omittedRowsAtom(environmentId, threadId));
     if (threads.length === 0) return [];
@@ -49,7 +42,7 @@ const hostAtom = Atom.family((key: string) => {
         },
       ],
       get(environmentThreadShells.hiddenThreadKeysAtom),
-      new Set([key]),
+      new Set([threadKey(host)]),
       get(environmentThreadShells.anyEnvironmentHidingAtom),
     );
     return threads
@@ -66,7 +59,9 @@ const hostsAtom = Atom.family((keys: string) =>
       : keys
           .split("\n")
           .flatMap((key) =>
-            get(hostFamiliesAtom(key)).flatMap((ref) => [...get(hostAtom(threadKey(ref)))]),
+            get(hostFamiliesAtom(key)).flatMap((ref) => [
+              ...get(hostAtom(JSON.stringify([parseThreadKey(key), ref]))),
+            ]),
           ),
   ).pipe(Atom.withLabel(`fork-omitted-hosts-children:${keys}`)),
 );
@@ -91,7 +86,7 @@ export async function readOmittedHostChildren(
           Effect.ignore,
         ),
       );
-      return appAtomRegistry.get(hostAtom(threadKey(ref)));
+      return appAtomRegistry.get(hostAtom(JSON.stringify([host, ref])));
     }),
   );
   return rows.flat();
