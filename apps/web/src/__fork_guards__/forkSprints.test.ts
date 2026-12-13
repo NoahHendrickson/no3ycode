@@ -162,9 +162,13 @@ describe("fork guard: fork-sprints", () => {
       asking,
       unread,
     ]);
-    expect(readSibling("../components/Sidebar.tsx")).toMatch(
-      /sidebar-v2-sprint-threads:v1",\s*false/,
-    );
+    const sidebar = readSibling("../components/Sidebar.tsx");
+    expect(sidebar).toMatch(/sidebar-v2-sprint-threads:v1",\s*false/);
+    expect(sidebar).toMatch(/<SidebarV2SprintList[^>]*compact=\{compactCards\}/);
+    const list = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
+    expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
+    expect(list).toContain("threadCardTitleClassName(");
+    expect(list).toContain("threadRowSurfaceClassName(");
   });
 
   it("lists sprints in their own section, and nothing else there", () => {
