@@ -8584,6 +8584,26 @@
   "95f022c48452dc26": "Unknown IndexedDB remove error",
   "209af684ae725118": "Unknown IndexedDB cursor error",
   "3d972ff4e82a7a4a": "Desktop secure storage is unavailable in this system context.",
+  "fdcd02243164c727": "Change access…",
+  "744733bf46d7060f": "Change access",
+  "716cdce5391dd88c": "Linking again starts a new session. Without Full access, agents can’t message existing threads, even those this link started.",
+  "d2a1bf41151c3ed6": "Paste the code",
+  "bda91b2c8428f104": [
+    ["via"],
+    " links to ",
+    ["target"],
+    " at full access, so it gets the pairing code. No code to paste."
+  ],
+  "39b198b273068df8": "Linking…",
+  "7ebb23e6bf9b19e8": "Pairing code",
+  "328711cef53afae8": [
+    "Create a link on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Settings → Sharing & access → Authorized clients → Create link, then paste its code here."
+  ],
   "f2b995a78c426a3c": ["Stashed prompts: ", ["count"], ". Open stash."],
   "fdef2f64c0315320": "Stash",
   "053874d81eaeaa89": "Usage limits",
@@ -9781,8 +9801,6 @@
   "36493e9b3a8ee7a1": "Agents here can then launch, message and wait on threads there. Revoke it in that machine's Sharing & access.",
   "746aed20f0de2083": "Machine",
   "c01870a0f6e931c1": "Access",
-  "d2a1bf41151c3ed6": "Paste the code",
-  "39b198b273068df8": "Linking…",
   "27c5912abdd81aef": "Use this link",
   "2e0d5a4cbdfc4afd": "Link",
   "a752a4c8a0a665c4": "Machine",
@@ -9798,16 +9816,7 @@
     },
     " that another machine can reach. Enter its https or Tailscale address."
   ],
-  "7ebb23e6bf9b19e8": "Pairing code",
   "e8235ebb43ad7228": "Create a link on a machine: Settings → Sharing & access → Authorized clients → Create link, then paste its code here.",
-  "328711cef53afae8": [
-    "Create a link on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Settings → Sharing & access → Authorized clients → Create link, then paste its code here."
-  ],
   "b45e9badadee2740": [
     "This environment is already linked to ",
     {
@@ -17491,9 +17500,6 @@
   "6ae265d3fb660da8": "Could not load linked environments",
   "0b6c86f601844b68": "No linked environments",
   "d50466100b38d76a": "Link another machine running T3 Code, such as a VPS, so agents here can launch and drive threads there.",
-  "fdcd02243164c727": "Change access…",
-  "744733bf46d7060f": "Change access",
-  "716cdce5391dd88c": "Linking again starts a new session. Without Full access, agents can’t message existing threads, even those this link started.",
   "193ef0f7d070bed2": [["via"], " could not get a pairing code from ", ["target"]],
   "bd3cdefd7c725f7f": "Enter its address and a pairing code from it instead.",
   "0e731b3862330fb5": "Could not link the environment",
@@ -17501,12 +17507,6 @@
   "eb9b861bbe2728a8": ["Linked ", ["label"]],
   "f9d267be945341da": ["Could not link ", ["target"], " back to ", ["source"]],
   "e01e1cfb9b6fd380": ["Link ", ["source"], " to ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " links to ",
-    ["target"],
-    " at full access, so it gets the pairing code. No code to paste."
-  ],
   "d7417ba9f3a49bf5": "From Sharing & access there, or t3 pair",
   "6cb06b0b48367329": ["Also link ", ["target"], " back to ", ["source"]],
   "0af6c0790a164197": ["Agents on ", ["target"], " can then work on ", ["source"], " too."],
@@ -22615,8 +22615,28 @@
   "cab680817b68e802": "Open here",
   "2eaafe6f7cfc2190": "Open on the left",
   "a3fc729e4dd1068d": "Open on the right",
+  "fd0e3dabf28f6c06": "Thread settings",
+  "de1a39de7ee95fb8": "Lead unavailable",
+  "9eaa2e0f79d7d599": "Thread name",
+  "0010f5e691c73936": "Access",
+  "9187b40a2480138d": "Access changes on your next send.",
+  "4a60f0faf05b4ef1": "Machine",
+  "98b28d934fd1a647": "Folder",
+  "d0c82f41bf8855d5": "Main checkout",
+  "5fc6d2f1476727f8": ["This thread delegates tasks and still reports to ", ["name"], "."],
+  "fb04be987e3231fd": "the lead",
+  "ec54e3825f92cb86": [
+    "Let this thread delegate tasks while it keeps reporting to ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Make coordinator",
+  "c466d62c571e1724": "Stop coordinating",
+  "566af5901c2f6fed": "Open full chat",
   "1700478de1a7772b": ["Threads in ", ["name"]],
   "bfff7482335f8dae": "Show as grid",
+  "84ec3a4f442055df": ["New thread in ", ["name"]],
+  "1dc340a570f2cc04": ["Could not confirm that the thread joined ", ["name"]],
   "c69e00ed1f6a149e": "Could not change the tile",
   "72938df146b463fc": "Change the tile",
   "ad47edec55a3a30e": "Tile colours",

@@ -3,7 +3,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import { ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_COORDINATOR_TAG,
@@ -31,6 +31,26 @@ const read = (path: string) =>
 const root = { rootThreadId: ThreadId.make("t"), parentThreadId: null, relationshipToParent: null };
 
 describe("fork guard: fork-coordinator-threads", () => {
+  it("opens member settings from the row and both chats, and creates from the Threads tab", () => {
+    expect(read("../components/chat/ChatHeader.tsx")).toMatch(
+      /fork:begin fork-project-thread-settings[^\n]*\n\s*\{isServerThread \? <ProjectThreadHeaderSettings threadRef=\{activeThreadRef\} \/>/u,
+    );
+    expect(read("../custom/bots/BotThreadRowActions.tsx")).toContain(
+      "<ProjectThreadSettings thread={thread} row />",
+    );
+    expect(read("../custom/bots/BotThreadsChild.tsx")).toContain(
+      "<ProjectThreadSettings thread={child} />",
+    );
+    const settings = read("../custom/sprints/ProjectThreadSettings.tsx");
+    expect(settings).toContain("<SlidersHorizontalIcon");
+    expect(settings).toContain("<ProjectThreadSettings thread={thread} inChat />");
+    expect(read("../custom/sprints/SprintPanel.tsx")).toContain("controls={<SprintThreadModel");
+    const actions = read("../custom/sprints/SprintThreadModel.tsx");
+    expect(actions).toContain("<NewProjectThread");
+    expect(actions).toContain("<PlusIcon");
+    expect(actions).toContain("threadEnvironment.setProjectMembership");
+  });
+
   it("switches a listed thread on and off, and never a bot or a subagent", () => {
     // One item; picking it flips the thread (useCoordinatorMenuPick), so only the label differs.
     const [on] = coordinatorMenuItems({ tags: [], lineage: root }, true);
@@ -60,6 +80,38 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(canStartCoordinating({ tags: [FORK_BOT_THREAD_TAG], lineage: root })).toBe(false);
     expect(canStartCoordinating({ tags: [], lineage: subagent })).toBe(false);
     expect(canStartCoordinating({ tags: [], lineage: { ...root, sideChat: true } })).toBe(false);
+  });
+
+  it("keeps a coordinating member in its project, with both forms of ownership", () => {
+    const split = read("../custom/sprints/useSprintThreadSplit.tsx");
+    expect(split).toContain("threadParentOf(thread)");
+    const chat = read("../components/ChatView.tsx");
+    expect(chat).toContain(
+      "const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;",
+    );
+    expect(chat).toContain("botThreadsThreadRef: hideSprintPanel ? null : activeThreadRef");
+    expect(chat).toContain("!hideSprintPanel && forkBotThreadsBot !== null");
+    const owner = {
+      environmentId: EnvironmentId.make("remote"),
+      threadId: ThreadId.make("lead"),
+      joinedAtMs: 1,
+    };
+    for (const membership of [{ tags: ["bot-work:lead"] }, { tags: [], forkWorkOwner: owner }]) {
+      const member = { ...membership, lineage: root };
+      expect(canStartCoordinating(member)).toBe(true);
+      const source = { ...member, tags: [...member.tags, FORK_COORDINATOR_TAG] };
+      expect(isForkCoordinatorThread(source)).toBe(true);
+      expect(coordinatorMenuItems(source, true)[0]?.label).toBe("Stop coordinating");
+      expect(
+        listSidebarCoordinators([{ source, lineage: root, archivedAt: null, createdAt: "" }]),
+      ).toEqual([]);
+      expect(
+        coordinatorMenuItems(
+          { ...source, delegatedFrom: { ...owner, title: owner.threadId } },
+          true,
+        ),
+      ).toEqual([]);
+    }
   });
 
   it("lists coordinators in their own sidebar section, never in the thread groups", () => {
@@ -237,7 +289,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     const chatView = read("../components/ChatView.tsx");
     expect(chatView).toContain("forkBotThreadsIsCoordinator ? (");
     expect(chatView).toContain("<CoordinatorPanel");
-    expect(chatView).toContain("coordinatorThreadHost(forkCoordinatorRef)");
+    expect(chatView).toContain("coordinatorThreadHost(forkCoordinatorRef, Boolean(embedded))");
     // The body it shares with the sprint panel: cards under the sidebar's status section headers
     // (their gear holds Compact cards), and a child opened in place, only on the owner's own page.
     expect(read("../custom/coordinator/CoordinatorPanel.tsx")).toContain(
@@ -253,7 +305,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(body).toContain("layout={layout}");
     expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(
-      "openThread: (ref) => openBotThreadsChild(coordinatorRef, ref),",
+      "openThread: (ref) => !embedded && openBotThreadsChild(coordinatorRef, ref),",
     );
   });
 

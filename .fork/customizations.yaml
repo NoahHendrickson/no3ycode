@@ -10906,7 +10906,7 @@
     glyph (kit icon/coordinator), as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
     (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
-    plus, and is hidden while there are none. A coordinator lists only there: Sidebar.logic's
+    plus, and is hidden while there are none. A standalone coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
     puts it back among them; its delegate_task children stay under it as before.
     A coordinator keeps its own checkout and branch and hands the work to delegate_task
@@ -10970,7 +10970,7 @@
     useThreadLifecycle, forkWorkReports isForkDelegatedTaskChildOf); side chats, nested
     delegates, native subagents and approvals keep it. A coordinator has one definition,
     @t3tools/shared/forkBotTags isForkCoordinatorThread, which the server and web both read:
-    tagged, listed, and no bot, sprint or bot's work (the sidebar adds unarchived). Subagents and
+    tagged, listed, and neither a bot nor a delegate. Project members stay under their lead. Subagents and
     delegated children no longer inherit the tag (forkSubagentTags drops it, as a bot's identity);
     the lineage check stays for side chats, which copy their parent's tags, and for children made
     before. The thread menus offer one switch item (COORDINATOR_MENU_ID) that flips the thread,
@@ -11426,7 +11426,7 @@
     merges those rows behind the shell's. The host's conversation holds the same family (custom/
     threadLaunchCards/ForkThreadHostProvider, set around the timeline of a conversation that has a
     forkThreadHost), so its launch and report rows keep their child's shell while the panel is
-    closed; an embedded panel child has no host and holds nothing. A coordinator's children share
+    closed. An embedded coordinator holds its children for question cards too. A coordinator's children share
     its root, so upstream's
     family read already returns them. A bot's launched threads have their own roots, so for a
     thread tagged `bot` the family read also returns its active top-level threads tagged
@@ -11951,3 +11951,17 @@
   verify:
     - apps/web/src/__fork_guards__/forkSubagentLinkChip.test.ts
     - apps/web/src/__fork_guards__/forkModelPicker.test.ts
+- id: fork-project-thread-settings
+  intent: >
+    The sliders on a project member's row and its chat headers open the same thread settings.
+    A member can coordinate delegates while reporting to its original lead. The project Threads
+    tab can create a thread directly in its base folder, attaching it before opening chat.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/ChatHeader.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
+    - apps/server/src/orchestration-v2/SubagentProjection.test.ts

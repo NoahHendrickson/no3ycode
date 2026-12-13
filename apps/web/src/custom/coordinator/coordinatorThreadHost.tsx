@@ -33,14 +33,18 @@ const AnsweredRequest: ForkThreadHost["AnsweredRequest"] = (props) => {
 const hosts = new Map<string, ForkThreadHost>();
 
 /** The coordinator's host, for its timeline (ThreadTimeline's forkThreadHost). */
-export function coordinatorThreadHost(coordinatorRef: ScopedThreadRef): ForkThreadHost {
-  const key = scopedThreadKey(coordinatorRef);
+export function coordinatorThreadHost(
+  coordinatorRef: ScopedThreadRef,
+  embedded: boolean,
+): ForkThreadHost {
+  const key = JSON.stringify([scopedThreadKey(coordinatorRef), embedded]);
   const known = hosts.get(key);
   if (known !== undefined) return known;
   const host: ForkThreadHost = {
     hostRef: coordinatorRef,
     delegatedQuestionOf: forkDelegatedQuestionOf,
-    openThread: (ref) => openBotThreadsChild(coordinatorRef, ref),
+    // An embedded chat borrows the lead’s panel. Leave navigation to the caller there.
+    openThread: (ref) => !embedded && openBotThreadsChild(coordinatorRef, ref),
     // The answer reaches the child; the coordinator keeps no record of it.
     onAnswered: () => {},
     AnsweredRequest,

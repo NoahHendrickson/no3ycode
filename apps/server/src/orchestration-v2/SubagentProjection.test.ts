@@ -123,13 +123,14 @@ it.effect("only a coordinator's delegate in its checkout stops settling with its
       rootThreadId: plain.id,
       relationshipToParent: "subagent",
     });
+    const member = parent("bot-work", ["coordinator", "bot-work:sprint"]);
     const threads = [
       coordinator,
       plain,
       nested,
       parent("side-chat", ["coordinator"], { sideChat: true }),
       parent("bot", ["coordinator", "bot"]),
-      parent("bot-work", ["coordinator", "bot-work:sprint"]),
+      member,
     ];
     for (const thread of [
       ...threads,
@@ -149,7 +150,10 @@ it.effect("only a coordinator's delegate in its checkout stops settling with its
         candidate.id,
         candidate.settlesWithParent,
       ]),
-      [[delegate(coordinator).id, false]],
+      [
+        [delegate(member).id, false],
+        [delegate(coordinator).id, false],
+      ],
     );
   }).pipe(
     Effect.provide(

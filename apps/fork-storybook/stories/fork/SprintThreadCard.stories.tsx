@@ -3,6 +3,8 @@ import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
+import { SidebarV2IconButton } from "~/custom/SidebarV2IconButton";
+import { SlidersHorizontalIcon } from "~/custom/icons/lucide-hugeicons";
 import { BotThreadRowTrailingView } from "~/custom/bots/BotThreadRowActions";
 import { BotThreadsCardView } from "~/custom/bots/BotThreadsCard";
 import type { ThreadRowActions } from "~/custom/threadRowActions";
@@ -43,15 +45,22 @@ const CARD_ACTIONS: ThreadRowActions = {
 
 function slot(time: string, actions = CARD_ACTIONS, pinned = false) {
   return (
-    <BotThreadRowTrailingView
-      time={time}
-      pinned={pinned}
-      actions={actions}
-      environmentId={STORY_ENVIRONMENT}
-      timestampFormat="locale"
-      onAction={noop}
-      onSnooze={noop}
-    />
+    <>
+      <span className="flex h-4 shrink-0 items-center pointer-fine:not-group-hover/bot-row:not-focus-within:sr-only">
+        <SidebarV2IconButton aria-label="Thread settings">
+          <SlidersHorizontalIcon className="size-4" />
+        </SidebarV2IconButton>
+      </span>
+      <BotThreadRowTrailingView
+        time={time}
+        pinned={pinned}
+        actions={actions}
+        environmentId={STORY_ENVIRONMENT}
+        timestampFormat="locale"
+        onAction={noop}
+        onSnooze={noop}
+      />
+    </>
   );
 }
 

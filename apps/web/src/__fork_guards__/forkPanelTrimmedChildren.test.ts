@@ -27,9 +27,9 @@ describe("fork guard: fork-panel-trimmed-children", () => {
     expect(read("../components/chat/ThreadTimeline.tsx")).toContain(
       "<ForkThreadHostProvider host={forkThreadHost}>",
     );
-    // An embedded panel child is never a coordinator host, so it gets no host and holds nothing.
+    // An embedded coordinator also needs its family to answer questions inline.
     expect(read("../components/ChatView.tsx")).toContain(
-      "useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;",
+      "useIsCoordinatorThread(activeThreadRef) ? activeThreadRef : null;",
     );
   });
 

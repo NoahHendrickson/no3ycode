@@ -57,6 +57,9 @@ import { StageHeaderBackButton } from "~/custom/stageColumns/StageHeaderBackButt
 import { BotHeaderIcon } from "~/custom/bots/BotHeaderIcon";
 import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:end fork-bots */
+/* fork:begin fork-project-thread-settings — see .fork/customizations.yaml#fork-project-thread-settings */
+import { ProjectThreadHeaderSettings } from "~/custom/sprints/ProjectThreadSettings";
+/* fork:end fork-project-thread-settings */
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -478,6 +481,9 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
         {/* fork:end fork-workspace-header */}
       </WorkspaceBreadcrumb>
+      {/* fork:begin fork-project-thread-settings — see .fork/customizations.yaml#fork-project-thread-settings */}
+      {isServerThread ? <ProjectThreadHeaderSettings threadRef={activeThreadRef} /> : null}
+      {/* fork:end fork-project-thread-settings */}
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
   );
