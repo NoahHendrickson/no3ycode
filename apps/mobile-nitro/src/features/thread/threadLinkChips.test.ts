@@ -103,6 +103,7 @@ describe("mention links", () => {
     /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
     const [, codex] = JSON.parse(mentionLinksJson([], models, mentionLook));
     expect(codex.icon).toBe("context-chip-icons/provider-cloud.png");
+    expect(codex.color).toBe(mentionLook.color(undefined));
     expect(codex).not.toHaveProperty("iconTint");
     /* fork:end fork-provider-marks */
   });

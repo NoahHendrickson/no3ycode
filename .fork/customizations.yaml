@@ -11917,7 +11917,7 @@
     - apps/mobile/src/features/usage/ChatGptUsageSummary.tsx
     - apps/mobile-nitro/src/features/modelPicker/ProviderIcon.tsx
     - apps/mobile-nitro/src/features/thread/UsageLimitRecoveryCard.tsx
-    - apps/mobile/src/features/threads/thread-provider-instance.test.ts
+    - apps/mobile/src/features/threads/thread-handoff-row.tsx
     - apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh
     - apps/mobile-nitro/src/features/thread/mentionLinks.logic.ts
     - apps/mobile-nitro/src/features/thread/threadLinkChips.test.ts

@@ -28,8 +28,10 @@ export function ComposerModelControl(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
-  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
   const driver = props.modelOption?.providerDriver ?? props.provider;
+  /* fork:end fork-provider-marks */
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yCard = useNo3yComposerStyle();
   /* fork:end no3y-mobile-redesign */
   const descriptors = resolveProviderOptionDescriptors({

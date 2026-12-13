@@ -10,7 +10,6 @@ const images = {
   cloud: {
     source: require("./assets/provider-cloud.png"),
     tintsIcon: false,
-    accent: "#8680ff",
   },
 };
 

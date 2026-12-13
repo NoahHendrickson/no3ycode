@@ -34,10 +34,8 @@ export const SKILL_CHIP_ACCENT = "#b261be";
 const SKILL_CHIP_ICON = "context-chip-icons/skill.png";
 const MODEL_CHIP_ICON = "context-chip-icons/bot.png";
 const PROVIDER_CHIPS: Readonly<Record<string, { readonly accent?: string }>> = {
-  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
   claudeAgent: { accent: "#D97757" },
-  codex: { accent: "#8680ff" },
-  /* fork:end fork-provider-marks */
+  codex: {},
   cursor: {},
   fx: {},
   kiro: { accent: "#9046FF" },
@@ -209,18 +207,18 @@ export function mentionLinksJson(
   }
   for (const model of models) {
     const chip = Object.hasOwn(PROVIDER_CHIPS, model.driver) ? PROVIDER_CHIPS[model.driver] : null;
+    /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+    const mark = forkProviderMark(model.driver);
+    /* fork:end fork-provider-marks */
     const color = look.color(chip?.accent);
     entries.push({
       url: model.source,
       color,
       ...font,
       /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
-      icon: chip
-        ? `context-chip-icons/provider-${forkProviderMark(model.driver) ?? model.driver}.png`
-        : MODEL_CHIP_ICON,
+      icon: chip ? `context-chip-icons/provider-${mark ?? model.driver}.png` : MODEL_CHIP_ICON,
+      ...(!mark && chip?.accent === undefined ? { iconTint: color } : {}),
       /* fork:end fork-provider-marks */
-      // A logo with its own accent keeps its colors.
-      ...(chip?.accent === undefined ? { iconTint: color } : {}),
       pill: markdownLinkPill(model.label),
     });
   }

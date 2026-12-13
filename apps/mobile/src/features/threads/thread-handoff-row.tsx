@@ -261,7 +261,11 @@ function HandoffEndpoint(props: {
         />
       ) : (
         <ProviderIcon
-          provider={provider?.driver ?? props.instanceId}
+          provider={
+            /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+            provider?.driver
+            /* fork:end fork-provider-marks */
+          }
           iconUrl={provider?.iconUrl}
           size={12}
         />
