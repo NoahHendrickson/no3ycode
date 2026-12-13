@@ -13,6 +13,57 @@ import * as ForkBotWorkReports from "./forkBotWorkReports.ts";
 
 import { layerTest, harness, restartHarness } from "./forkBotWorkReports.testkit.ts";
 
+it.effect("removes a coordinating member without taking away its role", () =>
+  Effect.gen(function* () {
+    const { orchestrator, child } = yield* restartHarness();
+    for (const scoped of [false, true]) {
+      const { sprintId, workId } = yield* child(scoped ? "scoped" : "legacy");
+      const membership = {
+        type: "thread.project.set",
+        threadId: workId,
+        owner: { threadId: sprintId, environmentId: EnvironmentId.make("worker") },
+      } as const;
+      if (scoped) {
+        yield* orchestrator.dispatch({
+          ...membership,
+          local: true,
+          attached: false,
+          commandId: CommandId.make("unlink"),
+        });
+        yield* orchestrator.dispatch({
+          ...membership,
+          attached: true,
+          commandId: CommandId.make("link"),
+        });
+      }
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        threadId: workId,
+        tag: "coordinator",
+        tagged: true,
+        commandId: CommandId.make(`coordinate:${workId}`),
+      });
+      yield* orchestrator.dispatch({
+        ...membership,
+        ...(scoped ? {} : { local: true as const }),
+        attached: false,
+        commandId: CommandId.make(`detach:${workId}`),
+      });
+      const shell = yield* orchestrator.getThreadShell(workId);
+      assert.deepEqual(shell?.tags, ["coordinator"]);
+      assert.isUndefined(shell?.forkWorkOwner);
+      const reattach = yield* Effect.result(
+        orchestrator.dispatch({
+          ...membership,
+          attached: true,
+          commandId: CommandId.make(`reattach:${workId}`),
+        }),
+      );
+      assert.equal(reattach._tag, "Failure");
+    }
+  }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
+);
+
 it.effect("does not wake a new owner about a turn completed before attachment", () =>
   Effect.gen(function* () {
     const { orchestrator, reactor, child, settleUnheard, keysOf } = yield* restartHarness();

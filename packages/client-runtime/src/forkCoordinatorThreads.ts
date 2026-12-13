@@ -4,15 +4,10 @@
  * switch is the `coordinator` tag (what is one: shared forkBotTags isForkCoordinatorThread); the
  * standing rules travel as the owner's message when it is switched on. Shared with iOS.
  */
-import {
-  type EnvironmentId,
-  type MessageId,
-  type OrchestrationV2ThreadShell,
-  isListedThreadLineage,
-} from "@t3tools/contracts";
+import { type EnvironmentId, type MessageId } from "@t3tools/contracts";
 import {
   FORK_BOT_QUIET_REPLY,
-  isForkBotThread,
+  canForkCoordinate,
   forkBotWorkOwner,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
@@ -20,17 +15,7 @@ import {
 import { isForkDelegatedTaskChildOf } from "./forkWorkReports.ts";
 import type { StartThreadTurnInput } from "./operations/commands.ts";
 
-type CoordinatorShell = Pick<OrchestrationV2ThreadShell, "tags" | "lineage" | "forkWorkOwner">;
-
-/** A listed thread that is no bot (a sprint), nor a bot's work: those coordinate by their own rules. */
-function canCoordinate(shell: CoordinatorShell): boolean {
-  return (
-    !isForkBotThread(shell.tags) &&
-    shell.forkWorkOwner === undefined &&
-    forkBotWorkOwner(shell.tags) === null &&
-    isListedThreadLineage(shell.lineage)
-  );
-}
+type CoordinatorShell = Parameters<typeof canForkCoordinate>[0];
 
 /** The threads that still get the "needs input" line at a coordinator's timeline end: all but its
     own delegate_task children whose open request is a question, which has a card in its
@@ -55,11 +40,13 @@ export function coordinatorChildInputs<
 export function isListedCoordinator(thread: {
   readonly archivedAt: string | null;
   readonly lineage: CoordinatorShell["lineage"];
-  readonly source: { readonly tags?: ReadonlyArray<string> | undefined };
+  readonly source: Omit<CoordinatorShell, "lineage">;
 }): boolean {
   return (
     thread.archivedAt === null &&
-    isForkCoordinatorThread({ tags: thread.source.tags, lineage: thread.lineage })
+    thread.source.forkWorkOwner === undefined &&
+    forkBotWorkOwner(thread.source.tags) === null &&
+    isForkCoordinatorThread({ ...thread.source, lineage: thread.lineage })
   );
 }
 
@@ -74,7 +61,7 @@ export function listSidebarCoordinators<
 
 /** Where the menu would offer "Make coordinator": a thread that can coordinate and does not yet. */
 export function canStartCoordinating(shell: CoordinatorShell): boolean {
-  return canCoordinate(shell) && !isForkCoordinatorThread(shell);
+  return canForkCoordinate(shell) && !isForkCoordinatorThread(shell);
 }
 
 /** The thread menu's switch item; picking it flips the thread's coordinating. */
@@ -82,7 +69,7 @@ export const COORDINATOR_MENU_ID = "coordinator" as const;
 
 /** Which way the thread's switch goes; null where the thread cannot coordinate. */
 export function coordinatorSwitchOf(shell: CoordinatorShell): "start" | "stop" | null {
-  if (!canCoordinate(shell)) return null;
+  if (!canForkCoordinate(shell)) return null;
   return isForkCoordinatorThread(shell) ? "stop" : "start";
 }
 

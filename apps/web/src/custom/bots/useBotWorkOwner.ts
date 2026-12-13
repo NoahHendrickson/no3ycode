@@ -1,5 +1,6 @@
 /** A thread's bot, for its Threads panel — see
     `.fork/customizations.yaml#fork-bot-work-threads`. */
+import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
@@ -14,7 +15,10 @@ import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
     thread or subagent shows its bot's while that bot lists. */
 export function useBotThreadsPanelBot(ref: ScopedThreadRef | null): ScopedThreadRef | null {
   const shell = useQuietThreadShell(ref);
-  const parentId = shell === null || isBotThread(shell.source) ? null : threadParentOf(shell);
+  const parentId =
+    shell === null || isBotThread(shell.source) || isForkCoordinatorThread(shell.source)
+      ? null
+      : threadParentOf(shell);
   const parent = useQuietThreadShell(parentId);
   if (ref === null || shell === null) return null;
   const botId = botThreadsPanelBotId(shell, parent);

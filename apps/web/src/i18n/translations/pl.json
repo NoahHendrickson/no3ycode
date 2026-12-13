@@ -9649,6 +9649,26 @@
   "95f022c48452dc26": "Nieznany błąd usuwania IndexedDB",
   "209af684ae725118": "Nieznany błąd kursora IndexedDB",
   "3d972ff4e82a7a4a": "Bezpieczny magazyn desktopa jest niedostępny w tym kontekście systemowym.",
+  "fdcd02243164c727": "Zmień dostęp…",
+  "744733bf46d7060f": "Zmień dostęp",
+  "716cdce5391dd88c": "Ponowne połączenie rozpoczyna nową sesję. Bez pełnego dostępu agenci nie mogą wysyłać wiadomości do istniejących wątków, nawet tych utworzonych za pomocą tego połączenia.",
+  "d2a1bf41151c3ed6": "Wklej kod",
+  "bda91b2c8428f104": [
+    ["via"],
+    " łączy się z ",
+    ["target"],
+    " z pełnym dostępem, więc to on dostaje kod parowania. Brak kodu do wklejenia."
+  ],
+  "39b198b273068df8": "Powiązywanie…",
+  "7ebb23e6bf9b19e8": "Kod parowania",
+  "328711cef53afae8": [
+    "Utwórz link parowania na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Ustawienia → Udostępnianie i dostęp → Autoryzowani klienci → Utwórz link parowania, a potem wklej tutaj jego kod."
+  ],
   "f2b995a78c426a3c": ["Odłożone prompty: ", ["count"], ". Otwórz schowek."],
   "fdef2f64c0315320": "Schowek",
   "053874d81eaeaa89": "Limity użycia",
@@ -10919,8 +10939,6 @@
   "36493e9b3a8ee7a1": "Agenci tutaj mogą wtedy uruchamiać, wysyłać wiadomości i czekać na wątki tam. Cofnij to w sekcji Udostępnianie i dostęp tamtego komputera.",
   "746aed20f0de2083": "Komputer",
   "c01870a0f6e931c1": "Dostęp",
-  "d2a1bf41151c3ed6": "Wklej kod",
-  "39b198b273068df8": "Powiązywanie…",
   "27c5912abdd81aef": "Użyj tego linku",
   "2e0d5a4cbdfc4afd": "Powiąż",
   "a752a4c8a0a665c4": "Komputer",
@@ -10936,16 +10954,7 @@
     },
     " osiągalnego z innego komputera. Podaj jej adres https lub Tailscale."
   ],
-  "7ebb23e6bf9b19e8": "Kod parowania",
   "e8235ebb43ad7228": "Utwórz link parowania na komputerze: Ustawienia → Udostępnianie i dostęp → Autoryzowani klienci → Utwórz link parowania, a potem wklej tutaj jego kod.",
-  "328711cef53afae8": [
-    "Utwórz link parowania na ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Ustawienia → Udostępnianie i dostęp → Autoryzowani klienci → Utwórz link parowania, a potem wklej tutaj jego kod."
-  ],
   "b45e9badadee2740": [
     "To środowisko jest już powiązane z ",
     {
@@ -19124,9 +19133,6 @@
   "6ae265d3fb660da8": "Nie udało się wczytać powiązanych środowisk",
   "0b6c86f601844b68": "Brak powiązanych środowisk",
   "d50466100b38d76a": "Powiąż inny komputer z uruchomionym T3 Code, np. VPS, aby agenci tutaj mogli tam uruchamiać wątki i sterować nimi.",
-  "fdcd02243164c727": "Zmień dostęp…",
-  "744733bf46d7060f": "Zmień dostęp",
-  "716cdce5391dd88c": "Ponowne połączenie rozpoczyna nową sesję. Bez pełnego dostępu agenci nie mogą wysyłać wiadomości do istniejących wątków, nawet tych utworzonych za pomocą tego połączenia.",
   "193ef0f7d070bed2": [["via"], " nie udało się pobrać kodu parowania z ", ["target"]],
   "bd3cdefd7c725f7f": "Zamiast tego podaj jego adres i kod parowania z niego.",
   "0e731b3862330fb5": "Nie udało się powiązać środowiska",
@@ -19134,12 +19140,6 @@
   "eb9b861bbe2728a8": ["Powiązano ", ["label"]],
   "f9d267be945341da": ["Nie udało się powiązać ", ["target"], " z powrotem z ", ["source"]],
   "e01e1cfb9b6fd380": ["Powiąż ", ["source"], " z ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " łączy się z ",
-    ["target"],
-    " z pełnym dostępem, więc to on dostaje kod parowania. Brak kodu do wklejenia."
-  ],
   "d7417ba9f3a49bf5": "Tam w sekcji Udostępnianie i dostęp, albo t3 pair",
   "6cb06b0b48367329": ["Powiąż także ", ["target"], " z powrotem z ", ["source"]],
   "0af6c0790a164197": [
@@ -24532,8 +24532,28 @@
   "cab680817b68e802": "Otwórz tutaj",
   "2eaafe6f7cfc2190": "Otwórz po lewej",
   "a3fc729e4dd1068d": "Otwórz po prawej",
+  "fd0e3dabf28f6c06": "Ustawienia wątku",
+  "de1a39de7ee95fb8": "Lider niedostępny",
+  "9eaa2e0f79d7d599": "Nazwa wątku",
+  "0010f5e691c73936": "Dostęp",
+  "9187b40a2480138d": "Dostęp zmieni się po wysłaniu kolejnej wiadomości.",
+  "4a60f0faf05b4ef1": "Komputer",
+  "98b28d934fd1a647": "Folder",
+  "d0c82f41bf8855d5": "Główna kopia robocza",
+  "5fc6d2f1476727f8": ["Ten wątek deleguje zadania i nadal wysyła raporty do ", ["name"], "."],
+  "fb04be987e3231fd": "lidera projektu",
+  "ec54e3825f92cb86": [
+    "Pozwól temu wątkowi delegować zadania i nadal wysyłać raporty do ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Ustaw jako koordynatora",
+  "c466d62c571e1724": "Zakończ koordynację",
+  "566af5901c2f6fed": "Otwórz pełny czat",
   "1700478de1a7772b": ["Wątki w ", ["name"]],
   "bfff7482335f8dae": "Pokaż jako siatkę",
+  "84ec3a4f442055df": ["Nowy wątek w ", ["name"]],
+  "1dc340a570f2cc04": ["Nie udało się potwierdzić dodania wątku do ", ["name"]],
   "c69e00ed1f6a149e": "Nie udało się zmienić kafelka",
   "72938df146b463fc": "Zmień kafelek",
   "ad47edec55a3a30e": "Kolory kafelka",

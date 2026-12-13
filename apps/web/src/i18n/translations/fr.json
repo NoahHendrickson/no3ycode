@@ -8784,6 +8784,26 @@
   "95f022c48452dc26": "Erreur de suppression IndexedDB inconnue",
   "209af684ae725118": "Erreur de curseur IndexedDB inconnue",
   "3d972ff4e82a7a4a": "Le stockage sécurisé de l’app desktop n’est pas disponible dans ce contexte système.",
+  "fdcd02243164c727": "Modifier l’accès…",
+  "744733bf46d7060f": "Modifier l’accès",
+  "716cdce5391dd88c": "Rétablir le lien ouvre une nouvelle session. Sans accès complet, les agents ne peuvent pas envoyer de messages aux fils existants, même à ceux créés via ce lien.",
+  "d2a1bf41151c3ed6": "Collez le code",
+  "bda91b2c8428f104": [
+    ["via"],
+    " est lié à ",
+    ["target"],
+    " en accès complet et récupère donc le code d’appairage. Aucun code à coller."
+  ],
+  "39b198b273068df8": "Association…",
+  "7ebb23e6bf9b19e8": "Code d’appairage",
+  "328711cef53afae8": [
+    "Créez un lien sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " : Paramètres → Partage et accès → Clients autorisés → Créer un lien, puis collez son code ici."
+  ],
   "f2b995a78c426a3c": ["Prompts mis de côté : ", ["count"], ". Ouvrir la réserve."],
   "fdef2f64c0315320": "Réserve",
   "053874d81eaeaa89": "Limites d’utilisation",
@@ -10006,8 +10026,6 @@
   "36493e9b3a8ee7a1": "Les agents d’ici pourront alors lancer des fils là-bas, leur envoyer des messages et les attendre. Révoquez l’accès dans Partage et accès sur cette machine.",
   "746aed20f0de2083": "Machine",
   "c01870a0f6e931c1": "Accès",
-  "d2a1bf41151c3ed6": "Collez le code",
-  "39b198b273068df8": "Association…",
   "27c5912abdd81aef": "Utiliser ce lien",
   "2e0d5a4cbdfc4afd": "Associer",
   "a752a4c8a0a665c4": "Machine",
@@ -10023,16 +10041,7 @@
     },
     " aucune adresse joignable par une autre machine. Saisissez son adresse https ou Tailscale."
   ],
-  "7ebb23e6bf9b19e8": "Code d’appairage",
   "e8235ebb43ad7228": "Créez un lien sur une machine : Paramètres → Partage et accès → Clients autorisés → Créer un lien, puis collez son code ici.",
-  "328711cef53afae8": [
-    "Créez un lien sur ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " : Paramètres → Partage et accès → Clients autorisés → Créer un lien, puis collez son code ici."
-  ],
   "b45e9badadee2740": [
     "Cet environnement est déjà associé à ",
     {
@@ -17781,9 +17790,6 @@
   "6ae265d3fb660da8": "Impossible de charger les environnements associés",
   "0b6c86f601844b68": "Aucun environnement associé",
   "d50466100b38d76a": "Associez une autre machine qui exécute T3 Code, comme un VPS, pour que les agents d’ici puissent y lancer et piloter des fils.",
-  "fdcd02243164c727": "Modifier l’accès…",
-  "744733bf46d7060f": "Modifier l’accès",
-  "716cdce5391dd88c": "Rétablir le lien ouvre une nouvelle session. Sans accès complet, les agents ne peuvent pas envoyer de messages aux fils existants, même à ceux créés via ce lien.",
   "193ef0f7d070bed2": [["via"], " n’a pas pu obtenir de code d’appairage auprès de ", ["target"]],
   "bd3cdefd7c725f7f": "Saisissez plutôt son adresse et un code d’appairage fourni par cette machine.",
   "0e731b3862330fb5": "Impossible d’associer l’environnement",
@@ -17791,12 +17797,6 @@
   "eb9b861bbe2728a8": [["label"], " associé"],
   "f9d267be945341da": ["Impossible d’associer ", ["target"], " en retour à ", ["source"]],
   "e01e1cfb9b6fd380": ["Associer ", ["source"], " à ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " est lié à ",
-    ["target"],
-    " en accès complet et récupère donc le code d’appairage. Aucun code à coller."
-  ],
   "d7417ba9f3a49bf5": "Depuis Partage et accès sur cette machine, ou t3 pair",
   "6cb06b0b48367329": ["Associer aussi ", ["target"], " en retour à ", ["source"]],
   "0af6c0790a164197": [
@@ -23011,8 +23011,28 @@
   "cab680817b68e802": "Ouvrir ici",
   "2eaafe6f7cfc2190": "Ouvrir à gauche",
   "a3fc729e4dd1068d": "Ouvrir à droite",
+  "fd0e3dabf28f6c06": "Paramètres du fil",
+  "de1a39de7ee95fb8": "Responsable indisponible",
+  "9eaa2e0f79d7d599": "Nom du fil",
+  "0010f5e691c73936": "Accès",
+  "9187b40a2480138d": "L’accès changera au prochain envoi.",
+  "4a60f0faf05b4ef1": "Machine",
+  "98b28d934fd1a647": "Dossier",
+  "d0c82f41bf8855d5": "Copie de travail principale",
+  "5fc6d2f1476727f8": ["Ce fil délègue des tâches et continue de rendre compte à ", ["name"], "."],
+  "fb04be987e3231fd": "la direction du projet",
+  "ec54e3825f92cb86": [
+    "Autoriser ce fil à déléguer des tâches tout en continuant de rendre compte à ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Nommer coordinateur",
+  "c466d62c571e1724": "Arrêter la coordination",
+  "566af5901c2f6fed": "Ouvrir le chat complet",
   "1700478de1a7772b": ["Fils de ", ["name"]],
   "bfff7482335f8dae": "Afficher en grille",
+  "84ec3a4f442055df": ["Nouveau fil dans ", ["name"]],
+  "1dc340a570f2cc04": ["Impossible de confirmer l’ajout du fil à ", ["name"]],
   "c69e00ed1f6a149e": "Impossible de modifier la vignette",
   "72938df146b463fc": "Modifier la vignette",
   "ad47edec55a3a30e": "Couleurs de la vignette",

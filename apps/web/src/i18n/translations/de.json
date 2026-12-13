@@ -8803,6 +8803,26 @@
   "95f022c48452dc26": "Unbekannter IndexedDB-Fehler beim Entfernen",
   "209af684ae725118": "Unbekannter IndexedDB-Cursorfehler",
   "3d972ff4e82a7a4a": "Der sichere Desktop-Speicher ist in diesem Systemkontext nicht verfügbar.",
+  "fdcd02243164c727": "Zugriff ändern…",
+  "744733bf46d7060f": "Zugriff ändern",
+  "716cdce5391dd88c": "Beim erneuten Verknüpfen beginnt eine neue Sitzung. Ohne Vollzugriff können Agenten keine Nachrichten an bestehende Threads senden, auch wenn sie über diese Verknüpfung gestartet wurden.",
+  "d2a1bf41151c3ed6": "Code einfügen",
+  "bda91b2c8428f104": [
+    ["via"],
+    " ist mit Vollzugriff mit ",
+    ["target"],
+    " verknüpft und holt daher den Kopplungscode. Kein Code zum Einfügen nötig."
+  ],
+  "39b198b273068df8": "Wird verknüpft…",
+  "7ebb23e6bf9b19e8": "Kopplungscode",
+  "328711cef53afae8": [
+    "Erstelle einen Link auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Einstellungen → Freigabe & Zugriff → Autorisierte Clients → Link erstellen, und füge den Code dann hier ein."
+  ],
   "f2b995a78c426a3c": ["Abgelegte Prompts: ", ["count"], ". Ablage öffnen."],
   "fdef2f64c0315320": "Ablage",
   "053874d81eaeaa89": "Nutzungslimits",
@@ -10031,8 +10051,6 @@
   "36493e9b3a8ee7a1": "Agenten hier können dann dort Threads starten, ihnen Nachrichten senden und auf sie warten. Widerrufe das unter Freigabe & Zugriff auf diesem Rechner.",
   "746aed20f0de2083": "Rechner",
   "c01870a0f6e931c1": "Zugriff",
-  "d2a1bf41151c3ed6": "Code einfügen",
-  "39b198b273068df8": "Wird verknüpft…",
   "27c5912abdd81aef": "Diesen Link verwenden",
   "2e0d5a4cbdfc4afd": "Verknüpfen",
   "a752a4c8a0a665c4": "Rechner",
@@ -10048,16 +10066,7 @@
     },
     ", die ein anderer Rechner erreichen kann. Gib die https- oder Tailscale-Adresse ein."
   ],
-  "7ebb23e6bf9b19e8": "Kopplungscode",
   "e8235ebb43ad7228": "Erstelle auf einem Rechner einen Link: Einstellungen → Freigabe & Zugriff → Autorisierte Clients → Link erstellen, und füge dann seinen Code hier ein.",
-  "328711cef53afae8": [
-    "Erstelle einen Link auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Einstellungen → Freigabe & Zugriff → Autorisierte Clients → Link erstellen, und füge den Code dann hier ein."
-  ],
   "b45e9badadee2740": [
     "Diese Umgebung ist bereits mit ",
     {
@@ -17776,9 +17785,6 @@
   "6ae265d3fb660da8": "Verknüpfte Umgebungen konnten nicht geladen werden",
   "0b6c86f601844b68": "Keine verknüpften Umgebungen",
   "d50466100b38d76a": "Verknüpfe einen anderen Rechner mit T3 Code, etwa einen VPS, damit Agenten hier dort Threads starten und steuern können.",
-  "fdcd02243164c727": "Zugriff ändern…",
-  "744733bf46d7060f": "Zugriff ändern",
-  "716cdce5391dd88c": "Beim erneuten Verknüpfen beginnt eine neue Sitzung. Ohne Vollzugriff können Agenten keine Nachrichten an bestehende Threads senden, auch wenn sie über diese Verknüpfung gestartet wurden.",
   "193ef0f7d070bed2": [["via"], " konnte keinen Kopplungscode von ", ["target"], " abrufen"],
   "bd3cdefd7c725f7f": "Gib stattdessen die Adresse und einen Kopplungscode von dort ein.",
   "0e731b3862330fb5": "Umgebung konnte nicht verknüpft werden",
@@ -17786,12 +17792,6 @@
   "eb9b861bbe2728a8": [["label"], " verknüpft"],
   "f9d267be945341da": [["target"], " konnte nicht zurück mit ", ["source"], " verknüpft werden"],
   "e01e1cfb9b6fd380": [["source"], " mit ", ["target"], " verknüpfen"],
-  "bda91b2c8428f104": [
-    ["via"],
-    " ist mit Vollzugriff mit ",
-    ["target"],
-    " verknüpft und holt daher den Kopplungscode. Kein Code zum Einfügen nötig."
-  ],
   "d7417ba9f3a49bf5": "Unter „Freigabe & Zugriff“ dort oder mit t3 pair",
   "6cb06b0b48367329": ["Auch ", ["target"], " zurück mit ", ["source"], " verknüpfen"],
   "0af6c0790a164197": [
@@ -22977,8 +22977,32 @@
   "cab680817b68e802": "Hier öffnen",
   "2eaafe6f7cfc2190": "Links öffnen",
   "a3fc729e4dd1068d": "Rechts öffnen",
+  "fd0e3dabf28f6c06": "Thread-Einstellungen",
+  "de1a39de7ee95fb8": "Projektleitung nicht verfügbar",
+  "9eaa2e0f79d7d599": "Thread-Name",
+  "0010f5e691c73936": "Zugriff",
+  "9187b40a2480138d": "Der Zugriff ändert sich beim nächsten Senden.",
+  "4a60f0faf05b4ef1": "Rechner",
+  "98b28d934fd1a647": "Ordner",
+  "d0c82f41bf8855d5": "Hauptarbeitskopie",
+  "5fc6d2f1476727f8": [
+    "Dieser Thread delegiert Aufgaben und berichtet weiterhin an ",
+    ["name"],
+    "."
+  ],
+  "fb04be987e3231fd": "die Projektleitung",
+  "ec54e3825f92cb86": [
+    "Dieser Thread darf Aufgaben delegieren und berichtet weiterhin an ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Zum Koordinator machen",
+  "c466d62c571e1724": "Koordination beenden",
+  "566af5901c2f6fed": "Ganzen Chat öffnen",
   "1700478de1a7772b": ["Threads in ", ["name"]],
   "bfff7482335f8dae": "Als Raster anzeigen",
+  "84ec3a4f442055df": ["Neuer Thread in ", ["name"]],
+  "1dc340a570f2cc04": ["Der Beitritt des Threads zu ", ["name"], " konnte nicht bestätigt werden"],
   "c69e00ed1f6a149e": "Kachel konnte nicht geändert werden",
   "72938df146b463fc": "Kachel ändern",
   "ad47edec55a3a30e": "Kachelfarben",

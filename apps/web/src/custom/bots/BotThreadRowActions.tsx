@@ -19,6 +19,7 @@ import { cn } from "~/lib/utils";
 import { useServerConfigs } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 
+import { ProjectThreadSettings } from "../sprints/ProjectThreadSettings";
 import { AlarmClockOffIcon, Undo2Icon } from "../icons/lucide-hugeicons";
 import { sidebarThreadActions } from "../sidebarActionsBridge";
 import { SidebarV2IconButton } from "../SidebarV2IconButton";
@@ -57,23 +58,26 @@ export function BotThreadRowTrailing(props: {
     pinned: isPinned,
   });
   return (
-    <BotThreadRowTrailingView
-      time={props.time}
-      pinned={isPinned}
-      actions={resolveThreadRowActions({
-        variantAction: threadRowVariantAction(section),
-        canOperate,
-        settlementSupported,
-        snoozeSupported,
-        pinningSupported: capabilities?.threadPinning === true,
-        isPinned,
-        canSnoozeNow: canSnooze(thread, { now: snoozeGateNow }),
-      })}
-      environmentId={thread.environmentId}
-      timestampFormat={timestampFormat}
-      onAction={(action) => sidebarThreadActions()?.[action](ref)}
-      onSnooze={(preset) => sidebarThreadActions()?.snooze(ref, preset)}
-    />
+    <>
+      <ProjectThreadSettings thread={thread} row />
+      <BotThreadRowTrailingView
+        time={props.time}
+        pinned={isPinned}
+        actions={resolveThreadRowActions({
+          variantAction: threadRowVariantAction(section),
+          canOperate,
+          settlementSupported,
+          snoozeSupported,
+          pinningSupported: capabilities?.threadPinning === true,
+          isPinned,
+          canSnoozeNow: canSnooze(thread, { now: snoozeGateNow }),
+        })}
+        environmentId={thread.environmentId}
+        timestampFormat={timestampFormat}
+        onAction={(action) => sidebarThreadActions()?.[action](ref)}
+        onSnooze={(preset) => sidebarThreadActions()?.snooze(ref, preset)}
+      />
+    </>
   );
 }
 

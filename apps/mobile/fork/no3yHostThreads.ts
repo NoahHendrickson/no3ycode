@@ -84,7 +84,7 @@ export function no3yHostChildren(
     if (thread.archivedAt !== null || thread.settledOverride === "settled") continue;
     const parent = threadParentOf(thread);
     if (parent === null) continue;
-    const key = scopedThreadKey(thread.environmentId, parent.threadId);
+    const key = scopedThreadKey(parent.environmentId, parent.threadId);
     if (!hostKeys.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
     const statusKind = options.kindOf(thread);
     const bucket = sidebarV2StatusBucketForKind(statusKind);

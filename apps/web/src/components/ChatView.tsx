@@ -1350,8 +1350,7 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      A coordinator's timeline hosts its children: they open in its panel, their questions inline. */
-  const forkCoordinatorRef =
-    useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;
+  const forkCoordinatorRef = useIsCoordinatorThread(activeThreadRef) ? activeThreadRef : null;
   /* fork:end fork-coordinator-threads */
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
@@ -4194,13 +4193,12 @@ export default function ChatView(props: ChatViewProps) {
 
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
   const sprintSplit = useSprintThreadSplit(
-    forkBotThreadsIsSprint && !forkSprintRef && !splitPane.split && !splitPane.floating
-      ? forkBotThreadsBot
-      : null,
+    !embedded && !splitPane.split && !splitPane.floating ? serverThreadShell : null,
     sideChatParentPanel,
     workspaceLayoutElement,
     rightPanelMaximized,
   );
+  const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;
   /* fork:end fork-sprint-thread-split */
   /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
   // Upstream's column handlers below own attaching; this window-level guard
@@ -4290,7 +4288,7 @@ export default function ChatView(props: ChatViewProps) {
     onToggleRightPanel: toggleRightPanelStable,
     /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
     /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-    botThreadsThreadRef: sprintSplit ? null : activeThreadRef,
+    botThreadsThreadRef: hideSprintPanel ? null : activeThreadRef,
     /* fork:end fork-sprint-thread-split */
     /* fork:end fork-bot-work-threads */
   } satisfies PanelLayoutControlsProps;
@@ -4535,7 +4533,7 @@ export default function ChatView(props: ChatViewProps) {
                       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
                          The Threads panel's header keeps clear of the native controls instead. */
                       /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-                      (!forkBotThreadsInline || sprintSplit !== null) &&
+                      (!forkBotThreadsInline || hideSprintPanel) &&
                       /* fork:end fork-sprint-thread-split */
                       /* fork:end fork-bot-work-threads */
                       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
@@ -4666,7 +4664,7 @@ export default function ChatView(props: ChatViewProps) {
                       ? sprintThreadHost(forkSprintRef)
                       : /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
                         forkCoordinatorRef !== null
-                        ? coordinatorThreadHost(forkCoordinatorRef)
+                        ? coordinatorThreadHost(forkCoordinatorRef, Boolean(embedded))
                         : /* fork:end fork-coordinator-threads */
                           null
                   }
@@ -5355,7 +5353,7 @@ export default function ChatView(props: ChatViewProps) {
       {/* fork:end fork-sprint-thread-split */}
       {/* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */}
       {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
-      {!sprintSplit && forkBotThreadsBot !== null && activeThreadRef ? (
+      {!hideSprintPanel && forkBotThreadsBot !== null && activeThreadRef ? (
         /* fork:end fork-sprint-thread-split */
         /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
            A sprint and each of its threads show the sprint's panel. */

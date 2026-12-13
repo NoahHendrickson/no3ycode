@@ -8762,6 +8762,26 @@
   "95f022c48452dc26": "Erro desconhecido de remoção do IndexedDB",
   "209af684ae725118": "Erro desconhecido de cursor do IndexedDB",
   "3d972ff4e82a7a4a": "O armazenamento seguro do desktop não está disponível neste contexto do sistema.",
+  "fdcd02243164c727": "Alterar acesso…",
+  "744733bf46d7060f": "Alterar acesso",
+  "716cdce5391dd88c": "Vincular novamente inicia uma nova sessão. Sem acesso total, os agentes não podem enviar mensagens a conversas existentes, nem mesmo às iniciadas por este vínculo.",
+  "d2a1bf41151c3ed6": "Cole o código",
+  "bda91b2c8428f104": [
+    ["via"],
+    " está vinculado a ",
+    ["target"],
+    " com acesso total, então obtém o código de pareamento. Nenhum código para colar."
+  ],
+  "39b198b273068df8": "Vinculando…",
+  "7ebb23e6bf9b19e8": "Código de pareamento",
+  "328711cef53afae8": [
+    "Crie um link em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Configurações → Compartilhamento → Clientes autorizados → Criar link e cole o código aqui."
+  ],
   "f2b995a78c426a3c": ["Prompts guardados: ", ["count"], ". Abrir guardados."],
   "fdef2f64c0315320": "Guardados",
   "053874d81eaeaa89": "Limites de uso",
@@ -9976,8 +9996,6 @@
   "36493e9b3a8ee7a1": "Os agentes daqui poderão iniciar, enviar mensagens e aguardar threads lá. Revogue em Compartilhamento e acesso naquela máquina.",
   "746aed20f0de2083": "Máquina",
   "c01870a0f6e931c1": "Acesso",
-  "d2a1bf41151c3ed6": "Cole o código",
-  "39b198b273068df8": "Vinculando…",
   "27c5912abdd81aef": "Usar este vínculo",
   "2e0d5a4cbdfc4afd": "Vincular",
   "a752a4c8a0a665c4": "Máquina",
@@ -9993,16 +10011,7 @@
     },
     " que outra máquina consiga acessar. Informe o endereço https ou do Tailscale."
   ],
-  "7ebb23e6bf9b19e8": "Código de pareamento",
   "e8235ebb43ad7228": "Crie um link em uma máquina: Configurações → Compartilhamento e acesso → Clientes autorizados → Criar link e cole o código aqui.",
-  "328711cef53afae8": [
-    "Crie um link em ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Configurações → Compartilhamento → Clientes autorizados → Criar link e cole o código aqui."
-  ],
   "b45e9badadee2740": [
     "Este ambiente já está vinculado a ",
     {
@@ -17728,9 +17737,6 @@
   "6ae265d3fb660da8": "Não foi possível carregar os ambientes vinculados",
   "0b6c86f601844b68": "Nenhum ambiente vinculado",
   "d50466100b38d76a": "Vincule outra máquina que rode o T3 Code, como uma VPS, para que os agentes daqui possam iniciar e conduzir threads lá.",
-  "fdcd02243164c727": "Alterar acesso…",
-  "744733bf46d7060f": "Alterar acesso",
-  "716cdce5391dd88c": "Vincular novamente inicia uma nova sessão. Sem acesso total, os agentes não podem enviar mensagens a conversas existentes, nem mesmo às iniciadas por este vínculo.",
   "193ef0f7d070bed2": [["via"], " não conseguiu obter um código de pareamento de ", ["target"]],
   "bd3cdefd7c725f7f": "Informe o endereço e um código de pareamento dessa máquina.",
   "0e731b3862330fb5": "Não foi possível vincular o ambiente",
@@ -17738,12 +17744,6 @@
   "eb9b861bbe2728a8": [["label"], " vinculado"],
   "f9d267be945341da": ["Não foi possível vincular ", ["target"], " de volta a ", ["source"]],
   "e01e1cfb9b6fd380": ["Vincular ", ["source"], " a ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " está vinculado a ",
-    ["target"],
-    " com acesso total, então obtém o código de pareamento. Nenhum código para colar."
-  ],
   "d7417ba9f3a49bf5": "Em Compartilhamento e acesso de lá, ou t3 pair",
   "6cb06b0b48367329": ["Vincular também ", ["target"], " de volta a ", ["source"]],
   "0af6c0790a164197": [
@@ -22916,8 +22916,32 @@
   "cab680817b68e802": "Abrir aqui",
   "2eaafe6f7cfc2190": "Abrir à esquerda",
   "a3fc729e4dd1068d": "Abrir à direita",
+  "fd0e3dabf28f6c06": "Configurações da thread",
+  "de1a39de7ee95fb8": "Líder indisponível",
+  "9eaa2e0f79d7d599": "Nome da thread",
+  "0010f5e691c73936": "Acesso",
+  "9187b40a2480138d": "O acesso mudará no próximo envio.",
+  "4a60f0faf05b4ef1": "Máquina",
+  "98b28d934fd1a647": "Pasta",
+  "d0c82f41bf8855d5": "Cópia de trabalho principal",
+  "5fc6d2f1476727f8": [
+    "Esta thread delega tarefas e continua enviando atualizações para ",
+    ["name"],
+    "."
+  ],
+  "fb04be987e3231fd": "a liderança do projeto",
+  "ec54e3825f92cb86": [
+    "Permita que esta thread delegue tarefas e continue enviando atualizações para ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Tornar coordenador",
+  "c466d62c571e1724": "Parar de coordenar",
+  "566af5901c2f6fed": "Abrir chat completo",
   "1700478de1a7772b": ["Threads em ", ["name"]],
   "bfff7482335f8dae": "Mostrar em grade",
+  "84ec3a4f442055df": ["Nova thread em ", ["name"]],
+  "1dc340a570f2cc04": ["Não foi possível confirmar a inclusão da thread em ", ["name"]],
   "c69e00ed1f6a149e": "Não foi possível alterar o bloco",
   "72938df146b463fc": "Alterar o bloco",
   "ad47edec55a3a30e": "Cores do bloco",
