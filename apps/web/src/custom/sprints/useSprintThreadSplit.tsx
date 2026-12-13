@@ -1,5 +1,7 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
@@ -16,6 +18,7 @@ import { useQuietThreadShell } from "~/state/entities";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import { BotThreadsChildConversation } from "../bots/BotThreadsChild";
+import { isListedSprint } from "../bots/botThreads";
 import { closeBotThreadsChild, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { otherInlinePanelsWidth, stageChatColumn } from "../bots/stagePanels";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
@@ -43,7 +46,7 @@ function useLeadRoom(row: HTMLElement | null) {
 }
 
 export function useSprintThreadSplit(
-  owner: ScopedThreadRef | null,
+  thread: EnvironmentThreadShell | null,
   parentPanel: SideChatParentPanel,
   workspace: HTMLElement | null,
   maximized: boolean,
@@ -52,7 +55,10 @@ export function useSprintThreadSplit(
   const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
   const picked = useLocation({ select: (location) => location.state.forkSprintChild === childKey });
-  const sprint = useQuietThreadShell(picked ? owner : null);
+  // A coordinating member owns its delegates panel, but its project lead stays beside it.
+  const owner = picked && thread ? threadParentOf(thread) : null;
+  const parent = useQuietThreadShell(owner);
+  const sprint = parent && isListedSprint(parent) ? parent : null;
   const key = owner && sprint ? scopedThreadKey(owner) : null;
   const row = key === null ? null : workspace;
   const wide = useLeadRoom(row);

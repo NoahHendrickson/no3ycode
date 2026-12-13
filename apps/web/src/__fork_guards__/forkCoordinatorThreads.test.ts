@@ -83,6 +83,14 @@ describe("fork guard: fork-coordinator-threads", () => {
   });
 
   it("keeps a coordinating member in its project, with both forms of ownership", () => {
+    const split = read("../custom/sprints/useSprintThreadSplit.tsx");
+    expect(split).toContain("threadParentOf(thread)");
+    const chat = read("../components/ChatView.tsx");
+    expect(chat).toContain(
+      "const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;",
+    );
+    expect(chat).toContain("botThreadsThreadRef: hideSprintPanel ? null : activeThreadRef");
+    expect(chat).toContain("!hideSprintPanel && forkBotThreadsBot !== null");
     const owner = {
       environmentId: EnvironmentId.make("remote"),
       threadId: ThreadId.make("lead"),
