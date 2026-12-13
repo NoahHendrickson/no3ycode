@@ -39,6 +39,9 @@ import {
   linkNeedsAttention,
   linkTroubleRank,
 } from "./environmentsMap.logic";
+/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+import { ChangeLinkAccess } from "~/custom/ChangeLinkAccess";
+/* fork:end fork-link-access */
 import { peerLinkStatusText, useForgetPeerLink } from "./LinkedEnvironmentsSettings";
 import { savedBackendStatus } from "./SavedEnvironmentRows";
 
@@ -130,6 +133,9 @@ export interface FleetDetailsProps {
   readonly onSelect: (focus: FleetFocus | null) => void;
   /** Opens the link flow from an environment, with no target picked yet. */
   readonly onLinkFrom: (sourceId: string) => void;
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  readonly onChangeAccess?: (edge: FleetLinkEdge) => void;
+  /* fork:end fork-link-access */
   /** Opens the link flow from a one-way link's target back to its source. */
   readonly onLinkBack: (edge: FleetLinkEdge) => void;
   readonly onToggleStack: (stackId: string) => void;
@@ -200,6 +206,9 @@ export function FleetDetails(props: FleetDetailsProps) {
                 sourceLabel={labelOf(link.from)}
                 targetLabel={labelOf(link.to)}
                 onSelect={selectWithin}
+                /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+                onChangeAccess={props.onChangeAccess}
+                /* fork:end fork-link-access */
                 {...(fleetLinkBackOffered(graph, link)
                   ? { onLinkBack: () => props.onLinkBack(link) }
                   : {})}
@@ -215,6 +224,9 @@ export function FleetDetails(props: FleetDetailsProps) {
             sourceLabel={labelOf(edge.from)}
             targetLabel={labelOf(edge.to)}
             onSelect={selectWithin}
+            /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+            onChangeAccess={props.onChangeAccess}
+            /* fork:end fork-link-access */
             {...(fleetLinkBackOffered(graph, edge)
               ? { onLinkBack: () => props.onLinkBack(edge) }
               : {})}
@@ -685,6 +697,9 @@ function NodeDetails({
   environments,
   onSelect,
   onLinkFrom,
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  onChangeAccess,
+  /* fork:end fork-link-access */
   renderSavedEnvironment,
   renderConnectMachine,
   onAddEnvironment,
@@ -769,6 +784,9 @@ function NodeDetails({
               edge={edge}
               sourceLabel={labelOf(edge.from)}
               targetLabel={node.label}
+              /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+              onChangeAccess={onChangeAccess}
+              /* fork:end fork-link-access */
               onSelect={onSelect}
             />
           ))}
@@ -834,12 +852,18 @@ function LinkDetails({
   sourceLabel,
   targetLabel,
   onSelect,
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  onChangeAccess,
+  /* fork:end fork-link-access */
   onLinkBack,
 }: {
   readonly edge: FleetLinkEdge;
   readonly sourceLabel: string;
   readonly targetLabel: string;
   readonly onSelect: (focus: FleetFocus) => void;
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  readonly onChangeAccess: FleetDetailsProps["onChangeAccess"];
+  /* fork:end fork-link-access */
   /** Set where this app can link the target back to the source with no pasted code. */
   readonly onLinkBack?: () => void;
 }) {
@@ -887,6 +911,16 @@ function LinkDetails({
               {gt({ context: "button: also link the second machine to the first one" })`Link back…`}
             </Button>
           ) : null}
+          {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+          {onChangeAccess ? (
+            <ChangeLinkAccess
+              environmentId={edge.sourceEnvironmentId}
+              link={link}
+              disabled={busy}
+              onRequest={() => onChangeAccess(edge)}
+            />
+          ) : null}
+          {/* fork:end fork-link-access */}
           {canUnlink ? (
             <Button
               size="xs"

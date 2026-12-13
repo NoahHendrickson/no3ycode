@@ -235,6 +235,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {
+    "ChangeLinkAccess.tsx": { ChangeLinkAccess: "Button", ChangeLinkAccessDialog: "Dialog" },
     "scheduled/ScheduledRunsTable.tsx": { ScheduledRunRows: "TableRow" },
     "SubagentRowHoverCardPopup.tsx": { SubagentRowHoverCardPopup: "ThreadHoverCardPopup" },
     "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },

@@ -23,6 +23,9 @@ import { PlusIcon } from "lucide-react";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 
+/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+import { ChangeLinkAccess } from "~/custom/ChangeLinkAccess";
+/* fork:end fork-link-access */
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useEnvironment } from "~/state/environments";
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
@@ -197,8 +200,10 @@ function LinkedEnvironmentRow({
           </p>
           <p className="truncate text-xs text-muted-foreground/80">{link.urls.join(", ")}</p>
         </div>
-        {canUnlink ? (
-          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
+        {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
+          <ChangeLinkAccess environmentId={environmentId} link={link} disabled={busy} />
+          {canUnlink ? (
             <Button
               size="xs"
               variant="destructive-outline"
@@ -207,8 +212,9 @@ function LinkedEnvironmentRow({
             >
               {busy ? gt`Forgetting…` : gt`Forget`}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+        {/* fork:end fork-link-access */}
       </div>
     </div>
   );

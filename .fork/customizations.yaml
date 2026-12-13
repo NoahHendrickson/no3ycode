@@ -11802,3 +11802,21 @@
     - apps/server/src/peer/PeerForwarding.test.ts
     - apps/server/src/peer/PeerThreadRelay.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+
+- id: fork-link-access
+  intent: >
+    Offer Change access on each outgoing link in both Settings views. Keep the direction
+    and saved addresses fixed, start at the current level and warn that a new session
+    loses control of earlier threads below Full access.
+  tier: 4
+  files:
+    - apps/web/src/custom/ChangeLinkAccess.tsx
+    - apps/web/src/custom/linkAccess.ts
+  shadows: []
+  watch:
+    - .fork/design-rules.mjs
+    - apps/web/src/components/settings/EnvironmentsMap.tsx
+    - apps/web/src/components/settings/LinkedEnvironmentsSettings.tsx
+    - apps/web/src/components/settings/EnvironmentsMapDetails.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkLinkAccess.test.ts
