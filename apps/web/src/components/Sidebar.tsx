@@ -5538,6 +5538,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Hidden while there are none; the New sprint row starts one. */
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  const listedKey = routeListedThreadRef === null ? null : scopedThreadKey(routeListedThreadRef);
+  // A direct subagent has the project itself as listed ancestor. A nested one has its own parent row.
+  const sprintChildKey = listedKey === routeRowThreadKey ? routeThreadKey : listedKey;
   const renderSprint = (sprint: EnvironmentThreadShell, sprintList?: SprintListDetails) =>
     renderOneThreadRow(sprint, "active", {
       inListSection: true,
@@ -5581,7 +5584,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           sprints={visibleSprints}
           threads={threads}
           compact={listSectionCompactCards}
-          activeThreadKey={routeRowThreadKey === routeThreadKey ? null : routeThreadKey}
+          activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           onOpen={activateThreadRow}
           renderSprint={renderSprint}

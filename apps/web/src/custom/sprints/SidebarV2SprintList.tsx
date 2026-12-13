@@ -12,7 +12,7 @@ import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPre
 import { cn } from "~/lib/utils";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { useHeldBotWork } from "../bots/useHeldBotWork";
+import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { SidebarChromeButton } from "../SidebarChromeButton";
@@ -81,7 +81,7 @@ export function SidebarV2SprintList(
         sprint={sprint}
         rows={lists.get(key) ?? []}
         collapsed={collapsed.has(key)}
-        onToggle={() => toggle(key)}
+        onToggle={toggle}
         hasNextProject={index + 1 < props.sprints.length}
         compact={props.compact}
         revealRef={props.revealRef}
@@ -98,14 +98,17 @@ function SprintWithThreads(
     readonly sprint: EnvironmentThreadShell;
     readonly rows: readonly EnvironmentThreadShell[];
     readonly collapsed: boolean;
-    readonly onToggle: () => void;
+    readonly onToggle: (key: string) => void;
     readonly hasNextProject: boolean;
   },
 ) {
   const gt = useGT();
   const { sprint, rows, collapsed } = props;
   const tile = useSprintTileDrawn(sprint);
+  const key = scopedThreadKey(refOf(sprint));
   const active = props.activeThreadKey;
+  const childActive = !collapsed && rows.some((row) => scopedThreadKey(refOf(row)) === active);
+  const { onToggle } = props;
   return (
     <>
       {props.renderSprint(sprint, {
@@ -118,13 +121,13 @@ function SprintWithThreads(
             aria-label={gt`Threads in ${{ name: sprint.title }}`}
             onClick={(event) => {
               event.stopPropagation();
-              props.onToggle();
+              onToggle(key);
             }}
           >
             <SidebarV2SectionCaret className="size-3.5" collapsed={collapsed} />
           </SidebarV2IconButton>
         ),
-        childActive: !collapsed && rows.some((row) => scopedThreadKey(refOf(row)) === active),
+        childActive,
       })}
       {collapsed ? null : (
         <SprintChildren
@@ -148,7 +151,6 @@ function SprintChildren(
     readonly hasNextProject: boolean;
   },
 ) {
-  useHeldBotWork(props.host);
   if (props.rows.length === 0) return null;
   return (
     <li className={cn("min-w-0 list-none", props.hasNextProject && "pb-3")}>
@@ -198,7 +200,14 @@ function SprintChild(
       title={thread.title}
       aria-current={props.active ? "page" : undefined}
       isActive={props.active}
-      onClick={() => props.onOpen(ref)}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        props.onOpen(ref);
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
+      }}
     >
       <span
         className={cn(
