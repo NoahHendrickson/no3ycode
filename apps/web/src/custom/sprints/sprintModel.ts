@@ -32,5 +32,3 @@ export function sprintDefaultModel(
     ...(low === null ? {} : { options: low }),
   };
 }
-
-export { withoutPromptInjectedLevels } from "@t3tools/shared/usageLimits";

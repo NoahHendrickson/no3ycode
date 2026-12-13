@@ -14,7 +14,7 @@ import { type ProviderInstanceEntry, providerInstanceEntriesFor } from "~/provid
 import { useProjects } from "~/state/entities";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "~/state/server";
 
-import { withoutPromptInjectedLevels } from "./sprintModel";
+import { withoutPromptInjectedLevels } from "@t3tools/shared/usageLimits";
 
 /** The project's provider instances and their models, and the selection `choose` makes of them. */
 export function useSprintModelChoices(

@@ -355,7 +355,7 @@ it.effect(
 );
 
 /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
-it.effect("a retired model cannot set the best allowance", () =>
+it.effect("a stale pool joins one automatic refresh and ignores retired models when ranking", () =>
   Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     const providers = [50, 65, 82].map(
@@ -382,6 +382,7 @@ it.effect("a retired model cannot set the best allowance", () =>
       instanceId,
       model: i === 2 ? "retired" : "gpt",
     }));
+    let refreshes = 0;
     const pick = yield* pickChildModel(
       pool,
       (selection) =>
@@ -393,9 +394,22 @@ it.effect("a retired model cannot set the best allowance", () =>
       () => true,
     ).pipe(
       Effect.provide(
-        Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed(providers) }),
+        Layer.mock(ProviderRegistry.ProviderRegistry)({
+          getProviders: Effect.sync(() =>
+            refreshes
+              ? providers
+              : providers.map(({ usageLimits: _usageLimits, ...provider }) => provider),
+          ),
+          refreshUsageLimits: (instanceId, options) =>
+            Effect.sync(() => {
+              expect(instanceId).toBeUndefined();
+              expect(options?.fresh).not.toBe(true);
+              refreshes++;
+            }),
+        }),
       ),
     );
+    expect(refreshes).toBe(1);
     expect(pick.selection).toEqual(pool[0]);
     expect(pick.reason).toContain("retired (account2) unavailable");
   }),
@@ -404,9 +418,9 @@ it.effect("a retired model cannot set the best allowance", () =>
 it.effect("child pools choose before creation, ask when low, and honor an explicit override", () =>
   Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
-    const launch = Effect.fn("test.poolLaunch")(function* (remaining: number, override = false) {
+    const launch = Effect.fn("test.poolLaunch")(function* (remaining?: number, override = false) {
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-      const providers = ["codex", "claudeAgent"].map(
+      const providers = (remaining === undefined ? ["codex"] : ["codex", "claudeAgent"]).map(
         (id, i) =>
           ({
             instanceId: ProviderInstanceId.make(id),
@@ -427,7 +441,7 @@ it.effect("child pools choose before creation, ask when low, and honor an explic
                   id: i === 0 ? "primary" : "seven_day",
                   kind: "weekly",
                   label: "Weekly",
-                  usedPercent: 100 - (i === 0 ? 8 : remaining),
+                  usedPercent: 100 - (i === 0 ? 8 : (remaining ?? 0)),
                   windowDurationMins: 10080,
                 },
               ],
@@ -460,6 +474,9 @@ it.effect("child pools choose before creation, ask when low, and honor an explic
         .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
       return { launched, result: result.at(-1)?.result };
     });
+    const single = yield* launch();
+    expect(single.launched[0]?.modelSelection.model).toBe("gpt");
+    expect(single.launched[0]?.forkModelPick).toBeUndefined();
     const normal = yield* launch(25);
     expect(normal.launched[0]?.modelSelection.model).toBe("claude-opus");
     expect(normal.launched[0]?.forkModelPick).toContain("25% Weekly");

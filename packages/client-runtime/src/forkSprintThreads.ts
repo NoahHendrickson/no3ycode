@@ -164,10 +164,6 @@ const decodeModelPool = Schema.decodeUnknownOption(
   Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
 );
 
-export function parseSprintThreadModel(plan: string): ModelSelection | null {
-  return parseSprintThreadModels(plan)[0] ?? null;
-}
-
 export function parseSprintThreadModels(plan: string): readonly ModelSelection[] {
   for (const raw of plan.split(LINE_BREAK)) {
     const match = THREAD_MODEL_LINE.exec(raw);

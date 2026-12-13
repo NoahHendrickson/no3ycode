@@ -100,7 +100,7 @@ export function poolUsage(provider: ServerProvider | undefined, model: string, n
 }
 
 export function poolWindowLabel(window: ServerProviderUsageWindow) {
-  const left = Number((100 - window.usedPercent).toFixed(2));
+  const left = Math.floor((100 - window.usedPercent + ROUNDING_TOLERANCE) * 100) / 100;
   const name = window.windowDurationMins === 300 ? "5h" : window.label;
   return `${left}% ${name}`;
 }

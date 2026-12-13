@@ -16,22 +16,16 @@ export const pickChildModel = Effect.fn("mcp.pickChildModel")(function* <R>(
   const registry = yield* ProviderRegistry;
   const before = yield* registry.getProviders;
   const started = DateTime.toEpochMillis(yield* DateTime.now);
-  const refresh = new Set(
-    pool.flatMap(({ instanceId, model }) => {
-      const provider = before.find((p) => p.instanceId === instanceId);
-      return provider &&
-        allowed(provider) &&
-        poolUsage(provider, model, started).status === "refresh"
-        ? [instanceId]
-        : [];
-    }),
-  );
-  yield* Effect.forEach(
-    refresh,
-    (id) =>
-      registry.refreshUsageLimits(id, { fresh: true }).pipe(Effect.timeoutOption("4 seconds")),
-    { concurrency: 3, discard: true },
-  );
+  const stale = pool.some(({ instanceId, model }) => {
+    const provider = before.find((p) => p.instanceId === instanceId);
+    return (
+      provider && allowed(provider) && poolUsage(provider, model, started).status === "refresh"
+    );
+  });
+  if (stale) {
+    // The registry shares automatic reads across simultaneous launches and usage views.
+    yield* registry.refreshUsageLimits().pipe(Effect.timeoutOption("12 seconds"));
+  }
   const providers = (yield* registry.getProviders).filter(allowed);
   const now = DateTime.toEpochMillis(yield* DateTime.now);
   const candidates: ModelSelection[] = [];

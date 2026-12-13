@@ -74,6 +74,7 @@ describe("project child model pool", () => {
     expect(choose(20, 40)).toBe("account0");
     expect(choose(20.1, 40.1)).toBe("account0");
     expect(choose(30.1, 50.9)).toBe("account1");
+    expect(poolWindowLabel({ ...window, usedPercent: 80.004 })).toBe("19.99% 5h");
     expect(poolWindowLabel({ ...window, usedPercent: 69.9 })).toBe("30.1% 5h");
     expect(choose(20, 41)).toBe("account1");
     expect(choose(8, 25)).toBe("account1");

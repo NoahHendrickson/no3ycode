@@ -1,3 +1,4 @@
+import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   threadModelCopy as copy,
@@ -30,6 +31,8 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { newThreadId } from "~/lib/utils";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "~/rightPanelLayout";
 import { useProject, useQuietThreadShell } from "~/state/entities";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
@@ -67,6 +70,9 @@ function SprintThreadModelFromPlan(props: {
 }) {
   const m = useMessages();
   const { environmentId } = props.sprintRef;
+  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
+    reportFailure: false,
+  });
   const canWrite = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const plan = useSprintFile(props.sprintRef, props.folder, SPRINT_PLAN_FILE);
   const [saving, setSaving] = useState(false);
@@ -116,7 +122,17 @@ function SprintThreadModelFromPlan(props: {
         disabled={reading || saving}
       />
       {plan.canReadFiles && plan.contents !== null && (
-        <Popover>
+        <Popover
+          onOpenChange={(open) => {
+            if (open && entries.some((entry) => entry.usage.status === "refresh")) {
+              void refreshUsageLimits(
+                environmentId,
+                () => refreshProviders({ environmentId, input: { limitsOnly: true } }),
+                true,
+              );
+            }
+          }}
+        >
           <PopoverTrigger
             data-testid="sprint-thread-model"
             aria-label={label}

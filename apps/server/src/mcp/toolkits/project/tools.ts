@@ -149,7 +149,7 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     generateTitle: Schema.optional(Schema.Boolean),
     /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
     modelPool: Schema.optional(
-      Schema.Array(ModelSelection).check(Schema.isMinLength(2), Schema.isMaxLength(3)),
+      Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
     ),
     /* fork:end fork-model-pool */
     modelSelection: Schema.optional(ModelSelection),

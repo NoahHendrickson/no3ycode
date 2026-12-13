@@ -423,8 +423,10 @@ const launchesThread = McpToolAccess.startsThreads(
                 ),
               );
         });
-        if (input.modelSelection) {
-          validatedModelSelection = yield* checkModel(input.modelSelection);
+        const single =
+          input.modelSelection ?? (input.modelPool?.length === 1 ? input.modelPool[0] : undefined);
+        if (single) {
+          validatedModelSelection = yield* checkModel(single);
         } else if (input.modelPool) {
           const pick = yield* pickChildModel(
             input.modelPool,

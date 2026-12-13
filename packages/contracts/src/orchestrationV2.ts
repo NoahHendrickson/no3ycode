@@ -1647,7 +1647,7 @@ export const ForkLinkedReport = Schema.Struct({
   work: Schema.Struct({
     id: ThreadId,
     title: Schema.String,
-    forkModelPick: OrchestrationV2AppThread.fields.forkModelPick,
+    model: Schema.optional(Schema.String),
   }),
   value: Schema.Union([
     Schema.Struct({

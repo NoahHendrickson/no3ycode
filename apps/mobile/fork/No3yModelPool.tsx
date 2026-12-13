@@ -1,5 +1,6 @@
 /** Ordered defaults in the project's Threads sheet. See .fork/customizations.yaml#fork-model-pool. */
-import { useAtomValue } from "@effect/atom-react";
+import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
+import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
@@ -29,6 +30,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
+import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { ThreadSettingsPickerScreen } from "../src/features/threads/ThreadSettingsSheet";
 import { buildModelOptions, groupByProvider } from "../src/lib/modelOptions";
 import { resolveProviderOptionDescriptors } from "../src/lib/providerOptions";
@@ -55,6 +57,7 @@ export function No3yModelPool({
   readonly onClose: () => void;
 }) {
   const { environmentId, projectId } = host;
+  useAtomMount(limitsAutoRefreshSetAtom(environmentIdsKey([environmentId])));
   const config = useEnvironmentServerConfig(environmentId);
   const plan = useAtomValue(
     projectEnvironment.readFile({
