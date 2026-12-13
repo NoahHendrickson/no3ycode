@@ -199,6 +199,9 @@ function LinkedEnvironmentRow({
         </div>
         {canUnlink ? (
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
+            {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+            <ChangeLinkAccess environmentId={environmentId} link={link} disabled={busy} />
+            {/* fork:end fork-link-access */}
             <Button
               size="xs"
               variant="destructive-outline"
@@ -213,6 +216,38 @@ function LinkedEnvironmentRow({
     </div>
   );
 }
+
+/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+export function ChangeLinkAccess({
+  environmentId,
+  link,
+  disabled,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly link: PeerLinkSummary;
+  readonly disabled: boolean;
+}) {
+  const gt = useGT();
+  const canLink = useAtomValue(peerLinkEnvironment.link.permissionAtom(environmentId));
+  const [open, setOpen] = useState(false);
+  if (!canLink || link.urls.length === 0) return null;
+  return (
+    <>
+      <Button size="xs" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
+        {gt`Change access…`}
+      </Button>
+      {open ? (
+        <LinkEnvironmentDialog
+          environmentId={environmentId}
+          open
+          onOpenChange={setOpen}
+          prefill={{ choice: link.environmentId, existing: link }}
+        />
+      ) : null}
+    </>
+  );
+}
+/* fork:end fork-link-access */
 
 function LinkEnvironmentAction({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
@@ -238,6 +273,9 @@ function LinkEnvironmentAction({ environmentId }: { readonly environmentId: Envi
 
 /** What the link dialog opens with when something other than its own button opened it. */
 export interface LinkEnvironmentPrefill {
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  readonly existing?: PeerLinkSummary;
+  /* fork:end fork-link-access */
   /** The machine to link to, by environment id, or `ANOTHER_ADDRESS` with `address`. */
   readonly choice: string | null;
   readonly address?: string;
@@ -302,7 +340,12 @@ export function LinkEnvironmentDialog({
   const [choice, setChoice] = useState<string | null>(prefill?.choice ?? null);
   const [address, setAddress] = useState(prefill?.address ?? "");
   const [pairingCode, setPairingCode] = useState("");
-  const [access, setAccess] = useState<AuthMcpClientAccess>("approval-required");
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  const existing = prefill?.existing;
+  const [access, setAccess] = useState<AuthMcpClientAccess>(
+    existing?.access ?? "approval-required",
+  );
+  /* fork:end fork-link-access */
   const [busy, setBusy] = useState(false);
   // Machines whose minting already failed, so the dialog asks for a code instead.
   const [mintFailed, setMintFailed] = useState<ReadonlySet<EnvironmentId>>(new Set());
@@ -331,7 +374,10 @@ export function LinkEnvironmentDialog({
     selected === ANOTHER_ADDRESS && address.trim() === (prefill?.address ?? "").trim();
   const prefilledThrough = prefilledAddress ? (prefill?.through ?? null) : null;
   const prefilledExpected = prefilledAddress ? (prefill?.expected ?? null) : null;
-  const machine = machines.find((candidate) => candidate.environmentId === selected) ?? null;
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  const picked = machines.find((candidate) => candidate.environmentId === selected);
+  const machine = existing ? { ...existing, linked: true } : (picked ?? null);
+  /* fork:end fork-link-access */
   const targetId = machine?.environmentId ?? null;
   const connected = usePreparedConnection(targetId);
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
@@ -343,6 +389,13 @@ export function LinkEnvironmentDialog({
   const canMint =
     targetId !== null &&
     !needsAddress &&
+    /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+    // Only mint for addresses this client independently knows for the target.
+    (!existing ||
+      existing.urls.every((url) =>
+        picked?.urls.some((known) => URL.parse(known)?.origin === url),
+      )) &&
+    /* fork:end fork-link-access */
     Option.isSome(connected) &&
     mayMint &&
     !mintFailed.has(targetId);
@@ -368,11 +421,14 @@ export function LinkEnvironmentDialog({
       : null;
   const linkBack = useLinkBackOffers(environmentId, targetId === null ? [] : [targetId], open);
   const backOffer = linkBack.offerFor(targetId);
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
   const ready =
-    through !== null ||
-    (selected !== null &&
-      (!needsAddress || address.trim().length > 0) &&
-      (canMint || pairingCode.trim().length > 0));
+    existing?.access !== access &&
+    (through !== null ||
+      (selected !== null &&
+        (!needsAddress || address.trim().length > 0) &&
+        (canMint || pairingCode.trim().length > 0)));
+  /* fork:end fork-link-access */
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
@@ -442,7 +498,9 @@ export function LinkEnvironmentDialog({
         ? null
         : await resolveThrough(
             through,
-            prefilledAddress && prefill?.saved ? [url, ...alternateUrls] : null,
+            /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+            existing?.urls ?? (prefilledAddress && prefill?.saved ? [url, ...alternateUrls] : null),
+            /* fork:end fork-link-access */
           );
     const code = through === null ? await resolvePairingCode() : null;
     const result =
@@ -538,10 +596,16 @@ export function LinkEnvironmentDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            <T>
-              Agents here can then launch, message and wait on threads there. It appears under
-              Authorized clients in that environment's Sharing & access, where it can be revoked.
-            </T>
+            {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+            {machine?.linked ? (
+              gt`Linking again starts a new session. Without Full access, agents can’t message existing threads, even those this link started.`
+            ) : (
+              <T>
+                Agents here can then launch, message and wait on threads there. It appears under
+                Authorized clients in that environment's Sharing & access, where it can be revoked.
+              </T>
+            )}
+            {/* fork:end fork-link-access */}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -554,7 +618,10 @@ export function LinkEnvironmentDialog({
               void submit();
             }}
           >
-            {machines.length > 0 && (through === null || through !== prefilledThrough) ? (
+            {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+            {!existing &&
+            machines.length > 0 &&
+            (through === null || through !== prefilledThrough) ? (
               <LinkMachineSelect
                 machines={machines}
                 value={selected}
@@ -566,11 +633,7 @@ export function LinkEnvironmentDialog({
                 }}
               />
             ) : null}
-            {machine?.linked ? (
-              <p className="text-xs text-muted-foreground">
-                <T>Already linked. Linking again renews it with the access you pick.</T>
-              </p>
-            ) : null}
+            {/* fork:end fork-link-access */}
             {through !== null ? (
               <p className="text-xs text-muted-foreground">
                 {gt`${{ via: via?.label ?? "" }} links to ${{ target: through.label }} at full access, so it gets the pairing code. No code to paste.`}
@@ -636,7 +699,9 @@ export function LinkEnvironmentDialog({
               </label>
             )}
             <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
-            {machine === null || source === null ? null : backOffer.kind === "offered" ? (
+            {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+            {existing || machine === null || source === null ? null : backOffer.kind ===
+              "offered" ? (
               <label className="flex cursor-pointer items-start gap-2.5 text-sm has-data-disabled:cursor-default">
                 <Checkbox
                   checked={alsoLinkBack}
@@ -661,15 +726,22 @@ export function LinkEnvironmentDialog({
                 )}
               </p>
             ) : null}
+            {/* fork:end fork-link-access */}
           </form>
         </DialogPanel>
         <DialogFooter variant="bare">
           <DialogClose disabled={busy} render={<Button variant="outline" type="button" />}>
             <T>Cancel</T>
           </DialogClose>
+          {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
           <Button form={formId} type="submit" disabled={busy || !ready}>
-            {busy ? gt`Linking…` : gt({ context: "verb, links an environment" })`Link`}
+            {busy
+              ? gt`Linking…`
+              : existing
+                ? gt`Change access`
+                : gt({ context: "verb, links an environment" })`Link`}
           </Button>
+          {/* fork:end fork-link-access */}
         </DialogFooter>
       </DialogPopup>
     </Dialog>

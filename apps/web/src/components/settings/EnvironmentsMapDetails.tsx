@@ -39,7 +39,13 @@ import {
   linkNeedsAttention,
   linkTroubleRank,
 } from "./environmentsMap.logic";
-import { peerLinkStatusText, useForgetPeerLink } from "./LinkedEnvironmentsSettings";
+/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+import {
+  ChangeLinkAccess,
+  peerLinkStatusText,
+  useForgetPeerLink,
+} from "./LinkedEnvironmentsSettings";
+/* fork:end fork-link-access */
 import { savedBackendStatus } from "./SavedEnvironmentRows";
 
 type GT = ReturnType<typeof useGT>;
@@ -887,6 +893,9 @@ function LinkDetails({
               {gt({ context: "button: also link the second machine to the first one" })`Link back…`}
             </Button>
           ) : null}
+          {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
+          <ChangeLinkAccess environmentId={edge.sourceEnvironmentId} link={link} disabled={busy} />
+          {/* fork:end fork-link-access */}
           {canUnlink ? (
             <Button
               size="xs"
