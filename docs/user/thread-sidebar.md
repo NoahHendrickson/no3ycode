@@ -183,7 +183,8 @@ If you’re using the grid, turn off **Show as grid** first. The list shows thre
 need your attention, or have unread results. To see idle threads, open the project’s **Threads** tab.
 
 Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
-Each device remembers your choices.
+The **Compact cards** setting under **Threads** also applies to these threads. The setting under
+**Projects** controls the project cards. Each device remembers your choices.
 
 <!-- fork:end fork-sprint-thread-list -->
 
