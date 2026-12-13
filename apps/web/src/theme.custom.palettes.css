@@ -518,7 +518,7 @@
    Keyed on the row's own hook: a card fading out of the list drops data-thread-item. The shadow
    list carries Tailwind's ring variables so focus and file-drag rings still draw. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list] {
+  :is([data-fork-thread-list], [data-fork-sprint-children]) {
   --fork-thread-radius: var(--radius-3xl);
   --fork-thread-corner: round;
 
@@ -609,7 +609,7 @@
 /* Figma's 6% white fill, the docked panel's selected step under window vibrancy. An open split
    pair already fills both its cards. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
-  [data-fork-thread-list]
+  :is([data-fork-thread-list], [data-fork-sprint-children])
   [data-fork-thread-row][aria-current="page"]:not(li[data-fork-split-pair][data-active] *) {
   background-color: var(--sidebar-row-selected);
 }

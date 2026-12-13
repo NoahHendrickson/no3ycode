@@ -5583,7 +5583,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         <SidebarV2SprintList
           sprints={visibleSprints}
           threads={threads}
-          compact={listSectionCompactCards}
+          compact={compactCards}
+          rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
