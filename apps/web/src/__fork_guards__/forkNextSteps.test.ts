@@ -29,6 +29,9 @@ describe("fork guard: fork-next-steps", () => {
     const phone = readSibling("../../../mobile/src/features/threads/ThreadDetailScreen.tsx");
     expect(phone).toContain("waiting={no3yWaiting}");
     expect(phone).toContain("<No3yWaitingCard");
+    expect(readSibling("../../../mobile/fork/No3yStatusPill.tsx")).toMatch(
+      /waiting\.isNextStep \? \(\s*<HugeIcon icon=\{ListChecksIcon\}/u,
+    );
   });
 
   it("tells the agent which offers are open with each message", () => {

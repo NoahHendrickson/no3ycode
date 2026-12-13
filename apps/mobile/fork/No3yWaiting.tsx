@@ -44,7 +44,12 @@ const NOTHING_ATOM = Atom.writable(
 );
 
 export type No3yWaiting =
-  | { readonly kind: "pill"; readonly label: string; readonly onPress: () => void }
+  | {
+      readonly kind: "pill";
+      readonly label: string;
+      readonly isNextStep: boolean;
+      readonly onPress: () => void;
+    }
   | {
       readonly kind: "card";
       readonly items: ReadonlyArray<ForkWaitingItem>;
@@ -76,6 +81,7 @@ export function useNo3yWaiting(input: {
   return {
     kind: "pill",
     label: forkWaitingLabel(items),
+    isNextStep: items.length === 1 && only?.kind === "offer",
     onPress: () => {
       // React Native's own dismiss leaves the native composer focused.
       void KeyboardController.dismiss();
