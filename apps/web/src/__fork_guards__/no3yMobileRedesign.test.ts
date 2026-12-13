@@ -694,9 +694,11 @@ describe("fork guard: no3y-mobile-redesign", () => {
       expect(feed).toContain(helper);
     }
     expect(feed).toContain("<No3yLiveStatusLine");
-    expect(threadRoute).toContain("no3yDisconnectedLabel={");
-    expect(threadDetail).toContain('no3yDisconnected={no3yStatus?.kind === "connection"}');
-    expect(feed).toContain("disconnected: props.no3yDisconnected === true");
+    expect(threadRoute).toMatch(
+      /no3yRetryStatus=\{[^}]*connectionAwaitingApproval[^}]*delayedConnectionLabel/u,
+    );
+    expect(threadDetail).toMatch(/<ThreadFeed\b[^>]*liveUnavailable=/u);
+    expect(feed).toMatch(/no3yLivePresentation\([^)]*liveUnavailable:/u);
     // Where upstream says Thinking (the thinking row and live reasoning), the line shows a word.
     expect(feed.split("forkThinkingWord(no3yLiveWordSeed(entry))")).toHaveLength(3);
     // Automations: the fork screen, runs pushed over it so back returns there, grouped-card washed.

@@ -526,7 +526,7 @@ export interface ThreadFeedProps {
   /** Thread states that close the feed: background work, then snooze or settle. */
   readonly statusLines?: ReadonlyArray<ThreadStatusLineModel>;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  readonly no3yDisconnected?: boolean;
+  readonly liveUnavailable?: boolean;
   /* fork:end no3y-mobile-redesign */
   readonly footer?: ReactNode;
   readonly contentPresentation: ThreadContentPresentation;
@@ -4609,7 +4609,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     ? no3yLivePresentation(pendingTurnFeed, {
         startedAt: props.activeWorkStartedAt,
         keepLiveFold: setupRidesLiveRow,
-        disconnected: props.no3yDisconnected === true,
+        liveUnavailable: props.liveUnavailable ?? false,
       })
     : pendingTurnFeed;
   /* fork:end no3y-mobile-redesign */

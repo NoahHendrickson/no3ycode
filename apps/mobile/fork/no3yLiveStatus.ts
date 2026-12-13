@@ -76,22 +76,35 @@ export function no3yLivePresentation(
   input: {
     readonly startedAt: string | null;
     readonly keepLiveFold: boolean;
-    readonly disconnected?: boolean;
+    readonly liveUnavailable: boolean;
   },
 ): LiveRows {
-  const key = `${input.startedAt}|${input.keepLiveFold}|${input.disconnected === true}`;
+  const key = `${input.startedAt}|${input.keepLiveFold}|${input.liveUnavailable}`;
   const cached = presented.get(rows);
   if (cached?.key === key) return cached.rows;
   const next: Array<PendingThreadFeedEntry | PendingFoldFeedEntry> = [];
   for (const row of rows) {
     if (row.type === "pending-fold") continue;
     if (row.type === "run-fold" && row.workingSince !== undefined && !input.keepLiveFold) continue;
-    if (row.id !== NO3Y_LIVE_ROW_ID || input.startedAt === null) {
-      next.push(row);
+    if (row.id !== NO3Y_LIVE_ROW_ID) {
+      if (
+        input.liveUnavailable &&
+        row.type === "activity-group" &&
+        row.activities.some((a) => a.live)
+      ) {
+        next.push({
+          ...row,
+          activities: row.activities.map((a) => (a.live ? { ...a, live: false } : a)),
+        });
+      } else next.push(row);
       continue;
     }
-    const tool = liveToolRow(row);
-    if (tool === null) {
+    const tool = liveToolRow(row, input.liveUnavailable);
+    if (input.liveUnavailable) {
+      if (tool) next.push(tool);
+      continue;
+    }
+    if (tool === null || input.startedAt === null) {
       next.push(row);
       continue;
     }
@@ -104,9 +117,7 @@ export function no3yLivePresentation(
     next.push(tool, thinking);
   }
   const liveIndex = next.findIndex((row) => row.id === NO3Y_LIVE_ROW_ID);
-  if (liveIndex >= 0 && input.disconnected) {
-    next.splice(liveIndex, 1);
-  } else if (liveIndex >= 0 && input.startedAt !== null) {
+  if (liveIndex >= 0 && input.startedAt !== null) {
     next[liveIndex] = stamped(next[liveIndex]!, next[liveIndex - 1]);
   }
   const result =
@@ -116,9 +127,9 @@ export function no3yLivePresentation(
 }
 
 /** The live row as an ordinary transcript row, or null when it stays the status line. */
-function liveToolRow(row: PendingThreadFeedEntry): WorkRow | null {
+function liveToolRow(row: PendingThreadFeedEntry, liveUnavailable: boolean): WorkRow | null {
   if (row.type === "work-toggle") {
-    if (row.summaryKind === "reasoning") return null;
+    if (row.summaryKind === "reasoning" && !liveUnavailable) return null;
     // Upstream shimmers a finished tail too; below the split, only the status line animates.
     return { ...row, id: `${NO3Y_LIVE_TOOL_PREFIX}${row.groupId}`, shimmer: false };
   }
@@ -130,7 +141,7 @@ function liveToolRow(row: PendingThreadFeedEntry): WorkRow | null {
       id: `${NO3Y_LIVE_TOOL_PREFIX}${groupId}`,
       activities: row.activities.map((activity) => ({
         ...activity,
-        live: activity.live && activity.lifecycleStatus === "inProgress",
+        live: !liveUnavailable && activity.live && activity.lifecycleStatus === "inProgress",
       })),
     };
   }

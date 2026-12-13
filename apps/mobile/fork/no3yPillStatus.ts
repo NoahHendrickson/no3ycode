@@ -5,7 +5,9 @@
  * Syncing is not here: upstream shows it in the thread header, which the no3y header keeps.
  */
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import { msg } from "gt-react-native";
 
+import type { MessageResolver } from "../src/i18n/messages";
 import type {
   FloatingStatusAction,
   FloatingWorkingStatus,
@@ -35,7 +37,11 @@ export type No3yPillStatus =
 
 export interface No3yPillStatusInput {
   readonly upstream: FloatingWorkingStatus | null;
-  readonly disconnected: Pick<UpstreamConnection, "label" | "onPress"> | null;
+  readonly retryStatus: "approval" | "waiting" | "visible";
+  readonly lastConnection: "initial" | "connected" | "unavailable";
+  readonly environmentLabel: string | null;
+  readonly onReconnect: () => void;
+  readonly resolve: MessageResolver;
   readonly connectionState: EnvironmentConnectionPhase;
   /** False while a pending request, a thread start or a failed start owns the slot. */
   readonly open: boolean;
@@ -50,13 +56,24 @@ export const NO3Y_NO_STATUS_LINES: ReadonlyArray<never> = [];
 
 export function no3yPillStatus(input: No3yPillStatusInput): No3yPillStatus | null {
   const { upstream } = input;
-  if (input.disconnected) {
-    return { kind: "connection", tone: "unavailable", ...input.disconnected };
-  }
-  if (upstream?.kind === "connection") {
-    const retrying =
-      input.connectionState === "connecting" || input.connectionState === "reconnecting";
-    return { ...upstream, tone: retrying ? "reconnecting" : "unavailable" };
+  // Manual Reconnect and a failed foreground probe both restart at "connecting".
+  const retrying =
+    input.connectionState === "connecting" || input.connectionState === "reconnecting";
+  const retryOverdue =
+    retrying &&
+    input.retryStatus !== "approval" &&
+    (input.lastConnection === "unavailable" ||
+      (input.retryStatus === "visible" &&
+        (input.connectionState === "reconnecting" || input.lastConnection === "connected")));
+  if (upstream?.kind === "connection" || retryOverdue) {
+    const connection = upstream?.kind === "connection" ? upstream : null;
+    const environment = input.environmentLabel ?? input.resolve(msg("Environment"));
+    return {
+      kind: "connection",
+      tone: retrying && !retryOverdue ? "reconnecting" : "unavailable",
+      label: connection?.label ?? input.resolve(msg`${{ environment }} is disconnected`),
+      onPress: connection?.onPress ?? input.onReconnect,
+    };
   }
   if (upstream?.kind === "stop" || upstream?.kind === "preparing") return upstream;
   if (!input.open) return null;
