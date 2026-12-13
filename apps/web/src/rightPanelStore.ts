@@ -74,6 +74,9 @@ export type RightPanelSurface =
       id: `file:${string}` | `attachment:${string}`;
       kind: "file";
       relativePath: string;
+      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+      sourceThreadRef?: ScopedThreadRef;
+      /* fork:end fork-embedded-files */
       revealLine: number | null;
       revealRequestId: number;
       tabMode?: "preview";
@@ -238,6 +241,9 @@ interface RightPanelStoreState {
     relativePath: string,
     line?: number,
     tabMode?: FileTabMode,
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+    sourceThreadRef?: ScopedThreadRef,
+    /* fork:end fork-embedded-files */
   ) => void;
   keepFile: (ref: ScopedThreadRef, relativePath: string) => void;
   /** Moves in place; "" opens the root explorer. folderTrail keeps the return path; keepSource opens beside the source. */
@@ -405,13 +411,23 @@ function normalizeWorkspaceFilePath(requestedPath: string): string {
     : requestedPath.replace(/\/+$/, "") || requestedPath;
 }
 
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+export function fileSurfaceKey(path: string, source?: ScopedThreadRef) {
+  return source ? `${scopedThreadKey(source)}:${path}` : path;
+}
+
+/* fork:end fork-embedded-files */
 const fileSurface = (
   relativePath: string,
   revealLine: number | null,
   revealRequestId: number,
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
   tabMode?: FileTabMode,
+  sourceThreadRef?: ScopedThreadRef,
 ): FileSurface => ({
-  id: `file:${relativePath}`,
+  id: `file:${fileSurfaceKey(relativePath, sourceThreadRef)}`,
+  ...(sourceThreadRef ? { sourceThreadRef } : {}),
+  /* fork:end fork-embedded-files */
   kind: "file",
   relativePath,
   revealLine,
@@ -828,6 +844,13 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                       surface = rest;
                     }
                     if (surface.kind === "file") {
+                      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+                      if (
+                        surface.sourceThreadRef !== undefined &&
+                        !isThreadRef(surface.sourceThreadRef)
+                      )
+                        return [];
+                      /* fork:end fork-embedded-files */
                       const revealLine =
                         typeof surface.revealLine === "number" &&
                         Number.isFinite(surface.revealLine)
@@ -1309,17 +1332,29 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line, tabMode = "kept") =>
+      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+      openFile: (
+        ref,
+        requestedPath,
+        line,
+        tabMode = "kept",
+        sourceThreadRef = rightPanelHostRef(ref).environmentId === ref.environmentId
+          ? undefined
+          : ref,
+      ) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
-            if (requestedPath === ".") {
+            if (requestedPath === "." && !sourceThreadRef) {
+              /* fork:end fork-embedded-files */
               return upsertSurface(current, singletonSurface("files"));
             }
             const relativePath = normalizeWorkspaceFilePath(requestedPath);
             const withoutStandaloneExplorer = current.surfaces.filter(
               (surface) => surface.kind !== "files",
             );
-            const surfaceId = `file:${relativePath}` as const;
+            /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+            const surfaceId = `file:${fileSurfaceKey(relativePath, sourceThreadRef)}` as const;
+            /* fork:end fork-embedded-files */
             const existing = withoutStandaloneExplorer.find(
               (surface): surface is FileSurface =>
                 surface.id === surfaceId && surface.kind === "file",
@@ -1329,7 +1364,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               relativePath,
               normalizeRevealLine(line),
               ++lastFileRevealRequestId,
+              /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
               preview ? "preview" : "kept",
+              sourceThreadRef,
+              /* fork:end fork-embedded-files */
             );
             const previewIndex = preview
               ? withoutStandaloneExplorer.findIndex(isPreviewFileSurface)
@@ -1353,11 +1391,16 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       keepFile: (ref, requestedPath) =>
         set((state) => {
           const threadKey = scopedThreadKey(rightPanelHostRef(ref));
-          const surfaceId = `file:${normalizeWorkspaceFilePath(requestedPath)}` as const;
+          /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+          const origin =
+            rightPanelHostRef(ref).environmentId === ref.environmentId ? undefined : ref;
+          const surfaceId =
+            `file:${fileSurfaceKey(normalizeWorkspaceFilePath(requestedPath), origin)}` as const;
           const existing = state.byThreadKey[threadKey]?.surfaces.find(
             (surface): surface is FileSurface & { tabMode: "preview" } =>
               surface.id === surfaceId && isPreviewFileSurface(surface),
           );
+          /* fork:end fork-embedded-files */
           if (!existing) return state;
           const { tabMode: _tabMode, ...kept } = existing;
           return automaticUpdate(state, threadKey, (current) => ({
@@ -1373,11 +1416,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const index = current.surfaces.findIndex((surface) => surface.id === surfaceId);
             if (index < 0) return current;
             const trail = folderTrail === relativePath ? {} : { folderTrail };
-            const target: RightPanelSurface =
-              relativePath === ""
-                ? { ...singletonSurface("files"), ...trail }
-                : { ...fileSurface(relativePath, null, 1), ...trail };
+            /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
             const source = current.surfaces[index]!;
+            const origin = source.kind === "file" ? source.sourceThreadRef : undefined;
+            const target: RightPanelSurface =
+              relativePath === "" && !origin
+                ? { ...singletonSurface("files"), ...trail }
+                : { ...fileSurface(relativePath || ".", null, 1, "kept", origin), ...trail };
+            /* fork:end fork-embedded-files */
             const existing = current.surfaces.some(
               (surface, i) => i !== index && surface.id === target.id,
             );

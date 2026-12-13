@@ -84,7 +84,9 @@ import {
 import { isElectron } from "~/env";
 import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { linkedThreadTitle } from "~/linkedThreadSurface";
-import { isPreviewFileSurface, type RightPanelSurface } from "~/rightPanelStore";
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+import { fileSurfaceKey, isPreviewFileSurface, type RightPanelSurface } from "~/rightPanelStore";
+/* fork:end fork-embedded-files */
 import { cn } from "~/lib/utils";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { issueEnvironment } from "~/state/issues";
@@ -1169,7 +1171,9 @@ function RightPanelTab(
               type="button"
               onDoubleClick={(event) => {
                 if (!event.shiftKey && isPreviewFileSurface(surface)) {
-                  onKeepFile(surface.relativePath);
+                  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+                  onKeepFile(fileSurfaceKey(surface.relativePath, surface.sourceThreadRef));
+                  /* fork:end fork-embedded-files */
                 }
                 if (!event.shiftKey && surface.kind === "device" && props.canRename) {
                   onStartRename(surface.id);
@@ -1515,7 +1519,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         break;
       case "keep-open":
         if (isPreviewFileSurface(surface)) {
-          props.onKeepFile?.(surface.relativePath);
+          /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+          props.onKeepFile?.(fileSurfaceKey(surface.relativePath, surface.sourceThreadRef));
+          /* fork:end fork-embedded-files */
         }
         break;
       case "rename":

@@ -13,6 +13,9 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+import { useEmbeddedFile } from "~/custom/useEmbeddedFile";
+/* fork:end fork-embedded-files */
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
@@ -73,7 +76,9 @@ interface RightPanelPullRequestProps {
   readonly onBack: (() => void) | undefined;
 }
 
-interface RightPanelFileProps {
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+export interface RightPanelFileProps {
+  /* fork:end fork-embedded-files */
   readonly onAttachFile?: ((readFile: () => Promise<File>) => Promise<void>) | undefined;
   readonly projectId?: ProjectId | undefined;
   readonly projectName: string | null;
@@ -117,7 +122,11 @@ export function RightPanelSurfaceContent(props: {
     hostPullRequest: props.pullRequest,
   });
   /* fork:end fork-embedded-pr-list */
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  const source = surface?.kind === "file" ? surface.sourceThreadRef : undefined;
+  const files = useEmbeddedFile(source, threadRef, props.files);
   if (surface === null) return null;
+  /* fork:end fork-embedded-files */
   switch (surface.kind) {
     case "preview":
       return (
@@ -319,21 +328,23 @@ export function RightPanelSurfaceContent(props: {
       );
     case "files":
     case "file": {
-      const files = props.files;
+      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+      if (!files) return null;
+      const fileRef = source ?? threadRef;
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
       return (
         <Suspense fallback={null}>
           <FilePreviewPanel
-            key={`${props.environmentId}:${
+            key={`${fileRef.environmentId}:${
               attachment ? `attachment:${attachment.id}` : files.workspaceRoot
             }`}
-            environmentId={props.environmentId}
+            environmentId={fileRef.environmentId}
             cwd={files.workspaceRoot ?? ""}
             projectName={files.projectName ?? ""}
             projectId={files.projectId}
-            threadRef={threadRef}
-            composerDraftTarget={props.composerDraftTarget}
+            threadRef={fileRef}
+            composerDraftTarget={source ?? props.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}
             openInShortcutEnabled={visible}
@@ -351,10 +362,11 @@ export function RightPanelSurfaceContent(props: {
             folderTrail={surface.folderTrail}
             onPendingChange={files.onPendingChange}
             selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={props.workspaceMutationId}
+            workspaceMutationId={source ? null : props.workspaceMutationId}
           />
         </Suspense>
       );
+      /* fork:end fork-embedded-files */
     }
   }
 }

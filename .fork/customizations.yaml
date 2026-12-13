@@ -11866,3 +11866,21 @@
     - apps/web/src/components/settings/EnvironmentsMapDetails.tsx
   verify:
     - apps/web/src/__fork_guards__/forkLinkAccess.test.ts
+
+- id: fork-embedded-files
+  intent: >
+    A remote thread embedded in a local panel opens markdown and file chips on
+    its own machine. File tabs keep the originating thread through folder
+    navigation and reopen, separate from the host's files at the same path.
+  tier: 4
+  files:
+    - apps/web/src/custom/useEmbeddedFile.ts
+  shadows: []
+  watch:
+    - apps/web/src/rightPanelStore.ts
+    - apps/web/src/closedViewStore.ts
+    - apps/web/src/reopenClosedView.ts
+    - apps/web/src/components/chat/RightPanelSurfaceContent.tsx
+    - apps/web/src/components/RightPanelTabs.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkEmbeddedFiles.browser.test.tsx

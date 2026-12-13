@@ -128,7 +128,15 @@ export async function reopenClosedView(
     case "file":
       if (surface.attachment) panels.openAttachment(ref, surface.attachment);
       else {
-        panels.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
+        /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+        panels.openFile(
+          ref,
+          surface.relativePath,
+          surface.revealLine ?? undefined,
+          "kept",
+          surface.sourceThreadRef,
+        );
+        /* fork:end fork-embedded-files */
         if (typeof surface.folderTrail === "string") {
           panels.navigateFolder(ref, surface.id, surface.relativePath, surface.folderTrail);
         }
