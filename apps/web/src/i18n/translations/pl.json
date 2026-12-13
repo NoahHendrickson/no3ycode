@@ -19124,6 +19124,8 @@
   "0b6c86f601844b68": "Brak powiązanych środowisk",
   "d50466100b38d76a": "Powiąż inny komputer z uruchomionym T3 Code, np. VPS, aby agenci tutaj mogli tam uruchamiać wątki i sterować nimi.",
   "fdcd02243164c727": "Zmień dostęp…",
+  "744733bf46d7060f": "Zmień dostęp",
+  "716cdce5391dd88c": "Ponowne połączenie rozpoczyna nową sesję. Bez pełnego dostępu agenci nie mogą wysyłać wiadomości do istniejących wątków, nawet tych utworzonych za pomocą tego połączenia.",
   "193ef0f7d070bed2": [["via"], " nie udało się pobrać kodu parowania z ", ["target"]],
   "bd3cdefd7c725f7f": "Zamiast tego podaj jego adres i kod parowania z niego.",
   "0e731b3862330fb5": "Nie udało się powiązać środowiska",
@@ -19131,7 +19133,6 @@
   "eb9b861bbe2728a8": ["Powiązano ", ["label"]],
   "f9d267be945341da": ["Nie udało się powiązać ", ["target"], " z powrotem z ", ["source"]],
   "e01e1cfb9b6fd380": ["Powiąż ", ["source"], " z ", ["target"]],
-  "716cdce5391dd88c": "Ponowne połączenie rozpoczyna nową sesję. Bez pełnego dostępu agenci nie mogą wysyłać wiadomości do istniejących wątków, nawet tych utworzonych za pomocą tego połączenia.",
   "bda91b2c8428f104": [
     ["via"],
     " łączy się z ",
@@ -19147,7 +19148,6 @@
     ["source"],
     "."
   ],
-  "744733bf46d7060f": "Zmień dostęp",
   "390b19792f7b1601": [
     "Zapomnić ",
     ["label"],
@@ -19164,6 +19164,7 @@
   "135dc50eb50cd920": "Nie udało się zapomnieć powiązania",
   "130e51beb6cf5aad": "Powiąż środowisko",
   "122c3e355699e69d": "Agenci tutaj będą wtedy mogli uruchamiać wątki tam, wysyłać wiadomości i czekać na nie. Pojawi się w sekcji Autoryzowani klienci w Udostępnianiu i dostępie tamtego środowiska, gdzie można to unieważnić.",
+  "dc9a0b68d101e904": "Już powiązane. Ponowne powiązanie odnawia go z wybranym dostępem.",
   "9920fdb274a59504": "Preferuj",
   "ca272a649715dd4d": "Normalnie",
   "796905c02c52d80b": "Rzadziej",

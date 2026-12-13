@@ -17491,6 +17491,8 @@
   "0b6c86f601844b68": "No linked environments",
   "d50466100b38d76a": "Link another machine running T3 Code, such as a VPS, so agents here can launch and drive threads there.",
   "fdcd02243164c727": "Change access…",
+  "744733bf46d7060f": "Change access",
+  "716cdce5391dd88c": "Linking again starts a new session. Without Full access, agents can’t message existing threads, even those this link started.",
   "193ef0f7d070bed2": [["via"], " could not get a pairing code from ", ["target"]],
   "bd3cdefd7c725f7f": "Enter its address and a pairing code from it instead.",
   "0e731b3862330fb5": "Could not link the environment",
@@ -17498,7 +17500,6 @@
   "eb9b861bbe2728a8": ["Linked ", ["label"]],
   "f9d267be945341da": ["Could not link ", ["target"], " back to ", ["source"]],
   "e01e1cfb9b6fd380": ["Link ", ["source"], " to ", ["target"]],
-  "716cdce5391dd88c": "Linking again starts a new session. Without Full access, agents can’t message existing threads, even those this link started.",
   "bda91b2c8428f104": [
     ["via"],
     " links to ",
@@ -17508,7 +17509,6 @@
   "d7417ba9f3a49bf5": "From Sharing & access there, or t3 pair",
   "6cb06b0b48367329": ["Also link ", ["target"], " back to ", ["source"]],
   "0af6c0790a164197": ["Agents on ", ["target"], " can then work on ", ["source"], " too."],
-  "744733bf46d7060f": "Change access",
   "390b19792f7b1601": [
     "Forget ",
     ["label"],
@@ -17525,6 +17525,7 @@
   "135dc50eb50cd920": "Could not forget the link",
   "130e51beb6cf5aad": "Link an environment",
   "122c3e355699e69d": "Agents here can then launch, message and wait on threads there. It appears under Authorized clients in that environment's Sharing & access, where it can be revoked.",
+  "dc9a0b68d101e904": "Already linked. Linking again renews it with the access you pick.",
   "9920fdb274a59504": "Prefer",
   "ca272a649715dd4d": "Normal",
   "796905c02c52d80b": "Less often",

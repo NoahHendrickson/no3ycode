@@ -131,6 +131,9 @@ import {
   healthLabel,
   healthTone,
 } from "./EnvironmentsMapDetails";
+/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+import { ChangeLinkAccessDialog } from "~/custom/ChangeLinkAccess";
+/* fork:end fork-link-access */
 import { LinkEnvironmentDialog, type LinkEnvironmentPrefill } from "./LinkedEnvironmentsSettings";
 import { LinkSeveralEnvironmentsDialog } from "./LinkSeveralEnvironments";
 import { savedBackendStatus } from "./SavedEnvironmentRows";
@@ -374,7 +377,9 @@ function useFleetLayout(
 interface LinkRequest {
   readonly serial: number;
   readonly environmentId: EnvironmentId;
-  readonly prefill: LinkEnvironmentPrefill;
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  readonly prefill: LinkEnvironmentPrefill | { readonly changeAccess: FleetLinkEdge["link"] };
+  /* fork:end fork-link-access */
   readonly open: boolean;
 }
 
@@ -410,6 +415,10 @@ export function EnvironmentsMap(
   // The machine a search landed on inside a stack, for the stack's list to scroll to.
   const [found, setFound] = useState<string | null>(null);
   const [linkRequest, setLinkRequest] = useState<LinkRequest | null>(null);
+  /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+  const setLinkOpen = (open: boolean) =>
+    setLinkRequest((current) => (current === null ? null : { ...current, open }));
+  /* fork:end fork-link-access */
   const [batchRequest, setBatchRequest] = useState<BatchRequest | null>(null);
   const [dropped, setDropped] = useState<CodeOnlyDrop | null>(null);
   const pairs = fleetTwoWayLinks(graph);
@@ -550,21 +559,42 @@ export function EnvironmentsMap(
           found={found}
           onSelect={select}
           onLinkFrom={(sourceId) => requestLink(sourceId, null)}
+          /* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */
+          onChangeAccess={(edge) => {
+            setDropped(null);
+            setLinkRequest((current) => ({
+              serial: (current?.serial ?? 0) + 1,
+              environmentId: edge.sourceEnvironmentId,
+              open: true,
+              prefill: { changeAccess: edge.link },
+            }));
+          }}
+          /* fork:end fork-link-access */
           onLinkBack={(edge) => requestOneLink(edge.to, edge.from)}
           onToggleStack={toggleStack}
         />
       </SettingsSearchTarget>
+      {/* fork:begin fork-link-access — see .fork/customizations.yaml#fork-link-access */}
       {linkRequest ? (
-        <LinkEnvironmentDialog
-          key={linkRequest.serial}
-          environmentId={linkRequest.environmentId}
-          open={linkRequest.open}
-          prefill={linkRequest.prefill}
-          onOpenChange={(open) =>
-            setLinkRequest((current) => (current === null ? null : { ...current, open }))
-          }
-        />
+        "changeAccess" in linkRequest.prefill ? (
+          <ChangeLinkAccessDialog
+            key={linkRequest.serial}
+            environmentId={linkRequest.environmentId}
+            open={linkRequest.open}
+            link={linkRequest.prefill.changeAccess}
+            onOpenChange={setLinkOpen}
+          />
+        ) : (
+          <LinkEnvironmentDialog
+            key={linkRequest.serial}
+            environmentId={linkRequest.environmentId}
+            open={linkRequest.open}
+            prefill={linkRequest.prefill}
+            onOpenChange={setLinkOpen}
+          />
+        )
       ) : null}
+      {/* fork:end fork-link-access */}
       {batchRequest ? (
         <LinkSeveralEnvironmentsDialog
           key={batchRequest.serial}
