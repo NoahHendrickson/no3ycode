@@ -7,7 +7,6 @@ import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import { useGT } from "gt-react";
 import type { ReactNode } from "react";
 
-import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { cn } from "~/lib/utils";
 import { useUiStateStore } from "~/uiStateStore";
@@ -17,7 +16,8 @@ import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { SidebarChromeButton } from "../SidebarChromeButton";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
-import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
+import { sidebarV2CardStatusFor, type SidebarV2CardTopStatus } from "../sidebarV2CardStatus";
+import { sidebarV2StatusBucketForKind } from "../sidebarV2StatusGrouping";
 import { SidebarV2IconButton } from "../SidebarV2IconButton";
 import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
 import { SidebarV2SectionCaret } from "../SidebarV2SectionLabel";
@@ -43,19 +43,29 @@ interface ListProps {
   readonly renderSprint: (sprint: EnvironmentThreadShell, details: SprintListDetails) => ReactNode;
 }
 
+interface SprintThreadRow {
+  readonly thread: EnvironmentThreadShell;
+  readonly topStatus: SidebarV2CardTopStatus;
+}
+
 export function sprintThreadLists(
   sprints: readonly EnvironmentThreadShell[],
   threads: readonly EnvironmentThreadShell[],
+  localVisits: Readonly<Record<string, string>>,
 ) {
-  const lists = new Map<string, EnvironmentThreadShell[]>();
+  const lists = new Map<string, SprintThreadRow[]>();
   for (const sprint of sprints) lists.set(scopedThreadKey(refOf(sprint)), []);
   for (const thread of threads) {
     if (thread.archivedAt !== null) continue;
     const parent = threadParentOf(thread);
-    if (parent !== null) lists.get(scopedThreadKey(parent))?.push(thread);
+    if (parent === null) continue;
+    const rows = lists.get(scopedThreadKey(parent));
+    if (!rows) continue;
+    const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
+    if (sidebarV2StatusBucketForKind(kind) !== "idle") rows.push({ thread, topStatus });
   }
   for (const rows of lists.values()) {
-    rows.sort((a, b) =>
+    rows.sort(({ thread: a }, { thread: b }) =>
       (b.latestUserMessageAt ?? b.updatedAt).localeCompare(a.latestUserMessageAt ?? a.updatedAt),
     );
   }
@@ -72,7 +82,8 @@ export function SidebarV2SprintList(
     "t3code:fork:sidebar-v2-folded-sprints:v1",
     isKey,
   );
-  const lists = sprintThreadLists(props.sprints, props.threads);
+  const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
+  const lists = sprintThreadLists(props.sprints, props.threads, localVisits);
   return props.sprints.map((sprint, index) => {
     const key = scopedThreadKey(refOf(sprint));
     return (
@@ -96,7 +107,7 @@ export function SidebarV2SprintList(
 function SprintWithThreads(
   props: ListProps & {
     readonly sprint: EnvironmentThreadShell;
-    readonly rows: readonly EnvironmentThreadShell[];
+    readonly rows: readonly SprintThreadRow[];
     readonly collapsed: boolean;
     readonly onToggle: (key: string) => void;
     readonly hasNextProject: boolean;
@@ -107,7 +118,8 @@ function SprintWithThreads(
   const tile = useSprintTileDrawn(sprint);
   const key = scopedThreadKey(refOf(sprint));
   const active = props.activeThreadKey;
-  const childActive = !collapsed && rows.some((row) => scopedThreadKey(refOf(row)) === active);
+  const childActive =
+    !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
   const { onToggle } = props;
   return (
     <>
@@ -147,7 +159,7 @@ function SprintWithThreads(
 function SprintChildren(
   props: Pick<ListProps, "compact" | "onOpen" | "activeThreadKey" | "revealRef"> & {
     readonly host: ScopedThreadRef;
-    readonly rows: readonly EnvironmentThreadShell[];
+    readonly rows: readonly SprintThreadRow[];
     readonly hasNextProject: boolean;
   },
 ) {
@@ -155,7 +167,7 @@ function SprintChildren(
   return (
     <li className={cn("min-w-0 list-none", props.hasNextProject && "pb-3")}>
       <ul className="flex flex-col">
-        {props.rows.map((thread) => {
+        {props.rows.map(({ thread, topStatus }) => {
           const key = scopedThreadKey(refOf(thread));
           const active = key === props.activeThreadKey;
           return (
@@ -166,6 +178,7 @@ function SprintChildren(
             >
               <SprintChild
                 thread={thread}
+                topStatus={topStatus}
                 compact={props.compact}
                 active={active}
                 onOpen={props.onOpen}
@@ -179,20 +192,15 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "onOpen"> & {
-    readonly thread: EnvironmentThreadShell;
-    readonly active: boolean;
-  },
+  props: Pick<ListProps, "compact" | "onOpen"> &
+    SprintThreadRow & {
+      readonly active: boolean;
+    },
 ) {
   const { thread } = props;
   const ref = refOf(thread);
   const provider = useForkThreadProvider(thread);
   const key = scopedThreadKey(ref);
-  const localVisit = useUiStateStore((state) => state.threadLastVisitedAtById[key]);
-  const { topStatus } = resolveSidebarV2CardStatus(thread, {
-    lastVisitedAt: resolveThreadLastVisitedAt(thread.lastVisitedAt, localVisit),
-    wokeAt: null,
-  });
   const prefetch = useThreadIntentPrefetch(ref);
   return (
     <SidebarChromeButton
@@ -226,7 +234,7 @@ function SprintChild(
           SIDEBAR_V2_TRAILING_OFFSET.chromeStatus,
         )}
       >
-        <SidebarV2StatusMark status={topStatus} seed={key} idle="dot" />
+        <SidebarV2StatusMark status={props.topStatus} seed={key} />
       </span>
     </SidebarChromeButton>
   );

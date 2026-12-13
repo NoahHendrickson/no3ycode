@@ -179,8 +179,11 @@ Hover a card to see its project, branch, and model.
 ### Threads under each project
 
 On web and desktop, open **View settings** on the **Projects** header and turn on **Show threads**.
-If you’re using the grid, turn off **Show as grid** first. Click the arrow beside a project name
-to fold or expand its threads. Click a thread to open it. Each device remembers your choices.
+If you’re using the grid, turn off **Show as grid** first. The list shows threads that are working,
+need your attention, or have unread results. To see idle threads, open the project’s **Threads** tab.
+
+Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
+Each device remembers your choices.
 
 <!-- fork:end fork-sprint-thread-list -->
 

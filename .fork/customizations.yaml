@@ -11732,9 +11732,9 @@
 - id: fork-sprint-thread-list
   intent: >
     In the Projects list on web and desktop, Show threads is off by default and saved per device.
-    When on, each smaller project tile heads one foldable list of direct children. Provider icons
-    and titles align with the project, status stays on the right, and only an expanded list adds
-    space before the next project. The grid is unchanged.
+    When on, each smaller project tile heads one foldable list of active, blocked or unread direct
+    children. Provider icons and titles align with the project, status stays on the right, and only
+    an expanded list with visible threads adds space before the next project. The grid is unchanged.
   tier: 4
   files:
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx

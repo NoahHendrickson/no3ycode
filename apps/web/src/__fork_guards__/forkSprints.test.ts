@@ -17,6 +17,7 @@ import {
   FORK_BOT_WORK_TAG_PREFIX,
   FORK_COORDINATOR_TAG,
 } from "@t3tools/shared/forkBotTags";
+import { RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
@@ -122,15 +123,29 @@ const PINNED_RULES = {
 };
 
 describe("fork guard: fork-sprints", () => {
-  it("keeps direct project threads in one activity-ordered list across statuses", () => {
+  it("lists only active, blocked or unread direct project threads in activity order", () => {
     const running = { ...sprintWork, remoteWorking: true, updatedAt: "2026-12-03T10:00:00Z" };
     const asking = {
       ...tagged("ask", ["bot-work:sprint"]),
       hasPendingUserInput: true,
       updatedAt: "2026-12-02T10:00:00Z",
     };
+    const unread = {
+      ...tagged("unread", ["bot-work:sprint"]),
+      latestRun: {
+        runId: RunId.make("done"),
+        status: "completed" as const,
+        requestedAt: null,
+        startedAt: null,
+        completedAt: "2026-12-01T10:00:00Z",
+        assistantMessageId: null,
+      },
+      updatedAt: "2026-12-01T10:00:00Z",
+      lastVisitedAt: "2026-12-01T09:00:00Z",
+    };
+    const read = { ...unread, id: ThreadId.make("read"), lastVisitedAt: unread.updatedAt };
     const nested = {
-      ...sprintWork,
+      ...running,
       lineage: {
         ...sprintWork.lineage,
         relationshipToParent: "subagent" as const,
@@ -139,9 +154,14 @@ describe("fork guard: fork-sprints", () => {
     };
     const lists = sprintThreadLists(
       [sprint],
-      [asking, nested, { ...running, archivedAt: running.updatedAt }, running],
+      [asking, nested, read, { ...running, archivedAt: running.updatedAt }, unread, running],
+      {},
     );
-    expect(lists.get("environment-test:sprint")).toEqual([running, asking]);
+    expect(lists.get("environment-test:sprint")?.map((row) => row.thread)).toEqual([
+      running,
+      asking,
+      unread,
+    ]);
     expect(readSibling("../components/Sidebar.tsx")).toMatch(
       /sidebar-v2-sprint-threads:v1",\s*false/,
     );
