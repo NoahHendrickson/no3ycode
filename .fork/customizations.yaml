@@ -9747,6 +9747,10 @@
     rebuilds its status in the old order from what upstream still computes,
     and the feed's closing status lines are hidden on iPhone so nothing shows
     twice. Syncing stays in the header, which the no3y header keeps.
+    While the thread's machine retries a lost connection, the iPhone status
+    pill names the disconnected machine above the composer, including during
+    manual retries. While a connection warning is visible, cached messages
+    stay readable and the transcript hides the working line and tool animation.
     The Mac's "Resume with less context" notice (fork-resume-compaction-banner)
     replaces upstream's compact-on-next-send there: one 49pt glass pill stacked
     on the composer, above the queued banner, in the thread header bubbles'

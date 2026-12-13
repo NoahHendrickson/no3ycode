@@ -1516,6 +1516,15 @@ function ThreadRouteContent(
           m,
         )}
         connectionError={routeConnectionError}
+        /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+        no3yRetryStatus={
+          routeEnvironmentRuntime?.connectionAwaitingApproval
+            ? "approval"
+            : delayedConnectionLabel === null
+              ? "waiting"
+              : "visible"
+        }
+        /* fork:end no3y-mobile-redesign */
         environmentLabel={selectedEnvironmentConnection?.environmentLabel ?? null}
         feedbackSubmissions={composer.feedbackSubmissions}
         onDismissFeedback={composer.dismissFeedback}

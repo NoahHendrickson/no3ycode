@@ -11,6 +11,7 @@ import {
   no3yFeedStatusCoverage,
 } from "../../../fork/No3yStatusPill";
 import { useThreadPr } from "../../state/use-thread-pr";
+import type { No3yPillStatusInput } from "../../../fork/no3yPillStatus";
 import { NO3Y_NO_STATUS_LINES, no3yPillStatus } from "../../../fork/no3yPillStatus";
 /* fork:end no3y-mobile-redesign */
 /* fork:begin fork-composer-next-step — see .fork/customizations.yaml#fork-composer-next-step */
@@ -317,6 +318,9 @@ export interface ThreadDetailScreenProps {
   readonly syncing?: boolean;
   readonly screenTone: StatusTone;
   readonly connectionError: string | null;
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  readonly no3yRetryStatus?: No3yPillStatusInput["retryStatus"];
+  /* fork:end no3y-mobile-redesign */
   readonly environmentLabel: string | null;
   readonly feedbackSubmissions: ReadonlyArray<CodexFeedbackSubmission>;
   readonly onDismissFeedback: (id: MessageId) => void;
@@ -1108,9 +1112,17 @@ function ThreadDetailBody(
     return null;
   })();
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const [lastConnection, setLastConnection] = useState<No3yPillStatusInput["lastConnection"]>(
+    props.connectionStateLabel === "connected" ? "connected" : "initial",
+  );
   const no3yStatus = no3yBottomNav
     ? no3yPillStatus({
         upstream: floatingStatus,
+        retryStatus: props.no3yRetryStatus ?? "waiting",
+        lastConnection,
+        environmentLabel: props.environmentLabel,
+        onReconnect: props.onReconnectEnvironment,
+        resolve: messages,
         connectionState: props.connectionStateLabel,
         open:
           props.activePendingApproval === null &&
@@ -1139,6 +1151,11 @@ function ThreadDetailBody(
             : null,
       })
     : null;
+  const liveUnavailable = no3yStatus?.kind === "connection";
+  if (no3yBottomNav && (liveUnavailable || props.connectionStateLabel === "connected")) {
+    const next = liveUnavailable ? "unavailable" : "connected";
+    if (next !== lastConnection) setLastConnection(next);
+  }
   // The pull request pill alone keeps the feed clear of the row, as a status does.
   const no3yPullRequest = useThreadPr(no3yPullRequestThread(props.selectedThread, no3yBottomNav));
   /* fork:end no3y-mobile-redesign */
@@ -1902,6 +1919,7 @@ function ThreadDetailBody(
                     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
                     // The no3y pill carries background work and snooze/settle, as on the Mac.
                     statusLines={no3yBottomNav ? NO3Y_NO_STATUS_LINES : statusLines}
+                    liveUnavailable={liveUnavailable}
                     /* fork:end no3y-mobile-redesign */
                     footer={
                       props.missingWorkspace ? (
