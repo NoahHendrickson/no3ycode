@@ -70,6 +70,10 @@ interface ChatHeaderProps {
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  hideProjectBreadcrumb?: boolean;
+  /* fork:end fork-sprint-thread-split */
+
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   parentThreadLink: { threadId: ThreadId; environmentId: EnvironmentId; title: string } | null;
   onOpenThread: (threadId: ThreadId, environmentId: EnvironmentId) => void;
@@ -97,6 +101,9 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadLinkOrigin,
   isServerThread,
   activeProject,
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  hideProjectBreadcrumb,
+  /* fork:end fork-sprint-thread-split */
   parentThreadLink,
   onOpenThread: openRelatedThread,
   /* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns
@@ -304,6 +311,9 @@ export const ChatHeader = memo(function ChatHeader({
            window-pinned ones (upstream: pr-10 beside an open right panel, else pr-24). */
         "pr-2",
         /* fork:end fork-stage-columns */
+        /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+        hideProjectBreadcrumb && "min-w-12 @max-sm/project-header:min-w-8",
+        /* fork:end fork-sprint-thread-split */
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -321,7 +331,9 @@ export const ChatHeader = memo(function ChatHeader({
         {/* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header
             Keep upstream's actionable breadcrumb and thread menu behavior, with
             both project and thread title at 14px regular and no duplicate favicon. */}
-        {activeProject && !isBotThread ? (
+        {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+        {activeProject && !isBotThread && !hideProjectBreadcrumb ? (
+          /* fork:end fork-sprint-thread-split */
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               <SharedTooltipTrigger

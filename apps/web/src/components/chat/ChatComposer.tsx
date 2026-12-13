@@ -197,6 +197,9 @@ import {
 import { useOwnsGlobalInput } from "~/custom/splitThreads/splitPaneContext";
 /* fork:end fork-local-dictation */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+import { SprintSplitSelection } from "~/custom/threadLaunchCards/forkThreadHost";
+/* fork:end fork-sprint-thread-split */
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
 /* fork:end fork-sprints */
 /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
@@ -1536,6 +1539,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const isComposerApprovalState = activePendingApproval !== null;
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      A sprint never makes its owner wait: what they send goes into its running turn. */
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const forkLead = use(SprintSplitSelection) !== null;
+  /* fork:end fork-sprint-thread-split */
   const forkIsSprint = useIsSprintThread(routeKind === "server" ? routeThreadRef : null);
   /* fork:end fork-sprints */
   // A send declines the approvals shown here to redirect the agent, so it steers the waiting
@@ -5229,6 +5235,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                                   showProviderUnavailable
                                   ? gt`Enable a provider in Settings to send a message`
                                   : (offeredPromptSuggestion ??
+                                    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                                    (forkLead && activeThread
+                                      ? gt`Message ${{ title: activeThread.title }}`
+                                      : null) ??
+                                    /* fork:end fork-sprint-thread-split */
                                     /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
                                     /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
                                     "Ask anything")
