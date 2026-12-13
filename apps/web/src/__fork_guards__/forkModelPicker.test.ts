@@ -149,9 +149,10 @@ describe("fork guard: fork-model-picker", () => {
     );
     expect(content).toMatch(/onValueChange=\{\(next\) => \{[^}]*selectScope\(/u);
     // Claude and Codex wear the supplied marks; the rest keep their icon.
-    const glyph = readSibling("../custom/icons/ModelPickerProviderGlyph.tsx");
-    expect(glyph).toContain('[ProviderDriverKind.make("claudeAgent")]: ClaudeCodeMark,');
-    expect(glyph).toContain('[ProviderDriverKind.make("codex")]: CodexMark,');
+    const glyph = readSibling("../custom/icons/providerMarks.tsx");
+    expect(readSibling("../custom/icons/ModelPickerProviderGlyph.tsx")).toContain(
+      "forkProviderMark(entry.driverKind)",
+    );
     expect(glyph).toContain('import codexMarkUrl from "../assets/codex-mark.png";');
     expect(glyph).toContain('className="absolute inset-px" style={CODEX_CLOUD_STYLE}');
     expect(content).toContain("<ModelPickerProviderGlyph");

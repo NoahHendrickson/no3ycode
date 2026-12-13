@@ -16,7 +16,10 @@ fi
 destination="$module/vendor/enrm"
 stamp="$destination/.tarball"
 icons="$mobile/assets"
-fingerprint="$(basename "$tarball") highlight math icons chips"
+# fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks
+marks=("$mobile/fork/assets/provider-mascot.png" "$mobile/fork/assets/provider-cloud.png")
+fingerprint="$(basename "$tarball") highlight math icons chips $(cksum "${marks[@]}")"
+# fork:end fork-provider-marks
 if [[ -f "$stamp" && -d "$module/vendor/icons/link-icons" && -d "$module/vendor/icons/file-icons" && -d "$module/vendor/icons/context-chip-icons" && "$(cat "$stamp")" == "$fingerprint" ]]; then
   exit 0
 fi
@@ -33,4 +36,7 @@ node "$destination/vendor-ratex.mjs" \
 mkdir -p "$module/vendor/icons"
 rm -rf "$module/vendor/icons/link-icons" "$module/vendor/icons/file-icons" "$module/vendor/icons/context-chip-icons"
 cp -R "$icons/link-icons" "$icons/file-icons" "$icons/context-chip-icons" "$module/vendor/icons/"
+# fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks
+cp "${marks[@]}" "$module/vendor/icons/context-chip-icons/"
+# fork:end fork-provider-marks
 echo "$fingerprint" > "$stamp"

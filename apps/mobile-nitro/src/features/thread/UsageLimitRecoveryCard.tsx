@@ -176,7 +176,9 @@ export function UsageLimitRecoveryCard(props: {
     >
       {chatGptLimit ? (
         <View layout={{ paddingTop: 2 }}>
-          <ProviderIcon driver="codex" size={16} />
+          {/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */}
+          <ProviderIcon driver="openai" size={16} />
+          {/* fork:end fork-provider-marks */}
         </View>
       ) : null}
       <View layout={{ flex: 1, gap: 4 }}>

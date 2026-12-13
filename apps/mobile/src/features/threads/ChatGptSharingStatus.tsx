@@ -29,7 +29,9 @@ export function ChatGptSharingStatus({ provider }: { provider: ServerProvider | 
           );
         }}
       >
-        <ProviderIcon provider="codex" size={14} />
+        {/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */}
+        <ProviderIcon provider="openai" size={14} />
+        {/* fork:end fork-provider-marks */}
         <Text className="text-xs text-foreground-muted">
           <T>Using ChatGPT plan</T>
         </Text>

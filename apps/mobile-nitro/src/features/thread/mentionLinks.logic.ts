@@ -2,6 +2,9 @@ import {
   collectComposerModelMentions,
   formatComposerModelMention,
 } from "@t3tools/client-runtime/composer-model-mentions";
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { forkProviderMark } from "@t3tools/client-runtime/state/provider-instance-display";
+/* fork:end fork-provider-marks */
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 
 import { type MarkdownLinkEntry, markdownLinkPill } from "../markdown/markdownDocument.ts";
@@ -204,14 +207,18 @@ export function mentionLinksJson(
   }
   for (const model of models) {
     const chip = Object.hasOwn(PROVIDER_CHIPS, model.driver) ? PROVIDER_CHIPS[model.driver] : null;
+    /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+    const mark = forkProviderMark(model.driver);
+    /* fork:end fork-provider-marks */
     const color = look.color(chip?.accent);
     entries.push({
       url: model.source,
       color,
       ...font,
-      icon: chip ? `context-chip-icons/provider-${model.driver}.png` : MODEL_CHIP_ICON,
-      // A logo with its own accent keeps its colors.
-      ...(chip?.accent === undefined ? { iconTint: color } : {}),
+      /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+      icon: chip ? `context-chip-icons/provider-${mark ?? model.driver}.png` : MODEL_CHIP_ICON,
+      ...(!mark && chip?.accent === undefined ? { iconTint: color } : {}),
+      /* fork:end fork-provider-marks */
       pill: markdownLinkPill(model.label),
     });
   }
