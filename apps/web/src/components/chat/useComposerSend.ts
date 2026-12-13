@@ -475,6 +475,9 @@ export function useComposerSend(input: ComposerSendInput) {
       readonly prompt: string;
       readonly sendContext: ReturnType<NonNullable<ComposerHandleRef["current"]>["getSendContext"]>;
     },
+    /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+    onQueued?: (messageId: ReturnType<typeof newMessageId>) => void,
+    /* fork:end fork-double-enter-steer */
   ) => {
     e?.preventDefault();
     // What the user pressed send on; uploads below can take a while, and a redirect must not
@@ -1550,6 +1553,9 @@ export function useComposerSend(input: ComposerSendInput) {
     /* fork:begin fork-composer-next-step — see .fork/customizations.yaml#fork-composer-next-step */
     onOwnerTurnDispatched?.(promptAtSend);
     /* fork:end fork-composer-next-step */
+    /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+    if (shouldQueueBehindActiveRun) onQueued?.(messageIdForSend);
+    /* fork:end fork-double-enter-steer */
     setThreadError(threadIdForSend, null);
     if (expiredTerminalContextCount > 0) {
       const toastCopy = buildExpiredTerminalContextToastCopy(

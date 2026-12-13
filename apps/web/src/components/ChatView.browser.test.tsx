@@ -1,6 +1,11 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+  type OrchestrationV2ProviderSession,
+  type OrchestrationV2ProviderTurn,
+  RunAttemptId,
+  /* fork:end fork-double-enter-steer */
   NodeId,
   ORCHESTRATION_V2_WS_METHODS,
   RunId,
@@ -614,6 +619,115 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   await expect.element(page.getByText("Failed prompt")).not.toBeInTheDocument();
   expect(editor.element().textContent).toContain("Next draft");
 });
+
+/* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+it.each([
+  { gap: 200, status: "running", expected: 1 },
+  { gap: 500, status: "running", expected: 0 },
+  { gap: 200, status: "waiting", expected: 0 },
+  { gap: 200, status: "between attempts", expected: 0 },
+  { gap: 200, status: "held key", expected: 0 },
+])(
+  "double Enter with a $gap ms gap and a $status turn when the queue acknowledges",
+  async ({ gap, status, expected }) => {
+    const history = threadWithHistory("double-enter", 2);
+    const active = {
+      ...history.runs[0]!,
+      activeAttemptId: RunAttemptId.make("active-attempt"),
+      status: "running" as const,
+      completedAt: null,
+    };
+    const older = { ...history.runs[1]!, status: "queued" as const, completedAt: null };
+    using _environment = installFakeEnvironment([{ ...history, runs: [active, older] }], {
+      acceptCommands: true,
+      holdCommand: (command) => command.type === "queued-message.promote-to-steer",
+    });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      followUpBehavior: "queue",
+      onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    });
+    const router = getRouter(
+      createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${history.id}`] }),
+    );
+    await router.load();
+    await using _app = await render(<AppRoot router={router} />, {
+      // AppRoot brings its own router.
+      router: false,
+    });
+    const editor = page.getByTestId("composer-editor");
+    await userEvent.click(editor);
+    await act(() =>
+      emitThreadEvent(history.id, {
+        type: "provider-session.attached",
+        payload: {
+          id: "steering-session",
+          status: "running",
+          capabilities: { turns: { supportsActiveSteering: true }, sessions: {} },
+        } as OrchestrationV2ProviderSession,
+      }),
+    );
+    if (status !== "between attempts") {
+      await act(() =>
+        emitThreadEvent(history.id, {
+          type: "provider-turn.updated",
+          payload: {
+            id: "provider-turn",
+            runAttemptId: active.activeAttemptId,
+            status: "running",
+          } as OrchestrationV2ProviderTurn,
+        }),
+      );
+    }
+    await insertText("Steer this one");
+    await expect.element(page.getByRole("button", { name: "Queue message" })).toBeVisible();
+    const enter = (at: number, repeat = false) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        code: "Enter",
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      editor.element().dispatchEvent(event);
+    };
+    enter(100);
+    enter(100 + gap, status === "held key");
+    const sends = () =>
+      dispatchedCommands().filter((command) => command.type === "message.dispatch");
+    const steers = () =>
+      dispatchedCommands().filter((command) => command.type === "queued-message.promote-to-steer");
+    await vi.waitFor(() => expect(sends()).toHaveLength(1));
+    expect(sends()[0]?.dispatchMode.type).toBe("queue_after_active");
+    expect(steers()).toHaveLength(0);
+    const queued = {
+      ...older,
+      ordinal: 3,
+      id: RunId.make("just-queued"),
+      userMessageId: sends()[0]!.messageId,
+    };
+    if (status === "waiting") {
+      await act(() =>
+        emitThreadEvent(history.id, { type: "run.updated", payload: { ...active, status } }),
+      );
+    }
+    await act(() => emitThreadEvent(history.id, { type: "run.created", payload: queued }));
+    if (expected) {
+      await vi.waitFor(() =>
+        expect(steers()[0]).toMatchObject({ queuedRunId: queued.id, targetRunId: active.id }),
+      );
+      await rejectPendingCommand("Turn ended.");
+      await expect.element(page.getByText("Could not send queued message")).toBeVisible();
+    }
+    await expect
+      .element(page.getByRole("button", { name: "Edit queued message" }).nth(1))
+      .toBeEnabled();
+    expect(steers()).toHaveLength(expected);
+    expect(sends()).toHaveLength(1);
+  },
+);
+/* fork:end fork-double-enter-steer */
 
 it("Enter on an empty prompt resumes an interrupted thread", async () => {
   const history = threadWithHistory("interrupted", 1);

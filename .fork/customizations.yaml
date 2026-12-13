@@ -7695,6 +7695,26 @@
   verify:
     - apps/web/src/custom/landingDraft.test.ts
 
+- id: fork-double-enter-steer
+  intent: >
+    On web and desktop, when plain Enter queues a follow-up, a second Enter
+    within 350 ms steers just that message into the same running turn.
+    Match by message id even if the queued run arrives after the second key.
+  tier: 4
+  files:
+    - apps/web/src/custom/useDoubleEnterSteer.ts
+    - apps/web/src/custom/ForkQueuedRunsBanner.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ChatComposer.tsx
+    - apps/web/src/components/chat/useComposerSend.ts
+    - apps/web/src/components/ChatView.browser.test.tsx
+    - docs/user/composer.md
+  verify:
+    - apps/web/src/__fork_guards__/forkQueuedRunsBanner.test.ts
+    - apps/web/src/components/ChatView.browser.test.tsx
+
 - id: fork-queued-runs-banner
   intent: >
     Queued messages show as the collapsible "Queued · N" banner attached above

@@ -81,3 +81,12 @@ describe("fork-queued-runs-banner", () => {
     expect(threadCommands).toContain("reorderQueuedRun: createEnvironmentCommand(runtime, {");
   });
 });
+
+describe("fork-double-enter-steer", () => {
+  it("routes the new message through the banner's checked Steer action", () => {
+    expect(composer).toContain('from "~/custom/useDoubleEnterSteer"');
+    expect(chatView).toContain("forkSteerQueuedRun=");
+    expect(banner).toContain("steerRun(queuedRunId, targetRunId)");
+    expect(banner).toContain("useAtomCommand(threadEnvironment.promoteQueuedRun)");
+  });
+});

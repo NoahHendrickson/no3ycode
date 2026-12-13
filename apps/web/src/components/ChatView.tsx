@@ -437,8 +437,7 @@ import {
   shouldShowThreadErrorBanner,
 } from "./chat/ThreadErrorBanner";
 /* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */
-import type { QueuedRunsControlHandle } from "./chat/QueuedRunsControl";
-import { ForkQueuedRunsBanner } from "~/custom/ForkQueuedRunsBanner";
+import { ForkQueuedRunsBanner, type ForkQueuedRunsHandle } from "~/custom/ForkQueuedRunsBanner";
 /* fork:end fork-queued-runs-banner */
 import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullRequest";
 import { useProactivePanels } from "../hooks/useProactivePanels";
@@ -2436,7 +2435,12 @@ export default function ChatView(props: ChatViewProps) {
     }
   };
   const sendAppMessageStable = useStableCallback(sendAppMessage);
-  const queuedRunsControlRef = useRef<QueuedRunsControlHandle>(null);
+  /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+  const queuedRunsControlRef = useRef<ForkQueuedRunsHandle>(null);
+  const steerQueuedRun = useStableCallback<Parameters<ForkQueuedRunsHandle["steerRun"]>, void>(
+    (queuedRunId, targetRunId) => queuedRunsControlRef.current?.steerRun(queuedRunId, targetRunId),
+  );
+  /* fork:end fork-double-enter-steer */
   const steerNextQueuedMessage = (repeat = false) =>
     routeKind !== "draft" && queuedRunsControlRef.current?.steerNext(repeat) === true;
   const steerNextQueuedMessageStable = useStableCallback(steerNextQueuedMessage);
@@ -5073,6 +5077,9 @@ export default function ChatView(props: ChatViewProps) {
                                 onPageScrollRelease={onComposerPageScrollReleaseStable}
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
+                                /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+                                forkSteerQueuedRun={steerQueuedRun}
+                                /* fork:end fork-double-enter-steer */
                                 onSteerNextQueuedMessage={steerNextQueuedMessageStable}
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}

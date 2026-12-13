@@ -424,6 +424,11 @@ import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 // Upstream imports ComposerControlsBar here; the shell's slots render those controls instead.
 /* fork:end fork-composer-shell */
+/* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+import type { ForkQueuedRunsHandle } from "~/custom/ForkQueuedRunsBanner";
+import { queueEnterTimestamp, useDoubleEnterSteer } from "~/custom/useDoubleEnterSteer";
+import type { MessageId } from "@t3tools/contracts";
+/* fork:end fork-double-enter-steer */
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
@@ -630,13 +635,12 @@ export interface ChatComposerProps {
     | undefined;
 
   onCompactContext: () => void;
-  onSend: (
-    e?: { preventDefault: () => void },
-    dispatchMode?: ComposerDispatchMode,
-    submissionIntent?: ComposerSubmissionIntent,
-  ) => void;
+  /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+  forkSteerQueuedRun: ForkQueuedRunsHandle["steerRun"];
+  captureDetachedSend?: () => ChatComposerProps["onSend"];
+  /* fork:end fork-double-enter-steer */
   onSteerNextQueuedMessage: () => boolean;
-  captureDetachedSend?: () => (
+  onSend: (
     e?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
     submissionIntent?: ComposerSubmissionIntent,
@@ -648,6 +652,9 @@ export interface ChatComposerProps {
       readonly prompt: string;
       readonly sendContext: ReturnType<ChatComposerHandle["getSendContext"]>;
     },
+    /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+    onQueued?: (messageId: MessageId) => void,
+    /* fork:end fork-double-enter-steer */
   ) => void;
   onResume: () => void;
   onInterrupt: () => void;
@@ -2685,6 +2692,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return hasMessageToSend;
   };
 
+  /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+  const freshSessionArmed = useFreshSessionArmed(scopedThreadKey(routeThreadRef));
+  const doubleEnter = useDoubleEnterSteer({
+    threadRef: routeThreadRef,
+    runs: activeThreadRuns,
+    steerQueuedRun: props.forkSteerQueuedRun,
+    enabled:
+      phase === "running" &&
+      canSteer &&
+      followUpBehavior === "queue" &&
+      !activePendingProgress &&
+      !isEditingQueuedMessage &&
+      !freshSessionArmed &&
+      !voiceInputActive,
+  });
+  /* fork:end fork-double-enter-steer */
   const submitComposerRef = useRef<
     (
       dispatchMode?: ComposerDispatchMode,
@@ -2698,6 +2721,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     submissionIntent?: ComposerSubmissionIntent,
     options?: {
       readonly afterDictation?: boolean;
+      /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+      readonly queueEnterAt?: number | undefined;
+      /* fork:end fork-double-enter-steer */
       readonly fromShortcut?: boolean;
       readonly ctrlEnter?: boolean;
     },
@@ -2778,6 +2804,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       event?.preventDefault();
       return false;
     }
+    /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+    const queueEnterAt = options?.queueEnterAt;
+    const draftIsEmpty =
+      !activePendingProgress &&
+      !isEditingQueuedMessage &&
+      promptRef.current.trim().length === 0 &&
+      !composerDraftHasUserContent(getComposerDraft(composerDraftTarget)) &&
+      countPreparingComposerImages(attachmentTargetKey) === 0;
+    if (
+      queueEnterAt !== undefined &&
+      (composerSendHeld || draftIsEmpty) &&
+      doubleEnter.steer(queueEnterAt, composerSendHeld)
+    )
+      return true;
+    /* fork:end fork-double-enter-steer */
     if (composerSendHeld) {
       event?.preventDefault();
       return false;
@@ -2815,11 +2856,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         (submissionIntent === "alternate" &&
           (dispatchMode === "steer" ||
             (options.ctrlEnter === true && !isMacPlatform(navigator.platform))))) &&
-      !activePendingProgress &&
-      !isEditingQueuedMessage &&
-      promptRef.current.trim().length === 0 &&
-      !composerDraftHasUserContent(getComposerDraft(composerDraftTarget)) &&
-      countPreparingComposerImages(attachmentTargetKey) === 0 &&
+      /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+      draftIsEmpty &&
+      /* fork:end fork-double-enter-steer */
       onSteerNextQueuedMessage()
     ) {
       return true;
@@ -2851,6 +2890,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               canSteer,
             }),
           submissionIntent,
+          /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+          undefined,
+          undefined,
+          queueEnterAt === undefined || draftIsEmpty
+            ? undefined
+            : doubleEnter.track(queueEnterAt, messageHasPreparingImages),
+          /* fork:end fork-double-enter-steer */
         );
         return !providerInputRejectedRef.current;
       },
@@ -2994,7 +3040,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activeThreadRuns,
   );
   // After /clear the next message starts a fresh session that cannot see what the suggestion refers to.
-  const freshSessionArmed = useFreshSessionArmed(scopedThreadKey(routeThreadRef));
   // Offered only where the default placeholder would show, so it never hides a pending question.
   const offeredPromptSuggestion =
     phase !== "running" &&
@@ -3060,6 +3105,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       applyPromptReplacement,
       submitComposer: (submitEvent, mode, intent) =>
         submitComposer(submitEvent, mode, intent, {
+          /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+          queueEnterAt: queueEnterTimestamp(event, mode, intent),
+          /* fork:end fork-double-enter-steer */
           fromShortcut: true,
           ctrlEnter:
             event.key === "Enter" &&
@@ -4614,6 +4662,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
     },
   );
+  /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+  const forkAlternateSendShortcutLabel =
+    doubleEnter.available &&
+    !composerRequiresModifier(settings.sendShortcut, prompt) &&
+    !isSoftwareKeyboardOpen
+      ? [alternateSendShortcutLabel, "↵↵"].filter(Boolean).join(" / ")
+      : alternateSendShortcutLabel;
+  /* fork:end fork-double-enter-steer */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      A new-thread draft's Coordinator toggle, beside attach; not on the collapsed phone pill. */
   const forkCoordinatorToggle =
@@ -4654,7 +4710,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         runId={activeThread?.runtime?.activeRunId ?? null}
         followUpBehavior={followUpBehavior}
         canSteer={canSteer}
-        alternateShortcutLabel={alternateSendShortcutLabel}
+        /* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+        alternateShortcutLabel={forkAlternateSendShortcutLabel}
+        /* fork:end fork-double-enter-steer */
         voiceInputActive={voiceInputActive}
         isSendBusy={isSendBusy}
         isSendHeld={composerSendHeld}
