@@ -9,8 +9,10 @@ import { reopenClosedView } from "../reopenClosedView";
 import ChatMarkdown from "../components/ChatMarkdown";
 import { RightPanelSurfaceContent } from "../components/chat/RightPanelSurfaceContent";
 import {
+  fileSurfaceKey,
   hostRightPanel,
   selectActiveRightPanelSurface,
+  selectThreadRightPanelState,
   useRightPanelStore,
 } from "../rightPanelStore";
 
@@ -59,6 +61,7 @@ vi.mock("../state/projects", async (original) => {
 it("reads Windows links from the embedded thread even after it leaves the Mac panel", async () => {
   readFile.mockClear();
   useRightPanelStore.setState({ byThreadKey: {} });
+  useRightPanelStore.getState().open(host, "files");
   const unhost = hostRightPanel(remote, host);
   const path = "C:/Users/alice/review/look-at-settings.cmd";
   const other = String.raw`C:\Users\alice\review\other.cmd`;
@@ -81,9 +84,15 @@ it("reads Windows links from the embedded thread even after it leaves the Mac pa
     unhost();
   }
   const store = useRightPanelStore.getState();
+  expect(selectThreadRightPanelState(store.byThreadKey, host).surfaces).toContainEqual({
+    kind: "files",
+    id: "files",
+  });
+  store.reconcileFileSurfaces(host, false);
+  expect(active()).toMatchObject({ relativePath: path, sourceThreadRef: remote });
   store.closeSurface(host, active()!.id);
   await reopenClosedView(useClosedViewStore.getState().entries[0]!, {
-    workspaceAvailable: true,
+    workspaceAvailable: false,
     openPreview: vi.fn(),
   });
   const surface = active();
@@ -132,6 +141,11 @@ it("keeps a local preview temporary when the remote thread edits the same relati
   const store = useRightPanelStore.getState();
   const unhost = hostRightPanel(remote, host);
   try {
+    store.openFile(remote, "C:/", undefined, "preview");
+    store.keepFile(host, fileSurfaceKey("C:/", remote));
+    expect(
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, host),
+    ).not.toHaveProperty("tabMode");
     store.openFile(remote, "README.md");
     store.openFile(host, "README.md", undefined, "preview");
     store.keepFile(remote, "README.md");

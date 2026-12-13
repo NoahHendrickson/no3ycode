@@ -117,7 +117,10 @@ export async function reopenClosedView(
   const surface = view.surface;
   if (
     !options.workspaceAvailable &&
-    (surface.kind === "files" || (surface.kind === "file" && !surface.attachment))
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+    (surface.kind === "files" ||
+      (surface.kind === "file" && !surface.attachment && !surface.sourceThreadRef))
+    /* fork:end fork-embedded-files */
   )
     return false;
   switch (surface.kind) {

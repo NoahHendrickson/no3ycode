@@ -11882,5 +11882,8 @@
     - apps/web/src/reopenClosedView.ts
     - apps/web/src/components/chat/RightPanelSurfaceContent.tsx
     - apps/web/src/components/RightPanelTabs.tsx
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/files/FilePreviewPanel.tsx
+    - apps/web/src/browser/openFileInPreview.ts
   verify:
     - apps/web/src/__fork_guards__/forkEmbeddedFiles.browser.test.tsx

@@ -1349,10 +1349,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               return upsertSurface(current, singletonSurface("files"));
             }
             const relativePath = normalizeWorkspaceFilePath(requestedPath);
-            const withoutStandaloneExplorer = current.surfaces.filter(
-              (surface) => surface.kind !== "files",
-            );
             /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+            const withoutStandaloneExplorer = sourceThreadRef
+              ? current.surfaces
+              : current.surfaces.filter((surface) => surface.kind !== "files");
             const surfaceId = `file:${fileSurfaceKey(relativePath, sourceThreadRef)}` as const;
             /* fork:end fork-embedded-files */
             const existing = withoutStandaloneExplorer.find(
@@ -1398,7 +1398,8 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             `file:${fileSurfaceKey(normalizeWorkspaceFilePath(requestedPath), origin)}` as const;
           const existing = state.byThreadKey[threadKey]?.surfaces.find(
             (surface): surface is FileSurface & { tabMode: "preview" } =>
-              surface.id === surfaceId && isPreviewFileSurface(surface),
+              isPreviewFileSurface(surface) &&
+              (surface.id === surfaceId || (surface.id === `file:${requestedPath}` && !origin)),
           );
           /* fork:end fork-embedded-files */
           if (!existing) return state;
@@ -1432,9 +1433,11 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 const kept = keepSource ? [source] : [];
                 return existing ? kept : [...kept, target];
               }
-              return !existing && target.kind === "file" && surface.kind === "files"
+              /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+              return !origin && !existing && target.kind === "file" && surface.kind === "files"
                 ? []
                 : [surface];
+              /* fork:end fork-embedded-files */
             });
             return { ...current, isOpen: true, activeSurfaceId: target.id, surfaces };
           }),
@@ -1661,7 +1664,11 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             const surfaces = current.surfaces.filter(
               (surface) =>
                 surface.kind !== "files" &&
-                (surface.kind !== "file" || surface.attachment !== undefined),
+                /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+                (surface.kind !== "file" ||
+                  surface.attachment !== undefined ||
+                  surface.sourceThreadRef !== undefined),
+              /* fork:end fork-embedded-files */
             );
             if (surfaces.length === current.surfaces.length) return current;
             const activeStillExists = surfaces.some(

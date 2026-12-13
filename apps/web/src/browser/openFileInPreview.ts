@@ -112,6 +112,9 @@ export async function openUrlInPreview<E>(input: {
 
 export async function openFileInPreview<AssetError, PreviewError>(input: {
   readonly threadRef: ScopedThreadRef;
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  readonly panelRef?: ScopedThreadRef | undefined;
+  /* fork:end fork-embedded-files */
   readonly filePath: string;
   readonly workspaceRoot: string | undefined;
   readonly httpBaseUrl: string;
@@ -135,7 +138,9 @@ export async function openFileInPreview<AssetError, PreviewError>(input: {
       ),
     );
   }
-  const hostRef = rightPanelHostRef(input.threadRef);
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  const hostRef = input.panelRef ?? rightPanelHostRef(input.threadRef);
+  /* fork:end fork-embedded-files */
   const insideWorkspace =
     mediaFileReference(input.filePath, input.workspaceRoot).relativePath !== undefined;
   const assetResult = await input.createAssetUrl({

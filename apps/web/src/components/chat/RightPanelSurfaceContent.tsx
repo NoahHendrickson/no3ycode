@@ -14,6 +14,8 @@ import type {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
 /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+import { T } from "gt-react";
+import { useEnvironmentShellStatus } from "~/state/shell";
 import { useEmbeddedFile } from "~/custom/useEmbeddedFile";
 /* fork:end fork-embedded-files */
 import { LinkedThreadPane } from "./LinkedThreadPane";
@@ -125,6 +127,7 @@ export function RightPanelSurfaceContent(props: {
   /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
   const source = surface?.kind === "file" ? surface.sourceThreadRef : undefined;
   const files = useEmbeddedFile(source, threadRef, props.files);
+  const sourceStatus = useEnvironmentShellStatus(source?.environmentId ?? null);
   if (surface === null) return null;
   /* fork:end fork-embedded-files */
   switch (surface.kind) {
@@ -329,7 +332,16 @@ export function RightPanelSurfaceContent(props: {
     case "files":
     case "file": {
       /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
-      if (!files) return null;
+      if (!files)
+        return (
+          <p className="p-3 text-xs text-muted-foreground">
+            {sourceStatus === "live" ? (
+              <T>This thread is no longer available.</T>
+            ) : (
+              gt`Environment is not connected.`
+            )}
+          </p>
+        );
       const fileRef = source ?? threadRef;
       const attachment = surface.kind === "file" ? surface.attachment : undefined;
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
@@ -344,6 +356,7 @@ export function RightPanelSurfaceContent(props: {
             projectName={files.projectName ?? ""}
             projectId={files.projectId}
             threadRef={fileRef}
+            panelRef={source ? threadRef : undefined}
             composerDraftTarget={source ?? props.composerDraftTarget}
             keybindings={props.keybindings}
             availableEditors={files.availableEditors}
@@ -362,7 +375,9 @@ export function RightPanelSurfaceContent(props: {
             folderTrail={surface.folderTrail}
             onPendingChange={files.onPendingChange}
             selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={source ? null : props.workspaceMutationId}
+            workspaceMutationId={
+              source ? (files.sourceMutationId ?? null) : props.workspaceMutationId
+            }
           />
         </Suspense>
       );
