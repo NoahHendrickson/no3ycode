@@ -8912,8 +8912,9 @@
     finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
     The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
-    asks in a native alert. Its chip is a pill in the row above the composer (No3yWaiting). There a
-    thread's question or approval opens the thread instead of being answered in the card, whose text
+    asks in a native alert. Its chip is a pill in the row above the composer (No3yWaiting).
+    Only "Pick next step" uses a checklist in place of the attention dot. A question or approval
+    opens its thread instead of being answered in the card, whose text
     field would sit under the keyboard. The row that carries a thread's offer there is its launch row, or the
     latest finished report of a thread not launched there. No merge cards there, so nothing
     overrides it. Both apps send through client-runtime sendForkNextStep: "Sending…" until the

@@ -17,6 +17,7 @@ import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import GitMergeIcon from "@hugeicons/core-free-icons/GitMergeIcon";
 import Globe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
 import Layers01Icon from "@hugeicons/core-free-icons/Layers01Icon";
+import ListChecksIcon from "@hugeicons/core-free-icons/ListChecksIcon";
 import Queue01Icon from "@hugeicons/core-free-icons/Queue01Icon";
 import PuzzleIcon from "@hugeicons/core-free-icons/PuzzleIcon";
 import Robot01Icon from "@hugeicons/core-free-icons/Robot01Icon";
@@ -323,7 +324,11 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
               onPress={waiting.onPress}
               palette={palette}
             >
-              <NeedsYouDot palette={palette} />
+              {waiting.isNextStep ? (
+                <HugeIcon icon={ListChecksIcon} size={ICON_SIZE} color={palette.foreground} />
+              ) : (
+                <NeedsYouDot palette={palette} />
+              )}
               <PillText color={palette.foreground}>{waiting.label}</PillText>
             </Pill>
           )}
