@@ -249,9 +249,8 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "86cc7be4a9d40249",
-    "node": null,
-    "reason": "Kit frame 318:655 draws these cards and its Approval card (318:654) is the question-card approval since 2026-12-09, but its Question card (321:626) still has no minimize chevron and its Status chip (321:869) no Answer question kind"
+    "hash": "1232df03d8146af8",
+    "node": "321:781"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
     "hash": "e867fdbc9b006d16",

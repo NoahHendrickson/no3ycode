@@ -105,12 +105,16 @@ function queuedImageResources(projection: ThreadQueueProjection | undefined) {
   );
 }
 
+export interface ForkQueuedRunsHandle extends QueuedRunsControlHandle {
+  steerRun: (queuedRunId: RunId, targetRunId: RunId) => void;
+}
+
 /** The collapsible "Queued" banner attached above the composer, with drag-to-reorder. */
 export function ForkQueuedRunsBanner({
   ref,
   ...props
 }: {
-  readonly ref?: Ref<QueuedRunsControlHandle>;
+  readonly ref?: Ref<ForkQueuedRunsHandle>;
   readonly steerShortcut?: KeybindingShortcut | null;
   readonly editShortcutLabel?: string | null;
   readonly environmentId: EnvironmentId;
@@ -281,6 +285,19 @@ export function ForkQueuedRunsBanner({
   };
 
   useImperativeHandle(ref, () => ({
+    steerRun(queuedRunId, targetRunId) {
+      const item = queued.find(({ run }) => run.id === queuedRunId);
+      if (
+        activeRun?.id !== targetRunId ||
+        activeRun.status !== "running" ||
+        !item ||
+        item.run.id === props.editingRunId ||
+        busyRunId !== null ||
+        !canSendRun(item.run.freshContext === true, item.stopBlocksPromotion)
+      )
+        return;
+      void sendQueuedMessage(item.run.id);
+    },
     steerNext(repeat) {
       const next = queued[0];
       if (!next) return optimisticQueued.length > 0;

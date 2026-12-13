@@ -1,30 +1,53 @@
 import { resolveActiveThreadRun } from "@t3tools/client-runtime/state/thread-workflows";
 import type { MessageId, OrchestrationV2Run, RunId, ScopedThreadRef } from "@t3tools/contracts";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
-import { threadEnvironment } from "~/state/threads";
-import { useOrchestrationCommand } from "~/state/use-orchestration-command";
+import type { ComposerSubmissionIntent } from "~/composer-logic";
+import type { ComposerDispatchMode } from "@t3tools/client-runtime/state/composer-dispatch";
 
 interface QueuedEnter extends ScopedThreadRef {
   readonly targetRunId: RunId;
   readonly at: number;
-  messageId?: MessageId;
-  requested: boolean;
+  readonly messageId?: MessageId;
+  readonly requested: boolean;
 }
 
-export function useDoubleEnterSteer(
-  { environmentId, threadId }: ScopedThreadRef,
-  enabled: boolean,
-  runs: ReadonlyArray<OrchestrationV2Run>,
+export function queueEnterTimestamp(
+  event: KeyboardEvent,
+  mode: ComposerDispatchMode,
+  intent: ComposerSubmissionIntent,
 ) {
+  return mode === "queue" &&
+    intent === "foreground" &&
+    event.key === "Enter" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !event.repeat
+    ? event.timeStamp
+    : undefined;
+}
+
+export function useDoubleEnterSteer({
+  enabled,
+  threadRef: { environmentId, threadId },
+  runs,
+  steerQueuedRun,
+}: {
+  enabled: boolean;
+  threadRef: ScopedThreadRef;
+  runs: ReadonlyArray<OrchestrationV2Run>;
+  steerQueuedRun: (queuedRunId: RunId, targetRunId: RunId) => void;
+}) {
   const active = enabled ? resolveActiveThreadRun({ runs }) : null;
   const targetRunId = active?.status === "running" ? active.id : undefined;
   const pending = useRef<QueuedEnter | null>(null);
-  const promote = useOrchestrationCommand(threadEnvironment.promoteQueuedRun);
 
   const tryPromote = () => {
     const enter = pending.current;
     if (!enter) return;
+    // The composer stays mounted across threads, and run ids are local to an environment.
     if (
       enter.environmentId !== environmentId ||
       enter.threadId !== threadId ||
@@ -37,28 +60,35 @@ export function useDoubleEnterSteer(
     const run = runs.find((item) => item.userMessageId === enter.messageId);
     if (!run) return;
     pending.current = null;
-    if (run.status !== "queued" || run.freshContext) return;
-    void promote({ environmentId, input: { threadId, queuedRunId: run.id, targetRunId } });
+    if (run.status === "queued") steerQueuedRun(run.id, targetRunId);
   };
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the second Enter can arrive before the server assigns the queued run id
-  useLayoutEffect(tryPromote, [tryPromote]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the server can assign the queued run id after the second press
+  useEffect(tryPromote);
 
   return {
     available: targetRunId !== undefined,
-    track(at: number) {
+    track(at: number, preparingImages: boolean) {
       if (!targetRunId) return undefined;
-      // A send held for image compression can receive both presses before it has an id.
-      const enter: QueuedEnter = { at, environmentId, threadId, targetRunId, requested: false };
-      pending.current = enter;
-      return (id: MessageId) => {
-        enter.messageId = id;
+      const enter = { at, environmentId, threadId, targetRunId, requested: false };
+      // Only a held send needs to recognize a second press before it queues.
+      if (preparingImages) pending.current = enter;
+      return (messageId: MessageId) => {
+        const held = pending.current;
+        pending.current = { ...(held?.at === at ? held : enter), messageId };
       };
     },
-    steer(at: number) {
+    steer(at: number, held: boolean) {
       const enter = pending.current;
-      if (!enter || enter.requested || at < enter.at || at - enter.at > 350) return false;
-      enter.requested = true;
+      if (
+        !targetRunId ||
+        !enter ||
+        (!enter.messageId && !held) ||
+        at < enter.at ||
+        at - enter.at > 350
+      )
+        return false;
+      pending.current = { ...enter, requested: true };
       tryPromote();
       return true;
     },

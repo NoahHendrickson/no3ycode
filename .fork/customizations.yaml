@@ -7703,8 +7703,10 @@
   tier: 4
   files:
     - apps/web/src/custom/useDoubleEnterSteer.ts
+    - apps/web/src/custom/ForkQueuedRunsBanner.tsx
   shadows: []
   watch:
+    - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/chat/useComposerSend.ts
     - apps/web/src/components/ChatView.browser.test.tsx

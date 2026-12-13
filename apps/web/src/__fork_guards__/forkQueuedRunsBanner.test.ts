@@ -38,15 +38,6 @@ describe("fork-queued-runs-banner", () => {
     );
   });
 
-  it("ties double Enter to the new message instead of steering the queue head", () => {
-    const send = read("../components/chat/useComposerSend.ts");
-    const steer = read("../custom/useDoubleEnterSteer.ts");
-    expect(send).toContain("onQueued?.(messageIdForSend)");
-    expect(composer).toContain("doubleEnter.steer(queueEnterAt)");
-    expect(steer).toContain("item.userMessageId === enter.messageId");
-    expect(steer).toContain("threadEnvironment.promoteQueuedRun");
-  });
-
   it("renders the collapsible banner with reorder, steer, edit, stash and remove", () => {
     expect(banner).toContain("<ComposerBanner.Attachment>");
     // Rendered only while expanded: its header collapses it into the chip row's pill.
@@ -88,5 +79,14 @@ describe("fork-queued-runs-banner", () => {
   it("keeps the client reorder command that upstream removed", () => {
     expect(commands).toContain('type: "queued-run.reorder"');
     expect(threadCommands).toContain("reorderQueuedRun: createEnvironmentCommand(runtime, {");
+  });
+});
+
+describe("fork-double-enter-steer", () => {
+  it("routes the new message through the banner's checked Steer action", () => {
+    expect(composer).toContain('from "~/custom/useDoubleEnterSteer"');
+    expect(chatView).toContain("forkSteerQueuedRun=");
+    expect(banner).toContain("steerRun(queuedRunId, targetRunId)");
+    expect(banner).toContain("useAtomCommand(threadEnvironment.promoteQueuedRun)");
   });
 });
