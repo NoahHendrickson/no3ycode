@@ -1,7 +1,7 @@
 /**
- * Even spacing between the no3y transcript's reply text, its tool rows, and the live status line
+ * Even spacing between messages, subagent cards, tool rows and the live status line
  * — see `.fork/customizations.yaml#no3y-mobile-redesign`. Tool rows have fixed list sizes, so
- * the space goes on the measured neighbours: a reply takes it above and below, the live line above.
+ * the space goes on their measured neighbours.
  */
 import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import { cacheLast } from "./no3yPerfCache";
@@ -69,6 +69,7 @@ export type No3yRowKind =
   | "user-grouped"
   | "work"
   | "work-block"
+  | "subagent"
   | "fold"
   | "live"
   | "rows"
@@ -108,6 +109,7 @@ export function no3yRowKind(row: SpacedRow): No3yRowKind {
     case "thinking":
       return "work";
     case "activity-group":
+      if (row.activities[0]?.projectedItem.item.type === "subagent") return "subagent";
       return row.continuesWorkLog ? "work" : "work-block";
     case "no3y-thread-rows":
       return "rows";
@@ -127,6 +129,7 @@ const TRAILING_SPACE: Record<No3yRowKind, number> = {
   "user-grouped": 4,
   work: 0,
   "work-block": 4,
+  subagent: 4,
   fold: 0,
   live: 0,
   rows: 0,
@@ -136,7 +139,11 @@ const TRAILING_SPACE: Record<No3yRowKind, number> = {
 
 const WORK_BLOCK_SPACE = TRAILING_SPACE["work-block"];
 
-const isWork = (kind: No3yRowKind | undefined) => kind === "work" || kind === "work-block";
+const isWork = (kind: No3yRowKind | undefined) =>
+  kind === "work" || kind === "work-block" || kind === "subagent";
+
+const spacedAfterWork = (kind: No3yRowKind | undefined) =>
+  kind === "reply" || kind === "user" || kind === "user-grouped" || kind === "subagent";
 
 // "Worked for" sits midway between the turn above and its reply: 27pt of space to the footer's glyphs
 // above and to the reply's text below, as measured on an iPhone at the default text size.
@@ -155,7 +162,8 @@ export function no3yTranscriptGaps(kinds: ReadonlyArray<No3yRowKind>): Array<No3
       previous !== undefined &&
       (next === "live" ||
         (previous === "reply" && isWork(next)) ||
-        (isWork(previous) && next === "reply"))
+        (isWork(previous) && spacedAfterWork(next)) ||
+        (previous === "subagent" && isWork(next)))
         ? topUp(previous)
         : 0;
     // Spaced as a tool row is.
@@ -181,7 +189,8 @@ export function no3yTranscriptGaps(kinds: ReadonlyArray<No3yRowKind>): Array<No3
     let bottom = 0;
     if (kind === "live" && previous !== undefined && previous !== "card" && previous !== "rows")
       top = topUp(previous);
-    if (kind === "reply" && previous !== undefined && isWork(previous)) top = topUp(previous);
+    if (previous !== undefined && isWork(previous) && spacedAfterWork(kind)) top = topUp(previous);
+    if (kind === "subagent" && (next === "work" || next === "work-block")) bottom = topUp(kind);
     if (kind === "reply" && isWork(next)) bottom = topUp("reply");
     if (kind === "reply" && previous === "fold") top = REPLY_AFTER_FOLD;
     if (kind === "reply" && next === "fold") return { top, bottom, footer: FOOTER_BEFORE_FOLD };
