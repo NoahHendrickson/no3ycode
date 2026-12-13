@@ -615,6 +615,79 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   expect(editor.element().textContent).toContain("Next draft");
 });
 
+/* fork:begin fork-double-enter-steer — see .fork/customizations.yaml#fork-double-enter-steer */
+it.each([
+  { gap: 200, status: "running", expected: 1 },
+  { gap: 500, status: "running", expected: 0 },
+  { gap: 200, status: "waiting", expected: 0 },
+])(
+  "double Enter with a $gap ms gap and a $status turn when the queue acknowledges",
+  async ({ gap, status, expected }) => {
+    const history = threadWithHistory("double-enter", 2);
+    const active = { ...history.runs[0]!, status: "running" as const, completedAt: null };
+    const older = { ...history.runs[1]!, status: "queued" as const, completedAt: null };
+    using _environment = installFakeEnvironment([{ ...history, runs: [active, older] }], {
+      acceptCommands: true,
+    });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      followUpBehavior: "queue",
+      onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    });
+    const router = getRouter(
+      createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${history.id}`] }),
+    );
+    await router.load();
+    await using _app = await render(<AppRoot router={router} />, {
+      // AppRoot brings its own router.
+      router: false,
+    });
+    const editor = page.getByTestId("composer-editor");
+    await userEvent.click(editor);
+    await insertText("Steer this one");
+    await expect.element(page.getByRole("button", { name: "Queue message" })).toBeVisible();
+    const enter = (at: number) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "Enter",
+        code: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "timeStamp", { value: at });
+      editor.element().dispatchEvent(event);
+    };
+    enter(100);
+    enter(100 + gap);
+    const sends = () =>
+      dispatchedCommands().filter((command) => command.type === "message.dispatch");
+    const steers = () =>
+      dispatchedCommands().filter((command) => command.type === "queued-message.promote-to-steer");
+    await vi.waitFor(() => expect(sends()).toHaveLength(1));
+    expect(sends()[0]?.dispatchMode.type).toBe("queue_after_active");
+    expect(steers()).toHaveLength(0);
+    const queued = {
+      ...older,
+      ordinal: 3,
+      id: RunId.make("just-queued"),
+      userMessageId: sends()[0]!.messageId,
+    };
+    if (status === "waiting") {
+      await act(() =>
+        emitThreadEvent(history.id, { type: "run.updated", payload: { ...active, status } }),
+      );
+    }
+    await act(() => emitThreadEvent(history.id, { type: "run.created", payload: queued }));
+    await expect
+      .element(page.getByRole("button", { name: "Edit queued message" }).nth(1))
+      .toBeEnabled();
+    await vi.waitFor(() => expect(steers()).toHaveLength(expected));
+    if (expected)
+      expect(steers()[0]).toMatchObject({ queuedRunId: queued.id, targetRunId: active.id });
+    expect(sends()).toHaveLength(1);
+  },
+);
+/* fork:end fork-double-enter-steer */
+
 it("Enter on an empty prompt resumes an interrupted thread", async () => {
   const history = threadWithHistory("interrupted", 1);
   const interruptedRun = { ...history.runs[0]!, status: "interrupted" as const };
