@@ -22,6 +22,14 @@ import * as DateTime from "effect/DateTime";
 
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
 
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+export {
+  choosePoolModel,
+  poolUsage,
+  poolWindowLabel,
+  withoutPromptInjectedLevels,
+} from "./forkModelPool.ts";
+/* fork:end fork-model-pool */
 const MINUTE = 60_000;
 
 export function exhaustedUsageWindow(

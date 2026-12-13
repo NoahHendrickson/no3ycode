@@ -208,6 +208,9 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Serves a thread's stream, history pages and item detail to a link's session
       (`PEER_LINK_THREAD_STREAM_ROUTE`), so a client of the linking environment can read it. */
   linkThreadStream: Schema.optionalKey(Schema.Boolean),
+  /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+  forkModelPool: Schema.optionalKey(Schema.Boolean),
+  /* fork:end fork-model-pool */
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   forkLinkedWork: Schema.optionalKey(Schema.Boolean),
   /* fork:end fork-linked-work */

@@ -147,6 +147,11 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     ),
     title: TrimmedNonEmptyString,
     generateTitle: Schema.optional(Schema.Boolean),
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    modelPool: Schema.optional(
+      Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
+    ),
+    /* fork:end fork-model-pool */
     modelSelection: Schema.optional(ModelSelection),
     runtimeMode: Schema.optional(RuntimeMode),
     interactionMode: Schema.optional(ProviderInteractionMode),
@@ -177,6 +182,9 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     threadId: ThreadId,
     link: Schema.optional(Schema.String),
     projectId: ProjectId,
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    forkModelPick: Schema.optional(Schema.String),
+    /* fork:end fork-model-pool */
     modelSelection: ModelSelection,
     runId: Schema.NullOr(RunId),
     status: Schema.NullOr(OrchestrationV2RunStatus),

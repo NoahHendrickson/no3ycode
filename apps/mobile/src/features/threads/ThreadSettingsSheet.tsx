@@ -1591,7 +1591,10 @@ function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) 
 
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 /** The iPhone half-sheet picker on this session; the catalog refresh mirrors the model list's. */
-function No3yModelPickerHost(props: { readonly onClose: () => void }) {
+function No3yModelPickerHost(props: {
+  readonly modelOnly?: boolean;
+  readonly onClose: () => void;
+}) {
   const session = useThreadSettingsSession();
   const refreshProvidersCommand = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
@@ -1608,18 +1611,29 @@ function No3yModelPickerHost(props: { readonly onClose: () => void }) {
   useEffect(() => {
     refreshModelCatalog();
   }, []);
-  return <No3yModelPicker session={session} onClose={props.onClose} />;
+  return (
+    <No3yModelPicker
+      modelOnly={props.modelOnly === true}
+      session={session}
+      onClose={props.onClose}
+    />
+  );
 }
 /* fork:end no3y-mobile-redesign */
 
 export function ThreadSettingsPickerScreen(
-  props: ThreadSettingsSessionProps & { readonly onClose: () => void },
+  props: ThreadSettingsSessionProps & {
+    readonly onClose: () => void;
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    readonly modelOnly?: boolean;
+    /* fork:end fork-model-pool */
+  },
 ) {
   return (
     <ThreadSettingsSessionProvider {...props}>
       {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
       {NO3Y_MODEL_SHEET ? (
-        <No3yModelPickerHost onClose={props.onClose} />
+        <No3yModelPickerHost modelOnly={props.modelOnly === true} onClose={props.onClose} />
       ) : (
         /* fork:end no3y-mobile-redesign */
         <ThreadSettingsPickerNavigator onClose={props.onClose} />

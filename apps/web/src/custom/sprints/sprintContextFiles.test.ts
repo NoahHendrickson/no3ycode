@@ -8,7 +8,7 @@ import {
   skippedContextSummary,
 } from "@t3tools/client-runtime/fork-sprint-files";
 import { readContextFile } from "./sprintContextFiles";
-import { withoutPromptInjectedLevels } from "./sprintModel";
+import { withoutPromptInjectedLevels } from "@t3tools/shared/usageLimits";
 
 describe("contextFileName", () => {
   it.each([

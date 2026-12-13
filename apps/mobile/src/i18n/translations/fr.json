@@ -13974,5 +13974,21 @@
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
+  "7b1cc473234b58b3": "Impossible d’enregistrer les modèles des fils",
+  "3d7e5a7ada27db28": "La liste a changé. Vérifiez l’ordre et réessayez.",
+  "38547668877264de": "PLAN.md n’a pas été modifié. Réessayez.",
+  "f86533b175e8bdcb": "Modèles des nouveaux fils",
+  "3da5b48743a668d4": "Utiliser le premier modèle avec au moins 20 % de quota restant et à 20 points au plus du meilleur pourcentage disponible.",
+  "5eb8c8980296dbfb": "Suivant",
+  "5d3d54dd9f853f57": "Retirer le modèle",
+  "15166c1be00d83be": "Indisponible",
+  "59c9f68eb5bf5b18": "Utilisation inconnue",
+  "a4f5270a1aed6e97": "Compte partagé",
+  "c400524338f4c619": "Si tous les quotas restants sont faibles ou inconnus au lancement, le coordinateur vous demandera de choisir.",
+  "e67fe0f46b00a2a3": "Ajouter un modèle",
+  "265eeac0433c6e4b": "Ce modèle figure déjà dans la liste.",
+  "718637e54ae569ec": "Enregistrer les modèles",
+  "a831a37769cb8325": "Impossible de lire PLAN.md.",
+  "76173fc7c275f5c5": "Pourquoi ce modèle ?"
 }

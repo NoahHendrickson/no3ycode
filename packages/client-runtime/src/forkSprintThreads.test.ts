@@ -8,7 +8,7 @@ import {
   sprintAnswersFor,
   sprintOwnerEditMarker,
   withSprintAnswer,
-  parseSprintThreadModel,
+  parseSprintThreadModels,
   sprintGoalLine,
   sprintThreadModelLine,
   withSprintGoal,
@@ -86,7 +86,7 @@ describe("sprint thread model", () => {
     ["a CRLF line", `Thread model: \`${JSON.stringify(opus)}\`\r\n`, opus],
     ["**Thread model**:", `**Thread model**: \`${JSON.stringify(opus)}\`\n`, opus],
   ])("reads %s", (_name, plan, expected) => {
-    expect(parseSprintThreadModel(plan)).toEqual(expected);
+    expect(parseSprintThreadModels(plan)).toEqual(expected ? [expected] : []);
   });
 
   it.each([
@@ -127,7 +127,7 @@ describe("sprint thread model", () => {
     ],
   ])("%s", (_name, plan, expected) => {
     expect(withSprintThreadModel(plan, opus)).toBe(expected);
-    expect(parseSprintThreadModel(withSprintThreadModel(plan, opus))).toEqual(opus);
+    expect(parseSprintThreadModels(withSprintThreadModel(plan, opus))).toEqual([opus]);
   });
 });
 
