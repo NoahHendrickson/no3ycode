@@ -188,6 +188,16 @@ The **Compact cards** setting under **Threads** also applies to these threads. T
 
 <!-- fork:end fork-sprint-thread-list -->
 
+<!-- fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split -->
+
+Opening a thread here keeps the project chat beside it. You can message the project while
+you read the thread or inspect its files. Click **×** on the project chat to hide it.
+This device remembers that choice for each project. Click the project tile, name, or
+**Open project chat** button above the thread to bring it back. On narrow windows it opens
+over the thread. Press **Escape** to dismiss it.
+
+<!-- fork:end fork-sprint-thread-split -->
+
 <!-- fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid -->
 
 ### Projects as a grid

@@ -5587,7 +5587,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
-          onOpen={activateThreadRow}
+          /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          onOpen={(ref) => {
+            openBotWorkOnPick(ref);
+            return navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } });
+          }}
+          /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />
       ) : (

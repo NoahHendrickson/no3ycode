@@ -57,7 +57,7 @@ function BotThreadsChildHeading(props: {
   );
 }
 
-function BotThreadsChildConversation(props: {
+export function BotThreadsChildConversation(props: {
   readonly botRef: ScopedThreadRef;
   readonly childRef: ScopedThreadRef;
   readonly parentPanel: SideChatParentPanel;

@@ -11729,6 +11729,30 @@
     - apps/web/src/__fork_guards__/forkRestoreEmptiedWorkspace.test.ts
     - apps/server/src/vcs/GitVcsDriver.test.ts
 
+- id: fork-sprint-thread-split
+  intent: >
+    Opening a thread under Projects keeps its lead chat beside the routed child on glass.
+    The child owns its right panel. Hide the lead per project on this device and reopen
+    from the project breadcrumb, using a drawer when space is tight.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/useSprintThreadSplit.tsx
+    - apps/web/src/custom/bots/BotThreadsChild.tsx
+    - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
+    - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
+    - apps/web/src/theme.custom.css
+    - apps/web/src/theme.custom.palettes.css
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ChatHeader.tsx
+    - apps/web/src/components/chat/ChatComposer.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+    - apps/web/src/__fork_guards__/forkBots.test.ts
+
 - id: fork-sprint-thread-list
   intent: >
     In the Projects list on web and desktop, Show threads is off by default and saved per device.
