@@ -56,7 +56,7 @@ export function No3yProviderMark(props: {
           source={CODEX_MARK}
           contentFit="contain"
           tintColor={CODEX_INK}
-          style={{ width: size, height: size }}
+          style={{ width: size - 2, height: size - 2, margin: 1 }}
         />
       </View>
     );

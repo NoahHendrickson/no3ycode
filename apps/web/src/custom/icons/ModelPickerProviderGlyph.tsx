@@ -42,7 +42,7 @@ function CodexMark() {
     <span className="relative shrink-0" style={CODEX_MARK_STYLE} aria-hidden>
       {/* Inset a quarter, so it stays inside the cloud and shows only through the prompt. */}
       <span className="absolute inset-1/4" style={CODEX_PATCH_STYLE} />
-      <span className="absolute inset-0" style={CODEX_CLOUD_STYLE} />
+      <span className="absolute inset-px" style={CODEX_CLOUD_STYLE} />
     </span>
   );
 }
