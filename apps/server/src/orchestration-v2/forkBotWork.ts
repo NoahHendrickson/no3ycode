@@ -52,15 +52,14 @@ export function forkApplyMembership(
   if (
     !isListedThreadLineage(thread.lineage) ||
     thread.delegatedFrom != null ||
-    isForkBotThread(thread.tags) ||
-    isForkCoordinatorThread(thread)
+    isForkBotThread(thread.tags)
   )
     return thread;
   const matches = current
     ? current.environmentId === owner.environmentId && current.threadId === owner.threadId
     : command.local === true && legacy === owner.threadId;
   if (attached) {
-    if (current || legacy !== null) return thread;
+    if (current || legacy !== null || isForkCoordinatorThread(thread)) return thread;
     return {
       ...thread,
       forkWorkOwner: {

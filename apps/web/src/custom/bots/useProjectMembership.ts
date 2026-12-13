@@ -42,7 +42,6 @@ export function useProjectMembership() {
     if (
       !isListedThreadLineage(thread.lineage) ||
       isForkBotThread(thread.source.tags) ||
-      isForkCoordinatorThread(thread.source) ||
       thread.source.delegatedFrom != null
     )
       return [];
@@ -56,6 +55,7 @@ export function useProjectMembership() {
         },
       ];
     }
+    if (isForkCoordinatorThread(thread.source)) return [];
     const children = targets(thread).map(({ lead, remote, owner }) => ({
       id: `project:${JSON.stringify(owner)}` as const,
       label: lead.title,

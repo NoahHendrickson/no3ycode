@@ -5,7 +5,7 @@
  */
 import type { EnvironmentId, ModelSelection, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, CommandId, type ThreadId } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
@@ -116,10 +116,47 @@ function NewProjectThread(props: {
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const navigate = useNavigate();
   const create = useOrchestrationCommand(threadEnvironment.create);
-  const attach = useOrchestrationCommand(threadEnvironment.setProjectMembership);
+  const attach = useOrchestrationCommand(threadEnvironment.setProjectMembership, {
+    reportFailure: false,
+  });
   const [busy, setBusy] = useState(false);
   if (!project || !canOperate) return null;
   const label = gt`New thread in ${{ name: props.title }}`;
+  const join = async (threadId: ThreadId) => {
+    const joined = await attach({
+      environmentId,
+      input: {
+        threadId,
+        owner: props.sprintRef,
+        attached: true,
+        commandId: CommandId.make(`join:${threadId}`),
+      },
+    });
+    if (joined._tag !== "Success") {
+      const toast = toastManager.add(
+        stackedThreadToast({
+          type: "warning",
+          title: gt`Could not confirm that the thread joined ${{ name: props.title }}`,
+          timeout: 0,
+          actionProps: {
+            children: gt`Retry`,
+            onClick: () => {
+              toastManager.close(toast);
+              setBusy(true);
+              void join(threadId).finally(() => setBusy(false));
+            },
+          },
+        }),
+      );
+      return;
+    }
+    if (window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches)
+      closeBotThreadsPanel(props.sprintRef);
+    await navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams({ environmentId, threadId }),
+    });
+  };
   const start = async () => {
     const threadId = newThreadId();
     const created = await create({
@@ -137,27 +174,7 @@ function NewProjectThread(props: {
         worktreePath: null,
       },
     });
-    if (created._tag !== "Success") return;
-    const joined = await attach({
-      environmentId,
-      input: { threadId, owner: props.sprintRef, attached: true },
-    });
-    if (joined._tag !== "Success") {
-      toastManager.add(
-        stackedThreadToast({
-          type: "warning",
-          title: gt`Could not confirm that the thread joined ${{ name: props.title }}`,
-          description: gt`Check the new thread in the sidebar before starting work.`,
-        }),
-      );
-      return;
-    }
-    if (window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches)
-      closeBotThreadsPanel(props.sprintRef);
-    await navigate({
-      to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams({ environmentId, threadId }),
-    });
+    if (created._tag === "Success") await join(threadId);
   };
   return (
     <Tooltip>

@@ -4,11 +4,12 @@ import { coordinatorSwitchOf } from "@t3tools/client-runtime/fork-coordinator-th
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { ComposerContextPermissions } from "~/components/ComposerContextPermissions";
 import { cancelHeldComposerSend } from "~/components/chat/preparingComposerImages";
+import { runtimeModeConfig } from "~/components/chat/runtimeModeConfig";
 import { useApplyThreadModelPick } from "~/components/chat/useApplyThreadModelPick";
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -32,6 +33,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 
 import { closeBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
+import { useForkThreadModel } from "../forkThreadModel";
 import { useSetCoordinator } from "../coordinator/useSetCoordinator";
 import {
   CoordinatorIcon,
@@ -128,6 +130,7 @@ function ThreadSettingsContent({
   inChat: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { environmentId, projectId, id, title } = thread;
   const ref = scopeThreadRef(environmentId, id);
   const lead = useQuietThreadShell(owner);
@@ -152,6 +155,8 @@ function ThreadSettingsContent({
       ? draft.modelSelectionByProvider[draft.activeProvider]
       : null;
   const selection = pick ?? thread.modelSelection;
+  const model = useForkThreadModel({ environmentId, modelSelection: selection, runtime: null });
+  const runtimeMode = draft?.runtimeMode ?? thread.runtimeMode;
   const choices = useSprintModelChoices(environmentId, projectId, () => selection);
   const entries = choices.instanceEntries.filter(
     (entry) => entry.instanceId === selection.instanceId,
@@ -223,15 +228,15 @@ function ThreadSettingsContent({
       </div>
       <div className="px-3 py-2">
         <Detail label={gt`Model`}>
-          {entries.length === 0 ? (
-            selection.model
+          {!canOperate || entries.length === 0 ? (
+            model.label
           ) : (
             <SprintModelPicker
               environmentId={environmentId}
               instanceEntries={entries}
               modelOptionsByInstance={choices.modelOptionsByInstance}
               selection={selection}
-              disabled={!canOperate || selection.instanceId !== thread.modelSelection.instanceId}
+              disabled={selection.instanceId !== thread.modelSelection.instanceId}
               onChange={(next) => {
                 cancelHeldComposerSend(composerTargetKey(ref));
                 useComposerDraftStore
@@ -247,7 +252,7 @@ function ThreadSettingsContent({
             <ComposerContextPermissions
               environmentId={environmentId}
               instanceId={selection.instanceId}
-              runtimeMode={draft?.runtimeMode ?? thread.runtimeMode}
+              runtimeMode={runtimeMode}
               supportedRuntimeModes={entries[0].snapshot.supportedRuntimeModes}
               cwd={thread.worktreePath ?? folder?.workspaceRoot ?? null}
               onRuntimeModeChange={(mode) => {
@@ -256,7 +261,7 @@ function ThreadSettingsContent({
               }}
             />
           ) : (
-            thread.runtimeMode
+            messages(runtimeModeConfig[runtimeMode].label)
           )}
         </Detail>
         {draft?.runtimeMode && draft.runtimeMode !== thread.runtimeMode && (
@@ -280,7 +285,7 @@ function ThreadSettingsContent({
             ? gt`This thread delegates tasks and still reports to ${{ name: lead?.title ?? gt`the lead` }}.`
             : gt`Let this thread delegate tasks while it keeps reporting to ${{ name: lead?.title ?? gt`the lead` }}.`}
         </p>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {direction && (
             <Button
               size="sm"

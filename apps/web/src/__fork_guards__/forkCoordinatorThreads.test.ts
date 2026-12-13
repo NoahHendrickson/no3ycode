@@ -31,6 +31,26 @@ const read = (path: string) =>
 const root = { rootThreadId: ThreadId.make("t"), parentThreadId: null, relationshipToParent: null };
 
 describe("fork guard: fork-coordinator-threads", () => {
+  it("opens member settings from the row and both chats, and creates from the Threads tab", () => {
+    expect(read("../components/chat/ChatHeader.tsx")).toMatch(
+      /fork:begin fork-project-thread-settings[^\n]*\n\s*\{isServerThread \? <ProjectThreadHeaderSettings threadRef=\{activeThreadRef\} \/>/u,
+    );
+    expect(read("../custom/bots/BotThreadRowActions.tsx")).toContain(
+      "<ProjectThreadSettings thread={thread} row />",
+    );
+    expect(read("../custom/bots/BotThreadsChild.tsx")).toContain(
+      "<ProjectThreadSettings thread={child} />",
+    );
+    const settings = read("../custom/sprints/ProjectThreadSettings.tsx");
+    expect(settings).toContain("<SlidersHorizontalIcon");
+    expect(settings).toContain("<ProjectThreadSettings thread={thread} inChat />");
+    expect(read("../custom/sprints/SprintPanel.tsx")).toContain("controls={<SprintThreadModel");
+    const actions = read("../custom/sprints/SprintThreadModel.tsx");
+    expect(actions).toContain("<NewProjectThread");
+    expect(actions).toContain("<PlusIcon");
+    expect(actions).toContain("threadEnvironment.setProjectMembership");
+  });
+
   it("switches a listed thread on and off, and never a bot or a subagent", () => {
     // One item; picking it flips the thread (useCoordinatorMenuPick), so only the label differs.
     const [on] = coordinatorMenuItems({ tags: [], lineage: root }, true);
