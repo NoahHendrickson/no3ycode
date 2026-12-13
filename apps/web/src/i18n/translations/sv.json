@@ -8683,6 +8683,26 @@
   "95f022c48452dc26": "Okänt borttagningsfel i IndexedDB",
   "209af684ae725118": "Okänt markörfel i IndexedDB",
   "3d972ff4e82a7a4a": "Skrivbordsappens säkra lagring är inte tillgänglig i den här systemkontexten.",
+  "fdcd02243164c727": "Ändra åtkomst…",
+  "744733bf46d7060f": "Ändra åtkomst",
+  "716cdce5391dd88c": "När du länkar igen startar en ny session. Utan full åtkomst kan agenter inte skicka meddelanden till befintliga trådar, inte ens de som startats via den här länken.",
+  "d2a1bf41151c3ed6": "Klistra in koden",
+  "bda91b2c8428f104": [
+    ["via"],
+    " är länkad till ",
+    ["target"],
+    " med full åtkomst och hämtar därför parkopplingskoden. Ingen kod att klistra in."
+  ],
+  "39b198b273068df8": "Länkar…",
+  "7ebb23e6bf9b19e8": "Parkopplingskod",
+  "328711cef53afae8": [
+    "Skapa en länk på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Inställningar → Delning och åtkomst → Auktoriserade klienter → Skapa länk och klistra sedan in dess kod här."
+  ],
   "f2b995a78c426a3c": ["Undanlagda promptar: ", ["count"], ". Öppna listan."],
   "fdef2f64c0315320": "Undanlagt",
   "053874d81eaeaa89": "Användningsgränser",
@@ -9892,8 +9912,6 @@
   "36493e9b3a8ee7a1": "Agenter här kan då starta, skicka meddelanden till och vänta på trådar där. Återkalla det under Delning och åtkomst på den datorn.",
   "746aed20f0de2083": "Dator",
   "c01870a0f6e931c1": "Åtkomst",
-  "d2a1bf41151c3ed6": "Klistra in koden",
-  "39b198b273068df8": "Länkar…",
   "27c5912abdd81aef": "Använd den här länken",
   "2e0d5a4cbdfc4afd": "Länka",
   "a752a4c8a0a665c4": "Dator",
@@ -9909,16 +9927,7 @@
     },
     " som en annan dator kan nå. Ange dess https- eller Tailscale-adress."
   ],
-  "7ebb23e6bf9b19e8": "Parkopplingskod",
   "e8235ebb43ad7228": "Skapa en länk på en dator: Inställningar → Delning och åtkomst → Auktoriserade klienter → Skapa länk, och klistra sedan in koden här.",
-  "328711cef53afae8": [
-    "Skapa en länk på ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Inställningar → Delning och åtkomst → Auktoriserade klienter → Skapa länk och klistra sedan in dess kod här."
-  ],
   "b45e9badadee2740": [
     "Den här miljön är redan länkad till ",
     {
@@ -17601,9 +17610,6 @@
   "6ae265d3fb660da8": "Kunde inte läsa in länkade miljöer",
   "0b6c86f601844b68": "Inga länkade miljöer",
   "d50466100b38d76a": "Länka en annan dator som kör T3 Code, till exempel en VPS, så att agenter här kan starta och styra trådar där.",
-  "fdcd02243164c727": "Ändra åtkomst…",
-  "744733bf46d7060f": "Ändra åtkomst",
-  "716cdce5391dd88c": "När du länkar igen startar en ny session. Utan full åtkomst kan agenter inte skicka meddelanden till befintliga trådar, inte ens de som startats via den här länken.",
   "193ef0f7d070bed2": [["via"], " kunde inte hämta en parkopplingskod från ", ["target"]],
   "bd3cdefd7c725f7f": "Ange dess adress och en parkopplingskod därifrån i stället.",
   "0e731b3862330fb5": "Kunde inte länka miljön",
@@ -17611,12 +17617,6 @@
   "eb9b861bbe2728a8": ["Länkade ", ["label"]],
   "f9d267be945341da": ["Kunde inte länka ", ["target"], " tillbaka till ", ["source"]],
   "e01e1cfb9b6fd380": ["Länka ", ["source"], " till ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " är länkad till ",
-    ["target"],
-    " med full åtkomst och hämtar därför parkopplingskoden. Ingen kod att klistra in."
-  ],
   "d7417ba9f3a49bf5": "Från Delning och åtkomst där, eller t3 pair",
   "6cb06b0b48367329": ["Länka även ", ["target"], " tillbaka till ", ["source"]],
   "0af6c0790a164197": ["Agenter på ", ["target"], " kan då också arbeta på ", ["source"], "."],
@@ -22750,8 +22750,29 @@
   "cab680817b68e802": "Öppna här",
   "2eaafe6f7cfc2190": "Öppna till vänster",
   "a3fc729e4dd1068d": "Öppna till höger",
+  "fd0e3dabf28f6c06": "Thread settings",
+  "de1a39de7ee95fb8": "Lead unavailable",
+  "9eaa2e0f79d7d599": "Thread name",
+  "0010f5e691c73936": "Access",
+  "9187b40a2480138d": "Access changes on your next send.",
+  "4a60f0faf05b4ef1": "Machine",
+  "98b28d934fd1a647": "Folder",
+  "d0c82f41bf8855d5": "Main checkout",
+  "5fc6d2f1476727f8": ["This thread delegates tasks and still reports to ", ["name"], "."],
+  "fb04be987e3231fd": "the lead",
+  "ec54e3825f92cb86": [
+    "Let this thread delegate tasks while it keeps reporting to ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Make coordinator",
+  "c466d62c571e1724": "Stop coordinating",
+  "566af5901c2f6fed": "Open full chat",
   "1700478de1a7772b": ["Trådar i ", ["name"]],
   "bfff7482335f8dae": "Visa som rutnät",
+  "84ec3a4f442055df": ["New thread in ", ["name"]],
+  "1dc340a570f2cc04": ["Could not confirm that the thread joined ", ["name"]],
+  "74dbf796005f4219": "Check the new thread in the sidebar before starting work.",
   "c69e00ed1f6a149e": "Det gick inte att ändra rutan",
   "72938df146b463fc": "Ändra rutan",
   "ad47edec55a3a30e": "Rutfärger",

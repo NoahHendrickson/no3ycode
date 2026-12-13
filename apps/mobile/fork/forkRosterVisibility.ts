@@ -2,7 +2,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import { EnvironmentId, ThreadId, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
-import { forkBotWorkOwner, isForkSprintThread } from "@t3tools/shared/forkBotTags";
+import { forkWorkOwnerRef, isForkSprintThread } from "@t3tools/shared/forkBotTags";
 
 /** Optional so roster callers that never carry a shell still type-check. */
 export interface ScheduledRunRosterFields {
@@ -20,7 +20,7 @@ export interface BotRosterThreadFields {
   readonly id: string;
   readonly archivedAt: string | null;
   readonly pinnedAt?: string | null | undefined;
-  readonly source?: Pick<OrchestrationV2ThreadShell, "tags"> | undefined;
+  readonly source?: Pick<OrchestrationV2ThreadShell, "tags" | "forkWorkOwner"> | undefined;
 }
 
 /** Live, unarchived sprints keyed as `environmentId:threadId`. A thread tagged `bot` alone (a
@@ -41,13 +41,15 @@ export function isBotWorkOffSidebar(
   listedBots: ReadonlySet<string>,
 ): boolean {
   if (thread.pinnedAt != null) return false;
-  const owner = forkBotWorkOwner(thread.source?.tags);
-  return owner !== null && listedBots.has(`${thread.environmentId}:${owner}`);
+  const owner = forkWorkOwnerRef(thread.source ?? {}, thread.environmentId);
+  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
 }
 
 export interface ForkRosterThread extends ScheduledRunRosterFields, BotRosterThreadFields {
   readonly lineage: EnvironmentThreadShell["lineage"];
-  readonly source?: Pick<OrchestrationV2ThreadShell, "scheduledTaskId" | "tags"> | undefined;
+  readonly source?:
+    | Pick<OrchestrationV2ThreadShell, "scheduledTaskId" | "tags" | "forkWorkOwner">
+    | undefined;
 }
 
 /** Excludes archived, subagent/delegated, unpinned automation-run, sprint, and live sprint-work

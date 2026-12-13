@@ -83,6 +83,14 @@ const groupKeys = (threads: ReadonlyArray<EnvironmentThreadShell>, host = SPRINT
   ]);
 
 describe("no3yHostKind", () => {
+  it("keeps a coordinating member under its lead and its delegates under the member", () => {
+    const member = makeThread("coordinator", {}, ["bot-work:sprint", "coordinator"]);
+    const threads = [member, delegated("task")];
+    expect(no3yHostKind(member)).toBe("coordinator");
+    expect(groupKeys(threads)).toEqual([["idle", ["coordinator"]]]);
+    expect(groupKeys(threads, COORDINATOR)).toEqual([["idle", ["task"]]]);
+  });
+
   it("reads a sprint, a coordinator, and nothing for a `bot`-only or a plain thread", () => {
     expect(no3yHostKind(makeThread("s", {}, ["sprint", "bot"]))).toBe("sprint");
     expect(no3yHostKind(makeThread("c", {}, ["coordinator"]))).toBe("coordinator");

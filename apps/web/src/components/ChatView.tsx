@@ -1347,8 +1347,7 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      A coordinator's timeline hosts its children: they open in its panel, their questions inline. */
-  const forkCoordinatorRef =
-    useIsCoordinatorThread(activeThreadRef) && !embedded ? activeThreadRef : null;
+  const forkCoordinatorRef = useIsCoordinatorThread(activeThreadRef) ? activeThreadRef : null;
   /* fork:end fork-coordinator-threads */
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
@@ -4634,7 +4633,7 @@ export default function ChatView(props: ChatViewProps) {
                       ? sprintThreadHost(forkSprintRef)
                       : /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
                         forkCoordinatorRef !== null
-                        ? coordinatorThreadHost(forkCoordinatorRef)
+                        ? coordinatorThreadHost(forkCoordinatorRef, Boolean(embedded))
                         : /* fork:end fork-coordinator-threads */
                           null
                   }

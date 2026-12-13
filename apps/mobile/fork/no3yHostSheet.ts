@@ -41,13 +41,17 @@ export const NO3Y_HOST_ICONS: Readonly<Record<No3yHostKind, HugeIconData>> = {
 /** A thread whose conversation owns a Threads sheet: a sprint, or a coordinator. */
 export function no3yHostKind(
   shell: Pick<EnvironmentThreadShell, "lineage" | "archivedAt"> & {
-    readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
+    readonly source: Pick<EnvironmentThreadShell["source"], "tags" | "delegatedFrom">;
   },
 ): No3yHostKind | null {
   // An archived host is put away, as the Mac's panel treats it (isListedSprint).
   if (shell.archivedAt !== null) return null;
   if (isSprintThread(shell.source)) return "sprint";
-  return isForkCoordinatorThread({ tags: shell.source.tags, lineage: shell.lineage })
+  return isForkCoordinatorThread({
+    tags: shell.source.tags,
+    delegatedFrom: shell.source.delegatedFrom,
+    lineage: shell.lineage,
+  })
     ? "coordinator"
     : null;
 }

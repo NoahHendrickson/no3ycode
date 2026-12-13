@@ -8734,6 +8734,26 @@
   "95f022c48452dc26": "Error de eliminación desconocido de IndexedDB",
   "209af684ae725118": "Error de cursor desconocido de IndexedDB",
   "3d972ff4e82a7a4a": "El almacenamiento seguro del escritorio no está disponible en este contexto del sistema.",
+  "fdcd02243164c727": "Cambiar acceso…",
+  "744733bf46d7060f": "Cambiar acceso",
+  "716cdce5391dd88c": "Al volver a vincular se inicia una sesión nueva. Sin acceso completo, los agentes no pueden enviar mensajes a hilos existentes, ni siquiera a los iniciados mediante este vínculo.",
+  "d2a1bf41151c3ed6": "Pega el código",
+  "bda91b2c8428f104": [
+    ["via"],
+    " está vinculado a ",
+    ["target"],
+    " con acceso total, así que obtiene el código de emparejamiento. No hay que pegar ningún código."
+  ],
+  "39b198b273068df8": "Vinculando…",
+  "7ebb23e6bf9b19e8": "Código de emparejamiento",
+  "328711cef53afae8": [
+    "Crea un enlace en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": Ajustes → Compartir y acceso → Clientes autorizados → Crear enlace, y pega aquí su código."
+  ],
   "f2b995a78c426a3c": ["Prompts en el stash: ", ["count"], ". Abrir stash."],
   "fdef2f64c0315320": "Stash",
   "053874d81eaeaa89": "Límites de uso",
@@ -9936,8 +9956,6 @@
   "36493e9b3a8ee7a1": "Los agentes de aquí podrán iniciar hilos allí, enviarles mensajes y esperarlos. Revócalo en Compartir y acceso de esa máquina.",
   "746aed20f0de2083": "Máquina",
   "c01870a0f6e931c1": "Acceso",
-  "d2a1bf41151c3ed6": "Pega el código",
-  "39b198b273068df8": "Vinculando…",
   "27c5912abdd81aef": "Usar este vínculo",
   "2e0d5a4cbdfc4afd": "Vincular",
   "a752a4c8a0a665c4": "Máquina",
@@ -9953,16 +9971,7 @@
     },
     " a la que pueda acceder otra máquina. Introduce su dirección https o de Tailscale."
   ],
-  "7ebb23e6bf9b19e8": "Código de emparejamiento",
   "e8235ebb43ad7228": "Crea un enlace en una máquina: Ajustes → Compartir y acceso → Clientes autorizados → Crear enlace, y pega aquí su código.",
-  "328711cef53afae8": [
-    "Crea un enlace en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": Ajustes → Compartir y acceso → Clientes autorizados → Crear enlace, y pega aquí su código."
-  ],
   "b45e9badadee2740": [
     "Este entorno ya está vinculado a ",
     {
@@ -17691,9 +17700,6 @@
   "6ae265d3fb660da8": "No se pudieron cargar los entornos vinculados",
   "0b6c86f601844b68": "No hay entornos vinculados",
   "d50466100b38d76a": "Vincula otra máquina que ejecute T3 Code, como un VPS, para que los agentes de aquí puedan iniciar y controlar hilos allí.",
-  "fdcd02243164c727": "Cambiar acceso…",
-  "744733bf46d7060f": "Cambiar acceso",
-  "716cdce5391dd88c": "Al volver a vincular se inicia una sesión nueva. Sin acceso completo, los agentes no pueden enviar mensajes a hilos existentes, ni siquiera a los iniciados mediante este vínculo.",
   "193ef0f7d070bed2": [["via"], " no pudo obtener un código de emparejamiento de ", ["target"]],
   "bd3cdefd7c725f7f": "Introduce su dirección y un código de emparejamiento de esa máquina.",
   "0e731b3862330fb5": "No se pudo vincular el entorno",
@@ -17701,12 +17707,6 @@
   "eb9b861bbe2728a8": [["label"], " vinculado"],
   "f9d267be945341da": ["No se pudo vincular ", ["target"], " de vuelta a ", ["source"]],
   "e01e1cfb9b6fd380": ["Vincular ", ["source"], " con ", ["target"]],
-  "bda91b2c8428f104": [
-    ["via"],
-    " está vinculado a ",
-    ["target"],
-    " con acceso total, así que obtiene el código de emparejamiento. No hay que pegar ningún código."
-  ],
   "d7417ba9f3a49bf5": "Desde Compartir y acceso allí, o t3 pair",
   "6cb06b0b48367329": ["Vincular también ", ["target"], " de vuelta a ", ["source"]],
   "0af6c0790a164197": [
@@ -22894,8 +22894,29 @@
   "cab680817b68e802": "Abrir aquí",
   "2eaafe6f7cfc2190": "Abrir a la izquierda",
   "a3fc729e4dd1068d": "Abrir a la derecha",
+  "fd0e3dabf28f6c06": "Thread settings",
+  "de1a39de7ee95fb8": "Lead unavailable",
+  "9eaa2e0f79d7d599": "Thread name",
+  "0010f5e691c73936": "Access",
+  "9187b40a2480138d": "Access changes on your next send.",
+  "4a60f0faf05b4ef1": "Machine",
+  "98b28d934fd1a647": "Folder",
+  "d0c82f41bf8855d5": "Main checkout",
+  "5fc6d2f1476727f8": ["This thread delegates tasks and still reports to ", ["name"], "."],
+  "fb04be987e3231fd": "the lead",
+  "ec54e3825f92cb86": [
+    "Let this thread delegate tasks while it keeps reporting to ",
+    ["name"],
+    "."
+  ],
+  "017272d2e930e285": "Make coordinator",
+  "c466d62c571e1724": "Stop coordinating",
+  "566af5901c2f6fed": "Open full chat",
   "1700478de1a7772b": ["Hilos de ", ["name"]],
   "bfff7482335f8dae": "Mostrar como cuadrícula",
+  "84ec3a4f442055df": ["New thread in ", ["name"]],
+  "1dc340a570f2cc04": ["Could not confirm that the thread joined ", ["name"]],
+  "74dbf796005f4219": "Check the new thread in the sidebar before starting work.",
   "c69e00ed1f6a149e": "No se pudo cambiar el mosaico",
   "72938df146b463fc": "Cambiar el mosaico",
   "ad47edec55a3a30e": "Colores del mosaico",

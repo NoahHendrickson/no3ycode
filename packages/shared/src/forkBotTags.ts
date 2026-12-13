@@ -9,6 +9,7 @@ import {
   ThreadId,
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
+  type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 
 /** The tag that makes a thread a bot. */
@@ -76,21 +77,19 @@ export function isForkProjectLead(thread: {
     Here, beside the bot tags, so the server words its notices to one by the same spelling. */
 export const FORK_COORDINATOR_TAG = "coordinator";
 
-/** The one definition of a coordinator: tagged, a listed top-level thread, and no bot or bot's
-    work, which keep their own rules. Side chats, and subagents made before forkSubagentTags
-    dropped the tag, still carry it, hence the lineage. */
-export function isForkCoordinatorThread(thread: {
-  readonly forkWorkOwner?: ForkWorkOwner | undefined;
-  readonly tags?: ReadonlyArray<string> | undefined;
-  readonly lineage: OrchestrationV2AppThreadLineage;
-}): boolean {
+/** Membership and coordination are independent. Only a listed conversation can host delegates. */
+export function canForkCoordinate(
+  thread: Pick<OrchestrationV2ThreadShell, "tags" | "lineage" | "delegatedFrom" | "forkWorkOwner">,
+): boolean {
   return (
-    thread.tags?.includes(FORK_COORDINATOR_TAG) === true &&
     !isForkBotThread(thread.tags) &&
-    thread.forkWorkOwner === undefined &&
-    forkBotWorkOwner(thread.tags) === null &&
+    thread.delegatedFrom == null &&
     isListedThreadLineage(thread.lineage)
   );
+}
+
+export function isForkCoordinatorThread(thread: Parameters<typeof canForkCoordinate>[0]): boolean {
+  return thread.tags?.includes(FORK_COORDINATOR_TAG) === true && canForkCoordinate(thread);
 }
 
 /** The tags a subagent inherits from its parent: every one but a bot's identity and the

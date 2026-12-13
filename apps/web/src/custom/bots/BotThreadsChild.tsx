@@ -17,6 +17,7 @@ import { cn } from "~/lib/utils";
 import { hostRightPanel } from "~/rightPanelStore";
 import { useQuietThreadShell } from "~/state/entities";
 
+import { ProjectThreadSettings } from "../sprints/ProjectThreadSettings";
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
 import { OptionCheckboxItem, SidebarV2CardSettingsMenu } from "../SidebarV2ChromeRows";
 import { BotThreadsCard } from "./BotThreadsCard";
@@ -53,6 +54,7 @@ function BotThreadsChildHeading(props: {
       <h2 className="min-w-0 flex-1 truncate text-sm font-normal text-foreground">
         {child?.title ?? "Thread"}
       </h2>
+      {child && <ProjectThreadSettings thread={child} />}
     </span>
   );
 }

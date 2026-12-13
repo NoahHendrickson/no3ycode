@@ -176,7 +176,6 @@ import {
 /* fork:end fork-next-steps */
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import {
-  FORK_BOT_WORK_TAG_PREFIX,
   FORK_COORDINATOR_TAG,
   FORK_DELEGATED_TASK_THREAD_PREFIX,
 } from "@t3tools/shared/forkBotTags";
@@ -11134,8 +11133,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       AND NOT EXISTS (
         SELECT 1 FROM json_each(parent.payload_json, '$.tags') tag
         WHERE tag.value = ${FORK_BOT_THREAD_TAG}
-          OR substr(tag.value, 1, ${FORK_BOT_WORK_TAG_PREFIX.length}) = ${FORK_BOT_WORK_TAG_PREFIX}
       )
+      AND json_extract(parent.payload_json, '$.delegatedFrom') IS NULL
       AND json_extract(parent.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
       AND json_extract(parent.payload_json, '$.lineage.sideChat') IS NOT 1
       AND json_extract(parent.payload_json, '$.lineage.workflowStep') IS NOT 1

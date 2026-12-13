@@ -107,6 +107,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SprintGoal.tsx": ["SprintGoal"],
     "sprints/SprintThreadModel.tsx": ["SprintThreadModel"],
     "sprints/SprintContext.tsx": ["SprintContext"],
+    "sprints/ProjectThreadSettings.tsx": ["ProjectThreadSettings", "ProjectThreadHeaderSettings"],
     "sprints/SprintSettings.tsx": ["SprintSettings"],
     "threadLaunchCards/ForkThreadLaunchCards.tsx": ["ForkThreadRowList"],
     "sprints/SprintPanelTabs.tsx": ["SprintPanelTabStrip", "SprintPanelTabContent"],
