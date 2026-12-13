@@ -1,6 +1,10 @@
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { mergeProps } from "@base-ui/react/merge-props";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
-import { SPRINT_TILE_ASPECT } from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
@@ -9,12 +13,21 @@ import type { ReactNode } from "react";
 
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { cn } from "~/lib/utils";
+import { useProject } from "~/state/entities";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
-import { useForkThreadProvider } from "../forkThreadModel";
-import { SidebarChromeButton } from "../SidebarChromeButton";
+import { useForkThreadModel } from "../forkThreadModel";
+import {
+  threadCardRecedeStatus,
+  threadCardTitleClassName,
+  threadCardTitleRecedes,
+  threadRowShape,
+  threadRowSurfaceClassName,
+} from "../sidebarV2RowPolicy";
+import { useSidebarRowHoverCard } from "../SidebarRowHoverCard";
+import { ThreadCardProjectModel } from "../SidebarV2ThreadCardSubtitle";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
 import { sidebarV2CardStatusFor, type SidebarV2CardTopStatus } from "../sidebarV2CardStatus";
 import { sidebarV2StatusBucketForKind } from "../sidebarV2StatusGrouping";
@@ -40,6 +53,7 @@ interface ListProps {
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
   readonly onOpen: (ref: ScopedThreadRef) => void;
   readonly compact: boolean;
+  readonly rowSize: string;
   readonly renderSprint: (sprint: EnvironmentThreadShell, details: SprintListDetails) => ReactNode;
 }
 
@@ -95,6 +109,7 @@ export function SidebarV2SprintList(
         onToggle={toggle}
         hasNextProject={index + 1 < props.sprints.length}
         compact={props.compact}
+        rowSize={props.rowSize}
         revealRef={props.revealRef}
         activeThreadKey={props.activeThreadKey}
         onOpen={props.onOpen}
@@ -147,6 +162,7 @@ function SprintWithThreads(
           rows={rows}
           hasNextProject={props.hasNextProject}
           compact={props.compact}
+          rowSize={props.rowSize}
           revealRef={props.revealRef}
           activeThreadKey={active}
           onOpen={props.onOpen}
@@ -157,7 +173,7 @@ function SprintWithThreads(
 }
 
 function SprintChildren(
-  props: Pick<ListProps, "compact" | "onOpen" | "activeThreadKey" | "revealRef"> & {
+  props: Pick<ListProps, "compact" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"> & {
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
     readonly hasNextProject: boolean;
@@ -166,14 +182,18 @@ function SprintChildren(
   if (props.rows.length === 0) return null;
   return (
     <li className={cn("min-w-0 list-none", props.hasNextProject && "pb-3")}>
-      <ul className="flex flex-col">
+      <ul
+        data-fork-sprint-children=""
+        className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
+      >
         {props.rows.map(({ thread, topStatus }) => {
           const key = scopedThreadKey(refOf(thread));
           const active = key === props.activeThreadKey;
           return (
             <li
               key={key}
-              className="h-7 min-w-0 list-none [content-visibility:auto]"
+              data-active={active ? "" : undefined}
+              className={cn("min-w-0 list-none [content-visibility:auto]", props.rowSize)}
               ref={active ? (row) => props.revealRef(row, scopedThreadKey(props.host)) : undefined}
             >
               <SprintChild
@@ -199,15 +219,36 @@ function SprintChild(
 ) {
   const { thread } = props;
   const ref = refOf(thread);
-  const provider = useForkThreadProvider(thread);
+  const model = useForkThreadModel(thread);
+  const project = useProject(
+    props.compact ? null : scopeProjectRef(thread.environmentId, thread.projectId),
+  );
+  const recedes = threadCardTitleRecedes({
+    ...threadCardRecedeStatus(props.topStatus),
+    isActive: props.active,
+    isSelected: false,
+  });
   const key = scopedThreadKey(ref);
   const prefetch = useThreadIntentPrefetch(ref);
+  const hover = useSidebarRowHoverCard(
+    { render: () => thread.title, onOpenSplitPair: false },
+    false,
+  );
   return (
-    <SidebarChromeButton
-      {...prefetch}
-      title={thread.title}
+    <button
+      type="button"
+      data-fork-thread-row=""
+      className={cn(
+        threadRowSurfaceClassName({
+          isActive: props.active,
+          isSelected: false,
+          recedes,
+          shape: threadRowShape({ variant: "card", compact: props.compact }),
+        }),
+        "flex items-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      )}
+      {...mergeProps<"button">(prefetch, hover ?? {})}
       aria-current={props.active ? "page" : undefined}
-      isActive={props.active}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         props.onOpen(ref);
@@ -219,23 +260,47 @@ function SprintChild(
     >
       <span
         className={cn(
-          "flex shrink-0 items-center justify-center",
-          props.compact ? "-ms-1.25" : "-ms-1",
-        )}
-        style={{ width: TILE_HEIGHT * SPRINT_TILE_ASPECT }}
-      >
-        <ForkThreadProviderMark provider={provider} size="md" />
-      </span>
-      <span className="ms-0.5 min-w-0 flex-1 truncate text-sidebar-label">{thread.title}</span>
-      <span
-        className={cn(
-          "flex shrink-0 items-center justify-center",
-          SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-          SIDEBAR_V2_TRAILING_OFFSET.chromeStatus,
+          "relative z-10 flex min-w-0 flex-1 items-center",
+          SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
+          SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
+          SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd,
+          props.compact
+            ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
+            : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
         )}
       >
-        <SidebarV2StatusMark status={props.topStatus} seed={key} />
+        <span className="flex size-3 shrink-0 items-center justify-center">
+          <ForkThreadProviderMark provider={model} size="xs" />
+        </span>
+        <span
+          className={cn("flex min-w-0 flex-1 flex-col", SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap)}
+        >
+          <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
+            {thread.title}
+          </span>
+          {props.compact ? null : (
+            <span
+              data-fork-thread-card-meta=""
+              className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
+            >
+              <ThreadCardProjectModel
+                projectTitle={project?.title ?? null}
+                projectTitleHidden={false}
+                modelLabel={model.label}
+              />
+            </span>
+          )}
+        </span>
+        <span
+          className={cn(
+            "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+            SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+            SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus,
+          )}
+        >
+          <SidebarV2StatusMark status={props.topStatus} seed={key} />
+        </span>
       </span>
-    </SidebarChromeButton>
+    </button>
   );
 }
