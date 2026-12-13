@@ -174,6 +174,16 @@ Hover a card to see its project, branch, and model.
 
 <!-- fork:end sidebar-v2-compact-cards -->
 
+<!-- fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list -->
+
+### Threads under each project
+
+On web and desktop, open **View settings** on the **Projects** header and turn on **Show threads**.
+If you’re using the grid, turn off **Show as grid** first. Click the arrow beside a project name
+to fold or expand its threads. Click a thread to open it. Each device remembers your choices.
+
+<!-- fork:end fork-sprint-thread-list -->
+
 <!-- fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid -->
 
 ### Projects as a grid

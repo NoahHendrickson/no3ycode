@@ -99,6 +99,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   ...b5Exempt("section", "lays out storied atoms for one region of one screen", {
     "SidebarV2ChromeRows.tsx": ["SidebarV2ChromeActionRows", "SidebarV2ChatActionRows"],
     "CollapsedThreadTabs.tsx": ["CollapsedThreadTabs"],
+    "sprints/SidebarV2SprintList.tsx": ["SidebarV2SprintList"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
     "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],

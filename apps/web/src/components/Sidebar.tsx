@@ -403,6 +403,10 @@ import {
 } from "~/custom/sprints/SidebarV2SprintsGrid";
 /* fork:end fork-sprints-grid */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+import { SidebarV2SprintList, type SprintListDetails } from "~/custom/sprints/SidebarV2SprintList";
+import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
+/* fork:end fork-sprint-thread-list */
 import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
 import {
@@ -1080,6 +1084,9 @@ type SidebarThreadRowProps = {
   /** What a bot card's work says on it (custom/bots/botWork). */
   botWork?: BotWork | null;
   /* fork:end fork-bot-work-threads */
+  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  sprintList?: SprintListDetails | undefined;
+  /* fork:end fork-sprint-thread-list */
   isActive: boolean;
   // Unlike isActive, never true for the ancestor standing in for an open
   // subagent: drafts and PR clicks care about which composer is on screen.
@@ -1209,6 +1216,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     if (!canOperateThread && isRenaming) onCancelRename();
   }, [canOperateThread, isRenaming, onCancelRename]);
   const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(props.isActive);
+  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  const isCurrent = props.isActive && !props.sprintList?.childActive;
+  /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
     if (row !== null) revealRef?.(row, threadKey);
@@ -1333,7 +1343,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   // keeps its title forward (not idle, not done).
   const cardRecedes = threadCardTitleRecedes({
     ...threadCardRecedeStatus(topStatus),
-    isActive: props.isActive,
+    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+    isActive: isCurrent,
+    /* fork:end fork-sprint-thread-list */
     isSelected,
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
        Under a status header the section decides instead. */
@@ -1581,7 +1593,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
     threadRowSurfaceClassName({
-      isActive: props.isActive,
+      /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+      isActive: isCurrent,
+      /* fork:end fork-sprint-thread-list */
       isSelected: isSelected || isSwept,
       /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
       // One definition of "receded" per row: the card's surface reads the same
@@ -1613,7 +1627,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     title: thread.title,
     statusLabel: topStatus?.label ?? null,
     projectDisplayName: props.projectTitle,
-    isActive: props.isActive,
+    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+    isActive: isCurrent,
+    /* fork:end fork-sprint-thread-list */
   });
   const title =
     isRenaming && canOperateThread ? (
@@ -1743,7 +1759,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-card-rows */
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
-  const sprintTile = isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null;
+  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  const sprintTile =
+    props.sprintList?.tile ??
+    (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
+  /* fork:end fork-sprint-thread-list */
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
      The card's shape, resolved once. Projects and Coordinators rows (inListSection) keep the full
@@ -2124,7 +2144,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ) : (
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   {titleLead}
-                  {title}
+                  {/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */}
+                  {props.sprintList && !isRenaming ? (
+                    <span className="flex min-w-0 items-center">
+                      {title}
+                      {props.sprintList.fold}
+                    </span>
+                  ) : (
+                    title
+                  )}
+                  {/* fork:end fork-sprint-thread-list */}
                 </span>
               )
               /* fork:end sidebar-v2-compact-cards */
@@ -2438,6 +2467,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
   const [sprintsGrid, setSprintsGrid] = useSidebarV2SprintsGrid();
   /* fork:end fork-sprints-grid */
+  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  const [showSprintThreads, setShowSprintThreads] = useLocalStorage(
+    "t3code:fork:sidebar-v2-sprint-threads:v1",
+    false,
+    Schema.Boolean,
+  );
+  /* fork:end fork-sprint-thread-list */
   const {
     settleThread,
     unsettleThread,
@@ -5228,6 +5264,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
       readonly botWork?: BotWork | null;
       /* fork:end fork-bot-work-threads */
+      /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+      readonly sprintList?: SprintListDetails | undefined;
+      /* fork:end fork-sprint-thread-list */
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
          Under the Sprints or Coordinators header, which reveals its settings like a status header. */
       readonly inListSection?: boolean;
@@ -5330,8 +5369,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
         botWork={options.botWork ?? null}
         /* fork:end fork-bot-work-threads */
+        /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+        sprintList={options.sprintList}
+        revealRef={
+          routeRowThreadKey === threadKey && !options.sprintList?.childActive
+            ? revealActiveRow
+            : undefined
+        }
+        /* fork:end fork-sprint-thread-list */
         isActive={routeRowThreadKey === threadKey}
-        revealRef={routeRowThreadKey === threadKey ? revealActiveRow : undefined}
         isRouteThread={routeThreadKey === threadKey}
         openPullRequestsInRightPanel={routeThreadRef !== null}
         jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
@@ -5438,7 +5484,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const renderListSectionSettings = listSectionSettings();
   /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
   const renderSprintsSectionSettings = listSectionSettings(
-    <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />,
+    <>
+      <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />
+      {/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */}
+      {!sprintsGrid && (
+        <OptionCheckboxItem
+          checked={showSprintThreads}
+          onCheckedChange={setShowSprintThreads}
+          testId="sidebar-v2-sprint-threads-toggle"
+        >
+          {gt({ context: "sidebar view setting" })`Show threads`}
+        </OptionCheckboxItem>
+      )}
+      {/* fork:end fork-sprint-thread-list */}
+    </>,
   );
   const visibleSprints = visibleSectionThreads(
     sprintThreads,
@@ -5478,6 +5537,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-coordinator-threads */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Hidden while there are none; the New sprint row starts one. */
+  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+  const renderSprint = (sprint: EnvironmentThreadShell, sprintList?: SprintListDetails) =>
+    renderOneThreadRow(sprint, "active", {
+      inListSection: true,
+      sprintList,
+      botWork:
+        botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
+    });
+  /* fork:end fork-sprint-thread-list */
   const sprintsSection = !sprintsShown ? null : (
     <SidebarV2SprintsSection
       collapsed={sprintsSectionCollapsed}
@@ -5507,16 +5575,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onThreadClick={handleThreadClick}
           onContextMenu={handleThreadContextMenu}
         />
+      ) : /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+      showSprintThreads && !sprintsSectionCollapsed ? (
+        <SidebarV2SprintList
+          sprints={visibleSprints}
+          threads={threads}
+          compact={listSectionCompactCards}
+          activeThreadKey={routeRowThreadKey === routeThreadKey ? null : routeThreadKey}
+          revealRef={revealActiveRow}
+          onOpen={activateThreadRow}
+          renderSprint={renderSprint}
+        />
       ) : (
-        visibleSprints.map((sprint) =>
-          renderOneThreadRow(sprint, "active", {
-            inListSection: true,
-            botWork:
-              botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ??
-              null,
-          }),
-        )
+        visibleSprints.map((sprint) => renderSprint(sprint))
       )}
+      {/* fork:end fork-sprint-thread-list */}
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
