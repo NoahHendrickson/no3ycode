@@ -303,7 +303,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "afd70b11323a011d",
+    "hash": "bd0b2d7f6910d6f6",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -397,7 +397,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "9e83c7d87676f8fa",
+    "hash": "b14288f914a061db",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {

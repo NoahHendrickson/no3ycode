@@ -155,7 +155,9 @@ export function UsageLimitRecoveryCard({
     >
       {chatGptLimit ? (
         <View className="pt-0.5">
-          <ProviderIcon provider="codex" size={16} />
+          {/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */}
+          <ProviderIcon provider="openai" size={16} />
+          {/* fork:end fork-provider-marks */}
         </View>
       ) : null}
       <View className="min-w-0 flex-1 gap-1">

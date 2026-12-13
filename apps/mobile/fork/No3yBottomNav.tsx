@@ -194,7 +194,7 @@ function No3yPeekCard(props: {
   readonly onClose: () => void;
   readonly onOpenThread: (thread: EnvironmentThreadShell) => void;
   readonly onCreate: () => void;
-  readonly providerDriverOf: (thread: EnvironmentThreadShell) => string | undefined;
+  readonly renderProviderMark: (thread: EnvironmentThreadShell) => ReactNode;
 }) {
   const { palette } = props;
   const window = useWindowDimensions();
@@ -258,9 +258,7 @@ function No3yPeekCard(props: {
                     props.onClose();
                     props.onOpenThread(entry.thread);
                   }}
-                  leading={
-                    <No3yProviderMark provider={props.providerDriverOf(entry.thread)} size={18} />
-                  }
+                  leading={props.renderProviderMark(entry.thread)}
                   title={entry.thread.title}
                   trailing={<No3yStatusMark kind={entry.statusKind} palette={palette} />}
                 />
@@ -434,13 +432,16 @@ function No3yBottomNavContent(props: {
           onClose={() => setPeekItem(null)}
           onOpenThread={handleOpenThread}
           onCreate={create[peekItem] ?? (() => {})}
-          providerDriverOf={(thread) =>
-            serverConfigs
+          renderProviderMark={(thread) => {
+            const instanceId =
+              thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+            const provider = serverConfigs
               .get(thread.environmentId)
-              ?.providers.find(
-                (provider) => provider.instanceId === thread.modelSelection.instanceId,
-              )?.driver
-          }
+              ?.providers.find((candidate) => candidate.instanceId === instanceId);
+            return (
+              <No3yProviderMark provider={provider?.driver} iconUrl={provider?.iconUrl} size={18} />
+            );
+          }}
         />
       ) : null}
       <View

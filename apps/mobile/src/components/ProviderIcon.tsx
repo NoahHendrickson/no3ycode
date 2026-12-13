@@ -1,3 +1,7 @@
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { no3yProviderImage } from "../../fork/no3yProviderImage";
+import { CONTEXT_CHIP_ICON_SOURCES } from "../lib/contextChipIcons.generated";
+/* fork:end fork-provider-marks */
 import { Image } from "expo-image";
 import { Defs, LinearGradient, Path, Stop, Svg } from "react-native-svg";
 import { View } from "react-native";
@@ -95,6 +99,15 @@ export function ProviderIcon(props: ProviderIconProps) {
     return <AcpRegistryProviderIcon color={mono} iconUrl={props.iconUrl} size={size} />;
   }
 
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  const mark = no3yProviderImage(props.provider);
+  if (mark) {
+    return (
+      <Image source={mark.source} contentFit="contain" style={{ width: size, height: size }} />
+    );
+  }
+  /* fork:end fork-provider-marks */
+
   if (props.provider === "claudeAgent") {
     return (
       <Svg width={size} height={size} viewBox="0 0 256 257" fill="none">
@@ -154,6 +167,17 @@ export function ProviderIcon(props: ProviderIconProps) {
     );
   }
 
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  if (props.provider !== "openai") {
+    return (
+      <Image
+        source={CONTEXT_CHIP_ICON_SOURCES.bot}
+        tintColor={mono}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  /* fork:end fork-provider-marks */
   return (
     <Svg width={size} height={size} viewBox="100 100 411 411" fill="none">
       <Path

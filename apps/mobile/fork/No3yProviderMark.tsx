@@ -4,6 +4,7 @@
  * over a white prompt), copied from apps/web/src/custom/icons/ModelPickerProviderGlyph.tsx and
  * its codex-mark.png; every other provider keeps the app's ProviderIcon.
  */
+import { forkProviderMark } from "@t3tools/client-runtime/state/provider-instance-display";
 import { Image } from "expo-image";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -19,7 +20,7 @@ const CLAUDE_MASCOT =
 
 /** True when the fork draws its own mark for this driver. */
 export function hasNo3yProviderMark(driver: string | null | undefined): boolean {
-  return driver === "claudeAgent" || driver === "codex";
+  return forkProviderMark(driver) !== null;
 }
 
 export function No3yProviderMark(props: {
@@ -28,7 +29,8 @@ export function No3yProviderMark(props: {
   readonly size: number;
 }) {
   const { size } = props;
-  if (props.provider === "claudeAgent") {
+  const mark = forkProviderMark(props.provider);
+  if (mark === "mascot") {
     return (
       <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
         <Svg width={size} height={(size * 161) / 256} viewBox="0 0 256 161">
@@ -37,7 +39,7 @@ export function No3yProviderMark(props: {
       </View>
     );
   }
-  if (props.provider === "codex") {
+  if (mark === "cloud") {
     return (
       <View style={{ width: size, height: size }}>
         {/* Inset a quarter, so it stays inside the cloud and shows only through the prompt. */}

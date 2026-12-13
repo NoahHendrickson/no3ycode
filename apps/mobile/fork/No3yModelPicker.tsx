@@ -616,11 +616,10 @@ export function No3yModelPicker(props: {
     session.runtimeModeChoices.find((candidate) => candidate.mode === session.runtimeMode)?.label ??
     "Access";
   const choiceLabel = choices.find((candidate) => candidate.id === choice)?.label ?? "Favorites";
-  const choiceDriver =
+  const choiceModel =
     choice === FAVORITES
       ? null
-      : (session.providerGroups.find((group) => group.providerKey === choice)?.models[0]
-          ?.providerDriver ?? null);
+      : (session.providerGroups.find((group) => group.providerKey === choice)?.models[0] ?? null);
   const models = modelsFor(session, choice);
 
   const effort =
@@ -741,7 +740,13 @@ export function No3yModelPicker(props: {
           onPressAction={setChoice}
           label={
             <>
-              {choiceDriver ? <No3yProviderMark provider={choiceDriver} size={16} /> : null}
+              {choiceModel ? (
+                <No3yProviderMark
+                  provider={choiceModel.providerDriver}
+                  iconUrl={choiceModel.providerIconUrl}
+                  size={16}
+                />
+              ) : null}
               <Text
                 numberOfLines={1}
                 style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
