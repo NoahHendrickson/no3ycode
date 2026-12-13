@@ -79,6 +79,9 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
       return surface.resourceId === null || typeof surface.resourceId === "string";
     case "file":
       return (
+        /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+        (surface.sourceThreadRef === undefined || isThreadRef(surface.sourceThreadRef)) &&
+        /* fork:end fork-embedded-files */
         typeof surface.relativePath === "string" &&
         (surface.revealLine === null || Number.isSafeInteger(surface.revealLine)) &&
         Number.isSafeInteger(surface.revealRequestId) &&

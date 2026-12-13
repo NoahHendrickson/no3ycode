@@ -166,6 +166,9 @@ interface FilePreviewPanelProps {
   attachment?: ChatFileAttachment;
   onAttachFile?: AttachPreviewFile | undefined;
   threadRef: ScopedThreadRef;
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  panelRef?: ScopedThreadRef | undefined;
+  /* fork:end fork-embedded-files */
   composerDraftTarget: ScopedThreadRef | DraftId;
   keybindings: ResolvedKeybindingsConfig;
   availableEditors: ReadonlyArray<EditorId>;
@@ -1341,6 +1344,9 @@ function FilePreviewPanelContent({
   attachment,
   onAttachFile,
   threadRef,
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  panelRef,
+  /* fork:end fork-embedded-files */
   composerDraftTarget,
   keybindings,
   availableEditors,
@@ -1355,7 +1361,9 @@ function FilePreviewPanelContent({
   workspaceMutationId,
 }: FilePreviewPanelProps) {
   const handlePendingChange = useStableCallback((path: string, pending: boolean) => {
-    if (pending) useRightPanelStore.getState().keepFile(threadRef, path);
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+    if (pending && !panelRef) useRightPanelStore.getState().keepFile(threadRef, path);
+    /* fork:end fork-embedded-files */
     onPendingChange(path, pending);
   });
   const relativePath =
@@ -1690,6 +1698,9 @@ function FilePreviewPanelContent({
     void (async () => {
       const result = await openFileInPreview({
         threadRef,
+        /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+        panelRef,
+        /* fork:end fork-embedded-files */
         filePath: absolutePath,
         workspaceRoot: cwd,
         httpBaseUrl: environmentHttpBaseUrl,

@@ -117,7 +117,10 @@ export async function reopenClosedView(
   const surface = view.surface;
   if (
     !options.workspaceAvailable &&
-    (surface.kind === "files" || (surface.kind === "file" && !surface.attachment))
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+    (surface.kind === "files" ||
+      (surface.kind === "file" && !surface.attachment && !surface.sourceThreadRef))
+    /* fork:end fork-embedded-files */
   )
     return false;
   switch (surface.kind) {
@@ -128,7 +131,15 @@ export async function reopenClosedView(
     case "file":
       if (surface.attachment) panels.openAttachment(ref, surface.attachment);
       else {
-        panels.openFile(ref, surface.relativePath, surface.revealLine ?? undefined);
+        /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+        panels.openFile(
+          ref,
+          surface.relativePath,
+          surface.revealLine ?? undefined,
+          "kept",
+          surface.sourceThreadRef,
+        );
+        /* fork:end fork-embedded-files */
         if (typeof surface.folderTrail === "string") {
           panels.navigateFolder(ref, surface.id, surface.relativePath, surface.folderTrail);
         }
