@@ -11,8 +11,7 @@ import { CoordinatorIcon } from "../icons/lucide-hugeicons";
 import { SprintTilePicker } from "../sprints/SprintTilePicker";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
-/** A sprint's tile (fork-sprint-tiles), SPRINT_TILE_HEIGHT tall, which opens its colour and size picker; a coordinator's section icon, at the sidebar
-    labels' size and gap (SidebarV2SectionLabel). Other threads get nothing. */
+/** A sprint's tile opens its picker. A coordinator uses its sidebar section icon. */
 export function BotHeaderIcon(props: { readonly threadRef: ScopedThreadRef }) {
   const shell = useQuietThreadShell(props.threadRef);
   if (shell === null) return null;

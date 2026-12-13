@@ -5,7 +5,6 @@
  */
 import { RegistryContext } from "@effect/atom-react";
 import {
-  SPRINT_TILE_HEIGHT,
   SPRINT_TILE_MARK_SCALE,
   type SprintFaviconTileKind,
   type SprintTileChoices,
@@ -22,7 +21,7 @@ import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { cn } from "~/lib/utils";
 
 import { MinusIcon, PlusIcon } from "../icons/lucide-hugeicons";
-import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
+import { SPRINT_HEADER_TILE_HEIGHT, SprintTileMark, useSprintTileDrawn } from "./SprintTile";
 import { setSprintTileChoice, setSprintTileMarkKind } from "./sprintTileMaker";
 
 /** Deep enough to carry a white mark in both themes. */
@@ -67,7 +66,7 @@ export function SprintTilePicker(props: {
       <SprintTileMark
         tile={tile}
         monogram={monogram}
-        size={SPRINT_TILE_HEIGHT}
+        size={SPRINT_HEADER_TILE_HEIGHT}
         className="mr-1.5"
       />
     );
@@ -134,9 +133,9 @@ export function SprintTilePicker(props: {
       <PopoverTrigger
         aria-label={gt`Change the tile`}
         // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
-        className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_TILE_HEIGHT} />
+        <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_HEADER_TILE_HEIGHT} />
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" sideOffset={8} padding="compact">
         <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">

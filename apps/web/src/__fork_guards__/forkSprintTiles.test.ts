@@ -41,12 +41,20 @@ describe("fork guard: fork-sprint-tiles", () => {
     const rowStart = sidebar.indexOf("const SidebarThreadRow = memo(");
     const rowEnd = sidebar.indexOf("export default function Sidebar(", rowStart);
     const row = sidebar.slice(rowStart, rowEnd);
-    // SprintTile and the picker draw SPRINT_TILE_HEIGHT; no caller names a size.
     expect(row).toContain("<SprintTile sprint={thread} />");
     expect(row).toContain("sprintTile ??");
     expect(row).toContain("const titleLead =");
     expect(row).toContain("{titleLead}");
     expect(header).toContain("<SprintTilePicker sprint={shell} />");
+    expect(readSibling("../custom/sprints/SprintTile.tsx")).toContain(
+      "SPRINT_HEADER_TILE_HEIGHT = 20",
+    );
+    expect(readSibling("../custom/sprints/SprintTilePicker.tsx")).toContain(
+      "size={SPRINT_HEADER_TILE_HEIGHT}",
+    );
+    expect(readSibling("../custom/sprints/useSprintThreadSplit.tsx")).toContain(
+      "size={SPRINT_HEADER_TILE_HEIGHT}",
+    );
     expect(mobileRows).toContain("<No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />");
   });
 
