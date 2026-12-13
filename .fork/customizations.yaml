@@ -11729,6 +11729,23 @@
     - apps/web/src/__fork_guards__/forkRestoreEmptiedWorkspace.test.ts
     - apps/server/src/vcs/GitVcsDriver.test.ts
 
+- id: fork-sprint-thread-list
+  intent: >
+    In the Projects list on web and desktop, Show threads is off by default and saved per device.
+    When on, each smaller project tile heads one foldable list of direct children. Provider icons
+    and titles align with the project, status stays on the right, and only an expanded list adds
+    space before the next project. The grid is unchanged.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - docs/user/thread-sidebar.md
+    - .fork/design-rules.mjs
+  verify:
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+
 - id: fork-sprints-grid
   intent: >
     The sidebar's Projects section can show its projects as a grid of tiles instead of cards

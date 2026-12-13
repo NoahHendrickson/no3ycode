@@ -47,6 +47,7 @@ import {
   SPRINT_PLAN_FILE,
   withSprintAnswer,
 } from "@t3tools/client-runtime/fork-sprint-threads";
+import { sprintThreadLists } from "../custom/sprints/SidebarV2SprintList";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
 
@@ -121,6 +122,31 @@ const PINNED_RULES = {
 };
 
 describe("fork guard: fork-sprints", () => {
+  it("keeps direct project threads in one activity-ordered list across statuses", () => {
+    const running = { ...sprintWork, remoteWorking: true, updatedAt: "2026-12-03T10:00:00Z" };
+    const asking = {
+      ...tagged("ask", ["bot-work:sprint"]),
+      hasPendingUserInput: true,
+      updatedAt: "2026-12-02T10:00:00Z",
+    };
+    const nested = {
+      ...sprintWork,
+      lineage: {
+        ...sprintWork.lineage,
+        relationshipToParent: "subagent" as const,
+        parentThreadId: asking.id,
+      },
+    };
+    const lists = sprintThreadLists(
+      [sprint],
+      [asking, nested, { ...running, archivedAt: running.updatedAt }, running],
+    );
+    expect(lists.get("environment-test:sprint")).toEqual([running, asking]);
+    expect(readSibling("../components/Sidebar.tsx")).toMatch(
+      /sidebar-v2-sprint-threads:v1",\s*false/,
+    );
+  });
+
   it("lists sprints in their own section, and nothing else there", () => {
     const threads = [petal, sprint, sprintSubagent];
     expect(listSidebarSprints(threads).map((thread) => thread.id)).toEqual(["sprint"]);
