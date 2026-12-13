@@ -26,7 +26,7 @@ import { ArrowLeftIcon, PanelLeftIcon } from "../icons/lucide-hugeicons";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
 import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
 import { setSprintPanelTab } from "./sprintPanelState";
-import { SprintTile } from "./SprintTile";
+import { SPRINT_HEADER_TILE_HEIGHT, SprintTile } from "./SprintTile";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -101,7 +101,7 @@ export function useSprintThreadSplit(
   };
   const title = (
     <>
-      <SprintTile sprint={sprint} />
+      <SprintTile sprint={sprint} size={SPRINT_HEADER_TILE_HEIGHT} />
       <span className="truncate @max-sm/project-header:sr-only">{sprint.title}</span>
     </>
   );

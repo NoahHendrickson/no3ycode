@@ -24,6 +24,8 @@ import { projectEnvironment } from "~/state/projects";
 
 import "./SprintTile.css";
 
+export const SPRINT_HEADER_TILE_HEIGHT = 20;
+
 type TiledSprint = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
 
 /** The sprint's tile as `icon.json` has it, else its monogram. */
@@ -42,14 +44,18 @@ export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {
   );
 }
 
-export function SprintTile(props: { readonly sprint: TiledSprint; readonly className?: string }) {
+export function SprintTile(props: {
+  readonly sprint: TiledSprint;
+  readonly size?: number;
+  readonly className?: string;
+}) {
   const { sprint } = props;
   const tile = useSprintTileDrawn(sprint);
   return (
     <SprintTileMark
       tile={tile}
       monogram={projectMonogram(sprint.title)}
-      size={SPRINT_TILE_HEIGHT}
+      size={props.size ?? SPRINT_TILE_HEIGHT}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
   );

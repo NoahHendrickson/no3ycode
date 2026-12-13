@@ -13,7 +13,7 @@ export const SPRINT_TILE_FILE = "icon.json";
 export const SPRINT_TILE_VERSION = 1;
 /** Width over height (owner, 2026-12-05: a little wider than tall). */
 export const SPRINT_TILE_ASPECT = 1.25;
-/** The tile's height wherever a sprint is listed or headed, on every client. */
+/** Default tile height for sprint cards. */
 export const SPRINT_TILE_HEIGHT = 26;
 /** How much of the tile's height its mark takes: a white glyph sits smaller than artwork. */
 export const SPRINT_TILE_MARK_SHARE = { glyph: 0.6, art: 0.69 } as const;
