@@ -25,7 +25,11 @@ export function SpeechProviderIcon({
     return <ProviderPackageIcon icon={xaiIcon} aria-hidden className="size-4 shrink-0" />;
   return (
     <ProviderInstanceIcon
-      driverKind={ProviderDriverKind.make("codex")}
+      driverKind={
+        /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+        ProviderDriverKind.make("openai")
+        /* fork:end fork-provider-marks */
+      }
       displayName={CLOUD_SPEECH_LABELS.openai}
       iconClassName="size-4"
     />

@@ -11887,3 +11887,40 @@
     - apps/web/src/browser/openFileInPreview.ts
   verify:
     - apps/web/src/__fork_guards__/forkEmbeddedFiles.browser.test.tsx
+
+- id: fork-provider-marks
+  intent: >
+    Use the Claude Code mascot and Codex cloud for the resolved driver on web,
+    desktop and mobile, including native reply and composer attachments and
+    badged instances. Keep OpenAI service branding separate from Codex.
+  files:
+    - apps/web/src/custom/icons/providerMarks.tsx
+    - apps/web/src/custom/icons/ModelPickerProviderGlyph.tsx
+    - apps/mobile/fork/No3yProviderMark.tsx
+    - apps/mobile/fork/no3yProviderImage.ts
+    - apps/mobile/fork/assets/provider-mascot.png
+    - apps/mobile/fork/assets/provider-cloud.png
+    - apps/mobile/fork/No3yBottomNav.tsx
+    - apps/mobile/fork/No3yThreadParts.tsx
+    - apps/mobile/fork/No3yModelPicker.tsx
+  shadows: []
+  watch:
+    - packages/client-runtime/src/state/providerInstanceDisplay.ts
+    - apps/web/src/components/chat/ProviderInstanceIcon.tsx
+    - apps/web/src/components/settings/SpeechProviderIcon.tsx
+    - apps/mobile/src/components/ProviderIcon.tsx
+    - apps/mobile/src/components/ComposerModelControl.tsx
+    - apps/mobile/src/lib/contextChipIconSource.ts
+    - apps/mobile/src/features/settings/CloudVoiceSection.tsx
+    - apps/mobile/src/features/threads/ChatGptSharingStatus.tsx
+    - apps/mobile/src/features/threads/UsageLimitRecoveryCard.tsx
+    - apps/mobile/src/features/usage/ChatGptUsageSummary.tsx
+    - apps/mobile-nitro/src/features/modelPicker/ProviderIcon.tsx
+    - apps/mobile-nitro/src/features/thread/UsageLimitRecoveryCard.tsx
+    - apps/mobile/src/features/threads/thread-provider-instance.test.ts
+    - apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh
+    - apps/mobile-nitro/src/features/thread/mentionLinks.logic.ts
+    - apps/mobile-nitro/src/features/thread/threadLinkChips.test.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkSubagentLinkChip.test.ts
+    - apps/web/src/__fork_guards__/forkModelPicker.test.ts

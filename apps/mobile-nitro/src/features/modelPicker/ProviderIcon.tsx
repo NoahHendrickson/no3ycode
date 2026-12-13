@@ -1,4 +1,7 @@
 import {
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  forkProviderMark,
+  /* fork:end fork-provider-marks */
   normalizeProviderAccentColor,
   providerAccentForegroundColor,
   providerInstanceInitials,
@@ -10,6 +13,10 @@ import { Image, type ImageStyleProps, Text, View } from "nitro-ui-renderer";
 import { Icon } from "../../ui/Icon.tsx";
 import { imageLoaderFor } from "../../ui/RemoteImage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import mascot from "../../../../mobile/fork/assets/provider-mascot.png";
+import cloud from "../../../../mobile/fork/assets/provider-cloud.png";
+/* fork:end fork-provider-marks */
 import { providerIcons } from "./icons/index.ts";
 
 const boxLayoutBySize = new Map<number, { readonly width: number; readonly height: number }>();
@@ -85,7 +92,20 @@ export const ProviderIcon = memo(function ProviderIcon(props: {
       />
     );
   }
-  const icon = providerIcons[props.driver];
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  const mark = forkProviderMark(props.driver);
+  if (mark) {
+    return (
+      <Image
+        image={mark === "cloud" ? cloud : mascot}
+        resizeMode="contain"
+        layout={sizeLayout}
+        {...(opacityStyle === undefined ? {} : { style: opacityStyle })}
+      />
+    );
+  }
+  const icon = providerIcons[props.driver === "openai" ? "codex" : props.driver];
+  /* fork:end fork-provider-marks */
   if (icon === undefined) {
     return <Icon name="cpu" size={props.size} color={theme.secondary} opacity={props.opacity} />;
   }

@@ -21,7 +21,7 @@ import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 import { no3yHostRowActivity } from "./no3yHostSheet";
 import { rowChips, RowPullRequestChip } from "./No3yHostThreadRow";
-import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
+import { No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
 
 const MARK = 16;
@@ -80,10 +80,7 @@ function Mark(props: {
     props.providerInstanceId === null
       ? undefined
       : config?.providers.find((candidate) => candidate.instanceId === props.providerInstanceId);
-  if (
-    provider === undefined ||
-    (!hasNo3yProviderMark(provider.driver) && provider.iconUrl == null)
-  ) {
+  if (provider === undefined) {
     return <No3yStatusMark kind={props.status} palette={palette} size={MARK} />;
   }
   return (

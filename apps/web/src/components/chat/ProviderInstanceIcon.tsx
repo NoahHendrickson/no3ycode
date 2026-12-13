@@ -1,6 +1,9 @@
 import { type CSSProperties, memo } from "react";
 
 import {
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  forkProviderMark,
+  /* fork:end fork-provider-marks */
   normalizeProviderAccentColor,
   providerAccentForegroundColor,
   providerInstanceInitials,
@@ -17,6 +20,9 @@ import {
   OpenRouterIcon,
 } from "../Icons";
 
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { PROVIDER_MARKS } from "~/custom/icons/providerMarks";
+/* fork:end fork-provider-marks */
 import { cn } from "~/lib/utils";
 import { providerClients } from "../settings/providerDriverMeta";
 import { ProviderPackageIcon } from "./ProviderPackageIcon";
@@ -100,7 +106,10 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   badgeClassName?: string;
   indicatorBackground?: string;
 }) {
-  const Icon = PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null;
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  const mark = forkProviderMark(props.driverKind);
+  const Icon = mark ? PROVIDER_MARKS[mark] : (PROVIDER_ICON_BY_PROVIDER[props.driverKind] ?? null);
+  /* fork:end fork-provider-marks */
   const packageIcon = providerClients.get(props.driverKind)?.icon;
   const indicatorBackground = props.indicatorBackground ?? "var(--card)";
   const accentColor = normalizeProviderAccentColor(props.accentColor);

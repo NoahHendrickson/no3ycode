@@ -29,6 +29,7 @@ export function ComposerModelControl(props: {
   const gt = useGT();
   const m = useMessages();
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const driver = props.modelOption?.providerDriver ?? props.provider;
   const no3yCard = useNo3yComposerStyle();
   /* fork:end no3y-mobile-redesign */
   const descriptors = resolveProviderOptionDescriptors({
@@ -69,7 +70,7 @@ export function ComposerModelControl(props: {
         icon={
           <No3yProviderMark
             iconUrl={props.modelOption?.providerIconUrl}
-            provider={props.modelOption?.providerDriver}
+            provider={driver}
             size={16}
           />
         }
@@ -108,7 +109,11 @@ export function ComposerModelControl(props: {
         ) : (
           <ProviderIcon
             iconUrl={props.modelOption?.providerIconUrl}
-            provider={props.modelOption?.providerDriver}
+            provider={
+              /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+              driver
+              /* fork:end fork-provider-marks */
+            }
             size={size}
           />
         )

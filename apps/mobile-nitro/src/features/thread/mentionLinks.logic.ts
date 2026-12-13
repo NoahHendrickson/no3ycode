@@ -2,6 +2,9 @@ import {
   collectComposerModelMentions,
   formatComposerModelMention,
 } from "@t3tools/client-runtime/composer-model-mentions";
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { forkProviderMark } from "@t3tools/client-runtime/state/provider-instance-display";
+/* fork:end fork-provider-marks */
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 
 import { type MarkdownLinkEntry, markdownLinkPill } from "../markdown/markdownDocument.ts";
@@ -31,8 +34,10 @@ export const SKILL_CHIP_ACCENT = "#b261be";
 const SKILL_CHIP_ICON = "context-chip-icons/skill.png";
 const MODEL_CHIP_ICON = "context-chip-icons/bot.png";
 const PROVIDER_CHIPS: Readonly<Record<string, { readonly accent?: string }>> = {
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
   claudeAgent: { accent: "#D97757" },
-  codex: {},
+  codex: { accent: "#8680ff" },
+  /* fork:end fork-provider-marks */
   cursor: {},
   fx: {},
   kiro: { accent: "#9046FF" },
@@ -209,7 +214,11 @@ export function mentionLinksJson(
       url: model.source,
       color,
       ...font,
-      icon: chip ? `context-chip-icons/provider-${model.driver}.png` : MODEL_CHIP_ICON,
+      /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+      icon: chip
+        ? `context-chip-icons/provider-${forkProviderMark(model.driver) ?? model.driver}.png`
+        : MODEL_CHIP_ICON,
+      /* fork:end fork-provider-marks */
       // A logo with its own accent keeps its colors.
       ...(chip?.accent === undefined ? { iconTint: color } : {}),
       pill: markdownLinkPill(model.label),

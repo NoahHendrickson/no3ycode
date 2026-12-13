@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
+import { forkProviderMark } from "@t3tools/client-runtime/state/provider-instance-display";
 import * as web from "../custom/forkSubagentLinkLogic";
 
 function readRepoFile(relativePath: string): string {
@@ -128,6 +129,22 @@ describe("fork guard: no3y-subagent-link-chip wiring", () => {
   it("draws the model picker's provider marks in the capsule", () => {
     const chip = readRepoFile("apps/web/src/custom/ForkSubagentLinkChip.tsx");
     expect(chip).toContain("<SubagentLinkProviderIcon");
+    expect(forkProviderMark("claudeAgent")).toBe("mascot");
+    expect(forkProviderMark("codex")).toBe("cloud");
+    expect(readRepoFile("apps/web/src/custom/icons/providerMarks.tsx")).toMatch(
+      /mascot: ClaudeCodeMark,\s*cloud: CodexMark/u,
+    );
+    for (const other of ["codex-work", "openai", "acpRegistry", null]) {
+      expect(forkProviderMark(other)).toBeNull();
+    }
+    const mobileChip = readRepoFile("apps/mobile/src/lib/contextChipIconSource.ts");
+    expect(mobileChip).toMatch(
+      /no3yProviderImage\(model.driver\)[\s\S]*?return mark;[\s\S]*?PROVIDER_CHIP_ICONS\[model.driver\]/u,
+    );
+    const images = readRepoFile("apps/mobile/fork/no3yProviderImage.ts");
+    expect(images).toContain("forkProviderMark(driver)");
+    expect(images).toMatch(/mascot: \{[^}]*provider-mascot.png[^}]*tintsIcon: false/u);
+    expect(images).toMatch(/cloud: \{[^}]*provider-cloud.png[^}]*tintsIcon: false/u);
     expect(chip).toMatch(
       /<ForkProviderMarkOr\s+driver=\{props\.driver\}[\s\S]*?fallback=\{\s*<ProviderInstanceIcon/u,
     );

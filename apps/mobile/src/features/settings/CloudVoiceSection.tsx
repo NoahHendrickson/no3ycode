@@ -250,7 +250,9 @@ function CloudChoices({ environment, active, onClose }: Props & { onClose: () =>
                   key={provider}
                   label={label}
                   leading={
-                    <ProviderIcon provider={provider === "openai" ? "codex" : provider} size={20} />
+                    /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+                    <ProviderIcon provider={provider} size={20} />
+                    /* fork:end fork-provider-marks */
                   }
                   selected={isActive}
                   separated={index > 0}

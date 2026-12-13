@@ -1,3 +1,8 @@
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { forkProviderMark } from "@t3tools/client-runtime/state/provider-instance-display";
+import { createThreadRowProviderInstanceResolver } from "@t3tools/client-runtime/state/thread-provider-instance";
+import { ProviderInstanceId } from "@t3tools/contracts";
+/* fork:end fork-provider-marks */
 import { EnvironmentId, ThreadId, type ServerConfig } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { Atom, AtomRegistry } from "effect/reactivity";
@@ -20,6 +25,32 @@ function makeConfig(
     settings: {},
   } as unknown as ServerConfig;
 }
+
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+it("uses the target machine's driver for a custom instance, even when its name suggests another provider", () => {
+  const here = EnvironmentId.make("here");
+  const there = EnvironmentId.make("there");
+  const instanceId = ProviderInstanceId.make("codex-work");
+  const resolve = createThreadRowProviderInstanceResolver(
+    new Map([
+      [here, makeConfig([{ instanceId, driver: "codex" }]).providers],
+      [there, makeConfig([{ instanceId, driver: "claudeAgent" }]).providers],
+    ]),
+  );
+  const mark = (environmentId: EnvironmentId) =>
+    forkProviderMark(
+      resolve(
+        makeThreadShellFixture({
+          environmentId,
+          modelSelection: { instanceId, model: "shared-model" },
+        }),
+      )?.driverKind,
+    );
+  expect(mark(here)).toBe("cloud");
+  expect(mark(there)).toBe("mascot");
+  expect(mark(EnvironmentId.make("offline"))).toBeNull();
+});
+/* fork:end fork-provider-marks */
 
 describe("thread list reorder availability", () => {
   it.each(["active", "pinned"] as const)(

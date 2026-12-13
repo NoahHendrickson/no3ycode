@@ -1,3 +1,6 @@
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+import { no3yProviderImage } from "../../fork/no3yProviderImage";
+/* fork:end fork-provider-marks */
 import type { ContextChipIconRef } from "./composerChipPresentation";
 import { CONTEXT_CHIP_ICON_SOURCES, PROVIDER_CHIP_ICONS } from "./contextChipIcons.generated";
 import { markdownFileIconSource, markdownIconAssetUri } from "./markdownFileIcons";
@@ -21,6 +24,10 @@ export function modelChipIcon(model: {
   readonly driver: string;
   readonly iconUrl?: string | undefined;
 }): (typeof PROVIDER_CHIP_ICONS)[string] {
+  /* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+  const mark = no3yProviderImage(model.driver);
+  if (mark) return mark;
+  /* fork:end fork-provider-marks */
   if (isRasterIconUrl(model.iconUrl)) return { source: { uri: model.iconUrl }, tintsIcon: false };
   return (
     PROVIDER_CHIP_ICONS[model.driver] ?? { source: CONTEXT_CHIP_ICON_SOURCES.bot, tintsIcon: true }

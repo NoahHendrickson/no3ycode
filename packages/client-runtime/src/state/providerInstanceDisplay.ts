@@ -96,3 +96,12 @@ export function shouldShowInstanceBadge(
   }
   return false;
 }
+
+/* fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks */
+/** Resolve the instance in its own environment first. Instance names and model slugs are arbitrary. */
+export function forkProviderMark(driver: string | null | undefined) {
+  if (driver === "claudeAgent") return "mascot";
+  if (driver === "codex") return "cloud";
+  return null;
+}
+/* fork:end fork-provider-marks */
