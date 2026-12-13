@@ -73,9 +73,13 @@ export function no3yLiveWordSeed(row: object): string {
  */
 export function no3yLivePresentation(
   rows: LiveRows,
-  input: { readonly startedAt: string | null; readonly keepLiveFold: boolean },
+  input: {
+    readonly startedAt: string | null;
+    readonly keepLiveFold: boolean;
+    readonly disconnected?: boolean;
+  },
 ): LiveRows {
-  const key = `${input.startedAt}|${input.keepLiveFold}`;
+  const key = `${input.startedAt}|${input.keepLiveFold}|${input.disconnected === true}`;
   const cached = presented.get(rows);
   if (cached?.key === key) return cached.rows;
   const next: Array<PendingThreadFeedEntry | PendingFoldFeedEntry> = [];
@@ -100,7 +104,9 @@ export function no3yLivePresentation(
     next.push(tool, thinking);
   }
   const liveIndex = next.findIndex((row) => row.id === NO3Y_LIVE_ROW_ID);
-  if (liveIndex >= 0 && input.startedAt !== null) {
+  if (liveIndex >= 0 && input.disconnected) {
+    next.splice(liveIndex, 1);
+  } else if (liveIndex >= 0 && input.startedAt !== null) {
     next[liveIndex] = stamped(next[liveIndex]!, next[liveIndex - 1]);
   }
   const result =

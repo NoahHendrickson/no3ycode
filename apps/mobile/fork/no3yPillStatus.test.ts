@@ -5,6 +5,7 @@ import { no3yPillStatus, type No3yPillStatusInput } from "./no3yPillStatus";
 const action = { label: "Stop", accessibilityLabel: "Stop", disabled: false, onPress: () => {} };
 const idle: No3yPillStatusInput = {
   upstream: null,
+  disconnected: null,
   connectionState: "connected",
   open: true,
   compacting: false,
@@ -63,6 +64,14 @@ describe("no3y pill status", () => {
   it("keeps a connection problem first, and says whether it is still retrying", () => {
     const connection = { kind: "connection" as const, label: "Offline", onPress: () => {} };
     const busy = { ...idle, upstream: connection, workingSince: "x", open: false };
+    const disconnected = { label: "Dolores-2 is disconnected", onPress: action.onPress };
+    expect(
+      no3yPillStatus({ ...busy, upstream: null, connectionState: "reconnecting", disconnected }),
+    ).toEqual({
+      kind: "connection",
+      tone: "unavailable",
+      ...disconnected,
+    });
     expect(no3yPillStatus({ ...busy, connectionState: "reconnecting" })).toMatchObject({
       kind: "connection",
       tone: "reconnecting",

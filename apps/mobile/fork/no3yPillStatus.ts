@@ -35,6 +35,7 @@ export type No3yPillStatus =
 
 export interface No3yPillStatusInput {
   readonly upstream: FloatingWorkingStatus | null;
+  readonly disconnected: Pick<UpstreamConnection, "label" | "onPress"> | null;
   readonly connectionState: EnvironmentConnectionPhase;
   /** False while a pending request, a thread start or a failed start owns the slot. */
   readonly open: boolean;
@@ -49,6 +50,9 @@ export const NO3Y_NO_STATUS_LINES: ReadonlyArray<never> = [];
 
 export function no3yPillStatus(input: No3yPillStatusInput): No3yPillStatus | null {
   const { upstream } = input;
+  if (input.disconnected) {
+    return { kind: "connection", tone: "unavailable", ...input.disconnected };
+  }
   if (upstream?.kind === "connection") {
     const retrying =
       input.connectionState === "connecting" || input.connectionState === "reconnecting";

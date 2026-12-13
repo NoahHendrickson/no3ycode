@@ -73,6 +73,15 @@ describe("no3y live status line", () => {
       expect(presented[1]).toMatchObject({ shimmer: false });
       expect(presented[2]).toMatchObject({ createdAt: start, runId: "r" });
       expect(no3yLivePresentation(rows, { startedAt: start, keepLiveFold: false })).toBe(presented);
+      const offline = no3yLivePresentation(rows, {
+        startedAt: start,
+        keepLiveFold: false,
+        disconnected: true,
+      });
+      expect(ids(offline)).toEqual(["reply", "work-live:g", "queued"]);
+      expect(no3yLivePresentation(rows, { startedAt: start, keepLiveFold: false })).toEqual(
+        presented,
+      );
     });
 
     it("leaves live reasoning, a thinking row, or an idle feed as the one status line", () => {

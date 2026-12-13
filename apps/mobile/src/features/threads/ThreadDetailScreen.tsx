@@ -317,6 +317,9 @@ export interface ThreadDetailScreenProps {
   readonly syncing?: boolean;
   readonly screenTone: StatusTone;
   readonly connectionError: string | null;
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  readonly no3yDisconnectedLabel?: string | null;
+  /* fork:end no3y-mobile-redesign */
   readonly environmentLabel: string | null;
   readonly feedbackSubmissions: ReadonlyArray<CodexFeedbackSubmission>;
   readonly onDismissFeedback: (id: MessageId) => void;
@@ -1111,6 +1114,9 @@ function ThreadDetailBody(
   const no3yStatus = no3yBottomNav
     ? no3yPillStatus({
         upstream: floatingStatus,
+        disconnected: props.no3yDisconnectedLabel
+          ? { label: props.no3yDisconnectedLabel, onPress: props.onReconnectEnvironment }
+          : null,
         connectionState: props.connectionStateLabel,
         open:
           props.activePendingApproval === null &&
@@ -1902,6 +1908,7 @@ function ThreadDetailBody(
                     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
                     // The no3y pill carries background work and snooze/settle, as on the Mac.
                     statusLines={no3yBottomNav ? NO3Y_NO_STATUS_LINES : statusLines}
+                    no3yDisconnected={no3yStatus?.kind === "connection"}
                     /* fork:end no3y-mobile-redesign */
                     footer={
                       props.missingWorkspace ? (
