@@ -1,7 +1,7 @@
 /**
  * The model a sprint's own conversation runs on — see `.fork/customizations.yaml#fork-sprints`.
  */
-import type { ModelSelection, ServerProviderModel } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "~/providerInstances";
 
@@ -33,33 +33,4 @@ export function sprintDefaultModel(
   };
 }
 
-/** Levels a prompt prefix turns on (Claude's Ultrathink) need a prompt, and a new sprint has none
-    to carry them, so the dialog's effort menu leaves them out. */
-export function withoutPromptInjectedLevels(
-  models: ReadonlyArray<ServerProviderModel>,
-): ReadonlyArray<ServerProviderModel> {
-  return models.map((model) => {
-    const descriptors = model.capabilities?.optionDescriptors;
-    if (
-      model.capabilities == null ||
-      descriptors === undefined ||
-      !descriptors.some(
-        (descriptor) => descriptor.type === "select" && descriptor.promptInjectedValues,
-      )
-    )
-      return model;
-    return {
-      ...model,
-      capabilities: {
-        ...model.capabilities,
-        optionDescriptors: descriptors.map((descriptor) => {
-          if (descriptor.type !== "select" || descriptor.promptInjectedValues === undefined)
-            return descriptor;
-          const { promptInjectedValues, ...rest } = descriptor;
-          const injected = new Set(promptInjectedValues);
-          return { ...rest, options: rest.options.filter((option) => !injected.has(option.id)) };
-        }),
-      },
-    };
-  });
-}
+export { withoutPromptInjectedLevels } from "@t3tools/shared/usageLimits";

@@ -35,6 +35,10 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as DateTime from "effect/DateTime";
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts";
+import { pickChildModel } from "./forkModelPool.ts";
+/* fork:end fork-model-pool */
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import {
   resolveProjectFileBackedSetting,
@@ -343,68 +347,6 @@ const launchesThread = McpToolAccess.startsThreads(
               ),
             }
           : input.workspaceStrategy;
-      let validatedModelSelection = input.modelSelection;
-      if (!replaying && input.modelSelection !== undefined) {
-        const requestedSelection = input.modelSelection;
-        const { instanceId, model } = requestedSelection;
-        const registry = yield* ProviderRegistry.ProviderRegistry;
-        // The thread runs in this folder, whose own provider config can add models.
-        const cwd =
-          workspaceStrategy?.type === "existing_worktree"
-            ? workspaceStrategy.worktreePath
-            : project?.workspaceRoot;
-        const validateSelection = Effect.fn("mcp.validateLaunchModelSelection")(function* (
-          providers: ReadonlyArray<ServerProvider>,
-        ): Effect.fn.Return<ModelSelection, OrchestratorMcpFailure> {
-          const provider = OrchestrationMcp.withWorkspaceModels(providers, cwd).find(
-            (candidate) => candidate.instanceId === instanceId,
-          );
-          // Checked with the same provider snapshot that validates the options below.
-          yield* refuseAgentModePick({
-            callerRuntimeMode: context.limits.runtimeMode,
-            picked: requestedSelection.options,
-            descriptors: providerOptionDescriptors(provider),
-            held:
-              caller?.modelSelection.instanceId === instanceId
-                ? caller.modelSelection.options
-                : undefined,
-          });
-          if (provider === undefined) return requestedSelection;
-          const optionCatalogModel = OrchestrationMcp.modelCatalogSwitchedByOptions(
-            provider,
-            model,
-            requestedSelection.options,
-          );
-          if (optionCatalogModel === undefined) {
-            yield* OrchestrationMcp.requireAdvertisedModel(provider, model);
-          }
-          const options = yield* OrchestrationMcp.validateModelOptions(
-            provider,
-            model,
-            requestedSelection.options,
-            optionCatalogModel,
-          );
-          return options === undefined || options === requestedSelection.options
-            ? requestedSelection
-            : { ...requestedSelection, options };
-        });
-        const checked = validateSelection(yield* registry.getProviders);
-        validatedModelSelection = yield* cwd === undefined
-          ? checked
-          : checked.pipe(
-              Effect.catchIf(
-                (error) => error.code === "model_unavailable",
-                () =>
-                  Project.ProjectService.pipe(
-                    Effect.flatMap((projects) => projects.workspaceScanDirectory(cwd)),
-                    Effect.flatMap((scanCwd) =>
-                      registry.refreshWorkspaceSnapshot({ instanceId, cwd, scanCwd }),
-                    ),
-                    Effect.flatMap(validateSelection),
-                  ),
-              ),
-            );
-      }
       const projectSettings =
         replaying || project === undefined
           ? undefined
@@ -415,6 +357,95 @@ const launchesThread = McpToolAccess.startsThreads(
                 (settings) => resolveProjectSettings(settings, projectId, project).settings,
               ),
             );
+      /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+      let validatedModelSelection = input.modelSelection;
+      let forkModelPick: string | undefined;
+      if (!replaying && (input.modelSelection || input.modelPool)) {
+        const checkModel = Effect.fn("mcp.checkLaunchModel")(function* (
+          requestedSelection: ModelSelection,
+        ) {
+          const { instanceId, model } = requestedSelection;
+          const registry = yield* ProviderRegistry.ProviderRegistry;
+          // The thread runs in this folder, whose own provider config can add models.
+          const cwd =
+            workspaceStrategy?.type === "existing_worktree"
+              ? workspaceStrategy.worktreePath
+              : project?.workspaceRoot;
+          const validateSelection = Effect.fn("mcp.validateLaunchModelSelection")(function* (
+            providers: ReadonlyArray<ServerProvider>,
+          ): Effect.fn.Return<ModelSelection, OrchestratorMcpFailure> {
+            const provider = OrchestrationMcp.withWorkspaceModels(providers, cwd).find(
+              (candidate) => candidate.instanceId === instanceId,
+            );
+            // Checked with the same provider snapshot that validates the options below.
+            yield* refuseAgentModePick({
+              callerRuntimeMode: context.limits.runtimeMode,
+              picked: requestedSelection.options,
+              descriptors: providerOptionDescriptors(provider),
+              held:
+                caller?.modelSelection.instanceId === instanceId
+                  ? caller.modelSelection.options
+                  : undefined,
+            });
+            if (provider === undefined) return requestedSelection;
+            const optionCatalogModel = OrchestrationMcp.modelCatalogSwitchedByOptions(
+              provider,
+              model,
+              requestedSelection.options,
+            );
+            if (optionCatalogModel === undefined) {
+              yield* OrchestrationMcp.requireAdvertisedModel(provider, model);
+            }
+            const options = yield* OrchestrationMcp.validateModelOptions(
+              provider,
+              model,
+              requestedSelection.options,
+              optionCatalogModel,
+            );
+            return options === undefined || options === requestedSelection.options
+              ? requestedSelection
+              : { ...requestedSelection, options };
+          });
+          const checked = validateSelection(yield* registry.getProviders);
+          return yield* cwd === undefined
+            ? checked
+            : checked.pipe(
+                Effect.catchIf(
+                  (error) => error.code === "model_unavailable",
+                  () =>
+                    Project.ProjectService.pipe(
+                      Effect.flatMap((projects) => projects.workspaceScanDirectory(cwd)),
+                      Effect.flatMap((scanCwd) =>
+                        registry.refreshWorkspaceSnapshot({ instanceId, cwd, scanCwd }),
+                      ),
+                      Effect.flatMap(validateSelection),
+                    ),
+                ),
+              );
+        });
+        if (input.modelSelection) {
+          validatedModelSelection = yield* checkModel(input.modelSelection);
+        } else if (input.modelPool) {
+          const pick = yield* pickChildModel(
+            input.modelPool,
+            checkModel,
+            (provider) =>
+              (!projectSettings ||
+                resolveProjectProviderInstanceEnabled(
+                  projectSettings,
+                  projectId,
+                  provider.instanceId,
+                )) &&
+              (!input.runtimeMode ||
+                !provider.supportedRuntimeModes?.length ||
+                provider.supportedRuntimeModes.includes(input.runtimeMode)),
+          );
+          validatedModelSelection = pick.selection;
+          forkModelPick = pick.reason;
+        }
+      }
+
+      /* fork:end fork-model-pool */
       // An outside caller that names no workspace follows the new-threads-in-a-worktree
       // default, as the composer does.
       const requestedStrategy =
@@ -501,6 +532,9 @@ const launchesThread = McpToolAccess.startsThreads(
         ...(input.generateTitle === undefined ? {} : { generateTitle: input.generateTitle }),
         ...(input.generateTitle === true ? {} : { titleRenamed: true }),
         modelSelection,
+        /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+        ...(forkModelPick ? { forkModelPick } : {}),
+        /* fork:end fork-model-pool */
         runtimeMode: startedRuntimeMode,
         interactionMode,
         // A worker gets its caller's tools as they are now; later changes stay with the caller.
@@ -580,6 +614,9 @@ const launchesThread = McpToolAccess.startsThreads(
         threadId: thread.id,
         link: McpInvocationContext.threadLinkFor(scope, thread.id, thread.title),
         projectId: thread.projectId,
+        /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+        ...(thread.forkModelPick ? { forkModelPick: thread.forkModelPick } : {}),
+        /* fork:end fork-model-pool */
         modelSelection: thread.modelSelection,
         runId: run?.id ?? null,
         status: run?.status ?? null,

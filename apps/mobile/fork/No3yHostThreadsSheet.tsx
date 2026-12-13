@@ -1,8 +1,16 @@
+import { threadModelCopy as copy } from "@t3tools/client-runtime/fork-sprint-threads";
+import { m } from "../src/i18n/messages";
 /**
  * A sprint's or coordinator's Threads sheet — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`
  * (iOS kit 35:1352): its children in the Mac panel's sections, search, a filter / sort menu and
  * the standard row swipes. A tap closes the sheet and pushes the child over the host.
  */
+import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { AuthFilesystemReadScope, AuthFilesystemWriteScope } from "@t3tools/contracts";
+import { useEnvironmentScope } from "../src/state/session";
+import { useThreadShell } from "../src/state/entities";
+import { No3yModelPool } from "./No3yModelPool";
 import { useAtomValue } from "@effect/atom-react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
@@ -154,6 +162,11 @@ export function No3yHostThreadsSheet({
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const threadId = ThreadId.make(route.params.threadId);
   const kind = useNo3yHostKind({ environmentId, threadId });
+  const [editingModels, setEditingModels] = useState(false);
+  const canRead = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const canWrite = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
+  const host = useThreadShell(kind === "sprint" ? scopeThreadRef(environmentId, threadId) : null);
+  const canEditModels = canRead && canWrite && host?.worktreePath != null;
   const familyRead = useAtomValue(
     threadFamilies.familyAtom(environmentId, threadId),
     threadFamilyRead,
@@ -343,6 +356,14 @@ export function No3yHostThreadsSheet({
           Threads
         </Text>
       )}
+      {!searching && canEditModels && activeSegment === "threads" ? (
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel={m(copy.models)}
+          icon={SlidersHorizontalIcon}
+          onPress={() => setEditingModels(true)}
+        />
+      ) : null}
       {searching ? (
         <No3yCircleButton
           palette={palette}
@@ -464,6 +485,16 @@ export function No3yHostThreadsSheet({
               ? "This coordinator has not delegated any work."
               : "This project has not started any threads.";
 
+  if (editingModels && canEditModels && host?.worktreePath)
+    return (
+      <No3yModelPool
+        host={host}
+        cwd={host.worktreePath}
+        palette={palette}
+        now={nowMs}
+        onClose={() => setEditingModels(false)}
+      />
+    );
   return (
     // Opaque, unlike the other no3y sheets: each row's swipe actions wait under it on the page
     // colour, and the light sheet glass is paler than that, so rows read as bands.

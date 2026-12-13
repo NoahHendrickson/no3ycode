@@ -652,7 +652,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(modelPicker).toContain("paddingBottom: insets.bottom + 24 }");
     expect(threadComposer).toContain("runtimeMode: props.selectedThread.runtimeMode");
     // The composer chip opens the half-sheet model picker on iPhone.
-    expect(threadSettings).toContain("<No3yModelPickerHost onClose={props.onClose} />");
+    expect(threadSettings).toContain(
+      "<No3yModelPickerHost modelOnly={props.modelOnly === true} onClose={props.onClose} />",
+    );
     expect(stack).toContain('sheetRoute({ detent: 0.5, maxDetent: 0.5, header: "none" })');
     // The pills above the composer replace the floating control on the no3y layout; status and
     // background work open its sheet, two or more kinds of background work share one pill.

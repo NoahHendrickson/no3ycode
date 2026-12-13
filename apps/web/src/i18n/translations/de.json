@@ -23157,5 +23157,21 @@
   "786e36352b17e2bf": "Zurück",
   "b3b87fb870e58948": "Lösen",
   "7253764d0ff8ff8e": "Noch keine angehefteten Modelle. Hefte ein Modell an, um es hier zu behalten.",
-  "e2305f8b566c69cb": "wird gemergt in"
+  "e2305f8b566c69cb": "wird gemergt in",
+  "7b1cc473234b58b3": "Thread-Modelle konnten nicht gespeichert werden",
+  "3d7e5a7ada27db28": "Die Liste hat sich geändert. Prüfe die Reihenfolge und versuche es erneut.",
+  "38547668877264de": "PLAN.md wurde nicht geändert. Versuche es erneut.",
+  "f86533b175e8bdcb": "Modelle für neue Threads",
+  "3da5b48743a668d4": "Das erste Modell mit mindestens 20 % Restkontingent und höchstens 20 Prozentpunkten Abstand zum höchsten Restkontingent wird verwendet.",
+  "5eb8c8980296dbfb": "Als Nächstes",
+  "d01cbbcbbb3545c6": "Nach oben",
+  "5d3d54dd9f853f57": "Modell entfernen",
+  "59c9f68eb5bf5b18": "Nutzung unbekannt",
+  "a4f5270a1aed6e97": "Gemeinsames Konto",
+  "c400524338f4c619": "Falls beim Start alle Restkontingente niedrig oder unbekannt sind, fragt der Koordinator nach.",
+  "e67fe0f46b00a2a3": "Modell hinzufügen",
+  "265eeac0433c6e4b": "Dieses Modell steht bereits auf der Liste.",
+  "718637e54ae569ec": "Modelle speichern",
+  "a831a37769cb8325": "PLAN.md konnte nicht gelesen werden.",
+  "76173fc7c275f5c5": "Warum dieses Modell?"
 }

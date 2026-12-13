@@ -22931,5 +22931,21 @@
   "786e36352b17e2bf": "Föregående",
   "b3b87fb870e58948": "Lossa",
   "7253764d0ff8ff8e": "Inga fästa modeller än. Fäst en modell för att ha den här.",
-  "e2305f8b566c69cb": "slås ihop med"
+  "e2305f8b566c69cb": "slås ihop med",
+  "7b1cc473234b58b3": "Det gick inte att spara trådmodellerna",
+  "3d7e5a7ada27db28": "Listan har ändrats. Kontrollera ordningen och försök igen.",
+  "38547668877264de": "PLAN.md ändrades inte. Försök igen.",
+  "f86533b175e8bdcb": "Modeller för nya trådar",
+  "3da5b48743a668d4": "Använd den första modellen som har minst 20 % kvar och ligger högst 20 procentenheter under den med mest kvar.",
+  "5eb8c8980296dbfb": "Nästa",
+  "d01cbbcbbb3545c6": "Flytta upp",
+  "5d3d54dd9f853f57": "Ta bort modell",
+  "59c9f68eb5bf5b18": "Okänd användning",
+  "a4f5270a1aed6e97": "Delat konto",
+  "c400524338f4c619": "Om alla kvoter är låga eller okända vid start frågar samordnaren dig.",
+  "e67fe0f46b00a2a3": "Lägg till modell",
+  "265eeac0433c6e4b": "Modellen finns redan i listan.",
+  "718637e54ae569ec": "Spara modeller",
+  "a831a37769cb8325": "Det gick inte att läsa PLAN.md.",
+  "76173fc7c275f5c5": "Varför den här modellen?"
 }

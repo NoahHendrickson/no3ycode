@@ -1,3 +1,5 @@
+import { threadModelCopy as copy } from "@t3tools/client-runtime/fork-sprint-threads";
+import { m } from "../src/i18n/messages";
 /**
  * A Threads sheet row's body — see `.fork/customizations.yaml#no3y-sprint-threads-sheet` (iOS kit
  * Child row 29:309): the status mark, title and time; its pull request chips and the model with
@@ -16,6 +18,7 @@ import { formatModelSlugName } from "@t3tools/shared/model";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
+import * as Dialog from "../src/components/ui/Dialog";
 import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useEnvironmentServerConfig } from "../src/state/entities";
@@ -236,6 +239,19 @@ export function No3yHostThreadRowBody(props: {
             }}
           >
             {props.providerMark}
+            {thread.source.forkModelPick ? (
+              <Text
+                accessibilityRole="button"
+                accessibilityLabel={m(copy.why)}
+                onPress={(event) => {
+                  event.stopPropagation();
+                  Dialog.alert(m(copy.why), thread.source.forkModelPick ?? "");
+                }}
+                style={{ color: palette.metaInk }}
+              >
+                ⓘ
+              </Text>
+            ) : null}
             <Text numberOfLines={1} style={{ flexShrink: 1, ...meta, color: palette.metaInk }}>
               {model.label}
               {model.effort === null ? null : (

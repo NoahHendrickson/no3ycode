@@ -226,6 +226,23 @@ const make = Effect.gen(function* () {
       candidate && isForkProjectLead(candidate) && candidate.archivedAt === null
         ? yield* links.resolve(environmentId).pipe(Effect.mapError(PeerMcpClient.fromLinkError))
         : undefined;
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    if (
+      toolName === "t3_thread_launch" &&
+      args.modelPool !== undefined &&
+      args.modelSelection === undefined
+    ) {
+      const target =
+        peer ??
+        (yield* links.resolve(environmentId).pipe(Effect.mapError(PeerMcpClient.fromLinkError)));
+      if (!target.capabilities.forkModelPool)
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "This machine does not support model pools. Ask the owner to choose a model or update the destination.",
+        });
+    }
+    /* fork:end fork-model-pool */
     const lead = peer?.capabilities.forkLinkedWork === true ? candidate : null;
     if (lead !== null && typeof args.message === "string" && args.message.trim()) {
       args.message = yield* withForkBotCrewRules(threads, files, lead.id, args.message);

@@ -650,6 +650,9 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
   tags: Schema.optional(StoredThreadTags),
+  /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+  forkModelPick: Schema.optional(Schema.String.check(Schema.isMaxLength(512))),
+  /* fork:end fork-model-pool */
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   /** Recovery must not wake a new owner for turns completed before attachment. */
   forkWorkOwner: Schema.optional(ForkWorkOwner),
@@ -1641,7 +1644,11 @@ export const ForkNextStepsOffer = Schema.Struct({
 export type ForkNextStepsOffer = typeof ForkNextStepsOffer.Type;
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
 export const ForkLinkedReport = Schema.Struct({
-  work: Schema.Struct({ id: ThreadId, title: Schema.String }),
+  work: Schema.Struct({
+    id: ThreadId,
+    title: Schema.String,
+    forkModelPick: OrchestrationV2AppThread.fields.forkModelPick,
+  }),
   value: Schema.Union([
     Schema.Struct({
       kind: Schema.Literals(["settled", "watched"]),
@@ -2787,6 +2794,9 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeOrderKey: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   activeOrderAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   /** Absent on threads written before tags existed; read as empty. */
+  /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+  forkModelPick: OrchestrationV2AppThread.fields.forkModelPick,
+  /* fork:end fork-model-pool */
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   forkWorkOwner: Schema.optional(ForkWorkOwner),
   forkReportSources: Schema.optional(Schema.Array(ForkWorkRef)),
@@ -2880,6 +2890,9 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   pinOrderKey: OrchestrationV2ThreadShell.fields.pinOrderKey,
   activeOrderKey: OrchestrationV2ThreadShell.fields.activeOrderKey,
   activeOrderAt: OrchestrationV2ThreadShell.fields.activeOrderAt,
+  /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+  forkModelPick: OrchestrationV2ThreadShell.fields.forkModelPick,
+  /* fork:end fork-model-pool */
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   forkWorkOwner: OrchestrationV2ThreadShell.fields.forkWorkOwner,
   forkReportSources: OrchestrationV2ThreadShell.fields.forkReportSources,
@@ -3811,6 +3824,9 @@ export const OrchestrationV2Command = Schema.Union([
     toolOverrides: Schema.optional(ThreadToolOverrides),
     /** The group the new thread starts in. Ignored while Thread groups is off. */
     group: Schema.optional(ThreadGroup),
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    forkModelPick: OrchestrationV2AppThread.fields.forkModelPick,
+    /* fork:end fork-model-pool */
     /** Only the server sets this; a client's thread.create never carries one. */
     linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
     /** Only the server sets this, with `linkOrigin`, for a linked environment's delegated task. */

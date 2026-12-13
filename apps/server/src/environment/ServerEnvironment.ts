@@ -311,6 +311,9 @@ export const make = Effect.gen(function* () {
       mcpModeLimitHeader: true,
       linkFence: true,
       linkThreadStream: true,
+      /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+      forkModelPool: true,
+      /* fork:end fork-model-pool */
       /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
       forkLinkedWork: true,
       /* fork:end fork-linked-work */

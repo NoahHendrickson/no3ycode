@@ -284,7 +284,7 @@ function notice(
   environmentId?: EnvironmentId,
 ): Notice {
   const machine = environmentId === undefined ? "" : `environmentId ${environmentId}, `;
-  const named = `your thread "${work.title}" (${machine}${work.id})`;
+  const named = `your thread "${work.title}" (${machine}${work.id})${work.forkModelPick ? ` [${work.forkModelPick}]` : ""}`;
   const words = noticeWords(sweeps);
   const loud = sweeps ? FORK_BOT_WORK_REPORT_PREFIX : FORK_BOT_WORK_NOTE_PREFIX;
   switch (report.kind) {
@@ -572,7 +572,11 @@ const make = Effect.gen(function* () {
     const offer = value.kind === "request" ? undefined : yield* freshOffer(work.id, value.run);
     const reply = value.kind === "request" ? null : yield* lastReply(work.id, value.run);
     yield* route(botId, key, {
-      work: { id: work.id, title: work.title },
+      work: {
+        id: work.id,
+        title: work.title,
+        ...(work.forkModelPick ? { forkModelPick: work.forkModelPick } : {}),
+      },
       value:
         value.kind === "request"
           ? { kind: "request", request: { id: value.request.id }, waits: value.waits }

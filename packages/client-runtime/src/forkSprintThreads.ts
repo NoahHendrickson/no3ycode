@@ -6,6 +6,7 @@
  */
 import { type EnvironmentId, ModelSelection, type ScopedThreadRef } from "@t3tools/contracts";
 import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
+import { msg } from "gt-i18n";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -118,6 +119,36 @@ export function withSprintGoal(plan: string, goal: string): string {
   ).join(eol);
 }
 
+export const threadModelCopy = {
+  saveError: msg`Could not save the thread models`,
+  conflict: msg`The list changed. Check the current order and try again.`,
+  failed: msg`PLAN.md was not changed. Try again.`,
+  models: msg`Models for new threads`,
+  rule: msg`With multiple models, use the first with at least 20% left and within 20 points of the best.`,
+  next: msg`Next`,
+  move: msg`Move up`,
+  remove: msg`Remove model`,
+  unavailable: msg`Unavailable`,
+  unknown: msg`Usage unknown`,
+  shared: msg`Shared account`,
+  ask: msg`If usage is still low or unknown at launch, the coordinator will ask you.`,
+  add: msg`Add model`,
+  duplicate: msg`This model is already in the list.`,
+  save: msg`Save models`,
+  cancel: msg`Cancel`,
+  loading: msg`Loading…`,
+  readError: msg`Could not read PLAN.md.`,
+  why: msg`Why this model?`,
+};
+
+export function hasRepeatedThreadModel(models: readonly ModelSelection[]) {
+  return models.some((m, i) =>
+    models
+      .slice(0, i)
+      .some((other) => other.instanceId === m.instanceId && other.model === m.model),
+  );
+}
+
 const NO_THREAD_MODEL =
   "not set. Ask your owner which model the work should run on, then write it here as a modelSelection.";
 
@@ -129,30 +160,41 @@ export function sprintThreadModelLine(selection: ModelSelection | null): string 
 
 const THREAD_MODEL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Thread model(?:\*\*|__)?:(?:\*\*|__)?\s*(.*)$/i;
 const PACE_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Pace(?:\*\*|__)?:/i;
-const decodeModelSelection = Schema.decodeUnknownOption(ModelSelection);
+const decodeModelPool = Schema.decodeUnknownOption(
+  Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
+);
 
-/** The model PLAN.md's first `Thread model:` line holds, or null when it has none, is not set or
-    does not parse. */
 export function parseSprintThreadModel(plan: string): ModelSelection | null {
+  return parseSprintThreadModels(plan)[0] ?? null;
+}
+
+export function parseSprintThreadModels(plan: string): readonly ModelSelection[] {
   for (const raw of plan.split(LINE_BREAK)) {
     const match = THREAD_MODEL_LINE.exec(raw);
     if (match === null) continue;
-    const json = /\{.*\}/.exec(match[1] ?? "")?.[0];
-    if (json === undefined) return null;
+    const json = /\[.*\]|\{.*\}/.exec(match[1] ?? "")?.[0];
+    if (json === undefined) return [];
     try {
-      return Option.getOrNull(decodeModelSelection(JSON.parse(json)));
+      const value: unknown = JSON.parse(json);
+      return Option.getOrElse(decodeModelPool(Array.isArray(value) ? value : [value]), () => []);
     } catch {
-      return null;
+      return [];
     }
   }
-  return null;
+  return [];
 }
 
-/** PLAN.md with its thread model set: the first `Thread model:` line rewritten, or, when the sprint
-    dropped it, a new one after the Pace line (else the Goal line, else on top). */
-export function withSprintThreadModel(plan: string, selection: ModelSelection): string {
+export function withSprintThreadModel(
+  plan: string,
+  selection: ModelSelection | readonly ModelSelection[],
+): string {
   const { lines, eol } = planLines(plan);
-  const line = sprintThreadModelLine(selection);
+  const line =
+    Array.isArray(selection) && selection.length > 1
+      ? "Thread model: `" +
+        JSON.stringify(selection) +
+        "`. For default launches, pass this list as `modelPool` and omit `modelSelection`."
+      : sprintThreadModelLine("instanceId" in selection ? selection : (selection[0] ?? null));
   const at = lines.findIndex((candidate) => THREAD_MODEL_LINE.test(candidate));
   if (at !== -1) return spliced(lines, at, 1, line).join(eol);
   const pace = lines.findIndex((candidate) => PACE_LINE.test(candidate));

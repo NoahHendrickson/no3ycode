@@ -13929,5 +13929,21 @@
   "1ab119761e56e578": "Define las apariencias clara y oscura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Apariencia ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
+  "7b1cc473234b58b3": "No se pudieron guardar los modelos de los hilos",
+  "3d7e5a7ada27db28": "La lista cambió. Revisa el orden y vuelve a intentarlo.",
+  "38547668877264de": "No se modificó PLAN.md. Vuelve a intentarlo.",
+  "f86533b175e8bdcb": "Modelos para nuevos hilos",
+  "3da5b48743a668d4": "Se usa el primer modelo con al menos un 20 % disponible y a 20 puntos o menos del mayor porcentaje disponible.",
+  "5eb8c8980296dbfb": "Siguiente",
+  "5d3d54dd9f853f57": "Quitar modelo",
+  "15166c1be00d83be": "No disponible",
+  "59c9f68eb5bf5b18": "Uso desconocido",
+  "a4f5270a1aed6e97": "Cuenta compartida",
+  "c400524338f4c619": "Si al iniciar todas las cuotas disponibles son bajas o desconocidas, el coordinador te preguntará.",
+  "e67fe0f46b00a2a3": "Añadir modelo",
+  "265eeac0433c6e4b": "Este modelo ya está en la lista.",
+  "718637e54ae569ec": "Guardar modelos",
+  "a831a37769cb8325": "No se pudo leer PLAN.md.",
+  "76173fc7c275f5c5": "¿Por qué este modelo?"
 }

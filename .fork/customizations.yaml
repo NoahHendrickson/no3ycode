@@ -11825,6 +11825,42 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts
+- id: fork-model-pool
+  intent: >
+    Let a project keep two or three ordered child models in its PLAN.md. The Threads
+    panel and iPhone sheet preview the launch rule. The destination server checks usage
+    and the workspace before starting a child, keeps a 20% reserve, and respects order
+    within 20 points of the best remaining allowance. Preserve the decision on the
+    thread and in work reports, including across linked environments.
+  tier: 4
+  files:
+    - apps/mobile/fork/No3yModelPool.tsx
+    - apps/server/src/mcp/toolkits/project/forkModelPool.ts
+    - packages/shared/src/forkModelPool.ts
+  shadows: []
+  watch:
+    - apps/mobile/src/features/threads/ThreadSettingsSheet.tsx
+    - apps/server/src/environment/ServerEnvironment.ts
+    - apps/server/src/mcp/toolkits/project/handlers.test.ts
+    - apps/server/src/mcp/toolkits/project/handlers.ts
+    - apps/server/src/mcp/toolkits/project/tools.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/orchestration-v2/ProjectionStore.ts
+    - apps/server/src/orchestration-v2/ThreadLaunchService.ts
+    - apps/server/src/orchestration-v2/ThreadManagementService.ts
+    - apps/server/src/peer/PeerForwarding.ts
+    - apps/server/src/provider/agentContextBudget.json
+    - packages/contracts/src/environment.ts
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/contracts/src/orchestrationV2ShellWire.ts
+    - packages/shared/src/usageLimits.ts
+    - packages/shared/src/usageLimits.test.ts
+  verify:
+    - apps/server/src/mcp/toolkits/project/handlers.test.ts
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+    - apps/web/src/__fork_guards__/no3yMobileRedesign.test.ts
+    - packages/shared/src/usageLimits.test.ts
+
 - id: fork-linked-work
   intent: >
     A project can include existing or newly launched threads on linked machines. Resolve the

@@ -570,6 +570,7 @@ function ReasoningModelRow(
 }
 
 export function No3yModelPicker(props: {
+  readonly modelOnly?: boolean;
   readonly session: No3yModelPickerSession;
   readonly onClose: () => void;
 }) {
@@ -768,24 +769,26 @@ export function No3yModelPicker(props: {
             onPressAction={pressOption}
           />
         ) : null}
-        <No3yAccessMenu
-          runtimeMode={session.runtimeMode}
-          choices={session.runtimeModeChoices}
-          onSelect={session.onUpdateRuntimeMode}
-          palette={palette}
-          accessibilityLabel={`Access: ${accessLabel}. Choose access`}
-          label={
-            <>
-              <No3yAccessIcon mode={session.runtimeMode} size={16} color={palette.foreground} />
-              <Text
-                numberOfLines={1}
-                style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
-              >
-                {accessLabel}
-              </Text>
-            </>
-          }
-        />
+        {props.modelOnly ? null : (
+          <No3yAccessMenu
+            runtimeMode={session.runtimeMode}
+            choices={session.runtimeModeChoices}
+            onSelect={session.onUpdateRuntimeMode}
+            palette={palette}
+            accessibilityLabel={`Access: ${accessLabel}. Choose access`}
+            label={
+              <>
+                <No3yAccessIcon mode={session.runtimeMode} size={16} color={palette.foreground} />
+                <Text
+                  numberOfLines={1}
+                  style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
+                >
+                  {accessLabel}
+                </Text>
+              </>
+            }
+          />
+        )}
       </View>
       <Animated.ScrollView
         ref={listRef}
