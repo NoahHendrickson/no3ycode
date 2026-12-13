@@ -9800,6 +9800,8 @@
     (fork/no3yTranscriptSpacing.ts): tool rows keep their fixed list sizes,
     so the gap is a spacer on the measured neighbour, a reply above or below
     or the live line above, and the row sizing reads the body line height.
+    Subagent cards keep the same 16pt gap from neighbouring work rows, as
+    does a user bubble after work. Consecutive tool labels stay compact.
     The "Worked for …" fold label is set at that size too, and a settled fold
     sits midway between the footer above it and its reply (27pt each way at
     the default size): the footer's mb-5 drops to 6 before a fold, live or

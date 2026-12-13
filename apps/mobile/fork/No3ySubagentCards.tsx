@@ -83,7 +83,7 @@ function No3ySubagentCards(props: CardsProps) {
   });
   return (
     <WorkLogBlock>
-      <View style={{ gap: 8, paddingVertical: 4 }}>
+      <View style={{ gap: 8 }}>
         {agents.length > 1 ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <HugeIcon icon={Robot01Icon} size={15} color={palette.metaInk} />
