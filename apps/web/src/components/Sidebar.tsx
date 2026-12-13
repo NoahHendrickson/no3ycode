@@ -5588,9 +5588,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-          onOpen={(ref) =>
-            navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } })
-          }
+          onOpen={(ref) => {
+            openBotWorkOnPick(ref);
+            return navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } });
+          }}
           /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />

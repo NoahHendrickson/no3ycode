@@ -16,11 +16,7 @@ import { useQuietThreadShell } from "~/state/entities";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import { BotThreadsChildConversation } from "../bots/BotThreadsChild";
-import {
-  closeBotThreadsChild,
-  closeBotThreadsPanel,
-  openBotThreadsPanel,
-} from "../bots/botThreadsPanelStore";
+import { closeBotThreadsChild, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { otherInlinePanelsWidth, stageChatColumn } from "../bots/stagePanels";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { ArrowLeftIcon, PanelLeftIcon } from "../icons/lucide-hugeicons";
@@ -84,7 +80,7 @@ export function useSprintThreadSplit(
     if (list) {
       setSprintPanelTab(key, "threads");
       openBotThreadsPanel(owner);
-    } else closeBotThreadsPanel(owner);
+    }
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(owner) });
   };
   const openThread = (ref: ScopedThreadRef) => {
@@ -128,7 +124,7 @@ export function useSprintThreadSplit(
           <StagePanelCloseButton label="Hide project chat" onClose={close} />
         </span>
       </WorkspacePageHeader>
-      <SprintSplitSelection value={{ childKey, openThread }}>
+      <SprintSplitSelection value={{ ownerKey: key, childKey, openThread }}>
         <BotThreadsChildConversation botRef={child} childRef={owner} parentPanel={parentPanel} />
       </SprintSplitSelection>
     </aside>

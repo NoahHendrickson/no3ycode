@@ -4,6 +4,7 @@
  * sprintThreadHost), so the cards and thread links stay free of sprint code; without one a thread
  * opens beside the conversation and a report row is the thread's row alone.
  */
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { RuntimeRequestId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
@@ -51,6 +52,7 @@ export interface ForkThreadHost {
 export const ForkThreadHostContext = createContext<ForkThreadHost | null>(null);
 
 export const SprintSplitSelection = createContext<{
+  readonly ownerKey: string;
   readonly childKey: string;
   readonly openThread: ForkThreadHost["openThread"];
 } | null>(null);
@@ -58,7 +60,9 @@ export const SprintSplitSelection = createContext<{
 export function useForkThreadHost(): ForkThreadHost | null {
   const host = use(ForkThreadHostContext);
   const split = use(SprintSplitSelection);
-  return host && split ? { ...host, openThread: split.openThread } : host;
+  return host && split && scopedThreadKey(host.hostRef) === split.ownerKey
+    ? { ...host, openThread: split.openThread }
+    : host;
 }
 
 /** The threads a launch row in this conversation draws (forkLaunchedThreadIds). */

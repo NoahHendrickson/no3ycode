@@ -102,6 +102,7 @@ function useForkThreadRowModel(
   const openPrLink = useOpenPrLink(threadRef);
   const thread = useQuietThreadShell(threadRef);
   const threadKey = scopedThreadKey(threadRef);
+  const split = use(SprintSplitSelection);
   const cardStatus = useForkThreadRowStatus(thread, threadKey);
   const status = cardStatus?.topStatus ?? null;
   const live = threadRowLiveState(thread, threadRowTurnOf(cardStatus?.status ?? null));
@@ -113,7 +114,7 @@ function useForkThreadRowModel(
     live,
     chips,
     view: {
-      selected: use(SprintSplitSelection)?.childKey === threadKey,
+      selected: split?.childKey === threadKey,
       mark:
         thread === null ? (
           <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
@@ -138,7 +139,7 @@ function ConversationThreadRow({
   return selected ? (
     <div
       aria-current="page"
-      className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-accent px-2 py-1.5"
+      className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-accent"
     >
       {row}
       <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
