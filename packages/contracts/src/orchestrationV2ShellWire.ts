@@ -116,6 +116,9 @@ export const THREAD_SHELL_WIRE_POLICY = {
   pinOrderKey: "null",
   activeOrderKey: "keep",
   activeOrderAt: "keep",
+  /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+  forkModelPick: "keep",
+  /* fork:end fork-model-pool */
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   forkWorkOwner: "keep",
   forkReportSources: "keep",

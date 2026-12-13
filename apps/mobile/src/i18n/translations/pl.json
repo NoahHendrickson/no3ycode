@@ -15016,5 +15016,21 @@
   "1ab119761e56e578": "Ustawia zarówno jasny, jak i ciemny wygląd",
   "24acaf6376f08666": ["Motyw ", ["theme"]],
   "fc81bc22e1922b68": ["Wygląd ", ["mode"]],
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
+  "7b1cc473234b58b3": "Nie udało się zapisać modeli wątków",
+  "3d7e5a7ada27db28": "Lista się zmieniła. Sprawdź kolejność i spróbuj ponownie.",
+  "38547668877264de": "Nie zmieniono PLAN.md. Spróbuj ponownie.",
+  "f86533b175e8bdcb": "Modele nowych wątków",
+  "3da5b48743a668d4": "Wybierz pierwszy model, któremu zostało co najmniej 20% limitu i który traci najwyżej 20 punktów procentowych do najlepszego.",
+  "5eb8c8980296dbfb": "Następny",
+  "5d3d54dd9f853f57": "Usuń model",
+  "15166c1be00d83be": "Niedostępny",
+  "59c9f68eb5bf5b18": "Nieznane zużycie",
+  "a4f5270a1aed6e97": "Wspólne konto",
+  "c400524338f4c619": "Jeśli przy starcie wszystkie pozostałe limity są niskie lub nieznane, koordynator zapyta o wybór.",
+  "e67fe0f46b00a2a3": "Dodaj model",
+  "265eeac0433c6e4b": "Ten model jest już na liście.",
+  "718637e54ae569ec": "Zapisz modele",
+  "a831a37769cb8325": "Nie udało się odczytać PLAN.md.",
+  "76173fc7c275f5c5": "Dlaczego ten model?"
 }

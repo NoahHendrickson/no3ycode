@@ -4443,6 +4443,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       projectId: command.projectId,
       title: command.title,
       ...(command.titleRenamed === true ? { titleRenamed: true } : {}),
+      /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+      ...(command.forkModelPick ? { forkModelPick: command.forkModelPick } : {}),
+      /* fork:end fork-model-pool */
       providerInstanceId: command.modelSelection.instanceId,
       modelSelection: command.modelSelection,
       runtimeMode: command.runtimeMode,

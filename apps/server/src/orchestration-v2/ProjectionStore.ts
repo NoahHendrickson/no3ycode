@@ -2312,6 +2312,9 @@ export function threadShellFromProjection(
     pinOrderKey: projection.thread.pinOrderKey ?? null,
     ...(projection.thread.group ? { group: projection.thread.group } : {}),
     ...(projection.thread.tags?.length ? { tags: projection.thread.tags } : {}),
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    ...(projection.thread.forkModelPick ? { forkModelPick: projection.thread.forkModelPick } : {}),
+    /* fork:end fork-model-pool */
     /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
     ...(projection.thread.forkWorkOwner ? { forkWorkOwner: projection.thread.forkWorkOwner } : {}),
     ...(projection.thread.forkReportSources
@@ -2652,6 +2655,11 @@ function shellFromState(input: {
     pinOrderKey: input.state.thread.pinOrderKey ?? null,
     ...(input.state.thread.group ? { group: input.state.thread.group } : {}),
     ...(input.state.thread.tags?.length ? { tags: input.state.thread.tags } : {}),
+    /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+    ...(input.state.thread.forkModelPick
+      ? { forkModelPick: input.state.thread.forkModelPick }
+      : {}),
+    /* fork:end fork-model-pool */
     /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
     ...(input.state.thread.forkWorkOwner
       ? { forkWorkOwner: input.state.thread.forkWorkOwner }

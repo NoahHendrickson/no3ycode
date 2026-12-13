@@ -17,6 +17,11 @@ import {
 } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+import * as DateTime from "effect/DateTime";
+import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { pickChildModel } from "./forkModelPool.ts";
+/* fork:end fork-model-pool */
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -349,6 +354,145 @@ it.effect(
     }),
 );
 
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+it.effect("a stale pool joins one automatic refresh and ignores retired models when ranking", () =>
+  Effect.gen(function* () {
+    const checkedAt = DateTime.formatIso(yield* DateTime.now);
+    const providers = [50, 65, 82].map(
+      (left, i) =>
+        ({
+          instanceId: ProviderInstanceId.make("account" + i),
+          driver: ProviderDriverKind.make("codex"),
+          enabled: true,
+          installed: true,
+          status: "ready",
+          version: null,
+          auth: { status: "authenticated" },
+          checkedAt,
+          models: [],
+          slashCommands: [],
+          skills: [],
+          usageLimits: {
+            checkedAt,
+            windows: [{ id: "primary", kind: "weekly", label: "Weekly", usedPercent: 100 - left }],
+          },
+        }) satisfies ServerProvider,
+    );
+    const pool = providers.map(({ instanceId }, i) => ({
+      instanceId,
+      model: i === 2 ? "retired" : "gpt",
+    }));
+    let refreshes = 0;
+    const pick = yield* pickChildModel(
+      pool,
+      (selection) =>
+        selection.model === "retired"
+          ? Effect.fail(
+              new OrchestratorMcpFailure({ code: "model_unavailable", message: "Retired" }),
+            )
+          : Effect.succeed(selection),
+      () => true,
+    ).pipe(
+      Effect.provide(
+        Layer.mock(ProviderRegistry.ProviderRegistry)({
+          getProviders: Effect.sync(() =>
+            refreshes
+              ? providers
+              : providers.map(({ usageLimits: _usageLimits, ...provider }) => provider),
+          ),
+          refreshUsageLimits: (instanceId, options) =>
+            Effect.sync(() => {
+              expect(instanceId).toBeUndefined();
+              expect(options?.fresh).not.toBe(true);
+              refreshes++;
+            }),
+        }),
+      ),
+    );
+    expect(refreshes).toBe(1);
+    expect(pick.selection).toEqual(pool[0]);
+    expect(pick.reason).toContain("retired (account2) unavailable");
+  }),
+);
+
+it.effect("child pools choose before creation, ask when low, and honor an explicit override", () =>
+  Effect.gen(function* () {
+    const checkedAt = DateTime.formatIso(yield* DateTime.now);
+    const launch = Effect.fn("test.poolLaunch")(function* (remaining?: number, override = false) {
+      const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+      const providers = (remaining === undefined ? ["codex"] : ["codex", "claudeAgent"]).map(
+        (id, i) =>
+          ({
+            instanceId: ProviderInstanceId.make(id),
+            driver: ProviderDriverKind.make(id),
+            enabled: true,
+            installed: true,
+            status: "ready",
+            version: null,
+            auth: { status: "authenticated" },
+            checkedAt,
+            models: [],
+            slashCommands: [],
+            skills: [],
+            usageLimits: {
+              checkedAt,
+              windows: [
+                {
+                  id: i === 0 ? "primary" : "seven_day",
+                  kind: "weekly",
+                  label: "Weekly",
+                  usedPercent: 100 - (i === 0 ? 8 : (remaining ?? 0)),
+                  windowDurationMins: 10080,
+                },
+              ],
+            },
+          }) satisfies ServerProvider,
+      );
+      const modelPool = providers.map(({ instanceId }, i) => ({
+        instanceId,
+        model: i === 0 ? "gpt" : "claude-opus",
+      }));
+      const { projectId, dependencies } = clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched,
+        providers,
+      });
+      const toolkit = yield* ProjectToolkit.pipe(
+        Effect.provide(
+          McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(
+            Layer.provide(dependencies),
+          ),
+        ),
+      );
+      const result = yield* toolkit
+        .handle("t3_thread_launch", {
+          projectId,
+          title: "Worker",
+          modelPool,
+          ...(override ? { modelSelection: modelPool[0] } : {}),
+        })
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+      return { launched, result: result.at(-1)?.result };
+    });
+    const single = yield* launch();
+    expect(single.launched[0]?.modelSelection.model).toBe("gpt");
+    expect(single.launched[0]?.forkModelPick).toBeUndefined();
+    const normal = yield* launch(25);
+    expect(normal.launched[0]?.modelSelection.model).toBe("claude-opus");
+    expect(normal.launched[0]?.forkModelPick).toContain("25% Weekly");
+    const low = yield* launch(18);
+    expect(low.launched).toHaveLength(0);
+    expect(low.result).toMatchObject({
+      code: "invalid_request",
+      message: expect.stringContaining("Ask the owner"),
+    });
+    const explicit = yield* launch(80, true);
+    expect(explicit.launched[0]?.modelSelection.model).toBe("gpt");
+    expect(explicit.launched[0]?.forkModelPick).toBeUndefined();
+  }),
+);
+
+/* fork:end fork-model-pool */
 it.effect("a launch steps an inherited mode down to the provider's, and refuses one it lacks", () =>
   Effect.gen(function* () {
     // Pi offers no Auto; a mode a provider lacks would run as Supervised.

@@ -6,6 +6,9 @@ import {
   type ServerProvider,
   UsageLimitSourceId,
 } from "@t3tools/contracts";
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+import { choosePoolModel, poolWindowLabel } from "./forkModelPool.ts";
+/* fork:end fork-model-pool */
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -52,6 +55,61 @@ function provider(overrides: Partial<ServerProvider>): ServerProvider {
   };
 }
 
+/* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+describe("project child model pool", () => {
+  function choose(...remaining: number[]) {
+    const providers = remaining.map((left, i) =>
+      provider({
+        instanceId: ProviderInstanceId.make("account" + i),
+        usageLimits: {
+          checkedAt: "2026-09-03T12:00:00.000Z",
+          windows: [{ ...window, id: "primary", usedPercent: 100 - left }],
+        },
+      }),
+    );
+    const pool = providers.map(({ instanceId }) => ({ instanceId, model: "gpt" }));
+    return choosePoolModel(pool, providers, now).next?.selection.instanceId;
+  }
+  it("preserves order up to and including 20 points but protects the reserve", () => {
+    expect(choose(20, 40)).toBe("account0");
+    expect(choose(20.1, 40.1)).toBe("account0");
+    expect(choose(30.1, 50.9)).toBe("account1");
+    expect(poolWindowLabel({ ...window, usedPercent: 80.004 })).toBe("19.99% 5h");
+    expect(poolWindowLabel({ ...window, usedPercent: 69.9 })).toBe("30.1% 5h");
+    expect(choose(20, 41)).toBe("account1");
+    expect(choose(8, 25)).toBe("account1");
+    expect(choose(19, 19)).toBeUndefined();
+    expect(choose(40, 55, 75)).toBe("account1");
+  });
+  it("uses only applicable windows and rejects stale and already reset readings", () => {
+    const claude = provider({
+      driver: ProviderDriverKind.make("claudeAgent"),
+      usageLimits: {
+        checkedAt: "2026-09-03T12:00:00.000Z",
+        windows: [
+          window,
+          { ...window, id: "seven_day", usedPercent: 70 },
+          { ...window, id: "seven_day_opus", usedPercent: 95 },
+        ],
+      },
+    });
+    const pool = ["claude-opus", "claude-sonnet"].map((model) => ({
+      instanceId: claude.instanceId,
+      model,
+    }));
+    expect(choosePoolModel(pool, [claude], now).next?.selection.model).toBe("claude-sonnet");
+    expect(choosePoolModel(pool, [claude], now + 301000).next).toBeUndefined();
+    const reset = provider({
+      usageLimits: {
+        checkedAt: "2026-09-03T12:00:00.000Z",
+        windows: [{ ...window, resetsAt: "2026-09-03T12:00:00.000Z" }],
+      },
+    });
+    expect(choosePoolModel(pool, [reset], now).next).toBeUndefined();
+  });
+});
+
+/* fork:end fork-model-pool */
 describe("new thread model fallback", () => {
   const selection = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-6.1-sol" };
   const fallback = { instanceId: ProviderInstanceId.make("claude"), model: "claude-fable-5-1" };

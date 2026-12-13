@@ -17,7 +17,11 @@ import {
   FORK_BOT_WORK_TAG_PREFIX,
   FORK_COORDINATOR_TAG,
 } from "@t3tools/shared/forkBotTags";
-import { RunId, ThreadId } from "@t3tools/contracts";
+import {
+  parseSprintThreadModels,
+  withSprintThreadModel,
+} from "@t3tools/client-runtime/fork-sprint-threads";
+import { ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
@@ -118,11 +122,26 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 20,
-  sha256: "45be7dfff3c9a0c753fc4b7fff882fa425124ab5a82a7edc318bbfa7ded07553",
+  version: 21,
+  sha256: "bedf2b659c312481ff215b6f000566ed162e74d16a51efd73566512acdff44d7",
 };
 
 describe("fork guard: fork-sprints", () => {
+  it("round trips the ordered child pool and restores a single default", () => {
+    const first = {
+      instanceId: ProviderInstanceId.make("codex"),
+      model: "first",
+      options: [{ id: "effort", value: "high" }],
+    };
+    const other = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "other" };
+    const single = withSprintThreadModel(seededFile("PLAN.md"), first);
+    const pool = withSprintThreadModel(single, [other, first]);
+    expect(pool).toContain("as `modelPool` and omit `modelSelection`");
+    expect(parseSprintThreadModels(pool)).toEqual([other, first]);
+    expect(withSprintThreadModel(pool, [first])).toBe(single);
+    expect(seededFile("CLAUDE.md")).toContain("as `modelPool`");
+  });
+
   it("lists only active, blocked or unread direct project threads in activity order", () => {
     const running = { ...sprintWork, remoteWorking: true, updatedAt: "2026-12-03T10:00:00Z" };
     const asking = {

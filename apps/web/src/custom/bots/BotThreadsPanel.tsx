@@ -370,6 +370,7 @@ export function useBotThreadsRow(
     status: card.topStatus,
     seed: scopedThreadKey(ref),
     title: thread.title,
+    modelPick: thread.source.forkModelPick,
     time,
     pullRequest: pullRequests[0] ?? null,
     pullRequests,
@@ -400,6 +401,7 @@ export function BotThreadsRowFrame(props: {
   readonly status: ComponentProps<typeof SidebarV2StatusMark>["status"];
   readonly seed: string;
   readonly title: string;
+  readonly modelPick?: string | undefined;
   /** Relative time without " ago", as the row shows it. */
   readonly time: string;
   readonly current: boolean;
@@ -438,6 +440,8 @@ export function BotThreadsRowFrame(props: {
           SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
           props.current ? "bg-accent" : "hover:bg-sidebar-row-hover",
         )}
+        title={props.modelPick}
+        aria-description={props.modelPick}
         data-testid="bot-threads-row"
       >
         {/* The title's type, so the mark centres on the title's first line at any size. The

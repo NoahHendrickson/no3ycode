@@ -436,9 +436,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "304fdc5258962423",
+    "hash": "c9dac514f71aaeee",
     "node": null,
-    "reason": "The kit draws no Threads panel search bar, filter or sort controls. The existing controls now read folders on linked machines."
+    "reason": "The kit has no Threads search, filter or sort controls. Those exports are unchanged. Child rows in the same module now explain the model choice on hover."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",

@@ -99,6 +99,9 @@ export function withCreationProvenance(
     case "thread.create": {
       // Only the server stamps a link's origin or folds in a first message, so a client cannot.
       const {
+        /* fork:begin fork-model-pool — see .fork/customizations.yaml#fork-model-pool */
+        forkModelPick: _forkModelPick,
+        /* fork:end fork-model-pool */
         linkOrigin: _linkOrigin,
         delegatedFrom: _delegatedFrom,
         initialMessage: _initialMessage,
