@@ -534,6 +534,21 @@ describe("fork guard: fork-sprints", () => {
     );
   });
 
+  it("keeps the routed project child on glass and restores its lead from the breadcrumb", () => {
+    expect(readSibling("../components/Sidebar.tsx")).toContain(
+      "forkSprintChild: scopedThreadKey(ref)",
+    );
+    const chat = readSibling("../components/ChatView.tsx");
+    expect(chat).toContain("{sprintSplit?.lead}");
+    expect(chat).toContain("{sprintSplit?.breadcrumb}");
+    const split = readSibling("../custom/sprints/useSprintThreadSplit.tsx");
+    expect(split).toContain("location.state.forkSprintChild === childKey");
+    expect(split).toContain("trackForkPanelLiquidGlass(column, row)");
+    expect(split).toContain("childRef={owner}");
+    expect(split.match(/onClick=\{reopen\}/g)).toHaveLength(2);
+    expect(split).toContain('<SheetPopup side="left"');
+  });
+
   it("keeps a sprint's header to details and its threads", () => {
     const chatView = readSibling("../components/ChatView.tsx");
     expect(chatView).toContain("showTerminalControl={forkSprintRef === null}");

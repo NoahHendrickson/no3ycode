@@ -5586,7 +5586,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           compact={listSectionCompactCards}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
-          onOpen={activateThreadRow}
+          /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          onOpen={(ref) =>
+            navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } })
+          }
+          /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />
       ) : (

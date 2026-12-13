@@ -519,6 +519,9 @@ import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/use
 import { ForkWaitingCard, ForkWaitingChip } from "~/custom/nextSteps/ForkWaiting";
 /* fork:end fork-next-steps */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+import { useSprintThreadSplit } from "~/custom/sprints/useSprintThreadSplit";
+/* fork:end fork-sprint-thread-split */
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
 import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
@@ -4189,6 +4192,16 @@ export default function ChatView(props: ChatViewProps) {
     runShellCommand: runSideChatShellCommandStable,
   };
 
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const sprintSplit = useSprintThreadSplit(
+    forkBotThreadsIsSprint && !forkSprintRef && !splitPane.split && !splitPane.floating
+      ? forkBotThreadsBot
+      : null,
+    sideChatParentPanel,
+    workspaceLayoutElement,
+    rightPanelMaximized,
+  );
+  /* fork:end fork-sprint-thread-split */
   /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
   // Upstream's column handlers below own attaching; this window-level guard
   // only swallows file drops they (or any nested target) did not claim, so a
@@ -4276,7 +4289,9 @@ export default function ChatView(props: ChatViewProps) {
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
     /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-    botThreadsThreadRef: activeThreadRef,
+    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+    botThreadsThreadRef: sprintSplit ? null : activeThreadRef,
+    /* fork:end fork-sprint-thread-split */
     /* fork:end fork-bot-work-threads */
   } satisfies PanelLayoutControlsProps;
   /* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns
@@ -4519,7 +4534,9 @@ export default function ChatView(props: ChatViewProps) {
                       !inlineRightPanelOwnsTitleBar &&
                       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
                          The Threads panel's header keeps clear of the native controls instead. */
-                      !forkBotThreadsInline &&
+                      /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                      (!forkBotThreadsInline || sprintSplit !== null) &&
+                      /* fork:end fork-sprint-thread-split */
                       /* fork:end fork-bot-work-threads */
                       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
                       // Native window controls sit over the right pane only,
@@ -4534,10 +4551,16 @@ export default function ChatView(props: ChatViewProps) {
                  A sprint's header leads with its tile, so it sits as close to the edge as the Threads
                  panel's controls; the web gutter keeps its safe-area term (SprintTile.css). */
               isElectron && forkSprintRef !== null && "sm:px-3",
+              /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+              sprintSplit && "@container/project-header",
+              /* fork:end fork-sprint-thread-split */
               /* fork:end fork-sprint-tiles */
               /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
               // The traffic lights sit over the left pane only.
+              /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
               splitPane.leading &&
+                !sprintSplit?.inline &&
+                /* fork:end fork-sprint-thread-split */
                 /* fork:end fork-split-threads */
                 COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
@@ -4547,6 +4570,9 @@ export default function ChatView(props: ChatViewProps) {
                 the controls now sit in this header's own flow, after the title. */}
             {/* fork:end fork-stage-columns */}
             {/* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */}
+            {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+            {sprintSplit?.breadcrumb}
+            {/* fork:end fork-sprint-thread-split */}
             {forkProjectlessDraft ? null : (
               <ChatHeader
                 activeThreadEnvironmentId={activeThread.environmentId}
@@ -4558,8 +4584,11 @@ export default function ChatView(props: ChatViewProps) {
                     ? null
                     : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
                 }
+                /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
                 activeProject={activeProject ?? null}
-                parentThreadLink={headerParentThreadLink}
+                hideProjectBreadcrumb={sprintSplit !== null}
+                parentThreadLink={sprintSplit ? null : headerParentThreadLink}
+                /* fork:end fork-sprint-thread-split */
                 onOpenThread={onOpenRelatedThreadStable}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
                 onNewThreadInProject={handleNewThreadInActiveProjectStable}
@@ -4572,6 +4601,9 @@ export default function ChatView(props: ChatViewProps) {
             {/* fork:end fork-new-agent-draft */}
             {/* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns */}
             {forkProjectlessDraft ? null : panelLayoutControls}
+            {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+            {sprintSplit?.closeChild}
+            {/* fork:end fork-sprint-thread-split */}
             {/* fork:end fork-stage-columns */}
           </header>
         )}
@@ -5317,8 +5349,14 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
+      {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split
+          Workspace focus returns to the first visible composer, so the routed child comes first. */}
+      {sprintSplit?.lead}
+      {/* fork:end fork-sprint-thread-split */}
       {/* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */}
-      {forkBotThreadsBot !== null && activeThreadRef ? (
+      {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+      {!sprintSplit && forkBotThreadsBot !== null && activeThreadRef ? (
+        /* fork:end fork-sprint-thread-split */
         /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
            A sprint and each of its threads show the sprint's panel. */
         forkBotThreadsIsSprint ? (

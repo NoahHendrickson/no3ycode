@@ -2064,7 +2064,8 @@
     border-color: var(--fork-white-16);
   }
 
-  & [data-fork-panel-liquid-glass] [data-fork-panel-child] {
+  & [data-fork-panel-liquid-glass] [data-fork-panel-child],
+  & [data-chat-column][data-fork-panel-liquid-glass] {
     --background: var(--fork-flat-glass-base);
     --app-chrome-background: var(--fork-flat-glass-base);
 
@@ -2084,6 +2085,11 @@
 
   & [data-fork-panel-liquid-glass-behind] > [data-chat-column] {
     background-color: var(--background);
+  }
+
+  & [data-fork-panel-liquid-glass-behind] > [data-chat-column][data-fork-panel-liquid-glass],
+  & [data-chat-column][data-fork-panel-liquid-glass] > [data-chat-header] {
+    background: transparent;
   }
 }
 

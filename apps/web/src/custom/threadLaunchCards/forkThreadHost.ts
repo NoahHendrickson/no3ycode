@@ -50,8 +50,15 @@ export interface ForkThreadHost {
 /** Set around a conversation's timeline only, so a nested conversation sets its own. */
 export const ForkThreadHostContext = createContext<ForkThreadHost | null>(null);
 
+export const SprintSplitSelection = createContext<{
+  readonly childKey: string;
+  readonly openThread: ForkThreadHost["openThread"];
+} | null>(null);
+
 export function useForkThreadHost(): ForkThreadHost | null {
-  return use(ForkThreadHostContext);
+  const host = use(ForkThreadHostContext);
+  const split = use(SprintSplitSelection);
+  return host && split ? { ...host, openThread: split.openThread } : host;
 }
 
 /** The threads a launch row in this conversation draws (forkLaunchedThreadIds). */

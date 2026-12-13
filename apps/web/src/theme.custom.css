@@ -3839,3 +3839,11 @@
   color: var(--contrast-sidebar-foreground);
   --sidebar-icon-color: color-mix(in srgb, var(--contrast-sidebar-foreground) 65%, transparent);
 }
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-lead] .chat-composer-lane {
+  padding-inline: calc(var(--spacing) * 5);
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-lead] .messages-timeline-scroll {
+  padding-inline: calc(var(--spacing) * 5 - var(--chat-timeline-gutter, 0px));
+}
