@@ -5,7 +5,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 import { PreviewPanelShell } from "~/components/preview/PreviewPanelShell";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -43,7 +43,7 @@ declare module "@tanstack/react-router" {
 
 const PROJECT_CHAT_MIN_WIDTH = 320;
 
-function useLeadRoom(row: HTMLElement | null) {
+function useLeadRoom<T>(row: HTMLElement | null, select: (room: number) => T) {
   const column = row && stageChatColumn(row);
   return useSyncExternalStore(
     (notify) => {
@@ -51,14 +51,34 @@ function useLeadRoom(row: HTMLElement | null) {
       return observeResize([row, column], notify);
     },
     () => {
-      if (!row || !column) return 0;
+      if (!row || !column) return select(0);
       const panel = row.querySelector<HTMLElement>(':scope > [data-preview-panel-side="left"]');
-      return (
+      return select(
         row.clientWidth -
-        otherInlinePanelsWidth(row, panel ?? column, "minimum") -
-        CONVERSATION_MIN_BESIDE_TWO_PANELS
+          otherInlinePanelsWidth(row, panel ?? column, "minimum") -
+          CONVERSATION_MIN_BESIDE_TWO_PANELS,
       );
     },
+  );
+}
+
+function ProjectChatPanel(props: { row: HTMLElement | null; open: boolean; children: ReactNode }) {
+  const maxWidth = useLeadRoom(props.row, (room) => Math.max(PROJECT_CHAT_MIN_WIDTH, room));
+  const { width, handlers } = useResizableWidth({
+    storageKey: "t3code:fork:project-chat-width",
+    defaultWidth: SPRINT_PANEL_DEFAULT_WIDTH,
+    minWidth: PROJECT_CHAT_MIN_WIDTH,
+    maxWidth,
+    edge: "right",
+  });
+  return (
+    <PreviewPanelShell
+      mode="inline"
+      open={props.open}
+      inlineSize={{ side: "left", width, handlers }}
+    >
+      {props.children}
+    </PreviewPanelShell>
   );
 }
 
@@ -78,15 +98,7 @@ export function useSprintThreadSplit(
   const sprint = parent && isListedSprint(parent) ? parent : null;
   const key = owner && sprint ? scopedThreadKey(owner) : null;
   const row = key === null ? null : workspace;
-  const room = useLeadRoom(row);
-  const { width, preferredWidth, handlers } = useResizableWidth({
-    storageKey: "t3code:fork:project-chat-width",
-    defaultWidth: SPRINT_PANEL_DEFAULT_WIDTH,
-    minWidth: PROJECT_CHAT_MIN_WIDTH,
-    maxWidth: Math.max(PROJECT_CHAT_MIN_WIDTH, room),
-    edge: "right",
-  });
-  const wide = room >= Math.max(PROJECT_CHAT_MIN_WIDTH, preferredWidth);
+  const wide = useLeadRoom(row, (room) => room >= PROJECT_CHAT_MIN_WIDTH);
   const [closed, setClosed] = useLocalStorage(
     `t3code:fork:lead-closed:${key}`,
     false,
@@ -162,9 +174,9 @@ export function useSprintThreadSplit(
   return {
     inline,
     lead: maximized ? null : presence.present ? (
-      <PreviewPanelShell mode="inline" open={inline} inlineSize={{ side: "left", width, handlers }}>
+      <ProjectChatPanel row={row} open={inline}>
         {lead}
-      </PreviewPanelShell>
+      </ProjectChatPanel>
     ) : !wide && drawer === childKey ? (
       <Sheet
         open
@@ -174,7 +186,7 @@ export function useSprintThreadSplit(
       >
         <SheetPopup side="left" showCloseButton={false}>
           <SheetTitle className="sr-only">{sprint.title}</SheetTitle>
-          <PreviewPanelShell mode="sheet">{lead}</PreviewPanelShell>
+          {lead}
         </SheetPopup>
       </Sheet>
     ) : null,
@@ -194,7 +206,14 @@ export function useSprintThreadSplit(
             <Button variant="ghost" size="sm" className="min-w-0 shrink" onClick={reopen}>
               {title}
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label={show} title={show} onClick={reopen}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-project-chat-toggle
+              aria-label={show}
+              title={show}
+              onClick={reopen}
+            >
               <PanelLeftIcon />
             </Button>
             <span aria-hidden className="px-1 text-icon-muted @max-sm/project-header:hidden">

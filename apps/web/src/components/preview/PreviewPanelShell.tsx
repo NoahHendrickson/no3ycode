@@ -74,7 +74,13 @@ function returnFocus(host: HTMLElement, origin: HTMLElement | null) {
     origin.focus({ preventScroll: true });
     if (ownerDocument.activeElement === origin) return true;
   }
-  const toggle = ownerDocument.querySelector<HTMLButtonElement>("[data-right-panel-toggle]");
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const toggle = ownerDocument.querySelector<HTMLButtonElement>(
+    host.dataset.previewPanelSide === "left"
+      ? "[data-project-chat-toggle]"
+      : "[data-right-panel-toggle]",
+  );
+  /* fork:end fork-sprint-thread-split */
   toggle?.focus();
   return toggle !== null && ownerDocument.activeElement === toggle;
 }
@@ -237,8 +243,8 @@ function PreviewPanelShellFrame(
       }
       /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
       data-preview-panel-side={left ? "left" : undefined}
+      data-preview-panel-mode={left ? undefined : props.mode}
       /* fork:end fork-sprint-thread-split */
-      data-preview-panel-mode={props.mode}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
       {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}

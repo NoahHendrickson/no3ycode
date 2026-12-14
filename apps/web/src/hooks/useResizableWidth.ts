@@ -29,9 +29,6 @@ export interface ResizableWidthHandlers {
 
 /** Uses the current default until a width is chosen; persists on drag end, not every frame. */
 export function useResizableWidth(options: UseResizableWidthOptions): {
-  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-  readonly preferredWidth: number;
-  /* fork:end fork-sprint-thread-split */
   readonly width: number;
   readonly setWidth: (width: number) => void;
   readonly handlers: ResizableWidthHandlers;
@@ -106,9 +103,6 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   useLayoutEffect(() => refresh({ min: minWidth, max: maxWidth }), [refresh, minWidth, maxWidth]);
 
   return {
-    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-    preferredWidth: widthState.width ?? defaultWidth,
-    /* fork:end fork-sprint-thread-split */
     width: clampedWidth,
     setWidth: (value) => commitWidth(storageKey, clamp(value)),
     handlers: {

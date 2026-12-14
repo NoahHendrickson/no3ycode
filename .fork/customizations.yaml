@@ -11746,7 +11746,6 @@
   shadows: []
   watch:
     - apps/web/src/components/preview/PreviewPanelShell.tsx
-    - apps/web/src/hooks/useResizableWidth.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
