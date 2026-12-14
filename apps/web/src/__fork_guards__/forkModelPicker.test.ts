@@ -154,7 +154,8 @@ describe("fork guard: fork-model-picker", () => {
       "forkProviderMark(entry.driverKind)",
     );
     expect(glyph).toContain('import codexMarkUrl from "../assets/codex-mark.png";');
-    expect(glyph).toContain('className="absolute inset-px" style={CODEX_CLOUD_STYLE}');
+    expect(glyph).toMatch(/CODEX_CLOUD_STYLE: CSSProperties = \{\s*inset: 0\.5,/u);
+    expect(glyph).toContain('className="absolute" style={CODEX_CLOUD_STYLE}');
     expect(content).toContain("<ModelPickerProviderGlyph");
     // Vertical stack: horizontal provider tabs at top, then search, then models.
     const tabsAt = content.indexOf("{renderProviderTabs()}");
