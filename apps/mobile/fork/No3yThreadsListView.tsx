@@ -29,7 +29,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../src/components/ui/EmptyState";
 import { ScreenContent } from "../src/components/ui/ScreenContent";
 import { useContentTopInset } from "../src/components/ui/useBarInset";
-import { currentWorkspaceSelections } from "../src/features/layout/workspace/workspace-selection-store";
+import {
+  currentWorkspaceSelections,
+  hydrateWorkspaceSelections,
+} from "../src/features/layout/workspace/workspace-selection-store";
 import { useWorkspaceTabs } from "../src/features/layout/workspace/WorkspaceTabsContext";
 import { useSearchScrollRestoration } from "../src/features/layout/workspace/useSearchScrollRestoration";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -43,6 +46,7 @@ import {
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
 import { requestThreadMessageJump } from "../src/features/threads/threadMessageJump";
 import { useThreadListV2ShelfPreferences } from "../src/features/threads/use-thread-list-v2-shelf-preferences";
+import { useSidebarRowThreadKey } from "../src/features/threads/useSidebarRowThreadKey";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useFabScroll } from "../src/features/home/FabScrollContext";
 import {
@@ -204,15 +208,19 @@ export function No3yThreadsListView(props: {
   const openThreadPullRequests = useOpenThreadPullRequests();
   const navigation = useNavigation();
   const hostTrees = useNo3yCollapsedHostTrees();
-  const [lastThreadKey, setLastThreadKey] = useState<string | null>(null);
+  const [rememberedKey, setRememberedKey] = useState<string | null>(null);
   useFocusEffect(
     useCallback(() => {
-      const { threads, threadsDraft } = currentWorkspaceSelections();
-      setLastThreadKey(
-        threads && !threadsDraft ? `${threads.environmentId}:${threads.threadId}` : null,
-      );
+      void hydrateWorkspaceSelections().then(() => {
+        const { threads, threadsDraft } = currentWorkspaceSelections();
+        setRememberedKey(
+          threads && !threadsDraft ? `${threads.environmentId}:${threads.threadId}` : null,
+        );
+      });
     }, []),
   );
+  const lastThreadKey = activeNewTask || props.sidebarSurface ? null : rememberedKey;
+  const listedKey = useSidebarRowThreadKey(lastThreadKey);
   const onFabScroll = useFabScroll();
   const homeScrollGesture = useNativeGesture();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
@@ -385,7 +393,15 @@ export function No3yThreadsListView(props: {
         <No3yHostRow
           item={item}
           selectedThreadKey={props.selectedThreadKey}
-          lastThreadKey={activeNewTask ? null : lastThreadKey}
+          lastThreadKey={
+            lastThreadKey &&
+            item.tree.branches.some(
+              ({ thread }) => scopedThreadKey(thread.environmentId, thread.id) === lastThreadKey,
+            )
+              ? lastThreadKey
+              : listedKey
+          }
+          resolveProviderInstance={resolveProviderInstance}
           providersByEnvironmentId={props.providersByEnvironmentId}
           project={
             props.projectByKey.get(
@@ -605,6 +621,7 @@ export function No3yThreadsListView(props: {
                   searchQuery: props.searchQuery,
                   selectedThreadKey: props.selectedThreadKey,
                   lastThreadKey,
+                  listedKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
                   collapsedHostTrees: hostTrees.loaded ? hostTrees.collapsed : null,

@@ -21,7 +21,9 @@ import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import type { ThreadListProvider } from "../src/state/thread-list-environments";
-import { No3yProviderMark } from "./No3yProviderMark";
+import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
+import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";
+import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { Menu } from "../src/components/ui/Menu";
@@ -190,6 +192,7 @@ function BranchRow(props: {
 
 function ProjectThreadRow(props: {
   readonly branch: No3yHostBranch;
+  readonly provider: ThreadRowProviderInstance | null;
   readonly providers: ReadonlyArray<ThreadListProvider> | undefined;
   readonly selected: boolean;
   readonly palette: FlatGlassPalette;
@@ -197,7 +200,7 @@ function ProjectThreadRow(props: {
 }) {
   const { thread, statusKind } = props.branch;
   const instanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
-  const provider = props.providers?.find((candidate) => candidate.instanceId === instanceId);
+  const { provider } = props;
   return (
     <Pressable
       accessibilityRole="button"
@@ -219,10 +222,22 @@ function ProjectThreadRow(props: {
             : "transparent",
       })}
     >
-      {provider ? (
-        <No3yProviderMark provider={provider.driver} iconUrl={provider.iconUrl} size={14} />
-      ) : (
+      {!provider ? (
         <View style={{ width: 14 }} />
+      ) : hasNo3yProviderMark(provider.driverKind) && !provider.showBadge ? (
+        <No3yProviderMark provider={provider.driverKind} size={14} />
+      ) : (
+        <ProviderInstanceIcon
+          iconUrl={
+            props.providers?.find((candidate) => candidate.instanceId === instanceId)?.iconUrl
+          }
+          provider={provider.driverKind}
+          size={14}
+          displayName={provider.displayName}
+          accentColor={provider.accentColor}
+          showBadge={provider.showBadge}
+          surfaceColor={props.palette.stageBackground}
+        />
       )}
       <Text
         numberOfLines={1}
@@ -359,6 +374,9 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly project: EnvironmentProject | null;
   readonly selectedThreadKey: string | null;
   readonly lastThreadKey: string | null;
+  readonly resolveProviderInstance: (
+    thread: EnvironmentThreadShell,
+  ) => ThreadRowProviderInstance | null;
   readonly providersByEnvironmentId: ReadonlyMap<EnvironmentId, ReadonlyArray<ThreadListProvider>>;
   /** Null until the device's preferences load, so a turned-down tree never flashes open. */
   readonly treeCollapsed: boolean | null;
@@ -391,6 +409,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           node: project ? (
             <ProjectThreadRow
               branch={branch}
+              provider={props.resolveProviderInstance(branch.thread)}
               providers={props.providersByEnvironmentId.get(branch.thread.environmentId)}
               selected={
                 scopedThreadKey(branch.thread.environmentId, branch.thread.id) === selectedThreadKey
