@@ -214,7 +214,10 @@ function SprintThreadModelFromPlan(props: {
                       {usage.status === "known"
                         ? usage.windows.map((w) => (
                             <span key={w.id} className="flex items-center gap-1">
-                              <UsageCircleMeter remaining={Math.floor(100 - w.usedPercent)} />
+                              <UsageCircleMeter
+                                showUsed={false}
+                                remaining={Math.floor(100 - w.usedPercent)}
+                              />
                               {poolWindowLabel(w)}
                             </span>
                           ))

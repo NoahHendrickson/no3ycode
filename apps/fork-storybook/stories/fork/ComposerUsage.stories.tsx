@@ -15,7 +15,7 @@ const meta = {
   component: UsageCircleMeter,
   tags: ["autodocs"],
   parameters: { surface: "composer" },
-  args: { remaining: 62 },
+  args: { remaining: 62, showUsed: false },
   argTypes: { remaining: { control: { type: "range", min: 0, max: 100 } } },
 } satisfies Meta<typeof UsageCircleMeter>;
 
@@ -31,11 +31,11 @@ export const Rings: Story = {
     <Stack gap={3}>
       {[100, 62, 50, 35, 20, 8, 0].map((remaining) => (
         <Row key={remaining} label={`${remaining}% left`}>
-          <UsageCircleMeter remaining={remaining} />
+          <UsageCircleMeter showUsed={false} remaining={remaining} />
         </Row>
       ))}
       <Row label="No reading">
-        <UsageCircleMeter remaining={null} />
+        <UsageCircleMeter showUsed={false} remaining={null} />
       </Row>
     </Stack>
   ),
@@ -126,7 +126,7 @@ function UsageMenu() {
         aria-label="Session limit: 62% left. Show usage limits"
         className="flex shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <UsageCircleMeter remaining={62} />
+        <UsageCircleMeter showUsed={false} remaining={62} />
       </PopoverTrigger>
       <PopoverPopup
         side="top"

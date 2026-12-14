@@ -361,7 +361,7 @@ export default defineConfig({
       "vp fmt --no-error-on-unmatched-pattern",
       "node scripts/lint-staged.ts",
       /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
-      // Read the formatted files so the design stamp matches the committed content.
+      // Last, so the design stamp matches the formatted files that will be committed.
       forkStagedLints,
       /* fork:end fork-commit-checks */
     ],

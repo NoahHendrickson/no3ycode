@@ -40,13 +40,12 @@ export function UsageMeter(props: {
 /** Circular ring variant of UsageMeter for the composer's quota trigger and drawer: 12px across
     with a 2px stroke (8/3 units of the 16-unit box), the size of the glyphs beside it. */
 export function UsageCircleMeter(props: {
-  readonly showUsed?: boolean;
+  readonly showUsed: boolean;
   readonly remaining: number | null;
   readonly className?: string;
 }) {
   const clamped = props.remaining === null ? null : Math.max(0, Math.min(100, props.remaining));
-  const displayed =
-    clamped === null ? 0 : usageLimitDisplayPercent(clamped, props.showUsed ?? false);
+  const displayed = clamped === null ? 0 : usageLimitDisplayPercent(clamped, props.showUsed);
   return (
     <svg
       aria-hidden

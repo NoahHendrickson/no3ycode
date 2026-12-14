@@ -5,7 +5,6 @@
   "apps/desktop/src/fork/ForkSidebarVibrancy.test.ts",
   "apps/mobile/fork/identity.test.ts",
   "apps/server/src/orchestration-v2/forkChildSettlement.test.ts",
-  "apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts",
   "apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts",
   "apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts",
   "apps/server/src/scheduledTasks/GitHubPrAutomation.test.ts",
