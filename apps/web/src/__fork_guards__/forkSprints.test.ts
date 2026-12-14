@@ -165,6 +165,7 @@ describe("fork guard: fork-sprints", () => {
     const read = { ...unread, id: ThreadId.make("read"), lastVisitedAt: unread.updatedAt };
     const nested = {
       ...running,
+      id: ThreadId.make("nested"),
       lineage: {
         ...sprintWork.lineage,
         relationshipToParent: "subagent" as const,
@@ -185,6 +186,18 @@ describe("fork guard: fork-sprints", () => {
       asking,
       unread,
     ]);
+    const panel = sprintThreadLists(
+      [sprint],
+      [nested, { ...asking, hasPendingUserInput: false }],
+      {},
+      "environment-test:sprint",
+      { "environment-test:ask": "hidden" },
+      new Map(),
+      Date.parse("2026-12-04T00:00:00Z"),
+      { environmentId: nested.environmentId, threadId: nested.id },
+    );
+    expect(panel.restored).toEqual(["environment-test:ask"]);
+    expect(panel.lists.get("environment-test:sprint")?.[0]?.canHide).toBe(false);
     const sidebar = readSibling("../components/Sidebar.tsx");
     expect(sidebar).toMatch(/sidebar-v2-sprint-threads:v1",\s*false/);
     expect(sidebar).toMatch(/<SidebarV2SprintList[^>]*compact=\{compactCards\}/);

@@ -84,11 +84,32 @@ export function sprintThreadLists(
   sprints: readonly EnvironmentThreadShell[],
   threads: readonly EnvironmentThreadShell[],
   localVisits: Readonly<Record<string, string>>,
-  openKey: string | null,
+  routeKey: string | null,
   choices: Choices,
   previous: ReadonlyMap<string, number>,
   expiredThrough: number,
+  panelChild: ScopedThreadRef | null = null,
 ) {
+  // A nested panel conversation is represented by its direct child under the project.
+  let openKey = routeKey;
+  if (panelChild) {
+    const seen = new Set<string>();
+    let current = panelChild;
+    while (!seen.has(scopedThreadKey(current))) {
+      seen.add(scopedThreadKey(current));
+      const { threadId, environmentId } = current;
+      const thread = threads.find(
+        (candidate) => candidate.id === threadId && candidate.environmentId === environmentId,
+      );
+      const parent = thread && threadParentOf(thread);
+      if (!parent) break;
+      if (scopedThreadKey(parent) === routeKey) {
+        openKey = scopedThreadKey(current);
+        break;
+      }
+      current = parent;
+    }
+  }
   const visibleUntil = new Map<string, number>();
   const restored: string[] = [];
   let nextExpiry = Infinity;
@@ -163,10 +184,11 @@ export function SidebarV2SprintList(
     props.sprints,
     props.threads,
     localVisits,
-    panelOpen && panelChild ? scopedThreadKey(panelChild) : props.openThreadKey,
+    props.openThreadKey,
     choices,
     previous.visibleUntil,
     expiredThrough,
+    panelOpen ? panelChild : null,
   );
   if (!shallow(previous.visibleUntil, visibleUntil) || previous.nextExpiry !== nextExpiry) {
     setPrevious({ visibleUntil, nextExpiry });
@@ -346,6 +368,10 @@ function SprintChild(
         "flex items-center",
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
+      }}
       aria-current={props.active ? "page" : undefined}
     >
       <span
@@ -361,7 +387,6 @@ function SprintChild(
       >
         <button
           type="button"
-          aria-current={props.active ? "page" : undefined}
           className={cn(
             "flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
             SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
@@ -369,10 +394,6 @@ function SprintChild(
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             props.onOpen(ref);
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
           }}
         >
           <span className="flex size-3 shrink-0 items-center justify-center">

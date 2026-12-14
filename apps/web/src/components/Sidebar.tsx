@@ -2260,24 +2260,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   marks inside keep their own sizes and centre in it.
                   pointer-events-none: a mark is never a target, and it must
                   never hit-test above the actions. */}
-              {showCardStatus ? (
-                <span
-                  className={cn(
-                    "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-                    SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-                    /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
-                    cardStatusClassName,
-                    /* fork:end sidebar-v2-thread-cards */
-                    isSwept && "hidden",
-                  )}
-                >
+              <span
+                className={cn(
+                  "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+                  SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+                  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+                  cardStatusClassName,
+                  /* fork:end sidebar-v2-thread-cards */
+                  isSwept && "hidden",
+                )}
+              >
+                {showCardStatus ? (
                   <SidebarV2StatusMark
                     status={topStatus}
                     seed={threadKey}
                     idle={showDiscardDraft ? "draft" : "dot"}
                   />
-                </span>
-              ) : null}
+                ) : null}
+              </span>
               {/* fork:end sidebar-v2-card-rows */}
               {isSwept ? sweepBadge : null}
             </span>
