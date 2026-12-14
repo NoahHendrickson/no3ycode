@@ -39,6 +39,13 @@ describe("no3y-sprint-threads-sheet", () => {
   });
 
   it("lists rows from shells, holding the host's family while open", () => {
+    expect(sheet).toContain('variant={kind === "sprint" ? "projectChild" : "child"}');
+    const row = read("../../../mobile/fork/No3yThreadRow.tsx");
+    const projectRow = row.split('case "projectChild":')[1]?.split('case "child":')[0];
+    expect(projectRow).toMatch(
+      /providerMark[\s\S]*thread.title[\s\S]*projectActivity[\s\S]*trailingMarks/u,
+    );
+    expect(projectRow).not.toMatch(/prMark|timeLabel|no3yModelLabel/u);
     expect(sheet).toContain("useNo3yHostChildren(");
     expect(sheet).toContain("useNo3yHostFamily(environmentId, threadId, true);");
     const hostHook = read("../../../mobile/fork/useNo3yThreadHost.ts");
