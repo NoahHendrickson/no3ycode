@@ -180,7 +180,16 @@ Hover a card to see its project, branch, and model.
 
 On web and desktop, open **View settings** on the **Projects** header and turn on **Show threads**.
 If you’re using the grid, turn off **Show as grid** first. The list shows threads that are working,
-need your attention, or have unread results. To see idle threads, open the project’s **Threads** tab.
+need your attention, or have unread results. Idle threads stay for ten minutes. The open thread
+stays visible, and its ten minutes start when you leave it. Folding **Projects** keeps the timer
+running. When you reload or switch away from the list view, returning to it uses each thread’s
+last completion time.
+
+Hover over a thread to pin it in this project’s list. Click the pin to unpin it. An idle thread
+whose ten minutes have passed disappears when you unpin it unless it’s open. To remove an idle
+thread early, switch away from it and choose **Hide** on hover. It returns when you open it, work
+resumes, it needs attention, or a new result arrives. Pins and hides apply on this device.
+The project’s **Threads** tab still shows idle threads.
 
 Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
 The **Compact cards** setting under **Threads** also applies to these threads. The setting under
