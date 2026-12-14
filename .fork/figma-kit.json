@@ -320,12 +320,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "b26fab3031b30a17",
+    "hash": "4ad6a181613f483d",
     "node": null,
     "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "9b4aff7cd64edc51",
+    "hash": "4526a4f273fe7d75",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -345,7 +345,7 @@
     "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "cb890634d29dacd5",
+    "hash": "1991afecf35f5d1f",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -427,11 +427,11 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "fd9546fac8deaff9",
+    "hash": "d613e0f0264582ad",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "6620dafada3f2202",
+    "hash": "10853cb7c6722b18",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

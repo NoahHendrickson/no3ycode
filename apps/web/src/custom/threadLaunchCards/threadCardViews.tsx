@@ -113,6 +113,7 @@ export interface ForkThreadRowDisplay {
 export function ForkThreadHookRowView(
   props: ForkThreadRowDisplay & {
     readonly kind: "started" | "report" | "request";
+    readonly selected?: boolean;
     readonly arm?: "up" | "down" | undefined;
     readonly chips: ReadonlyArray<BotThreadRowChip>;
   },
@@ -122,6 +123,7 @@ export function ForkThreadHookRowView(
       <Hook arm={props.arm} />
       <button
         type="button"
+        aria-current={props.selected ? "page" : undefined}
         className="flex min-w-0 items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:text-foreground"
         onClick={props.onOpenThread}
       >
