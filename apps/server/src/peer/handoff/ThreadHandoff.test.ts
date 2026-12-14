@@ -721,16 +721,20 @@ it.live("a thread whose subagents were stopped moves with their task and their w
         branch: "sub/bisect",
         worktreePath: own,
       });
-      const [stopped] = (yield* until(a.orchestrator, threadId, (projection) =>
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      const [task] = (yield* until(a.orchestrator, threadId, (projection) =>
         ["cancelled", "interrupted"].includes(projection.subagents[0]?.status ?? ""),
       )).subagents;
-      // Nothing here delivers the stop note to the thread, which is what clears the task.
+      // Disposing cancels a queued stop note. If delivery already started, let its turn finish.
       yield* a.orchestrator.dispatch({
         type: "delegated_task.completion-delivery.dispose",
         commandId: CommandId.make("command:delegate:laptop-login:dispose"),
         parentThreadId: threadId,
-        taskId: stopped!.id,
+        taskId: task!.id,
       });
+      yield* Queue.offer(releases, undefined);
+      const [stopped] = (yield* idle(a.orchestrator, threadId)).subagents;
+      /* fork:end fork-coordinator-threads */
       // The newest result alone exceeds one report chunk. Older reports exhaust both budgets.
       const newest = "結果".repeat(3900) + " NEWEST_RESULT";
       yield* a.sink.write({

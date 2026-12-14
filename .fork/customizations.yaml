@@ -11024,6 +11024,8 @@
     - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    # A stopped child can wake its parent before the handoff fixture disposes the notice.
+    - apps/server/src/peer/handoff/ThreadHandoff.test.ts
     # Unfenced (strict JSON): the `./forkCoordinatorGlyph` subpath export.
     - packages/shared/package.json
     - apps/mobile/fork/no3yHostSheet.ts
