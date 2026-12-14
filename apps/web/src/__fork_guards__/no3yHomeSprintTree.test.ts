@@ -2,8 +2,7 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#no3y-home-sprint-tree`.
  *
- * A Home sprint or coordinator row hangs the children that matter now under its arm, leads its
- * meta line with its most urgent PR, and remembers per host when the tree is turned down.
+ * Projects have flat thread previews. Coordinators retain their tree and PR summary.
  */
 
 import * as NodeFS from "node:fs";
@@ -17,14 +16,23 @@ const read = (path: string) =>
   );
 
 describe("no3y-home-sprint-tree", () => {
-  it("builds each host row's tree and PR from its children", () => {
+  it("builds project previews and coordinator branches from child shells", () => {
     const grouping = read("fork/mobileStatusGrouping.ts");
     expect(grouping).toContain("no3yHostChildren(");
     expect(grouping).toContain("sprintPullRequests(input.threads");
     expect(read("fork/no3yHostThreads.ts")).toContain("const BRANCH_LIMIT = 2;");
   });
 
-  it("draws the arm, branches, chevron and the Threads sheet link on the row", () => {
+  it("aligns the project preview's provider, title and status like the desktop sidebar", () => {
+    const row = read("fork/No3yHostSections.tsx");
+    const preview = row.split("function ProjectThreadRow(")[1]?.split("function TreeChevron")[0];
+    expect(preview).toMatch(
+      /No3yProviderMark[\s\S]*numberOfLines=\{1\}[\s\S]*thread.title[\s\S]*No3yStatusMark/u,
+    );
+    expect(row).toContain("liftedHostStatus(props.item)");
+  });
+
+  it("retains the coordinator tree, chevron and Threads sheet link", () => {
     const row = read("fork/No3yHostSections.tsx");
     for (const piece of ["<TreeLine", "<BranchRow", "<TreeChevron", "pullRequestRowChip("]) {
       expect(row, piece).toContain(piece);

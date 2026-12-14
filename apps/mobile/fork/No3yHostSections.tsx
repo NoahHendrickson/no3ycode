@@ -15,9 +15,15 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
-import { SPRINT_TILE_ASPECT, SPRINT_TILE_HEIGHT } from "@t3tools/client-runtime/fork-sprint-tile";
+import { SPRINT_TILE_HEIGHT } from "@t3tools/client-runtime/fork-sprint-tile";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 
+import type { EnvironmentId } from "@t3tools/contracts";
+import { scopedThreadKey } from "../src/lib/scopedEntities";
+import type { ThreadListProvider } from "../src/state/thread-list-environments";
+import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
+import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";
+import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { Menu } from "../src/components/ui/Menu";
@@ -29,6 +35,8 @@ import type { No3yHostListItem } from "./mobileStatusGrouping";
 import { NO3Y_HOST_ICONS } from "./no3yHostSheet";
 import { pullRequestRowChip, rowChips, RowPullRequestChip } from "./No3yHostThreadRow";
 import {
+  liftedHostStatus,
+  type LiftedStatus,
   NO3Y_HOST_COUNT_BUCKETS,
   type No3yHostBranch,
   type No3yHostChildCounts,
@@ -89,9 +97,6 @@ function HostCounts(props: {
 /** The arm's column: the favicon's centre, where it hangs from, and where it ends, 8pt short of
     a branch's mark. */
 const RAIL_X = 8;
-/** A sprint's tile is wider than the favicons; its arm hangs from the tile's centre, and the lines
-    under it move right by as much, so every gap stays a favicon row's. */
-const SPRINT_RAIL_SHIFT = (SPRINT_TILE_HEIGHT * SPRINT_TILE_ASPECT) / 2 - RAIL_X;
 const RAIL_END = 24;
 const ARM_STROKE = 1.25;
 const LINE_GAP = 8;
@@ -106,11 +111,11 @@ type Rail = "through" | "branch" | "last";
 /** One line's piece of the arm, from the gap above it: straight through, or turning into the line
     (and, for a branch with more below it, going on down). One path per line, so a translucent ink
     never doubles where pieces meet. */
-function railPath(rail: Rail, gapAbove: number, height: number, shift: number): string {
-  const x = RAIL_X + shift;
+function railPath(rail: Rail, gapAbove: number, height: number): string {
+  const x = RAIL_X;
   const bottom = gapAbove + height;
   const middle = gapAbove + height / 2;
-  const curve = `C ${x} ${middle - 2.77} ${x + 2.41} ${middle} ${x + 5.375} ${middle} H ${RAIL_END + shift}`;
+  const curve = `C ${x} ${middle - 2.77} ${x + 2.41} ${middle} ${x + 5.375} ${middle} H ${RAIL_END}`;
   switch (rail) {
     case "through":
       return `M ${x} 0 V ${bottom}`;
@@ -124,7 +129,6 @@ function railPath(rail: Rail, gapAbove: number, height: number, shift: number): 
 /** A line under the title with its piece of the arm, drawn once the line has a height. */
 function TreeLine(props: {
   readonly rail: Rail | null;
-  readonly shift: number;
   readonly gapAbove: number;
   readonly color: string;
   readonly children: ReactNode;
@@ -135,12 +139,12 @@ function TreeLine(props: {
       {props.rail === null || height === 0 ? null : (
         <Svg
           pointerEvents="none"
-          width={RAIL_END + props.shift + ARM_STROKE}
+          width={RAIL_END + ARM_STROKE}
           height={height + props.gapAbove}
           style={{ position: "absolute", left: 0, top: -props.gapAbove }}
         >
           <Path
-            d={railPath(props.rail, props.gapAbove, height, props.shift)}
+            d={railPath(props.rail, props.gapAbove, height)}
             stroke={props.color}
             strokeWidth={ARM_STROKE}
             fill="none"
@@ -155,7 +159,6 @@ function TreeLine(props: {
 /** A child on the arm: its status mark, title and own PR chip. A tap opens it. */
 function BranchRow(props: {
   readonly branch: No3yHostBranch;
-  readonly shift: number;
   readonly palette: FlatGlassPalette;
   readonly onOpen: (thread: EnvironmentThreadShell) => void;
 }) {
@@ -171,7 +174,7 @@ function BranchRow(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        paddingLeft: BRANCH_INSET + props.shift,
+        paddingLeft: BRANCH_INSET,
         opacity: pressed ? 0.65 : 1,
       })}
     >
@@ -187,7 +190,75 @@ function BranchRow(props: {
   );
 }
 
+function ProjectThreadRow(props: {
+  readonly branch: No3yHostBranch;
+  readonly provider: ThreadRowProviderInstance | null;
+  readonly providers: ReadonlyArray<ThreadListProvider> | undefined;
+  readonly selected: boolean;
+  readonly palette: FlatGlassPalette;
+  readonly onOpen: (thread: EnvironmentThreadShell) => void;
+}) {
+  const { thread, statusKind } = props.branch;
+  const instanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+  const { provider } = props;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${thread.title}, ${statusAccessibilityLabel(statusKind)}`}
+      accessibilityState={{ selected: props.selected }}
+      onPress={() => props.onOpen(thread)}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        minHeight: 44,
+        paddingLeft: 16,
+        paddingRight: 10,
+        borderRadius: 12,
+        backgroundColor: props.selected
+          ? props.palette.rowSelected
+          : pressed
+            ? props.palette.rowPressed
+            : "transparent",
+      })}
+    >
+      {!provider ? (
+        <View style={{ width: 14 }} />
+      ) : hasNo3yProviderMark(provider.driverKind) && !provider.showBadge ? (
+        <No3yProviderMark provider={provider.driverKind} size={14} />
+      ) : (
+        <ProviderInstanceIcon
+          iconUrl={
+            props.providers?.find((candidate) => candidate.instanceId === instanceId)?.iconUrl
+          }
+          provider={provider.driverKind}
+          size={14}
+          displayName={provider.displayName}
+          accentColor={provider.accentColor}
+          showBadge={provider.showBadge}
+          surfaceColor={props.palette.stageBackground}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        style={{
+          ...NO3Y_FONT.regular,
+          fontSize: 16,
+          lineHeight: 20,
+          flex: 1,
+          minWidth: 0,
+          color: props.palette.titleInk,
+        }}
+      >
+        {thread.title}
+      </Text>
+      <No3yStatusMark kind={statusKind} palette={props.palette} idleMode="dot" />
+    </Pressable>
+  );
+}
+
 function TreeChevron(props: {
+  readonly project: boolean;
   readonly open: boolean;
   readonly palette: FlatGlassPalette;
   readonly onToggle: () => void;
@@ -211,7 +282,19 @@ function TreeChevron(props: {
           chevronStyle,
         ]}
       >
-        <HugeIcon icon={ChevronDownIcon} size={14} color={props.palette.sectionInk} filled />
+        {props.project ? (
+          <Svg width={16} height={16} viewBox="0 0 14 14">
+            <Path
+              d="M7 8.75C7.92231 8.75 10.5 5.25003 10.5 5.25003L3.5 5.25C3.50854 5.26159 6.07917 8.75 7 8.75Z"
+              fill={props.palette.sectionInk}
+              stroke={props.palette.sectionInk}
+              strokeWidth={0.875}
+              strokeLinejoin="round"
+            />
+          </Svg>
+        ) : (
+          <HugeIcon icon={ChevronDownIcon} size={14} color={props.palette.sectionInk} filled />
+        )}
       </Animated.View>
     </Pressable>
   );
@@ -276,10 +359,25 @@ export const NO3Y_HOST_MENU_ACTIONS = [
 ];
 /* fork:end no3y-projects-grid */
 
+export function projectAccessibilityLabel(host: No3yHostListItem, status: LiftedStatus): string {
+  const { title } = host.thread;
+  if (status.kind === null) return title;
+  // Children that need you read as a count; the project's own status reads as its mark does.
+  if (status.kind === "input" && host.statusKind !== "input") {
+    return `${title}, ${status.count === 1 ? "1 thread needs you" : `${status.count} threads need you`}`;
+  }
+  return `${title}, ${statusAccessibilityLabel(status.kind)}`;
+}
+
 export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly item: No3yHostListItem;
   readonly project: EnvironmentProject | null;
-  readonly selected: boolean;
+  readonly selectedThreadKey: string | null;
+  readonly lastThreadKey: string | null;
+  readonly resolveProviderInstance: (
+    thread: EnvironmentThreadShell,
+  ) => ThreadRowProviderInstance | null;
+  readonly providersByEnvironmentId: ReadonlyMap<EnvironmentId, ReadonlyArray<ThreadListProvider>>;
   /** Null until the device's preferences load, so a turned-down tree never flashes open. */
   readonly treeCollapsed: boolean | null;
   readonly searchMatch?: EnvironmentThreadSearchMatch | undefined;
@@ -296,15 +394,32 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   const { thread, counts, tree, pullRequest, morePullRequests } = props.item;
   const counted = countsLabel(counts);
   const hasTree = tree.branches.length > 0;
-  const shift = isSprintThread(thread.source) ? SPRINT_RAIL_SHIFT : 0;
+  const project = isSprintThread(thread.source);
+  const selectedThreadKey = props.selectedThreadKey ?? (project ? props.lastThreadKey : null);
+  const selected = scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey;
+  const projectStatus = project ? liftedHostStatus(props.item) : null;
   // A row showing a message match keeps to it; the tree waits for the search to clear.
   const treeShown = hasTree && props.treeCollapsed === false && !props.searchMatch;
-  const hasMeta = pullRequest !== null || counted !== "";
+  const hasMeta = !project && (pullRequest !== null || counted !== "");
+  const moreLabel = `${tree.more} more ${tree.more === 1 ? "thread" : "threads"}`;
   const treeLines: ReadonlyArray<{ readonly key: string; readonly node: ReactNode }> = treeShown
     ? [
         ...tree.branches.map((branch) => ({
-          key: branch.thread.id,
-          node: <BranchRow branch={branch} shift={shift} palette={palette} onOpen={props.onOpen} />,
+          key: scopedThreadKey(branch.thread.environmentId, branch.thread.id),
+          node: project ? (
+            <ProjectThreadRow
+              branch={branch}
+              provider={props.resolveProviderInstance(branch.thread)}
+              providers={props.providersByEnvironmentId.get(branch.thread.environmentId)}
+              selected={
+                scopedThreadKey(branch.thread.environmentId, branch.thread.id) === selectedThreadKey
+              }
+              palette={palette}
+              onOpen={props.onOpen}
+            />
+          ) : (
+            <BranchRow branch={branch} palette={palette} onOpen={props.onOpen} />
+          ),
         })),
         ...(tree.more > 0
           ? [
@@ -313,15 +428,17 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 node: (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${tree.more} more threads, open the Threads sheet`}
+                    accessibilityLabel={`${moreLabel}, open the Threads sheet`}
                     onPress={() => props.onOpenThreads(thread)}
                     style={({ pressed }) => ({
-                      paddingLeft: BRANCH_INSET + shift,
+                      paddingLeft: project ? 38 : BRANCH_INSET,
+                      minHeight: project ? 44 : undefined,
+                      justifyContent: "center",
                       opacity: pressed ? 0.65 : 1,
                     })}
                   >
-                    <Text style={{ ...meta, fontSize: 13, color: palette.metaInk }}>
-                      {`+${tree.more} more ${tree.more === 1 ? "thread" : "threads"}`}
+                    <Text style={{ ...meta, fontSize: project ? 15 : 13, color: palette.metaInk }}>
+                      {`+${moreLabel}`}
                     </Text>
                   </Pressable>
                 ),
@@ -352,20 +469,26 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={counted === "" ? thread.title : `${thread.title}, ${counted}`}
-          accessibilityState={{ selected: props.selected }}
-          // The row is one VoiceOver element, so its nested chevron and branches are actions here.
+          accessibilityLabel={
+            projectStatus
+              ? projectAccessibilityLabel(props.item, projectStatus)
+              : counted === ""
+                ? thread.title
+                : `${thread.title}, ${counted}`
+          }
+          accessibilityState={{ selected }}
+          // Only coordinator branches are nested inside the host button.
           accessibilityActions={[
             ...(hasTree && props.treeCollapsed !== null && !props.searchMatch
               ? [{ name: "tree", label: props.treeCollapsed ? "Show threads" : "Collapse threads" }]
               : []),
-            ...(treeShown
+            ...(!project && treeShown
               ? tree.branches.map((branch, index) => ({
                   name: `branch:${index}`,
                   label: `Open ${branch.thread.title}`,
                 }))
               : []),
-            ...(treeShown && tree.more > 0
+            ...(!project && treeShown && tree.more > 0
               ? [{ name: "threads", label: "Open Threads sheet" }]
               : []),
           ]}
@@ -385,8 +508,8 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
             borderRadius: 14,
             paddingLeft: 8,
             paddingRight: 10,
-            paddingVertical: 12,
-            backgroundColor: props.selected
+            paddingVertical: project ? 10 : 12,
+            backgroundColor: selected
               ? palette.rowSelected
               : pressed
                 ? palette.rowPressed
@@ -395,7 +518,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
         >
           <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {isSprintThread(thread.source) ? (
+              {project ? (
                 <No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />
               ) : props.project === null ? (
                 <View style={{ width: 16, height: 16 }} />
@@ -423,6 +546,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
               </Text>
               {hasTree && props.treeCollapsed !== null && !props.searchMatch ? (
                 <TreeChevron
+                  project={project}
                   open={!props.treeCollapsed}
                   palette={palette}
                   onToggle={() => props.onToggleTree(thread)}
@@ -434,13 +558,12 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 sidebar={false}
                 match={props.searchMatch}
                 query={props.searchQuery ?? ""}
-                selected={props.selected}
+                selected={selected}
               />
             ) : null}
             {hasMeta ? (
               <TreeLine
                 rail={treeShown ? "through" : null}
-                shift={shift}
                 gapAbove={RAIL_START_GAP}
                 color={palette.metaInk}
               >
@@ -449,7 +572,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 12,
-                    paddingLeft: META_INSET + shift,
+                    paddingLeft: META_INSET,
                   }}
                 >
                   {pullRequest === null ? null : (
@@ -467,24 +590,35 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 </View>
               </TreeLine>
             ) : null}
-            {treeLines.map((line, index) => (
-              <TreeLine
-                key={line.key}
-                rail={index === treeLines.length - 1 ? "last" : "branch"}
-                shift={shift}
-                gapAbove={hasMeta || index > 0 ? LINE_GAP : RAIL_START_GAP}
-                color={palette.metaInk}
-              >
-                {line.node}
-              </TreeLine>
-            ))}
+            {!project &&
+              treeLines.map((line, index) => (
+                <TreeLine
+                  key={line.key}
+                  rail={index === treeLines.length - 1 ? "last" : "branch"}
+                  gapAbove={hasMeta || index > 0 ? LINE_GAP : RAIL_START_GAP}
+                  color={palette.metaInk}
+                >
+                  {line.node}
+                </TreeLine>
+              ))}
           </View>
           {/* Under an open tree, centred on the title line, so it can't read as a branch's mark. */}
-          <View style={treeShown ? { alignSelf: "flex-start", marginTop: -1 } : null}>
-            <No3yStatusMark kind={props.item.statusKind} palette={palette} idleMode="dot" />
+          <View style={!project && treeShown ? { alignSelf: "flex-start", marginTop: -1 } : null}>
+            <No3yStatusMark
+              kind={projectStatus ? projectStatus.kind : props.item.statusKind}
+              palette={palette}
+              idleMode="dot"
+            />
           </View>
         </Pressable>
       </Menu>
+      {project && treeShown ? (
+        <View style={{ paddingBottom: 10 }}>
+          {treeLines.map((line) => (
+            <View key={line.key}>{line.node}</View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 });

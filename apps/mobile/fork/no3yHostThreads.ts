@@ -1,7 +1,7 @@
 /**
  * Home's Sprints and Coordinators rows — see `.fork/customizations.yaml#fork-sprints` and
  * `#no3y-home-sprint-tree`. Each host's children (client-runtime threadParentOf), from shells
- * only: their counts, and the few its row hangs under its arm.
+ * only: their counts, and the previews under its title.
  */
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { resolveThreadOwnedCurrentPullRequestLink } from "@t3tools/client-runtime/fork-owned-pull-requests";
@@ -46,7 +46,45 @@ export interface No3yHostChildren {
   readonly tree: No3yHostTree;
 }
 
-/** A row's arm holds this many children; the rest are "+N more". */
+export interface LiftedStatus {
+  readonly kind: SidebarV2CardStatusKind | null;
+  readonly count: number;
+}
+
+/** The status a project's row or tile shows: its own while it needs you, fails or works; otherwise lifted
+    by its children, as the Mac's withBotWorkAttention does: the threads that need you ("failed"
+    when the first of them failed), then a working child unless the project is done or woke. */
+export function liftedHostStatus(
+  host: No3yHostChildren & { readonly statusKind: SidebarV2CardStatusKind | null },
+): LiftedStatus {
+  const needYou = host.counts.input;
+  const attention: LiftedStatus | null =
+    needYou === 0
+      ? null
+      : {
+          kind: host.tree.branches[0]?.statusKind === "failed" ? "failed" : "input",
+          count: needYou,
+        };
+  switch (host.statusKind) {
+    case "working":
+    case "approval":
+    case "input":
+    case "request":
+    case "limited":
+    case "failed":
+      return { kind: host.statusKind, count: Math.max(1, needYou) };
+    case "done":
+    case "woke":
+      return attention ?? { kind: host.statusKind, count: 0 };
+    case "waiting":
+    case "monitoring":
+    case "connection":
+    case null:
+      return attention ?? { kind: host.counts.working > 0 ? "working" : host.statusKind, count: 0 };
+  }
+}
+
+const PROJECT_PREVIEW_LIMIT = 3;
 const BRANCH_LIMIT = 2;
 
 const isCountedBucket = (bucket: SidebarV2StatusBucket): bucket is HostCountBucket =>
@@ -66,7 +104,7 @@ function branchRank(child: EnvironmentThreadShell, bucket: HostCountBucket): num
     nowhere. */
 export function no3yHostChildren(
   threads: ReadonlyArray<EnvironmentThreadShell>,
-  hostKeys: ReadonlySet<string>,
+  hostSections: ReadonlyMap<string, No3yHostSectionKey>,
   options: {
     readonly now: string;
     readonly kindOf: (thread: EnvironmentThreadShell) => SidebarV2CardStatusKind | null;
@@ -79,19 +117,19 @@ export function no3yHostChildren(
       ranked: Array<No3yHostBranch & { readonly rank: number }>;
     }
   >();
-  if (hostKeys.size === 0) return new Map();
+  if (hostSections.size === 0) return new Map();
   for (const thread of threads) {
     if (thread.archivedAt !== null || thread.settledOverride === "settled") continue;
     const parent = threadParentOf(thread);
     if (parent === null) continue;
     const key = scopedThreadKey(parent.environmentId, parent.threadId);
-    if (!hostKeys.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
+    if (!hostSections.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
     const statusKind = options.kindOf(thread);
     const bucket = sidebarV2StatusBucketForKind(statusKind);
     if (!isCountedBucket(bucket)) continue;
     const entry = found.get(key) ?? { counts: { ...NO3Y_NO_HOST_CHILDREN }, ranked: [] };
     entry.counts[bucket] += 1;
-    const rank = branchRank(thread, bucket);
+    const rank = branchRank(thread, bucket) ?? (hostSections.get(key) === "sprints" ? 3 : null);
     if (rank !== null) entry.ranked.push({ thread, statusKind, rank });
     found.set(key, entry);
   }
@@ -102,7 +140,7 @@ export function no3yHostChildren(
         left.rank - right.rank || right.thread.updatedAt.localeCompare(left.thread.updatedAt),
     );
     const branches = ranked
-      .slice(0, BRANCH_LIMIT)
+      .slice(0, hostSections.get(key) === "sprints" ? PROJECT_PREVIEW_LIMIT : BRANCH_LIMIT)
       .map(({ thread, statusKind }) => ({ thread, statusKind }));
     const counted = counts.input + counts.working + counts.done;
     children.set(key, {
