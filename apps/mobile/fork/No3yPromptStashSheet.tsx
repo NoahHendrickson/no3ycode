@@ -11,6 +11,7 @@ import { useRef, useSyncExternalStore } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import ReanimatedSwipeable, {
+  SwipeDirection,
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -177,7 +178,7 @@ function StashRow(props: {
       containerStyle={{ backgroundColor: palette.stageBackground }}
       childrenContainerStyle={{ backgroundColor: palette.stageBackground }}
       onSwipeableOpen={(direction) => {
-        if (direction !== "right") return;
+        if (direction !== SwipeDirection.RIGHT) return;
         swipeable.current?.close();
         props.onDelete();
       }}

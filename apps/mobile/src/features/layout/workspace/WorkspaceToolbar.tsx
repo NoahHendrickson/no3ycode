@@ -26,6 +26,7 @@ import { useThreadSearchHistory } from "../../home/useThreadSearchHistory";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import { useNo3yBottomNavEnabled } from "../../../../fork/no3yBottomNavEnabled";
 /* fork:end no3y-mobile-redesign */
+import { useOpenPullRequestReference } from "../../pull-requests/useOpenPullRequestReference";
 
 const SEARCH_LABELS = {
   threads: msg("Search threads"),
@@ -51,7 +52,7 @@ export function WorkspaceToolbar(props: {
   const duoSearch = NATIVE_LIQUID_GLASS_SUPPORTED && isDuoDevice(deviceType);
   const bottomSearch = duoSearch && sidebarTabs !== "picker";
   const compose = useWorkspaceCompose();
-  // On the Duo, compose sits in the list's bar when folded and the detail column's when unfolded.
+  // The folded Duo has no tab dock, so compose sits in the list's bar.
   const nativeToolbarCompose =
     deviceType === "duo-folded" && compose !== null && activeNewTask === null;
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
@@ -59,6 +60,7 @@ export function WorkspaceToolbar(props: {
   const { layout, togglePrimarySidebar } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const searchRef = useRef<SearchBarCommands>(null);
+  const openPullRequestReference = useOpenPullRequestReference();
   const settingsMenu = useSettingsEnvironmentMenu();
   // The Settings list takes the selected tab's place, so search follows it.
   const selectedTab = workspace.settingsOpen ? "settings" : workspace.state.selectedTab;
@@ -150,7 +152,9 @@ export function WorkspaceToolbar(props: {
     return () => cancelAnimationFrame(frame);
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Moving the search bar to the bottom toolbar restores its focus and query.
   }, [restoreSearch, tabActive, bottomSearch]);
-  const composeButton = nativeToolbarCompose ? (
+  const bottomCompose =
+    deviceType === "duo-unfolded" && bottomSearch && searchVisible && compose !== null;
+  const composeButton = (
     <Toolbar.Button
       identifier="workspace-compose"
       accessibilityLabel={compose?.label}
@@ -158,7 +162,7 @@ export function WorkspaceToolbar(props: {
       onPress={compose?.onPress}
       separateBackground
     />
-  ) : null;
+  );
   const headerComposeButton =
     compose !== null &&
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
@@ -225,6 +229,10 @@ export function WorkspaceToolbar(props: {
                   onBlur: () => workspace.dispatch({ type: "expand", tab: selectedTab }),
                   onSearchButtonPress: () => {
                     if (selectedTab === "threads") searchHistory.remember(tab.query);
+                    if (selectedTab === "pullRequests" && openPullRequestReference(tab.query)) {
+                      workspace.dispatch({ type: "query", query: "", tab: selectedTab });
+                      searchRef.current?.setText("");
+                    }
                     searchRef.current?.blur();
                   },
                   onChangeText: ({ nativeEvent }) => {
@@ -245,7 +253,7 @@ export function WorkspaceToolbar(props: {
           {searchButton}
           {nativeToolbarCompose && foldedSearch ? <Toolbar.Spacer width={8} /> : null}
           {createNativeHeaderMenu(settingsMenu)}
-          {composeButton}
+          {nativeToolbarCompose ? composeButton : null}
           {headerComposeButton}
         </Toolbar>
       ) : (
@@ -255,7 +263,7 @@ export function WorkspaceToolbar(props: {
           {selectedTab === "threads" && searchHistory.menu
             ? createNativeHeaderMenu(searchHistory.menu)
             : null}
-          {composeButton}
+          {nativeToolbarCompose ? composeButton : null}
           {headerComposeButton}
           {NATIVE_LIQUID_GLASS_SUPPORTED ||
           /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
@@ -272,6 +280,8 @@ export function WorkspaceToolbar(props: {
       <Toolbar placement="bottom">
         {sidebarTabs === "toolbar" ? <WorkspaceTabToolbarButtons /> : null}
         {bottomSearch && searchVisible ? <Toolbar.SearchBarSlot /> : null}
+        {bottomCompose ? <Toolbar.Spacer width={0} /> : null}
+        {bottomCompose ? composeButton : null}
       </Toolbar>
     </>
   );

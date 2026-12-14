@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#cinnabar-interface-typeface`. Cinnabar Interface is
    the app's default interface face: two bundled variable files (upright, italic) declared with
    @font-face in the fork's theme layer and placed first in --fork-font-sans. Lose the files, a

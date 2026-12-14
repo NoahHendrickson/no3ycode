@@ -4,7 +4,7 @@ import { GUEST_PAGE_PATH } from "../../guestPage";
 import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 
-/** Settings and Usage open as modals over the last main-app view. */
+/** Settings opens over the last main-app view. */
 export function isAppModalPage(pathname: string) {
   /* fork:begin fork-usage-page — see .fork/customizations.yaml#fork-usage-page
      Usage is a page in the main panel, as Automations is; only Settings is a modal. */
@@ -17,20 +17,30 @@ export function isSidebarUtilityPage(pathname: string) {
     pathname.startsWith("/projects/") ||
     /* fork:begin fork-scheduled-page — see .fork/customizations.yaml#fork-scheduled-page */
     pathname === "/scheduled" ||
+    pathname === "/scheduled/" ||
     /* fork:end fork-scheduled-page */
     /* fork:begin fork-usage-page — see .fork/customizations.yaml#fork-usage-page */
     pathname === "/usage" ||
+    pathname === "/usage/" ||
     /* fork:end fork-usage-page */
-    pathname === "/pull-requests" ||
-    pathname === "/issues" ||
-    pathname === "/workflows"
+    /^\/(pull-requests|issues|workflows)\/?$/.test(pathname)
   );
 }
 
 // Pages the root route always renders without the app shell, so they are never
 // a page to return to. Other paths seen before auth or on a prompt-link landing
 // are still recorded; they are real app URLs, so returning to one is harmless.
-const SHELL_LESS_PATHS = new Set(["/pair", "/connect", "/connect-agent", GUEST_PAGE_PATH]);
+const SHELL_LESS_PATHS = new Set([
+  "/pair",
+  "/connect",
+  "/connect-agent",
+  "/approve-agent",
+  GUEST_PAGE_PATH,
+]);
+
+export function isShellLessPage(pathname: string) {
+  return SHELL_LESS_PATHS.has(pathname);
+}
 
 let mainAppHref: string | null = null;
 let appModalReturnHref: string | null = null;
@@ -70,7 +80,7 @@ export function startMainAppLocationTracking(router: AnyRouter): () => void {
       if (key) appModalEntryKeys.push(key);
       return;
     }
-    if (SHELL_LESS_PATHS.has(pathname)) return;
+    if (isShellLessPage(pathname)) return;
     appModalEntryKeys = [];
     const href = withoutAssistantCitationHash(router.state.location.href);
     appModalReturnHref = href;

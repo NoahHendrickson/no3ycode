@@ -1,3 +1,4 @@
+import { resolveThreadListV2SwipeActions } from "@t3tools/client-runtime/state/thread-list";
 /**
  * Flat Glass thread card, slim shelf row, and pending draft row — matching the
  * Mac sidebar's `sidebar-v2-card-rows` & Flat Glass visual vocabulary while
@@ -18,7 +19,7 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { useMessages } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
 import { memo, useCallback, useMemo, useState, type ComponentProps } from "react";
-import { Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
@@ -57,7 +58,6 @@ import {
   resolveThreadListV2SnoozeGateExpiryMs,
   resolveThreadListV2SnoozeMenuSelection,
   resolveThreadListV2SnoozePresets,
-  resolveThreadListV2SwipeActions,
 } from "../src/features/threads/threadListV2";
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
 import {
@@ -357,7 +357,6 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const canTurnIntoProject = canTurnThreadIntoProject(thread);
   const menuActions = useMemo<MenuAction[]>(() => {
-    const nested = Platform.OS === "ios";
     const direct: MenuAction[] = [
       ...(thread.branch
         ? [
@@ -436,10 +435,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
       : [];
     if (snoozed) {
       return layoutThreadListV2RowMenuActions({
-        nested,
         direct: [...direct, SNOOZED_MENU_ACTIONS[0]!],
-        reorder: [],
-        pin: [],
         secondary: [
           ...titleItems,
           ...autoSettle,
@@ -450,24 +446,19 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
     }
     if (!props.settlementSupported) {
       return layoutThreadListV2RowMenuActions({
-        nested,
         direct: [...direct, LEGACY_MENU_ACTIONS[0]!],
-        reorder,
-        pin,
+        organize: [...reorder, ...pin],
         secondary: [...titleItems, LEGACY_MENU_ACTIONS[1]!],
       });
     }
     if (actionVariant === "slim") {
       return layoutThreadListV2RowMenuActions({
-        nested,
         direct: [...direct, SLIM_MENU_ACTIONS[0]!],
-        reorder: [],
-        pin,
+        organize: pin,
         secondary: [...titleItems, ...autoSettle, LEGACY_MENU_ACTIONS[0]!, SLIM_MENU_ACTIONS[1]!],
       });
     }
     return layoutThreadListV2RowMenuActions({
-      nested,
       direct: [
         ...direct,
         CARD_MENU_ACTIONS[0]!,
@@ -475,8 +466,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
           ? [{ id: "snooze", title: "Snooze", image: "clock", subactions: snoozePresetActions }]
           : []),
       ],
-      reorder,
-      pin,
+      organize: [...reorder, ...pin],
       secondary: [...titleItems, ...autoSettle, LEGACY_MENU_ACTIONS[0]!, CARD_MENU_ACTIONS[1]!],
     });
   }, [

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - Runs from a click in both clients, outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- Runs from a click in both clients, outside an Effect runtime.
 /**
  * Picking a next step or dismissing an offer, shared by the Mac and iOS — see
  * `.fork/customizations.yaml#fork-next-steps`. A thread's shell carries its open offers.

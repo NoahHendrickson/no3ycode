@@ -106,7 +106,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             {/* fork:end no3y-subagent-link-chip */}
           </AssistantCitationSource>
         </div>
-        {!row.showAssistantMeta && row.projectedItem?.item.status === "interrupted" ? (
+        {!row.showAssistantMeta &&
+        !row.assistantMetaBelow &&
+        row.projectedItem?.item.status === "interrupted" ? (
           <div className="mt-1.5 flex">
             <AssistantStatusBadge status="interrupted" />
           </div>

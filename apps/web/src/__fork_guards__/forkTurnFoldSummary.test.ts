@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* oxlint-disable t3code/no-untranslated-copy -- test data (fork copy stays English, fork-i18n-catalog) */
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-turn-fold-summary`.
@@ -91,7 +91,16 @@ describe("fork guard: fork-turn-fold-summary", () => {
     expect(foldRow).toMatch(
       /<ForkTurnFoldLabel label=\{row\.label\} summary=\{row\.forkSummary\}/u,
     );
-    expect(foldRow).toContain('className="flex min-w-0 cursor-pointer');
+    expect(foldRow).toContain("<WorkDisclosure");
+    const workRows = NodeFS.readFileSync(
+      NodeURL.fileURLToPath(
+        new URL("../components/chat/TimelineWorkGroupRows.tsx", import.meta.url),
+      ),
+      "utf8",
+    );
+    expect(workRows).toMatch(
+      /function WorkDisclosure[\s\S]*?className="flex min-w-0 cursor-pointer/u,
+    );
     const feed = NodeFS.readFileSync(
       NodeURL.fileURLToPath(
         new URL("../../../mobile/src/features/threads/ThreadFeed.tsx", import.meta.url),

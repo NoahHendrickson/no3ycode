@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-stage-stamps`. A :has() on a large ancestor
     is re-checked for every element inserted under it and restyles the page, so the palettes read
     stamps instead. A stamp fails silently when its producer goes, so each one is pinned to the

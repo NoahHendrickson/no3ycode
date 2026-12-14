@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — `.fork/customizations.yaml#fork-sidebar-update-label`. A sync that
  * resolves the pill or SettingsPanels.tsx to upstream brings back the round icon

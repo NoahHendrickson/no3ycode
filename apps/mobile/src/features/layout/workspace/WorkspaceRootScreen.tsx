@@ -55,8 +55,11 @@ import { openSettings } from "../../settings/settings-navigation";
 import { useNo3yBottomNavEnabled } from "../../../../fork/no3yBottomNavEnabled";
 import { No3yHomePanes } from "../../../../fork/No3yHomePanes";
 /* fork:end no3y-mobile-redesign */
+import { holdLaunchSplashForHomeRows } from "../../home/home-launch-splash";
 
 const TAB_TITLES = WORKSPACE_TAB_LABELS;
+// The iOS splash shows art and fades out, so it waits until Home has drawn something to fade into.
+const releaseLaunchSplash = holdLaunchSplashForHomeRows();
 
 function WorkspaceRootTitle(props: {
   readonly columnWidth: number;
@@ -160,7 +163,10 @@ function WorkspaceRootContent() {
 
   return (
     <WorkspaceTabsContext value={context}>
-      <View className={sidebarPicker ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
+      <View
+        className={sidebarPicker ? "flex-1 bg-drawer" : "flex-1 bg-screen"}
+        onLayout={releaseLaunchSplash}
+      >
         <NativeStackScreenOptions
           optionsVersion={[
             settingsOpen,

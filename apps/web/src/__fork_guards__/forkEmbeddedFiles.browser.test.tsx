@@ -96,12 +96,15 @@ it("reads Windows links from the embedded thread even after it leaves the Mac pa
     openPreview: vi.fn(),
   });
   const surface = active();
+  expect(surface).toMatchObject({ kind: "file", relativePath: path, sourceThreadRef: remote });
+  await import("../components/files/FilePreviewPanel");
   await using _panel = await render(
     <RightPanelSurfaceContent
       surface={surface}
       activeSurfaceId={surface?.id ?? null}
       visible
       threadRef={host}
+      serverThreadRef={host}
       environmentId={host.environmentId}
       composerDraftTarget={host}
       keybindings={[]}

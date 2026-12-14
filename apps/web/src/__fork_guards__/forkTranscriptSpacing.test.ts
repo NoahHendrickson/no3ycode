@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-transcript-spacing`.
  *
@@ -38,6 +38,7 @@ describe("fork guard: fork-transcript-spacing", () => {
     );
     expect([...(pb2?.[1] ?? "").matchAll(/row\.kind === "([a-z-]+)"/gu)].map((m) => m[1])).toEqual([
       "worktree-setup",
+      "context-compaction",
       "event",
       "attempt-fold",
       "html-render",

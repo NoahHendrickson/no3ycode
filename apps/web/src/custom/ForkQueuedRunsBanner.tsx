@@ -115,6 +115,7 @@ export function ForkQueuedRunsBanner({
   ...props
 }: {
   readonly ref?: Ref<ForkQueuedRunsHandle>;
+  readonly canOperateThread: boolean;
   readonly steerShortcut?: KeybindingShortcut | null;
   readonly editShortcutLabel?: string | null;
   readonly environmentId: EnvironmentId;
@@ -169,7 +170,7 @@ export function ForkQueuedRunsBanner({
       { freshContext, stopBlocksPromotion },
       props.workspaceMissing === true,
     );
-  const canReorder = queued.length > 1;
+  const canReorder = props.canOperateThread && queued.length > 1;
   const queuedImageUrlById = new Map(
     queuedImageAttachmentUrls.flatMap((url, index) => {
       const resource = queuedImageAttachmentResources[index];
@@ -243,7 +244,7 @@ export function ForkQueuedRunsBanner({
   const completeDrag = (runId: RunId, insertIndex: number | null) => {
     setDragState(null);
     dragArmedRunIdRef.current = null;
-    if (insertIndex === null || busyRunId !== null) return;
+    if (!canReorder || insertIndex === null || busyRunId !== null) return;
     const draggedIndex = queued.findIndex(({ run }) => run.id === runId);
     if (draggedIndex === -1) return;
     if (insertIndex === draggedIndex || insertIndex === draggedIndex + 1) return;

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — `.fork/customizations.yaml#fork-update-install-hide`. A sync that
  * resolves DesktopUpdates.ts to upstream keeps the window open, showing the Mac as

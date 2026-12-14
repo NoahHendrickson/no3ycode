@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-split-threads`.
  *
@@ -46,7 +46,7 @@ describe("fork guard: fork-split-threads", () => {
     // thread-switch and window-focus refocus, menu actions and paste-to-focus.
     // Upstream also gates them off inside a side chat pane (`embedded`).
     expect(chatView).toMatch(
-      /splitPane\.focused && !embedded\s*\?[\s\S]{0,80}subscribeSnapShotComposerFocus/u,
+      /splitPane\.focused && !embedded && !poppedOut\s*\?[\s\S]{0,80}subscribeSnapShotComposerFocus/u,
     );
     // The timeline scroll keys moved to timelineViewport's registerCommands observer,
     // which only releases live follow; both panes may hear it harmlessly.
@@ -55,7 +55,7 @@ describe("fork guard: fork-split-threads", () => {
     // check rides the callback so focus moving into a pane never re-runs the restore.
     expect(chatView).toContain("if (splitPane.focused) focusComposerStable();");
     expect(chatView).toContain(
-      "usePasteToFocusComposer(splitPane.focused && !embedded ? activeThreadId : null, composerRef);",
+      "splitPane.focused && !embedded && !poppedOut ? activeThreadId : null,",
     );
     // The focus primitive itself stays ungated: a pane's own controls use it.
     expect(chatView).toMatch(
@@ -67,7 +67,7 @@ describe("fork guard: fork-split-threads", () => {
     );
     // Global singletons and broadcasts: the PR-link dialog and palette find.
     expect(chatView).toContain(
-      "{splitPane.focused && !embedded ? <LinkPullRequestDialogHost /> : null}",
+      "{splitPane.focused && !embedded && !poppedOut ? <LinkPullRequestDialogHost /> : null}",
     );
     // Upstream replaced the find broadcast with openThreadFind(threadKey) on the
     // palette's active thread, which is the focused pane's; nothing to gate.

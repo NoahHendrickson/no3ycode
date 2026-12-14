@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-usage-page`. Usage is a page in the main
     panel like Automations; an upstream sync that restores the modal shell or the modal route
     kind would put it back over the thread. */

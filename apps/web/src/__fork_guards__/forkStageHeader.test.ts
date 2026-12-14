@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and `.fork/customizations.yaml#fork-stage-header`.
  * On Inlet the stage's header rows are 36px, the conversation's header shows the thread's title,
@@ -45,7 +45,7 @@ describe("fork guard: fork-stage-header", () => {
       "<StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenThread} />",
     );
     expect(chatHeader.indexOf("<StageHeaderBackButton")).toBeLessThan(
-      chatHeader.indexOf("<WorkspaceBreadcrumb"),
+      chatHeader.indexOf("<WorkspaceBreadcrumb\n"),
     );
   });
 });

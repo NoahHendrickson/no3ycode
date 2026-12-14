@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-design-mode`.
  *
  * The sent-preview RESOLUTION contract: what the panel leads with once a design-mode send's

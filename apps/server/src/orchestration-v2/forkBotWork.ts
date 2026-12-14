@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /**
  * A bot's work — see `.fork/customizations.yaml#fork-bot-work-threads`. A top-level thread a bot
  * launches carries the tag `bot-work:<bot thread id>`, and a thread launched by one of those (or by

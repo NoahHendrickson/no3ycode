@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /**
  * Vite plugin wiring for the fork override tree — see `.fork/README.md` §3.
  *

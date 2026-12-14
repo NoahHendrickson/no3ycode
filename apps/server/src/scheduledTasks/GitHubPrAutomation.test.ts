@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Signing real test webhook bodies requires Node's HMAC implementation.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Signing real test webhook bodies requires Node's HMAC implementation.
 import * as NodeCrypto from "node:crypto";
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";

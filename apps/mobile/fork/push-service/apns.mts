@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /** Fork-owned — see `.fork/customizations.yaml#no3y-push`. APNs plumbing for the alerts. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

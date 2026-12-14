@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { decodeLinkedThreadSurface } from "./linkedThreadSurface";
-import { resolveStorage } from "./lib/storage";
+import { createMemoryStorage, resolveStorage } from "./lib/storage";
 import { randomUUID } from "./lib/utils";
 import {
   /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list */
@@ -70,6 +70,7 @@ const isClosedViewEntry = (entry: unknown): entry is ClosedViewEntry => {
   switch (surface.kind) {
     case "diff":
     case "files":
+    case "subagents":
       return surface.id === surface.kind;
     /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list */
     case "pull-requests":
@@ -176,12 +177,14 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
     }),
     {
       name: "t3code:closed-views:v2",
-      storage: createJSONStorage(() =>
-        resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
-      ),
-      /* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel
-         One past upstream: fork stores already sit at 3 (that bump dropped closed Music tabs),
-         so upstream's own 3 would never migrate them. */
+      storage: createJSONStorage(() => {
+        try {
+          return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);
+        } catch {
+          return createMemoryStorage();
+        }
+      }),
+      /* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel */
       version: 4,
       /* fork:end fork-music-panel */
       migrate: (persisted) => {

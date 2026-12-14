@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-commit-checks`. */
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
@@ -29,7 +29,7 @@ describe("fork guard: lint at commit and push", () => {
 
   it("runs them after fmt and lint in the commit hook", () => {
     expect(read("vite.config.ts")).toMatch(
-      /"\*": \[\s*"vp fmt[^"]*",\s*"vp lint[^"]*",\s*\/\*[^*]*\*\/\s*\/\/[^\n]*\s*forkStagedLints,/u,
+      /"\*": \[\s*"vp fmt[^"]*",\s*"node scripts\/lint-staged\.ts",\s*\/\*[^*]*\*\/\s*\/\/[^\n]*\s*forkStagedLints,/u,
     );
   });
 

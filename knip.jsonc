@@ -79,6 +79,8 @@
         "koffi",
         "speech-rule-engine",
         "transcribe-cpp",
+        // Required by name inside the cleanup tagger's inline worker.
+        "onnxruntime-node",
       ],
     },
     "apps/desktop": {
@@ -152,6 +154,7 @@
         "src/components/sidebar/SidebarDraftBlock.tsx",
         "src/components/sidebar/SidebarListMarkers.tsx",
         "src/components/sidebar/SidebarProjectFolderHeader.tsx",
+        "src/components/sidebar/SidebarProjectScopeMenu.tsx",
         "src/components/sidebar/SidebarThreadGroup.tsx",
         "src/components/sidebar/SidebarThreadRow.tsx",
         // fork:end sidebar-v2-card-rows
@@ -178,6 +181,9 @@
         // unadopted; only upstream's Sidebar.tsx calls these.
         "src/components/chat/threadContextDrag.ts": ["exports"],
         "src/components/Sidebar.logic.ts": ["exports"],
+        // The fork renders its own dictation notice and turn disclosure.
+        "src/components/chat/ComposerSpeechButton.tsx": ["exports"],
+        "src/components/chat/TimelineWorkGroupRows.tsx": ["exports"],
         // fork:end sidebar-v2-project-grouping
         // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
         // The fork's card rows do not carry upstream's change-request snapshot
@@ -223,8 +229,8 @@
     },
     // fork:end fork-figma-code-connect
     "apps/docs": {
-      // The blume CLI loads its config by file name.
-      "entry": ["blume.config.ts!"],
+      // The blume CLI loads its config and component overrides by file name.
+      "entry": ["blume.config.ts!", "components.ts!"],
     },
     "apps/marketing": {
       // `astro check` runs from the typecheck task in vite.config.ts, which knip does not read.

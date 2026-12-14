@@ -52,7 +52,7 @@ const EXPANDED_EDITOR_BOTTOM = 52;
 
 export function useCompactComposerEditor(
   text: ScaledTextRole,
-  value: string,
+  hasContent: boolean,
   animate: boolean,
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   no3yCard?: { readonly inset: number; readonly controlsClearance: number },
@@ -82,7 +82,7 @@ export function useCompactComposerEditor(
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
     no3yCard !== undefined ||
     /* fork:end no3y-mobile-redesign */
-    (value.length > 0 &&
+    (hasContent &&
       (contentHeight > text.lineHeight * 1.5 ||
         (compactWidth > 0 && contentSize.width > compactWidth)));
   const compactRowHeight = Math.max(44, minimum);

@@ -397,6 +397,7 @@ function QueuedRuns({ editing = false }: { editing?: boolean }) {
   const card = (
     <AppAtomRegistryProvider>
       <ForkQueuedRunsBanner
+        canOperateThread
         environmentId={environmentId}
         threadId={queuedThreadId}
         optimisticMessages={[]}
@@ -541,6 +542,7 @@ export const Stacked: Story = {
             <ApprovalCard approval={APPROVALS.command} pendingCount={2} />
             <AppAtomRegistryProvider>
               <ForkQueuedRunsBanner
+                canOperateThread
                 environmentId={environmentId}
                 threadId={queuedThreadId}
                 optimisticMessages={[]}

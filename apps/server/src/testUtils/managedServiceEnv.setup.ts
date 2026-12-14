@@ -1,5 +1,5 @@
 // fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- a test setup file runs before any Effect runtime exists.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- a test setup file runs before any Effect runtime exists.
 import * as NodeFS from "node:fs";
 // fork:end fork-commit-checks
 import { SERVICE_LAUNCHER_CONTEXT_ENV } from "../cloud/serviceProtocol.ts";

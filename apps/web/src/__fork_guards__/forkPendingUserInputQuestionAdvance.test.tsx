@@ -114,6 +114,7 @@ beforeEach(() => {
     addEventListener() {},
     removeEventListener() {},
   };
+  vi.stubGlobal("Node", { ELEMENT_NODE: 1 });
   vi.stubGlobal("document", document);
   vi.stubGlobal(
     "window",

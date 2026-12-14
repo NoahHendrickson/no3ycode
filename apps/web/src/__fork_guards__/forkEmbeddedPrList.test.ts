@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard & tests for `fork-embedded-pr-list` (.fork/customizations.yaml#fork-embedded-pr-list). */
 
 import * as NodeFS from "node:fs";

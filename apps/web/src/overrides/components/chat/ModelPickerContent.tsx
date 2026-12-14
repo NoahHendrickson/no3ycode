@@ -1,3 +1,4 @@
+import { useOwnerWindow } from "../../lib/ownerWindow";
 /**
  * Fork shadow of upstream's ModelPickerContent — see
  * `.fork/customizations.yaml#fork-model-picker`.
@@ -259,8 +260,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   } = props;
   const [searchQuery, setSearchQuery] = useState("");
   const contentRef = useRef<HTMLDivElement>(null);
+  const view = useOwnerWindow();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
-  useLayoutEffect(() => registerModelPickerContent(), []);
+  useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
   const keybindings = providedKeybindings ?? serverKeybindings;
@@ -314,15 +316,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   useLayoutEffect(() => {
     // Touch opens on the popup itself so the on-screen keyboard stays down until the search
     // is tapped.
-    if (window.matchMedia("(pointer: coarse)").matches) return;
+    if (view.matchMedia("(pointer: coarse)").matches) return;
     focusSearchInput();
-    const frame = window.requestAnimationFrame(focusSearchInput);
-    const timeout = window.setTimeout(focusSearchInput, 0);
+    const frame = view.requestAnimationFrame(focusSearchInput);
+    const timeout = view.setTimeout(focusSearchInput, 0);
     return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
+      view.cancelAnimationFrame(frame);
+      view.clearTimeout(timeout);
     };
-  }, [focusSearchInput]);
+  }, [focusSearchInput, view]);
 
   // Favorites are keyed by `${instanceId}:${slug}`; pre-migration favorites
   // keyed by driver slugs still resolve — the default instance id equals it.
@@ -589,9 +591,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     setStoredScope(next);
     setShowLegacy(options?.showLegacy ?? false);
     // Focusing the search on touch raises the on-screen keyboard on every provider tap.
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-    window.requestAnimationFrame(focusSearchInput);
-    window.setTimeout(focusSearchInput, 0);
+    if (view.matchMedia("(pointer: coarse)").matches) return;
+    view.requestAnimationFrame(focusSearchInput);
+    view.setTimeout(focusSearchInput, 0);
   };
 
   // A pick from search results clears the query onto the model's own
@@ -657,7 +659,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         event.repeat ||
         event.isComposing ||
         event.keyCode === 229 ||
-        isCommandPaletteOpen()
+        isCommandPaletteOpen(view)
       )
         return;
       const command = resolveShortcutCommand(event, keybindings, {
@@ -683,9 +685,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       )?.name;
       announce(gt`Model: ${{ name: name ?? selectedSlug }}`, "model-picker");
     };
-    window.addEventListener("keydown", onWindowKeyDown, true);
-    return () => window.removeEventListener("keydown", onWindowKeyDown, true);
-  }, [chooseModel, cycleProvider, jumpTargets, keybindings, modelJumpShortcutContext]);
+    view.addEventListener("keydown", onWindowKeyDown, true);
+    return () => view.removeEventListener("keydown", onWindowKeyDown, true);
+  }, [chooseModel, cycleProvider, jumpTargets, keybindings, modelJumpShortcutContext, view]);
 
   // Typing anywhere in the menu — a provider row, a model row — goes to the
   // search field instead of the menu's type-ahead. Capture phase, so it runs

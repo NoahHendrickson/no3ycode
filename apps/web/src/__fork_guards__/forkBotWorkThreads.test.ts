@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and `.fork/customizations.yaml#fork-bot-work-threads`.
  * A bot's launched threads stay off the sidebar while their bot lists, its card says when they

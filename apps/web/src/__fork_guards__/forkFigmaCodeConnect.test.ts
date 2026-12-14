@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 // Fork guard — see `.fork/customizations.yaml#fork-figma-code-connect`. Each template names a kit
 // component and an app component its source still exports, so Dev Mode never shows a snippet for
 // code that moved; one that imports nothing may name a private component its source defines.

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#fork-branch-link-copy`. The started thread's branch
    chip copies its link, and the branch picker's right-click menu offers the link beside the name. */
 

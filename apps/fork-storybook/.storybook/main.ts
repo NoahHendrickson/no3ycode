@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
 import * as NodeURL from "node:url";
 
 import type { StorybookConfig } from "@storybook/react-vite";

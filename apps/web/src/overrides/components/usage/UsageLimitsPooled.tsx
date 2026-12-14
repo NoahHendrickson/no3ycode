@@ -339,7 +339,11 @@ function RedeemableSegment({
 }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem"> & {
   readonly redeemAt: NonNullable<LimitAccount["redeem"]>;
 }) {
-  const redeem = useResetCredit(redeemAt.environmentId);
+  const accountLabel =
+    props.account.displayName ??
+    providerClients.get(props.account.driver)?.label ??
+    String(props.account.driver);
+  const redeem = useResetCredit(redeemAt.environmentId, accountLabel);
   const gt = useGT();
   return (
     <>
@@ -348,6 +352,7 @@ function RedeemableSegment({
         open={redeem.confirming}
         onOpenChange={redeem.setConfirming}
         choice={redeem.choice}
+        accountLabel={accountLabel}
         onConfirm={() => void redeem.redeem()}
         disabled={!redeem.canManageProviders}
       />

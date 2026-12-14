@@ -35,7 +35,7 @@ applyForkMarker(document.documentElement);
 initializeForkTheme();
 installInletMenuMorph();
 // AppRoot.tsx's i18n, English only: useGT, useMessages and m() read GT's config.
-initializeI18n(() => {});
+initializeI18n();
 
 const withSurface: Decorator = (Story, context) => {
   const surface = (

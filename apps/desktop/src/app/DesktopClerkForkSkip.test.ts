@@ -1,3 +1,4 @@
+import * as ElectronDialog from "../electron/ElectronDialog.ts";
 /**
  * Fork-owned — see `.fork/customizations.yaml#fork-clerk-launch-resilience`.
  *
@@ -60,7 +61,7 @@ function configureProbe(): ConfigureProbe {
   let quits = 0;
   const electronApp = {
     setPath: () => Effect.void,
-    requestSingleInstanceLock: Effect.sync(() => requestSingleInstanceLockMock()),
+    requestSingleInstanceLock: () => Effect.sync(() => requestSingleInstanceLockMock()),
     quit: Effect.sync(() => {
       quits += 1;
     }),
@@ -78,6 +79,7 @@ const makeDesktopClerkLayer = (electronApp: ElectronApp.ElectronApp["Service"]) 
     isDevelopment: false,
     appDataDirectory: "/tmp/app-data",
     platform: "darwin",
+    branding: { baseName: "no3y Code", stageLabel: "" },
   } as unknown as DesktopEnvironment.DesktopEnvironment["Service"]);
 
   return DesktopClerk.layer.pipe(
@@ -90,6 +92,7 @@ const makeDesktopClerkLayer = (electronApp: ElectronApp.ElectronApp["Service"]) 
         // opens anything, so an inert stub is enough.
         Layer.succeed(ElectronShell.ElectronShell, {
           openExternal: () => Effect.succeed(true),
+          showItemInFolder: () => Effect.void,
           openSystemSettings: () => Effect.succeed(false),
           copyText: () => Effect.void,
         }),
@@ -105,7 +108,11 @@ const runConfigure = (probe: ConfigureProbe) =>
       Effect.gen(function* () {
         const context = yield* Layer.build(makeDesktopClerkLayer(probe.electronApp));
         const service = Context.get(context, DesktopClerk.DesktopClerk);
-        yield* service.configure.pipe(
+        yield* service.configure().pipe(
+          Effect.provideService(
+            ElectronDialog.ElectronDialog,
+            {} as ElectronDialog.ElectronDialog["Service"],
+          ),
           Effect.provideService(ElectronApp.ElectronApp, probe.electronApp),
           Effect.provideService(
             ElectronWindow.ElectronWindow,

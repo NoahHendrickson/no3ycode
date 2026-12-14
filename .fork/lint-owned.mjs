@@ -232,7 +232,16 @@ function main() {
     // Without it the gate is strictly weaker than the lint it claims to
     // enforce: a stale suppression in fork-owned code would pass here and be
     // reported by `vp run lint`.
-    ["lint", ...files, "--report-unused-disable-directives", "--format", "json"],
+    [
+      "exec",
+      "effect-tsgo",
+      "vp",
+      "lint",
+      ...files,
+      "--report-unused-disable-directives",
+      "--format",
+      "json",
+    ],
     {
       cwd: REPO_ROOT,
       encoding: "utf8",
@@ -263,10 +272,14 @@ function main() {
         `lint.ignorePatterns in vite.config.ts. Skipped paths:\n`,
     );
     for (const file of files) {
-      const single = NodeChildProcess.spawnSync("vp", ["lint", file, "--format", "json"], {
-        cwd: REPO_ROOT,
-        encoding: "utf8",
-      });
+      const single = NodeChildProcess.spawnSync(
+        "vp",
+        ["exec", "effect-tsgo", "vp", "lint", file, "--format", "json"],
+        {
+          cwd: REPO_ROOT,
+          encoding: "utf8",
+        },
+      );
       const singleReport = parseReport(single.stdout);
       if (singleReport === undefined || singleReport.number_of_files === 0) {
         console.error(`  - ${file}`);

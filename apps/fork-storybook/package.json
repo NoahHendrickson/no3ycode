@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "storybook dev --port 6117 --no-open",
     "build": "storybook build --output-dir storybook-static",
-    "typecheck": "effect-tsgo tsrs --noEmit",
+    "typecheck": "effect-tsgo vp check --no-fmt .storybook stories",
     "figma:parse": "pnpm dlx @figma/code-connect@2.1.0 connect parse --skip-update-check",
     "figma:publish": "pnpm dlx @figma/code-connect@2.1.0 connect publish --skip-update-check"
   },

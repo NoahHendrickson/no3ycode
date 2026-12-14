@@ -1,6 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// @effect-diagnostics globalTimers:off -- The bounded wait for a launching ah ahh runs outside any Effect fiber.
-// @effect-diagnostics globalFetch:off -- Plain promises on purpose: this runs outside any Effect runtime, from a shell or a test.
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
+// oxlint-disable effecttsgo/global-timers -- The bounded wait for a launching ah ahh runs outside any Effect fiber.
+// oxlint-disable effecttsgo/global-fetch -- Plain promises on purpose: this runs outside any Effect runtime, from a shell or a test.
 /**
  * The client for ah ahh's remote API (its electron/remote.js), which the music panel drives.
  * ah ahh's JSON is checked here, once, so everything past this file is typed. Free of

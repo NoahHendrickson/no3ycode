@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard and web/mobile parity check — see `.fork/customizations.yaml#no3y-mobile-redesign`. */
 
 import * as NodeFS from "node:fs";
@@ -590,7 +590,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "<No3yGlassLayer radius={targetBorderRadius} />",
     );
     expect(threadComposer).toContain("<No3yBottomScrim");
-    expect(threadComposer).toContain("paddingHorizontal={no3yCard ? NO3Y_CARD_INSET : 0}");
+    expect(threadComposer).toContain(
+      "style={no3yCard ? { paddingHorizontal: NO3Y_CARD_INSET } : undefined}",
+    );
     expect(statusMark).toContain("<No3yBeadRing");
     // Card-size status marks are 20pt, scaled whole from their 16pt drawing.
     expect(statusMark).toContain("const size = props.size ?? NO3Y_STATUS_MARK_SIZE;");
@@ -699,7 +701,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(threadRoute).toMatch(
       /no3yRetryStatus=\{[^}]*connectionAwaitingApproval[^}]*delayedConnectionLabel/u,
     );
-    expect(threadDetail).toMatch(/<ThreadFeed\b[^>]*liveUnavailable=/u);
+    expect(threadDetail).toMatch(/<ThreadFeed\b(?:(?!\/>)[\s\S])*?liveUnavailable=/u);
     expect(feed).toMatch(/no3yLivePresentation\([^)]*liveUnavailable:/u);
     // Where upstream says Thinking (the thinking row and live reasoning), the line shows a word.
     expect(feed.split("forkThinkingWord(no3yLiveWordSeed(entry))")).toHaveLength(3);
@@ -741,9 +743,8 @@ describe("fork guard: no3y-mobile-redesign", () => {
       '"--color-grouped-card": NO3Y_CARD_COLOR,',
     );
     // Transcript subagents draw as rows of one grouped card with the Threads list's status marks.
-    const workLog = readRepoFile("apps/mobile/src/features/threads/thread-work-log.tsx");
     const subagentCards = readRepoFile("apps/mobile/fork/No3ySubagentCards.tsx");
-    expect(workLog).toContain("<No3ySubagentCardsSwap");
+    expect(feed).toContain("<No3ySubagentCardsSwap");
     expect(subagentCards).toContain(
       "<No3yStatusMark kind={props.mark} palette={props.palette} size={14} />",
     );

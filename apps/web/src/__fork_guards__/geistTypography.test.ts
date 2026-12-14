@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and
  * `.fork/customizations.yaml#geist-typography`.
@@ -134,7 +134,8 @@ describe("fork guard: geist-typography", () => {
     // advances with the PTY wrapping to a column count nobody re-derived —
     // silently. This is the tripwire for that upstream dependency.
     const surface = readSibling("../terminal/ghostty/surface.ts");
-    expect(surface).toContain("document.fonts.load(");
+    expect(surface).toContain("fonts.load(font, text)");
+    expect(surface).toContain("mount.ownerDocument.fonts");
     expect(surface).toContain('"loadingdone"');
   });
 

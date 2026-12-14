@@ -250,36 +250,42 @@ export function No3yThreadsListView(props: {
   /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
   const projectsGrid = useNo3yProjectsGrid();
   /* fork:end no3y-projects-grid */
-  const { items, hiddenSettledCount, contentOnlyThreadKeys, olderSettledShelf, toggleSection } =
-    useNo3yStatusGroupedList({
-      threads: props.threads,
-      pendingTasks: props.pendingTasks,
-      environmentId: props.selectedEnvironmentId,
-      projectRefs: props.scopedProjectGroup === null ? null : props.scopedProjectGroup.projectRefs,
-      searchQuery: props.searchQuery,
-      searchMatches: props.searchMatchByKey,
-      projectTitleByKey: props.searchProjectTitleByKey,
-      environmentLabelById: props.searchEnvironmentLabelById,
-      statusFilter: props.statusFilter,
-      sortOrder: props.sortOrder,
-      settlementEnvironmentIds: props.settlementEnvironmentIds,
-      snoozeEnvironmentIds: props.snoozeEnvironmentIds,
-      pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
-      activeReorderEnvironmentIds: props.activeReorderEnvironmentIds,
-      queuedThreadKeys: props.queuedThreadKeys,
-      settledLimit: settledVisibleCount,
-      now: props.now,
-      pendingOrder,
-      shelfPreferencesLoaded,
-      snoozedShelfExpanded,
-      settledShelfExpanded,
-      toggleSnoozedShelf,
-      toggleSettledShelf,
-      selectedThreadKey: props.selectedThreadKey,
-      /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-      projectsGrid: projectsGrid.on,
-      /* fork:end no3y-projects-grid */
-    });
+  const {
+    items,
+    hiddenSettledCount,
+    contentOnlyThreadKeys,
+    olderSettledShelf,
+    olderSettledFailed,
+    toggleSection,
+  } = useNo3yStatusGroupedList({
+    threads: props.threads,
+    pendingTasks: props.pendingTasks,
+    environmentId: props.selectedEnvironmentId,
+    projectRefs: props.scopedProjectGroup === null ? null : props.scopedProjectGroup.projectRefs,
+    searchQuery: props.searchQuery,
+    searchMatches: props.searchMatchByKey,
+    projectTitleByKey: props.searchProjectTitleByKey,
+    environmentLabelById: props.searchEnvironmentLabelById,
+    statusFilter: props.statusFilter,
+    sortOrder: props.sortOrder,
+    settlementEnvironmentIds: props.settlementEnvironmentIds,
+    snoozeEnvironmentIds: props.snoozeEnvironmentIds,
+    pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
+    activeReorderEnvironmentIds: props.activeReorderEnvironmentIds,
+    queuedThreadKeys: props.queuedThreadKeys,
+    settledLimit: settledVisibleCount,
+    now: props.now,
+    pendingOrder,
+    shelfPreferencesLoaded,
+    snoozedShelfExpanded,
+    settledShelfExpanded,
+    toggleSnoozedShelf,
+    toggleSettledShelf,
+    selectedThreadKey: props.selectedThreadKey,
+    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
+    projectsGrid: projectsGrid.on,
+    /* fork:end no3y-projects-grid */
+  });
 
   const handleSwipeableWillOpen = (methods: SwipeableMethods) => {
     if (openSwipeableRef.current !== methods) {
@@ -640,10 +646,12 @@ export function No3yThreadsListView(props: {
                       hiddenCount={hiddenSettledCount}
                       {...(olderSettledShelf.loading
                         ? { state: "loading" as const }
-                        : olderSettledShelf.failed
+                        : olderSettledFailed
                           ? { state: "failed" as const }
                           : {})}
-                      onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+                      onPress={() =>
+                        showMoreOlderSettled(olderSettledShelf, olderSettledFailed, showMoreSettled)
+                      }
                     />
                   ) : null
                 }

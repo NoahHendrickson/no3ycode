@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /** Fork-owned — see `.fork/customizations.yaml#no3y-push`. Pushes no3y iOS notifications from this Mac. */
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";

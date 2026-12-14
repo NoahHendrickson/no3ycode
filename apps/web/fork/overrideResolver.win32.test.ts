@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
 import { describe, expect, it, vi } from "vite-plus/test";
 
 // Windows path semantics on any host: the resolver builds paths with node:path.

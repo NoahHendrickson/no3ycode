@@ -81,6 +81,7 @@ const EMPTY_DRAFT: DraftState = {
   editingId: null,
   title: "",
   prompt: "",
+  gateScript: "",
   enabled: true,
   scheduleMode: "fixed",
   intervalMinutes: "15",

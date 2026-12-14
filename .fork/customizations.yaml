@@ -3218,6 +3218,7 @@
   shadows:
     - apps/web/src/components/usage/UsageLimitsPooled.tsx
   watch:
+    - apps/web/src/components/usage/UsageLimits.tsx
     # Hosts the pooled limits; it carried the Cursor prompt card until upstream removed it.
     - apps/web/src/components/usage/UsagePage.tsx
   verify:
@@ -6569,7 +6570,6 @@
     - apps/server/src/orchestration-v2/RunFinalizationService.ts
     - apps/server/src/orchestration-v2/RunFinalizationService.test.ts
     # Fenced observer mocks: refresh now returns the status, not void.
-    - apps/server/src/orchestration-v2/RunExecutionService.test.ts
     - apps/server/src/orchestration-v2/runtimeLayer.ts
   verify:
     - apps/web/src/__fork_guards__/serverLocalCheckoutBranchFollow.test.ts
@@ -10110,6 +10110,7 @@
     - apps/mobile/src/features/threads/ThreadHeader.tsx
     - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
     - apps/mobile/src/features/threads/ThreadSettingsSheet.tsx
+    - apps/mobile/src/features/threads/thread-settings-options.ts
     - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
     - apps/mobile/src/features/threads/NewTaskDraftRouteScreen.tsx
     - apps/mobile/src/features/threads/new-task-flow-state.ts

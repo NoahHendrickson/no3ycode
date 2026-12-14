@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 // Fork guard: `.fork/customizations.yaml#fork-i18n-catalog`. The catalogs are regenerated from the
 // fork's source, so the check is upstream's `gt generate --check` with no fork tolerance.
 

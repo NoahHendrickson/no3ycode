@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#mobile-feed-stable-end`. The policy itself is a
  * truth table in `apps/mobile/fork/threadFeedStableEnd.test.ts`; this checks the screens use it.
