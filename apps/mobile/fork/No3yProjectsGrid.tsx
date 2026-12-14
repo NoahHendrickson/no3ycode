@@ -24,9 +24,10 @@ import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { flatGlassPalette, type FlatGlassPalette } from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { NO3Y_PROJECTS_GRID_COLUMNS, type No3yHostListItem } from "./mobileStatusGrouping";
-import { NO3Y_HOST_MENU_ACTIONS } from "./No3yHostSections";
+import { liftedHostStatus } from "./no3yHostThreads";
+import { NO3Y_HOST_MENU_ACTIONS, projectAccessibilityLabel } from "./No3yHostSections";
 import { No3ySprintTile } from "./No3ySprintTile";
-import { No3yStatusMark, statusAccessibilityLabel, statusGlyphShare } from "./No3yStatusMark";
+import { No3yStatusMark, statusGlyphShare } from "./No3yStatusMark";
 
 /** A phone fits four 60pt tiles with about 22pt between them; a narrower pane shrinks them. */
 const MAX_TILE_HEIGHT = 60;
@@ -49,42 +50,6 @@ function tileHeightFor(rowWidth: number): number {
   const columns = NO3Y_PROJECTS_GRID_COLUMNS;
   const fit = (rowWidth - INSET * 2 - MIN_SPACE * (columns - 1)) / columns / SPRINT_TILE_ASPECT;
   return Math.min(MAX_TILE_HEIGHT, Math.floor(fit));
-}
-
-interface LiftedStatus {
-  readonly kind: SidebarV2CardStatusKind | null;
-  readonly count: number;
-}
-
-/** The status a project's tile shows: its own while it needs you, fails or works; otherwise lifted
-    by its children, as the Mac's withBotWorkAttention does: the threads that need you ("failed"
-    when the first of them failed), then a working child unless the project is done or woke. */
-function liftedHostStatus(host: No3yHostListItem): LiftedStatus {
-  const needYou = host.counts.input;
-  const attention: LiftedStatus | null =
-    needYou === 0
-      ? null
-      : {
-          kind: host.tree.branches[0]?.statusKind === "failed" ? "failed" : "input",
-          count: needYou,
-        };
-  switch (host.statusKind) {
-    case "working":
-    case "approval":
-    case "input":
-    case "request":
-    case "limited":
-    case "failed":
-      return { kind: host.statusKind, count: Math.max(1, needYou) };
-    case "done":
-    case "woke":
-      return attention ?? { kind: host.statusKind, count: 0 };
-    case "waiting":
-    case "monitoring":
-    case "connection":
-    case null:
-      return attention ?? { kind: host.counts.working > 0 ? "working" : host.statusKind, count: 0 };
-  }
 }
 
 type Badge = NonNullable<ReturnType<typeof sprintGridBadge<SidebarV2CardStatusKind>>>;
@@ -195,16 +160,6 @@ function BadgedTile(props: {
   );
 }
 
-function accessibilityLabel(host: No3yHostListItem, status: LiftedStatus): string {
-  const { title } = host.thread;
-  if (status.kind === null) return title;
-  // Children that need you read as a count; the project's own status reads as its mark does.
-  if (status.kind === "input" && host.statusKind !== "input") {
-    return `${title}, ${status.count === 1 ? "1 thread needs you" : `${status.count} threads need you`}`;
-  }
-  return `${title}, ${statusAccessibilityLabel(status.kind)}`;
-}
-
 function ProjectTile(props: {
   readonly host: No3yHostListItem;
   readonly selected: boolean;
@@ -233,7 +188,7 @@ function ProjectTile(props: {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={badge === null ? thread.title : accessibilityLabel(host, status)}
+        accessibilityLabel={badge === null ? thread.title : projectAccessibilityLabel(host, status)}
         accessibilityState={{ selected: props.selected }}
         hitSlop={WASH}
         onPress={() => props.onOpen(thread)}

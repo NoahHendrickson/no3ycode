@@ -1,6 +1,6 @@
 /** Flat Glass status-grouped Threads list for iOS (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { LegendListRef } from "@legendapp/list/react-native";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -13,7 +13,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -29,6 +29,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../src/components/ui/EmptyState";
 import { ScreenContent } from "../src/components/ui/ScreenContent";
 import { useContentTopInset } from "../src/components/ui/useBarInset";
+import { currentWorkspaceSelections } from "../src/features/layout/workspace/workspace-selection-store";
 import { useWorkspaceTabs } from "../src/features/layout/workspace/WorkspaceTabsContext";
 import { useSearchScrollRestoration } from "../src/features/layout/workspace/useSearchScrollRestoration";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -203,6 +204,15 @@ export function No3yThreadsListView(props: {
   const openThreadPullRequests = useOpenThreadPullRequests();
   const navigation = useNavigation();
   const hostTrees = useNo3yCollapsedHostTrees();
+  const [lastThreadKey, setLastThreadKey] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const { threads, threadsDraft } = currentWorkspaceSelections();
+      setLastThreadKey(
+        threads && !threadsDraft ? `${threads.environmentId}:${threads.threadId}` : null,
+      );
+    }, []),
+  );
   const onFabScroll = useFabScroll();
   const homeScrollGesture = useNativeGesture();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
@@ -374,13 +384,13 @@ export function No3yThreadsListView(props: {
       return (
         <No3yHostRow
           item={item}
+          selectedThreadKey={props.selectedThreadKey}
+          lastThreadKey={activeNewTask ? null : lastThreadKey}
+          providersByEnvironmentId={props.providersByEnvironmentId}
           project={
             props.projectByKey.get(
               scopedProjectKey(item.thread.environmentId, item.thread.projectId),
             ) ?? null
-          }
-          selected={
-            scopedThreadKey(item.thread.environmentId, item.thread.id) === props.selectedThreadKey
           }
           treeCollapsed={
             hostTrees.loaded
@@ -589,10 +599,12 @@ export function No3yThreadsListView(props: {
                 extraData={{
                   activeNewTask,
                   projectByKey: props.projectByKey,
+                  providersByEnvironmentId: props.providersByEnvironmentId,
                   projectTitleByProjectKey: props.projectTitleByProjectKey,
                   environmentLabelsById: props.environmentLabelsById,
                   searchQuery: props.searchQuery,
                   selectedThreadKey: props.selectedThreadKey,
+                  lastThreadKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
                   collapsedHostTrees: hostTrees.loaded ? hostTrees.collapsed : null,

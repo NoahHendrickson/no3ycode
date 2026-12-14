@@ -395,9 +395,11 @@ export function buildNo3yStatusGroupedList(input: {
     ] as const;
     const children = no3yHostChildren(
       input.threads,
-      new Set(
-        sections.flatMap(([, threads]) =>
-          threads.map((thread) => scopedThreadKey(thread.environmentId, thread.id)),
+      new Map(
+        sections.flatMap(([section, threads]) =>
+          threads.map(
+            (thread) => [scopedThreadKey(thread.environmentId, thread.id), section] as const,
+          ),
         ),
       ),
       { now, kindOf: (thread) => resolveNo3yThreadCardStatusKind(thread, { now }) },
@@ -416,10 +418,13 @@ export function buildNo3yStatusGroupedList(input: {
       if (collapsed) continue;
       const hostItems = threads.map((thread): No3yHostListItem => {
         const key = scopedThreadKey(thread.environmentId, thread.id);
-        const [pullRequest = null, ...otherPullRequests] = sprintPullRequests(input.threads, {
-          environmentId: thread.environmentId,
-          threadId: thread.id,
-        });
+        const [pullRequest = null, ...otherPullRequests] =
+          section === "sprints"
+            ? []
+            : sprintPullRequests(input.threads, {
+                environmentId: thread.environmentId,
+                threadId: thread.id,
+              });
         return {
           type: "no3y-host",
           key: `no3y-host:${key}`,

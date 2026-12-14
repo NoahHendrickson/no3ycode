@@ -245,7 +245,7 @@ describe("Sprints and Coordinators sections", () => {
     expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
   });
 
-  it("hangs the children that matter now on the arm, and leads its PRs with the most urgent", () => {
+  it("previews three project threads including unread results, keeping coordinator PRs separate", () => {
     const pr = (number: number, snapshot: object) =>
       ({
         pullRequests: [
@@ -279,20 +279,29 @@ describe("Sprints and Coordinators sections", () => {
 
     // Needs you first, newest first; the rest of its counted children are "+N more".
     expect(branches([sprint, asks, runs, asksNewer, mergeable, finished])).toEqual([
-      ["asks-newer", "asks"],
-      3,
+      ["asks-newer", "asks", "mergeable"],
+      2,
     ]);
     // Then a failing or ready PR, however long ago, ahead of newer work.
     expect(branches([sprint, runs, mergeable, failing, finished])).toEqual([
-      ["failing", "mergeable"],
-      2,
+      ["failing", "mergeable", "runs"],
+      1,
     ]);
-    expect(branches([sprint, runs, finished])).toEqual([["runs"], 1]);
-    // Nothing live, so no arm and no "+N".
-    expect(branches([sprint, finished])).toEqual([[], 0]);
+    expect(branches([sprint, runs, finished])).toEqual([["runs", "finished"], 0]);
+    expect(branches([sprint, finished])).toEqual([["finished"], 0]);
 
-    const row = hostRow([sprint, runs, mergeable, failing], "sprint");
+    const row = hostRow(
+      [
+        coordinator,
+        delegated("failing", "coordinator", { ...working, ...pr(8, { checksState: "failing" }) }),
+        delegated("ready", "coordinator", { ...completed, ...ready }),
+        delegated("runs", "coordinator", working),
+      ],
+      "coordinator",
+    );
+    expect(row?.tree.branches).toHaveLength(2);
+    expect(row?.tree.more).toBe(1);
     expect([row?.pullRequest?.number, row?.morePullRequests]).toEqual([8, 1]);
-    expect(hostRow([sprint, runs], "sprint")?.pullRequest).toBeNull();
+    expect(hostRow([sprint, failing], "sprint")?.pullRequest).toBeNull();
   });
 });
