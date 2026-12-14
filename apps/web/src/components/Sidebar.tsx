@@ -185,6 +185,7 @@ import {
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   /* fork:end sidebar-v2-project-grouping */
   memberIconFallbacks,
+  pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import {
@@ -2628,9 +2629,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reduceSidebarProjectScopeMenuState,
     { open: false, query: "" },
   );
+  const scopeGroups = pickableProjectGroups(projectGroups);
   const scopedProjectGroups = useMemo(
-    () => projectGroups.filter((project) => projectScopeKeys.has(project.projectKey)),
-    [projectGroups, projectScopeKeys],
+    () => scopeGroups.filter((project) => projectScopeKeys.has(project.projectKey)),
+    [scopeGroups, projectScopeKeys],
   );
   const scopedProjectKeys = useMemo(
     () =>
@@ -5461,7 +5463,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : "Grouping applies once you have more than one folder";
   const renderGroupingControls = (onAnyMenuOpenChange: (open: boolean) => void) => (
     <SidebarV2ThreadControls
-      projectGroups={projectGroups}
+      projectGroups={scopeGroups}
       projectScopeKeys={projectScopeKeys}
       scopedProjectDisplayName={scopedProjectsLabel}
       onProjectScopeChange={setProjectScopeKeys}
@@ -5671,7 +5673,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 collapsed={threadsSectionCollapsed}
                 onToggleCollapsed={() => toggleListSectionCollapsed("threads")}
                 /* fork:end sidebar-v2-threads-fold */
-                projectGroups={projectGroups}
+                projectGroups={scopeGroups}
                 projectScopeKeys={projectScopeKeys}
                 scopedProjectDisplayName={scopedProjectsLabel}
                 onProjectScopeChange={setProjectScopeKeys}
