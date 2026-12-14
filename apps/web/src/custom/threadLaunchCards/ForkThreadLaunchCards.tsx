@@ -19,7 +19,6 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
-import { ArrowRightIcon } from "../icons/lucide-hugeicons";
 import { ForkThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
@@ -136,17 +135,7 @@ function ConversationThreadRow({
   ...props
 }: ComponentProps<typeof ForkThreadHookRowView> & { readonly selected: boolean }) {
   const row = <ForkThreadHookRowView {...props} />;
-  return selected ? (
-    <div
-      aria-current="page"
-      className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-accent"
-    >
-      {row}
-      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
-    </div>
-  ) : (
-    row
-  );
+  return selected ? <div aria-current="page">{row}</div> : row;
 }
 
 /** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
