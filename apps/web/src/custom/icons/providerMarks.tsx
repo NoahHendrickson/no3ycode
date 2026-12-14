@@ -12,6 +12,7 @@ const CODEX_MARK_SIZE = `var(--fork-codex-mark-size, ${MARK_SIZE})`;
 const CODEX_MARK_STYLE: CSSProperties = { width: CODEX_MARK_SIZE, height: CODEX_MARK_SIZE };
 const CODEX_PATCH_STYLE: CSSProperties = { backgroundColor: "#fff" };
 const CODEX_CLOUD_STYLE: CSSProperties = {
+  inset: 0.5,
   maskImage: `url(${codexMarkUrl})`,
   maskSize: "contain",
   maskRepeat: "no-repeat",
@@ -42,7 +43,7 @@ function CodexMark({ className }: { readonly className?: string }) {
     >
       {/* Inset a quarter, so it stays inside the cloud and shows only through the prompt. */}
       <span className="absolute inset-1/4" style={CODEX_PATCH_STYLE} />
-      <span className="absolute inset-px" style={CODEX_CLOUD_STYLE} />
+      <span className="absolute" style={CODEX_CLOUD_STYLE} />
     </span>
   );
 }
