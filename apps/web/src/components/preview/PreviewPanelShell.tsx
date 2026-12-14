@@ -20,13 +20,24 @@ import { RightPanelResizeHandle } from "./RightPanelResizeHandle";
 
 export type PreviewPanelMode = "inline" | "sheet" | "sidebar" | "embedded";
 
+/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+type PanelSize =
+  | PreviewPanelInlineSize
+  | (Omit<PreviewPanelInlineSize, "observeRow"> & {
+      readonly side: "left";
+      readonly observeRow?: never;
+    });
+/* fork:end fork-sprint-thread-split */
+
 interface PreviewPanelShellProps {
   workspaceArea?: boolean;
   workspaceFocusKey?: string;
   workspaceLabel?: string;
   mode: PreviewPanelMode;
   maximized?: boolean;
-  inlineSize?: PreviewPanelInlineSize;
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  inlineSize?: PanelSize;
+  /* fork:end fork-sprint-thread-split */
   open?: boolean;
   /** Resolve the return target after unmount, when controls hidden by the panel are visible again. */
   restoreFocusOnUnmount?: (origin: HTMLElement | null) => HTMLElement | null;
@@ -79,7 +90,9 @@ function holdsPanelFocus(host: HTMLElement, pressedToggle: HTMLElement | null) {
 }
 
 function PreviewPanelShellFrame(
-  props: PreviewPanelShellProps & { inlineSize: PreviewPanelInlineSize },
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  props: PreviewPanelShellProps & { inlineSize: PanelSize },
+  /* fork:end fork-sprint-thread-split */
 ) {
   const gt = useGT();
   const panelArea = workspaceAreaProps("panel", 4, props.workspaceLabel ?? gt`Workspace panel`);
@@ -93,6 +106,9 @@ function PreviewPanelShellFrame(
   const focusOrigin = useRef<HTMLElement | null>(null);
   const lastBlurred = useRef<EventTarget | null>(null);
   const pressedToggle = useRef<HTMLElement | null>(null);
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const left = "side" in props.inlineSize && props.inlineSize.side === "left";
+  /* fork:end fork-sprint-thread-split */
   const { width, handlers, observeRow } = props.inlineSize;
   // Width animates only for an open or close. Any other width change disables
   // the transition in the same commit that changes the width, so the browser
@@ -119,11 +135,13 @@ function PreviewPanelShellFrame(
   const suppressWidthTransition = collapsible && !widthTransition.enabled;
   const attachHost = (host: HTMLDivElement) => {
     hostRef.current = host;
-    const stopObservingRow = observeRow(host);
+    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+    const stopObservingRow = observeRow?.(host);
     return () => {
       hostRef.current = null;
-      stopObservingRow();
+      stopObservingRow?.();
     };
+    /* fork:end fork-sprint-thread-split */
   };
   // React focus events, unlike a listener added in attachHost, also see content that focuses
   // itself while mounting (a terminal does, from a ref that attaches before the host's).
@@ -193,8 +211,12 @@ function PreviewPanelShellFrame(
           ? maximized
             ? // Maximizing meets the sidebar border or window edge; omit the duplicate border.
               "flex-1"
-            : "shrink-0 border-l border-border"
-          : "w-full",
+            : /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+              left
+              ? "order-first shrink-0 border-r border-border"
+              : "shrink-0 border-l border-border"
+          : /* fork:end fork-sprint-thread-split */
+            "w-full",
         collapsible &&
           "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
         collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
@@ -213,18 +235,31 @@ function PreviewPanelShellFrame(
             } as CSSProperties)
           : undefined
       }
+      /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+      data-preview-panel-side={left ? "left" : undefined}
+      /* fork:end fork-sprint-thread-split */
       data-preview-panel-mode={props.mode}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
-      {isInline && !maximized ? <RightPanelResizeHandle handlers={handlers} /> : null}
-      {/* Content stays pinned to the right edge, so closing uncovers the chat
+      {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+      {isInline && !maximized ? (
+        <RightPanelResizeHandle
+          handlers={handlers}
+          className={cn(left && "right-0 left-auto -scale-x-100")}
+        />
+      ) : null}
+      {/* fork:end fork-sprint-thread-split */}
+      {/* Content stays pinned to the outer edge, so closing uncovers the chat
           instead of sliding the tab bar under the title bar controls. The width
           is passed through explicitly because the property does not inherit. */}
       <div
         className={cn(
           "h-full min-h-0 w-full",
           collapsible && "overflow-clip",
-          collapsible && !maximized && "flex justify-end [--resizable-width:inherit]",
+          /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          collapsible && !maximized && "flex [--resizable-width:inherit]",
+          collapsible && !maximized && !left && "justify-end",
+          /* fork:end fork-sprint-thread-split */
         )}
       >
         <div

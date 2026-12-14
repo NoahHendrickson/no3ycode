@@ -39,7 +39,8 @@ export function inlinePanelRoom(input: {
 
 /** The combined width of the row's inline panels other than `host`. Counted at `"minimum"` for
     the Threads panel, which keeps its width while the right panel beside it yields: counting both
-    at their current widths lets the wider right panel squeeze the list to its floor. */
+    at their current widths lets the wider right panel squeeze the list to its floor. The project
+    chat on the left always keeps its chosen width. */
 export function otherInlinePanelsWidth(
   row: HTMLElement,
   host: HTMLElement,
@@ -53,7 +54,7 @@ export function otherInlinePanelsWidth(
       child.dataset.previewPanelMode === "inline"
     ) {
       width +=
-        count === "minimum"
+        count === "minimum" && child.dataset.previewPanelSide !== "left"
           ? Math.min(child.offsetWidth, RIGHT_PANEL_MIN_WIDTH)
           : child.offsetWidth;
     }

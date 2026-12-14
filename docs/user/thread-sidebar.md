@@ -191,7 +191,8 @@ The **Compact cards** setting under **Threads** also applies to these threads. T
 <!-- fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split -->
 
 Opening a thread here keeps the project chat beside it. You can message the project while
-you read the thread or inspect its files. Click **×** on the project chat to hide it.
+you read the thread or inspect its files. Drag the divider to resize the project chat.
+This device remembers one width across all projects and threads. Click **×** to hide the chat.
 This device remembers that choice for each project. Click the project tile, name, or
 **Open project chat** button above the thread to bring it back. On narrow windows it opens
 over the thread. Press **Escape** to dismiss it.
