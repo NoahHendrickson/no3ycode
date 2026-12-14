@@ -683,13 +683,19 @@ describe("fork guard: fork-sprints", () => {
     expect(chatView).toContain("paneActions={forkSprintRef === null}");
   });
 
-  it("opens a sprint's threads in its own panel, keeping the sprint on screen", () => {
+  it("routes both project lists through the same action and keeps transcript links in the panel", () => {
     const panel = readSibling("../custom/sprints/SprintPanel.tsx");
     expect(panel).toContain("<BotThreadsChildPanelBody");
     expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toContain(
       "<BotThreadsChildConversation",
     );
-    expect(panel).toContain("openInSprintPanel(props.sprintRef, ref)");
+    const sidebar = readSibling("../components/Sidebar.tsx");
+    expect(sidebar).toContain("onOpen={openSprintChild}");
+    expect(sidebar).toMatch(/registerSidebarThreadActions\(\{\s*openSprintChild,/);
+    expect(panel).toContain("actions.openSprintChild(ref)");
+    expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toContain(
+      "onOpenThread={props.openThread}",
+    );
     // Transcript rows and thread links reach the panel through the host the sprint's timeline gets.
     expect(readSibling("../custom/sprints/sprintThreadHost.tsx")).toContain(
       "openThread: (ref) => openInSprintPanel(sprintRef, ref),",

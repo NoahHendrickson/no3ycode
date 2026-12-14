@@ -108,8 +108,7 @@ export function BotThreadsChildPanelBody(props: {
   readonly content?: ReactNode;
   /** Why the list is empty when the owner has started nothing. */
   readonly none: string;
-  /** Opens a row's thread here, on the owner's page. */
-  readonly openThread: (ref: ScopedThreadRef) => void;
+  readonly openThread: ((ref: ScopedThreadRef) => void) | undefined;
 }) {
   const listing = useBotThreadsListing(props.ownerRef);
   const gt = useGT();
@@ -174,8 +173,7 @@ export function BotThreadsChildPanelBody(props: {
                     row={row}
                     current={current}
                     layout={layout}
-                    // On the owner's page a thread opens here; on one of its threads, in its place.
-                    onOpenThread={onOwnerPage ? props.openThread : undefined}
+                    onOpenThread={props.openThread}
                   />
                 )}
               />
