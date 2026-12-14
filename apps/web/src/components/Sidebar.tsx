@@ -1218,6 +1218,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(props.isActive);
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   const isCurrent = props.isActive && !props.sprintList?.childActive;
+  const showCardStatus = !props.sprintList?.childrenVisible;
   /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
@@ -2269,11 +2270,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   isSwept && "hidden",
                 )}
               >
-                <SidebarV2StatusMark
-                  status={topStatus}
-                  seed={threadKey}
-                  idle={showDiscardDraft ? "draft" : "dot"}
-                />
+                {showCardStatus ? (
+                  <SidebarV2StatusMark
+                    status={topStatus}
+                    seed={threadKey}
+                    idle={showDiscardDraft ? "draft" : "dot"}
+                  />
+                ) : null}
               </span>
               {/* fork:end sidebar-v2-card-rows */}
               {isSwept ? sweepBadge : null}
@@ -5579,12 +5582,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onContextMenu={handleThreadContextMenu}
         />
       ) : /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-      showSprintThreads && !sprintsSectionCollapsed ? (
+      showSprintThreads ? (
         <SidebarV2SprintList
-          sprints={visibleSprints}
-          threads={threads}
+          sprints={sprintThreads}
           compact={compactCards}
+          foldedRows={
+            sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
+          }
+          threads={threads}
           rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
+          openThreadKey={sprintChildKey}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
