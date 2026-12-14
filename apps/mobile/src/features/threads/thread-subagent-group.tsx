@@ -35,7 +35,6 @@ function AgentElapsed({ agent }: { agent: SubagentItem }) {
 
 export function ThreadSubagentGroup(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "activity-group" }>;
-  readonly onToggle: (groupId: string, anchorKey: string) => void;
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
@@ -43,7 +42,7 @@ export function ThreadSubagentGroup(props: {
   const navigation = useNavigation();
   const openInspector = useOpenThreadInspector();
   const openLinkedRead = useOpenLinkedThreadRead();
-  const { agentToggle: toggle, activities } = props.entry;
+  const { activities } = props.entry;
   const members = activities.flatMap(({ projectedItem }) =>
     projectedItem.item.type === "subagent" ? [projectedItem.item] : [],
   );
@@ -132,21 +131,30 @@ export function ThreadSubagentGroup(props: {
           </WorkLogPressable>
         );
       })}
-      {toggle ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: toggle.expanded }}
-          accessibilityValue={{ text: toggle.summary }}
-          onPress={() => props.onToggle(toggle.groupId, props.entry.id)}
-          className="min-h-[44px] justify-center pl-8 active:opacity-70"
-        >
-          <Text className="text-sm text-foreground-muted">
-            {toggle.expanded
-              ? gt`Show less`
-              : gt`${plural({ count: toggle.count }, { one: part`Show ${{ count: toggle.count }} more`, other: part`Show ${{ count: toggle.count }} more` })}`}
-          </Text>
-        </Pressable>
-      ) : null}
     </WorkLogBlock>
+  );
+}
+
+export function ThreadSubagentToggle(props: {
+  readonly entry: Extract<ThreadFeedEntry, { type: "activity-group" }>;
+  readonly onToggle: (groupId: string, anchorKey: string) => void;
+}) {
+  const gt = useGT();
+  const toggle = props.entry.agentToggle;
+  if (!toggle) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: toggle.expanded }}
+      accessibilityValue={{ text: toggle.summary }}
+      onPress={() => props.onToggle(toggle.groupId, props.entry.id)}
+      className="min-h-[44px] justify-center pl-8 active:opacity-70"
+    >
+      <Text className="text-sm text-foreground-muted">
+        {toggle.expanded
+          ? gt`Show less`
+          : gt`${plural({ count: toggle.count }, { one: part`Show ${{ count: toggle.count }} more`, other: part`Show ${{ count: toggle.count }} more` })}`}
+      </Text>
+    </Pressable>
   );
 }

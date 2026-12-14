@@ -389,7 +389,7 @@ import {
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import { No3ySubagentCardsSwap } from "../../../fork/No3ySubagentCards";
 /* fork:end no3y-mobile-redesign */
-import { ThreadSubagentGroup } from "./thread-subagent-group";
+import { ThreadSubagentGroup, ThreadSubagentToggle } from "./thread-subagent-group";
 import {
   appendGuestPendingMessages,
   appendPendingThreadMessages,
@@ -3304,13 +3304,12 @@ function renderFeedEntry(
 
   if (entry.activities[0]?.projectedItem.item.type === "subagent") {
     return (
-      <No3ySubagentCardsSwap activities={entry.activities} environmentId={props.environmentId}>
-        <ThreadSubagentGroup
-          entry={entry}
-          environmentId={props.environmentId}
-          onToggle={props.onToggleWorkGroup}
-        />
-      </No3ySubagentCardsSwap>
+      <>
+        <No3ySubagentCardsSwap activities={entry.activities} environmentId={props.environmentId}>
+          <ThreadSubagentGroup entry={entry} environmentId={props.environmentId} />
+        </No3ySubagentCardsSwap>
+        <ThreadSubagentToggle entry={entry} onToggle={props.onToggleWorkGroup} />
+      </>
     );
   }
   return (

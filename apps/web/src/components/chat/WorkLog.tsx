@@ -90,7 +90,7 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
                Upstream: flex-1 (see the wrapper above). */
             "min-w-0 text-secondary-label",
             /* fork:end fork-trail-summary */
-            !wrapLabel && "truncate [&_*]:whitespace-nowrap",
+            wrapLabel ? "wrap-anywhere" : "truncate [&_*]:whitespace-nowrap",
           )}
         >
           {label}

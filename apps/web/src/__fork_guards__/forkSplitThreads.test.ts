@@ -54,9 +54,7 @@ describe("fork guard: fork-split-threads", () => {
     // Thread-open focus moved into upstream's useFocusComposerOnThreadOpen; the pane
     // check rides the callback so focus moving into a pane never re-runs the restore.
     expect(chatView).toContain("if (splitPane.focused) focusComposerStable();");
-    expect(chatView).toContain(
-      "splitPane.focused && !embedded && !poppedOut ? activeThreadId : null,",
-    );
+    expect(chatView).toContain("splitPane.focused && !embedded ? activeThreadId : null,");
     // The focus primitive itself stays ungated: a pane's own controls use it.
     expect(chatView).toMatch(
       /const \{ focusComposer: focusComposerStable, scheduleComposerFocus: scheduleComposerFocusStable \} =\s*useComposerFocus\(composerRef\);/u,
@@ -67,7 +65,7 @@ describe("fork guard: fork-split-threads", () => {
     );
     // Global singletons and broadcasts: the PR-link dialog and palette find.
     expect(chatView).toContain(
-      "{splitPane.focused && !embedded && !poppedOut ? <LinkPullRequestDialogHost /> : null}",
+      "{splitPane.focused && !embedded ? <LinkPullRequestDialogHost /> : null}",
     );
     // Upstream replaced the find broadcast with openThreadFind(threadKey) on the
     // palette's active thread, which is the focused pane's; nothing to gate.

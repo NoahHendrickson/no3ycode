@@ -406,6 +406,8 @@ import {
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { renderComposerContextStripFallback } from "~/custom/composerContextStrip";
 import { ComposerBackgroundWorkChip } from "~/custom/ComposerBackgroundWork";
+import { ThreadLinkedIssueBadgeControl } from "./ThreadStatusIndicators";
+import { ComposerControl } from "./chat/ComposerControl";
 import { ComposerPullRequestChip } from "~/custom/ComposerPullRequestChip";
 import { ComposerQueuedChip } from "~/custom/ComposerQueuedChip";
 /* fork:begin fork-composer-next-step — see .fork/customizations.yaml#fork-composer-next-step */
@@ -1506,11 +1508,15 @@ export default function ChatView(props: ChatViewProps) {
      Upstream chose here whether the panel controls sat at the root, in the header or in the
      sheet; they always sit in the header now (panelLayoutControls). */
   /* fork:end fork-stage-columns */
+  const renderedRightPanelState =
+    rightPanelPresence.value !== null && poppedOut
+      ? withoutConversationSurfaces(rightPanelPresence.value)
+      : rightPanelPresence.value;
+  const renderedRightPanelSurfaces = renderedRightPanelState?.surfaces ?? [];
   const renderedRightPanelSurface =
-    rightPanelPresence.value?.surfaces.find(
-      (surface) => surface.id === rightPanelPresence.value?.activeSurfaceId,
+    renderedRightPanelSurfaces.find(
+      (surface) => surface.id === renderedRightPanelState?.activeSurfaceId,
     ) ?? null;
-  const renderedRightPanelSurfaces = rightPanelPresence.value?.surfaces ?? [];
   const previewMiniPlayerVisible = shouldRenderPreviewMiniPlayer(
     activePreviewMiniPlayer?.source ?? null,
     renderedRightPanelSurface,
@@ -3740,10 +3746,7 @@ export default function ChatView(props: ChatViewProps) {
 
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
   // Paste-to-focus is window-level input: only the focused pane takes it.
-  usePasteToFocusComposer(
-    splitPane.focused && !embedded && !poppedOut ? activeThreadId : null,
-    composerRef,
-  );
+  usePasteToFocusComposer(splitPane.focused && !embedded ? activeThreadId : null, composerRef);
   /* fork:end fork-split-threads */
   // A delegated task is a remote thread's subagent.
   const isSubagentThread =
@@ -3998,6 +4001,15 @@ export default function ChatView(props: ChatViewProps) {
           branch={activeThreadBranch}
           cwd={gitStatusCwd}
         />
+        {activeThreadShell?.issues?.length ? (
+          <ThreadLinkedIssueBadgeControl
+            render={<ComposerControl size="xs" className="min-w-0 max-w-28 shrink" />}
+            environmentId={activeThreadRef.environmentId}
+            threadRef={activeThreadRef}
+            issues={activeThreadShell.issues}
+            onOpenList={() => useRightPanelStore.getState().open(activeThreadRef, "pull-requests")}
+          />
+        ) : null}
         {composerBackgroundWork.length > 0 ? (
           <ComposerBackgroundWorkChip
             items={composerBackgroundWork}
@@ -4772,7 +4784,9 @@ export default function ChatView(props: ChatViewProps) {
                 /* fork:end fork-sprint-thread-split */
                 onOpenThread={onOpenRelatedThreadStable}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
-                onNewThreadInProject={handleNewThreadInActiveProjectStable}
+                {...(poppedOut
+                  ? {}
+                  : { onNewThreadInProject: handleNewThreadInActiveProjectStable })}
                 {...(activeDraftLogicalProjectKey
                   ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                   : {})}
@@ -5683,9 +5697,11 @@ export default function ChatView(props: ChatViewProps) {
       />
       {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
           A global singleton: with two panes, only the focused one hosts it. */}
-      {splitPane.focused && !embedded && !poppedOut ? <LinkPullRequestDialogHost /> : null}
+      {splitPane.focused && !embedded ? <LinkPullRequestDialogHost /> : null}
       {/* fork:end fork-split-threads */}
-      {embedded || backgroundThread ? null : <ThreadHandoffFollower shell={activeThreadShell} />}
+      {embedded || backgroundThread || poppedOut ? null : (
+        <ThreadHandoffFollower shell={activeThreadShell} />
+      )}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost
         threadKey={routeThreadKey}

@@ -125,7 +125,12 @@ export function ComposerAttachmentButton(props: {
   }
   /* fork:end no3y-prompt-stash */
   if (props.disabled) {
-    return button;
+    return (
+      <>
+        {camera}
+        {button}
+      </>
+    );
   }
 
   return (

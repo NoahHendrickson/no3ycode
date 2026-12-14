@@ -32,6 +32,10 @@ import {
   useState,
 } from "react";
 
+import { useAtomValue } from "@effect/atom-react";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { environmentPresentations } from "../../state/presentation";
+import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { ensureLocalApi } from "../../localApi";
 import { usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -643,11 +647,27 @@ function LimitsCard({
   );
 }
 
+export function UsageLimitsSection({
+  now: refreshedAt,
+  accessPrompts,
+}: {
+  readonly now: number;
+  readonly accessPrompts: readonly UsageAccessPrompt[];
+}) {
+  const now = Math.max(refreshedAt, Date.parse(`${useNowMinute()}:00Z`));
+  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  return (
+    <UsageLimitsPooled presentations={presentations} now={now} accessPrompts={accessPrompts} />
+  );
+}
+
 export function UsageLimitsPooled({
   presentations,
   now,
   compact = false,
+  accessPrompts = [],
 }: {
+  readonly accessPrompts?: readonly UsageAccessPrompt[];
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
   /** The composer's limits menu: providers split by dividers instead of cards, smaller type. */
@@ -659,11 +679,18 @@ export function UsageLimitsPooled({
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   const quotaSources = collectHttpQuotaSources(presentations);
-  const notices = actionableLimitNotices(presentations, m);
+  const hasBalances =
+    pools.length > 0 ||
+    quotaSources.some((source) =>
+      source.quotaAccounts?.some((account) => account.windows.length > 0),
+    );
+  const prompts = hasBalances ? [] : accessPrompts;
+  const notices = actionableLimitNotices(presentations, m, prompts);
   const externalLinks = collectExternalUsageLinks(presentations, m);
   return (
     <div className={compact ? "flex flex-col divide-y divide-border" : "flex flex-col gap-4"}>
-      {pools.length === 0 &&
+      {prompts.length === 0 &&
+      pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
@@ -719,7 +746,7 @@ export function UsageLimitsPooled({
       ))}
       {externalLinks.map((link) => (
         <LimitsCard
-          key={link.url}
+          key={`${link.driver}:${link.url}`}
           compact={compact}
           className="flex flex-wrap items-center justify-between gap-3"
         >
@@ -751,6 +778,7 @@ export function UsageLimitsPooled({
           </Button>
         </LimitsCard>
       ))}
+      {prompts.length > 0 ? <UsageAccessQuestion prompts={prompts} /> : null}
       {notices.length > 0 ? (
         <div className={cn(compact && "px-3 py-2.5")}>
           <LimitNotices notices={notices} />
