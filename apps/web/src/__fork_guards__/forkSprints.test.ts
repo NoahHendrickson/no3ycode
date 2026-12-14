@@ -659,6 +659,9 @@ describe("fork guard: fork-sprints", () => {
     expect(split).toContain("location.state.forkSprintChild === childKey");
     expect(split).toContain("trackForkPanelLiquidGlass(column, row)");
     expect(split).toContain("childRef={owner}");
+    expect(split).toContain("<PreviewPanelShell");
+    expect(split).toContain('storageKey: "t3code:fork:project-chat-width"');
+    expect(split).toContain('edge: "right"');
     expect(split.match(/onClick=\{reopen\}/g)).toHaveLength(2);
     expect(split).toContain('<SheetPopup side="left"');
   });

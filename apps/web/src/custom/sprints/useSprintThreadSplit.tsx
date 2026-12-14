@@ -5,13 +5,16 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
+import { PreviewPanelShell } from "~/components/preview/PreviewPanelShell";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetPopup, SheetTitle } from "~/components/ui/sheet";
 import { isElectron } from "~/env";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { useResizableWidth } from "~/hooks/useResizableWidth";
+import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import { observeResize } from "~/lib/observeResize";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { useQuietThreadShell } from "~/state/entities";
@@ -20,12 +23,16 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { BotThreadsChildConversation } from "../bots/BotThreadsChild";
 import { isListedSprint } from "../bots/botThreads";
 import { closeBotThreadsChild, openBotThreadsPanel } from "../bots/botThreadsPanelStore";
-import { otherInlinePanelsWidth, stageChatColumn } from "../bots/stagePanels";
+import {
+  CONVERSATION_MIN_BESIDE_TWO_PANELS,
+  otherInlinePanelsWidth,
+  stageChatColumn,
+} from "../bots/stagePanels";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { ArrowLeftIcon, PanelLeftIcon } from "../icons/lucide-hugeicons";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
 import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
-import { setSprintPanelTab } from "./sprintPanelState";
+import { setSprintPanelTab, SPRINT_PANEL_DEFAULT_WIDTH } from "./sprintPanelState";
 import { SPRINT_HEADER_TILE_HEIGHT, SprintTile } from "./SprintTile";
 
 declare module "@tanstack/react-router" {
@@ -34,14 +41,44 @@ declare module "@tanstack/react-router" {
   }
 }
 
-function useLeadRoom(row: HTMLElement | null) {
+const PROJECT_CHAT_MIN_WIDTH = 320;
+
+function useLeadRoom<T>(row: HTMLElement | null, select: (room: number) => T) {
   const column = row && stageChatColumn(row);
   return useSyncExternalStore(
     (notify) => {
       if (!row || !column) return () => {};
       return observeResize([row, column], notify);
     },
-    () => !!row && !!column && row.clientWidth - otherInlinePanelsWidth(row, column) >= 440 + 560,
+    () => {
+      if (!row || !column) return select(0);
+      const panel = row.querySelector<HTMLElement>(':scope > [data-preview-panel-side="left"]');
+      return select(
+        row.clientWidth -
+          otherInlinePanelsWidth(row, panel ?? column, "minimum") -
+          CONVERSATION_MIN_BESIDE_TWO_PANELS,
+      );
+    },
+  );
+}
+
+function ProjectChatPanel(props: { row: HTMLElement | null; open: boolean; children: ReactNode }) {
+  const maxWidth = useLeadRoom(props.row, (room) => Math.max(PROJECT_CHAT_MIN_WIDTH, room));
+  const { width, handlers } = useResizableWidth({
+    storageKey: "t3code:fork:project-chat-width",
+    defaultWidth: SPRINT_PANEL_DEFAULT_WIDTH,
+    minWidth: PROJECT_CHAT_MIN_WIDTH,
+    maxWidth,
+    edge: "right",
+  });
+  return (
+    <PreviewPanelShell
+      mode="inline"
+      open={props.open}
+      inlineSize={{ side: "left", width, handlers }}
+    >
+      {props.children}
+    </PreviewPanelShell>
   );
 }
 
@@ -61,12 +98,15 @@ export function useSprintThreadSplit(
   const sprint = parent && isListedSprint(parent) ? parent : null;
   const key = owner && sprint ? scopedThreadKey(owner) : null;
   const row = key === null ? null : workspace;
-  const wide = useLeadRoom(row);
+  const wide = useLeadRoom(row, (room) => room >= PROJECT_CHAT_MIN_WIDTH);
   const [closed, setClosed] = useLocalStorage(
     `t3code:fork:lead-closed:${key}`,
     false,
     Schema.Boolean,
   );
+  const inline = wide && !closed && !maximized;
+  const { active, durationMs } = usePanelAnimationSettings();
+  const presence = usePanelPresence(inline, key, active && wide, key, durationMs);
   const [drawer, setDrawer] = useState<string | null>(null);
   if (drawer !== null && (wide || key === null || drawer !== childKey || maximized))
     setDrawer(null);
@@ -78,7 +118,6 @@ export function useSprintThreadSplit(
   }, [row, maximized]);
 
   if (!sprint || !owner || !key) return null;
-  const inline = wide && !closed;
   const close = () => (wide ? setClosed(true) : setDrawer(null));
   const reopen = () => (wide ? setClosed(false) : setDrawer(childKey));
   const returnToProject = (list: boolean) => {
@@ -107,10 +146,7 @@ export function useSprintThreadSplit(
   );
   const show = "Open project chat";
   const lead = (
-    <aside
-      data-fork-sprint-lead=""
-      className="order-first flex h-full min-h-0 w-110 max-w-full shrink-0 flex-col border-r border-border bg-background"
-    >
+    <>
       <WorkspacePageHeader
         electron={isElectron}
         reserveNativeControls={false}
@@ -133,12 +169,14 @@ export function useSprintThreadSplit(
       <SprintSplitSelection value={{ ownerKey: key, childKey, openThread }}>
         <BotThreadsChildConversation botRef={child} childRef={owner} parentPanel={parentPanel} />
       </SprintSplitSelection>
-    </aside>
+    </>
   );
   return {
     inline,
-    lead: maximized ? null : inline ? (
-      lead
+    lead: maximized ? null : presence.present ? (
+      <ProjectChatPanel row={row} open={inline}>
+        {lead}
+      </ProjectChatPanel>
     ) : !wide && drawer === childKey ? (
       <Sheet
         open
@@ -168,7 +206,14 @@ export function useSprintThreadSplit(
             <Button variant="ghost" size="sm" className="min-w-0 shrink" onClick={reopen}>
               {title}
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label={show} title={show} onClick={reopen}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-project-chat-toggle
+              aria-label={show}
+              title={show}
+              onClick={reopen}
+            >
               <PanelLeftIcon />
             </Button>
             <span aria-hidden className="px-1 text-icon-muted @max-sm/project-header:hidden">
