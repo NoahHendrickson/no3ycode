@@ -82,10 +82,23 @@ type HostSheetListItem =
       readonly type: "row";
       readonly key: string;
       readonly thread: EnvironmentThreadShell;
+      readonly groupKey: HostChildGroupKey;
       readonly statusKind: SidebarV2CardStatusKind | null;
     };
 
-const ESTIMATED_HOST_SHEET_ROW_HEIGHT = 64;
+const PROJECT_GROUP_ORDER: readonly (HostChildGroupKey | "all")[] = [
+  "all",
+  "input",
+  "working",
+  "done",
+  "ready",
+  "idle",
+  "settled",
+];
+const PROJECT_GROUP_LABELS = { ...HOST_CHILD_GROUP_LABELS, input: "Attention needed" };
+const PROJECT_STATUS_FILTERS = [...NO3Y_HOST_STATUS_FILTERS].sort(
+  (a, b) => PROJECT_GROUP_ORDER.indexOf(a.id) - PROJECT_GROUP_ORDER.indexOf(b.id),
+);
 const HOST_SHEET_DRAW_DISTANCE = 400;
 
 const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string }> = [
@@ -96,6 +109,7 @@ const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string 
 
 /** The filter menu's actions, and what each one does by its id. */
 function filterMenu(input: {
+  readonly project: boolean;
   readonly status: No3yHostStatusFilter;
   readonly projectId: string | null;
   readonly projects: ReadonlyArray<{ readonly id: string; readonly title: string }>;
@@ -119,9 +133,12 @@ function filterMenu(input: {
     section(
       "status",
       "Status",
-      NO3Y_HOST_STATUS_FILTERS.map((option) =>
-        item(`status:${option.id}`, option.label, input.status === option.id, () =>
-          input.setStatus(option.id),
+      (input.project ? PROJECT_STATUS_FILTERS : NO3Y_HOST_STATUS_FILTERS).map(({ id, label }) =>
+        item(
+          `status:${id}`,
+          input.project && id !== "all" ? PROJECT_GROUP_LABELS[id] : label,
+          input.status === id,
+          () => input.setStatus(id),
         ),
       ),
     ),
@@ -219,7 +236,13 @@ export function No3yHostThreadsSheet({
     projectId: activeProjectId,
   });
   const items: HostSheetListItem[] = [];
-  groups.forEach((group, index) => {
+  const sections =
+    kind === "sprint"
+      ? [...groups].sort(
+          (a, b) => PROJECT_GROUP_ORDER.indexOf(a.key) - PROJECT_GROUP_ORDER.indexOf(b.key),
+        )
+      : groups;
+  sections.forEach((group, index) => {
     const collapsed = folded.has(group.key);
     items.push({
       type: "section",
@@ -235,6 +258,7 @@ export function No3yHostThreadsSheet({
           type: "row",
           key: `${thread.environmentId}:${thread.id}`,
           thread,
+          groupKey: group.key,
           statusKind,
         });
       }
@@ -283,6 +307,7 @@ export function No3yHostThreadsSheet({
   };
 
   const menu = filterMenu({
+    project: kind === "sprint",
     status,
     projectId: activeProjectId,
     projects: childProjects,
@@ -397,10 +422,13 @@ export function No3yHostThreadsSheet({
     if (item.type === "section") {
       return (
         <No3ySectionLabel
-          label={HOST_CHILD_GROUP_LABELS[item.groupKey]}
+          label={
+            (kind === "sprint" ? PROJECT_GROUP_LABELS : HOST_CHILD_GROUP_LABELS)[item.groupKey]
+          }
           count={item.count}
           unit="thread"
           isFirst={item.isFirst}
+          inProjectSheet={kind === "sprint"}
           collapsed={item.collapsed}
           onPress={() => toggleGroup(item.groupKey)}
         />
@@ -412,9 +440,9 @@ export function No3yHostThreadsSheet({
     return (
       <No3yThreadRow
         thread={thread}
-        variant="child"
+        variant={kind === "sprint" ? "projectChild" : "child"}
         statusKind={statusKind}
-        statusSection={undefined}
+        statusSection={item.groupKey === "working" ? "working" : undefined}
         selected={false}
         snoozed={snoozed}
         snoozeWakeLabelText={
@@ -527,7 +555,7 @@ export function No3yHostThreadsSheet({
               keyExtractor={(item) => item.key}
               getItemType={(item) => item.type}
               ListEmptyComponent={<Quiet palette={palette}>{emptyMessage}</Quiet>}
-              estimatedItemSize={ESTIMATED_HOST_SHEET_ROW_HEIGHT}
+              estimatedItemSize={kind === "sprint" ? 46 : 64}
               drawDistance={HOST_SHEET_DRAW_DISTANCE}
               recycleItems
               onLoad={() => activateVisibleRows(items)}

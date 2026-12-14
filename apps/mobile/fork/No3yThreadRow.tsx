@@ -5,6 +5,7 @@
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
 import type { SidebarV2CardStatusKind, SidebarV2StatusBucket } from "./forkStatusGrouping";
+import { threadModelCopy } from "@t3tools/client-runtime/fork-sprint-threads";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -14,6 +15,7 @@ import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { AuthOrchestrationOperateScope, type EnvironmentMachineKind } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
+import { useMessages } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
 import { memo, useCallback, useMemo, useState, type ComponentProps } from "react";
 import { Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -46,10 +48,12 @@ import { useAppearancePreferences } from "../src/features/settings/appearance/Ap
 import { CustomSnoozeSheet } from "../src/features/threads/CustomSnoozeSheet";
 import { QueuedMessageIcon } from "../src/features/threads/queued-message-icon";
 import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";
+import { threadRowStatusLabel } from "../src/features/threads/thread-list-v2-items";
 import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-match";
 import { buildThreadTitleRegenerationMenuItems } from "../src/features/threads/thread-title-regeneration-menu";
 import {
   layoutThreadListV2RowMenuActions,
+  resolveThreadListV2Status,
   resolveThreadListV2SnoozeGateExpiryMs,
   resolveThreadListV2SnoozeMenuSelection,
   resolveThreadListV2SnoozePresets,
@@ -62,10 +66,11 @@ import {
 } from "../src/features/threads/turnThreadIntoProject";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
-import { No3yHostThreadRowBody } from "./No3yHostThreadRow";
+import { no3yHostRowActivity } from "./no3yHostSheet";
+import { No3yHostThreadRowBody, No3yModelPickInfo } from "./No3yHostThreadRow";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
-import { No3yStatusMark } from "./No3yStatusMark";
+import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
 
 /** "claude-opus-5-5" reads "Opus 5.5": the provider mark beside it already names the family. */
 /** A card's lines under its 16pt title, 1pt smaller (owner, 2026-12-05). */
@@ -202,10 +207,9 @@ function OneLineTitle(props: {
 
 export const No3yThreadRow = memo(function No3yThreadRow(props: {
   readonly thread: EnvironmentThreadShell;
-  /** `chat`: the Chat tab's one-line card, the provider mark before the title. `child`: a
-      sprint's or coordinator's Threads sheet row (No3yHostThreadRow), its swipes a card's, or a
-      slim row's once settled. */
-  readonly variant: "card" | "slim" | "chat" | "child";
+  /** `chat`: the Chat tab's one-line card, the provider mark before the title. Both
+      Threads sheet variants use a card's swipes, or a slim row's once settled. */
+  readonly variant: "card" | "slim" | "chat" | "child" | "projectChild";
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
   readonly selected: boolean;
@@ -287,7 +291,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
   } = props;
   const dormant = useSwipeRowDormant(props.activationKey);
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const pr = useThreadPr(thread);
+  const pr = useThreadPr(variant === "projectChild" ? null : thread);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
 
@@ -322,7 +326,8 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
   const actionVariant =
-    variant === "slim" || (variant === "child" && thread.settledOverride === "settled")
+    variant === "slim" ||
+    ((variant === "child" || variant === "projectChild") && thread.settledOverride === "settled")
       ? "slim"
       : "card";
   const swipeActions = resolveThreadListV2SwipeActions({
@@ -674,6 +679,28 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
     </>
   );
 
+  const resolve = useMessages();
+  const connectionLabel =
+    variant === "projectChild" && statusKind === "connection"
+      ? threadRowStatusLabel(resolveThreadListV2Status(thread), {
+          goalActive: false,
+          unread: false,
+        })?.label
+      : null;
+  const projectStatus =
+    variant !== "projectChild" || statusKind === null
+      ? null
+      : connectionLabel != null
+        ? resolve(connectionLabel)
+        : statusAccessibilityLabel(statusKind);
+  const projectActivity =
+    variant !== "projectChild" || props.statusSection !== "working"
+      ? null
+      : statusKind === "connection"
+        ? projectStatus
+        : (no3yHostRowActivity(thread, statusKind) ?? projectStatus);
+  const modelReason = variant === "projectChild" ? thread.source.forkModelPick : null;
+
   const rowBody = () => {
     switch (variant) {
       case "slim":
@@ -703,6 +730,43 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
             {/* The empty slot keeps titles aligned while the provider list loads. */}
             {providerMark ?? <View style={{ width: 14, height: 14 }} />}
             <OneLineTitle title={thread.title} fontSize={16} color={palette.titleInk} />
+            {trailingMarks}
+          </>
+        );
+      case "projectChild":
+        return (
+          <>
+            <View style={{ width: 18, alignItems: "center" }}>{providerMark}</View>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  ...NO3Y_FONT.regular,
+                  fontSize: 16,
+                  lineHeight: 20,
+                  color: palette.titleInk,
+                }}
+              >
+                {thread.title}
+              </Text>
+              {projectActivity !== null ? (
+                <Text
+                  numberOfLines={1}
+                  style={{ ...NO3Y_FONT.regular, ...CARD_META_TYPE, color: palette.quietInk }}
+                >
+                  {projectActivity}
+                </Text>
+              ) : null}
+            </View>
+            {snoozed && props.snoozeWakeLabelText ? (
+              <Text
+                numberOfLines={1}
+                style={{ ...NO3Y_FONT.regular, fontSize: 12, color: palette.faintInk }}
+              >
+                {props.snoozeWakeLabelText}
+              </Text>
+            ) : null}
+            <No3yModelPickInfo reason={modelReason} palette={palette} />
             {trailingMarks}
           </>
         );
@@ -823,7 +887,26 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
     <View style={{ paddingHorizontal: 10 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={thread.title}
+        accessibilityLabel={
+          variant === "projectChild"
+            ? [
+                thread.title,
+                projectStatus && projectActivity?.startsWith(projectStatus) ? null : projectStatus,
+                projectActivity,
+                props.snoozeWakeLabelText,
+              ]
+                .filter(Boolean)
+                .join(", ")
+            : thread.title
+        }
+        accessibilityActions={
+          modelReason ? [{ name: "model-reason", label: resolve(threadModelCopy.why) }] : undefined
+        }
+        onAccessibilityAction={(event) => {
+          if (modelReason && event.nativeEvent.actionName === "model-reason") {
+            Dialog.alert(resolve(threadModelCopy.why), modelReason);
+          }
+        }}
         accessibilityState={{ selected }}
         onPress={() => {
           close();
@@ -836,7 +919,8 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
           borderRadius: 14,
           paddingLeft: 8,
           paddingRight: 10,
-          paddingVertical: 12,
+          minHeight: variant === "projectChild" ? 46 : undefined,
+          paddingVertical: projectActivity === null ? 12 : 8,
           backgroundColor: selected
             ? palette.rowSelected
             : pressed

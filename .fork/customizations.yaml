@@ -11096,13 +11096,13 @@
     the coordinator glyph for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button opens a native formSheet
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
-    delegated children and subagents) in the Mac panel's sections: Needs input, Ready to merge,
-    Completed, Working, Idle, then Settled, folded (a settled thread that asks again stays in Needs
-    input). Rows are two
-    lines (status mark, title, time; PR chips as the kit's Row PR chip, own then one merged then
-    "+N", and the model with its effort), with a third line under an arm only from the shell:
-    background work in a few words, else the thinking word while it works; no row opens a thread
-    detail stream. Search matches titles and branches; one glass menu holds Status, Project (when
+    delegated children and subagents). A project lists Attention needed, Working and Completed
+    first, then Ready to merge, Idle and folded Settled when present. A provider mark precedes
+    the single-line title and the status follows it. Only Working rows add a 15pt activity line
+    under the 16pt title. Keep model choice explanations, pins and snooze times available.
+    Coordinators retain the Mac section order and detailed rows with PR chips, model, effort,
+    time and an optional activity line. No row opens a thread detail stream.
+    Search matches titles and branches; one glass menu holds Status, Project (when
     the threads span several) and Sort by. Rows keep the standard swipes and long-press menu (a
     settled row swipes to un-settle). A tap closes the sheet and pushes the child's full thread
     screen over the host, so back returns to it. A sprint's sheet carries the Threads · PRs · Notes
@@ -11112,7 +11112,7 @@
     own (client-runtime fork-bot-work-roster groupHostChildren / filterHostChildren, which web
     groupBotWork calls too), as are the effort words (fork-thread-effort, which web
     forkThreadModelWords calls) and the row chip cap (fork-bot-digest-links
-    botThreadRowChipsShown); mobile only supplies its own status marks.
+    botThreadRowChipsShown).
   tier: 4
   files:
     - packages/client-runtime/src/forkThreadEffort.ts
@@ -11126,7 +11126,8 @@
   watch:
     # The thread bar draws the host glyph and the Threads button.
     - apps/mobile/fork/No3yScreenHeader.tsx
-    # The `child` row variant.
+    # Project and coordinator rows and the project sheet’s tap targets.
+    - apps/mobile/fork/No3yStatusSectionHeader.tsx
     - apps/mobile/fork/No3yThreadRow.tsx
     # The shared section rule, effort words and chip cap.
     - packages/client-runtime/src/forkBotWorkRoster.ts
