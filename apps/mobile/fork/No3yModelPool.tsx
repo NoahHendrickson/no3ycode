@@ -33,7 +33,6 @@ import * as Dialog from "../src/components/ui/Dialog";
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { ThreadSettingsPickerScreen } from "../src/features/threads/ThreadSettingsSheet";
 import { buildModelOptions, groupByProvider } from "../src/lib/modelOptions";
-import { resolveProviderOptionDescriptors } from "../src/lib/providerOptions";
 import { m } from "../src/i18n/messages";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { useEnvironmentServerConfig } from "../src/state/entities";
@@ -123,10 +122,6 @@ export function No3yModelPool({
       undefined,
       projectId,
     );
-    const active = options.find(
-      (o) =>
-        o.selection.instanceId === selected?.instanceId && o.selection.model === selected.model,
-    );
     const replace = (selection: ModelSelection) => {
       const edited = [...models];
       edited[editing] = selection;
@@ -147,10 +142,6 @@ export function No3yModelPool({
         prompt=""
         onPromptChange={() => {}}
         onSelectModel={(opt) => replace(opt.selection)}
-        optionDescriptors={resolveProviderOptionDescriptors({
-          capabilities: active?.capabilities,
-          selections: selected?.options,
-        })}
         onUpdateOptionSelections={(options) => {
           if (selected) replace({ ...selected, options });
         }}

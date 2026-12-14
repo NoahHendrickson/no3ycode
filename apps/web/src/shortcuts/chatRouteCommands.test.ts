@@ -11,8 +11,11 @@ import * as storage from "../hooks/useLocalStorage";
 import * as threadActions from "../lib/chatThreadActions";
 import * as entities from "../state/entities";
 import * as projectsState from "../state/projects";
+import { useUiStateStore } from "../uiStateStore";
 import { Atom } from "effect/reactivity";
 import type { Project } from "../types";
+import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { installChatRouteCommands } from "./chatRouteCommands";
 import * as dispatcher from "./dispatcher";
 
@@ -83,5 +86,37 @@ describe("new thread commands", () => {
         // fork:end fork-new-agent-draft
       });
     }
+  });
+
+  it("starts an unassigned agent draft even with a project filter", () => {
+    using _settings = vi
+      .spyOn(settings, "getClientSettings")
+      .mockReturnValue(DEFAULT_CLIENT_SETTINGS);
+    using _projects = vi
+      .spyOn(entities, "readProjects")
+      .mockReturnValue([project("active"), project("idle")]);
+    using openPicker = vi.spyOn(commandPalette, "openCommandPalette").mockImplementation(() => {});
+    using startDraft = vi.spyOn(newAgentDraft, "startNewAgentDraft").mockResolvedValue(null);
+    using register = vi.spyOn(dispatcher, "registerCommands").mockReturnValue(() => {});
+    const router = { state: { matches: [] } } as unknown as AnyRouter;
+    using stack = new DisposableStack();
+    stack.defer(installChatRouteCommands(router));
+    const idleKey = buildSidebarProjectSnapshots({
+      projects: [project("idle")],
+      groupScratchProjects: true,
+      settings: selectProjectGroupingSettings(DEFAULT_CLIENT_SETTINGS),
+      primaryEnvironmentId: null,
+      resolveEnvironmentLabel: () => null,
+    })[0]!.projectKey;
+    useUiStateStore.setState({ sidebarProjectScopeKeys: [idleKey] });
+    stack.defer(() => useUiStateStore.setState({ sidebarProjectScopeKeys: [] }));
+
+    register.mock.calls[0]![0]["chat.new"]!({
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+    } as unknown as KeyboardEvent);
+
+    expect(openPicker).not.toHaveBeenCalled();
+    expect(startDraft).toHaveBeenCalledOnce();
   });
 });

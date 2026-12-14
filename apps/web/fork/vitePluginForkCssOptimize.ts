@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /** Splits palette-exclusive fork CSS out of the main sheet into `virtual:fork-palette-sheets`. */
 import * as NodePath from "node:path";
 import type { Plugin } from "vite-plus";

@@ -1,15 +1,11 @@
 /**
- * Lint rules the fork defers in its own code — see `.fork/customizations.yaml#fork-lint-cleanliness`.
- *
- * Upstream's 2026-10 React Compiler wave made the compiler rules and several new
- * style rules errors for every web file. Fork-owned code predates them, so in
- * DEFERRED_LINT_SCOPE they only warn (root vite.config.ts), and
- * `.fork/lint-owned.mjs` holds each to its baseline here: a count may fall,
- * never rise. Lowering a baseline, or deleting a rule at zero, is one edit here.
+ * Fork lint overrides and warning budgets for rules introduced after the fork.
+ * Fork UI can restyle primitives. Deferred compiler and style rules still warn,
+ * and lint-owned.mjs prevents their counts from rising above the baselines below.
  */
 
 /** Fork-owned paths where the rules below warn instead of erroring. */
-export const DEFERRED_LINT_SCOPE = [
+const DEFERRED_LINT_SCOPE = [
   "apps/web/src/custom/**",
   "apps/web/src/overrides/**",
   "apps/web/src/__fork_guards__/**",
@@ -37,7 +33,7 @@ export const DEFERRED_LINT_RULES = [
   ["react/refs", 13],
   ["react/set-state-in-effect", 4],
   // +2 in the 2026-11-22 sync: Sidebar.tsx's route-departure callbacks for upstream's settle fix.
-  ["t3code/no-manual-memo", 123],
+  ["t3code/no-manual-memo", 122],
   ["t3code/no-outset-state-indicators", 4],
   // Section dividers in the vendored design-mode engine, kept verbatim for re-syncs.
   ["t3code/no-low-value-comments", 789],
@@ -52,5 +48,30 @@ export const DEFERRED_LINT_RULES = [
   // +11 for fork-typography-settings: the font presets, their aria label and the two size rows.
   // +3 for the draft project picker: its search and pin labels.
   // +98 for fork-sprints, fork-thread-launch-cards and fork-coordinator-threads: menus, panels, cards.
-  ["t3code/no-untranslated-copy", 896], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
+  ["t3code/no-untranslated-copy", 893], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
+];
+
+export const FORK_LINT_OVERRIDES = [
+  {
+    // Fork-owned files restyle upstream primitives by design (pinned class
+    // lists in .fork/customizations.yaml, fork-* classes in theme.custom.css),
+    // so `@shadcn/lint` stays on only for upstream code. Fork lines inside
+    // upstream files use `oxlint-disable-next-line` instead.
+    files: [
+      "apps/web/src/custom/**",
+      "apps/web/src/overrides/**",
+      "apps/web/src/__fork_guards__/**",
+    ],
+    rules: {
+      "shadcn/no-restyle": "off",
+      "shadcn/no-arbitrary-values": "off",
+      "shadcn/require-static-classes": "off",
+      "shadcn/no-unknown-classes": "off",
+      "shadcn/no-raw-colors": "off",
+    },
+  },
+  {
+    files: DEFERRED_LINT_SCOPE,
+    rules: Object.fromEntries(DEFERRED_LINT_RULES.map(([rule]) => [rule, "warn"])),
+  },
 ];

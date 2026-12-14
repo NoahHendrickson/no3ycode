@@ -104,6 +104,7 @@
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
+    - apps/web/src/components/ThreadPopoutHost.tsx
     - apps/web/src/components/chat/ChatComposer.tsx
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
     - apps/web/src/components/chat/ComposerFooterControls.tsx
@@ -3129,6 +3130,7 @@
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
+    - apps/web/src/components/threadActionMenu.logic.ts
     # Fenced knip ignore: upstream's SidebarThreadHeader has no caller behind
     # the fork chrome rows.
     - knip.jsonc
@@ -3138,6 +3140,8 @@
     - apps/desktop/src/window/DesktopWindow.test.ts
     - apps/web/src/components/AppSidebarLayout.tsx
     - apps/web/src/components/SidebarStageBackdrop.tsx
+    - apps/web/src/uiStateStore.ts
+    - apps/web/src/uiStateStore.test.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
     # Fenced: SidebarTrigger draws the SidebarSimple glyph open or shut, so the
@@ -3218,6 +3222,7 @@
   shadows:
     - apps/web/src/components/usage/UsageLimitsPooled.tsx
   watch:
+    - apps/web/src/components/usage/UsageLimits.tsx
     # Hosts the pooled limits; it carried the Cursor prompt card until upstream removed it.
     - apps/web/src/components/usage/UsagePage.tsx
   verify:
@@ -3341,6 +3346,7 @@
     its peek sheet.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkAutomationAttribution.testkit.ts
     - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - apps/web/src/custom/scheduledRunsOffSidebar.ts
     - apps/web/src/custom/scheduledRunActivity.ts
@@ -3419,6 +3425,7 @@
     processes opening the database at once cannot both add it.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkAutomationAttribution.testkit.ts
     - apps/server/src/persistence/forkSchema.ts
     - apps/web/src/custom/scheduled/ScheduledTaskDetail.tsx
     - apps/web/src/custom/scheduled/githubAutomation.logic.ts
@@ -3873,6 +3880,9 @@
     exempt.
   tier: 1
   files:
+    - .fork/mock-soup-allowlist.json
+    - .fork/lint-deferred.d.mts
+    - .fork/lint-deferred.mjs
     - .fork/lint-owned.mjs
   shadows: []
   watch:
@@ -6563,6 +6573,7 @@
     tests keep the no-op default. The follower never fails a finalization.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.test.ts
   shadows: []
@@ -6570,9 +6581,9 @@
     - apps/server/src/orchestration-v2/RunFinalizationService.ts
     - apps/server/src/orchestration-v2/RunFinalizationService.test.ts
     # Fenced observer mocks: refresh now returns the status, not void.
-    - apps/server/src/orchestration-v2/RunExecutionService.test.ts
     - apps/server/src/orchestration-v2/runtimeLayer.ts
   verify:
+    - apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts
     - apps/web/src/__fork_guards__/serverLocalCheckoutBranchFollow.test.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.test.ts
     - apps/server/src/orchestration-v2/RunFinalizationService.test.ts
@@ -9436,9 +9447,8 @@
     upstream appears without a story edit. Fork/ stories draw fork components
     through view exports that take plain props (ForkSubagentStartLineView,
     BotThreadsCardView, the working-mark forms), marked @public because knip does not follow the
-    stories, so a story never copies the app markup it shows. The package
-    touches no upstream file: apps/* already covers it and release smoke copies
-    a fixed package list. The Figma kit "no3y code — Basic UI kit" is captured
+    stories, so a story never copies the app markup it shows. The root Vite config excludes Code Connect templates from formatting and linting
+    and applies the client Effect rules to Storybook. The Figma kit "no3y code — Basic UI kit" is captured
     from these stories.
   tier: 1
   files:
@@ -9450,6 +9460,8 @@
     - apps/fork-storybook/.storybook/preview-head.html
     - apps/fork-storybook/.storybook/manager.ts
     - apps/fork-storybook/stories/
+  watch:
+    - vite.config.ts
   verify:
     - apps/web/src/__fork_guards__/forkStorybook.test.ts
 
@@ -9992,6 +10004,7 @@
     offers Rename and Archive.
   tier: 4
   files:
+    - apps/mobile/fork/useNo3yStagedModel.ts
     - apps/mobile/fork/forkStatusGrouping.ts
     - apps/mobile/fork/forkRosterVisibility.ts
     - apps/mobile/fork/flatGlassTheme.ts
@@ -10840,6 +10853,7 @@
   watch:
     - apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
+    - apps/web/src/components/chat/TimelineWorkGroupRows.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/guest/GuestPage.browser.test.tsx
     - packages/client-runtime/src/work-log/presentation.ts
@@ -11000,6 +11014,7 @@
     Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
     - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - packages/client-runtime/src/forkCoordinatorThreads.ts
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
@@ -11023,6 +11038,8 @@
     - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    # A stopped child can wake its parent before the handoff fixture disposes the notice.
+    - apps/server/src/peer/handoff/ThreadHandoff.test.ts
     # Unfenced (strict JSON): the `./forkCoordinatorGlyph` subpath export.
     - packages/shared/package.json
     - apps/mobile/fork/no3yHostSheet.ts
@@ -11049,7 +11066,6 @@
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/server/src/orchestration-v2/DelegatedTaskQuestionReactor.ts
     - apps/server/src/orchestration-v2/Orchestrator.ts
-    - apps/server/src/orchestration-v2/DelegatedCompletionDelivery.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - packages/shared/src/forkBotTags.ts
     - apps/web/src/components/Sidebar.logic.ts
@@ -11077,6 +11093,7 @@
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
   verify:
+    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
     - packages/client-runtime/src/forkCoordinatorThreads.test.ts
@@ -11289,6 +11306,7 @@
     shared worktree is judged by its owner.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkChildSettlement.test.ts
     - apps/web/src/__fork_guards__/forkOwnCheckoutChildSettlement.test.ts
   shadows: []
   watch:
@@ -11301,6 +11319,7 @@
     - apps/server/src/storageCleanup.test.ts
     - packages/shared/src/forkBotTags.ts
   verify:
+    - apps/server/src/orchestration-v2/forkChildSettlement.test.ts
     - apps/web/src/__fork_guards__/forkOwnCheckoutChildSettlement.test.ts
     - apps/server/src/orchestration-v2/ThreadSettlementService.test.ts
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts

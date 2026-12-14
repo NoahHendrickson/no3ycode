@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#fork-collapsed-thread-tabs`. A sync that drops
    the mount or the header-inset rule loses the tabs or their place. */
 

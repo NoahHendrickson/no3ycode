@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#fork-dev-house-look`. Dev desktop launches open on
    the maintainer's look, so it must be written before the initializers that paint it. */
 

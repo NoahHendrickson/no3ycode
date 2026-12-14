@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 // Fork guard for .fork/customizations.yaml#fork-automation-runs-in-sidebar: a sync that drops
 // the column, the save, or the launch opt-out leaves the switch while every run stays hidden.
 

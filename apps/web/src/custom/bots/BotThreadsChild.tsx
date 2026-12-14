@@ -9,6 +9,8 @@ import { useGT } from "gt-react";
 import { type ReactNode, useEffect } from "react";
 
 import ChatView from "~/components/ChatView";
+import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
+import { useThreadPopout } from "~/threadPopoutStore";
 import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { Button } from "~/components/ui/button";
 import { ComposerHandleContext } from "~/composerHandleContext";
@@ -65,8 +67,12 @@ export function BotThreadsChildConversation(props: {
   readonly parentPanel: SideChatParentPanel;
 }) {
   const { botRef, childRef } = props;
+  const poppedOut = useThreadPopout(childRef) !== undefined;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the owner's panel as the embedded thread's panel host
-  useEffect(() => hostRightPanel(childRef, botRef), [childRef, botRef]);
+  useEffect(() => {
+    if (!poppedOut) return hostRightPanel(childRef, botRef);
+  }, [childRef, botRef, poppedOut]);
+  if (poppedOut) return <PoppedOutThreadState threadRef={childRef} />;
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"

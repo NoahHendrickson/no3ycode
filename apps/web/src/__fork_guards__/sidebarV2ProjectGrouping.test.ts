@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and
  * `.fork/customizations.yaml#sidebar-v2-project-grouping`.
@@ -248,7 +248,7 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
     expect(sidebar).toContain("strategy={SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY}");
     expect(sidebar).toContain("onDragEnd={handleProjectDragEnd}");
     expect(sidebar).toMatch(
-      /reorderProjects\(\s*orderedProjects\.map\(getProjectOrderKey\),\s*activeGroup\.memberProjects\.map\(\(member\) => member\.physicalProjectKey\),\s*overGroup\.memberProjects\.map\(\(member\) => member\.physicalProjectKey\),\s*\)/u,
+      /reorderProjects\(\s*projectGroups,\s*projectGroups\.indexOf\(activeGroup\),\s*projectGroups\.indexOf\(overGroup\),?\s*\)/u,
     );
     // The unresolved-project bucket has no order key to write; it never drags.
     expect(sidebar).toMatch(

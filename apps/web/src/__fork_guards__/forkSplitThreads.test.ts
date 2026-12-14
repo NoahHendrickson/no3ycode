@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-split-threads`.
  *
@@ -46,7 +46,7 @@ describe("fork guard: fork-split-threads", () => {
     // thread-switch and window-focus refocus, menu actions and paste-to-focus.
     // Upstream also gates them off inside a side chat pane (`embedded`).
     expect(chatView).toMatch(
-      /splitPane\.focused && !embedded\s*\?[\s\S]{0,80}subscribeSnapShotComposerFocus/u,
+      /splitPane\.focused && !embedded && !poppedOut\s*\?[\s\S]{0,80}subscribeSnapShotComposerFocus/u,
     );
     // The timeline scroll keys moved to timelineViewport's registerCommands observer,
     // which only releases live follow; both panes may hear it harmlessly.
@@ -54,9 +54,7 @@ describe("fork guard: fork-split-threads", () => {
     // Thread-open focus moved into upstream's useFocusComposerOnThreadOpen; the pane
     // check rides the callback so focus moving into a pane never re-runs the restore.
     expect(chatView).toContain("if (splitPane.focused) focusComposerStable();");
-    expect(chatView).toContain(
-      "usePasteToFocusComposer(splitPane.focused && !embedded ? activeThreadId : null, composerRef);",
-    );
+    expect(chatView).toContain("splitPane.focused && !embedded ? activeThreadId : null,");
     // The focus primitive itself stays ungated: a pane's own controls use it.
     expect(chatView).toMatch(
       /const \{ focusComposer: focusComposerStable, scheduleComposerFocus: scheduleComposerFocusStable \} =\s*useComposerFocus\(composerRef\);/u,

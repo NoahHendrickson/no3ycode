@@ -65,6 +65,7 @@ type OpenThread = (
     neighbour stays mounted (and keeps focus) as the batch's lead line appears above it. */
 export const ForkSubagentGroup = memo(function ForkSubagentGroup(props: {
   readonly row: EventRow;
+  readonly children?: ReactNode;
   readonly environmentId: EnvironmentId;
   readonly onOpenThread: OpenThread;
 }) {
@@ -96,6 +97,7 @@ export const ForkSubagentGroup = memo(function ForkSubagentGroup(props: {
           />
         ))}
       </div>
+      {props.children}
     </WorkLogBlock>
   );
 });

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /**
  * Fork override resolution — see `.fork/README.md` §3 (Tier 2).
  *

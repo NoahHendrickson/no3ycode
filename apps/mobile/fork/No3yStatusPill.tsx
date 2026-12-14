@@ -1,3 +1,5 @@
+import { resolveSubagentPillSegment } from "@t3tools/client-runtime/state/thread-subagents";
+import { useMessages } from "gt-react-native";
 /**
  * The no3y pills above the composer (`.fork/customizations.yaml#no3y-mobile-redesign`): a row of
  * small glass pills, one per thing going on (status, the thread's pull request, background work,
@@ -101,7 +103,14 @@ export function no3yFeedStatusCoverage(upstreamCoverage: number, no3yLayout: boo
 
 type UpstreamProps = ComponentProps<typeof FloatingWorkingControl>;
 
+export function useNo3yPillAgents(detailRef: ScopedThreadRef | null) {
+  const turn = useThreadTurnSubagents(detailRef);
+  const agents = resolveSubagentPillSegment(turn, useMessages());
+  return agents === null || turn === null ? null : { agents, turn };
+}
+
 interface No3yPillExtras {
+  readonly pillAgents: ReturnType<typeof useNo3yPillAgents>;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly backgroundWork: PendingBackgroundWorkPresentation | null;
@@ -137,6 +146,7 @@ export function No3yStatusPillSwap(
       threadId={props.threadId}
       backgroundWork={props.backgroundWork}
       detailRef={props.detailRef}
+      pillAgents={props.pillAgents}
       no3yStatus={props.no3yStatus}
       thread={props.thread}
       pullRequest={props.pullRequest}
@@ -154,7 +164,9 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   const palette = flatGlassPalette(themeAppearance);
   const threadRef = { environmentId: props.environmentId, threadId: props.threadId };
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
-  const turn = useThreadTurnSubagents(props.detailRef);
+  const agents = props.pillAgents?.agents ?? null;
+  const turn = props.pillAgents?.turn ?? null;
+  const onOpenAgents = () => navigation.navigate("ThreadAgents", threadRef);
   const childInputs = useChildThreadInputs(threadRef);
   const status = props.no3yStatus;
   const extension =
@@ -162,14 +174,14 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
       ? { label: status.label, onPress: status.onPress }
       : (props.extensionStatus ?? null);
   const backgroundItems = props.backgroundWork?.items ?? [];
-  const turnSubagents = props.agents !== null ? (turn?.subagents ?? []) : [];
+  const turnSubagents = agents !== null ? (turn?.subagents ?? []) : [];
   const openPullRequests = useOpenThreadPullRequests();
   const pills = no3yStatusSegments({
     status,
     pullRequest: props.pullRequest !== null,
     backgroundKinds: backgroundItems.map((item) => item.kind),
     subagents:
-      props.agents !== null && turn !== null
+      agents !== null && turn !== null
         ? { live: turn.liveCount, total: turn.subagents.length }
         : null,
     childInputCount: childInputs.length,
@@ -198,7 +210,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
           },
     subagents:
       turnSubagents.length > 0 && props.detailRef !== null
-        ? { thread: props.detailRef, list: turnSubagents, onOpenAll: props.onOpenAgents }
+        ? { thread: props.detailRef, list: turnSubagents, onOpenAll: onOpenAgents }
         : null,
     childInputs: childInputs.map((child) => ({
       id: child.id,
@@ -237,13 +249,13 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   const targets: PillTargets = {
     sheet: openSheet,
     agents:
-      props.agents !== null
+      agents !== null
         ? () => {
             Keyboard.dismiss();
-            props.onOpenAgents();
+            onOpenAgents();
           }
         : null,
-    agentsLabel: props.agents?.accessibilityLabel,
+    agentsLabel: agents?.accessibilityLabel,
     extension,
     devices: props.devicePreview?.onPress ?? null,
     browser: props.browserPreview?.onPress ?? null,

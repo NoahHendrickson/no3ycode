@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-own-checkout-child-settlement`. */
 
 import * as NodeFS from "node:fs";
@@ -44,7 +44,8 @@ describe("fork guard: fork-own-checkout-child-settlement", () => {
     expect(store).toContain("WHERE tag.value = ${FORK_COORDINATOR_TAG}");
     // The sweep's settle-with-parent shortcut reads it, beside upstream's linked-machine delegates.
     expect(sweep).toContain("thread.settlesWithParent || thread.delegatedFrom != null");
-    expect(sweep.match(/settlesWithoutPullRequest\(thread\)/g)?.length).toBe(3);
+    expect(sweep).toContain("settlesWithoutPullRequest(thread) ||");
+    expect(sweep.match(/settlesWithoutTimer\(thread\)/g)?.length).toBe(3);
   });
 
   it("does not let the parent's link of a delegate's pull request block its merge", () => {

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-glass-scroll-pill`.
  * Without the hook, its stamp or the cutoff's third layer, the pill is a 6%

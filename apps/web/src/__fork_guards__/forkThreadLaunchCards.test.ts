@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-thread-launch-cards`.
  * A `t3_thread_launch` call leaves the work stream for its own card row, outside the turn's fold.

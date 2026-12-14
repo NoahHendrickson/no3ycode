@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#fork-cinnabar-live`. Dev builds can follow Cinnabar
    Studio's live font. It must stay opt-in and dev-only, start from main.tsx, and keep loading the
    font from fetched bytes, which the desktop CSP allows, instead of a URL, which it blocks. */

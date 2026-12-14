@@ -260,7 +260,10 @@ export function useNo3yStatusGroupedList(input: {
     ],
   );
 
-  useOlderSettledShelfGrowth(olderSettledShelf, grouped.listedSettledThreads);
+  const olderSettledFailed = useOlderSettledShelfGrowth(
+    olderSettledShelf,
+    grouped.listedSettledThreads,
+  );
   const contentOnlyThreadKeys = useKeySet([...grouped.contentOnlyThreadKeys].sort().join("\n"));
 
   return {
@@ -269,6 +272,7 @@ export function useNo3yStatusGroupedList(input: {
     settledCount: grouped.settledCount,
     contentOnlyThreadKeys,
     olderSettledShelf,
+    olderSettledFailed,
     toggleSection,
   };
 }

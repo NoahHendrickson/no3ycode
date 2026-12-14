@@ -127,7 +127,7 @@ export function coordinatorFirstSendTurns(
   const rulesCreatedAt =
     rest.createdAt === undefined
       ? {}
-      : // @effect-diagnostics-next-line globalDate:off
+      : // oxlint-disable-next-line effecttsgo/global-date -- this module uses Node APIs outside an Effect runtime
         { createdAt: new Date(Date.parse(rest.createdAt) - 1).toISOString() };
   return {
     rules: {

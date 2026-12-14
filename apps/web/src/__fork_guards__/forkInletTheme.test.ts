@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-inlet-theme`. Inlet is a template with a
     colour; losing the wiring leaves a dead option, and scoping the template under .dark loses
     every light colour. */

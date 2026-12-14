@@ -364,7 +364,7 @@ const layerThreads = Layer.effect(
 );
 const layerTool = McpHttpServer.layerMessageToolkit.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-  Layer.provide(layerThreads),
+  Layer.provideMerge(layerThreads),
   Layer.provide(NodeCrypto.layer),
   Layer.provideMerge(layerOrchestrator),
 );

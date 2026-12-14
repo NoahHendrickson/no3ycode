@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 /**
  * The music panel is a remote for ah ahh, the user's own Apple Music player, on this
  * computer: ah ahh keeps MusicKit, the DRM and the audio, this relays to its remote API.

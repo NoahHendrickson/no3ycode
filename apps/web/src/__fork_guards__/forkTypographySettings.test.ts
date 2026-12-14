@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /* Fork guard, see `.fork/customizations.yaml#fork-typography-settings`. The sizes apply through
    root attributes and CSS keyed on upstream DOM hooks; lose either side and the setting saves but
    changes nothing. */

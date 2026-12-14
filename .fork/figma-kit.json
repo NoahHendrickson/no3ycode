@@ -241,15 +241,15 @@
     "reason": "Stage panel button covers Close panel and Run back only. The Threads toggle view is unchanged."
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "4f91729eb96fc105",
+    "hash": "d5666669698522a5",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "5ccc0a2115143ee4",
+    "hash": "d30f400c57adf74c",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "1232df03d8146af8",
+    "hash": "1feaeda198e826a3",
     "node": "321:781"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
@@ -266,9 +266,8 @@
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
-    "hash": "0cba360b38774b7c",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "054c5da1217356a2",
+    "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
     "hash": "98b7b98286a5aa0f",
@@ -290,7 +289,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "810cdec2038e4f7a",
+    "hash": "9d96edef12e104dc",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -303,11 +302,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "bd0b2d7f6910d6f6",
+    "hash": "9363ed548083ffef",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "cac34ea9440a7c29",
+    "hash": "36ceb8d625ae1af6",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -359,7 +358,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "602cc3ed90c9677d",
+    "hash": "017d7ae2ebca00ca",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -368,7 +367,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "80031ff3bde694a1",
+    "hash": "0dd7adb0c97bd0c9",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -381,7 +380,7 @@
     "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "7ab5066566861fc6",
+    "hash": "7d25a1ddef8705cd",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -389,11 +388,11 @@
     "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "3f80d9cb20083d00",
+    "hash": "6346a775982b7f8f",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "eb4e7b99e2ee0f52",
+    "hash": "9e1a4ac3ccf70802",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -401,7 +400,7 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "0ecc39f399f6348c",
+    "hash": "15195ecbadc9920e",
     "node": "99:1032"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
@@ -420,7 +419,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "5aba607d42049d52",
+    "hash": "975d1109c9ae3e02",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -465,7 +464,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "917666cc59784d1f",
+    "hash": "e211336eefdf94aa",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {

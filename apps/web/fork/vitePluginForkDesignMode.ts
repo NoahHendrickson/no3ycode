@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
 // Fork-only Vite plugin — see `.fork/customizations.yaml#fork-design-mode`.
 //
 // Exposes `virtual:fork-design-mode-engine`, whose default export is the design-mode

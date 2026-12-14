@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 // Fork guard: `.fork/customizations.yaml#fork-english-vocabulary`. The build renames upstream's
 // T3 "project" to "folder" in GT message text only. Checked against the whole client source and
 // both English catalogs, so a sync that adds a message form the rewrite cannot see fails here.

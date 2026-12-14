@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and `.fork/customizations.yaml#fork-bots`.
  * Sprints stay out of the thread roster, unread follows the server's report, and a thread tagged

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-queued-runs-banner`.
  *
@@ -64,6 +64,10 @@ describe("fork-queued-runs-banner", () => {
     expect(banner).toContain("forkQueuedRunCanSend(");
     expect(mobileBanner).toContain("forkQueueCanSend(workflow, workspaceMissing)");
     expect(mobileBanner).toContain("forkQueuedRunCanSend(");
+    for (const source of [banner, mobileBanner]) {
+      expect(source).toContain("startsOwnTurn");
+      expect(source).not.toContain("run.freshContext");
+    }
   });
 
   it("puts the no3y iPhone queue above the composer instead of behind the status pill", () => {

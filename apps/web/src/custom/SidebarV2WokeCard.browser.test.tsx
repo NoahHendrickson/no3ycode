@@ -57,11 +57,6 @@ vi.mock(import("~/state/entities"), async (original) => {
   };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 // A narrow sidebar at the largest interface font crowds the card's actions.
 it.each([{ row: "sidebar-row-card", boringSidebarEnabled: false, sidebarWidth: 208 }])(
   "keeps the snooze menu open on a crowded woke $row",

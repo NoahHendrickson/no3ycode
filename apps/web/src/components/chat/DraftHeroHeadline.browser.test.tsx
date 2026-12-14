@@ -35,11 +35,6 @@ vi.mock(
   },
 );
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft
    The fork's hero shadow has no "start without a project" button or project trigger; the
    draft's project chip lives in the composer, which keeps focus after a pick. */

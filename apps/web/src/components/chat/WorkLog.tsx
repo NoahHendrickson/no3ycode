@@ -39,7 +39,7 @@ export function WorkLogBlock({
 export function WorkLogList({ children }: { children: ReactNode }) {
   return (
     <GroupedRows value>
-      <div className="flex min-w-0 flex-col">{children}</div>
+      <div className="flex min-w-0 flex-col ps-4">{children}</div>
     </GroupedRows>
   );
 }
@@ -90,7 +90,7 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
                Upstream: flex-1 (see the wrapper above). */
             "min-w-0 text-secondary-label",
             /* fork:end fork-trail-summary */
-            !wrapLabel && "truncate [&_*]:whitespace-nowrap",
+            wrapLabel ? "wrap-anywhere" : "truncate [&_*]:whitespace-nowrap",
           )}
         >
           {label}
@@ -193,10 +193,10 @@ export function WorkLogDetails({
         kind === "text"
           ? "ms-7 flex max-h-96 flex-col gap-3 overflow-auto px-0.5 py-1 select-text"
           : kind === "panel"
-            ? "ms-1 mt-0.5 mb-1.5 pb-2"
+            ? "ms-7.5 mt-0.5 mb-1.5 pb-2"
             : kind === "compact-panel"
-              ? "ms-1 my-0.5"
-              : "ms-1 mt-1",
+              ? "ms-7.5 my-0.5"
+              : "ms-7.5 mt-1",
       )}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}

@@ -16,6 +16,7 @@ import {
   type LimitPoolWindow,
   paceRemainingPercent,
   remainingPercent,
+  usageLimitDisplayPercent,
   type ResetCreditChoice,
 } from "@t3tools/shared/usageLimits";
 import { T, useGT, useMessages, plural, part } from "gt-react";
@@ -32,8 +33,12 @@ import {
   useState,
 } from "react";
 
+import { useAtomValue } from "@effect/atom-react";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { environmentPresentations } from "../../state/presentation";
+import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { ensureLocalApi } from "../../localApi";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -158,6 +163,7 @@ function SegmentPopover({
   readonly redeem: ReturnType<typeof useResetCredit> | null;
   readonly onRedeem: (choice: ResetCreditChoice) => void;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const gt = useGT();
   const m = useMessages();
@@ -208,7 +214,15 @@ function SegmentPopover({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 border-t border-border/60 pt-2.5">
-        <Row label={gt({ context: "remaining usage" })`Left`}>{remaining}%</Row>
+        <Row
+          label={
+            showUsed
+              ? gt({ context: "consumed usage" })`Used`
+              : gt({ context: "remaining usage" })`Left`
+          }
+        >
+          {usageLimitDisplayPercent(remaining, showUsed)}%
+        </Row>
         {window.resetsAt ? (
           <Row label={gt({ context: "when the usage window resets" })`Resets`}>
             {formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)}
@@ -216,7 +230,11 @@ function SegmentPopover({
           </Row>
         ) : null}
         {timeLeft !== null ? (
-          <Row label={gt`Even pace`}>{gt`${{ timeLeft }}% left by now`}</Row>
+          <Row label={gt`Even pace`}>
+            {showUsed
+              ? gt`${{ used: usageLimitDisplayPercent(timeLeft, true) }}% used by now`
+              : gt`${{ timeLeft }}% left by now`}
+          </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
           <Row label={gt({ context: "a reset credit restores part of the pool" })`Restores`}>
@@ -339,7 +357,11 @@ function RedeemableSegment({
 }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem"> & {
   readonly redeemAt: NonNullable<LimitAccount["redeem"]>;
 }) {
-  const redeem = useResetCredit(redeemAt.environmentId);
+  const accountLabel =
+    props.account.displayName ??
+    providerClients.get(props.account.driver)?.label ??
+    String(props.account.driver);
+  const redeem = useResetCredit(redeemAt.environmentId, accountLabel);
   const gt = useGT();
   return (
     <>
@@ -348,6 +370,7 @@ function RedeemableSegment({
         open={redeem.confirming}
         onOpenChange={redeem.setConfirming}
         choice={redeem.choice}
+        accountLabel={accountLabel}
         onConfirm={() => void redeem.redeem()}
         disabled={!redeem.canManageProviders}
       />
@@ -374,6 +397,7 @@ function SegmentTriggers({
   readonly now: number;
   readonly compact: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const popover = use(SegmentPopoverContext) ?? undefined;
   const payload: SegmentPayload = { account, window, reset, redeem };
   const remaining = remainingPercent(window);
@@ -382,8 +406,12 @@ function SegmentTriggers({
   const resetsIn = formatResetsIn(window, now, m);
   const credits = account.limits.resetCredits?.availableCount ?? 0;
   const gt = useGT();
+  const name =
+    account.displayName ?? (account.email ? accountInitials(account.email) : account.driver);
   const segmentLabel = [
-    gt`${{ name: account.displayName ?? (account.email ? accountInitials(account.email) : account.driver) }}: ${{ remaining }}% left`,
+    showUsed
+      ? gt`${{ name }}: ${{ used: usageLimitDisplayPercent(remaining, true) }}% used`
+      : gt`${{ name }}: ${{ remaining }}% left`,
     resetsIn,
     timeLeft === null ? null : gt`${{ timeLeft }}% of the window left`,
     credits
@@ -430,6 +458,7 @@ function PoolWindowRow({
   readonly description?: string | undefined;
   readonly compact: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
   // The soonest reset that hands anything back; an untouched account resets to no effect.
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
@@ -454,9 +483,15 @@ function PoolWindowRow({
         ) : null}
         <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
           {pool.pace ? <PaceIcon pace={pool.pace} /> : null}
-          <span className="font-medium text-foreground">{pool.remainingPercent}%</span>
+          <span className="font-medium text-foreground">
+            {usageLimitDisplayPercent(pool.remainingPercent, showUsed)}%
+          </span>
           <span className="sr-only">
-            <T context="remaining usage percentage">left</T>
+            {showUsed ? (
+              <T context="consumed usage percentage">used</T>
+            ) : (
+              <T context="remaining usage percentage">left</T>
+            )}
           </span>
           {resetsIn ? (
             <span className="font-medium text-muted-foreground">
@@ -519,6 +554,7 @@ function PoolSection({
   readonly now: number;
   readonly compact: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
   const windows = displayLimitWindows(pool);
   const credits = pool.accounts.reduce(
@@ -564,10 +600,18 @@ function PoolSection({
           <>
             {/* collectLimitAccounts drops accounts with no windows, so a pool always has one. */}
             <span className="group-data-panel-open/provider:hidden">
-              {Math.min(...windows.map((window) => window.remainingPercent))}%
+              {usageLimitDisplayPercent(
+                Math.min(...windows.map((window) => window.remainingPercent)),
+                showUsed,
+              )}
+              %
               <span className="sr-only">
                 {" "}
-                <T context="remaining usage percentage">left</T>
+                {showUsed ? (
+                  <T context="consumed usage percentage">used</T>
+                ) : (
+                  <T context="remaining usage percentage">left</T>
+                )}
               </span>
             </span>
             <ChevronRightIcon
@@ -638,27 +682,51 @@ function LimitsCard({
   );
 }
 
+export function UsageLimitsSection({
+  now: refreshedAt,
+  accessPrompts,
+}: {
+  readonly now: number;
+  readonly accessPrompts: readonly UsageAccessPrompt[];
+}) {
+  const now = Math.max(refreshedAt, Date.parse(`${useNowMinute()}:00Z`));
+  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  return (
+    <UsageLimitsPooled presentations={presentations} now={now} accessPrompts={accessPrompts} />
+  );
+}
+
 export function UsageLimitsPooled({
   presentations,
   now,
   compact = false,
+  accessPrompts = [],
 }: {
+  readonly accessPrompts?: readonly UsageAccessPrompt[];
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
   /** The composer's limits menu: providers split by dividers instead of cards, smaller type. */
   readonly compact?: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   const quotaSources = collectHttpQuotaSources(presentations);
-  const notices = actionableLimitNotices(presentations, m);
+  const hasBalances =
+    pools.length > 0 ||
+    quotaSources.some((source) =>
+      source.quotaAccounts?.some((account) => account.windows.length > 0),
+    );
+  const prompts = hasBalances ? [] : accessPrompts;
+  const notices = actionableLimitNotices(presentations, m, prompts);
   const externalLinks = collectExternalUsageLinks(presentations, m);
   return (
     <div className={compact ? "flex flex-col divide-y divide-border" : "flex flex-col gap-4"}>
-      {pools.length === 0 &&
+      {prompts.length === 0 &&
+      pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
@@ -702,7 +770,9 @@ export function UsageLimitsPooled({
                   >
                     <span>{window.label}</span>
                     <span>
-                      {gt`${{ remaining: remainingPercent(window) }}% left`}
+                      {showUsed
+                        ? gt`${{ used: usageLimitDisplayPercent(remainingPercent(window), true) }}% used`
+                        : gt`${{ remaining: remainingPercent(window) }}% left`}
                       {reset ? ` · ${reset}` : ""}
                     </span>
                   </div>
@@ -714,7 +784,7 @@ export function UsageLimitsPooled({
       ))}
       {externalLinks.map((link) => (
         <LimitsCard
-          key={link.url}
+          key={`${link.driver}:${link.url}`}
           compact={compact}
           className="flex flex-wrap items-center justify-between gap-3"
         >
@@ -746,6 +816,7 @@ export function UsageLimitsPooled({
           </Button>
         </LimitsCard>
       ))}
+      {prompts.length > 0 ? <UsageAccessQuestion prompts={prompts} /> : null}
       {notices.length > 0 ? (
         <div className={cn(compact && "px-3 py-2.5")}>
           <LimitNotices notices={notices} />

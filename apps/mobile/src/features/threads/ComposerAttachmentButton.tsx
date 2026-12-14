@@ -1,5 +1,6 @@
 import type { MenuAction } from "@react-native-menu/menu";
 import { msg, useGT, useMessages } from "gt-react-native";
+import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
@@ -18,6 +19,7 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
 import { useNo3yStashMenu } from "../../../fork/No3yPromptStashSheet";
 /* fork:end no3y-prompt-stash */
+import { useComposerCamera } from "./ComposerCamera";
 
 const MEDIA_MENU_ACTIONS: MenuAction[] = [
   { id: "camera", title: msg("Take Photo"), image: "camera" },
@@ -28,9 +30,10 @@ const FILES_MENU_ACTION: MenuAction = { id: "files", title: msg("Choose Files"),
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
   readonly size?: "regular" | "large";
-  readonly supportsFiles: boolean;
+  readonly supportsFiles?: boolean;
+  readonly children?: ReactNode;
   readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
-  readonly onPickFiles: () => Promise<void>;
+  readonly onPickFiles?: () => Promise<void>;
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   readonly no3yStash?: { readonly draftKey: string; readonly projectTitle: string | null };
   /* fork:end no3y-prompt-stash */
@@ -38,92 +41,110 @@ export function ComposerAttachmentButton(props: {
   const gt = useGT();
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
+  const { camera, takePhoto } = useComposerCamera();
+  const label = props.children ? gt`Add image` : gt`Add attachment`;
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   const stashMenu = useNo3yStashMenu(props.no3yStash);
   /* fork:end no3y-prompt-stash */
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yCard = useNo3yComposerStyle();
-  const button = no3yCard ? (
-    <No3yComposerRoundButton
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-      accessibilityLabel="Add attachment"
-      icon={PlusIcon}
-      leading
-      disabled={props.disabled}
-    />
-  ) : (
-    /* fork:end no3y-mobile-redesign */
-    <Pressable
-      accessibilityLabel={gt`Add attachment`}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: props.disabled }}
-      className="size-[44px] shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-50"
-      disabled={props.disabled}
-    >
-      <SymbolView
-        name="plus"
-        size={Math.round((props.size === "large" ? 26 : 20) * scale)}
-        weight="regular"
-        tintColorClassName="accent-icon"
-        type="monochrome"
+  const button =
+    props.children ??
+    (no3yCard ? (
+      <No3yComposerRoundButton
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+        accessibilityLabel="Add attachment"
+        icon={PlusIcon}
+        leading
+        disabled={props.disabled}
       />
-    </Pressable>
-  );
+    ) : (
+      /* fork:end no3y-mobile-redesign */
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: props.disabled }}
+        className="size-[44px] shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-50"
+        disabled={props.disabled}
+      >
+        <SymbolView
+          name="plus"
+          size={Math.round((props.size === "large" ? 26 : 20) * scale)}
+          weight="regular"
+          tintColorClassName="accent-icon"
+          type="monochrome"
+        />
+      </Pressable>
+    ));
 
   const actions = props.supportsFiles
     ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
     : MEDIA_MENU_ACTIONS;
   const pick = (id: string) => {
-    if (id === "camera") void props.onPickMedia("camera");
+    if (id === "camera") void props.onPickMedia({ takePhoto });
     else if (id === "photos") void props.onPickMedia("library");
-    else if (id === "files") void props.onPickFiles();
+    else if (id === "files") void props.onPickFiles?.();
   };
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  if (no3yCard && NATIVE_LIQUID_GLASS_SUPPORTED && !props.disabled) {
+  if (!props.children && no3yCard && NATIVE_LIQUID_GLASS_SUPPORTED && !props.disabled) {
     return (
-      <No3yComposerMenuButton
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-        accessibilityLabel="Add attachment"
-        icon={PlusIcon}
-        actions={[...actions, ...(stashMenu?.actions ?? [])]}
-        onPressAction={(id) => {
-          if (!stashMenu?.handle(id)) pick(id);
-        }}
-      />
+      <>
+        {camera}
+        <No3yComposerMenuButton
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+          accessibilityLabel="Add attachment"
+          icon={PlusIcon}
+          actions={[...actions, ...(stashMenu?.actions ?? [])]}
+          onPressAction={(id) => {
+            if (!stashMenu?.handle(id)) pick(id);
+          }}
+        />
+      </>
     );
   }
   /* fork:end no3y-mobile-redesign */
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   if (stashMenu && !props.disabled) {
     return (
-      <Menu
-        accessible
-        // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-        accessibilityLabel="Add attachment"
-        accessibilityRole="button"
-        actions={[...actions, ...stashMenu.actions]}
-        onPressAction={({ nativeEvent }) => {
-          if (!stashMenu.handle(nativeEvent.event)) pick(nativeEvent.event);
-        }}
-      >
-        {button}
-      </Menu>
+      <>
+        {camera}
+        <Menu
+          accessible
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+          accessibilityLabel="Add attachment"
+          accessibilityRole="button"
+          actions={[...actions, ...stashMenu.actions]}
+          onPressAction={({ nativeEvent }) => {
+            if (!stashMenu.handle(nativeEvent.event)) pick(nativeEvent.event);
+          }}
+        >
+          {button}
+        </Menu>
+      </>
     );
   }
   /* fork:end no3y-prompt-stash */
   if (props.disabled) {
-    return button;
+    return (
+      <>
+        {camera}
+        {button}
+      </>
+    );
   }
 
   return (
-    <Menu
-      accessible
-      accessibilityLabel={gt`Add attachment`}
-      accessibilityRole="button"
-      actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
-      onPressAction={({ nativeEvent }) => pick(nativeEvent.event)}
-    >
-      {button}
-    </Menu>
+    <>
+      {camera}
+      <Menu
+        accessible
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
+        onPressAction={({ nativeEvent }) => pick(nativeEvent.event)}
+      >
+        {button}
+      </Menu>
+    </>
   );
 }

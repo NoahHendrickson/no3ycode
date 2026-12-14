@@ -681,6 +681,19 @@ export const PauseIcon = icon("pause", Hg.PauseIcon, "themed");
 export const MaximizeIcon = icon("maximize", Hg.FullScreenIcon, "stroke");
 export const CircleDotDashedIcon = icon("circle-dot-dashed", Hg.CircleDotDashedIcon, "stroke");
 export const ShieldQuestionIcon = icon("shield-question", Hg.ShieldQuestionMarkIcon, "themed");
+export const SquareArrowDownLeftIcon = icon(
+  "square-arrow-down-left",
+  Hg.SquareArrowDownLeftIcon,
+  "stroke",
+);
+export const FingerprintPatternIcon = icon(
+  "fingerprint-pattern",
+  Hg.FingerprintPatternIcon,
+  "stroke",
+);
+export const CheckCheckIcon = icon("check-check", Hg.CheckCheckIcon, "stroke");
+export const CloudOffIcon = icon("cloud-off", Hg.CloudOffIcon, "stroke");
+export const LockKeyholeIcon = icon("lock-keyhole", Hg.LockKeyholeIcon, "stroke");
 export const SquareArrowOutUpRightIcon = ExternalLinkIcon;
 export const FilmIcon = icon("film", Hg.FilmIcon, "themed");
 export const Home = icon("home", Hg.HomeIcon, "themed");

@@ -35,7 +35,7 @@ async function settled(router: AnyRouter, navigation: Promise<void>) {
 }
 
 describe("main app return location", () => {
-  it("closes Usage without leaving the current document when the app started with history", async () => {
+  it("closes Settings without leaving the current document when the app started with history", async () => {
     await using screen = await render(<ReturnControls />, { router: "/" });
     const router = screen.router!;
     await settled(router, router.navigate({ href: THREAD_PATH }));
@@ -50,6 +50,41 @@ describe("main app return location", () => {
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(THREAD_PATH));
     // Only the thread's own entry, never the entry before this document.
     expect(go.mock.calls).toEqual([[-1]]);
+  });
+
+  // Client navigation drops the trailing slash; only a page load keeps it in the pathname.
+  it("closes Settings loaded at its trailing-slash URL", async () => {
+    await using screen = await render(<ReturnControls />, { router: "/settings/" });
+    const router = screen.router!;
+    using _tracking = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+
+    await userEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).not.toMatch(/^\/settings\/?$/));
+  });
+
+  it.each(["/workflows/", "/usage/", "/scheduled/"])(
+    "does not return Back to %s loaded at its trailing-slash URL",
+    async (href) => {
+      await using screen = await render(<ReturnControls />, { router: href });
+      const router = screen.router!;
+      using _tracking = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+      await settled(router, router.navigate({ href: "/pull-requests" }));
+
+      await userEvent.click(screen.getByRole("button", { name: "Back to app" }));
+      await vi.waitFor(() => expect(router.state.location.pathname).not.toBe("/pull-requests"));
+      expect(router.state.location.pathname.replace(/\/$/, "")).not.toBe(href.slice(0, -1));
+    },
+  );
+
+  it("closes Settings opened over agent sign-in approval to the page before it", async () => {
+    await using screen = await render(<ReturnControls />, { router: THREAD_PATH });
+    const router = screen.router!;
+    using _tracking = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+
+    await settled(router, router.navigate({ href: "/approve-agent" }));
+    await settled(router, router.navigate({ href: "/settings/general" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(THREAD_PATH));
   });
 
   it("leaves no stop on Settings for history back after it closes", async () => {

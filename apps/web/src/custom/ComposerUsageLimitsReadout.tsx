@@ -6,12 +6,13 @@
  */
 import { useAtomValue } from "@effect/atom-react";
 import type { ServerProvider, ServerProviderUsageWindow } from "@t3tools/contracts";
-import { remainingPercent } from "@t3tools/shared/usageLimits";
+import { remainingPercent, usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
 import { useGT } from "gt-react";
 import { memo, useState } from "react";
 
 import { UsageLimitsPooled } from "~/components/usage/UsageLimitsPooled";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { useClientSettings } from "~/hooks/useSettings";
 import { environmentPresentations } from "~/state/presentation";
 import { UsageCircleMeter } from "./UsageMeter";
 
@@ -51,6 +52,7 @@ export function composerUsageReadout(props: {
 const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(props: {
   readonly ring: ServerProviderUsageWindow;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   // The menu's clock advances on open rather than ticking while it shows.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -66,11 +68,15 @@ const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(prop
         data-fork-composer-usage-limits="true"
         // Inlet hangs the menu from this button (theme.custom.inlet-menus.css).
         data-fork-tab-trigger=""
-        aria-label={`${ring.label} limit: ${remaining}% left. Show usage limits`}
+        aria-label={
+          showUsed
+            ? gt`${{ label: ring.label }} limit: ${{ used: usageLimitDisplayPercent(remaining, true) }}% used. Show usage limits`
+            : gt`${{ label: ring.label }} limit: ${{ remaining }}% left. Show usage limits`
+        }
         // oxlint-disable-next-line shadcn/no-restyle -- the meter is the trigger: an unstyled button with its ring drawn inside
         className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset flex shrink-0 cursor-pointer items-center justify-center"
       >
-        <UsageCircleMeter remaining={remaining} />
+        <UsageCircleMeter remaining={remaining} showUsed={showUsed} />
       </PopoverTrigger>
       <PopoverPopup
         side="top"

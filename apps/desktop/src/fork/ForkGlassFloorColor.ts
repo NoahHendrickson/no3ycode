@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off
-// @effect-diagnostics globalTimers:off -- The move/resize debounce runs on Electron window events outside any Effect fiber.
+// oxlint-disable effecttsgo/node-builtin-import -- this module uses Node APIs outside an Effect runtime
+// oxlint-disable effecttsgo/global-timers -- The move/resize debounce runs on Electron window events outside any Effect fiber.
 /**
  * Fork-owned desktop IPC — see `.fork/customizations.yaml#fork-glass-floor-color`.
  *

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/README.md` §4b and
  * `.fork/customizations.yaml#fork-sidebar-chrome`.
@@ -192,7 +192,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(sidebarV2).not.toContain("onUsage=");
     // One door, not two: Usage is upstream's footer icon beside Settings, and the footer
     // drops upstream's Pull requests icon, since the row above opens the same page.
-    expect(sidebarV2).toContain("<SidebarChromeFooter />");
+    expect(sidebarV2).toContain("<SidebarChromeFooter isElectron={isElectron} />");
     expect(chrome).not.toContain('label="Pull requests"');
     // The owner hid the footer's Issues icon; the command palette still opens the list.
     expect(chrome).not.toContain("IssueGlyph");

@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
 /** Fork guard — see `.fork/customizations.yaml#check-changed-budget`. */
 import { describe, expect, it } from "vite-plus/test";
 

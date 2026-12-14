@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-side-chat`.
  *
@@ -47,9 +47,9 @@ describe("fork guard: fork-side-chat", () => {
     // the one function the main window uses, not a copy.
     expect(sideChatWindow).toContain("yield* desktopWindow.wireRendererWindow(window);");
     expect(desktopWindow).toMatch(
-      /const wireRendererWindow = Effect\.fn\("DesktopWindow\.wireRendererWindow"\)\(function\* \(\s*window: Electron\.BrowserWindow,\s*\) \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
+      /const prepareRendererWindow = Effect\.fn\("DesktopWindow\.prepareRendererWindow"\)\(function\* \(\s*window: Electron\.BrowserWindow,\s*\) \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
     );
-    expect(desktopWindow).toMatch(/\n {4}yield\* wireRendererWindow\(window\);\n/u);
+    expect(desktopWindow.match(/yield\* prepareRendererWindow\(window\);/gu)).toHaveLength(2);
     // Quitting is the app's own state, not a second flag.
     expect(sideChatWindow).toContain("if (Ref.getUnsafe(state.quitting)) return;");
   });
@@ -152,11 +152,7 @@ describe("fork guard: fork-side-chat", () => {
     expect(appInit).toContain("if (!isSideChatSurface) startMainAppLocationTracking(router);");
     expect(appInit).toContain("if (!isSideChatSurface) startAgentOpenedPreviews();");
     expect(appInit).toContain("if (!isSideChatSurface) startPreviewTitleRecording();");
-    for (const service of [
-      "startThreadNotifications(",
-      "startSlowRpcRequestToasts(",
-      "startDesktopUpdateLaunchNotice(",
-    ]) {
+    for (const service of ["startThreadNotifications(", "startDesktopUpdateLaunchNotice("]) {
       expect(appInit.indexOf(service), service).toBeGreaterThan(stop);
     }
   });

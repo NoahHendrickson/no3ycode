@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-coordinator-threads`. */
 
 import * as NodeFS from "node:fs";
@@ -198,7 +198,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
     const send = read("../components/chat/useComposerSend.ts");
     expect(send).toContain("const forkStartOwnerTurn = useCoordinatorDraftStart(");
-    expect(send).toContain("const startPromise = forkStartOwnerTurn({");
+    expect(send).toContain("const launch = forkStartOwnerTurn({");
     const firstSend = read("../../../../packages/client-runtime/src/forkCoordinatorThreads.ts");
     expect(firstSend).toContain("const rules = await steps.startTurn(turns.rules);");
     // An untagged thread gets no task: the composer keeps it in the draft.

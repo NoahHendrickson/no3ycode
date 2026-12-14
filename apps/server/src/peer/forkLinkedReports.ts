@@ -63,7 +63,10 @@ export const layer = Layer.effectDiscard(
             relay.reports({ environmentId, threadId: lead, ownerEnvironmentId: here }).pipe(
               Stream.runForEach((report) =>
                 Effect.gen(function* () {
-                  if ((yield* links.enabled) && Option.isSome(yield* links.get(environmentId))) {
+                  if (
+                    links.disabled === undefined &&
+                    Option.isSome(yield* links.get(environmentId))
+                  ) {
                     yield* reports.receive(lead, environmentId, report);
                   }
                 }),

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#fork-design-mode`.
  *
  * Covers the DOM-free half of cssOrigin.ts. The probes (remove the class / apply the declared

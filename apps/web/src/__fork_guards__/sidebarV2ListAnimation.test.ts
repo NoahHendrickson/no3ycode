@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#sidebar-v2-list-animation`. Behaviour is tested
     in custom/sidebarV2ListAnimation.browser.test.tsx; this pins the seams: the list runs upstream's
     engine with the fork's fades, updated after every commit and held through a project drag. */

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { useEnvironmentSpeechInput } from "~/speech/useEnvironmentSpeechInput";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { useOwnsGlobalInput } from "../splitThreads/splitPaneContext";
 
 type SpeechInput = ReturnType<typeof useEnvironmentSpeechInput>;
@@ -45,6 +46,7 @@ export function useForkDictationPreview(speech: SpeechInput): SpeechInput["previ
 }
 
 export type ForkDictationTarget = {
+  readonly view: Window;
   readonly dictation: () => ForkDictation;
   readonly canStart: () => boolean;
   readonly contains: (node: Element | null) => boolean;
@@ -61,11 +63,11 @@ export function registerForkDictationTarget(target: ForkDictationTarget): () => 
 }
 
 /** Like upstream's shortcut: the live session, then the composer holding focus, then the pane that owns input. */
-function resolveTarget(): ForkDictationTarget | undefined {
-  const all = [...targets];
+function resolveTarget(view: Window): ForkDictationTarget | undefined {
+  const all = [...targets].filter((target) => target.view === view);
   return (
     all.find((target) => target.dictation().blocksSubmission) ??
-    all.find((target) => target.contains(document.activeElement)) ??
+    all.find((target) => target.contains(view.document.activeElement)) ??
     all.find((target) => target.ownsInput())
   );
 }
@@ -80,6 +82,7 @@ export function useForkDictationHotkeyTarget(
   disabled: boolean,
   containerRef: RefObject<HTMLElement | null>,
 ): void {
+  const view = useOwnerWindow();
   const ownsInput = useOwnsGlobalInput();
   const latest = useRef({ dictation, disabled, ownsInput });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the live session for the window-level hotkey, which reads it outside render
@@ -90,12 +93,13 @@ export function useForkDictationHotkeyTarget(
   useEffect(
     () =>
       registerForkDictationTarget({
+        view,
         dictation: () => latest.current.dictation,
         canStart: () => !latest.current.disabled,
         contains: (node) => node !== null && containerRef.current?.contains(node) === true,
         ownsInput: () => latest.current.ownsInput,
       }),
-    [containerRef],
+    [containerRef, view],
   );
   // Losing input (another pane focused, or Settings or Usage over the thread) leaves no
   // hotkey to end a live recording, so it settles into its own draft.
@@ -121,7 +125,7 @@ function isRightCommandTap(event: KeyboardEvent): boolean {
  * intact; metaKey still true on keyup means left ⌘ is held too. Escape is
  * upstream's dictation shortcut's.
  */
-export function installForkDictationHotkey(): () => void {
+export function installForkDictationHotkey(view: Window = window): () => void {
   let armed = false;
   const onKeyDown = (event: KeyboardEvent) => {
     armed = isRightCommandTap(event) && !event.defaultPrevented;
@@ -129,7 +133,7 @@ export function installForkDictationHotkey(): () => void {
   const onKeyUp = (event: KeyboardEvent) => {
     const tapped = armed && isRightCommandTap(event) && !event.metaKey && !event.defaultPrevented;
     armed = false;
-    const target = tapped ? resolveTarget() : undefined;
+    const target = tapped ? resolveTarget(view) : undefined;
     if (!target) return;
     const dictation = target.dictation();
     if (!dictation.isAvailable) return;
@@ -146,16 +150,16 @@ export function installForkDictationHotkey(): () => void {
   const disarm = () => {
     armed = false;
   };
-  window.addEventListener("keydown", onKeyDown, true);
-  window.addEventListener("keyup", onKeyUp, true);
-  window.addEventListener("pointerdown", disarm, true);
-  window.addEventListener("wheel", disarm, { capture: true, passive: true });
-  window.addEventListener("blur", disarm);
+  view.addEventListener("keydown", onKeyDown, true);
+  view.addEventListener("keyup", onKeyUp, true);
+  view.addEventListener("pointerdown", disarm, true);
+  view.addEventListener("wheel", disarm, { capture: true, passive: true });
+  view.addEventListener("blur", disarm);
   return () => {
-    window.removeEventListener("keydown", onKeyDown, true);
-    window.removeEventListener("keyup", onKeyUp, true);
-    window.removeEventListener("pointerdown", disarm, true);
-    window.removeEventListener("wheel", disarm, true);
-    window.removeEventListener("blur", disarm);
+    view.removeEventListener("keydown", onKeyDown, true);
+    view.removeEventListener("keyup", onKeyUp, true);
+    view.removeEventListener("pointerdown", disarm, true);
+    view.removeEventListener("wheel", disarm, true);
+    view.removeEventListener("blur", disarm);
   };
 }

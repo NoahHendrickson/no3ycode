@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard for .fork/customizations.yaml#fork-music-panel. Pins the joins a sync could
  * drop (two channels, the sidebar footer's button and strip) and runs the store against a fake

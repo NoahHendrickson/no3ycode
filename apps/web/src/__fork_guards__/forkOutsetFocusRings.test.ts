@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 // Fork guard — see `.fork/customizations.yaml#fork-outset-focus-rings`.
 // A renamed upstream class, slot or attribute silently brings an inward ring
 // back, so every hook in the sheet's selectors must still appear in source.

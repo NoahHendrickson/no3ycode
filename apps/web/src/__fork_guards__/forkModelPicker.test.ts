@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-model-picker`.
  *
@@ -191,7 +191,7 @@ describe("fork guard: fork-model-picker", () => {
     // later: focusing it from the click races the menu's focus-out check
     // against the removed row and closes the menu.
     expect(content).toMatch(
-      /setShowLegacy\(options\?\.showLegacy \?\? false\);[\s\S]{0,200}?window\.requestAnimationFrame\(focusSearchInput\);\s*window\.setTimeout\(focusSearchInput, 0\);/u,
+      /setShowLegacy\(options\?\.showLegacy \?\? false\);[\s\S]{0,200}?view\.requestAnimationFrame\(focusSearchInput\);\s*view\.setTimeout\(focusSearchInput, 0\);/u,
     );
     // The menu parks focus on the popup after a swap; typing still searches.
     expect(content).toContain("closest<HTMLElement>('[data-slot=\"menu-popup\"]')");
@@ -206,7 +206,9 @@ describe("fork guard: fork-model-picker", () => {
   it("stamps the popup for shortcuts and the wheel lock", () => {
     // Upstream made visibility a mount counter; the content shadow must register with it.
     expect(visibility).toContain("export function registerModelPickerContent");
-    expect(content).toContain("useLayoutEffect(() => registerModelPickerContent(), []);");
+    expect(content).toContain(
+      "useLayoutEffect(() => registerModelPickerContent(view.document), [view]);",
+    );
     expect(content.match(/data-model-picker-content="true"/gu)?.length).toBe(1);
     expect(content.match(/data-fork-model-picker="true"/gu)?.length).toBe(1);
   });
@@ -254,7 +256,7 @@ describe("fork guard: fork-model-picker", () => {
 
   it("keeps ⌘1–9 jumping through the list the user is choosing from", () => {
     expect(content).toContain('const jumpIndex = modelPickerJumpIndexFromCommand(command ?? "");');
-    expect(content).toContain('window.addEventListener("keydown", onWindowKeyDown, true);');
+    expect(content).toContain('view.addEventListener("keydown", onWindowKeyDown, true);');
     expect(content).toMatch(
       /if \(isSearching\) return searchResults;\s*if \(scope === "favorites"\) return favoriteModels;/u,
     );
@@ -314,7 +316,7 @@ describe("fork guard: fork-model-picker", () => {
     // The focus it skipped is paid when the picker closes, unless the close
     // itself moved focus to another control.
     expect(composer).toMatch(
-      /if \(isComposerModelPickerOpen \|\| !composerFocusOwedRef\.current\) return;\s*composerFocusOwedRef\.current = false;[\s\S]*?modelPickerHoldsFocus\(\)\s*\) \{\s*composerEditorRef\.current\?\.focusAtEnd\(\);/u,
+      /if \(isComposerModelPickerOpen \|\| !composerFocusOwedRef\.current\) return;\s*composerFocusOwedRef\.current = false;[\s\S]*?modelPickerHoldsFocus\(active\)\s*\) \{\s*composerEditorRef\.current\?\.focusAtEnd\(\);/u,
     );
     // The editor is Tiptap now (upstream sync 2026-10-02): ProseMirror's
     // selectionToDOM returns unless editorOwnsSelection(view), so an unfocused

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-composer-command-card`. A sync that renames the
  * menu's drawer or layer attributes, or the drawer-inset variable, quietly brings back upstream's

@@ -23,13 +23,17 @@ export function isNo3yInterfaceFont(value: unknown): value is No3yInterfaceFont 
 // The family name lets RCTFont keep an inherited italic or weight (bold inside *italic*); a
 // PostScript name would pin that face. Medium stays a face: chip links pass no weight.
 export const NO3Y_FONT_FAMILIES = {
-  system: { regular: "System", medium: "System", bold: "System" },
+  system: { regular: "System", medium: "System", semibold: "System", bold: "System" },
   cinnabar: {
     regular: "Cinnabar Interface",
     medium: "CinnabarInterface-Medium",
+    semibold: "Cinnabar Interface",
     bold: "Cinnabar Interface",
   },
-} as const satisfies Record<No3yInterfaceFont, Record<"regular" | "medium" | "bold", string>>;
+} as const satisfies Record<
+  No3yInterfaceFont,
+  Record<"regular" | "medium" | "semibold" | "bold", string>
+>;
 
 /** The Swift composer's UIFont(name:) needs a face, not a family; "System" falls back to SF Pro. */
 export const NO3Y_COMPOSER_FONT_FACES = {
@@ -43,6 +47,7 @@ export function no3yInterfaceFontVariables(font: No3yInterfaceFont) {
   return {
     "--font-sans": families.regular,
     "--font-medium": families.medium,
+    "--t3-font-semibold": families.semibold,
     "--font-bold": families.bold,
   };
 }

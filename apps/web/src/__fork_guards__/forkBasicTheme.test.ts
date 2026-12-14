@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-basic-theme`. Basic is the default theme; a lost
  * default, a pre-paint out of step with the sheet, or lost Settings cards each fail here.

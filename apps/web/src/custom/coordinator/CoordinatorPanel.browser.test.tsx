@@ -37,11 +37,6 @@ vi.mock(
   },
 );
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 it("lists a finished child the shell snapshot leaves out", async () => {
   const coordinator = { ...threadWithHistory("coordinator", 1), tags: [FORK_COORDINATOR_TAG] };
   // Settled and idle, so the shell leaves it out and only the coordinator's family read has it.

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#server-local-thread-branch`. */
 
 import * as NodeFS from "node:fs";
@@ -40,7 +40,7 @@ describe("fork guard: server-local-thread-branch", () => {
     expect(hunks).toContain("currentBranch: git.currentBranch");
     expect(hunks).not.toContain("git.localStatus");
     // A reused thread keeps the branch it recorded, so the launch reads nothing.
-    expect(hunks).toContain("input.reuseExistingThread === true\n            ? null");
+    expect(hunks).toMatch(/input\.reuseExistingThread === true\s*\? null/u);
     expect(hunks).toContain("getProjectShellById: projects.getById");
     // Only a worktree actually being made names its own branch; a root or
     // existing-folder launch still gets the live branch.

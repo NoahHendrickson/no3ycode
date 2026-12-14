@@ -159,7 +159,12 @@ vi.mock("./videoAudioSession", () => ({
 }));
 vi.mock("../state/assets", () => ({
   useRefreshAssetUrl: () => audio.refresh,
+  useRefreshAssetUrlSuccess: () => async () => {
+    const url = await audio.refresh();
+    return url === null ? null : { url };
+  },
   useAssetUrlState: () => ({ _tag: "Success", url: "https://example.com/clip.mp4" }),
+  useImageAssetUrlState: () => ({ _tag: "Success", url: "https://example.com/clip.mp4" }),
   assetEnvironment: {},
 }));
 vi.mock("../features/threads/ThreadMarkdownVideo", async (importOriginal) => {
@@ -240,6 +245,9 @@ vi.mock("@legendapp/list/keyboard", () => ({
 vi.mock("react-native-keyboard-controller", () => ({
   KeyboardController: { dismiss: vi.fn() },
 }));
+vi.mock("react-native-nitro-modules", () => ({
+  NitroModules: { hasHybridObject: () => false },
+}));
 vi.mock("@legendapp/list/react-native", () => ({
   useViewabilityAmount: (callback: (token: { sizeVisible: number }) => void) =>
     useEffect(() => callback({ sizeVisible: 1 }), [callback]),
@@ -296,6 +304,7 @@ vi.mock("../native/useOpenPullRequest", () => ({ useOpenPullRequest: () => vi.fn
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 // The no3y live line, Hugeicons and the send rise load native modules shipped as Flow source; the
 // dock is off here.
+vi.mock("../state/linkedThread", () => ({ useLinkedThreadReach: () => null }));
 vi.mock("../../fork/No3yLiveStatusLine", () => ({ No3yLiveStatusLine: () => null }));
 vi.mock("../../fork/HugeIcon", () => ({ HugeIcon: () => null }));
 vi.mock("../../fork/No3ySentBubbleRise", () => ({
@@ -356,6 +365,10 @@ vi.mock("../features/threads/LinkRequestCard", () => ({ LinkRequestCard: () => n
 vi.mock("../features/threads/worktree-setup-card", () => ({}));
 vi.mock("../features/threads/CopyTextButton", () => ({ CopyTextButton: () => null }));
 vi.mock("../features/threads/thread-work-log", () => ({ THREAD_DISCLOSURE_TRANSITION_MS: 100 }));
+vi.mock("../features/threads/thread-subagent-group", () => ({
+  ThreadSubagentGroup: () => null,
+  ThreadSubagentToggle: () => null,
+}));
 vi.mock("../features/threads/CollapsibleUserMessageBody", () => ({
   CollapsibleUserMessageBody: (props: { children: ReactNode }) => props.children,
 }));

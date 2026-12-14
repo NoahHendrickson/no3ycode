@@ -6,8 +6,7 @@
  */
 const MODEL_PICKER_CONTENT_SELECTOR = "[data-model-picker-content]";
 
-export function modelPickerHoldsFocus(): boolean {
-  const active = typeof document === "undefined" ? null : document.activeElement;
+export function modelPickerHoldsFocus(active: Element | null): boolean {
   return Boolean(
     active?.closest?.(MODEL_PICKER_CONTENT_SELECTOR) ??
     active?.querySelector?.(MODEL_PICKER_CONTENT_SELECTOR),

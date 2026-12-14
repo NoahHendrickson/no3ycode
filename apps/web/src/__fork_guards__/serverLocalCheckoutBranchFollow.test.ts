@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 /** Fork guard — see `.fork/customizations.yaml#server-local-checkout-branch-follow`. */
 
 import * as NodeFS from "node:fs";
@@ -60,8 +60,8 @@ describe("fork guard: server-local-checkout-branch-follow", () => {
 
   it("wires the real follower into production only", () => {
     const hunks = readCustomizationHunks(runtimeLayer);
-    expect(hunks).toContain(
-      "ForkLocalCheckoutBranchFollow.layer.pipe(Layer.provide(layerThreadManagementProvided))",
+    expect(hunks.replace(/\s+/gu, "")).toContain(
+      "ForkLocalCheckoutBranchFollow.layer(ThreadManagementService.ThreadManagementService).pipe(Layer.provide(layerThreadManagementProvided)",
     );
     // Elsewhere the reference keeps its no-op default.
     expect(follower).toContain(

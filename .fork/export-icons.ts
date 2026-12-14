@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off
+/// <reference types="node" />
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- standalone Node CLI with no Effect runtime
 /**
  * Renders every fork app-icon raster from the Icon Composer projects in
  * assets/fork, see `.fork/customizations.yaml#fork-app-identity`.

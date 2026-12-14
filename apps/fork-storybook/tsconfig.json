@@ -17,19 +17,13 @@
       "lucide-react": ["../web/src/custom/icons/lucide-hugeicons.tsx"],
       "@pierre/words/core": ["../web/node_modules/@pierre/words/dist/core"],
       "@pierre/words/wasm": ["../web/node_modules/@pierre/words/dist/words.wasm.mjs"]
-    },
-    "plugins": [
-      {
-        "name": "@effect/language-service",
-        "diagnosticSeverity": {
-          "globalDate": "off",
-          "globalConsole": "off",
-          "globalRandom": "off",
-          "globalTimers": "off",
-          "globalFetch": "off"
-        }
-      }
-    ]
+    }
   },
-  "include": [".storybook", "stories", "../web/src/**/*.d.ts", "../web/src/router.ts"]
+  "include": [
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx",
+    "stories",
+    "../web/src/**/*.d.ts",
+    "../web/src/router.ts"
+  ]
 }

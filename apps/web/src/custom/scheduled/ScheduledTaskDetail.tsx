@@ -13,6 +13,7 @@ import {
  * dialog so both doors write the same row; the switch on an existing task
  * flips the server immediately, the way the list's switch does.
  */
+import { T, useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, PlayIcon, Trash2Icon } from "../icons/lucide-hugeicons";
@@ -41,6 +42,7 @@ import {
 import { useRelativeTimeTick } from "./useRelativeTimeTick";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import {
   Select,
@@ -81,6 +83,7 @@ const EMPTY_DRAFT: DraftState = {
   editingId: null,
   title: "",
   prompt: "",
+  gateScript: "",
   enabled: true,
   scheduleMode: "fixed",
   intervalMinutes: "15",
@@ -232,7 +235,10 @@ function TaskDetailForm(props: {
   const environments = useConnectedEnvironments();
   // A new task can target any connected environment; an existing one cannot move.
   const [environmentId, setEnvironmentId] = useState(props.environmentId);
+  const gt = useGT();
   const environment = useEnvironment(environmentId);
+  const offersGateScripts =
+    environment?.serverConfig?.environment.capabilities.scheduledTaskGateScripts === true;
   const allProjects = useProjects();
   const projects = useMemo(
     () => allProjects.filter((project) => project.environmentId === environmentId),
@@ -409,6 +415,7 @@ function TaskDetailForm(props: {
       ...(task ? { id: task.id, requireExisting: true } : { id: newTaskId }),
       title: draft.title.trim(),
       prompt: draft.prompt.trim(),
+      ...(offersGateScripts ? { gateScript: draft.gateScript.trim() || null } : {}),
       enabled: draft.enabled,
       schedule,
       projectId: selectedProjectId as ProjectId,
@@ -579,6 +586,23 @@ function TaskDetailForm(props: {
               model={model}
               disabled={disabled}
             />
+            {offersGateScripts && !isWebhook ? (
+              <div className="space-y-2">
+                <Label htmlFor="scheduled-task-gate">
+                  {gt`Gate script`} ({gt`optional`})
+                </Label>
+                <Input
+                  id="scheduled-task-gate"
+                  value={draft.gateScript}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, gateScript: event.target.value }))
+                  }
+                />
+                <p className="text-sm text-muted-foreground">
+                  <T>Runs before each scheduled run. The agent starts only if it exits 0.</T>
+                </p>
+              </div>
+            ) : null}
             {/* A thread-bound automation posts into that thread; the server unbinds GitHub PR tasks. */}
             {draft.threadId && !draft.githubPrOpened ? null : (
               <div className="flex items-center justify-between gap-4">

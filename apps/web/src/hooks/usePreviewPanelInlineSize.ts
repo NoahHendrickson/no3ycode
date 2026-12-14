@@ -74,13 +74,15 @@ export function usePreviewPanelInlineSize(
   });
   const observeRow = (host: HTMLElement) => {
     const row = container ?? (enabled ? host.parentElement : null) ?? null;
+    // The panel's own window: a thread pop-out has its own width.
+    const view = host.ownerDocument.defaultView ?? window;
     // Ref callbacks run before paint, so the width is clamped without an over-wide
     // flash on mount. Only the derived cap is stored: the row resizes every frame
     // of a sidebar drag, but an unchanged cap skips re-rendering the owner.
     const measure = () => {
       setMaxWidth(
         getPreviewPanelMaxWidth(
-          window.innerWidth,
+          view.innerWidth,
           /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
              The row's other inline panel (a bot's Threads panel, or the right panel) is not room,
              and beside it the conversation keeps 480px. */
@@ -105,7 +107,7 @@ export function usePreviewPanelInlineSize(
         measure();
       });
     };
-    window.addEventListener("resize", onResize);
+    view.addEventListener("resize", onResize);
     const stopObserving = row ? observeResize(row, measure) : undefined;
     /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
        The other panel opening or resizing moves only the conversation column, not the row. */
@@ -113,7 +115,7 @@ export function usePreviewPanelInlineSize(
     const stopObservingChat = chatColumn ? observeResize(chatColumn, measure) : undefined;
     /* fork:end fork-bot-work-threads */
     return () => {
-      window.removeEventListener("resize", onResize);
+      view.removeEventListener("resize", onResize);
       if (frame !== 0) window.cancelAnimationFrame(frame);
       stopObserving?.();
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */

@@ -145,6 +145,7 @@ export function filterPullRequestList<
   query: string,
   localSearchHosts: ReadonlySet<string>,
   connectedEnvironmentIds?: ReadonlySet<string>,
+  coveredRepositories?: ReadonlyMap<string, ReadonlySet<string>>,
 ) {
   const selection = controls.projects ?? [];
   return filterSharedPullRequestList(
@@ -161,6 +162,7 @@ export function filterPullRequestList<
     query,
     localSearchHosts,
     connectedEnvironmentIds,
+    coveredRepositories,
   );
 }
 

@@ -25,7 +25,6 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
 } from "@t3tools/contracts";
-import { buildTemporaryWorktreeBranchName } from "@t3tools/shared/git";
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
 import { setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
 import { no3yCoordinatorResumes, no3yFirstSend } from "../../fork/no3yCoordinatorDelivery";
@@ -50,7 +49,6 @@ import { serializeComposerMessageForServer, uploadedComposerContext } from "../l
 import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
 /* fork:end no3y-media-attachment-no-chip */
 import { prepareTurnAttachments } from "../lib/attachmentUpload";
-import { randomHex } from "../lib/uuid";
 import {
   describeUnavailableModelSelection,
   isModelSelectionUnavailable,
@@ -1272,7 +1270,6 @@ export function createThreadOutboxDelivery(): {
         ...(workspace.repositories === undefined
           ? {}
           : { worktreeRepositories: workspace.repositories }),
-        worktreeBranchName: buildTemporaryWorktreeBranchName(randomHex),
       }),
       /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
     };

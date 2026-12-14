@@ -8,6 +8,7 @@
  * Port upstream effect fixes here first.
  */
 
+import { useOwnerWindow, isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";
@@ -81,6 +82,7 @@ export function useComposerPendingUserInputCard({
   // Number keys 1-9 pick options when focus is outside editable fields, and with a modifier in the
   // composer: multi-select toggles in place, single-select selects. Only the pane that owns window input takes them
   // (focused in a split, not behind Settings or Usage: fork-split-threads).
+  const ownerDocument = useOwnerWindow().document;
   const ownsInput = useOwnsGlobalInput();
   const shortcutOptionCount =
     numberKeys && activeQuestion && !responseDisabled && ownsInput
@@ -93,7 +95,10 @@ export function useComposerPendingUserInputCard({
       const target = event.target;
       if (isInSideChatPane(target)) return;
       let digit: number;
-      if (target instanceof Element && target.closest('[data-testid="composer-editor"]') !== null) {
+      if (
+        isElementOfAnyWindow(target) &&
+        target.closest('[data-testid="composer-editor"]') !== null
+      ) {
         digit = answerBoxShortcutDigit(event);
       } else {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -101,7 +106,7 @@ export function useComposerPendingUserInputCard({
         if (isEditableFocused(target)) return;
         // A digit typed into a menu, dialog or popup stays there, as upstream's panel does.
         if (
-          target instanceof HTMLElement &&
+          isElementOfAnyWindow(target) &&
           target.closest(
             '[role="dialog"], [aria-modal="true"], [role="menu"], [role="combobox"], [data-slot$="popup"]',
           )
@@ -119,9 +124,9 @@ export function useComposerPendingUserInputCard({
       if (event.repeat) return;
       handleOptionSelection(activeQuestion.id, option.value ?? option.label);
     };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [activeQuestion, shortcutOptionCount, handleOptionSelection]);
+    ownerDocument.addEventListener("keydown", handler);
+    return () => ownerDocument.removeEventListener("keydown", handler);
+  }, [ownerDocument, activeQuestion, shortcutOptionCount, handleOptionSelection]);
 
   return {
     progress,

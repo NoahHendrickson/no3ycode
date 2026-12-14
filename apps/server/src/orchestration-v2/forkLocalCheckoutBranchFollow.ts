@@ -37,7 +37,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import * as ThreadManagement from "./ThreadManagementService.ts";
+import type * as ThreadManagement from "./ThreadManagementService.ts";
 
 export interface LocalCheckoutBranchFollowInput {
   readonly threadId: ThreadId;
@@ -118,26 +118,28 @@ export const followLocalCheckoutBranch = Effect.fn("LocalCheckoutBranchFollower.
     ),
 );
 
-export const layer = Layer.effect(
-  LocalCheckoutBranchFollower,
-  Effect.gen(function* () {
-    const threads = yield* ThreadManagement.ThreadManagementService;
-    return LocalCheckoutBranchFollower.of({
-      canFollow: Effect.fn("LocalCheckoutBranchFollower.canFollow")(
-        function* (threadId) {
-          const thread = yield* threads.getThreadShell(threadId);
-          return thread !== null && isSharedCheckoutThread(thread);
-        },
-        Effect.catchCause((cause) =>
-          Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.succeed(false),
+// Resolve the tag in runtimeLayer so run finalization does not import thread management back through worktree restore.
+export const layer = (threadManagement: typeof ThreadManagement.ThreadManagementService) =>
+  Layer.effect(
+    LocalCheckoutBranchFollower,
+    Effect.gen(function* () {
+      const threads = yield* threadManagement;
+      return LocalCheckoutBranchFollower.of({
+        canFollow: Effect.fn("LocalCheckoutBranchFollower.canFollow")(
+          function* (threadId) {
+            const thread = yield* threads.getThreadShell(threadId);
+            return thread !== null && isSharedCheckoutThread(thread);
+          },
+          Effect.catchCause((cause) =>
+            Cause.hasInterruptsOnly(cause) ? Effect.interrupt : Effect.succeed(false),
+          ),
         ),
-      ),
-      follow: Effect.fn("LocalCheckoutBranchFollower.follow")((input) =>
-        followLocalCheckoutBranch(input, {
-          getThreadShell: threads.getThreadShell,
-          dispatch: threads.dispatch,
-        }).pipe(Effect.asVoid),
-      ),
-    });
-  }),
-);
+        follow: Effect.fn("LocalCheckoutBranchFollower.follow")((input) =>
+          followLocalCheckoutBranch(input, {
+            getThreadShell: threads.getThreadShell,
+            dispatch: threads.dispatch,
+          }).pipe(Effect.asVoid),
+        ),
+      });
+    }),
+  );
