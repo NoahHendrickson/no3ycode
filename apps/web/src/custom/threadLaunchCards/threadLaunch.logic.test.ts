@@ -758,11 +758,16 @@ describe("threadRowLiveState", () => {
 
   it("keeps the ready-to-merge card once it showed, while its PR stays open", () => {
     const seen = new Set<string>();
-    const card = (pr: typeof ready, status: Parameters<typeof threadRowTurnOf>[0]) =>
+    const card = (
+      pr: typeof ready,
+      status: Parameters<typeof threadRowTurnOf>[0],
+      settledOverride: "settled" | "active" | null = null,
+    ) =>
       readyCardLink(
         threadRowLiveState(
           {
             pullRequests: [pr],
+            settledOverride,
             branch: null,
             pendingBackgroundTasks: [],
             runtime: { status: "idle" },
@@ -780,6 +785,8 @@ describe("threadRowLiveState", () => {
     // Never read ready: no card.
     expect(card(rerun, "ready")).toBeNull();
     expect(card(ready, "ready")).toBe("https://h/o/r/pull/558");
+    expect(card(ready, "ready", "settled")).toBeNull();
+    expect(card(ready, "ready", "active")).toBe("https://h/o/r/pull/558");
     // A push re-runs its checks while the thread works: the card stays, and Merge waits.
     expect(card(rerun, "working")).toBe("https://h/o/r/pull/558");
     expect(card(link(558, { state: "merged", isDraft: false }), "ready")).toBeNull();

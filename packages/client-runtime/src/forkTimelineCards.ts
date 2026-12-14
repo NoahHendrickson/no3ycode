@@ -287,7 +287,8 @@ function placeCards<
       lines: card.lines.map(({ thread, link, stage }) => ({
         threadRef: thread.ref,
         pr: { host: link.host, repository: link.repository, number: link.number, url: link.url },
-        stage,
+        // Queues keep their dependencies even when a settled thread no longer offers its PR.
+        stage: stage.kind === "ready" && thread.readyCard === null ? { kind: "open" } : stage,
         latestRunId: thread.latestRunId,
       })),
     };

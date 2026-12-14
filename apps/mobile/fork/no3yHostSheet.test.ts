@@ -124,7 +124,7 @@ describe("groupNo3yHostThreads", () => {
     ]);
   });
 
-  it("puts a stopped child whose own PR is ready to merge in Ready to merge, settled or not", () => {
+  it("keeps a settled child out of Ready to merge even when its own PR is ready", () => {
     const pr = (number: number) => ({
       host: "github.com",
       repository: "o/r",
@@ -153,8 +153,9 @@ describe("groupNo3yHostThreads", () => {
     const working = sprintWork("working", { ...running, pullRequests: [pr(4)] } as never);
     expect(groupKeys([ready, settled, asking, working])).toEqual([
       ["input", ["asking"]],
-      ["ready", ["ready", "settled"]],
+      ["ready", ["ready"]],
       ["working", ["working"]],
+      ["settled", ["settled"]],
     ]);
     expect(
       filterNo3yHostThreads(

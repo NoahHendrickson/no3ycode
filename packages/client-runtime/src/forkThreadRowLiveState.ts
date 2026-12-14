@@ -84,7 +84,7 @@ export function threadRowTurnOf(status: "ready" | "waiting" | (string & {}) | nu
 /** A row's live read of its thread: its background work, `ready`, its current PR once that
     reads "Ready to merge" and nothing that can change it runs (the one place that decides it; a PR
     watch or a dev server left up never holds it back), and `open`, its current PR while open;
-    both among the PRs it owns. An archived thread says so and offers no merge. */
+    both among the PRs it owns. Settled and archived threads offer no merge. */
 export function threadRowLiveState(
   thread: {
     readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
@@ -92,6 +92,7 @@ export function threadRowLiveState(
     readonly pendingBackgroundTasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
     readonly runtime: { readonly status: string } | null;
     readonly archivedAt?: string | null;
+    readonly settledOverride?: "settled" | "active" | null;
   } | null,
   turn: ThreadRowTurn,
 ): {
@@ -111,7 +112,9 @@ export function threadRowLiveState(
   // "waiting" is also a turn blocked on a thread wait; only a parked runtime waits on its PR.
   const parked = turn.waiting && thread.runtime?.status === "idle";
   const idle = (turn.settled || parked) && !busy;
-  const current = resolveThreadOwnedCurrentPullRequestLink(thread);
+  // A previously shown card can stay up through `open` alone, even after `ready` clears.
+  const current =
+    thread.settledOverride === "settled" ? null : resolveThreadOwnedCurrentPullRequestLink(thread);
   return {
     activity,
     idle,

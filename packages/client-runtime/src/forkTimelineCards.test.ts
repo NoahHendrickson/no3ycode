@@ -95,6 +95,8 @@ describe("placeForkMergeCards", () => {
     expect(rest).toEqual([]);
     expect(card?.anchorRowId).toBe("row-c");
     expect(card?.lines.map((line) => line.pr.number)).toEqual([1, 2, 3, 4]);
+    expect(card?.lines[0]?.stage).toEqual({ kind: "open" });
+    expect(card?.lines[1]?.stage).toEqual({ kind: "after", number: 1 });
   });
 });
 
