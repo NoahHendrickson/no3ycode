@@ -394,9 +394,10 @@ describe("fork guard: fork-bot-work-threads", () => {
     );
     expect(groups.map((group) => [group.label, ids(group.rows.map((row) => row.thread))])).toEqual([
       ["Needs input", ["ready-asks"]],
-      ["Ready to merge", ["ready", "ready-settled"]],
+      ["Ready to merge", ["ready"]],
       ["Completed", ["failing"]],
       ["Working", ["ready-running"]],
+      ["Settled", ["ready-settled"]],
     ]);
     // The section reads the PR as it stands: a re-run of its checks moves it back out until
     // they pass, and the grouping holds no memory between calls.

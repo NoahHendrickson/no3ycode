@@ -147,8 +147,8 @@ export interface HostChildGroup<Row> {
 
 /** A host's children in HOST_CHILD_GROUP_ORDER's sections, each ordered by `sort`, empty ones
     left out; `classify` reads a child's status the client's own way. A child whose own PR reads
-    ready to merge now (threadRowLiveState) sits in Ready to merge, settled or not (owner,
-    2026-12-02); only Needs input outranks it. A pure read: no memory, so no render order. */
+    ready to merge now (threadRowLiveState) sits in Ready to merge until settled, unless it needs
+    input. A pure read: no memory, so no render order. */
 export function groupHostChildren<T extends HostChildThread, Row extends { readonly thread: T }>(
   threads: ReadonlyArray<T>,
   host: { readonly environmentId: string; readonly threadId: string },

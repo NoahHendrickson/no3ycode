@@ -6047,7 +6047,8 @@
     remembering shown PRs across remounts): a push that re-runs checks, or the thread back at work,
     updates the chip and disables Merge PR rather than taking the card away (owner, 2026-11-29:
     "Showing something and then taking it away is just a bad UX"). It goes when the PR merges or
-    closes, or the thread is archived.
+    closes, or the thread is settled or archived. A settled thread keeps its PR link and any
+    queue dependencies but offers no merge, even if the card was already shown.
     A PR watch is not background work there: a sprint child keeps one on its PR, which on a ready
     PR only waits on the owner's merge (isPullRequestWatchTask; a parked "waiting" runtime with
     only watches left counts as idle).
@@ -8610,10 +8611,10 @@
     by default),
     pinned ones too, empty sections left out,
     one plain line when there is none; a row opens its thread (its rows: fork-sprints).
-    Ready to merge (owner, 2026-12-02) holds a thread whose own PR reads ready now, by the rule
+    Ready to merge holds an unsettled thread whose own PR reads ready now, by the rule
     the ready-to-merge card opens on (client-runtime threadRowLiveState: open, checks passing,
-    mergeable, no changes requested, and the thread stopped), over Completed, Idle and Settled;
-    only Needs input outranks it. Unlike the card, it holds no memory: a re-run of the checks
+    mergeable, no changes requested, and the thread stopped), over Completed and Idle.
+    Settling moves it to Settled even with an open PR. Unlike the card, the group holds no memory: a re-run of the checks
     moves the thread out until they pass, and the grouping stays a pure read of the shells.
     groupHostChildren decides it and names every section (HOST_CHILD_GROUP_LABELS), so the iOS
     sheet follows.
