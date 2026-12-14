@@ -559,7 +559,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(screenHeader).toContain('icon: "ellipsis"');
     // No native bar in a thread: back, title and usage + ⋯ float as glass bubbles over a top fade,
     // and the transcript's top inset is the floating row's.
-    expect(threadHeader).toContain("if (no3yBar) return <No3yThreadHeader");
+    expect(threadHeader).toContain("const bar = no3yBar ?");
+    expect(threadHeader).toContain("<No3yThreadHeader");
+    expect(threadHeader).toContain("items: titleMenu");
     expect(screenHeader).toContain("<NativeStackScreenOptions options={{ headerShown: false }} />");
     expect(screenHeader).toContain("<HeaderHeightContext value={props.draft ? 0 : inset}>");
     expect(threadRoute).toContain("<No3yThreadBarInset draft=");

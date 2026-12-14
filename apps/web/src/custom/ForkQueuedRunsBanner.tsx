@@ -164,10 +164,10 @@ export function ForkQueuedRunsBanner({
   const workflow = projection ? deriveThreadQueueWorkflowState(projection, messages) : null;
   const queued = workflow?.queuedRuns ?? [];
   const activeRun = workflow?.activeRun ?? null;
-  const canSendRun = (freshContext: boolean, stopBlocksPromotion = false) =>
+  const canSendRun = (startsOwnTurn: boolean, stopBlocksPromotion = false) =>
     forkQueuedRunCanSend(
       workflow,
-      { freshContext, stopBlocksPromotion },
+      { freshContext: startsOwnTurn, stopBlocksPromotion },
       props.workspaceMissing === true,
     );
   const canReorder = props.canOperateThread && queued.length > 1;
@@ -180,13 +180,16 @@ export function ForkQueuedRunsBanner({
   const optimisticQueued = forkUnacknowledgedQueuedMessages(projection, props.optimisticMessages);
   const items = [
     ...queued.map(
-      ({ run, text, attachments, context, message, stopBlocksPromotion }, serverIndex) => ({
+      (
+        { run, text, attachments, context, message, startsOwnTurn, stopBlocksPromotion },
+        serverIndex,
+      ) => ({
         key: run.id,
         stopBlocksPromotion,
         sender: queuedSender(message),
         runId: run.id,
         messageId: run.userMessageId,
-        freshContext: run.freshContext === true,
+        startsOwnTurn,
         serverIndex,
         text,
         // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
@@ -213,7 +216,7 @@ export function ForkQueuedRunsBanner({
       sender: null,
       runId: null,
       messageId: null,
-      freshContext: false,
+      startsOwnTurn: false,
       stopBlocksPromotion: false,
       serverIndex: null,
       text: message.text,
@@ -253,10 +256,13 @@ export function ForkQueuedRunsBanner({
 
   // Steers into the running turn, or starts a held queue with this message when idle.
   const sendQueuedMessage = async (queuedRunId: RunId) => {
-    const freshContext = queued.some(
-      ({ run }) => run.id === queuedRunId && run.freshContext === true,
-    );
-    if (!canSendRun(freshContext) || steerInFlightRef.current) return;
+    const entry = queued.find(({ run }) => run.id === queuedRunId);
+    if (
+      !entry ||
+      !canSendRun(entry.startsOwnTurn, entry.stopBlocksPromotion) ||
+      steerInFlightRef.current
+    )
+      return;
     steerInFlightRef.current = true;
     setBusyRunId(queuedRunId);
     const result = workflow?.canSendNow
@@ -294,7 +300,7 @@ export function ForkQueuedRunsBanner({
         !item ||
         item.run.id === props.editingRunId ||
         busyRunId !== null ||
-        !canSendRun(item.run.freshContext === true, item.stopBlocksPromotion)
+        !canSendRun(item.startsOwnTurn, item.stopBlocksPromotion)
       )
         return;
       void sendQueuedMessage(item.run.id);
@@ -306,7 +312,7 @@ export function ForkQueuedRunsBanner({
       // so it cannot fall through to submit the composer draft or insert a line break.
       if (
         next.run.id === props.editingRunId ||
-        !canSendRun(next.run.freshContext === true, next.stopBlocksPromotion)
+        !canSendRun(next.startsOwnTurn, next.stopBlocksPromotion)
       ) {
         return true;
       }
@@ -602,7 +608,7 @@ export function ForkQueuedRunsBanner({
                     ) : (
                       <>
                         {/* A /clear message cannot steer the running turn; like upstream, it offers no send. */}
-                        {item.freshContext && !canSendRun(true) ? null : (
+                        {item.startsOwnTurn && !canSendRun(true) ? null : (
                           <Tooltip>
                             <TooltipTrigger render={<span className="flex shrink-0" />}>
                               <ComposerCardIconButton
@@ -610,7 +616,7 @@ export function ForkQueuedRunsBanner({
                                 disabled={
                                   item.runId === null ||
                                   busyRunId !== null ||
-                                  !canSendRun(item.freshContext, item.stopBlocksPromotion)
+                                  !canSendRun(item.startsOwnTurn, item.stopBlocksPromotion)
                                 }
                                 onClick={() => {
                                   if (item.runId !== null) void sendQueuedMessage(item.runId);
@@ -620,7 +626,7 @@ export function ForkQueuedRunsBanner({
                               </ComposerCardIconButton>
                             </TooltipTrigger>
                             <TooltipPopup>
-                              {!canSendRun(item.freshContext)
+                              {!canSendRun(item.startsOwnTurn)
                                 ? "There is no active run to steer"
                                 : `${workflow?.canSendNow ? "Start a turn with this message" : workflow?.promoteSkipsCompaction ? "Skip compaction and send this message" : "Send as a steer instead"}${item.serverIndex === 0 && props.steerShortcut ? ` (${formatShortcutLabel(props.steerShortcut)})` : ""}`}
                             </TooltipPopup>

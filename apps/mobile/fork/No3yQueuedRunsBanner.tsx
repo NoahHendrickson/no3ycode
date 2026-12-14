@@ -104,7 +104,7 @@ export function No3yQueuedRunsBanner(props: {
   const runCanSend = (entry: (typeof queuedRuns)[number]) =>
     forkQueuedRunCanSend(
       workflow,
-      { freshContext: entry.run.freshContext, stopBlocksPromotion: entry.stopBlocksPromotion },
+      { freshContext: entry.startsOwnTurn, stopBlocksPromotion: entry.stopBlocksPromotion },
       workspaceMissing,
     );
   const sendLabel = workflow?.canSendNow ? "Send now" : "Steer";
@@ -293,7 +293,7 @@ export function No3yQueuedRunsBanner(props: {
                   sender={sender?.label ?? null}
                   isEditing={controls.isEditing}
                   canSend={canSend && controls.canSend}
-                  showSend={canSend}
+                  showSend={canSend && (!entry.startsOwnTurn || runCanSend(entry))}
                   sendLabel={sendLabel}
                   canEdit={controls.canEdit}
                   editHint={editBlockedReason}

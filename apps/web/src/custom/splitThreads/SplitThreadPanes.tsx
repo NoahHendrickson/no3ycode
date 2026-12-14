@@ -20,7 +20,7 @@
  * left pane is the route's thread or, while the route is on the docked thread
  * itself, the last other thread the route showed.
  */
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -39,6 +39,8 @@ import {
 } from "react";
 
 import ChatView from "~/components/ChatView";
+import { PoppedOutThreadState } from "~/components/ThreadPopoutHost";
+import { useThreadPopout } from "~/threadPopoutStore";
 import { BackgroundThreadContext } from "~/components/chat/backgroundThread";
 import { useOpenThreadFamily } from "~/components/ThreadRouteView";
 import type { ChatComposerHandle } from "~/components/chat/ChatComposer";
@@ -271,11 +273,19 @@ const SplitPaneBody = memo(function SplitPaneBody(props: {
     windowAction,
     dockAction,
   };
-  const view =
-    routeView ??
+  const poppedOut = useThreadPopout(
+    routeView == null && props.draftId === null && environmentId !== null && threadId !== null
+      ? scopeThreadRef(environmentId, threadId)
+      : null,
+  );
+  const view = poppedOut ? (
+    <PoppedOutThreadState threadRef={poppedOut.threadRef} />
+  ) : (
+    (routeView ??
     (environmentId === null || threadId === null
       ? null
-      : paneView(environmentId, threadId, props.draftId));
+      : paneView(environmentId, threadId, props.draftId)))
+  );
   const child =
     isValidElement(view) && elementKey !== null ? cloneElement(view, { key: elementKey }) : view;
   return (

@@ -2472,6 +2472,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     unsnoozeThread,
     pinThread,
     confirmAndUnpinThread,
+    setThreadAutoSettle,
     turnThreadIntoProject,
     reorderPinnedThread,
     markThreadUnread,
@@ -2653,6 +2654,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:end fork-chat-mode */
     ],
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- notifications outside React follow the visible sidebar's folder filter
+  useEffect(() => {
+    useUiStateStore
+      .getState()
+      .setSidebarProjectScopeKeys(
+        modePolicy.projectControls ? scopedProjectGroups.map((group) => group.projectKey) : [],
+      );
+  }, [modePolicy.projectControls, scopedProjectGroups]);
   // How many projects the list can show: every project when unscoped, else
   // the scoped ones. Grouping and its unavailable-reason read this.
   const visibleProjectCount =
@@ -4805,6 +4814,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Could not turn thread into a project`,
+                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                }),
+              );
+            }
+            return;
+          }
+          case "auto-settle:enabled":
+          case "auto-settle:disabled": {
+            const result = await setThreadAutoSettle(
+              threadRef,
+              clicked.value === "auto-settle:enabled",
+            );
+            if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+              const error = squashAtomCommandFailure(result);
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: gt`Failed to update auto-settle`,
                   description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
                 }),
               );

@@ -3138,6 +3138,8 @@
     - apps/desktop/src/window/DesktopWindow.test.ts
     - apps/web/src/components/AppSidebarLayout.tsx
     - apps/web/src/components/SidebarStageBackdrop.tsx
+    - apps/web/src/uiStateStore.ts
+    - apps/web/src/uiStateStore.test.ts
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
     # Fenced: SidebarTrigger draws the SidebarSimple glyph open or shut, so the

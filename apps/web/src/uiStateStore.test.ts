@@ -127,6 +127,19 @@ describe("uiStateStore persistence", () => {
     vi.unstubAllGlobals();
   });
 
+  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
+  it("keeps the sidebar filter in the current session", () => {
+    const scope = { sidebarProjectScopeKeys: ["one:/repo/other"] };
+    expect(parsePersistedState(scope).sidebarProjectScopeKeys).toEqual([]);
+    persistState(makeUiState(scope));
+    const saved = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+    expect(saved.sidebarProjectScopeKeys).toEqual([]);
+    expect(saved.sidebarProjectScopeKey).toBeNull();
+  });
+  /* fork:end fork-sidebar-chrome */
+
   it("persists raw UI preferences including thread visit markers", () => {
     const state = makeUiState({
       projectExpandedById: {

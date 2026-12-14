@@ -175,18 +175,21 @@ export function ThreadHeader(props: {
           ...props.no3yThread,
           subtitle: props.subtitle,
           branch: props.gitControls.gitStatus?.refName ?? props.gitControls.currentBranch,
-          menus: [threadMenu ?? null, terminalMenu],
+          menus: [
+            titleMenu.length ? { title: gt`Thread`, icon: "ellipsis", items: titleMenu } : null,
+            threadMenu ?? null,
+            terminalMenu,
+          ],
           openFiles:
             props.hasThreadCwd && props.gitControls.canOpenFiles
               ? props.onOpenFilesInspector
               : null,
         },
   );
-  // The no3y bar floats over the transcript in place of the native bar.
-  if (no3yBar) return <No3yThreadHeader title={props.title} onBack={goBack} bar={no3yBar} />;
-  /* fork:end no3y-mobile-redesign */
-
-  const bar = (
+  const bar = no3yBar ? (
+    <No3yThreadHeader title={props.title} onBack={goBack} bar={no3yBar} />
+  ) : (
+    /* fork:end no3y-mobile-redesign */
     <AppBar
       title={props.title}
       titleMenu={{ items: titleMenu, paneWidth: panes.contentPaneWidth }}
