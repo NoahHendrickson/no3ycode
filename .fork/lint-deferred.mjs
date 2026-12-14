@@ -9,7 +9,7 @@
  */
 
 /** Fork-owned paths where the rules below warn instead of erroring. */
-export const DEFERRED_LINT_SCOPE = [
+const DEFERRED_LINT_SCOPE = [
   "apps/web/src/custom/**",
   "apps/web/src/overrides/**",
   "apps/web/src/__fork_guards__/**",
