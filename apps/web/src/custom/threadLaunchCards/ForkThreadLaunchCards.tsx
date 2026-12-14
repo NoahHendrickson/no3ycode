@@ -19,7 +19,6 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadProvider } from "../forkThreadModel";
-import { ArrowRightIcon } from "../icons/lucide-hugeicons";
 import { ForkThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import type { SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
@@ -131,24 +130,6 @@ function useForkThreadRowModel(
   };
 }
 
-function ConversationThreadRow({
-  selected,
-  ...props
-}: ComponentProps<typeof ForkThreadHookRowView> & { readonly selected: boolean }) {
-  const row = <ForkThreadHookRowView {...props} />;
-  return selected ? (
-    <div
-      aria-current="page"
-      className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-accent"
-    >
-      {row}
-      <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
-    </div>
-  ) : (
-    row
-  );
-}
-
 /** A thread as one hooked row: its provider mark wearing its status, title, its pull requests. */
 export function ForkThreadHookRow(props: {
   readonly threadRef: ScopedThreadRef;
@@ -161,7 +142,7 @@ export function ForkThreadHookRow(props: {
 }) {
   const model = useForkThreadRowModel(props.threadRef, props.fallbackTitle, props.hostRef);
   return (
-    <ConversationThreadRow
+    <ForkThreadHookRowView
       kind={props.kind === "launch" ? "started" : props.kind}
       arm={props.arm}
       chips={model.chips}
@@ -347,13 +328,13 @@ function LaunchedThreadRow(props: {
       <OfferItem
         offer={offer}
         threadRef={props.threadRef}
-        row={<ConversationThreadRow kind="started" arm="down" chips={chips} {...view} />}
+        row={<ForkThreadHookRowView kind="started" arm="down" chips={chips} {...view} />}
       />
     );
   }
   return (
     <RowItem>
-      <ConversationThreadRow kind="started" chips={chips} {...view} />
+      <ForkThreadHookRowView kind="started" chips={chips} {...view} />
     </RowItem>
   );
 }
@@ -421,7 +402,7 @@ function ThreadOfferOrRow(props: {
   const offer = thread?.source.forkNextSteps;
   if (offer === undefined && props.without === "nothing") return null;
   const row = (
-    <ConversationThreadRow
+    <ForkThreadHookRowView
       kind={kind}
       arm={offer === undefined ? "up" : "down"}
       chips={chips}
