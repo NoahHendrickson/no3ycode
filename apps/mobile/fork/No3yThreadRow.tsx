@@ -5,6 +5,7 @@
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
 import type { SidebarV2CardStatusKind, SidebarV2StatusBucket } from "./forkStatusGrouping";
+import { threadModelCopy } from "@t3tools/client-runtime/fork-sprint-threads";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -686,14 +687,19 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
           unread: false,
         })?.label
       : null;
+  const projectStatus =
+    variant !== "projectChild" || statusKind === null
+      ? null
+      : connectionLabel != null
+        ? resolve(connectionLabel)
+        : statusAccessibilityLabel(statusKind);
   const projectActivity =
     variant !== "projectChild" || props.statusSection !== "working"
       ? null
-      : statusKind === "working"
-        ? no3yHostRowActivity(thread, statusKind)
-        : connectionLabel != null
-          ? resolve(connectionLabel)
-          : statusAccessibilityLabel(statusKind);
+      : statusKind === "connection"
+        ? projectStatus
+        : (no3yHostRowActivity(thread, statusKind) ?? projectStatus);
+  const modelReason = variant === "projectChild" ? thread.source.forkModelPick : null;
 
   const rowBody = () => {
     switch (variant) {
@@ -760,7 +766,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
                 {props.snoozeWakeLabelText}
               </Text>
             ) : null}
-            <No3yModelPickInfo reason={thread.source.forkModelPick} palette={palette} />
+            <No3yModelPickInfo reason={modelReason} palette={palette} />
             {trailingMarks}
           </>
         );
@@ -885,16 +891,22 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: {
           variant === "projectChild"
             ? [
                 thread.title,
-                statusKind === null || statusKind === "connection"
-                  ? null
-                  : statusAccessibilityLabel(statusKind),
-                statusKind === "waiting" ? null : projectActivity,
+                projectStatus && projectActivity?.startsWith(projectStatus) ? null : projectStatus,
+                projectActivity,
                 props.snoozeWakeLabelText,
               ]
                 .filter(Boolean)
                 .join(", ")
             : thread.title
         }
+        accessibilityActions={
+          modelReason ? [{ name: "model-reason", label: resolve(threadModelCopy.why) }] : undefined
+        }
+        onAccessibilityAction={(event) => {
+          if (modelReason && event.nativeEvent.actionName === "model-reason") {
+            Dialog.alert(resolve(threadModelCopy.why), modelReason);
+          }
+        }}
         accessibilityState={{ selected }}
         onPress={() => {
           close();
