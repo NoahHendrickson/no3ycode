@@ -1,4 +1,5 @@
 import { mergeProps } from "@base-ui/react/merge-props";
+import { deadlineAfter } from "@t3tools/client-runtime/clock";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -8,14 +9,22 @@ import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { shallow } from "zustand/shallow";
 
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
+import { useNowAfter } from "~/hooks/useDeadline";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
 import { useProject } from "~/state/entities";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { useBotThreadsOpenChild } from "../bots/botThreadsPanelStore";
+import { useBotThreadsPanelOpen } from "../bots/useBotWorkOwner";
+import { EyeOffIcon } from "../icons/lucide-hugeicons";
+import { ThreadRowActionCell, ThreadRowPinnedMark } from "../ThreadRowActionCell";
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadModel } from "../forkThreadModel";
@@ -46,6 +55,7 @@ export interface SprintListDetails {
   readonly tile: ReactNode;
   readonly fold: ReactNode;
   readonly childActive: boolean;
+  readonly childrenVisible: boolean;
 }
 
 interface ListProps {
@@ -57,7 +67,15 @@ interface ListProps {
   readonly renderSprint: (sprint: EnvironmentThreadShell, details: SprintListDetails) => ReactNode;
 }
 
+const IDLE_GRACE_MS = 10 * 60_000;
+const Choices = Schema.Record(Schema.String, Schema.Literals(["pinned", "hidden"]));
+type Choices = typeof Choices.Type;
+type Choose = (key: string, choice: Choices[string] | null) => void;
+const NO_CHOICES: Choices = {};
+
 interface SprintThreadRow {
+  readonly pinned: boolean;
+  readonly canHide: boolean;
   readonly thread: EnvironmentThreadShell;
   readonly topStatus: SidebarV2CardTopStatus;
 }
@@ -66,7 +84,14 @@ export function sprintThreadLists(
   sprints: readonly EnvironmentThreadShell[],
   threads: readonly EnvironmentThreadShell[],
   localVisits: Readonly<Record<string, string>>,
+  openKey: string | null,
+  choices: Choices,
+  previous: ReadonlyMap<string, number>,
+  expiredThrough: number,
 ) {
+  const visibleUntil = new Map<string, number>();
+  const restored: string[] = [];
+  let nextExpiry = Infinity;
   const lists = new Map<string, SprintThreadRow[]>();
   for (const sprint of sprints) lists.set(scopedThreadKey(refOf(sprint)), []);
   for (const thread of threads) {
@@ -76,18 +101,40 @@ export function sprintThreadLists(
     const rows = lists.get(scopedThreadKey(parent));
     if (!rows) continue;
     const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
-    if (sidebarV2StatusBucketForKind(kind) !== "idle") rows.push({ thread, topStatus });
+    const key = scopedThreadKey(refOf(thread));
+    const keep = key === openKey || sidebarV2StatusBucketForKind(kind) !== "idle";
+    const pinned = choices[key] === "pinned";
+    if (choices[key] === "hidden") {
+      if (!keep) continue;
+      restored.push(key);
+    }
+    // An open or busy row has no deadline. Leaving either state starts one full window.
+    let until = Infinity;
+    if (!keep) {
+      const before = previous.get(key);
+      const completedAt = thread.latestRun?.completedAt;
+      until =
+        before === Infinity
+          ? deadlineAfter(IDLE_GRACE_MS)
+          : (before ?? (completedAt ? Date.parse(completedAt) + IDLE_GRACE_MS : 0));
+      if (until >= expiredThrough) nextExpiry = Math.min(nextExpiry, until + 1);
+      else if (!pinned) continue;
+    }
+    visibleUntil.set(key, until);
+    rows.push({ thread, topStatus, pinned, canHide: !keep && !pinned });
   }
   for (const rows of lists.values()) {
     rows.sort(({ thread: a }, { thread: b }) =>
       (b.latestUserMessageAt ?? b.updatedAt).localeCompare(a.latestUserMessageAt ?? a.updatedAt),
     );
   }
-  return lists;
+  return { lists, visibleUntil, nextExpiry, restored };
 }
 
 export function SidebarV2SprintList(
   props: ListProps & {
+    readonly foldedRows: ReactNode;
+    readonly openThreadKey: string | null;
     readonly sprints: readonly EnvironmentThreadShell[];
     readonly threads: readonly EnvironmentThreadShell[];
   },
@@ -97,12 +144,57 @@ export function SidebarV2SprintList(
     isKey,
   );
   const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
-  const lists = sprintThreadLists(props.sprints, props.threads, localVisits);
+  const [choices, setChoices] = useLocalStorage(
+    "t3code:fork:sidebar-v2-project-threads:v1",
+    NO_CHOICES,
+    Choices,
+  );
+  const [previous, setPrevious] = useState(() => ({
+    visibleUntil: new Map<string, number>(),
+    nextExpiry: Infinity,
+  }));
+  const owner = props.sprints.find(
+    (sprint) => scopedThreadKey(refOf(sprint)) === props.openThreadKey,
+  );
+  const panelOpen = useBotThreadsPanelOpen(owner ? refOf(owner) : null);
+  const panelChild = useBotThreadsOpenChild(props.openThreadKey ?? "");
+  const expiredThrough = useNowAfter(previous.nextExpiry);
+  const { lists, visibleUntil, nextExpiry, restored } = sprintThreadLists(
+    props.sprints,
+    props.threads,
+    localVisits,
+    panelOpen && panelChild ? scopedThreadKey(panelChild) : props.openThreadKey,
+    choices,
+    previous.visibleUntil,
+    expiredThrough,
+  );
+  if (!shallow(previous.visibleUntil, visibleUntil) || previous.nextExpiry !== nextExpiry) {
+    setPrevious({ visibleUntil, nextExpiry });
+  }
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a wake clears the device's saved hide, including in other tabs
+  useEffect(() => {
+    if (restored.length === 0) return;
+    setChoices((current) => {
+      const next = { ...current };
+      for (const key of restored) if (next[key] === "hidden") delete next[key];
+      return next;
+    });
+  }, [restored, setChoices]);
+  const choose: Choose = (key, choice) => {
+    setChoices((current) => {
+      const next = { ...current };
+      if (choice === null) delete next[key];
+      else next[key] = choice;
+      return next;
+    });
+  };
+  if (props.foldedRows !== null) return props.foldedRows;
   return props.sprints.map((sprint, index) => {
     const key = scopedThreadKey(refOf(sprint));
     return (
       <SprintWithThreads
         key={key}
+        choose={choose}
         sprint={sprint}
         rows={lists.get(key) ?? []}
         collapsed={collapsed.has(key)}
@@ -121,6 +213,7 @@ export function SidebarV2SprintList(
 
 function SprintWithThreads(
   props: ListProps & {
+    readonly choose: Choose;
     readonly sprint: EnvironmentThreadShell;
     readonly rows: readonly SprintThreadRow[];
     readonly collapsed: boolean;
@@ -155,9 +248,11 @@ function SprintWithThreads(
           </SidebarV2IconButton>
         ),
         childActive,
+        childrenVisible: !collapsed && rows.length > 0,
       })}
       {collapsed ? null : (
         <SprintChildren
+          choose={props.choose}
           host={refOf(sprint)}
           rows={rows}
           hasNextProject={props.hasNextProject}
@@ -174,6 +269,7 @@ function SprintWithThreads(
 
 function SprintChildren(
   props: Pick<ListProps, "compact" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"> & {
+    readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
     readonly hasNextProject: boolean;
@@ -186,7 +282,8 @@ function SprintChildren(
         data-fork-sprint-children=""
         className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
       >
-        {props.rows.map(({ thread, topStatus }) => {
+        {props.rows.map((row) => {
+          const { thread } = row;
           const key = scopedThreadKey(refOf(thread));
           const active = key === props.activeThreadKey;
           return (
@@ -197,8 +294,8 @@ function SprintChildren(
               ref={active ? (row) => props.revealRef(row, scopedThreadKey(props.host)) : undefined}
             >
               <SprintChild
-                thread={thread}
-                topStatus={topStatus}
+                {...row}
+                choose={props.choose}
                 compact={props.compact}
                 active={active}
                 onOpen={props.onOpen}
@@ -214,9 +311,11 @@ function SprintChildren(
 function SprintChild(
   props: Pick<ListProps, "compact" | "onOpen"> &
     SprintThreadRow & {
+      readonly choose: Choose;
       readonly active: boolean;
     },
 ) {
+  const gt = useGT();
   const { thread } = props;
   const ref = refOf(thread);
   const model = useForkThreadModel(thread);
@@ -235,8 +334,7 @@ function SprintChild(
     false,
   );
   return (
-    <button
-      type="button"
+    <div
       data-fork-thread-row=""
       className={cn(
         threadRowSurfaceClassName({
@@ -245,18 +343,10 @@ function SprintChild(
           recedes,
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
-        "flex items-center focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "flex items-center",
       )}
-      {...mergeProps<"button">(prefetch, hover ?? {})}
+      {...mergeProps<"div">(prefetch, hover ?? {})}
       aria-current={props.active ? "page" : undefined}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        props.onOpen(ref);
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
-      }}
     >
       <span
         className={cn(
@@ -269,28 +359,73 @@ function SprintChild(
             : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
         )}
       >
-        <span className="flex size-3 shrink-0 items-center justify-center">
-          <ForkThreadProviderMark provider={model} size="xs" />
-        </span>
-        <span
-          className={cn("flex min-w-0 flex-1 flex-col", SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap)}
-        >
-          <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
-            {thread.title}
-          </span>
-          {props.compact ? null : (
-            <span
-              data-fork-thread-card-meta=""
-              className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
-            >
-              <ThreadCardProjectModel
-                projectTitle={project?.title ?? null}
-                projectTitleHidden={false}
-                modelLabel={model.label}
-              />
-            </span>
+        <button
+          type="button"
+          aria-current={props.active ? "page" : undefined}
+          className={cn(
+            "flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
+            SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
           )}
-        </span>
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            props.onOpen(ref);
+          }}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
+          }}
+        >
+          <span className="flex size-3 shrink-0 items-center justify-center">
+            <ForkThreadProviderMark provider={model} size="xs" />
+          </span>
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 flex-col",
+              SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
+            )}
+          >
+            <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
+              {thread.title}
+            </span>
+            {props.compact ? null : (
+              <span
+                data-fork-thread-card-meta=""
+                className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
+              >
+                <ThreadCardProjectModel
+                  projectTitle={project?.title ?? null}
+                  projectTitleHidden={false}
+                  modelLabel={model.label}
+                />
+              </span>
+            )}
+          </span>
+        </button>
+        {props.pinned ? (
+          <span className="relative inline-flex shrink-0">
+            <ThreadRowPinnedMark onUnpin={() => props.choose(key, null)} />
+          </span>
+        ) : (
+          <ThreadRowActionCell
+            data-fork-thread-card-actions=""
+            className="relative -my-1"
+            reveal="v2-row"
+            open={false}
+            onPin={() => props.choose(key, "pinned")}
+            snooze={null}
+            onSettle={null}
+          >
+            {props.canHide ? (
+              <SidebarV2IconButton
+                aria-label={gt`Hide`}
+                title={gt`Hide`}
+                onClick={() => props.choose(key, "hidden")}
+              >
+                <EyeOffIcon className="size-3" />
+              </SidebarV2IconButton>
+            ) : null}
+          </ThreadRowActionCell>
+        )}
         <span
           className={cn(
             "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
@@ -301,6 +436,6 @@ function SprintChild(
           <SidebarV2StatusMark status={props.topStatus} seed={key} />
         </span>
       </span>
-    </button>
+    </div>
   );
 }

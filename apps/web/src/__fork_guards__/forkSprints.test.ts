@@ -22,7 +22,7 @@ import {
   withSprintThreadModel,
 } from "@t3tools/client-runtime/fork-sprint-threads";
 import { ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import { isListedSprint } from "../custom/bots/botThreads";
@@ -142,7 +142,7 @@ describe("fork guard: fork-sprints", () => {
     expect(seededFile("CLAUDE.md")).toContain("as `modelPool`");
   });
 
-  it("lists only active, blocked or unread direct project threads in activity order", () => {
+  it("lists active, blocked or unread direct project threads in activity order", () => {
     const running = { ...sprintWork, remoteWorking: true, updatedAt: "2026-12-03T10:00:00Z" };
     const asking = {
       ...tagged("ask", ["bot-work:sprint"]),
@@ -171,10 +171,14 @@ describe("fork guard: fork-sprints", () => {
         parentThreadId: asking.id,
       },
     };
-    const lists = sprintThreadLists(
+    const { lists } = sprintThreadLists(
       [sprint],
       [asking, nested, read, { ...running, archivedAt: running.updatedAt }, unread, running],
       {},
+      null,
+      {},
+      new Map(),
+      Date.parse("2026-12-04T00:00:00Z"),
     );
     expect(lists.get("environment-test:sprint")?.map((row) => row.thread)).toEqual([
       running,
@@ -188,6 +192,80 @@ describe("fork guard: fork-sprints", () => {
     expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
     expect(list).toContain("threadCardTitleClassName(");
     expect(list).toContain("threadRowSurfaceClassName(");
+  });
+
+  it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {
+    const key = "environment-test:sprint-fix";
+    const start = Date.parse("2026-12-13T10:00:00Z");
+    using clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    let previous = new Map<string, number>();
+    const step = (elapsed: number, open: boolean, working = false) => {
+      clock.mockReturnValue(start + elapsed);
+      const result = sprintThreadLists(
+        [sprint],
+        [{ ...sprintWork, remoteWorking: working }],
+        {},
+        open ? key : null,
+        {},
+        previous,
+        start + elapsed,
+      );
+      previous = result.visibleUntil;
+      return result.lists.get("environment-test:sprint")?.[0];
+    };
+    expect(step(0, false)).toBeUndefined();
+    expect(step(0, false, true)?.canHide).toBe(false);
+    expect(step(1000, false)?.canHide).toBe(true);
+    expect(step(601_000, false)).toBeDefined();
+    expect(step(601_001, false)).toBeUndefined();
+    expect(step(700_000, true)?.canHide).toBe(false);
+    expect(step(1_500_000, true)).toBeDefined();
+    expect(step(1_600_000, false)?.canHide).toBe(true);
+    expect(step(2_200_000, false)).toBeDefined();
+    expect(step(2_200_001, false)).toBeUndefined();
+  });
+
+  it("keeps project pins and restores a hidden row on opening, activity, input or unread results", () => {
+    const key = "environment-test:sprint-fix";
+    const completedAt = "2026-12-13T10:00:00Z";
+    const now = Date.parse(completedAt);
+    const idle = {
+      ...sprintWork,
+      latestRun: {
+        runId: RunId.make("done"),
+        status: "completed" as const,
+        requestedAt: null,
+        startedAt: null,
+        completedAt,
+        assistantMessageId: null,
+      },
+      lastVisitedAt: completedAt,
+    };
+    const show = (thread: Thread, choice: "pinned" | "hidden" | null, open = false, elapsed = 0) =>
+      sprintThreadLists(
+        [sprint],
+        [thread],
+        {},
+        open ? key : null,
+        choice ? { [key]: choice } : {},
+        new Map(),
+        now + elapsed,
+      );
+    expect(
+      show(idle, "pinned", false, 900_000).lists.get("environment-test:sprint")?.[0],
+    ).toMatchObject({ pinned: true, canHide: false });
+    expect(show(idle, null, false, 900_000).visibleUntil.has(key)).toBe(false);
+    expect(show(idle, null).visibleUntil.has(key)).toBe(true);
+    expect(show(idle, "hidden").visibleUntil.has(key)).toBe(false);
+    for (const result of [
+      show(idle, "hidden", true),
+      show({ ...idle, remoteWorking: true }, "hidden"),
+      show({ ...idle, hasPendingUserInput: true }, "hidden"),
+      show({ ...idle, lastVisitedAt: "2026-12-13T09:59:00Z" }, "hidden"),
+    ]) {
+      expect(result.restored).toEqual([key]);
+      expect(result.visibleUntil.has(key)).toBe(true);
+    }
   });
 
   it("lists sprints in their own section, and nothing else there", () => {

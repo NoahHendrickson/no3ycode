@@ -1218,6 +1218,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(props.isActive);
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   const isCurrent = props.isActive && !props.sprintList?.childActive;
+  const showCardStatus = !props.sprintList?.childrenVisible;
   /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
@@ -2259,22 +2260,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   marks inside keep their own sizes and centre in it.
                   pointer-events-none: a mark is never a target, and it must
                   never hit-test above the actions. */}
-              <span
-                className={cn(
-                  "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-                  SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-                  /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
-                  cardStatusClassName,
-                  /* fork:end sidebar-v2-thread-cards */
-                  isSwept && "hidden",
-                )}
-              >
-                <SidebarV2StatusMark
-                  status={topStatus}
-                  seed={threadKey}
-                  idle={showDiscardDraft ? "draft" : "dot"}
-                />
-              </span>
+              {showCardStatus ? (
+                <span
+                  className={cn(
+                    "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+                    SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+                    /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
+                    cardStatusClassName,
+                    /* fork:end sidebar-v2-thread-cards */
+                    isSwept && "hidden",
+                  )}
+                >
+                  <SidebarV2StatusMark
+                    status={topStatus}
+                    seed={threadKey}
+                    idle={showDiscardDraft ? "draft" : "dot"}
+                  />
+                </span>
+              ) : null}
               {/* fork:end sidebar-v2-card-rows */}
               {isSwept ? sweepBadge : null}
             </span>
@@ -5579,12 +5582,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           onContextMenu={handleThreadContextMenu}
         />
       ) : /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-      showSprintThreads && !sprintsSectionCollapsed ? (
+      showSprintThreads ? (
         <SidebarV2SprintList
-          sprints={visibleSprints}
-          threads={threads}
+          sprints={sprintThreads}
           compact={compactCards}
+          foldedRows={
+            sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
+          }
+          threads={threads}
           rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
+          openThreadKey={sprintChildKey}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
