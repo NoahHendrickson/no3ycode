@@ -3346,6 +3346,7 @@
     its peek sheet.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkAutomationAttribution.testkit.ts
     - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - apps/web/src/custom/scheduledRunsOffSidebar.ts
     - apps/web/src/custom/scheduledRunActivity.ts
