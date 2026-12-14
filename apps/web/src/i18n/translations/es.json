@@ -8087,6 +8087,7 @@
   "d8110806b37e275e": "No se pudo crear el hilo",
   "d83ad0e030e11756": "Proyecto creado",
   "34a59f5a86403a52": "No se pudo convertir el hilo en un proyecto",
+  "47ceb9578c6420dc": "No se pudo actualizar la resolución automática",
   "d496164500ab1b6d": "Ruta no disponible",
   "aed3c03f29d8a756": "Este hilo no tiene una ruta de espacio de trabajo para copiar.",
   "4bc62b1c19ddcfc8": ["¿Archivar el hilo \"", ["title"], "\"?"],
@@ -8972,6 +8973,8 @@
   ],
   "f2b995a78c426a3c": ["Prompts en el stash: ", ["count"], ". Abrir stash."],
   "fdef2f64c0315320": "Stash",
+  "16a1e54931107639": [["label"], " limit: ", ["used"], "% used. Show usage limits"],
+  "c2d56c9fde34455d": [["label"], " limit: ", ["remaining"], "% left. Show usage limits"],
   "053874d81eaeaa89": "Límites de uso",
   "255a537ab23ddd2d": "Este hilo ya no está disponible.",
   "8e87a705b94895b2": "En curso",
@@ -9163,7 +9166,6 @@
   "540d71acaee1e158": "T3 Code no pudo abrir un hilo nuevo.",
   "6e01e12de3f3f856": "Esta máquina no puede iniciar hilos sin un proyecto.",
   "2154e532c4f5d9e7": "Iniciando el análisis…",
-  "47ceb9578c6420dc": "No se pudo actualizar la resolución automática",
   "73a5d7d37a9886ae": "Acciones del hilo no disponibles",
   "26510fdbb3f18bcb": "Este hilo aún no se ha cargado.",
   "bc7f37aa902e403d": "No se puede archivar mientras el proveedor está activo.",
@@ -11457,6 +11459,7 @@
     ["scriptName"],
     ". Mostrar el progreso."
   ],
+  "90e4f528f3f30fc2": "Trabajando...",
   "ff6edf13509031be": "Configurando el worktree…",
   "eb06160a98c4dd18": [
     "Trabajando durante ",
@@ -11465,7 +11468,6 @@
       "i": 1
     }
   ],
-  "90e4f528f3f30fc2": "Trabajando...",
   "6f4b0e797341e214": "Configuración en segundo plano",
   "e81927b01b8b505c": [
     "Compactando durante ",
@@ -23568,11 +23570,14 @@
   "542b6cc324265cb6": "Via",
   "d842db45f35ec58e": "Resets",
   "e686e0ac1986b577": "Even pace",
+  "0ebb54b8a3a6d5ad": [["used"], "% used by now"],
   "9915572f1f5d2fac": [["timeLeft"], "% left by now"],
   "1c882890d60a10ff": "Restores",
   "978ddc74c8ebe025": ["+", ["percent"], "% of pool"],
   "1d276746d73a51bd": "Using reset credit…",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% used"],
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
+  "8df7cab528d61531": "used",
   "a00e74aaa421c524": "left",
   "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account."

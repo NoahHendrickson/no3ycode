@@ -103,7 +103,14 @@ export function no3yFeedStatusCoverage(upstreamCoverage: number, no3yLayout: boo
 
 type UpstreamProps = ComponentProps<typeof FloatingWorkingControl>;
 
+export function useNo3yPillAgents(detailRef: ScopedThreadRef | null) {
+  const turn = useThreadTurnSubagents(detailRef);
+  const agents = resolveSubagentPillSegment(turn, useMessages());
+  return agents === null || turn === null ? null : { agents, turn };
+}
+
 interface No3yPillExtras {
+  readonly pillAgents: ReturnType<typeof useNo3yPillAgents>;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly backgroundWork: PendingBackgroundWorkPresentation | null;
@@ -139,6 +146,7 @@ export function No3yStatusPillSwap(
       threadId={props.threadId}
       backgroundWork={props.backgroundWork}
       detailRef={props.detailRef}
+      pillAgents={props.pillAgents}
       no3yStatus={props.no3yStatus}
       thread={props.thread}
       pullRequest={props.pullRequest}
@@ -156,8 +164,8 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   const palette = flatGlassPalette(themeAppearance);
   const threadRef = { environmentId: props.environmentId, threadId: props.threadId };
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
-  const turn = useThreadTurnSubagents(props.detailRef);
-  const agents = resolveSubagentPillSegment(turn, useMessages());
+  const agents = props.pillAgents?.agents ?? null;
+  const turn = props.pillAgents?.turn ?? null;
   const onOpenAgents = () => navigation.navigate("ThreadAgents", threadRef);
   const childInputs = useChildThreadInputs(threadRef);
   const status = props.no3yStatus;

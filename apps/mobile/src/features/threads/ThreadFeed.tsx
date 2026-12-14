@@ -2454,11 +2454,13 @@ function renderFeedEntry(
             <View className="flex-1" />
           ) : (
             /* fork:end no3y-mobile-redesign */
-            <RunFoldWorking
-              environmentId={props.environmentId}
-              startedAt={entry.workingSince}
-              rowSizing={props.workRowSizing}
-            />
+            <View className="min-h-11 min-w-0 flex-1 flex-row items-center">
+              <RunFoldWorking
+                environmentId={props.environmentId}
+                startedAt={entry.workingSince}
+                rowSizing={props.workRowSizing}
+              />
+            </View>
           )
         ) : (
           <RunFoldButton

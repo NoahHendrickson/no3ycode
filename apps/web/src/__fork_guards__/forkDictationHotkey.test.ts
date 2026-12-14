@@ -56,6 +56,7 @@ function setup(canStart = true) {
   cleanups.push(installForkDictationHotkey());
   cleanups.push(
     registerForkDictationTarget({
+      view: window,
       dictation,
       canStart: () => canStart,
       contains: () => false,
@@ -66,8 +67,8 @@ function setup(canStart = true) {
 
 beforeEach(() => {
   cleanups = [];
-  vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("document", { activeElement: null });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { document }));
   vi.stubGlobal(
     "KeyboardEvent",
     class extends Event {
@@ -121,11 +122,43 @@ describe("fork dictation hotkey", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
+  it("keeps right Command taps and live sessions in their owner window", () => {
+    setup();
+    const popout = Object.assign(new EventTarget(), {
+      document: { activeElement: null },
+    }) as unknown as Window;
+    const popoutStart = vi.fn();
+    const popoutStop = vi.fn();
+    cleanups.push(installForkDictationHotkey(popout));
+    cleanups.push(
+      registerForkDictationTarget({
+        view: popout,
+        dictation: () => ({
+          ...dictation(),
+          blocksSubmission: false,
+          start: popoutStart,
+          stop: popoutStop,
+        }),
+        canStart: () => true,
+        contains: () => true,
+        ownsInput: () => true,
+      }),
+    );
+    tapRightCommand();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(popoutStart).not.toHaveBeenCalled();
+    popout.dispatchEvent(new KeyboardEvent("keydown", { code: "MetaRight", metaKey: true }));
+    popout.dispatchEvent(new KeyboardEvent("keyup", { code: "MetaRight" }));
+    expect(popoutStart).toHaveBeenCalledTimes(1);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
   it("starts in the composer holding focus over the pane that owns window input", () => {
     setup();
     const focusedStart = vi.fn();
     cleanups.push(
       registerForkDictationTarget({
+        view: window,
         dictation: () => ({ ...dictation(), start: focusedStart }),
         canStart: () => true,
         contains: () => true,

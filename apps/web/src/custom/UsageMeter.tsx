@@ -2,7 +2,11 @@
  * Limit meters toned by share left (success >= 50%, amber >= 20%, red below).
  * Shared by the Usage view and the composer's quota ring / drawer.
  */
+import { usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
+import { createContext, use } from "react";
 import { cn } from "~/lib/utils";
+
+export const UsageShowUsedContext = createContext(false);
 
 function toneClassName(remaining: number): string {
   if (remaining >= 50) return "text-success";
@@ -15,6 +19,7 @@ export function UsageMeter(props: {
   readonly className?: string;
   readonly fillClassName?: string;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   return (
     <span className={cn("relative block overflow-hidden rounded-full bg-muted", props.className)}>
       {props.remaining === null ? null : (
@@ -25,7 +30,9 @@ export function UsageMeter(props: {
             toneClassName(props.remaining),
             props.fillClassName,
           )}
-          style={{ width: `${props.remaining}%` }}
+          style={{
+            width: `${usageLimitDisplayPercent(props.remaining, showUsed)}%`,
+          }}
         />
       )}
     </span>
@@ -38,7 +45,9 @@ export function UsageCircleMeter(props: {
   readonly remaining: number | null;
   readonly className?: string;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   const clamped = props.remaining === null ? null : Math.max(0, Math.min(100, props.remaining));
+  const displayed = clamped === null ? 0 : usageLimitDisplayPercent(clamped, showUsed);
   return (
     <svg
       aria-hidden
@@ -53,7 +62,7 @@ export function UsageCircleMeter(props: {
         strokeWidth="2.667"
         className="stroke-current/25"
       />
-      {clamped !== null && clamped > 0 ? (
+      {clamped !== null && displayed > 0 ? (
         <circle
           cx="8"
           cy="8"
@@ -62,7 +71,7 @@ export function UsageCircleMeter(props: {
           strokeWidth="2.667"
           pathLength={100}
           strokeDasharray="100"
-          strokeDashoffset={100 - clamped}
+          strokeDashoffset={100 - displayed}
           strokeLinecap="round"
           className={cn(
             "stroke-current transition-[stroke-dashoffset,color] duration-200 ease-out motion-reduce:transition-none",

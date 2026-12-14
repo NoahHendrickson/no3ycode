@@ -316,7 +316,7 @@ describe("fork guard: fork-model-picker", () => {
     // The focus it skipped is paid when the picker closes, unless the close
     // itself moved focus to another control.
     expect(composer).toMatch(
-      /if \(isComposerModelPickerOpen \|\| !composerFocusOwedRef\.current\) return;\s*composerFocusOwedRef\.current = false;[\s\S]*?modelPickerHoldsFocus\(\)\s*\) \{\s*composerEditorRef\.current\?\.focusAtEnd\(\);/u,
+      /if \(isComposerModelPickerOpen \|\| !composerFocusOwedRef\.current\) return;\s*composerFocusOwedRef\.current = false;[\s\S]*?modelPickerHoldsFocus\(active\)\s*\) \{\s*composerEditorRef\.current\?\.focusAtEnd\(\);/u,
     );
     // The editor is Tiptap now (upstream sync 2026-10-02): ProseMirror's
     // selectionToDOM returns unless editorOwnsSelection(view), so an unfocused

@@ -8145,6 +8145,7 @@
   "d8110806b37e275e": "Thread konnte nicht erstellt werden",
   "d83ad0e030e11756": "Projekt erstellt",
   "34a59f5a86403a52": "Thread konnte nicht in ein Projekt umgewandelt werden",
+  "47ceb9578c6420dc": "Automatisches Erledigen konnte nicht aktualisiert werden",
   "d496164500ab1b6d": "Pfad nicht verfügbar",
   "aed3c03f29d8a756": "Dieser Thread hat keinen Arbeitsbereichspfad zum Kopieren.",
   "4bc62b1c19ddcfc8": ["Thread „", ["title"], "“ archivieren?"],
@@ -9033,6 +9034,8 @@
   ],
   "f2b995a78c426a3c": ["Abgelegte Prompts: ", ["count"], ". Ablage öffnen."],
   "fdef2f64c0315320": "Ablage",
+  "16a1e54931107639": [["label"], " limit: ", ["used"], "% used. Show usage limits"],
+  "c2d56c9fde34455d": [["label"], " limit: ", ["remaining"], "% left. Show usage limits"],
   "053874d81eaeaa89": "Nutzungslimits",
   "255a537ab23ddd2d": "Dieser Thread ist nicht mehr verfügbar.",
   "8e87a705b94895b2": "Läuft",
@@ -9243,7 +9246,6 @@
   "540d71acaee1e158": "T3 Code konnte keinen neuen Thread öffnen.",
   "6e01e12de3f3f856": "Dieser Rechner kann keine Threads ohne Projekt starten.",
   "2154e532c4f5d9e7": "Einordnung wird gestartet…",
-  "47ceb9578c6420dc": "Automatisches Erledigen konnte nicht aktualisiert werden",
   "73a5d7d37a9886ae": "Thread-Aktionen nicht verfügbar",
   "26510fdbb3f18bcb": "Dieser Thread wurde noch nicht geladen.",
   "bc7f37aa902e403d": "Archivieren ist nicht möglich, während der Anbieter aktiv ist.",
@@ -11578,6 +11580,7 @@
     ["scriptName"],
     ". Fortschritt anzeigen."
   ],
+  "90e4f528f3f30fc2": "Arbeitet...",
   "ff6edf13509031be": "Worktree wird eingerichtet…",
   "eb06160a98c4dd18": [
     "Arbeitet seit ",
@@ -11586,7 +11589,6 @@
       "i": 1
     }
   ],
-  "90e4f528f3f30fc2": "Arbeitet...",
   "6f4b0e797341e214": "Einrichtung im Hintergrund",
   "e81927b01b8b505c": [
     "Komprimiert seit ",
@@ -23639,11 +23641,14 @@
   "542b6cc324265cb6": "Via",
   "d842db45f35ec58e": "Resets",
   "e686e0ac1986b577": "Even pace",
+  "0ebb54b8a3a6d5ad": [["used"], "% used by now"],
   "9915572f1f5d2fac": [["timeLeft"], "% left by now"],
   "1c882890d60a10ff": "Restores",
   "978ddc74c8ebe025": ["+", ["percent"], "% of pool"],
   "1d276746d73a51bd": "Using reset credit…",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% used"],
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
+  "8df7cab528d61531": "used",
   "a00e74aaa421c524": "left",
   "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account."

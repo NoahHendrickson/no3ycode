@@ -4246,15 +4246,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   useEffect(() => {
     if (isComposerModelPickerOpen || !composerFocusOwedRef.current) return;
     composerFocusOwedRef.current = false;
-    const active = document.activeElement;
+    const active = view.document.activeElement;
     if (
-      active === document.body ||
+      active === view.document.body ||
       active?.closest("[data-chat-provider-model-picker]") ||
-      modelPickerHoldsFocus()
+      modelPickerHoldsFocus(active)
     ) {
       composerEditorRef.current?.focusAtEnd();
     }
-  }, [isComposerModelPickerOpen]);
+  }, [isComposerModelPickerOpen, view]);
   /* fork:end fork-model-picker */
 
   const composerBelongsToThread = (threadRef: ScopedThreadRef) =>

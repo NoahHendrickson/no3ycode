@@ -266,9 +266,8 @@
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
-    "hash": "0cba360b38774b7c",
-    "node": null,
-    "reason": "predates kit node recording"
+    "hash": "4d8fa68576572b4c",
+    "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
     "hash": "98b7b98286a5aa0f",

@@ -16,6 +16,7 @@ import {
   type LimitPoolWindow,
   paceRemainingPercent,
   remainingPercent,
+  usageLimitDisplayPercent,
   type ResetCreditChoice,
 } from "@t3tools/shared/usageLimits";
 import { T, useGT, useMessages, plural, part } from "gt-react";
@@ -37,7 +38,7 @@ import { useNowMinute } from "../../hooks/useNowMinute";
 import { environmentPresentations } from "../../state/presentation";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { ensureLocalApi } from "../../localApi";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -50,7 +51,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ForkProviderMark, hasForkProviderMark } from "~/custom/icons/ModelPickerProviderGlyph";
 import { ScheduledCard } from "~/custom/scheduled/scheduledPageChrome";
-import { UsageMeter } from "~/custom/UsageMeter";
+import { UsageMeter, UsageShowUsedContext } from "~/custom/UsageMeter";
 import { actionableLimitNotices } from "~/custom/usageLimitNotices";
 import { PaceIcon, ResetCreditDialog, useResetCredit } from "./UsageLimits";
 import {
@@ -162,6 +163,7 @@ function SegmentPopover({
   readonly redeem: ReturnType<typeof useResetCredit> | null;
   readonly onRedeem: (choice: ResetCreditChoice) => void;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const gt = useGT();
   const m = useMessages();
@@ -212,7 +214,15 @@ function SegmentPopover({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 border-t border-border/60 pt-2.5">
-        <Row label={gt({ context: "remaining usage" })`Left`}>{remaining}%</Row>
+        <Row
+          label={
+            showUsed
+              ? gt({ context: "consumed usage" })`Used`
+              : gt({ context: "remaining usage" })`Left`
+          }
+        >
+          {usageLimitDisplayPercent(remaining, showUsed)}%
+        </Row>
         {window.resetsAt ? (
           <Row label={gt({ context: "when the usage window resets" })`Resets`}>
             {formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)}
@@ -220,7 +230,11 @@ function SegmentPopover({
           </Row>
         ) : null}
         {timeLeft !== null ? (
-          <Row label={gt`Even pace`}>{gt`${{ timeLeft }}% left by now`}</Row>
+          <Row label={gt`Even pace`}>
+            {showUsed
+              ? gt`${{ used: usageLimitDisplayPercent(timeLeft, true) }}% used by now`
+              : gt`${{ timeLeft }}% left by now`}
+          </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
           <Row label={gt({ context: "a reset credit restores part of the pool" })`Restores`}>
@@ -383,6 +397,7 @@ function SegmentTriggers({
   readonly now: number;
   readonly compact: boolean;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   const popover = use(SegmentPopoverContext) ?? undefined;
   const payload: SegmentPayload = { account, window, reset, redeem };
   const remaining = remainingPercent(window);
@@ -391,8 +406,12 @@ function SegmentTriggers({
   const resetsIn = formatResetsIn(window, now, m);
   const credits = account.limits.resetCredits?.availableCount ?? 0;
   const gt = useGT();
+  const name =
+    account.displayName ?? (account.email ? accountInitials(account.email) : account.driver);
   const segmentLabel = [
-    gt`${{ name: account.displayName ?? (account.email ? accountInitials(account.email) : account.driver) }}: ${{ remaining }}% left`,
+    showUsed
+      ? gt`${{ name }}: ${{ used: usageLimitDisplayPercent(remaining, true) }}% used`
+      : gt`${{ name }}: ${{ remaining }}% left`,
     resetsIn,
     timeLeft === null ? null : gt`${{ timeLeft }}% of the window left`,
     credits
@@ -439,6 +458,7 @@ function PoolWindowRow({
   readonly description?: string | undefined;
   readonly compact: boolean;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
   // The soonest reset that hands anything back; an untouched account resets to no effect.
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
@@ -463,9 +483,15 @@ function PoolWindowRow({
         ) : null}
         <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
           {pool.pace ? <PaceIcon pace={pool.pace} /> : null}
-          <span className="font-medium text-foreground">{pool.remainingPercent}%</span>
+          <span className="font-medium text-foreground">
+            {usageLimitDisplayPercent(pool.remainingPercent, showUsed)}%
+          </span>
           <span className="sr-only">
-            <T context="remaining usage percentage">left</T>
+            {showUsed ? (
+              <T context="consumed usage percentage">used</T>
+            ) : (
+              <T context="remaining usage percentage">left</T>
+            )}
           </span>
           {resetsIn ? (
             <span className="font-medium text-muted-foreground">
@@ -528,6 +554,7 @@ function PoolSection({
   readonly now: number;
   readonly compact: boolean;
 }) {
+  const showUsed = use(UsageShowUsedContext);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
   const windows = displayLimitWindows(pool);
   const credits = pool.accounts.reduce(
@@ -573,10 +600,18 @@ function PoolSection({
           <>
             {/* collectLimitAccounts drops accounts with no windows, so a pool always has one. */}
             <span className="group-data-panel-open/provider:hidden">
-              {Math.min(...windows.map((window) => window.remainingPercent))}%
+              {usageLimitDisplayPercent(
+                Math.min(...windows.map((window) => window.remainingPercent)),
+                showUsed,
+              )}
+              %
               <span className="sr-only">
                 {" "}
-                <T context="remaining usage percentage">left</T>
+                {showUsed ? (
+                  <T context="consumed usage percentage">used</T>
+                ) : (
+                  <T context="remaining usage percentage">left</T>
+                )}
               </span>
             </span>
             <ChevronRightIcon
@@ -673,6 +708,7 @@ export function UsageLimitsPooled({
   /** The composer's limits menu: providers split by dividers instead of cards, smaller type. */
   readonly compact?: boolean;
 }) {
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
@@ -698,27 +734,29 @@ export function UsageLimitsPooled({
           <T>No provider on the selected environments reports subscription limits.</T>
         </p>
       ) : null}
-      <SegmentPopoverContext value={segmentPopover}>
-        {pools.map((pool) => (
-          <Fragment key={pool.driver}>
-            <PoolSection pool={pool} now={now} compact={compact} />
-          </Fragment>
-        ))}
-      </SegmentPopoverContext>
-      <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
-        {({ payload }) =>
-          payload ? (
-            <ActiveSegmentPopover
-              handle={segmentPopover}
-              actions={segmentPopoverActions}
-              payload={payload}
-              pools={pools}
-              now={now}
-              compact={compact}
-            />
-          ) : null
-        }
-      </Popover>
+      <UsageShowUsedContext value={showUsed}>
+        <SegmentPopoverContext value={segmentPopover}>
+          {pools.map((pool) => (
+            <Fragment key={pool.driver}>
+              <PoolSection pool={pool} now={now} compact={compact} />
+            </Fragment>
+          ))}
+        </SegmentPopoverContext>
+        <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
+          {({ payload }) =>
+            payload ? (
+              <ActiveSegmentPopover
+                handle={segmentPopover}
+                actions={segmentPopoverActions}
+                payload={payload}
+                pools={pools}
+                now={now}
+                compact={compact}
+              />
+            ) : null
+          }
+        </Popover>
+      </UsageShowUsedContext>
       {quotaSources.map((source) => (
         <section key={source.key} className="space-y-3 rounded-xl border p-4">
           <h2 className="text-sm font-medium">{source.label}</h2>
@@ -734,7 +772,9 @@ export function UsageLimitsPooled({
                   >
                     <span>{window.label}</span>
                     <span>
-                      {gt`${{ remaining: remainingPercent(window) }}% left`}
+                      {showUsed
+                        ? gt`${{ used: usageLimitDisplayPercent(remainingPercent(window), true) }}% used`
+                        : gt`${{ remaining: remainingPercent(window) }}% left`}
                       {reset ? ` · ${reset}` : ""}
                     </span>
                   </div>

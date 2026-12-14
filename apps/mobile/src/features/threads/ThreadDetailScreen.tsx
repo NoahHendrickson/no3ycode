@@ -7,6 +7,7 @@ import { no3yComposerBottomInset } from "../../../fork/flatGlassTheme";
 import { useNo3yBottomNavEnabled } from "../../../fork/no3yBottomNavEnabled";
 import {
   No3yStatusPillSwap,
+  useNo3yPillAgents,
   no3yPullRequestThread,
   no3yFeedStatusCoverage,
 } from "../../../fork/No3yStatusPill";
@@ -1163,8 +1164,10 @@ function ThreadDetailBody(
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   // The next-step and waiting pills (fork-composer-next-step, fork-next-steps) keep the feed clear of
   // the row too.
+  const pillAgents = useNo3yPillAgents(no3yBottomNav ? props.selectedThreadDetailRef : null);
   const showWorkingControl = no3yBottomNav
-    ? no3yStatus !== null ||
+    ? pillAgents !== null ||
+      no3yStatus !== null ||
       no3yPullRequest !== null ||
       nextStep.step !== null ||
       no3yWaiting?.kind === "pill"
@@ -2066,6 +2069,7 @@ function ThreadDetailBody(
                   style={[{ maxWidth: contentMaxWidth }, no3yBottomNav ? no3yPanelsLayer : null]}
                 >
                   <No3yStatusPillSwap
+                    pillAgents={pillAgents}
                     enabled={no3yBottomNav}
                     environmentId={props.environmentId}
                     threadId={props.selectedThread.id}

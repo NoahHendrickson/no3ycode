@@ -7591,6 +7591,7 @@
   "d8110806b37e275e": "스레드를 만들 수 없습니다",
   "d83ad0e030e11756": "프로젝트 생성됨",
   "34a59f5a86403a52": "스레드를 프로젝트로 전환할 수 없습니다",
+  "47ceb9578c6420dc": "자동 정리를 업데이트하지 못했습니다",
   "d496164500ab1b6d": "경로를 사용할 수 없음",
   "aed3c03f29d8a756": "이 스레드에는 복사할 작업 영역 경로가 없습니다.",
   "4bc62b1c19ddcfc8": ["스레드 \"", ["title"], "\"을(를) 보관할까요?"],
@@ -8381,6 +8382,8 @@
   ],
   "f2b995a78c426a3c": ["임시 저장한 프롬프트: ", ["count"], "개. 임시 저장함 열기."],
   "fdef2f64c0315320": "임시 저장함",
+  "16a1e54931107639": [["label"], " limit: ", ["used"], "% used. Show usage limits"],
+  "c2d56c9fde34455d": [["label"], " limit: ", ["remaining"], "% left. Show usage limits"],
   "053874d81eaeaa89": "사용량 한도",
   "255a537ab23ddd2d": "이 스레드를 더 이상 사용할 수 없습니다.",
   "8e87a705b94895b2": "진행 중",
@@ -8561,7 +8564,6 @@
   "540d71acaee1e158": "T3 Code에서 새 스레드를 열 수 없습니다.",
   "6e01e12de3f3f856": "이 머신에서는 프로젝트 없이 스레드를 시작할 수 없습니다.",
   "2154e532c4f5d9e7": "분류를 시작하는 중…",
-  "47ceb9578c6420dc": "자동 정리를 업데이트하지 못했습니다",
   "73a5d7d37a9886ae": "스레드 작업을 사용할 수 없음",
   "26510fdbb3f18bcb": "이 스레드를 아직 불러오지 않았습니다.",
   "bc7f37aa902e403d": "제공자가 활성 상태인 동안에는 보관할 수 없습니다.",
@@ -10783,6 +10785,7 @@
     ["scriptName"],
     ". 설정 진행 상황을 표시합니다."
   ],
+  "90e4f528f3f30fc2": "작업 중...",
   "ff6edf13509031be": "워크트리 설정 중…",
   "eb06160a98c4dd18": [
     "작업 중 ",
@@ -10791,7 +10794,6 @@
       "i": 1
     }
   ],
-  "90e4f528f3f30fc2": "작업 중...",
   "6f4b0e797341e214": "백그라운드 설정",
   "e81927b01b8b505c": [
     "압축 중 ",
@@ -22356,11 +22358,14 @@
   "542b6cc324265cb6": "Via",
   "d842db45f35ec58e": "Resets",
   "e686e0ac1986b577": "Even pace",
+  "0ebb54b8a3a6d5ad": [["used"], "% used by now"],
   "9915572f1f5d2fac": [["timeLeft"], "% left by now"],
   "1c882890d60a10ff": "Restores",
   "978ddc74c8ebe025": ["+", ["percent"], "% of pool"],
   "1d276746d73a51bd": "Using reset credit…",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% used"],
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
+  "8df7cab528d61531": "used",
   "a00e74aaa421c524": "left",
   "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account."

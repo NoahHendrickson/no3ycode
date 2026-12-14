@@ -60,6 +60,6 @@ describe("fork-delegated-children-watch-prs", () => {
     const instructions = read("packages/provider-core/src/server/runtimeInstructions.ts");
     expect(instructions).not.toContain("Delegated children never watch");
     expect(instructions).toContain("Delegated children watch too.");
-    expect(instructions).toContain("Before handback, call unwatch_pull_request");
+    expect(instructions).toContain("Before handing back to the user, call unwatch_pull_request");
   });
 });

@@ -7,6 +7,9 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ComposerHandleContext } from "../composerHandleContext";
+/* fork:begin fork-local-dictation — see .fork/customizations.yaml#fork-local-dictation */
+import { installForkDictationHotkey } from "../custom/voice/forkDictation";
+/* fork:end fork-local-dictation */
 import { OwnerWindowContext } from "../lib/ownerWindow";
 import { moveWorkspaceFocus, startWorkspaceFocusIn } from "../lib/workspaceFocus";
 import { usePanelAnimationSettings } from "../panelAnimations";
@@ -97,6 +100,9 @@ function startPopoutWindow(view: Window): () => void {
     moveWorkspaceFocus(direction, undefined, view.document);
   };
   const stops = [
+    /* fork:begin fork-local-dictation — see .fork/customizations.yaml#fork-local-dictation */
+    installForkDictationHotkey(view),
+    /* fork:end fork-local-dictation */
     startWorkspaceFocusIn(view.document),
     registerCommands(commands, { view }),
     // Capture phase, so the key also leaves widgets that swallow keys, such as the terminal.
