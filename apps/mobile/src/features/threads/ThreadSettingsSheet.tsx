@@ -1,8 +1,4 @@
-import { runtimeModeChoicesForBoth } from "./thread-settings-options";
-import {
-  getPromptControlledTraits,
-  getTraitSelectChange,
-} from "@t3tools/client-runtime/model-traits";
+import { getPromptControlledTraits } from "@t3tools/client-runtime/model-traits";
 import { Menu } from "../../components/ui/Menu";
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
@@ -74,8 +70,6 @@ import {
   withStoredThreadModelOptions,
 } from "../../lib/modelOptions";
 import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubProviders";
-import { applyProviderOptionSelection } from "../../lib/providerOptions";
-import { resolveProviderOptionDescriptors } from "../../lib/providerOptions";
 import {
   rememberModelOptions,
   withRememberedModelOptions,
@@ -110,26 +104,18 @@ import {
 import { useBarOverlap, useSearchToolbarInset } from "../../components/ui/useBarInset";
 import type { AppBarSearch } from "../../components/ui/AppBar";
 import { ModelRow } from "./ThreadSettingsRows";
+import { type RuntimeModeChoice, selectableChoices } from "./thread-settings-options";
 import {
-  compatibleRuntimeModeForChoices,
-  runtimeModeChoicesForSupportedModes,
-  withManagedRuntimeModeLimits,
-  withProviderRuntimeModeLimits,
-  type RuntimeModeChoice,
-  selectableChoices,
-} from "./thread-settings-options";
-import {
-  canCommitPendingModel,
   favoriteCatalogModels,
   isCatalogModelVisible,
   modelFavoriteKey,
-  pendingModelAfterPress,
   searchCatalogModels,
   providerSectionIsCollapsed,
 } from "./thread-settings-sheet-state";
 import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import type { MessageResolver } from "../../i18n/messages";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+import { useNo3yStagedModel } from "../../../fork/useNo3yStagedModel";
 import { No3yModelPicker, NO3Y_MODEL_SHEET } from "../../../fork/No3yModelPicker";
 /* fork:end no3y-mobile-redesign */
 
@@ -295,6 +281,9 @@ function SwitchRow(props: {
   );
 }
 
+/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+export type { ThreadSettingsSessionProps };
+/* fork:end no3y-mobile-redesign */
 type ThreadSettingsSessionProps = {
   readonly environmentId: EnvironmentId | null;
   readonly projectId: ProjectId | null;
@@ -321,10 +310,12 @@ export type ExistingThreadSettingsRouteParams = {
 };
 
 type ThreadSettingsSessionValue = {
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   readonly providerFilter: string | null;
   readonly setProviderFilter: (providerKey: string | null) => void;
   readonly commitPendingModel: () => boolean;
   readonly isDisplayed: (option: ModelOption) => boolean;
+  /* fork:end no3y-mobile-redesign */
 
   readonly environmentId: EnvironmentId | null;
   readonly providerInstanceId?: ProviderInstanceId;
@@ -359,7 +350,6 @@ function ThreadSettingsSessionProvider(
   props: ThreadSettingsSessionProps & { readonly children: ReactNode },
 ) {
   const gt = useGT();
-  const messages = useMessages();
   const registry = use(RegistryContext);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const configs = useAtomValue(environmentServerConfigsAtom);
@@ -499,120 +489,14 @@ function ThreadSettingsSessionProvider(
   const appliedModel =
     providerGroups.flatMap((group) => group.models).find((option) => isApplied(option)) ?? null;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  const [providerFilter, setProviderFilter] = useState<string | null>(null);
-  const [pendingModel, setPendingModel] = useState<ModelOption | null>(null);
-  // A staged prompt rewrites the draft text it was made from; if that text changes while the
-  // sheet is open (outbox recovery appends a message), the rewrite is dropped, not saved over it.
-  const [stagedPrompt, setStagedPrompt] = useState<{
-    readonly source: string;
-    readonly prompt: string;
-  } | null>(null);
-  const pendingPrompt =
-    stagedPrompt !== null && stagedPrompt.source === props.prompt ? stagedPrompt.prompt : null;
-  const displayedPrompt = pendingModel ? (pendingPrompt ?? props.prompt) : props.prompt;
-
-  const isDisplayed = (option: ModelOption) =>
-    pendingModel ? option.key === pendingModel.key : isApplied(option);
-  const displayedDescriptors = resolveProviderOptionDescriptors({
-    capabilities: (pendingModel ?? appliedModel)?.capabilities,
-    selections: pendingModel ? pendingModel.selection.options : props.selectedModel?.options,
-  });
-  const promptTraits = getPromptControlledTraits(displayedDescriptors, displayedPrompt);
-  // The sheet mounts when it opens, which asks again once the last answer is a few seconds old.
-  const runtimeModeLimitsFor = (model: ModelOption | null) =>
-    props.environmentId && props.cwd && model
-      ? serverEnvironment.providerRuntimeModeLimits({
-          environmentId: props.environmentId,
-          input: { instanceId: model.selection.instanceId, cwd: props.cwd },
-        })
-      : null;
-  const appliedRuntimeModeLimits = useEnvironmentQuery(runtimeModeLimitsFor(appliedModel)).data
-    ?.limits;
-  const pendingRuntimeModeLimits = useEnvironmentQuery(runtimeModeLimitsFor(pendingModel)).data
-    ?.limits;
-  const runtimeModeChoicesFor = (
-    model: ModelOption | null,
-    limits: typeof appliedRuntimeModeLimits,
-  ) =>
-    withProviderRuntimeModeLimits(
-      withManagedRuntimeModeLimits(
-        runtimeModeChoicesForSupportedModes(model?.supportedRuntimeModes),
-        [config?.managedPolicy],
-        messages,
-      ),
-      limits,
-      messages,
-    );
-  const appliedRuntimeModeChoices = runtimeModeChoicesFor(appliedModel, appliedRuntimeModeLimits);
-  const runtimeModeChoices = pendingModel
-    ? runtimeModeChoicesForBoth(
-        runtimeModeChoicesFor(pendingModel, pendingRuntimeModeLimits),
-        appliedRuntimeModeChoices,
-      )
-    : appliedRuntimeModeChoices;
-  const compatibleRuntimeMode = compatibleRuntimeModeForChoices(
-    props.runtimeMode,
-    runtimeModeChoices,
+  const model = useNo3yStagedModel(props, appliedModel, isApplied, config?.managedPolicy, () =>
+    Dialog.alert(
+      gt`Model unavailable`,
+      gt`Set up this provider on web or desktop, or select another model.`,
+    ),
   );
-
-  const commitPendingModel = () => {
-    if (pendingModel) {
-      if (!canCommitPendingModel(pendingModel, props.providerGroups)) {
-        Dialog.alert(
-          gt`Model unavailable`,
-          gt`Set up this provider on web or desktop, or select another model.`,
-        );
-        return false;
-      }
-      void Haptics.selectionAsync();
-      props.onSelectModel(pendingModel);
-      if (pendingPrompt !== null && pendingPrompt !== props.prompt) {
-        props.onPromptChange(pendingPrompt);
-      }
-      // The sheet previews the staged model's runtime; Save keeps what it showed.
-      if (compatibleRuntimeMode !== props.runtimeMode) {
-        props.onUpdateRuntimeMode(compatibleRuntimeMode);
-      }
-    }
-    return true;
-  };
-
-  const applyOptionChange = (id: string, value: string | boolean) => {
-    const descriptor = displayedDescriptors.find((entry) => entry.id === id);
-    const change =
-      descriptor?.type === "select" && typeof value === "string"
-        ? getTraitSelectChange(
-            { ...promptTraits, descriptors: displayedDescriptors },
-            descriptor,
-            displayedPrompt,
-            value,
-          )
-        : null;
-    if (descriptor?.type === "select") {
-      if (!change) return;
-      if (change.prompt !== displayedPrompt) {
-        if (pendingModel) {
-          setStagedPrompt({ source: props.prompt, prompt: change.prompt });
-        } else {
-          props.onPromptChange(change.prompt);
-        }
-      }
-    }
-    const next = change
-      ? (change.modelOptions ?? [])
-      : applyProviderOptionSelection(displayedDescriptors, { id, value });
-    if (!next) {
-      return;
-    }
-    if (pendingModel) {
-      setPendingModel({
-        ...pendingModel,
-        selection: { ...pendingModel.selection, options: next },
-      });
-    } else {
-      props.onUpdateOptionSelections(next);
-    }
-  };
+  const { providerFilter } = model;
+  /* fork:end no3y-mobile-redesign */
 
   const toggleProvider = (providerKey: string) => {
     setProviderExpansionOverrides((current) => {
@@ -624,40 +508,10 @@ function ThreadSettingsSessionProvider(
     });
   };
 
-  const pressModel = (option: ModelOption) => {
-    const selection = pendingModelAfterPress({
-      pressed: option,
-      pressedIsApplied: isApplied(option),
-      restoreSelection: props.restoreSelection,
-    });
-    if (NO3Y_MODEL_SHEET) {
-      void Haptics.selectionAsync();
-      if (isApplied(option) || option.key !== pendingModel?.key) setStagedPrompt(null);
-      setPendingModel(option.key === pendingModel?.key ? pendingModel : selection);
-      return;
-    }
-    if (selection && !canCommitPendingModel(selection, props.providerGroups)) {
-      Dialog.alert(
-        gt`Model unavailable`,
-        gt`Set up this provider on web or desktop, or select another model.`,
-      );
-      return;
-    }
-    void Haptics.selectionAsync();
-    if (selection) {
-      props.onSelectModel(selection);
-      const mode = compatibleRuntimeModeForChoices(
-        props.runtimeMode,
-        runtimeModeChoicesForSupportedModes(selection.supportedRuntimeModes),
-      );
-      if (mode !== props.runtimeMode) props.onUpdateRuntimeMode(mode);
-    }
-    props.onClose();
-  };
-
   const environmentId = props.environmentId;
   // Like the web picker's open tab: scanning every provider would spawn a probe per provider.
   const providerInstanceId = props.selectedModel?.instanceId;
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const scannedInstanceId = NO3Y_MODEL_SHEET
     ? providerFilter && providerFilter !== "@favorites"
       ? ProviderInstanceId.make(providerFilter)
@@ -665,6 +519,7 @@ function ThreadSettingsSessionProvider(
     : rail === FAVORITES_SECTION_KEY
       ? providerInstanceId
       : ProviderInstanceId.make(rail);
+  /* fork:end no3y-mobile-redesign */
   const workspaceScan =
     props.cwd && scannedInstanceId ? { instanceId: scannedInstanceId, cwd: props.cwd } : null;
 
@@ -672,25 +527,16 @@ function ThreadSettingsSessionProvider(
     environmentId,
     ...(providerInstanceId ? { providerInstanceId } : {}),
     providerGroups,
-    runtimeMode: compatibleRuntimeMode,
-    runtimeModeChoices,
+    /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+    ...model,
+    /* fork:end no3y-mobile-redesign */
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
-    displayedDescriptors,
-    promptTraits,
-    providerFilter,
-    setProviderFilter,
-    commitPendingModel,
-    isDisplayed,
-    displayedModelSelection: pendingModel?.selection ?? props.selectedModel,
     currentModelLabel: appliedModel?.shortName ?? props.selectedModel?.model,
-    reportedModelSelection: pendingModel ? null : (props.reportedModelSelection ?? null),
     favoriteKeys,
     favoritesLoaded,
     providerExpansionOverrides,
     searchQuery,
-    applyOptionChange,
     isApplied,
-    pressModel,
     rail,
     selectRail: setRailChoice,
     setSearchQuery,
@@ -698,7 +544,6 @@ function ThreadSettingsSessionProvider(
     toggleFavorite,
     workspaceScan,
   } satisfies ThreadSettingsSessionValue;
-  /* fork:end no3y-mobile-redesign */
 
   return (
     <ThreadSettingsSessionContext.Provider value={value}>

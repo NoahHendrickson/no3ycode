@@ -1,4 +1,3 @@
-import { useOwnerWindow } from "../../lib/ownerWindow";
 /**
  * Fork shadow of upstream's ModelPickerContent — see
  * `.fork/customizations.yaml#fork-model-picker`.
@@ -16,6 +15,7 @@ import { useOwnerWindow } from "../../lib/ownerWindow";
  * or Shift+Enter toggles a model into `selectedModels`) works the same way,
  * and its provider-cycling shortcuts step the provider tabs.
  */
+import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,

@@ -25,7 +25,7 @@ describe("fork guard: fork-subagent-spawn-card", () => {
     expect(timeline).toContain('from "~/custom/ForkSubagentGroup"');
     // One branch takes every subagent item, alone or batched.
     expect(timeline).toMatch(
-      /if \(item\.type === "subagent"\) \{\s*return \(\s*<ForkSubagentGroup\b/u,
+      /if \(item\.type === "subagent"\) \{\s*const disclosure = row\.agentDisclosure;\s*const Chevron = [^;]+;\s*return \(\s*<ForkSubagentGroup\b/u,
     );
     expect(timeline).not.toContain("row.subagents?.length");
     expect(timeline).not.toContain("return <V2SubagentGroup key={row.id} row={row} />;");

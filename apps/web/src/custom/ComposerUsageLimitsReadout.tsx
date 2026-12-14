@@ -14,7 +14,7 @@ import { UsageLimitsPooled } from "~/components/usage/UsageLimitsPooled";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { useClientSettings } from "~/hooks/useSettings";
 import { environmentPresentations } from "~/state/presentation";
-import { UsageCircleMeter, UsageShowUsedContext } from "./UsageMeter";
+import { UsageCircleMeter } from "./UsageMeter";
 
 /**
  * The ring's window: the session one, else Claude's account-wide weekly (plans with no 5-hour
@@ -76,9 +76,7 @@ const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(prop
         // oxlint-disable-next-line shadcn/no-restyle -- the meter is the trigger: an unstyled button with its ring drawn inside
         className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset flex shrink-0 cursor-pointer items-center justify-center"
       >
-        <UsageShowUsedContext value={showUsed}>
-          <UsageCircleMeter remaining={remaining} />
-        </UsageShowUsedContext>
+        <UsageCircleMeter remaining={remaining} showUsed={showUsed} />
       </PopoverTrigger>
       <PopoverPopup
         side="top"

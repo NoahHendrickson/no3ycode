@@ -3,10 +3,8 @@
  * Shared by the Usage view and the composer's quota ring / drawer.
  */
 import { usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
-import { createContext, use } from "react";
+import { useClientSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
-
-export const UsageShowUsedContext = createContext(false);
 
 function toneClassName(remaining: number): string {
   if (remaining >= 50) return "text-success";
@@ -19,7 +17,7 @@ export function UsageMeter(props: {
   readonly className?: string;
   readonly fillClassName?: string;
 }) {
-  const showUsed = use(UsageShowUsedContext);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   return (
     <span className={cn("relative block overflow-hidden rounded-full bg-muted", props.className)}>
       {props.remaining === null ? null : (
@@ -42,12 +40,13 @@ export function UsageMeter(props: {
 /** Circular ring variant of UsageMeter for the composer's quota trigger and drawer: 12px across
     with a 2px stroke (8/3 units of the 16-unit box), the size of the glyphs beside it. */
 export function UsageCircleMeter(props: {
+  readonly showUsed?: boolean;
   readonly remaining: number | null;
   readonly className?: string;
 }) {
-  const showUsed = use(UsageShowUsedContext);
   const clamped = props.remaining === null ? null : Math.max(0, Math.min(100, props.remaining));
-  const displayed = clamped === null ? 0 : usageLimitDisplayPercent(clamped, showUsed);
+  const displayed =
+    clamped === null ? 0 : usageLimitDisplayPercent(clamped, props.showUsed ?? false);
   return (
     <svg
       aria-hidden

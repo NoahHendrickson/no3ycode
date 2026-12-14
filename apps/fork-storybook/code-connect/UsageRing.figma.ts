@@ -5,7 +5,7 @@ import figma from "figma";
 
 // The tone follows the share left: green from 50%, amber from 20%, red under it.
 export default {
-  example: figma.tsx`<UsageCircleMeter remaining={remaining} />`,
+  example: figma.tsx`<UsageCircleMeter remaining={remaining} showUsed={false} />`,
   imports: ['import { UsageCircleMeter } from "~/custom/UsageMeter";'],
   id: "usage-ring",
   metadata: { nestable: true },

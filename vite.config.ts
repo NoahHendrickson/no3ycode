@@ -2,7 +2,8 @@ import "vite-plus/test/config";
 import { defineConfig } from "vite-plus";
 import * as NodeURL from "node:url";
 /* fork:begin fork-lint-cleanliness — see .fork/customizations.yaml#fork-lint-cleanliness */
-import { DEFERRED_LINT_RULES, DEFERRED_LINT_SCOPE } from "./.fork/lint-deferred.mjs";
+import forkMockSoupAllowlist from "./.fork/mock-soup-allowlist.json" with { type: "json" };
+import { FORK_LINT_OVERRIDES } from "./.fork/lint-deferred.mjs";
 /* fork:end fork-lint-cleanliness */
 /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
 import { DESIGN_LINT_OVERRIDES } from "./.fork/design-rules.mjs";
@@ -360,7 +361,7 @@ export default defineConfig({
       "vp fmt --no-error-on-unmatched-pattern",
       "node scripts/lint-staged.ts",
       /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
-      // Last, so they read files as fmt left them: a B6 stamp taken before fmt goes stale.
+      // Read the formatted files so the design stamp matches the committed content.
       forkStagedLints,
       /* fork:end fork-commit-checks */
     ],
@@ -384,8 +385,9 @@ export default defineConfig({
       "**/*.graphql.ts",
       "packages/source-control-github/schema/**",
       "apps/server/schema/**",
-      // Code Connect templates execute in Figma’s DSL and are checked by its parser.
+      /* fork:begin fork-storybook — see .fork/customizations.yaml#fork-storybook */
       "apps/fork-storybook/code-connect/**",
+      /* fork:end fork-storybook */
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
@@ -430,8 +432,9 @@ export default defineConfig({
       "**/*.graphql.ts",
       "packages/source-control-github/schema/**",
       "apps/server/schema/**",
-      // Code Connect templates execute in Figma’s DSL and are checked by its parser.
+      /* fork:begin fork-storybook — see .fork/customizations.yaml#fork-storybook */
       "apps/fork-storybook/code-connect/**",
+      /* fork:end fork-storybook */
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
@@ -582,7 +585,9 @@ export default defineConfig({
       },
       {
         // The clients have no Effect platform layer to supply these.
+        /* fork:begin fork-storybook — see .fork/customizations.yaml#fork-storybook */
         files: ["apps/web/**", "apps/fork-storybook/**", "apps/mobile/**", "apps/mobile-nitro/**"],
+        /* fork:end fork-storybook */
         rules: {
           "effecttsgo/global-console": "off",
           "effecttsgo/global-date": "off",
@@ -606,7 +611,9 @@ export default defineConfig({
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "apps/server/src/orchestration-v2/story/**/*.{ts,tsx}",
         ],
-        excludeFiles: legacyMockSoupAllowlist,
+        /* fork:begin fork-lint-cleanliness — see .fork/customizations.yaml#fork-lint-cleanliness */
+        excludeFiles: [...legacyMockSoupAllowlist, ...forkMockSoupAllowlist],
+        /* fork:end fork-lint-cleanliness */
         rules: { "t3code/no-mock-soup-in-tests": "error" },
       },
       {
@@ -977,30 +984,7 @@ export default defineConfig({
         },
       },
       /* fork:begin fork-lint-cleanliness — see .fork/customizations.yaml#fork-lint-cleanliness */
-      {
-        // Fork-owned files restyle upstream primitives by design (pinned class
-        // lists in .fork/customizations.yaml, fork-* classes in theme.custom.css),
-        // so `@shadcn/lint` stays on only for upstream code. Fork lines inside
-        // upstream files use `oxlint-disable-next-line` instead.
-        files: [
-          "apps/web/src/custom/**",
-          "apps/web/src/overrides/**",
-          "apps/web/src/__fork_guards__/**",
-        ],
-        rules: {
-          "shadcn/no-restyle": "off",
-          "shadcn/no-arbitrary-values": "off",
-          "shadcn/require-static-classes": "off",
-          "shadcn/no-unknown-classes": "off",
-          "shadcn/no-raw-colors": "off",
-        },
-      },
-      {
-        // Upstream's compiler and newer style rules only warn in fork-owned code;
-        // .fork/lint-deferred.mjs owns the scope and the baselines lint-owned enforces.
-        files: DEFERRED_LINT_SCOPE,
-        rules: Object.fromEntries(DEFERRED_LINT_RULES.map(([rule]) => [rule, "warn"])),
-      },
+      ...FORK_LINT_OVERRIDES,
       /* fork:end fork-lint-cleanliness */
       /* fork:begin fork-design-lint — see .fork/customizations.yaml#fork-design-lint */
       ...DESIGN_LINT_OVERRIDES,

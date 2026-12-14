@@ -167,7 +167,7 @@ export function ForkQueuedRunsBanner({
   const canSendRun = (startsOwnTurn: boolean, stopBlocksPromotion = false) =>
     forkQueuedRunCanSend(
       workflow,
-      { freshContext: startsOwnTurn, stopBlocksPromotion },
+      { startsOwnTurn, stopBlocksPromotion },
       props.workspaceMissing === true,
     );
   const canReorder = props.canOperateThread && queued.length > 1;

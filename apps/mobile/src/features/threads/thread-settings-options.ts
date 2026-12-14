@@ -109,18 +109,3 @@ export function compatibleRuntimeModeForChoices(
 }
 
 export { selectableProviderOptionChoices as selectableChoices } from "@t3tools/client-runtime/model-traits";
-
-/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-export function runtimeModeChoicesForBoth(
-  staged: ReadonlyArray<RuntimeModeChoice>,
-  applied: ReadonlyArray<RuntimeModeChoice>,
-): ReadonlyArray<RuntimeModeChoice> {
-  return staged.flatMap((choice) => {
-    const appliedChoice = applied.find((entry) => entry.mode === choice.mode);
-    if (!appliedChoice) return [];
-    return choice.disabledReason === undefined && appliedChoice.disabledReason !== undefined
-      ? [{ ...choice, disabledReason: appliedChoice.disabledReason }]
-      : [choice];
-  });
-}
-/* fork:end no3y-mobile-redesign */

@@ -15,8 +15,6 @@ import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "event" }> }) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
-  const disclosure = row.agentDisclosure;
-  const Chevron = disclosure?.expanded ? ChevronUpIcon : ChevronDownIcon;
   const { item, visibility } = row.projectedItem;
   const retryRunId =
     visibility === "local" &&
@@ -29,6 +27,8 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
      Every subagent, alone or in a batch, renders as the fork's cards instead of upstream's
      lifecycle row or avatar-stack group. */
   if (item.type === "subagent") {
+    const disclosure = row.agentDisclosure;
+    const Chevron = disclosure?.expanded ? ChevronUpIcon : ChevronDownIcon;
     return (
       <ForkSubagentGroup
         key={row.id}

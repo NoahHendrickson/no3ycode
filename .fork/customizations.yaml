@@ -3130,6 +3130,7 @@
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
+    - apps/web/src/components/threadActionMenu.logic.ts
     # Fenced knip ignore: upstream's SidebarThreadHeader has no caller behind
     # the fork chrome rows.
     - knip.jsonc
@@ -3423,6 +3424,7 @@
     processes opening the database at once cannot both add it.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkAutomationAttribution.testkit.ts
     - apps/server/src/persistence/forkSchema.ts
     - apps/web/src/custom/scheduled/ScheduledTaskDetail.tsx
     - apps/web/src/custom/scheduled/githubAutomation.logic.ts
@@ -3877,6 +3879,9 @@
     exempt.
   tier: 1
   files:
+    - .fork/mock-soup-allowlist.json
+    - .fork/lint-deferred.d.mts
+    - .fork/lint-deferred.mjs
     - .fork/lint-owned.mjs
   shadows: []
   watch:
@@ -6567,6 +6572,7 @@
     tests keep the no-op default. The follower never fails a finalization.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.test.ts
   shadows: []
@@ -6576,6 +6582,7 @@
     # Fenced observer mocks: refresh now returns the status, not void.
     - apps/server/src/orchestration-v2/runtimeLayer.ts
   verify:
+    - apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts
     - apps/web/src/__fork_guards__/serverLocalCheckoutBranchFollow.test.ts
     - apps/server/src/orchestration-v2/forkLocalCheckoutBranchFollow.test.ts
     - apps/server/src/orchestration-v2/RunFinalizationService.test.ts
@@ -9439,9 +9446,8 @@
     upstream appears without a story edit. Fork/ stories draw fork components
     through view exports that take plain props (ForkSubagentStartLineView,
     BotThreadsCardView, the working-mark forms), marked @public because knip does not follow the
-    stories, so a story never copies the app markup it shows. The package
-    touches no upstream file: apps/* already covers it and release smoke copies
-    a fixed package list. The Figma kit "no3y code — Basic UI kit" is captured
+    stories, so a story never copies the app markup it shows. The root Vite config excludes Code Connect templates from formatting and linting
+    and applies the client Effect rules to Storybook. The Figma kit "no3y code — Basic UI kit" is captured
     from these stories.
   tier: 1
   files:
@@ -9453,6 +9459,8 @@
     - apps/fork-storybook/.storybook/preview-head.html
     - apps/fork-storybook/.storybook/manager.ts
     - apps/fork-storybook/stories/
+  watch:
+    - vite.config.ts
   verify:
     - apps/web/src/__fork_guards__/forkStorybook.test.ts
 
@@ -9995,6 +10003,7 @@
     offers Rename and Archive.
   tier: 4
   files:
+    - apps/mobile/fork/useNo3yStagedModel.ts
     - apps/mobile/fork/forkStatusGrouping.ts
     - apps/mobile/fork/forkRosterVisibility.ts
     - apps/mobile/fork/flatGlassTheme.ts
@@ -10114,7 +10123,6 @@
     - apps/mobile/src/features/threads/ThreadHeader.tsx
     - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
     - apps/mobile/src/features/threads/ThreadSettingsSheet.tsx
-    - apps/mobile/src/features/threads/thread-settings-options.ts
     - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
     - apps/mobile/src/features/threads/NewTaskDraftRouteScreen.tsx
     - apps/mobile/src/features/threads/new-task-flow-state.ts
@@ -11005,6 +11013,7 @@
     Mobile has no coordinator panel or slash command yet.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
     - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - packages/client-runtime/src/forkCoordinatorThreads.ts
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
@@ -11056,7 +11065,6 @@
     - apps/web/src/components/chat/MessagesTimeline.logic.ts
     - apps/server/src/orchestration-v2/DelegatedTaskQuestionReactor.ts
     - apps/server/src/orchestration-v2/Orchestrator.ts
-    - apps/server/src/orchestration-v2/DelegatedCompletionDelivery.test.ts
     - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
     - packages/shared/src/forkBotTags.ts
     - apps/web/src/components/Sidebar.logic.ts
@@ -11084,6 +11092,7 @@
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - apps/web/src/custom/bots/botThreadsPanelStore.ts
   verify:
+    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
     - packages/client-runtime/src/forkCoordinatorThreads.test.ts
@@ -11296,6 +11305,7 @@
     shared worktree is judged by its owner.
   tier: 4
   files:
+    - apps/server/src/orchestration-v2/forkChildSettlement.test.ts
     - apps/web/src/__fork_guards__/forkOwnCheckoutChildSettlement.test.ts
   shadows: []
   watch:
@@ -11308,6 +11318,7 @@
     - apps/server/src/storageCleanup.test.ts
     - packages/shared/src/forkBotTags.ts
   verify:
+    - apps/server/src/orchestration-v2/forkChildSettlement.test.ts
     - apps/web/src/__fork_guards__/forkOwnCheckoutChildSettlement.test.ts
     - apps/server/src/orchestration-v2/ThreadSettlementService.test.ts
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts

@@ -2,3 +2,7 @@
 // app typechecks include.
 export declare const DEFERRED_LINT_SCOPE: string[];
 export declare const DEFERRED_LINT_RULES: Array<[rule: string, baseline: number]>;
+export declare const FORK_LINT_OVERRIDES: Array<{
+  files: string[];
+  rules: Record<string, "off" | "warn">;
+}>;

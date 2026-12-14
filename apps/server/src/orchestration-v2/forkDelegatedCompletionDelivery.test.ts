@@ -48,6 +48,9 @@ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ProviderTurnStartServiceTestkit from "./ProviderTurnStartService.testkit.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
+const title = "Delegated completion delivery";
+const completionText = "Delegated tasks completed";
+
 const layerPlatformTest = Layer.merge(
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
   Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
@@ -182,7 +185,7 @@ const seedParentWithTerminalTask = (input: {
     yield* projects.create({
       commandId: CommandId.make(`command:seed-project:${input.threadId}`),
       projectId: input.projectId,
-      title: "Delegated completion delivery",
+      title,
       workspaceRoot: `/workspace/${input.projectId}`,
     });
 
@@ -193,7 +196,7 @@ const seedParentWithTerminalTask = (input: {
       commandId: CommandId.make(`command:seed-create:${input.threadId}`),
       threadId: input.threadId,
       projectId: input.projectId,
-      title: "Delegated completion delivery",
+      title,
       modelSelection,
       runtimeMode: "full-access",
       interactionMode: "default",
@@ -354,7 +357,7 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
           commandId: CommandId.make(`completion-wording-wake:${coordinator}`),
           threadId,
           messageId: delivery.messageId,
-          text: "Delegated tasks completed",
+          text: completionText,
           attachments: [],
           modelSelection,
           dispatchMode: { type: "queue_after_active" },

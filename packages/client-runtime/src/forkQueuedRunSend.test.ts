@@ -18,22 +18,22 @@ describe("forkQueuedRunCanSend", () => {
   });
 
   it("steers a fresh message only past a compaction", () => {
-    expect(forkQueuedRunCanSend(steering, { freshContext: true }, false)).toBe(false);
+    expect(forkQueuedRunCanSend(steering, { startsOwnTurn: true }, false)).toBe(false);
     expect(
       forkQueuedRunCanSend(
         { ...steering, promoteSkipsCompaction: true },
-        { freshContext: true },
+        { startsOwnTurn: true },
         false,
       ),
     ).toBe(true);
-    expect(forkQueuedRunCanSend(steering, { freshContext: false }, false)).toBe(true);
+    expect(forkQueuedRunCanSend(steering, { startsOwnTurn: false }, false)).toBe(true);
   });
 
   it("offers a send whenever the thread can take one", () => {
     expect(forkQueueCanSend(idle, false)).toBe(true);
     expect(forkQueueCanSend(steering, false)).toBe(true);
     // An idle thread starts a fresh message as its own turn.
-    expect(forkQueuedRunCanSend(idle, { freshContext: true }, false)).toBe(true);
+    expect(forkQueuedRunCanSend(idle, { startsOwnTurn: true }, false)).toBe(true);
   });
 
   it("offers nothing without a workflow", () => {

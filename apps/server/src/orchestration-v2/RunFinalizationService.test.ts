@@ -19,6 +19,7 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
+
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CheckpointCapture from "./CheckpointCaptureService.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
@@ -26,14 +27,10 @@ import * as EventSink from "./EventSink.ts";
 import * as EventStore from "./EventStore.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as RunFinalization from "./RunFinalizationService.ts";
-import { OrchestrationV2ThreadShell } from "@t3tools/contracts";
-import * as ProjectEnrichment from "../project/ProjectEnrichmentService.ts";
-import * as ProjectService from "../project/ProjectService.ts";
-import * as PullRequestService from "../pullRequest/PullRequestService.ts";
-import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
-import * as WorkspaceEntries from "../workspace/WorkspaceEntries.ts";
-import type { VcsStatusLocalResult } from "@t3tools/contracts";
+
+/* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
 import { LocalCheckoutBranchFollower } from "./forkLocalCheckoutBranchFollow.ts";
+/* fork:end server-local-checkout-branch-follow */
 
 const threadId = ThreadId.make("thread:finalization");
 const runId = RunId.make("run:finalization");
@@ -274,65 +271,24 @@ it.effect.each([
 );
 
 /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
-
-/* fork:end server-local-checkout-branch-follow */
-
-// Without a project the observer never touches enrichment, so its methods stay unimplemented.
-const layerNoProject = Layer.mergeAll(
-  Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
-  Layer.mock(ProjectEnrichment.ProjectEnrichmentService)({}),
-);
-
-const finalizationLayer = (
-  scopeId: CheckpointScopeId,
-  _runId: RunId,
-  steps: string[],
-  refresh: (typeof RunFinalization.RunFinalizationObserver)["Service"]["refresh"],
-) => {
-  const usedRepositoryScopeId = CheckpointScopeId.make(`${scopeId}_api`);
-  const idleRepositoryScopeId = CheckpointScopeId.make(`${scopeId}_docs`);
-  return RunFinalization.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        Layer.mock(CheckpointCapture.CheckpointCaptureServiceV2)({
-          execute: () =>
-            Effect.sync(() => {
-              steps.push("checkpoint");
-            }),
-        }),
-        Layer.mock(ProjectionStore.ProjectionStoreV2)({
-          getCheckpointRefresh: () =>
-            Effect.succeed({
-              scopes: [
-                { id: scopeId, cwd: "/repo", hasCheckpointForRun: false },
-                { id: usedRepositoryScopeId, cwd: "/api", hasCheckpointForRun: true },
-                { id: idleRepositoryScopeId, cwd: "/docs", hasCheckpointForRun: false },
-              ],
-            }),
-        }),
-        Layer.succeed(RunFinalization.RunFinalizationObserver, {
-          refresh,
-          refreshAfterTurn: () => Effect.void,
-          refreshRepositories: ({ cwds }) =>
-            Effect.sync(() => {
-              steps.push(`repositories:${cwds.join(",")}`);
-            }),
+it.effect("a shared-checkout thread adopts its branch before finalization returns", () => {
+  const steps: string[] = [];
+  const layer = layerFinalize({
+    capture: Effect.sync(() => {
+      steps.push("checkpoint");
+    }),
+    refresh: () =>
+      Effect.sleep("1 second").pipe(
+        Effect.as({
+          refName: "feature",
+          isDefaultRef: false,
+          isRepo: true,
+          hasPrimaryRemote: true,
+          hasWorkingTreeChanges: false,
+          workingTree: { files: [], insertions: 0, deletions: 0 },
         }),
       ),
-    ),
-  );
-};
-
-/* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
-it.effect("a shared-checkout thread adopts its branch before finalization returns", () => {
-  const runId = RunId.make("run_follow_before_next_turn");
-  const scopeId = CheckpointScopeId.make("scope_follow_before_next_turn");
-  const steps: string[] = [];
-  const local = { refName: "feature", isDefaultRef: false } as unknown as VcsStatusLocalResult;
-  // The status read takes a second, so a background follow would land after the repositories.
-  const layer = finalizationLayer(scopeId, runId, steps, () =>
-    Effect.sleep("1 second").pipe(Effect.as(local)),
-  ).pipe(
+  }).pipe(
     Layer.provide(
       Layer.succeed(LocalCheckoutBranchFollower, {
         canFollow: () => Effect.succeed(true),
@@ -344,67 +300,19 @@ it.effect("a shared-checkout thread adopts its branch before finalization return
     ),
   );
   return Effect.gen(function* () {
+    yield* seedCheckpointScope;
     const service = yield* RunFinalization.RunFinalizationService;
-    const finalize = yield* service
-      .finalize({ threadId: ThreadId.make("thread_follow"), runId, scopeId })
-      .pipe(Effect.forkChild({ startImmediately: true }));
-    yield* TestClock.adjust("1 second");
-    yield* Fiber.join(finalize);
-    assert.deepEqual(steps, ["checkpoint", "follow", "repositories:/api"]);
-  }).pipe(Effect.provide(layer));
-});
-/* fork:end server-local-checkout-branch-follow */
-
-/* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
-it.effect("returns the post-turn status without waiting for the workspace rescan", () => {
-  const threadId = ThreadId.make("thread-slow-rescan");
-  const runId = RunId.make("completed-run");
-  const rescanStarted = Deferred.makeUnsafe<void>();
-  const layer = RunFinalization.layerObserver.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        layerNoProject,
-        Layer.mock(WorkspaceEntries.WorkspaceEntries)({
-          refresh: () =>
-            Deferred.succeed(rescanStarted, undefined).pipe(Effect.andThen(Effect.never)),
-        }),
-        Layer.mock(PullRequestService.PullRequestService)({
-          refreshAfterTurn: () => Effect.void,
-        }),
-        Layer.mock(VcsStatusBroadcaster.VcsStatusBroadcaster)({
-          refreshLocalStatus: () =>
-            Effect.succeed({
-              isRepo: true,
-              hasPrimaryRemote: true,
-              isDefaultRef: true,
-              refName: "main",
-              hasWorkingTreeChanges: false,
-              workingTree: { files: [], insertions: 0, deletions: 0 },
-            }),
-        }),
-        Layer.mock(ProjectionStore.ProjectionStoreV2)({
-          getThreadShell: () =>
-            Effect.succeed({
-              id: threadId,
-              branch: "main",
-              activeRunId: null,
-            } as OrchestrationV2ThreadShell),
+    const finalize = yield* service.finalize({ threadId, runId, scopeId }).pipe(
+      Effect.tap(() =>
+        Effect.sync(() => {
+          steps.push("returned");
         }),
       ),
-    ),
-  );
-  return Effect.gen(function* () {
-    const observer = yield* RunFinalization.RunFinalizationObserver;
-    const refresh = yield* observer
-      .refresh({ cwd: "/repo", threadId, runId })
-      .pipe(Effect.timeoutOption("1 minute"), Effect.forkChild({ startImmediately: true }));
-    yield* TestClock.adjust("1 minute");
-    const result = yield* Fiber.join(refresh);
-    assert.isTrue(
-      Option.isSome(result),
-      "a shared-checkout thread's next turn waited on the workspace rescan",
+      Effect.forkChild({ startImmediately: true }),
     );
-    yield* Deferred.await(rescanStarted);
+    yield* TestClock.adjust("1 second");
+    yield* Fiber.join(finalize);
+    assert.deepEqual(steps, ["checkpoint", "follow", "returned"]);
   }).pipe(Effect.provide(layer));
 });
 /* fork:end server-local-checkout-branch-follow */

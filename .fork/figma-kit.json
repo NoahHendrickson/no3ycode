@@ -249,7 +249,7 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "a74424cc4bebcd23",
+    "hash": "1feaeda198e826a3",
     "node": "321:781"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
@@ -266,7 +266,7 @@
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
-    "hash": "4d8fa68576572b4c",
+    "hash": "99978233f9e7cb0d",
     "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {

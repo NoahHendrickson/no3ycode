@@ -102,11 +102,7 @@ export function No3yQueuedRunsBanner(props: {
   const canSend = forkQueueCanSend(workflow, workspaceMissing);
   const resumeBlocked = workspaceMissing || resuming;
   const runCanSend = (entry: (typeof queuedRuns)[number]) =>
-    forkQueuedRunCanSend(
-      workflow,
-      { freshContext: entry.startsOwnTurn, stopBlocksPromotion: entry.stopBlocksPromotion },
-      workspaceMissing,
-    );
+    forkQueuedRunCanSend(workflow, entry, workspaceMissing);
   const sendLabel = workflow?.canSendNow ? "Send now" : "Steer";
 
   const act = async (runId: RunId, action: QueueAction) => {

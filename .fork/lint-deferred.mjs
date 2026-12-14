@@ -52,5 +52,32 @@ export const DEFERRED_LINT_RULES = [
   // +11 for fork-typography-settings: the font presets, their aria label and the two size rows.
   // +3 for the draft project picker: its search and pin labels.
   // +98 for fork-sprints, fork-thread-launch-cards and fork-coordinator-threads: menus, panels, cards.
-  ["t3code/no-untranslated-copy", 894], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
+  ["t3code/no-untranslated-copy", 893], // -6: the sidebar row's snooze menu, hover cell and pin moved to custom/ (fork-sprints).
+];
+
+export const FORK_LINT_OVERRIDES = [
+  {
+    // Fork-owned files restyle upstream primitives by design (pinned class
+    // lists in .fork/customizations.yaml, fork-* classes in theme.custom.css),
+    // so `@shadcn/lint` stays on only for upstream code. Fork lines inside
+    // upstream files use `oxlint-disable-next-line` instead.
+    files: [
+      "apps/web/src/custom/**",
+      "apps/web/src/overrides/**",
+      "apps/web/src/__fork_guards__/**",
+    ],
+    rules: {
+      "shadcn/no-restyle": "off",
+      "shadcn/no-arbitrary-values": "off",
+      "shadcn/require-static-classes": "off",
+      "shadcn/no-unknown-classes": "off",
+      "shadcn/no-raw-colors": "off",
+    },
+  },
+  {
+    // Upstream's compiler and newer style rules only warn in fork-owned code;
+    // .fork/lint-deferred.mjs owns the scope and the baselines lint-owned enforces.
+    files: DEFERRED_LINT_SCOPE,
+    rules: Object.fromEntries(DEFERRED_LINT_RULES.map(([rule]) => [rule, "warn"])),
+  },
 ];

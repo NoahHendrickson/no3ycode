@@ -18,13 +18,13 @@ export function forkQueueCanSend(
 }
 
 /**
- * Whether one queued message can be sent now or steered into the active turn. A fresh message
- * (armed by /clear) starts its own turn: it may skip a compaction, but not steer into one.
+ * Whether one queued message can be sent now or steered into the active turn. A fresh context or
+ * output schema needs its own turn. It may skip compaction but cannot steer into one.
  * Stop holds promotion until the stopped turn settles.
  */
 export function forkQueuedRunCanSend(
   workflow: QueueSendWorkflow | null | undefined,
-  run: { readonly freshContext?: boolean | undefined; readonly stopBlocksPromotion?: boolean },
+  run: { readonly startsOwnTurn?: boolean | undefined; readonly stopBlocksPromotion?: boolean },
   workspaceMissing: boolean,
 ): boolean {
   if (workspaceMissing || !workflow) return false;
@@ -32,6 +32,6 @@ export function forkQueuedRunCanSend(
   return (
     workflow.canPromoteToSteer &&
     run.stopBlocksPromotion !== true &&
-    (run.freshContext !== true || workflow.promoteSkipsCompaction)
+    (run.startsOwnTurn !== true || workflow.promoteSkipsCompaction)
   );
 }

@@ -1,4 +1,3 @@
-import { useOwnerWindow, isElementOfAnyWindow } from "~/lib/ownerWindow";
 /**
  * Shared pending-user-input card logic for the fork Questions chrome.
  * See `.fork/customizations.yaml#fork-pending-user-input`.
@@ -9,6 +8,7 @@ import { useOwnerWindow, isElementOfAnyWindow } from "~/lib/ownerWindow";
  * Port upstream effect fixes here first.
  */
 
+import { useOwnerWindow, isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";

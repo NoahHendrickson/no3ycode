@@ -6,7 +6,9 @@ import { m, type MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
   | "find"
+  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
   | "filter-by-project"
+  /* fork:end fork-sidebar-chrome */
   | "popout"
   | "new-thread-on-branch"
   | "turn-into-project"
@@ -116,10 +118,12 @@ export interface ThreadActionMenuState {
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
+  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
   readonly projectFilter?: {
     readonly label: string;
     readonly isActive: boolean;
   } | null;
+  /* fork:end fork-sidebar-chrome */
 
   readonly isPinned: boolean;
   readonly isSettled: boolean;
@@ -172,7 +176,9 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "find",
     "organize",
     "hand-off",
+    /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
     "filter-by-project",
+    /* fork:end fork-sidebar-chrome */
     "popout",
     "new-thread-on-branch",
     "project-settings",
@@ -650,6 +656,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
     ...(state.projectFilter
       ? [
           {
@@ -661,6 +668,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    /* fork:end fork-sidebar-chrome */
     ...(state.canTurnIntoProject
       ? [
           {

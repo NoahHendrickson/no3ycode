@@ -51,7 +51,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ForkProviderMark, hasForkProviderMark } from "~/custom/icons/ModelPickerProviderGlyph";
 import { ScheduledCard } from "~/custom/scheduled/scheduledPageChrome";
-import { UsageMeter, UsageShowUsedContext } from "~/custom/UsageMeter";
+import { UsageMeter } from "~/custom/UsageMeter";
 import { actionableLimitNotices } from "~/custom/usageLimitNotices";
 import { PaceIcon, ResetCreditDialog, useResetCredit } from "./UsageLimits";
 import {
@@ -163,7 +163,7 @@ function SegmentPopover({
   readonly redeem: ReturnType<typeof useResetCredit> | null;
   readonly onRedeem: (choice: ResetCreditChoice) => void;
 }) {
-  const showUsed = use(UsageShowUsedContext);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const gt = useGT();
   const m = useMessages();
@@ -397,7 +397,7 @@ function SegmentTriggers({
   readonly now: number;
   readonly compact: boolean;
 }) {
-  const showUsed = use(UsageShowUsedContext);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const popover = use(SegmentPopoverContext) ?? undefined;
   const payload: SegmentPayload = { account, window, reset, redeem };
   const remaining = remainingPercent(window);
@@ -458,7 +458,7 @@ function PoolWindowRow({
   readonly description?: string | undefined;
   readonly compact: boolean;
 }) {
-  const showUsed = use(UsageShowUsedContext);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const restores = new Map(pool.resets.map((reset) => [reset.member.account.key, reset]));
   // The soonest reset that hands anything back; an untouched account resets to no effect.
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
@@ -554,7 +554,7 @@ function PoolSection({
   readonly now: number;
   readonly compact: boolean;
 }) {
-  const showUsed = use(UsageShowUsedContext);
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
   const windows = displayLimitWindows(pool);
   const credits = pool.accounts.reduce(
@@ -734,29 +734,27 @@ export function UsageLimitsPooled({
           <T>No provider on the selected environments reports subscription limits.</T>
         </p>
       ) : null}
-      <UsageShowUsedContext value={showUsed}>
-        <SegmentPopoverContext value={segmentPopover}>
-          {pools.map((pool) => (
-            <Fragment key={pool.driver}>
-              <PoolSection pool={pool} now={now} compact={compact} />
-            </Fragment>
-          ))}
-        </SegmentPopoverContext>
-        <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
-          {({ payload }) =>
-            payload ? (
-              <ActiveSegmentPopover
-                handle={segmentPopover}
-                actions={segmentPopoverActions}
-                payload={payload}
-                pools={pools}
-                now={now}
-                compact={compact}
-              />
-            ) : null
-          }
-        </Popover>
-      </UsageShowUsedContext>
+      <SegmentPopoverContext value={segmentPopover}>
+        {pools.map((pool) => (
+          <Fragment key={pool.driver}>
+            <PoolSection pool={pool} now={now} compact={compact} />
+          </Fragment>
+        ))}
+      </SegmentPopoverContext>
+      <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
+        {({ payload }) =>
+          payload ? (
+            <ActiveSegmentPopover
+              handle={segmentPopover}
+              actions={segmentPopoverActions}
+              payload={payload}
+              pools={pools}
+              now={now}
+              compact={compact}
+            />
+          ) : null
+        }
+      </Popover>
       {quotaSources.map((source) => (
         <section key={source.key} className="space-y-3 rounded-xl border p-4">
           <h2 className="text-sm font-medium">{source.label}</h2>
