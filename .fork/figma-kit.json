@@ -236,9 +236,9 @@
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "1d89ed7be0d84e30",
+    "hash": "58a00ab0f5c28f04",
     "node": null,
-    "reason": "The kit draws no Threads panel toggle or search/filter/sort controls (Stage panel button has only Close panel and Run back)"
+    "reason": "Stage panel button covers Close panel and Run back only. The Threads toggle view is unchanged."
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
     "hash": "4f91729eb96fc105",
@@ -436,9 +436,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "c9dac514f71aaeee",
+    "hash": "ce68fc2a0e657042",
     "node": null,
-    "reason": "The kit has no Threads search, filter or sort controls. Those exports are unchanged. Child rows in the same module now explain the model choice on hover."
+    "reason": "The kit has no Threads search, filter or sort controls. This changes only the surrounding panel sizing."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",

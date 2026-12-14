@@ -19,6 +19,7 @@ import {
   SPRINT_PANEL_DEFAULT_WIDTH,
   useSprintPanelTab,
 } from "./sprintPanelState";
+import { ProjectChatPanel } from "./ProjectChatPanel";
 import { SprintPanelTabContent, SprintPanelTabStrip } from "./SprintPanelTabs";
 import { SprintThreadModel } from "./SprintThreadModel";
 
@@ -29,7 +30,19 @@ export function SprintPanel(
   },
 ) {
   return (
-    <BotThreadsPanelFrame {...props} defaultWidth={SPRINT_PANEL_DEFAULT_WIDTH}>
+    <BotThreadsPanelFrame
+      {...props}
+      defaultWidth={SPRINT_PANEL_DEFAULT_WIDTH}
+      renderInline={
+        scopedThreadKey(props.botRef) === scopedThreadKey(props.threadRef)
+          ? (open, body) => (
+              <ProjectChatPanel row={props.workspaceLayoutElement} open={open} threads>
+                {body}
+              </ProjectChatPanel>
+            )
+          : undefined
+      }
+    >
       <SprintPanelBody
         sprintRef={props.botRef}
         currentThreadRef={props.threadRef}

@@ -2,6 +2,9 @@
  * The Threads panel's toggle, beside the right panel's, on a bot's conversation and on its work —
  * see `.fork/customizations.yaml#fork-bot-work-threads`.
  */
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { use } from "react";
+import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { MessagesSquareIcon } from "../icons/lucide-hugeicons";
 
@@ -13,9 +16,13 @@ import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "./useBotWorkOwner
 
 export function BotThreadsPanelToggle(props: { readonly threadRef: ScopedThreadRef | null }) {
   const { threadRef } = props;
+  const split = use(SprintSplitSelection);
   const botRef = useBotThreadsPanelBot(threadRef);
   const open = useBotThreadsPanelOpen(botRef);
   if (botRef === null || threadRef === null) return null;
+  if (split?.ownerKey === scopedThreadKey(threadRef)) {
+    return <BotThreadsPanelToggleView open={false} onToggle={split.showThreads} />;
+  }
   return (
     <BotThreadsPanelToggleView
       open={open}

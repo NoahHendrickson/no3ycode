@@ -54,6 +54,8 @@ export const ForkThreadHostContext = createContext<ForkThreadHost | null>(null);
 export const SprintSplitSelection = createContext<{
   readonly ownerKey: string;
   readonly childKey: string;
+  readonly closeLead: ReactNode;
+  readonly showThreads: () => void;
   readonly openThread: ForkThreadHost["openThread"];
 } | null>(null);
 
