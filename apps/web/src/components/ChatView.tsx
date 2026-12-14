@@ -520,6 +520,7 @@ import { ForkWaitingCard, ForkWaitingChip } from "~/custom/nextSteps/ForkWaiting
 /* fork:end fork-next-steps */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+import { SprintSplitSelection } from "~/custom/threadLaunchCards/forkThreadHost";
 import { useSprintThreadSplit } from "~/custom/sprints/useSprintThreadSplit";
 /* fork:end fork-sprint-thread-split */
 import { SprintPanel } from "~/custom/sprints/SprintPanel";
@@ -2501,7 +2502,12 @@ export default function ChatView(props: ChatViewProps) {
       ? activePreviewMiniPlayer
       : null;
   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
-  const detailsCardThread = embedded ? null : activeThreadRef;
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const selection = use(SprintSplitSelection);
+  const splitLead = selection?.ownerKey === activeThreadKey ? selection : null;
+  const showChatHeader = !embedded || splitLead !== null;
+  const detailsCardThread = showChatHeader ? activeThreadRef : null;
+  /* fork:end fork-sprint-thread-split */
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
@@ -4469,7 +4475,9 @@ export default function ChatView(props: ChatViewProps) {
     projectId: detailsProjectId,
     worktreePath: detailsWorktreePath,
   } = activeThread;
-  const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const detailsTaskList = showChatHeader ? findLatestTaskList(serverProjection) : null;
+  /* fork:end fork-sprint-thread-split */
 
   const content = (
     <div
@@ -4489,6 +4497,12 @@ export default function ChatView(props: ChatViewProps) {
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
+          /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          forkSprintRef &&
+            !embedded &&
+            !rightPanelMaximized &&
+            "[[data-panel-animations=true]_&]:transition-[flex-grow] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
+          /* fork:end fork-sprint-thread-split */
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
@@ -4506,7 +4520,9 @@ export default function ChatView(props: ChatViewProps) {
         /* fork:end fork-basic-theme */
         style={
           {
-            "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
+            /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+            "--chat-header-height": showChatHeader ? "var(--workspace-topbar-height)" : "0px",
+            /* fork:end fork-sprint-thread-split */
           } as CSSProperties
         }
         inert={rightPanelMaximized}
@@ -4516,8 +4532,10 @@ export default function ChatView(props: ChatViewProps) {
         {/* Not behind a maximized right panel, where the column is gone and its animation unseen. */}
         <BasicNewAgentBackdrop shown={isDraftHeroState && !embedded && !rightPanelMaximized} />
         {/* fork:end fork-basic-theme */}
-        {embedded ? null : (
+        {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+        {showChatHeader && (
           <header
+            /* fork:end fork-sprint-thread-split */
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
@@ -4533,6 +4551,7 @@ export default function ChatView(props: ChatViewProps) {
                       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
                          The Threads panel's header keeps clear of the native controls instead. */
                       /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                      !splitLead &&
                       (!forkBotThreadsInline || hideSprintPanel) &&
                       /* fork:end fork-sprint-thread-split */
                       /* fork:end fork-bot-work-threads */
@@ -4600,6 +4619,7 @@ export default function ChatView(props: ChatViewProps) {
             {/* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns */}
             {forkProjectlessDraft ? null : panelLayoutControls}
             {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+            {splitLead?.closeLead}
             {sprintSplit?.closeChild}
             {/* fork:end fork-sprint-thread-split */}
             {/* fork:end fork-stage-columns */}
@@ -5215,8 +5235,10 @@ export default function ChatView(props: ChatViewProps) {
               />
             ) : null}
 
-            {embedded ? null : (
+            {/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */}
+            {showChatHeader && (
               <>
+                {/* fork:end fork-sprint-thread-split */}
                 <BranchRestoreConfirmHost
                   threadKey={activeThreadKey}
                   threadBranch={localCheckoutBranchMismatch?.threadBranch ?? ""}
@@ -5258,6 +5280,9 @@ export default function ChatView(props: ChatViewProps) {
                     availableEditors={availableEditors}
                     showOpenInPicker={showOpenInPicker}
                     openInShortcutEnabled={
+                      /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                      !embedded &&
+                      /* fork:end fork-sprint-thread-split */
                       !(
                         rightPanelOpen &&
                         renderedRightPanelSurface?.kind === "file" &&
@@ -5365,7 +5390,7 @@ export default function ChatView(props: ChatViewProps) {
             sheet={prefersPlanSidebarSheet}
             held={forkBotThreadsHeld}
             rightPanelInline={inlineRightPanelOwnsTitleBar}
-            animationsActive={panelAnimationsActive}
+            animationsActive={panelAnimationsActive && !rightPanelMaximized}
             animationDurationMs={panelAnimationDurationMs}
             parentPanel={sideChatParentPanel}
           />

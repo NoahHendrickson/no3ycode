@@ -16,6 +16,10 @@ export interface UseResizableWidthOptions {
   readonly minWidth: number;
   readonly maxWidth: number;
   readonly edge: "left" | "right";
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  /** A flexible panel's handle can resize the column beside it instead. */
+  readonly sibling?: { column: HTMLElement; panelMinWidth: number } | undefined;
+  /* fork:end fork-sprint-thread-split */
 }
 
 export interface ResizableWidthHandlers {
@@ -70,17 +74,26 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   };
 
   const drag = useResizeDrag<HTMLElement>((event) => {
-    const host = event.currentTarget.parentElement;
+    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+    const panel = event.currentTarget.parentElement;
+    const host = options.sibling?.column ?? panel;
+    /* fork:end fork-sprint-thread-split */
     // Disable drag transitions through transition-property; the host renders transition-duration.
     host?.style.setProperty("transition-property", "none");
     // The drag commits to the key and width it started from, even if the panel
     // switches keys before the pointer is released.
     const startStorageKey = storageKey;
-    const startWidth = clampedWidth;
+    /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+    const startWidth = options.sibling?.column.offsetWidth ?? clampedWidth;
+    const max =
+      options.sibling && panel
+        ? startWidth + panel.offsetWidth - options.sibling.panelMinWidth
+        : maxWidth;
     return {
       width: startWidth,
       edge,
-      bounds: { min: minWidth, max: maxWidth },
+      bounds: { min: minWidth, max },
+      /* fork:end fork-sprint-thread-split */
       resize(nextWidth) {
         host?.style.setProperty(RESIZABLE_WIDTH_PROPERTY, `${nextWidth}px`);
         return nextWidth;
@@ -91,7 +104,9 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
       },
       cleanup(committed) {
         host?.style.removeProperty("transition-property");
-        if (!committed) host?.style.setProperty(RESIZABLE_WIDTH_PROPERTY, `${startWidth}px`);
+        /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+        if (!committed) host?.style.setProperty(RESIZABLE_WIDTH_PROPERTY, `${clampedWidth}px`);
+        /* fork:end fork-sprint-thread-split */
       },
     };
   });

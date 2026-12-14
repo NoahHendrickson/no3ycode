@@ -9142,7 +9142,8 @@
     on a switch the names open and close in place (a 0fr to 1fr grid column on the strip's own
     240ms --ease-drawer glide, fade only under reduced motion).
     On Threads, the search bar sits over the list (fork-bot-work-threads); the tabs are 32px
-    (Tabs size="lg"), their corners the search field's --control-radius. A sprint's panel starts at 380px (SPRINT_PANEL_DEFAULT_WIDTH) so they fit.
+    (Tabs size="lg"), their corners the search field's --control-radius. On a sprint's own page the chat
+    starts at 380px and Threads fills the remaining space. Elsewhere the sprint's Threads panel starts at 380px.
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
     shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
@@ -9192,12 +9193,12 @@
     label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
     2026-11-28).
 
-    A thread opened from a sprint opens in its panel, never in the main column or a split: the
+    A thread opened from a sprint's transcript opens in its panel. The
     panel's header turns into a back arrow and the thread's title, and its body is the thread's
     own chat, composer included, embedded as a side chat is (custom/bots/BotThreadsChild, shared
     with fork-coordinator-threads, with ChatView's sideChatParentPanel, which ChatView hands
     SprintPanel; the open thread is botThreadsPanelStore's openBotThreadsChild). openInSprintPanel
-    (sprintPanelState) does it for a Threads tab row, and, through the host the sprint gives its
+    (sprintPanelState) does it through the host the sprint gives its
     timeline (custom/sprints/sprintThreadHost, fork-thread-launch-cards forkThreadHost), for a
     thread or report row in the transcript (useOpenThreadBeside) and a thread link in the sprint's
     conversation (ThreadContextChip); back returns to the tabs. That host also notes an answer the
@@ -11728,13 +11729,21 @@
 
 - id: fork-sprint-thread-split
   intent: >
-    Opening a thread under Projects keeps its lead chat beside the routed child on glass.
-    The shared panel on the left remembers one width across projects and threads. The child
+    The Projects sidebar and the project's Threads tab use the same openSprintChild action
+    through sidebarActionsBridge, keeping the lead chat beside the routed child on glass.
+    The project row and child view share the project header, details card and one
+    resizable chat width across projects and threads. The child
     owns its right panel. Hide the lead per project on this device and reopen
     from the project breadcrumb, using a drawer when space is tight.
   tier: 4
   files:
     - apps/web/src/custom/sprints/useSprintThreadSplit.tsx
+    - apps/web/src/custom/sprints/ProjectChatPanel.tsx
+    - apps/web/src/custom/sidebarActionsBridge.ts
+    - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
+    - apps/web/src/custom/sprints/SprintPanel.tsx
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx
     - apps/web/src/custom/bots/stagePanels.ts
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
@@ -11742,6 +11751,7 @@
     - apps/web/src/theme.custom.palettes.css
   shadows: []
   watch:
+    - apps/web/src/hooks/useResizableWidth.ts
     - apps/web/src/components/preview/PreviewPanelShell.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ChatView.tsx

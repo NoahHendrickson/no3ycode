@@ -21,7 +21,10 @@ import { RightPanelSheet } from "~/components/RightPanelSheet";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
 import { isElectron } from "~/env";
 import { useNowMinute } from "~/hooks/useNowMinute";
-import { usePreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
+import {
+  type PreviewPanelInlineSize,
+  usePreviewPanelInlineSize,
+} from "~/hooks/usePreviewPanelInlineSize";
 import { observeResize } from "~/lib/observeResize";
 import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
@@ -88,9 +91,15 @@ export function botThreadsPanelRightmost(props: BotThreadsPanelProps): boolean {
   return !props.sheet && !props.rightPanelInline;
 }
 
+type RenderInline = (open: boolean, body: ReactNode, size: PreviewPanelInlineSize) => ReactNode;
+
 /** The panel's column (or sheet), its motion and its width, around its header and body. */
 export function BotThreadsPanelFrame(
-  props: BotThreadsPanelProps & { readonly defaultWidth: number; readonly children: ReactNode },
+  props: BotThreadsPanelProps & {
+    readonly renderInline?: RenderInline | undefined;
+    readonly defaultWidth: number;
+    readonly children: ReactNode;
+  },
 ) {
   const botKey = scopedThreadKey(props.botRef);
   const fitsBoth = useStageFitsBothPanels(props.workspaceLayoutElement);
@@ -104,25 +113,6 @@ export function BotThreadsPanelFrame(
     botKey,
     props.animationDurationMs,
   );
-  const sizing = usePreviewPanelInlineSize({
-    container: props.workspaceLayoutElement,
-    widthStorageKey: `t3code:fork:bot-threads-panel-width:${botKey}`,
-    defaultWidth: props.defaultWidth,
-    floorWidth: BOT_THREADS_PANEL_MIN_WIDTH,
-    otherPanels: "minimum",
-  });
-  const { observeRow: observeSizingRow } = sizing;
-  const row = props.workspaceLayoutElement;
-  // The docked panel takes the sidebar's native glass where the desktop has it; a sheet never does.
-  const observeRow = (host: HTMLElement) => {
-    const stopSizing = observeSizingRow(host);
-    const stopGlass = row === null ? null : trackForkPanelLiquidGlass(host, row);
-    return () => {
-      stopGlass?.();
-      stopSizing();
-    };
-  };
-  const inlineSize = { ...sizing, observeRow };
   if (!presence.present) return null;
   const body = props.children;
   if (props.sheet) {
@@ -136,6 +126,47 @@ export function BotThreadsPanelFrame(
       </RightPanelSheet>
     );
   }
+  return (
+    <ResizableThreadsPanel
+      renderInline={props.renderInline}
+      row={props.workspaceLayoutElement}
+      open={open}
+      botKey={botKey}
+      defaultWidth={props.defaultWidth}
+    >
+      {body}
+    </ResizableThreadsPanel>
+  );
+}
+
+function ResizableThreadsPanel(props: {
+  renderInline?: RenderInline | undefined;
+  row: HTMLElement | null;
+  open: boolean;
+  botKey: string;
+  defaultWidth: number;
+  children: ReactNode;
+}) {
+  const { row, open, botKey, children: body } = props;
+  const sizing = usePreviewPanelInlineSize({
+    container: row,
+    widthStorageKey: `t3code:fork:bot-threads-panel-width:${botKey}`,
+    defaultWidth: props.defaultWidth,
+    floorWidth: BOT_THREADS_PANEL_MIN_WIDTH,
+    otherPanels: "minimum",
+  });
+  const { observeRow: observeSizingRow } = sizing;
+  // The docked panel takes the sidebar's native glass where the desktop has it; a sheet never does.
+  const observeRow = (host: HTMLElement) => {
+    const stopSizing = observeSizingRow(host);
+    const stopGlass = row === null ? null : trackForkPanelLiquidGlass(host, row);
+    return () => {
+      stopGlass?.();
+      stopSizing();
+    };
+  };
+  const inlineSize = { ...sizing, observeRow };
+  if (props.renderInline) return props.renderInline(open, body, inlineSize);
   return (
     <PreviewPanelShell mode="inline" open={open} inlineSize={inlineSize}>
       {body}

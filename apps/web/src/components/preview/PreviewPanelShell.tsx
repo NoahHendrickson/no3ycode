@@ -22,7 +22,7 @@ export type PreviewPanelMode = "inline" | "sheet" | "sidebar" | "embedded";
 
 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
 type PanelSize =
-  | PreviewPanelInlineSize
+  | (PreviewPanelInlineSize & { readonly fill?: true })
   | (Omit<PreviewPanelInlineSize, "observeRow"> & {
       readonly side: "left";
       readonly observeRow?: never;
@@ -114,8 +114,9 @@ function PreviewPanelShellFrame(
   const pressedToggle = useRef<HTMLElement | null>(null);
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
   const left = "side" in props.inlineSize && props.inlineSize.side === "left";
-  /* fork:end fork-sprint-thread-split */
+  const fill = "fill" in props.inlineSize;
   const { width, handlers, observeRow } = props.inlineSize;
+  /* fork:end fork-sprint-thread-split */
   // Width animates only for an open or close. Any other width change disables
   // the transition in the same commit that changes the width, so the browser
   // never starts one; the next open or close re-enables it in its own commit,
@@ -226,23 +227,33 @@ function PreviewPanelShellFrame(
         collapsible &&
           "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
         collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
+        /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+        fill &&
+          "[[data-panel-animations=true]_&]:transition-[width,flex-grow] [[data-panel-animations=true]_&]:starting:grow-0!",
+        /* fork:end fork-sprint-thread-split */
         collapsible && !open && "pointer-events-none",
       )}
       style={
         isInline
           ? ({
+              /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+              flexGrow: fill ? (open ? 1 : 0) : undefined,
               [RESIZABLE_WIDTH_PROPERTY]: `${width}px`,
+              /* fork:end fork-sprint-thread-split */
               width: maximized
                 ? "100%"
                 : collapsible && !open
                   ? "0px"
-                  : `var(${RESIZABLE_WIDTH_PROPERTY})`,
+                  : /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                    `var(${RESIZABLE_WIDTH_PROPERTY})`,
+              /* fork:end fork-sprint-thread-split */
               transitionDuration: suppressWidthTransition ? "0ms" : undefined,
             } as CSSProperties)
           : undefined
       }
       /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
       data-preview-panel-side={left ? "left" : undefined}
+      data-preview-panel-fill={fill ? "" : undefined}
       data-preview-panel-mode={left ? undefined : props.mode}
       /* fork:end fork-sprint-thread-split */
       data-preview-panel-maximized={maximized ? "true" : "false"}
@@ -275,8 +286,10 @@ function PreviewPanelShellFrame(
           )}
           style={
             collapsible && !maximized
-              ? { width: `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - 1px)` }
-              : undefined
+              ? /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+                { width: fill ? "100%" : `calc(var(${RESIZABLE_WIDTH_PROPERTY}) - 1px)` }
+              : /* fork:end fork-sprint-thread-split */
+                undefined
           }
         >
           {props.children}

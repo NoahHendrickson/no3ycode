@@ -91,6 +91,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       "BotThreadsList",
     ],
     "sprints/SprintPanel.tsx": ["SprintPanel"],
+    "sprints/ProjectChatPanel.tsx": ["ProjectChatPanel"],
     "sprints/NewSprintDialog.tsx": ["NewSprintDialog"],
     "coordinator/CoordinatorPanel.tsx": ["CoordinatorPanel"],
     "designMode/panel/ForkDesignPanel.tsx": ["ForkDesignPanel"],

@@ -9,6 +9,7 @@
 export const CONVERSATION_MIN_BESIDE_TWO_PANELS = 480;
 /** The Threads panel is a list: narrower than the right panel. */
 export const BOT_THREADS_PANEL_MIN_WIDTH = 280;
+export const PROJECT_CHAT_MIN_WIDTH = 320;
 export const BOT_THREADS_PANEL_DEFAULT_WIDTH = 320;
 /** The right panel's own minimum (usePreviewPanelInlineSize). */
 const RIGHT_PANEL_MIN_WIDTH = 360;
@@ -54,7 +55,9 @@ export function otherInlinePanelsWidth(
       (child.dataset.previewPanelMode === "inline" || child.dataset.previewPanelSide === "left")
     ) {
       width +=
-        count === "minimum" && child.dataset.previewPanelSide !== "left"
+        // A list filling the remaining space must yield to the file panel's divider.
+        (count === "minimum" || child.dataset.previewPanelFill !== undefined) &&
+        child.dataset.previewPanelSide !== "left"
           ? Math.min(
               child.offsetWidth,
               child.querySelector("[data-fork-bot-threads-header]")

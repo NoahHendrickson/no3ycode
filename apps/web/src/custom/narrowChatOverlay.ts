@@ -19,6 +19,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { BOT_THREADS_PANEL_MIN_WIDTH, PROJECT_CHAT_MIN_WIDTH } from "./bots/stagePanels";
 import { THREAD_MAIN_CONTENT_MIN_WIDTH } from "../components/threadSidebarWidth";
 
 export const SIDEBAR_OVERLAY_ATTRIBUTE = "data-fork-sidebar-overlay";
@@ -62,6 +63,7 @@ export interface OverlayTargets {
    * decide about yet.
    */
   readonly chatColumn: OverlayNode | null;
+  readonly fillPanel: OverlayNode | null;
   /** How many columns share chatColumn: 2 across a split's row, else 1. */
   readonly columns: number;
 }
@@ -75,6 +77,7 @@ export interface ChatColumnMetrics {
   readonly sidebarOccupiesLayout: boolean;
   /** Columns sharing the measured width, each owed the minimum. One unless split. */
   readonly columns?: number;
+  readonly fillWidth?: number;
 }
 
 /**
@@ -97,6 +100,13 @@ export function resolvePushedChatColumnWidth(metrics: ChatColumnMetrics): number
  * which way the space is taken.
  */
 export function shouldOverlaySidebar(metrics: ChatColumnMetrics): boolean {
+  // On the project page the list yields to the sidebar while the chat keeps its saved width.
+  if (metrics.fillWidth !== undefined) {
+    return (
+      resolvePushedChatColumnWidth(metrics) + metrics.fillWidth <
+      PROJECT_CHAT_MIN_WIDTH + BOT_THREADS_PANEL_MIN_WIDTH
+    );
+  }
   return (
     resolvePushedChatColumnWidth(metrics) < THREAD_MAIN_CONTENT_MIN_WIDTH * (metrics.columns ?? 1)
   );
@@ -124,6 +134,7 @@ export function resolveOverlayTargets(
     workspace: inset?.querySelector(":scope > *") ?? null,
     panes: inset?.querySelector(THREAD_PANES_SELECTOR) ?? null,
     chatColumn,
+    fillPanel: splitRow ? null : (inset?.querySelector("[data-preview-panel-fill]") ?? null),
     columns: splitRow ? 2 : 1,
   };
 }
@@ -135,6 +146,9 @@ export function syncSidebarOverlay(targets: OverlayTargets): boolean {
 
   const next = shouldOverlaySidebar({
     chatColumnWidth: targets.chatColumn.clientWidth,
+    ...(targets.fillPanel && targets.fillPanel.getAttribute("data-workspace-unavailable") !== "true"
+      ? { fillWidth: targets.fillPanel.clientWidth + 1 }
+      : {}),
     sidebarWidth: targets.container.clientWidth,
     // Collapsed counts as "not occupying", so the attribute already describes
     // what opening the panel would do before it is opened.
@@ -189,7 +203,7 @@ export function useSidebarOverlayOnNarrowChat(routeKey: string): void {
       // Size watch: the column (window resize, sidebar toggle, right-panel
       // drag) and the panel (a sidebar drag changes what pushing would cost
       // without moving the column at all while overlaying).
-      const nextMeasured = [targets.chatColumn, targets.container].filter(
+      const nextMeasured = [targets.chatColumn, targets.fillPanel, targets.container].filter(
         (node): node is Element => node instanceof Element,
       );
       const measuredChanged = !sameNodes(nextMeasured, measured);

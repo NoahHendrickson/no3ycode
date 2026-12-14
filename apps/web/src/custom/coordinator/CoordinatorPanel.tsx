@@ -4,6 +4,7 @@
  * a sprint's (bots/BotThreadsChild), with no tabs: the coordinator's children by status, and on
  * its own page a child opened here, with a way back.
  */
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 
 import {
@@ -34,7 +35,11 @@ export function CoordinatorPanel(
           <h2 className="min-w-0 flex-1 truncate text-sm font-normal text-foreground">Threads</h2>
         }
         none="This coordinator has not delegated any work."
-        openThread={(ref) => openBotThreadsChild(props.botRef, ref)}
+        openThread={
+          scopedThreadKey(props.botRef) === scopedThreadKey(props.threadRef)
+            ? (ref) => openBotThreadsChild(props.botRef, ref)
+            : undefined
+        }
       />
     </BotThreadsPanelFrame>
   );

@@ -3466,6 +3466,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     return navigateToThread(threadRef);
   });
   /* fork:end fork-bot-work-threads */
+  /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+  const openSprintChild = useStableCallback((ref: ScopedThreadRef) => {
+    openBotWorkOnPick(ref);
+    return navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } });
+  });
+  /* fork:end fork-sprint-thread-split */
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
   // Stable, so the handlers built in render never hold navigateToThread's ref reads.
   const openDroppedThread = useStableCallback((threadRef: ScopedThreadRef, replace: boolean) =>
@@ -4958,6 +4964,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   useEffect(
     () =>
       registerSidebarThreadActions({
+        openSprintChild,
         pin: attemptPin,
         unpin: attemptUnpin,
         // A card's thread is off this list, so there is no next card to move on to: stay on it.
@@ -4966,7 +4973,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         settle: (threadRef) => attemptSettle(threadRef, { stayOnThread: true }),
         unsettle: attemptUnsettle,
       }),
-    [attemptPin, attemptUnpin, attemptSnooze, attemptUnsnooze, attemptSettle, attemptUnsettle],
+    [
+      openSprintChild,
+      attemptPin,
+      attemptUnpin,
+      attemptSnooze,
+      attemptUnsnooze,
+      attemptSettle,
+      attemptUnsettle,
+    ],
   );
   /* fork:end fork-sprints */
 
@@ -5595,10 +5610,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-          onOpen={(ref) => {
-            openBotWorkOnPick(ref);
-            return navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } });
-          }}
+          onOpen={openSprintChild}
           /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />
