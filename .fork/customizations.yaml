@@ -5439,7 +5439,7 @@
     accessible name says "current model").
     Claude and Codex wear supplied marks (the Claude Code mascot, and the
     Codex cloud prompt in solid #8680ff, the app icon gradient's top stop
-    darkened, with a white prompt). The cloud sits 1px inside its existing
+    darkened, with a white prompt). The cloud sits 0.5px inside its existing
     box on every side so the surrounding layout stays fixed. Other providers keep their
     instance icon, and the same glyphs mark search and Favorites rows. Tabs
     are menu rows, so a pick never closes the menu and the arrow keys walk
@@ -9894,7 +9894,7 @@
     All of it drives the same thread settings session so picks, favorites and
     options save exactly as before. Claude and Codex draw the Mac fork's own
     marks (fork/No3yProviderMark.tsx and fork/assets/codex-mark.png), including
-    the Codex cloud's 1pt inset inside the original box. Other
+    the Codex cloud's 0.5pt inset inside the original box. Other
     providers keep the app's icon. Icons come from @hugeicons/core-free-icons at
     the Mac fork's version, drawn by fork/HugeIcon.tsx with the Mac's derived
     filled weight (a copy of hugeiconsFill.ts). Chat (fork/No3yChatTab.tsx)
@@ -11959,7 +11959,8 @@
   intent: >
     Use the Claude Code mascot and Codex cloud for the resolved driver on web,
     desktop and mobile, including native reply and composer attachments and
-    badged instances. Keep OpenAI service branding separate from Codex.
+    badged instances. The native cloud PNG keeps about 0.5pt of transparent padding
+    on each side at 16pt. Keep OpenAI service branding separate from Codex.
   files:
     - apps/web/src/custom/icons/providerMarks.tsx
     - apps/web/src/custom/icons/ModelPickerProviderGlyph.tsx

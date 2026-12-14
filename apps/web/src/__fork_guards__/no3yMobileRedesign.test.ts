@@ -749,7 +749,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     );
     expect(subagentCards).toContain("<No3yProviderMark");
     expect(readRepoFile("apps/mobile/fork/No3yProviderMark.tsx")).toContain(
-      "width: size - 2, height: size - 2, margin: 1",
+      "width: size - 1, height: size - 1, margin: 0.5",
     );
     expect(subagentCards).not.toContain("sky");
     // No latest-activity line on the card.
