@@ -33,15 +33,17 @@ export function SprintPanel(
     <BotThreadsPanelFrame
       {...props}
       defaultWidth={SPRINT_PANEL_DEFAULT_WIDTH}
-      renderInline={
-        scopedThreadKey(props.botRef) === scopedThreadKey(props.threadRef)
-          ? (open, body) => (
-              <ProjectChatPanel row={props.workspaceLayoutElement} open={open} threads>
-                {body}
-              </ProjectChatPanel>
-            )
-          : undefined
-      }
+      renderInline={(open, body, size) => (
+        <ProjectChatPanel
+          row={props.workspaceLayoutElement}
+          open={open}
+          threads={
+            scopedThreadKey(props.botRef) === scopedThreadKey(props.threadRef) ? "fill" : size
+          }
+        >
+          {body}
+        </ProjectChatPanel>
+      )}
     >
       <SprintPanelBody
         sprintRef={props.botRef}

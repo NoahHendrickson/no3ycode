@@ -21,7 +21,10 @@ import { RightPanelSheet } from "~/components/RightPanelSheet";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
 import { isElectron } from "~/env";
 import { useNowMinute } from "~/hooks/useNowMinute";
-import { usePreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
+import {
+  type PreviewPanelInlineSize,
+  usePreviewPanelInlineSize,
+} from "~/hooks/usePreviewPanelInlineSize";
 import { observeResize } from "~/lib/observeResize";
 import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
@@ -88,10 +91,12 @@ export function botThreadsPanelRightmost(props: BotThreadsPanelProps): boolean {
   return !props.sheet && !props.rightPanelInline;
 }
 
+type RenderInline = (open: boolean, body: ReactNode, size: PreviewPanelInlineSize) => ReactNode;
+
 /** The panel's column (or sheet), its motion and its width, around its header and body. */
 export function BotThreadsPanelFrame(
   props: BotThreadsPanelProps & {
-    readonly renderInline?: ((open: boolean, body: ReactNode) => ReactNode) | undefined;
+    readonly renderInline?: RenderInline | undefined;
     readonly defaultWidth: number;
     readonly children: ReactNode;
   },
@@ -121,9 +126,9 @@ export function BotThreadsPanelFrame(
       </RightPanelSheet>
     );
   }
-  if (props.renderInline) return props.renderInline(open, body);
   return (
     <ResizableThreadsPanel
+      renderInline={props.renderInline}
       row={props.workspaceLayoutElement}
       open={open}
       botKey={botKey}
@@ -135,6 +140,7 @@ export function BotThreadsPanelFrame(
 }
 
 function ResizableThreadsPanel(props: {
+  renderInline?: RenderInline | undefined;
   row: HTMLElement | null;
   open: boolean;
   botKey: string;
@@ -160,6 +166,7 @@ function ResizableThreadsPanel(props: {
     };
   };
   const inlineSize = { ...sizing, observeRow };
+  if (props.renderInline) return props.renderInline(open, body, inlineSize);
   return (
     <PreviewPanelShell mode="inline" open={open} inlineSize={inlineSize}>
       {body}

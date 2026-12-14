@@ -3,24 +3,26 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { Schema } from "effect";
 import { useLayoutEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Sheet, SheetPopup, SheetTitle } from "~/components/ui/sheet";
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "~/rightPanelLayout";
 import { useQuietThreadShell } from "~/state/entities";
-import { buildThreadRouteParams } from "~/threadRoutes";
+import { buildThreadRouteParams, isThreadRoutePathname } from "~/threadRoutes";
 
 import { BotThreadsChildConversation } from "../bots/BotThreadsChild";
 import { isListedSprint } from "../bots/botThreads";
 import {
   closeBotThreadsChild,
+  openBotThreadsPanel,
   toggleBotThreadsPanel,
   useBotThreadsPanelStore,
 } from "../bots/botThreadsPanelStore";
@@ -51,7 +53,7 @@ export function useSprintThreadSplit(
   workspace: HTMLElement | null,
   maximized: boolean,
 ) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
   const picked = useLocation({ select: (location) => location.state.forkSprintChild === childKey });
@@ -83,12 +85,15 @@ export function useSprintThreadSplit(
     return undefined;
   }, [row, maximized]);
 
-  if (!sprint || !owner || !key) return null;
-  const close = () => (wide ? setClosed(true) : setDrawer(null));
+  const close = useStableCallback(() => (wide ? setClosed(true) : setDrawer(null)));
   const reopen = () => (wide ? setClosed(false) : setDrawer(childKey));
-  const returnToProject = (list: boolean) => {
+  const returnToProject = useStableCallback((list: boolean) => {
+    if (!owner || !key) return;
     closeBotThreadsChild(key);
-    if (list) setSprintPanelTab(key, "threads");
+    if (list) {
+      setSprintPanelTab(key, "threads");
+      openBotThreadsPanel(owner);
+    }
     // The expanded sidebar may overlay the child but push the project page.
     const overlay = workspace
       ?.closest(
@@ -97,9 +102,10 @@ export function useSprintThreadSplit(
       ?.querySelector('[data-slot="sidebar-container"]');
     const fits =
       workspace && stageFitsBothPanels(workspace.clientWidth - (overlay?.clientWidth ?? 0));
-    void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(owner) }).then(
-      () => {
-        if (!list) return;
+    void router
+      .navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(owner) })
+      .then(() => {
+        if (!list || !isThreadRoutePathname(router.state.location.pathname, owner)) return;
         // A drawer can only show one panel. Wait until the lead no longer borrows the child's panel.
         restoreMaximizedRightPanel(owner);
         const panel = useRightPanelStore.getState();
@@ -112,19 +118,20 @@ export function useSprintThreadSplit(
         if (!useBotThreadsPanelStore.getState().openByBotKey[key]) {
           toggleBotThreadsPanel({ botRef: owner, threadRef: owner, trigger: null });
         }
-      },
-    );
-  };
-  const openThread = (ref: ScopedThreadRef) => {
+      });
+  });
+  const showThreads = useStableCallback(() => returnToProject(true));
+  const openThread = useStableCallback((ref: ScopedThreadRef) => {
     setDrawer(null);
     if (scopedThreadKey(ref) !== childKey)
-      void navigate({
+      void router.navigate({
         to: "/$environmentId/$threadId",
         params: buildThreadRouteParams(ref),
         state: { forkSprintChild: scopedThreadKey(ref) },
       });
     return true;
-  };
+  });
+  if (!sprint || !owner || !key) return null;
   const title = (
     <>
       <SprintTile sprint={sprint} size={SPRINT_HEADER_TILE_HEIGHT} />
@@ -138,7 +145,7 @@ export function useSprintThreadSplit(
         ownerKey: key,
         childKey,
         openThread,
-        showThreads: () => returnToProject(true),
+        showThreads,
         closeLead: (
           <span className="[-webkit-app-region:no-drag]">
             <StagePanelCloseButton label="Hide project chat" onClose={close} />
@@ -175,7 +182,7 @@ export function useSprintThreadSplit(
             variant="ghost"
             size="icon-sm"
             aria-label="Back to the project's threads"
-            onClick={() => returnToProject(true)}
+            onClick={showThreads}
           >
             <ArrowLeftIcon />
           </Button>

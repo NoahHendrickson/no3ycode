@@ -146,7 +146,9 @@ export function syncSidebarOverlay(targets: OverlayTargets): boolean {
 
   const next = shouldOverlaySidebar({
     chatColumnWidth: targets.chatColumn.clientWidth,
-    ...(targets.fillPanel ? { fillWidth: targets.fillPanel.clientWidth + 1 } : {}),
+    ...(targets.fillPanel && targets.fillPanel.getAttribute("data-workspace-unavailable") !== "true"
+      ? { fillWidth: targets.fillPanel.clientWidth + 1 }
+      : {}),
     sidebarWidth: targets.container.clientWidth,
     // Collapsed counts as "not occupying", so the attribute already describes
     // what opening the panel would do before it is opened.

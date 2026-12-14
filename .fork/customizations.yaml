@@ -11751,6 +11751,7 @@
     - apps/web/src/theme.custom.palettes.css
   shadows: []
   watch:
+    - apps/web/src/hooks/useResizableWidth.ts
     - apps/web/src/components/preview/PreviewPanelShell.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ChatView.tsx

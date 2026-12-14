@@ -4497,6 +4497,12 @@ export default function ChatView(props: ChatViewProps) {
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
+          /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          forkSprintRef &&
+            !embedded &&
+            !rightPanelMaximized &&
+            "[[data-panel-animations=true]_&]:transition-[flex-grow] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
+          /* fork:end fork-sprint-thread-split */
         )}
         data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
         data-chat-column
@@ -5384,7 +5390,7 @@ export default function ChatView(props: ChatViewProps) {
             sheet={prefersPlanSidebarSheet}
             held={forkBotThreadsHeld}
             rightPanelInline={inlineRightPanelOwnsTitleBar}
-            animationsActive={panelAnimationsActive}
+            animationsActive={panelAnimationsActive && !rightPanelMaximized}
             animationDurationMs={panelAnimationDurationMs}
             parentPanel={sideChatParentPanel}
           />
