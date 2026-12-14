@@ -29,6 +29,7 @@ export function No3ySectionLabel(props: {
   readonly isFirst: boolean;
   readonly collapsed: boolean;
   readonly disabled?: boolean | undefined;
+  readonly inProjectSheet?: boolean;
   readonly onPress: PressableProps["onPress"];
   /** A wrapping long-press `Menu` sets this beside its guarded `onPress`, so opening the menu
       never folds the section. */
@@ -42,13 +43,18 @@ export function No3ySectionLabel(props: {
   }));
 
   return (
-    <View style={{ paddingTop: props.isFirst ? 10 : 20, paddingHorizontal: 18 }}>
+    <View
+      style={{
+        paddingTop: props.inProjectSheet ? 0 : props.isFirst ? 10 : 20,
+        paddingHorizontal: 18,
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${props.label}, ${props.count} ${props.count === 1 ? props.unit : `${props.unit}s`}`}
         accessibilityState={{ expanded: !props.collapsed, disabled: props.disabled }}
         disabled={props.disabled}
-        hitSlop={{ top: 8, bottom: 8, right: 24 }}
+        hitSlop={props.inProjectSheet ? { right: 24 } : { top: 8, bottom: 8, right: 24 }}
         onTouchStart={props.onTouchStart}
         onPress={props.onPress}
         style={({ pressed }) => ({
@@ -56,7 +62,7 @@ export function No3ySectionLabel(props: {
           flexDirection: "row",
           alignItems: "center",
           gap: 2,
-          height: 24,
+          height: props.inProjectSheet ? 46 : 24,
           opacity: pressed ? 0.65 : 1,
         })}
       >
