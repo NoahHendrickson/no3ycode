@@ -360,6 +360,7 @@ import {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { useThreadRowAutoMerge } from "~/custom/threadRowAutoMerge";
 import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
@@ -1178,6 +1179,7 @@ type SidebarThreadRowProps = {
 
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
 function SidebarThreadPullRequestBadge(props: {
+  live?: boolean;
   thread: SidebarThreadSummary;
   variant: "slim" | "card";
   inPanel: boolean;
@@ -1189,6 +1191,12 @@ function SidebarThreadPullRequestBadge(props: {
   >;
 }) {
   const { thread, variant, onOpen, pr } = props;
+  const status = useThreadRowAutoMerge(
+    thread,
+    pr.badge?.kind === "stack" || pr.badge?.others ? undefined : pr.url,
+    pr.status,
+    props.live,
+  );
   const ref = scopeThreadRef(thread.environmentId, thread.id);
   const openPr = useOpenPrLink();
   const revealPanel = () => {
@@ -1214,7 +1222,7 @@ function SidebarThreadPullRequestBadge(props: {
       pullRequests={thread.pullRequests}
       number={pr.number}
       url={pr.url}
-      status={pr.status}
+      status={status}
       onOpenList={() => {
         useRightPanelStore.getState().open(ref, "pull-requests");
         revealPanel();
@@ -1755,6 +1763,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const prBadge =
     prBadgeShape?.kind === "stack" || pr || currentLinkedPr ? (
       <SidebarThreadPullRequestBadge
+        live={leaseLiveStatus}
         thread={thread}
         variant={variant}
         pr={{

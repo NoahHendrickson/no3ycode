@@ -11874,6 +11874,10 @@
     name where space permits except on Simple project Threads cards, which use the icon alone.
     Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
+    On thread rows, tabs and project PR rows, replace the plain open PR icon with a green
+    branch and bolt when GitHub auto-merge is enabled (including the merge queue) or the
+    owning thread actively watches that PR until merge. Preserve drafts, finished states
+    and aggregate badges. A checks watch alone keeps the ordinary icon.
   tier: 4
   files:
     - apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx
@@ -11883,6 +11887,8 @@
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/threadRowAutoMerge.tsx
+    - apps/web/src/custom/bots/BotThreadRowChips.tsx
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx

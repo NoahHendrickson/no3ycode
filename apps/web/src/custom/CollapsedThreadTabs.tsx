@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
+import { useThreadRowAutoMerge } from "./threadRowAutoMerge";
 import { filterSidebarV2VisibleThreads } from "./forkSidebarVisibleThreads";
 import {
   ThreadPullRequestBadgeControl,
@@ -761,6 +762,11 @@ function ThreadTab(props: {
     thread.projectId,
     supportsMultiplePullRequests ? thread.pullRequests : undefined,
   );
+  const prStatus = useThreadRowAutoMerge(
+    thread,
+    prBadge?.kind === "stack" || prBadge?.others ? undefined : pr?.url,
+    prStatusIndicator(pr, linkedPullRequest?.sourceControlProvider),
+  );
   const openPullRequest = (event: MouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
     if (!url) return;
@@ -872,7 +878,7 @@ function ThreadTab(props: {
             pullRequests={thread.pullRequests}
             number={pr?.number ?? currentLinkedPr?.number}
             url={pr?.url ?? currentLinkedPr?.url}
-            status={prStatusIndicator(pr, linkedPullRequest?.sourceControlProvider)}
+            status={prStatus}
             onOpenList={openPullRequestList}
             onOpenPullRequest={openPullRequest}
           />

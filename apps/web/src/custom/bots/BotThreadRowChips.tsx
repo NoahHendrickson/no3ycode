@@ -12,6 +12,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import type { ComponentProps, MouseEvent } from "react";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
+import { useThreadRowAutoMerge } from "../threadRowAutoMerge";
 import { useBotPullRequestState } from "./BotPullRequestMark";
 
 export type BotThreadRowChip = ComponentProps<typeof PullRequestRowChip> & {
@@ -27,9 +28,10 @@ export function useBotThreadRowChips(
 ): ReadonlyArray<BotThreadRowChip> {
   const [own = null, ...merged] = thread === null ? [] : botThreadRowPullRequests(thread);
   const { title, ...look } = useBotPullRequestState(own, environmentId);
+  const state = useThreadRowAutoMerge(thread, own?.url, look.state);
   if (own === null) return [];
   return [
-    { url: own.url, number: own.number, prTitle: title, ...look },
+    { url: own.url, number: own.number, prTitle: title, ...look, state },
     ...merged.map((pr) => ({
       url: pr.url,
       number: pr.number,
