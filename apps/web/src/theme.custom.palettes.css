@@ -280,6 +280,15 @@
     border-radius: var(--fork-flat-radius);
   }
 
+  /* The row clips its hover fill, so both curves nest 2px inside the project, even in 3D Glass. */
+  & [data-fork-sprint-group][data-active] [data-fork-sprint-children] [data-fork-thread-row] {
+    &,
+    &::before {
+      border-radius: calc(var(--radius-2xl) - var(--spacing) * 0.5);
+      corner-shape: superellipse(1.6);
+    }
+  }
+
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
   &
     :is(li[data-fork-status-section-header], [data-testid="sidebar-v2-project-group-header"])

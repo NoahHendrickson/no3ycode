@@ -139,7 +139,7 @@ export function threadRowSurfaceClassName(input: {
                 ? "text-sidebar-muted-foreground/75 hover:text-sidebar-foreground"
                 : "bg-transparent text-sidebar-foreground",
               input.insetHover
-                ? "hover:before:absolute hover:before:inset-1 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
+                ? "hover:before:absolute hover:before:inset-x-0.5 hover:before:inset-y-0 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
                 : "hover:bg-sidebar-row-hover",
             ],
   );
@@ -148,6 +148,13 @@ export function threadRowSurfaceClassName(input: {
 /** A slim row's title and the rename field: a card title's size on the panel's 16px line
     (at the default 14px), named so the panel's 13px --text-sm remap cannot shrink them. */
 export const THREAD_TITLE_TYPE = "text-sidebar-row";
+
+// Clear the 6px trailingGap beside a collapsed action cell. Without a status the last glyph
+// uses the status axis, 10px from the edge (12px cardPad less the 2px optical correction).
+export const PROJECT_ROW_OFFSET = {
+  collapsedActions: "-ms-1.5",
+  titleEnd: "pe-2.5",
+} as const;
 
 /** A card title's colour and size. Hover restores a receded title, which is
     what keeps the dimming reading as depth rather than as a disabled row.
