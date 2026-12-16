@@ -7,6 +7,7 @@ import { FORK_COORDINATOR_TAG, isForkCoordinatorThread } from "@t3tools/shared/f
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
+import { closeBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { useTellThread } from "../useTellThread";
 import {
   COORDINATOR_MENU_ID,
@@ -29,11 +30,12 @@ export function useSetCoordinator(): (thread: CoordinatorThread, on: boolean) =>
           environmentId: thread.environmentId,
           input: { threadId: thread.id, tag: FORK_COORDINATOR_TAG, tagged },
         }),
-      tell: () =>
-        tell(
-          scopeThreadRef(thread.environmentId, thread.id),
-          on ? COORDINATOR_START_MESSAGE : COORDINATOR_STOP_MESSAGE,
-        ),
+      tell: async () => {
+        const ref = scopeThreadRef(thread.environmentId, thread.id);
+        const sent = await tell(ref, on ? COORDINATOR_START_MESSAGE : COORDINATOR_STOP_MESSAGE);
+        if (sent && !on) closeBotThreadsPanel(ref);
+        return sent;
+      },
     });
   };
 }

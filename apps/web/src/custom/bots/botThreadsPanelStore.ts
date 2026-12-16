@@ -42,7 +42,8 @@ const BOT_THREADS_PANEL_THREAD_ATTRIBUTE = "data-fork-bot-threads-thread";
 /** Whether the two panels share the stage beside `element`: no sheet layout, and room for both. */
 function stageHoldsBothPanels(element: Element | null): boolean {
   if (typeof window === "undefined") return true;
-  if (window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches) return false;
+  const view = element?.ownerDocument.defaultView ?? window;
+  if (view.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches) return false;
   const row = stageRowOf(element);
   return row === null || stageFitsBothPanels(row.clientWidth);
 }
@@ -59,29 +60,28 @@ export function closeBotThreadsPanel(botRef: ScopedThreadRef): void {
   setOpen(scopedThreadKey(botRef), false);
 }
 
-/** Opening it on `threadRef`'s stage closes that thread's right panel where both do not fit. */
-export function toggleBotThreadsPanel(input: {
+interface PanelTarget {
   readonly botRef: ScopedThreadRef;
   readonly threadRef: ScopedThreadRef;
   readonly trigger: Element | null;
-}): void {
+}
+
+/** Where both panels don't fit, the one opened last gets the stage. */
+export function showBotThreadsPanel({ botRef, threadRef, trigger }: PanelTarget): void {
+  restoreMaximizedRightPanel(threadRef);
+  setOpen(scopedThreadKey(botRef), true);
+  if (!stageHoldsBothPanels(trigger)) useRightPanelStore.getState().close(threadRef);
+}
+
+export function toggleBotThreadsPanel(input: PanelTarget): void {
   const botKey = scopedThreadKey(input.botRef);
-  const fitsBoth = stageHoldsBothPanels(input.trigger);
-  const rightPanel = useRightPanelStore.getState();
-  const rightPanelOpen = rightPanel.byThreadKey[scopedThreadKey(input.threadRef)]?.isOpen === true;
-  // Set open, it can still be hidden: held by a maximized right panel, or displaced by one where
-  // both do not fit. A visible panel closes; a hidden one shows, making room.
-  const held = restoreMaximizedRightPanel(input.threadRef);
-  const visible =
-    useBotThreadsPanelStore.getState().openByBotKey[botKey] === true &&
-    !held &&
-    (fitsBoth || !rightPanelOpen);
-  if (visible) {
-    setOpen(botKey, false);
-    return;
+  const right = useRightPanelStore.getState().byThreadKey[scopedThreadKey(input.threadRef)];
+  const hidden = right?.isOpen && (right.maximized || !stageHoldsBothPanels(input.trigger));
+  if (useBotThreadsPanelStore.getState().openByBotKey[botKey] && !hidden) {
+    closeBotThreadsPanel(input.botRef);
+  } else {
+    showBotThreadsPanel(input);
   }
-  setOpen(botKey, true);
-  if (!fitsBoth) rightPanel.close(input.threadRef);
 }
 
 /** Opened from the bot's sidebar card. Not where the panel would be a sheet over the bot's
