@@ -178,10 +178,15 @@ Hover a card to see its project, branch, and model.
 
 <!-- fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints -->
 
-### Choose which projects appear
+### Sort and filter projects
 
-On web and desktop, open **View settings** on the **Projects** header. Under **Show in sidebar**,
-uncheck a project to hide it and its nested threads on this device. All projects start checked,
+On web and desktop, open **Sort and filter projects** beside the gear on the **Projects** header.
+**Manual** starts with the oldest project first. Drag a card or grid tile to move it. New projects
+appear at the end. Switch to **Recent activity** to put projects with recent work in their own
+conversation or child threads first, or **Alphabetical** to sort by name. Returning to **Manual**
+restores your order on this device.
+
+Under **Show in sidebar**, uncheck a project to hide it and its nested threads on this device. All projects start checked,
 including new ones. You can reopen the menu and check a project again even if you hide them all.
 
 Opening a hidden project or one of its threads leaves it hidden in the sidebar. Work continues,

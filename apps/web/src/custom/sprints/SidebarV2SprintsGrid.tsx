@@ -14,6 +14,8 @@ import {
   type SprintTileDrawn,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -231,6 +233,9 @@ function SprintGridTile(props: {
   const { sprint } = props;
   const threadRef = scopeThreadRef(sprint.environmentId, sprint.id);
   const threadKey = scopedThreadKey(threadRef);
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: threadKey,
+  });
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
   const tile = useSprintTileDrawn(sprint);
@@ -244,7 +249,15 @@ function SprintGridTile(props: {
   );
   const indicator = sprintGridTileIndicator(kind, topStatus, botWork?.count ?? 1);
   return (
-    <li className="flex min-w-0">
+    <li
+      ref={setNodeRef}
+      {...listeners}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
+      className={cn("flex min-w-0", isDragging && "z-20 opacity-80")}
+    >
       <SprintGridTileView
         tile={tile}
         title={sprint.title}

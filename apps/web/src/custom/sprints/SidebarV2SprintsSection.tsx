@@ -3,14 +3,39 @@
  * section header folds it (SidebarV2ListSection). Its cards are ordinary thread cards, its
  * children.
  */
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  SortableContext,
+  rectSortingStrategy,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import type { ReactNode } from "react";
 
-import { MenuGroup, MenuGroupLabel, MenuSeparator } from "~/components/ui/menu";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import {
+  Menu,
+  MenuTrigger,
+  MenuPopup,
+  MenuRadioGroup,
+  MenuRadioItemIndicator,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuSeparator,
+} from "~/components/ui/menu";
 
-import { StructureFolderIcon } from "../icons/lucide-hugeicons";
+import { SidebarChromeButton, SidebarChromeRadioItem } from "../SidebarChromeButton";
+import {
+  moveSidebarSprint,
+  orderSidebarSprints,
+  SprintSort,
+  sprintKey,
+} from "./sidebarSprintOrder";
+import { ListFilterIcon, StructureFolderIcon } from "../icons/lucide-hugeicons";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
@@ -21,60 +46,121 @@ import type {
 import { SprintTile } from "./SprintTile";
 
 const isKey = (key: string): key is string => key.length > 0;
-const sprintKey = (sprint: EnvironmentThreadShell) =>
-  scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
+const ManualOrder = Schema.Array(Schema.String);
 
-export function useSidebarSprintVisibility(sprints: readonly EnvironmentThreadShell[]) {
+export function useSidebarSprints(
+  sprints: readonly EnvironmentThreadShell[],
+  threads: readonly EnvironmentThreadShell[],
+) {
+  const [sort, setSort] = useLocalStorage(
+    "t3code:fork:sidebar-v2-sprint-sort:v1",
+    "manual",
+    SprintSort,
+  );
+  const [manual, setManual] = useLocalStorage(
+    "t3code:fork:sidebar-v2-sprint-order:v1",
+    [],
+    ManualOrder,
+  );
   const [hidden, toggle] = useSidebarV2CollapsedKeys(
     "t3code:fork:sidebar-v2-hidden-sprints:v1",
     isKey,
   );
-  return {
-    shownSprints: sprints.filter((sprint) => !hidden.has(sprintKey(sprint))),
-    visibilityMenu: <SprintVisibilityItems sprints={sprints} hidden={hidden} toggle={toggle} />,
+  const ordered = orderSidebarSprints(sprints, threads, sort, manual);
+  const shownSprints = ordered.filter((sprint) => !hidden.has(sprintKey(sprint)));
+  const keys = shownSprints.map(sprintKey);
+  const reorder = (from: number, to: number) => {
+    if (sort === "manual" && from >= 0 && to >= 0 && from !== to) {
+      setManual(moveSidebarSprint(manual, ordered.map(sprintKey), keys, from, to));
+    }
   };
+  return { shownSprints, sort, setSort, hidden, toggle, keys, reorder, sprints };
 }
 
-function SprintVisibilityItems(props: {
-  readonly sprints: readonly EnvironmentThreadShell[];
-  readonly hidden: ReadonlySet<string>;
-  readonly toggle: (key: string) => void;
-}) {
+type SprintView = ReturnType<typeof useSidebarSprints>;
+
+function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: boolean) => void }) {
   const gt = useGT();
+  const label = gt`Sort and filter projects`;
+  const labels = {
+    manual: gt`Manual`,
+    recent: gt`Recent activity`,
+    alphabetical: gt`Alphabetical`,
+  };
   return (
-    <>
-      <MenuSeparator className="-mx-1" />
-      <MenuGroup className="max-w-72">
-        <MenuGroupLabel>{gt`Show in sidebar`}</MenuGroupLabel>
-        {props.sprints.map((sprint) => {
-          const key = sprintKey(sprint);
-          return (
-            <OptionCheckboxItem
-              key={key}
-              checked={!props.hidden.has(key)}
-              onCheckedChange={() => props.toggle(key)}
-              testId={`sidebar-v2-sprint-visibility-${key}`}
-            >
-              <span className="flex items-center gap-2">
-                <SprintTile sprint={sprint} size={16} />
-                <span className="truncate">{sprint.title}</span>
-              </span>
-            </OptionCheckboxItem>
-          );
-        })}
-      </MenuGroup>
-    </>
+    <Menu onOpenChange={props.onOpenChange}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              render={
+                <SidebarChromeButton
+                  shape="icon"
+                  type="button"
+                  aria-label={label}
+                  lit={props.shownSprints.length < props.sprints.length}
+                  data-fork-tab-trigger=""
+                  data-testid="sidebar-v2-sprint-filter"
+                  onClick={(event) => event.stopPropagation()}
+                />
+              }
+            />
+          }
+        >
+          <ListFilterIcon className="size-4 shrink-0" />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{label}</TooltipPopup>
+      </Tooltip>
+      <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
+        <MenuGroup>
+          <MenuGroupLabel>{gt`Sort by`}</MenuGroupLabel>
+          <MenuRadioGroup value={props.sort} onValueChange={(value) => props.setSort(value)}>
+            {SprintSort.literals.map((value) => (
+              <SidebarChromeRadioItem key={value} value={value} closeOnClick>
+                <span className="flex items-center justify-between">
+                  {labels[value]}
+                  <MenuRadioItemIndicator />
+                </span>
+              </SidebarChromeRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator className="-mx-1" />
+        <MenuGroup className="max-w-72">
+          <MenuGroupLabel>{gt`Show in sidebar`}</MenuGroupLabel>
+          {props.sprints.map((sprint) => {
+            const key = sprintKey(sprint);
+            return (
+              <OptionCheckboxItem
+                key={key}
+                checked={!props.hidden.has(key)}
+                onCheckedChange={() => props.toggle(key)}
+                testId={`sidebar-v2-sprint-visibility-${key}`}
+              >
+                <span className="flex items-center gap-2">
+                  <SprintTile sprint={sprint} size={16} />
+                  <span className="truncate">{sprint.title}</span>
+                </span>
+              </OptionCheckboxItem>
+            );
+          })}
+        </MenuGroup>
+      </MenuPopup>
+    </Menu>
   );
 }
 
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
-  /** The Projects header's View settings menu. */
+  readonly view: SprintView;
+  readonly grid: boolean;
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
 }) {
+  const { keys, sort, reorder } = props.view;
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
@@ -83,11 +169,35 @@ export function SidebarV2SprintsSection(props: {
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
-      renderTrailing={props.renderTrailing}
+      renderTrailing={(onOpenChange) => (
+        <>
+          <SprintFilterMenu {...props.view} onOpenChange={onOpenChange} />
+          {props.renderTrailing?.(onOpenChange)}
+        </>
+      )}
       renderMarkRead={props.renderMarkRead}
       followsSection={false}
     >
-      {props.children}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={
+          props.grid
+            ? [restrictToFirstScrollableAncestor]
+            : [restrictToVerticalAxis, restrictToFirstScrollableAncestor]
+        }
+        onDragEnd={({ active, over }) => {
+          if (over) reorder(keys.indexOf(String(active.id)), keys.indexOf(String(over.id)));
+        }}
+      >
+        <SortableContext
+          items={keys}
+          disabled={sort !== "manual" || props.collapsed || keys.length < 2}
+          strategy={props.grid ? rectSortingStrategy : verticalListSortingStrategy}
+        >
+          {props.children}
+        </SortableContext>
+      </DndContext>
     </SidebarV2ListSection>
   );
 }

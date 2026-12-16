@@ -9,6 +9,8 @@ import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -55,6 +57,7 @@ const refOf = (thread: EnvironmentThreadShell) => scopeThreadRef(thread.environm
 const isKey = (key: string): key is string => key.length > 0;
 
 export interface SprintListDetails {
+  readonly dragListeners: ReturnType<typeof useSortable>["listeners"];
   readonly tile: ReactNode;
   readonly fold: ReactNode;
   readonly groupActive: boolean;
@@ -260,6 +263,7 @@ function SprintWithThreads(
   const { sprint, rows, collapsed } = props;
   const tile = useSprintTileDrawn(sprint);
   const key = scopedThreadKey(refOf(sprint));
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: key });
   const active = props.activeThreadKey;
   const childActive =
     !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
@@ -267,6 +271,7 @@ function SprintWithThreads(
   const childrenVisible = !collapsed && rows.length > 0;
   const groupActive = childrenVisible && props.activeProjectKey === key && !childActive;
   const header = props.renderSprint(sprint, {
+    dragListeners: listeners,
     tile: (
       <SprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={TILE_HEIGHT} />
     ),
@@ -290,8 +295,17 @@ function SprintWithThreads(
     <li
       data-fork-status-section=""
       data-fork-sprint-group=""
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
       data-active={groupActive ? "" : undefined}
-      className={cn("min-w-0 list-none", childrenVisible && props.hasNextProject && "mb-3")}
+      className={cn(
+        "min-w-0 list-none",
+        isDragging && "z-20 opacity-80",
+        childrenVisible && props.hasNextProject && "mb-3",
+      )}
     >
       <ul
         role="presentation"

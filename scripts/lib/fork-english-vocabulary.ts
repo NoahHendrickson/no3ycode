@@ -43,6 +43,7 @@ export const REWORDED: Readonly<Record<string, string>> = {
 export const KEPT_PHRASES: ReadonlyArray<string> = [
   // The fork action makes a sprint. Upstream’s “Turn into project” still makes a folder.
   "Turn into a project",
+  "Sort and filter projects",
   "Expo project",
   "GCP project",
   "Google Cloud project",

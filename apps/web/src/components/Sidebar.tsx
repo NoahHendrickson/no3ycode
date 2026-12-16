@@ -417,7 +417,7 @@ import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
 /* fork:end fork-sprint-thread-list */
 import {
   SidebarV2SprintsSection,
-  useSidebarSprintVisibility,
+  useSidebarSprints,
 } from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
 import {
@@ -980,6 +980,17 @@ type SortableThreadRowBag = Pick<
   ReturnType<typeof useSortable>,
   "listeners" | "setNodeRef" | "transform" | "transition" | "isDragging"
 >;
+
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+function SortableSprintRow(props: {
+  readonly id: string;
+  readonly children: (bag: SortableThreadRowBag | undefined) => ReactNode;
+}) {
+  const sortable = useSortable({ id: props.id });
+  return props.children(sortable.listeners ? sortable : undefined);
+}
+
+/* fork:end fork-sprints */
 
 // useSortable memoizes on its `disabled` object, so a fresh one per render
 // re-renders every row and marker on each sidebar update.
@@ -1638,6 +1649,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   // Hoisted above the slim return: the drag bag reaches both variants (the
   // slim shelves only read isDragging, to suppress their tooltip).
   const sortable = props.sortable;
+  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+  const sprintDrag = props.sprintList?.dragListeners;
+  const canDragToSplit = !sortable && !sprintDrag && !props.isPinned && !isRenaming;
+  /* fork:end fork-sprints */
   // Rows a sweep will apply to take the selected fill, like upstream's.
   const isSwept = props.sweepAction !== null;
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
@@ -2102,11 +2117,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             }
           : undefined
       }
-      {...(sortable?.listeners ?? {})}
+      /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+      {...(sortable?.listeners ?? (isRenaming ? undefined : sprintDrag))}
+      /* fork:end fork-sprints */
       {...(fileDropHandlers ?? {})}
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
          Dragged onto another card, this one opens beside it. */
-      {...splitThreadDragSourceProps(threadKey, !sortable && !props.isPinned && !isRenaming)}
+      {...splitThreadDragSourceProps(threadKey, canDragToSplit)}
       /* fork:end fork-split-threads */
       className={cn(
         "list-none [content-visibility:auto]",
@@ -2468,7 +2485,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Sprints list in their own section above the threads, in Code only: Chat lists chats alone. */
   const sprintThreads = listSidebarSprints(threads);
-  const { shownSprints, visibilityMenu } = useSidebarSprintVisibility(sprintThreads);
+  const sprintView = useSidebarSprints(sprintThreads, threads);
+  const { shownSprints } = sprintView;
   const sprintsSectionCollapsed = isListSectionCollapsed("sprints");
   /* fork:end fork-sprints */
   /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
@@ -5614,7 +5632,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </OptionCheckboxItem>
       )}
       {/* fork:end fork-sprint-thread-list */}
-      {visibilityMenu}
     </>,
   );
   const visibleSprints = visibleSectionThreads(
@@ -5671,16 +5688,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const listedKey = routeListedThreadRef === null ? null : scopedThreadKey(routeListedThreadRef);
   // A direct subagent has the project itself as listed ancestor. A nested one has its own parent row.
   const sprintChildKey = listedKey === routeRowThreadKey ? routeThreadKey : listedKey;
-  const renderSprint = (sprint: EnvironmentThreadShell, sprintList?: SprintListDetails) =>
+  const renderSprint = (
+    sprint: EnvironmentThreadShell,
+    sprintList?: SprintListDetails,
+    sortable?: SortableThreadRowBag,
+  ) =>
     renderOneThreadRow(sprint, "active", {
       inListSection: true,
       sprintList,
+      ...(sortable && { sortable }),
       botWork:
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });
   /* fork:end fork-sprint-thread-list */
   const sprintsSection = !sprintsShown ? null : (
     <SidebarV2SprintsSection
+      view={sprintView}
+      grid={sprintsGrid}
       collapsed={sprintsSectionCollapsed}
       onToggleCollapsed={() => toggleListSectionCollapsed("sprints")}
       /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
@@ -5744,7 +5768,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           renderSprint={renderSprint}
         />
       ) : (
-        visibleSprints.map((sprint) => renderSprint(sprint))
+        visibleSprints.map((sprint) => {
+          const key = scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
+          return (
+            <SortableSprintRow key={key} id={key}>
+              {(sortable) => renderSprint(sprint, undefined, sortable)}
+            </SortableSprintRow>
+          );
+        })
       )}
       {/* fork:end fork-sprint-thread-list */}
       {/* fork:end fork-sprints-grid */}
