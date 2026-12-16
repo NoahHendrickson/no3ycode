@@ -7,6 +7,8 @@ import {
   countNo3yHostNeedsYou,
   filterNo3yHostThreads,
   groupNo3yHostThreads,
+  hostSectionFolded,
+  toggleHostSection,
   no3yHostKind,
   no3yHostRowActivity,
   NO3Y_HOST_STATUS_FILTERS,
@@ -17,8 +19,8 @@ const OTHER_ENV = EnvironmentId.make("env-2");
 const PROJECT_A = ProjectId.make("project-a");
 const PROJECT_B = ProjectId.make("project-b");
 const NOW = "2026-11-29T12:00:00.000Z";
-const SPRINT = { environmentId: ENV_ID, threadId: "sprint" };
-const COORDINATOR = { environmentId: ENV_ID, threadId: "coordinator" };
+const SPRINT = { environmentId: ENV_ID, threadId: ThreadId.make("sprint") };
+const COORDINATOR = { environmentId: ENV_ID, threadId: ThreadId.make("coordinator") };
 
 function makeThread(
   id: string,
@@ -81,6 +83,20 @@ const groupKeys = (threads: ReadonlyArray<EnvironmentThreadShell>, host = SPRINT
     group.key,
     group.rows.map((row) => row.thread.id),
   ]);
+
+describe("hostSectionFolded", () => {
+  it("restores each section only for the same host and machine", () => {
+    const saved = toggleHostSection([], SPRINT, "idle");
+    expect(hostSectionFolded(saved, SPRINT, "settled")).toBe(true);
+    const restored = toggleHostSection(saved, SPRINT, "settled");
+    expect(hostSectionFolded(restored, SPRINT, "idle")).toBe(true);
+    expect(hostSectionFolded(restored, SPRINT, "settled")).toBe(false);
+    expect(hostSectionFolded(restored, COORDINATOR, "idle")).toBe(false);
+    expect(hostSectionFolded(restored, { ...SPRINT, environmentId: OTHER_ENV }, "idle")).toBe(
+      false,
+    );
+  });
+});
 
 describe("no3yHostKind", () => {
   it("keeps a coordinating member under its lead and its delegates under the member", () => {

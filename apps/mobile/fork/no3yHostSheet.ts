@@ -19,6 +19,7 @@ import {
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
@@ -77,6 +78,27 @@ export const NO3Y_HOST_STATUS_FILTERS: ReadonlyArray<{
 export type No3yHostStatusFilter = (typeof NO3Y_HOST_STATUS_FILTERS)[number]["id"];
 
 type Host = { readonly environmentId: string; readonly threadId: string };
+
+function hostSectionKey(host: ScopedThreadRef, key: HostChildGroupKey) {
+  return `${scopedThreadKey(host)}:${key}`;
+}
+
+export function hostSectionFolded(
+  saved: readonly string[],
+  host: ScopedThreadRef,
+  key: HostChildGroupKey,
+) {
+  return saved.includes(hostSectionKey(host, key)) !== (key === "settled");
+}
+
+export function toggleHostSection(
+  saved: readonly string[],
+  host: ScopedThreadRef,
+  key: HostChildGroupKey,
+) {
+  const id = hostSectionKey(host, key);
+  return saved.includes(id) ? saved.filter((entry) => entry !== id) : [...saved, id];
+}
 
 /** The host's children in the Mac panel's sections, read with mobile's status marks. */
 export function groupNo3yHostThreads(
