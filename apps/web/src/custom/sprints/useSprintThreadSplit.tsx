@@ -57,7 +57,7 @@ export function useSprintThreadSplit(
   const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
   const picked = useLocation({ select: (location) => location.state.forkSprintChild === childKey });
-  // A coordinating member owns its delegates panel, but its project lead stays beside it.
+  // A coordinating member opens Subagents in its header and keeps the project lead beside it.
   const owner = picked && thread ? threadParentOf(thread) : null;
   const parent = useQuietThreadShell(owner);
   const sprint = parent && isListedSprint(parent) ? parent : null;

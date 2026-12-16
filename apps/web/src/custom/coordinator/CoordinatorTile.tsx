@@ -1,10 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { SPRINT_TILE_HEIGHT, sprintMonogramTile } from "@t3tools/client-runtime/fork-sprint-tile";
-import type {
-  EnvironmentProject,
-  EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/models";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -15,13 +12,13 @@ import { SprintTileMark } from "../sprints/SprintTile";
 import { repositoryTile } from "../sprints/sprintTileMaker";
 
 // Share lookup and canvas work across the header and all coordinators in the same folder.
-const tileAtom = Atom.family((project: EnvironmentProject | null) =>
+const tileAtom = Atom.family((project: Parameters<typeof repositoryTile>[1] | null) =>
   Atom.make(
     Effect.tryPromise({
       try: () => (project ? repositoryTile(appAtomRegistry, project) : Promise.resolve(null)),
       catch: () => "unavailable" as const,
     }),
-  ).pipe(Atom.withLabel("coordinator-repository-tile")),
+  ).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel("coordinator-repository-tile")),
 );
 
 export function CoordinatorTile(props: {
@@ -31,7 +28,19 @@ export function CoordinatorTile(props: {
 }) {
   const project = useProject(scopeProjectRef(props.thread.environmentId, props.thread.projectId));
   const name = project?.title ?? "";
-  const result = useAtomValue(tileAtom(project));
+  const result = useAtomValue(
+    tileAtom(
+      project && project.projectIcon == null
+        ? {
+            environmentId: project.environmentId,
+            id: project.id,
+            workspaceRoot: project.workspaceRoot,
+            faviconPath: project.faviconPath,
+            projectIcon: project.projectIcon,
+          }
+        : null,
+    ),
+  );
   const tile = AsyncResult.getOrElse(result, () => null) ?? sprintMonogramTile(name);
   return (
     <SprintTileMark

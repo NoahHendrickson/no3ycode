@@ -1,5 +1,6 @@
 import { coordinatorMemoryPath } from "@t3tools/shared/forkBotTags";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -7,6 +8,7 @@ import { useScratchProject } from "~/hooks/useScratchProject";
 import { SprintFileEditor } from "../sprints/SprintFileEditor";
 
 export function CoordinatorMemory({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const gt = useGT();
   const { scratchWorkspaceRootFor, openScratchProject } = useScratchProject();
   const root = scratchWorkspaceRootFor(threadRef.environmentId);
   const [open, setOpen] = useState(false);
@@ -15,11 +17,10 @@ export function CoordinatorMemory({ threadRef }: { readonly threadRef: ScopedThr
   const toggle = async () => {
     if (open) return setOpen(false);
     setOpening(true);
-    const scratch = await openScratchProject(threadRef.environmentId, "Could not open memory");
+    const scratch = await openScratchProject(threadRef.environmentId, gt`Could not open memory`);
     setOpening(false);
     if (scratch) setOpen(true);
   };
-  const label = "Memory";
   return (
     <div data-thread-details-block="memory" className="border-t border-border">
       <ThreadDetailsControl
@@ -29,7 +30,7 @@ export function CoordinatorMemory({ threadRef }: { readonly threadRef: ScopedThr
         disabled={opening}
         onClick={() => void toggle()}
       >
-        {label}
+        {gt`Memory`}
       </ThreadDetailsControl>
       {open && (
         <div className="flex h-52 flex-col">
@@ -37,8 +38,8 @@ export function CoordinatorMemory({ threadRef }: { readonly threadRef: ScopedThr
             sprintRef={threadRef}
             folder={root}
             relativePath={coordinatorMemoryPath(threadRef.threadId)}
-            description="Lasting preferences and decisions for this conversation. Clear and save to forget them."
-            placeholder="No saved preferences yet"
+            description={gt`Lasting preferences and decisions for this conversation. Clear and save to forget them.`}
+            placeholder={gt`No saved preferences yet`}
             announceEdits={false}
           />
         </div>

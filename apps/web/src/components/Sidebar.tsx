@@ -2426,8 +2426,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         (child) =>
           child.delegatedFrom != null &&
           child.delegatedFrom.environmentId !== child.environmentId &&
-          child.archivedAt === null &&
-          child.connectionPhase === "connected",
+          child.archivedAt === null,
       )
     : [];
   const coordinatorsSectionCollapsed = isListSectionCollapsed("coordinators");
@@ -5575,6 +5574,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           <CoordinatorSidebar
             key={scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))}
             thread={thread}
+            selected={
+              routeThreadKey === scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))
+            }
             remoteChildren={remoteChildren}
             onOpen={navigateToThread}
           >

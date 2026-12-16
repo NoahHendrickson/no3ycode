@@ -480,7 +480,7 @@ export const layer: Layer.Layer<
     /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
     const managedFolders = yield* Effect.serviceOption(ManagedProjectFolders);
     const coordinatorContext = Effect.fnUntraced(function* (
-      thread: Parameters<typeof isForkCoordinatorThread>[0] & { readonly id: string },
+      thread: OrchestrationV2ThreadProjection["thread"],
     ) {
       if (!isForkCoordinatorThread(thread)) return "";
       const root = Option.isSome(managedFolders)
@@ -493,10 +493,15 @@ export const layer: Layer.Layer<
       if (stat._tag === "Failure" && stat.failure.reason._tag !== "NotFound") {
         return `${role} Coordinator memory is unavailable. Do not overwrite it.`;
       }
-      const memory =
-        stat._tag === "Success" && stat.success.size > 0
-          ? "Read this note before working. It replaces earlier versions."
-          : "No note saved. Ignore old versions. Create only when needed.";
+      const saved = stat._tag === "Success" && stat.success.size > 0;
+      if (thread.runtimeMode !== "full-access") {
+        return saved
+          ? `${role} Coordinator memory at "${file}" is read-only. Use it only if already accessible without approval. Do not request access.`
+          : `${role} No coordinator note saved. Ignore old versions. Leave memory edits to the user.`;
+      }
+      const memory = saved
+        ? "Read this note before working. It replaces earlier versions."
+        : "No note saved. Ignore old versions. Create only when needed.";
       return `${role} Coordinator memory at "${file}". ${memory} Keep only current, explicit standing preferences and decisions. Never save secrets, approvals or progress.`;
     });
     /* fork:end fork-coordinator-threads */

@@ -21,6 +21,7 @@ import { getRouter } from "~/router";
 import {
   ENVIRONMENT_ID,
   answerRpc,
+  hasThreadSubscription,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
@@ -54,12 +55,30 @@ it("opens helpers beside the coordinator, loads previous runs and saves only exp
     providerSubagentOf: coordinator.id,
     runs: helper.runs.map((run) => ({ ...run, status: "running" as const, completedAt: null })),
   };
+  const background = {
+    ...threadWithHistory("background", 1),
+    tags: [FORK_COORDINATOR_TAG],
+    runningSubagentCount: 1,
+  };
+  const otherHelper = threadWithHistory("other-helper", 1);
+  const otherActive = {
+    ...otherHelper,
+    providerSubagentOf: background.id,
+    runs: otherHelper.runs.map((run) => ({
+      ...run,
+      status: "running" as const,
+      completedAt: null,
+    })),
+  };
   await page.viewport(1400, 900);
   const scratchId = ProjectId.make("scratch");
-  using _environment = installFakeEnvironment([coordinator, finished, active], {
-    extraProjects: [{ id: scratchId, title: "scratch" }],
-    scratchWorkspaceRoot: "/workspace/scratch",
-  });
+  using _environment = installFakeEnvironment(
+    [coordinator, finished, active, background, otherActive],
+    {
+      extraProjects: [{ id: scratchId, title: "scratch" }],
+      scratchWorkspaceRoot: "/workspace/scratch",
+    },
+  );
   let note: string | undefined;
   using _scratch = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
     Effect.succeed({ projectId: scratchId }),
@@ -102,9 +121,15 @@ it("opens helpers beside the coordinator, loads previous runs and saves only exp
   await expect.element(panel.getByText("Active", { exact: true })).toBeVisible();
   const sidebar = document.querySelector("[data-fork-coordinators-row]")!;
   expect(sidebar.querySelector("[data-fork-sprint-tile]")).not.toBeNull();
-  expect(sidebar.querySelectorAll("[data-fork-active-subagent]")).toHaveLength(1);
-  const agent = sidebar.querySelector<HTMLElement>("[data-fork-active-subagent] button")!;
-  expect(agent.textContent).toContain(active.title);
+  const helpers = Array.from(
+    sidebar.querySelectorAll<HTMLElement>("[data-fork-active-subagent] button"),
+  );
+  expect(helpers.map((button) => button.title).sort()).toEqual(
+    [active.title, otherActive.title].sort(),
+  );
+  expect(hasThreadSubscription(coordinator.id)).toBe(true);
+  expect(hasThreadSubscription(background.id)).toBe(false);
+  const agent = helpers.find((button) => button.title === active.title)!;
   await toggle.click();
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Toggle thread details panel" }).click();

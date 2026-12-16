@@ -10927,11 +10927,14 @@
     carries the preference (forkCoordinatorThreads). A provider prompt refreshes it for existing
     coordinators, including ones with the older delegation rules, without changing recorded messages.
     On hosts with scratch storage, it points to an optional per-thread MEMORY.md outside the repo.
-    The coordinator saves only lasting preferences and decisions. The owner can edit or clear the
+    Only full-access coordinators are asked to save lasting preferences and decisions. Other modes
+    can use existing notes without requesting access. Scratch cleanup skips the shared notes
+    directory when identifying orphan checkouts. The owner can edit or clear the
     file in Thread details using the same editor as projects. Stopping disconnects the note.
     Web and desktop use the starting folder's project tile artwork in the sidebar and header,
     falling back to the folder monogram without writing icon.json. The sidebar adds only active
     helpers and open requests, with branches from the 20 by 16 px sidebar tile to each row.
+    Background coordinators use shell data. Only the open conversation reads the full roster.
     The normal side view can show a linked helper even when the client
     also has its own connection to that machine. A coordinator's header
     toggle opens the ordinary Subagents tab on demand with Active and Previous groups. No extra
@@ -11029,6 +11032,8 @@
     - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    - apps/server/src/storageCleanup.ts
+    - apps/server/src/storageCleanup.test.ts
     - apps/web/src/state/linkedThreadView.ts
     - apps/web/src/state/linkedThreadView.test.ts
     - apps/web/src/components/chat/ThreadDetailsPanel.tsx
