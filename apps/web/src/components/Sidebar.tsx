@@ -2503,13 +2503,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   useRefreshSprintRules(sprintThreads, projectByKey);
   /* fork:end fork-sprint-rules-refresh */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     Coordinators list in their own section, the open mode's only, and never among the threads. */
+     Unsettled coordinators list in their own section in the open mode. */
   const pickCoordinatorMenuItem = useCoordinatorMenuPick();
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   const membership = useProjectMembership();
   /* fork:end fork-linked-work */
-  const coordinatorThreads = listSidebarCoordinators(threads).filter((thread) =>
-    modePolicy.listsThread(thread),
+  const isSettled = (thread: EnvironmentThreadShell) =>
+    thread.settledOverride === "settled" &&
+    serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement === true;
+  const coordinatorThreads = listSidebarCoordinators(threads, isSettled).filter(
+    modePolicy.listsThread,
   );
   const remoteChildren = coordinatorThreads.length
     ? threads.filter(
@@ -2994,6 +2997,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
       modePolicy.listsThread,
       /* fork:end fork-chat-mode */
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      isSettled,
+      /* fork:end fork-coordinator-threads */
     );
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
        Status grouping orders its sections by return too, and draws its own
@@ -3013,18 +3019,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const snoozed: EnvironmentThreadShell[] = [];
     const settled: EnvironmentThreadShell[] = [];
     for (const thread of visible) {
-      // Threads on servers without the settlement capability (old server,
-      // or descriptor not loaded yet) never classify as settled: the user
-      // could neither un-settle nor pin them, so auto-settling them would
-      // strand rows in a tail with no working affordances.
-      const supportsSettlement =
-        serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement === true;
       const supportsSnooze =
         serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSnooze === true;
       // Snooze outranks settlement and pinning until the thread wakes.
       const section = resolveThreadListSection({
         snoozed: supportsSnooze && effectiveSnoozed(thread, { now: preciseNow }),
-        settled: supportsSettlement && thread.settledOverride === "settled",
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        settled: isSettled(thread),
+        /* fork:end fork-coordinator-threads */
         pinned: thread.pinnedAt != null,
       });
       (section === "snoozed"
@@ -3086,11 +3088,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          Every mode's: the server's older-settled counts hold chats and Code threads alike. */
       visibleThreads: modePolicy.chat
         ? visible
-        : filterSidebarV2VisibleThreads(listedThreads, scopedProjectKeys, delegatedUnderParent),
+        : filterSidebarV2VisibleThreads(
+            listedThreads,
+            scopedProjectKeys,
+            delegatedUnderParent,
+            undefined,
+            isSettled,
+          ),
       /* fork:end fork-chat-mode */
     };
   }, [
     delegatedUnderParent,
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    isSettled,
+    /* fork:end fork-coordinator-threads */
     /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
     draftRows,
     /* fork:end sidebar-v2-draft-rows */
