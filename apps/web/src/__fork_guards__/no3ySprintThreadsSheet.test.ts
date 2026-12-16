@@ -44,7 +44,7 @@ describe("no3y-sprint-threads-sheet", () => {
     expect(row).toMatch(/case "projectChild":\s*case "card":/u);
     const card = row.split('case "projectChild":')[1]?.split("{trailingMarks}")[0];
     expect(card).toMatch(
-      /variant === "card" \? \([\s\S]*?"No folder"[\s\S]*?no3yModelLabel\(thread.modelSelection.model\)/u,
+      /const modelMark =[\s\S]*?no3yModelLabel\(thread.modelSelection.model\)[\s\S]*?variant === "projectChild" \?\s*\(?\s*modelMark[\s\S]*?"No folder"/u,
     );
     expect(sheet).toContain("useNo3yHostChildren(");
     expect(sheet).toContain("useNo3yHostFamily(environmentId, threadId, true);");

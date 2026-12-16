@@ -41,7 +41,7 @@ describe("no3y-sprint-transcript-rows", () => {
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
     const parts = read("../../../mobile/fork/No3yThreadParts.tsx");
     expect(parts).toMatch(
-      /host === "sprint"[\s\S]*?<No3yThreadRowButton\s+variant="projectChild"/u,
+      /projectRows && props\.arm !== "down"[\s\S]*?<No3yThreadRowButton\s+variant="projectChild"\s+activity=\{props\.activity\}/u,
     );
     expect(pending).toMatch(/\|\s*No3yHostFeedEntry;/u);
     expect(feed).toMatch(/<No3yThreadPlaces\s+placesKey=\{no3yThreadPlaces\}/u);

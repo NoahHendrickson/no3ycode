@@ -15,7 +15,7 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { resolveThreadProviderInstance } from "../src/features/threads/thread-provider-instance";
 import { No3yThreadRowButton } from "./No3yThreadRow";
-import { useNo3yFeedHostKind } from "./no3yTimelineCards";
+import { useNo3yProjectChildRows } from "./no3yTimelineCards";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import { environmentThreadShells } from "../src/state/threads";
 import { useThreadPr } from "../src/state/use-thread-pr";
@@ -178,11 +178,12 @@ interface HookRowProps {
 export function No3yHookRowView(props: HookRowProps & ReturnType<typeof useNo3yThreadRead>) {
   const { palette, threadRef, thread, status, activity } = props;
   const openThread = useNo3yOpenThread();
-  const host = useNo3yFeedHostKind();
-  if (host === "sprint" && props.arm !== "down" && thread !== null) {
+  const projectRows = useNo3yProjectChildRows();
+  if (projectRows && props.arm !== "down" && thread !== null) {
     return (
       <ProjectThreadRow
         thread={thread}
+        activity={activity}
         status={status}
         palette={palette}
         onPress={() => openThread(threadRef)}
@@ -238,6 +239,7 @@ export function No3yHookRowView(props: HookRowProps & ReturnType<typeof useNo3yT
 }
 
 function ProjectThreadRow(props: {
+  readonly activity: string | null;
   readonly thread: EnvironmentThreadShell;
   readonly status: SidebarV2CardStatusKind | null;
   readonly palette: FlatGlassPalette;
@@ -247,6 +249,7 @@ function ProjectThreadRow(props: {
   return (
     <No3yThreadRowButton
       variant="projectChild"
+      activity={props.activity}
       thread={props.thread}
       statusKind={props.status}
       selected={false}

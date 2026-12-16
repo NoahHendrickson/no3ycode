@@ -661,30 +661,30 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
   );
 });
 
+type ThreadButtonContent =
+  | (ThreadRowContent & {
+      readonly pr: ThreadPrPresentation | null;
+      readonly onOpenPullRequests: () => void;
+      readonly onAcknowledgeWoke: () => void;
+    })
+  | (Pick<
+      ThreadRowContent,
+      "thread" | "statusKind" | "selected" | "providerInstance" | "providers"
+    > & {
+      readonly variant: "projectChild";
+      readonly activity?: string | null;
+    });
+
 /** Project previews open directly, without mounting the list's swipe and menu actions. */
 export function No3yThreadRowButton(
-  props: Pick<
-    ThreadRowContent,
-    "thread" | "variant" | "statusKind" | "selected" | "providerInstance"
-  > &
-    Partial<ThreadRowContent> & {
-      readonly palette: FlatGlassPalette;
-      readonly onPress: () => void;
-      readonly pr?: ThreadPrPresentation | null;
-      readonly onOpenPullRequests?: () => void;
-      readonly onAcknowledgeWoke?: () => void;
-    },
+  props: ThreadButtonContent & {
+    readonly palette: FlatGlassPalette;
+    readonly onPress: () => void;
+  },
 ) {
-  const {
-    thread,
-    palette,
-    variant,
-    statusKind,
-    selected,
-    pinned = false,
-    snoozed,
-    pr = null,
-  } = props;
+  const { thread, palette, variant, statusKind, selected } = props;
+  const list = "pr" in props ? props : null;
+  const pr = list?.pr;
   const providerIconUrl = props.providers?.find(
     (candidate) =>
       candidate.instanceId ===
@@ -714,7 +714,7 @@ export function No3yThreadRowButton(
       accessibilityRole="button"
       accessibilityLabel={prBadgeLabel ?? undefined}
       hitSlop={6}
-      onPress={props.onOpenPullRequests}
+      onPress={list.onOpenPullRequests}
       onLongPress={() => undefined}
     >
       <No3yPullRequestMark
@@ -728,16 +728,16 @@ export function No3yThreadRowButton(
 
   const trailingMarks = (
     <>
-      {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
-      {pinned ? (
+      {list?.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+      {list?.pinned ? (
         <SymbolView name="pin" size={10} tintColor={palette.faintInk} type="monochrome" />
       ) : null}
-      {statusKind === "woke" && props.wokeAt != null ? (
+      {statusKind === "woke" && list && list.wokeAt !== null ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss Woke notification"
           hitSlop={8}
-          onPress={props.onAcknowledgeWoke}
+          onPress={list.onAcknowledgeWoke}
         >
           <No3yStatusMark kind="woke" palette={palette} idleMode="dot" />
         </Pressable>
@@ -758,15 +758,19 @@ export function No3yThreadRowButton(
   const projectStatus =
     variant !== "projectChild"
       ? null
-      : connectionLabel != null
-        ? resolve(connectionLabel)
-        : statusAccessibilityLabel(statusKind);
+      : thread.archivedAt !== null
+        ? "Archived"
+        : connectionLabel != null
+          ? resolve(connectionLabel)
+          : statusAccessibilityLabel(statusKind);
   const accessibleActivity =
-    variant !== "projectChild" || props.statusSection !== "working"
-      ? null
-      : statusKind === "connection"
-        ? projectStatus
-        : (no3yHostRowActivity(thread, statusKind) ?? projectStatus);
+    "activity" in props
+      ? props.activity
+      : list?.statusSection !== "working" || variant !== "projectChild"
+        ? null
+        : statusKind === "connection"
+          ? projectStatus
+          : (no3yHostRowActivity(thread, statusKind) ?? projectStatus);
   const modelReason = variant === "projectChild" ? thread.source.forkModelPick : null;
 
   const rowBody = () => {
@@ -776,7 +780,7 @@ export function No3yThreadRowButton(
           <>
             <OneLineTitle title={thread.title} fontSize={14} color={palette.titleInk} />
             {prMark}
-            {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+            {list?.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
             <Text
               style={{
                 ...NO3Y_FONT.regular,
@@ -786,9 +790,9 @@ export function No3yThreadRowButton(
                 color: palette.faintInk,
               }}
             >
-              {snoozed && props.snoozeWakeLabelText !== undefined
+              {props.snoozed && props.snoozeWakeLabelText !== undefined
                 ? props.snoozeWakeLabelText
-                : (props.timeLabel ?? "")}
+                : props.timeLabel}
             </Text>
           </>
         );
@@ -807,18 +811,34 @@ export function No3yThreadRowButton(
             thread={thread}
             statusKind={statusKind}
             timeLabel={
-              snoozed && props.snoozeWakeLabelText !== undefined
+              props.snoozed && props.snoozeWakeLabelText !== undefined
                 ? props.snoozeWakeLabelText
-                : (props.timeLabel ?? "")
+                : props.timeLabel
             }
-            pinned={pinned}
-            pr={pr}
+            pinned={props.pinned}
+            pr={props.pr}
             palette={palette}
             providerMark={providerMark}
           />
         );
       case "projectChild":
-      case "card":
+      case "card": {
+        const modelMark = (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {providerMark}
+            <Text
+              numberOfLines={1}
+              style={{
+                maxWidth: 120,
+                ...NO3Y_FONT.regular,
+                ...CARD_META_TYPE,
+                color: palette.metaInk,
+              }}
+            >
+              {no3yModelLabel(thread.modelSelection.model)}
+            </Text>
+          </View>
+        );
         return (
           <>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
@@ -833,11 +853,11 @@ export function No3yThreadRowButton(
               >
                 {thread.title}
               </Text>
-              {props.searchMatch ? (
+              {list?.searchMatch ? (
                 <ThreadSearchMatchExcerpt
                   sidebar={false}
-                  match={props.searchMatch}
-                  query={props.searchQuery ?? ""}
+                  match={list.searchMatch}
+                  query={list.searchQuery ?? ""}
                   selected={selected}
                 />
               ) : null}
@@ -850,9 +870,10 @@ export function No3yThreadRowButton(
                   overflow: "hidden",
                 }}
               >
-                {variant === "card" &&
-                (statusKind === "failed" || statusKind === "limited") &&
-                thread.runtime?.lastError ? (
+                {variant === "projectChild" ? (
+                  modelMark
+                ) : (statusKind === "failed" || statusKind === "limited") &&
+                  thread.runtime?.lastError ? (
                   // The meta line's own type and ink, as the Mac's card; the status mark carries
                   // the warning colour.
                   <Text
@@ -868,58 +889,41 @@ export function No3yThreadRowButton(
                   </Text>
                 ) : (
                   <>
-                    {variant === "card" ? (
-                      <View
+                    <View
+                      style={{
+                        flexShrink: 1,
+                        minWidth: 0,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
                         style={{
                           flexShrink: 1,
-                          minWidth: 0,
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 4,
+                          ...NO3Y_FONT.regular,
+                          ...CARD_META_TYPE,
+                          color: palette.metaInk,
                         }}
                       >
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            flexShrink: 1,
-                            ...NO3Y_FONT.regular,
-                            ...CARD_META_TYPE,
-                            color: palette.metaInk,
-                          }}
-                        >
-                          {props.project?.title ?? "No folder"}
-                        </Text>
-                      </View>
-                    ) : null}
+                        {props.project?.title ?? "No folder"}
+                      </Text>
+                    </View>
                     {prMark}
-                    {providerMark || variant === "projectChild" ? (
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                        {providerMark}
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            maxWidth: 120,
-                            ...NO3Y_FONT.regular,
-                            ...CARD_META_TYPE,
-                            color: palette.metaInk,
-                          }}
-                        >
-                          {no3yModelLabel(thread.modelSelection.model)}
-                        </Text>
-                      </View>
-                    ) : null}
+                    {providerMark ? modelMark : null}
                   </>
                 )}
               </View>
             </View>
             {variant === "projectChild" ? (
               <>
-                {snoozed && props.snoozeWakeLabelText ? (
+                {list?.snoozed && list.snoozeWakeLabelText ? (
                   <Text
                     numberOfLines={1}
                     style={{ ...NO3Y_FONT.regular, fontSize: 12, color: palette.faintInk }}
                   >
-                    {props.snoozeWakeLabelText}
+                    {list.snoozeWakeLabelText}
                   </Text>
                 ) : null}
                 <No3yModelPickInfo reason={modelReason} palette={palette} />
@@ -928,6 +932,7 @@ export function No3yThreadRowButton(
             {trailingMarks}
           </>
         );
+      }
     }
   };
 
@@ -942,7 +947,7 @@ export function No3yThreadRowButton(
               no3yModelLabel(thread.modelSelection.model),
               projectStatus && accessibleActivity?.startsWith(projectStatus) ? null : projectStatus,
               accessibleActivity,
-              props.snoozeWakeLabelText,
+              list?.snoozeWakeLabelText,
             ]
               .filter(Boolean)
               .join(", ")

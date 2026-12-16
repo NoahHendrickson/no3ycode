@@ -105,9 +105,9 @@ const PlacesKeyContext = createContext("");
 const HeldCardsContext = createContext<ForkHeldCards | null>(null);
 const FeedHostContext = createContext<No3yFeedHost | null>(null);
 
-export function useNo3yFeedHostKind() {
+export function useNo3yProjectChildRows() {
   const host = use(FeedHostContext);
-  return useNo3yBottomNavEnabled() ? host?.kind : undefined;
+  return useNo3yBottomNavEnabled() && host?.kind === "sprint";
 }
 
 /** Pauses PR polling for every row in a host's feed once, without making each row subscribe to focus. */
