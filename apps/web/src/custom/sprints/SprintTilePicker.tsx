@@ -1,16 +1,16 @@
 /**
- * Choosing a sprint tile's fill, how it shows its favicon, and the mark's size — see `.fork/customizations.yaml#fork-sprint-tiles`.
- * The tile in the stage header opens it. Each swatch shows the sprint's own tile in that fill;
+ * Choosing a project or coordinator tile's fill, how it shows its favicon, and the mark's size — see `.fork/customizations.yaml#fork-sprint-tiles`.
+ * The tile in the stage header opens it. Each swatch shows the current tile in that fill;
  * Automatic goes back to the colour made from its favicon.
  */
 import { RegistryContext } from "@effect/atom-react";
-import {
-  SPRINT_TILE_MARK_SCALE,
-  type SprintFaviconTileKind,
-  type SprintTileChoices,
-} from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import {
+  SPRINT_TILE_MARK_SCALE,
+  type SprintTileDrawn,
+  type SprintTileChoices,
+} from "@t3tools/client-runtime/fork-sprint-tile";
 import { T, useGT } from "gt-react";
 import { useContext, useState } from "react";
 
@@ -22,7 +22,7 @@ import { cn } from "~/lib/utils";
 
 import { MinusIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SPRINT_HEADER_TILE_HEIGHT, SprintTileMark, useSprintTileDrawn } from "./SprintTile";
-import { setSprintTileChoice, setSprintTileMarkKind } from "./sprintTileMaker";
+import { setSprintTileChoices } from "./sprintTileMaker";
 
 /** Deep enough to carry a white mark in both themes. */
 const FILLS = [
@@ -48,20 +48,44 @@ const stepScale = (scale: number, by: number) => {
   return Math.min(max, Math.max(min, Math.round((scale + by * step) * 100) / 100));
 };
 
-export function SprintTilePicker(props: {
+export function SprintHeaderTile(props: {
   readonly sprint: Pick<
     EnvironmentThreadShell,
     "environmentId" | "projectId" | "title" | "worktreePath"
   >;
 }) {
   const { sprint } = props;
-  const gt = useGT();
   const registry = useContext(RegistryContext);
   const tile = useSprintTileDrawn(sprint);
   const monogram = projectMonogram(sprint.title);
-  const [saving, setSaving] = useState(false);
   const { worktreePath } = sprint;
-  if (worktreePath === null) {
+  const save =
+    worktreePath === null
+      ? null
+      : (patch: SprintTileChoices) =>
+          setSprintTileChoices(
+            registry,
+            {
+              folder: { environmentId: sprint.environmentId, cwd: worktreePath },
+              baseProjectId: sprint.projectId,
+            },
+            patch,
+          );
+  return <SprintTilePicker tile={tile} monogram={monogram} onChange={save} />;
+}
+
+export function SprintTilePicker({
+  tile,
+  monogram,
+  onChange,
+}: {
+  readonly tile: SprintTileDrawn;
+  readonly monogram: string;
+  readonly onChange: ((patch: SprintTileChoices) => Promise<void>) | null;
+}) {
+  const gt = useGT();
+  const [saving, setSaving] = useState(false);
+  if (onChange === null) {
     return (
       <SprintTileMark
         tile={tile}
@@ -74,12 +98,10 @@ export function SprintTilePicker(props: {
   const current = tile.fill ?? null;
   const scale = tile.markScale ?? 1;
 
-  const folder = { environmentId: sprint.environmentId, cwd: worktreePath };
-
-  const change = async (write: () => Promise<void>) => {
+  const save = async (patch: SprintTileChoices) => {
     if (saving) return;
     setSaving(true);
-    await write().catch(() => {
+    await onChange(patch).catch(() => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
@@ -90,12 +112,6 @@ export function SprintTilePicker(props: {
     });
     setSaving(false);
   };
-  const save = (patch: SprintTileChoices) =>
-    change(() => setSprintTileChoice(registry, folder, patch));
-  const pickKind = (markKind: SprintFaviconTileKind | undefined) =>
-    change(() =>
-      setSprintTileMarkKind(registry, { folder, baseProjectId: sprint.projectId }, markKind),
-    );
   const pick = (fill: string | null) => {
     if (fill !== current) void save({ fill: fill ?? undefined });
   };
@@ -180,7 +196,7 @@ export function SprintTilePicker(props: {
               disabled={saving}
               onValueChange={(value) => {
                 const next = value[0];
-                void pickKind(next === "glyph" || next === "art" ? next : undefined);
+                void save({ markKind: next === "glyph" || next === "art" ? next : undefined });
               }}
             >
               <Toggle value="glyph">

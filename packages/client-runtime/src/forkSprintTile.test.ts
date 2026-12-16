@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   decodeSprintTile,
+  decodeSprintTileChoices,
   SPRINT_TILE_VERSION,
   sprintMonogramTile,
   sprintTileLook,
@@ -27,6 +28,13 @@ const read = (contents: string) => ({
 });
 
 describe("sprint tile file", () => {
+  it("reads only the coordinator's choices, leaving artwork to the repository", () => {
+    const picks = { fill: "#15803d", markKind: "art", markScale: 1.05 };
+    expect(decodeSprintTileChoices(JSON.stringify({ ...GLYPH, ...picks }))).toEqual(picks);
+    expect(decodeSprintTileChoices('{"markScale":9}')).toEqual({});
+    expect(decodeSprintTileChoices(null)).toEqual({});
+  });
+
   it("round-trips both kinds and rejects other versions and shapes", () => {
     const monogram = { version: SPRINT_TILE_VERSION, kind: "monogram" };
     expect(decodeSprintTile(JSON.stringify(GLYPH))).toEqual(GLYPH);
