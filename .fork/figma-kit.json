@@ -236,9 +236,9 @@
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "58a00ab0f5c28f04",
+    "hash": "79e3b8aaaae63743",
     "node": null,
-    "reason": "Stage panel button covers Close panel and Run back only. The Threads toggle view is unchanged."
+    "reason": "Stage header 411:116 covers Close panel and Run back. It has no Threads or Subagents toggle."
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
     "hash": "d5666669698522a5",

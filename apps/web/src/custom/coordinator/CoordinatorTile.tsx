@@ -1,0 +1,44 @@
+import { useAtomValue } from "@effect/atom-react";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { SPRINT_TILE_HEIGHT, sprintMonogramTile } from "@t3tools/client-runtime/fork-sprint-tile";
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/models";
+import { projectMonogram } from "@t3tools/shared/projectMonogram";
+import * as Effect from "effect/Effect";
+import { AsyncResult, Atom } from "effect/reactivity";
+
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { useProject } from "~/state/entities";
+import { SprintTileMark } from "../sprints/SprintTile";
+import { repositoryTile } from "../sprints/sprintTileMaker";
+
+// Share lookup and canvas work across the header and all coordinators in the same folder.
+const tileAtom = Atom.family((project: EnvironmentProject | null) =>
+  Atom.make(
+    Effect.tryPromise({
+      try: () => (project ? repositoryTile(appAtomRegistry, project) : Promise.resolve(null)),
+      catch: () => "unavailable" as const,
+    }),
+  ).pipe(Atom.withLabel("coordinator-repository-tile")),
+);
+
+export function CoordinatorTile(props: {
+  readonly thread: Pick<EnvironmentThreadShell, "environmentId" | "projectId">;
+  readonly size?: number;
+  readonly className?: string;
+}) {
+  const project = useProject(scopeProjectRef(props.thread.environmentId, props.thread.projectId));
+  const name = project?.title ?? "";
+  const result = useAtomValue(tileAtom(project));
+  const tile = AsyncResult.getOrElse(result, () => null) ?? sprintMonogramTile(name);
+  return (
+    <SprintTileMark
+      tile={tile}
+      monogram={projectMonogram(name)}
+      size={props.size ?? SPRINT_TILE_HEIGHT}
+      {...(props.className ? { className: props.className } : {})}
+    />
+  );
+}

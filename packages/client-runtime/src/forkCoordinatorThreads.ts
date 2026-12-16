@@ -1,12 +1,12 @@
 /**
  * Coordinator threads — see `.fork/customizations.yaml#fork-coordinator-threads`. An ordinary
- * thread switched to handing its work to delegated children, which its Threads panel lists. The
+ * thread that can work directly and bring in inline subagents. The
  * switch is the `coordinator` tag (what is one: shared forkBotTags isForkCoordinatorThread); the
  * standing rules travel as the owner's message when it is switched on. Shared with iOS.
  */
 import { type EnvironmentId, type MessageId } from "@t3tools/contracts";
 import {
-  FORK_BOT_QUIET_REPLY,
+  FORK_COORDINATOR_RULE,
   canForkCoordinate,
   forkBotWorkOwner,
   isForkCoordinatorThread,
@@ -91,22 +91,13 @@ export function coordinatorMenuItems(shell: CoordinatorShell, canOperate: boolea
   ];
 }
 
-const RULES = `You are now this thread's coordinator. Until I switch it off:
-
-- Hand real work to children with \`delegate_task\`. Don't list or link them; say briefly what you started.
-- Keep your turns short and never wait on a child; its completion wakes you. If it just did what I answered, reply exactly "${FORK_BOT_QUIET_REPLY}"; else report it in a line.
-- Run children in parallel only when their scopes don't overlap; in turn on the same part of a file. Each makes targeted edits and touches git only for its own files.
-- If my instructions settle a child's question, answer it with \`t3_pending_request\`. Else never ask me it yourself or restate the question; reply exactly "${FORK_BOT_QUIET_REPLY}" (I answer on its card).`;
-
 /** The owner's message that switches coordinating on. */
-export const COORDINATOR_START_MESSAGE = `${RULES}\n\nReply in one line that you're coordinating.`;
+export const COORDINATOR_START_MESSAGE = `${FORK_COORDINATOR_RULE}\n\nReply only "Coordinating." to this message.`;
 
-/** The same rules when the owner's first task is queued right behind them, so the turn they cost
-    stays one word. */
-export const COORDINATOR_START_BEFORE_TASK_MESSAGE = `${RULES}\n\nMy first task is my next message. Reply only "Coordinating." to this one.`;
+export const COORDINATOR_START_BEFORE_TASK_MESSAGE = `${FORK_COORDINATOR_RULE}\n\nMy first task follows. Reply only "Coordinating." to this message.`;
 
 /** The owner's message that switches coordinating off. */
-export const COORDINATOR_STOP_MESSAGE = `You are no longer this thread's coordinator. Do the work directly again; use children only when they clearly help. Reply in one line.`;
+export const COORDINATOR_STOP_MESSAGE = `You are no longer this thread's coordinator. Stop using coordinator memory and its standing directions. Continue as a normal thread. Reply in one line.`;
 
 /** A turn start as the environment's startTurn command takes it. */
 export type StartTurnCommand = {

@@ -548,7 +548,6 @@ import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
 /* fork:end fork-sprints */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { CoordinatorPanel } from "~/custom/coordinator/CoordinatorPanel";
 import { coordinatorThreadHost } from "~/custom/coordinator/coordinatorThreadHost";
 import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
 /* fork:end fork-coordinator-threads */
@@ -1534,9 +1533,6 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
   const forkBotThreadsIsSprint = useIsSprintThread(forkBotThreadsBot);
   /* fork:end fork-sprints */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const forkBotThreadsIsCoordinator = useIsCoordinatorThread(forkBotThreadsBot);
-  /* fork:end fork-coordinator-threads */
   const forkBotThreadsHeld =
     rightPanelMaximized || splitPane.floating || (prefersPlanSidebarSheet && rightPanelOpen);
   const forkBotThreadsInline =
@@ -2634,8 +2630,11 @@ export default function ChatView(props: ChatViewProps) {
   });
   const subagentsSurfaceAvailable =
     isServerThread &&
-    activeThreadId !== null &&
-    (pendingSubagentTasks.length > 0 ||
+    activeThreadId !==
+      null /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */ &&
+    (forkCoordinatorRef !== null ||
+      /* fork:end fork-coordinator-threads */
+      pendingSubagentTasks.length > 0 ||
       (activeThreadShell?.runningSubagentCount ?? 0) > 0 ||
       hasAnyThreadSubagents({
         currentThreadId: activeThreadId,
@@ -2666,7 +2665,10 @@ export default function ChatView(props: ChatViewProps) {
         ? ("running" as const)
         : null;
   const proactiveSubagents =
-    isServerThread && !embedded
+    isServerThread &&
+    !embedded &&
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */ forkCoordinatorRef ===
+      null /* fork:end fork-coordinator-threads */
       ? deriveProactiveSubagentsKey({
           subagents: projectedSubagents,
           childSubagentShells,
@@ -5432,6 +5434,9 @@ export default function ChatView(props: ChatViewProps) {
                 {/* fork-split-threads: the floating window leaves the details card out. */}
                 {forkProjectlessDraft || splitPane.floating ? null : (
                   <ThreadDetailsPanel
+                    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+                    coordinator={forkCoordinatorRef !== null}
+                    /* fork:end fork-coordinator-threads */
                     /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
                     forkGlassPopup={!isDraftHeroState}
                     /* fork:end fork-popup-surface */
@@ -5577,21 +5582,6 @@ export default function ChatView(props: ChatViewProps) {
             parentPanel={sideChatParentPanel}
           />
         ) : /* fork:end fork-sprints */
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-           A coordinator and each of its children show the coordinator's panel. */
-        forkBotThreadsIsCoordinator ? (
-          <CoordinatorPanel
-            botRef={forkBotThreadsBot}
-            threadRef={activeThreadRef}
-            workspaceLayoutElement={workspaceLayoutElement}
-            sheet={prefersPlanSidebarSheet}
-            held={forkBotThreadsHeld}
-            rightPanelInline={inlineRightPanelOwnsTitleBar}
-            animationsActive={panelAnimationsActive}
-            animationDurationMs={panelAnimationDurationMs}
-            parentPanel={sideChatParentPanel}
-          />
-        ) : /* fork:end fork-coordinator-threads */
         null
       ) : null}
       {/* fork:end fork-bot-work-threads */}

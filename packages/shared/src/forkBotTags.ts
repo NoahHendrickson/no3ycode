@@ -76,6 +76,8 @@ export function isForkProjectLead(thread: {
 /** The tag that makes a thread a coordinator — see `.fork/customizations.yaml#fork-coordinator-threads`.
     Here, beside the bot tags, so the server words its notices to one by the same spelling. */
 export const FORK_COORDINATOR_TAG = "coordinator";
+export const FORK_COORDINATOR_RULE =
+  "Favor using subagents in parallel. Use your judgment on routine next steps and bring the results back here.";
 
 /** Membership and coordination are independent. Only a listed conversation can host delegates. */
 export function canForkCoordinate(
@@ -86,6 +88,11 @@ export function canForkCoordinate(
     thread.delegatedFrom == null &&
     isListedThreadLineage(thread.lineage)
   );
+}
+
+/** Relative to the owning environment's scratch root, never the checkout. */
+export function coordinatorMemoryPath(threadId: string): string {
+  return `coordinators/thread-${encodeURIComponent(threadId)}/MEMORY.md`;
 }
 
 export function isForkCoordinatorThread(thread: Parameters<typeof canForkCoordinate>[0]): boolean {

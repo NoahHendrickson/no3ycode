@@ -175,6 +175,17 @@ async function tileFromFavicon(
   };
 }
 
+/** A coordinator uses the same artwork without creating a sprint or writing icon.json. */
+export async function repositoryTile(
+  registry: AtomRegistry.AtomRegistry,
+  project: EnvironmentProject,
+) {
+  const source = await faviconSource(registry, project);
+  if (!source) return null;
+  const tile = await tileFromFavicon(source, undefined);
+  return tile?.kind === "monogram" ? null : tile;
+}
+
 export interface SprintTileTarget {
   readonly folder: HostFolder;
   readonly baseProjectId: string;

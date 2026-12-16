@@ -192,7 +192,7 @@ it.effect.each([false, true])(
       assert.equal(
         message?.text,
         coordinator
-          ? `${result}\n\nIf a child only did what the owner answered on its card (nothing failed, nothing new), reply exactly "Nothing to report."; otherwise report its result in a line.`
+          ? `${result}\n\nIf a child only did what the owner answered on its card (nothing failed, nothing new), reply exactly "Nothing to report."; otherwise check the result, continue the task and summarize what matters for the owner, including any failures.`
           : result,
       );
     }).pipe(Effect.provide(layer), Effect.scoped),

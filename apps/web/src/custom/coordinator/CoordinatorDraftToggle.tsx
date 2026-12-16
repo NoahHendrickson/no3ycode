@@ -21,7 +21,7 @@ export function CoordinatorDraftToggle(props: {
       label="Coordinator"
       icon={CoordinatorIcon}
       iconClassName="size-3"
-      tooltip="Start as a coordinator: it hands the work to delegated threads and stays free to talk"
+      tooltip="Work in this conversation and keep track of its subagents"
     />
   );
 }

@@ -1,5 +1,5 @@
 /**
- * The sprint and coordinator Threads panels' card layout — see
+ * The project Threads panel's card layout — see
  * `.fork/customizations.yaml#fork-bot-work-threads`. Their own keys, apart from the sidebar's
  * (sidebarV2CompactCards): one panel's density does not move the other list.
  */
@@ -7,9 +7,9 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 
-export const BOT_THREADS_COMPACT_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-compact-cards:v1";
+const BOT_THREADS_COMPACT_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-compact-cards:v1";
 
-export const BOT_THREADS_DETAILED_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-detailed-cards:v1";
+const BOT_THREADS_DETAILED_CARDS_STORAGE_KEY = "t3code:fork:bot-threads-detailed-cards:v1";
 
 /** compact: the title line alone; simple: one muted line under it; detailed: the earlier card,
     its PR chips and model under the title and its status line on an arm. */
