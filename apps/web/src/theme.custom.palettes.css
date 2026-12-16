@@ -224,6 +224,7 @@
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
+      [data-fork-coordinator-tree],
       li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
@@ -266,6 +267,7 @@
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
+      [data-fork-coordinator-tree],
       li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
@@ -865,7 +867,7 @@
   [data-fork-thread-row][aria-current="page"],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
-  li[data-fork-split-pair][data-active],
+  li:is([data-fork-coordinator-group], [data-fork-split-pair])[data-active],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
   [data-fork-chrome-row][data-active="true"],
@@ -879,7 +881,7 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
   [data-fork-thread-row][aria-current="page"][data-popup-open]:not(
-    li[data-fork-split-pair][data-active] *
+    li:is([data-fork-coordinator-group], [data-fork-split-pair])[data-active] *
   ),
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-fork-row-hover-card] {

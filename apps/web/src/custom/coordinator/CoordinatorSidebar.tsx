@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   useDescendantSubagentShells,
@@ -26,6 +27,7 @@ import {
 import { readEnvironment } from "~/state/environments";
 import { forkSubagentRowFromAgent } from "../forkSubagentTree";
 import { ForkProviderMarkOr } from "../icons/ModelPickerProviderGlyph";
+import { threadRowOpenSurfaceClassName } from "../sidebarV2RowPolicy";
 import { SidebarV2StatusBadge } from "../SidebarV2StatusIndicator";
 import "./CoordinatorSidebar.css";
 
@@ -105,9 +107,22 @@ export function CoordinatorSidebar(props: {
       remote: undefined,
     });
   }
+  const grouped = props.selected && agents.length > 0;
   return (
-    <li className="min-w-0 list-none">
-      <ul role="presentation" data-fork-coordinator-tree="" className="flex min-w-0 flex-col">
+    <li
+      className="min-w-0 list-none"
+      data-fork-coordinator-group=""
+      data-active={grouped || undefined}
+    >
+      <ul
+        role="presentation"
+        data-fork-coordinator-tree=""
+        className={cn(
+          "flex min-w-0 flex-col",
+          agents.length > 0 && "pb-1.5",
+          grouped && threadRowOpenSurfaceClassName("card"),
+        )}
+      >
         {props.children}
         {agents.map((row) => (
           <ActiveAgent key={row.key} row={row} parent={ref} onOpen={onOpen} />
@@ -153,7 +168,7 @@ function ActiveAgent({
     void onOpen(parent);
   };
   return (
-    <li className="min-w-0 list-none ps-2" data-fork-active-subagent={row.key}>
+    <li className="min-w-0 list-none px-1" data-fork-active-subagent={row.key}>
       <Button
         variant="ghost"
         size="xs"
@@ -162,10 +177,6 @@ function ActiveAgent({
         title={title}
         aria-label={`${title} · ${status}`}
       >
-        <span
-          aria-hidden
-          className="size-2.5 shrink-0 -translate-y-1 rounded-es-sm border-s border-b border-muted-foreground/50"
-        />
         <SidebarV2StatusBadge
           status={{
             mark: request
@@ -190,7 +201,7 @@ function ActiveAgent({
             }
           />
         </SidebarV2StatusBadge>
-        <span className="truncate text-sidebar-label">{title}</span>
+        <span className="ms-1 truncate text-sidebar-label font-normal opacity-75">{title}</span>
       </Button>
     </li>
   );
