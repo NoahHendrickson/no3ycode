@@ -32,6 +32,7 @@ import {
   threadCardRecedeStatus,
   threadCardTitleClassName,
   threadCardTitleRecedes,
+  threadRowOpenSurfaceClassName,
   threadRowShape,
   threadRowSurfaceClassName,
 } from "../sidebarV2RowPolicy";
@@ -54,15 +55,18 @@ const isKey = (key: string): key is string => key.length > 0;
 export interface SprintListDetails {
   readonly tile: ReactNode;
   readonly fold: ReactNode;
+  readonly groupActive: boolean;
   readonly childActive: boolean;
   readonly childrenVisible: boolean;
 }
 
 interface ListProps {
+  readonly activeProjectKey: string | null;
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
   readonly onOpen: (ref: ScopedThreadRef) => void;
   readonly compact: boolean;
+  readonly showProviderIcons: boolean;
   readonly rowSize: string;
   readonly renderSprint: (sprint: EnvironmentThreadShell, details: SprintListDetails) => ReactNode;
 }
@@ -223,8 +227,10 @@ export function SidebarV2SprintList(
         onToggle={toggle}
         hasNextProject={index + 1 < props.sprints.length}
         compact={props.compact}
+        showProviderIcons={props.showProviderIcons}
         rowSize={props.rowSize}
         revealRef={props.revealRef}
+        activeProjectKey={props.activeProjectKey}
         activeThreadKey={props.activeThreadKey}
         onOpen={props.onOpen}
         renderSprint={props.renderSprint}
@@ -251,55 +257,76 @@ function SprintWithThreads(
   const childActive =
     !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
   const { onToggle } = props;
+  const childrenVisible = !collapsed && rows.length > 0;
+  const groupActive = childrenVisible && props.activeProjectKey === key && !childActive;
+  const header = props.renderSprint(sprint, {
+    tile: (
+      <SprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={TILE_HEIGHT} />
+    ),
+    fold: (
+      <SidebarV2IconButton
+        aria-expanded={!collapsed}
+        aria-label={gt`Threads in ${{ name: sprint.title }}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle(key);
+        }}
+      >
+        <SidebarV2SectionCaret className="size-3.5" collapsed={collapsed} />
+      </SidebarV2IconButton>
+    ),
+    childActive,
+    childrenVisible,
+    groupActive,
+  });
   return (
-    <>
-      {props.renderSprint(sprint, {
-        tile: (
-          <SprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={TILE_HEIGHT} />
-        ),
-        fold: (
-          <SidebarV2IconButton
-            aria-expanded={!collapsed}
-            aria-label={gt`Threads in ${{ name: sprint.title }}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggle(key);
-            }}
-          >
-            <SidebarV2SectionCaret className="size-3.5" collapsed={collapsed} />
-          </SidebarV2IconButton>
-        ),
-        childActive,
-        childrenVisible: !collapsed && rows.length > 0,
-      })}
-      {collapsed ? null : (
-        <SprintChildren
-          choose={props.choose}
-          host={refOf(sprint)}
-          rows={rows}
-          hasNextProject={props.hasNextProject}
-          compact={props.compact}
-          rowSize={props.rowSize}
-          revealRef={props.revealRef}
-          activeThreadKey={active}
-          onOpen={props.onOpen}
-        />
-      )}
-    </>
+    <li
+      data-fork-status-section=""
+      data-fork-sprint-group=""
+      data-active={groupActive ? "" : undefined}
+      className={cn("min-w-0 list-none", childrenVisible && props.hasNextProject && "mb-3")}
+    >
+      <ul
+        role="presentation"
+        className={cn(
+          "flex flex-col",
+          SIDEBAR_V2_CARD_ALIGNMENT.listGap,
+          groupActive && threadRowOpenSurfaceClassName("card"),
+        )}
+      >
+        {header}
+        {childrenVisible ? (
+          <SprintChildren
+            choose={props.choose}
+            host={refOf(sprint)}
+            rows={rows}
+            groupActive={groupActive}
+            compact={props.compact}
+            showProviderIcons={props.showProviderIcons}
+            rowSize={props.rowSize}
+            revealRef={props.revealRef}
+            activeThreadKey={active}
+            onOpen={props.onOpen}
+          />
+        ) : null}
+      </ul>
+    </li>
   );
 }
 
 function SprintChildren(
-  props: Pick<ListProps, "compact" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"> & {
+  props: Pick<
+    ListProps,
+    "compact" | "showProviderIcons" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"
+  > & {
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
-    readonly hasNextProject: boolean;
+    readonly groupActive: boolean;
   },
 ) {
-  if (props.rows.length === 0) return null;
   return (
-    <li className={cn("min-w-0 list-none", props.hasNextProject && "pb-3")}>
+    <li className="min-w-0 list-none">
       <ul
         data-fork-sprint-children=""
         className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}
@@ -319,6 +346,8 @@ function SprintChildren(
                 {...row}
                 choose={props.choose}
                 compact={props.compact}
+                showProviderIcons={props.showProviderIcons}
+                groupActive={props.groupActive}
                 active={active}
                 onOpen={props.onOpen}
               />
@@ -331,9 +360,10 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "onOpen"> &
+  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen"> &
     SprintThreadRow & {
       readonly choose: Choose;
+      readonly groupActive: boolean;
       readonly active: boolean;
     },
 ) {
@@ -352,7 +382,7 @@ function SprintChild(
   const key = scopedThreadKey(ref);
   const prefetch = useThreadIntentPrefetch(ref);
   const hover = useSidebarRowHoverCard(
-    { render: () => thread.title, onOpenSplitPair: false },
+    { render: () => thread.title, onOpenSplitPair: props.groupActive },
     false,
   );
   return (
@@ -362,6 +392,7 @@ function SprintChild(
         threadRowSurfaceClassName({
           isActive: props.active,
           isSelected: false,
+          insetHover: props.groupActive,
           recedes,
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
@@ -396,9 +427,11 @@ function SprintChild(
             props.onOpen(ref);
           }}
         >
-          <span className="flex size-3 shrink-0 items-center justify-center">
-            <ForkThreadProviderMark provider={model} size="xs" />
-          </span>
+          {props.showProviderIcons ? (
+            <span className="flex h-3 w-4 shrink-0 items-center justify-center">
+              <ForkThreadProviderMark provider={model} size="md" />
+            </span>
+          ) : null}
           <span
             className={cn(
               "flex min-w-0 flex-1 flex-col",
