@@ -9,13 +9,10 @@ import CornerDownLeftIcon from "@hugeicons/core-free-icons/CornerDownLeftIcon";
 import PlayIcon from "@hugeicons/core-free-icons/PlayIcon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import type { MenuAction } from "@react-native-menu/menu";
 import type { RuntimeMode } from "@t3tools/contracts";
-import { useMessages } from "gt-react-native";
 import { createContext, use, type ReactNode } from "react";
 import { Pressable, View, type PressableProps } from "react-native";
 
-import { RUNTIME_MODE_CHOICES } from "../src/features/threads/thread-settings-options";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import {
@@ -25,7 +22,7 @@ import {
   NO3Y_FONT,
 } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
+import { useNo3yAccessLabel } from "./No3yAccess";
 
 /** What the card tells its controls: set while the no3y card style is on. */
 interface No3yComposerCard {
@@ -122,24 +119,6 @@ export function No3yComposerRoundButton(
   );
 }
 
-export function No3yComposerMenuButton(props: {
-  readonly accessibilityLabel: string;
-  readonly icon: HugeIconData;
-  readonly actions: ReadonlyArray<MenuAction>;
-  readonly onPressAction: (id: string) => void;
-}) {
-  const { themeAppearance } = useAppearancePreferences();
-  return (
-    <No3yGlassMenuButton
-      {...props}
-      palette={flatGlassPalette(themeAppearance)}
-      plain
-      filled={false}
-      size={NO3Y_COMPOSER_CONTROL_SIZE}
-    />
-  );
-}
-
 export function No3yComposerModelButton(props: {
   readonly accessibilityLabel: string;
   readonly label: string;
@@ -148,15 +127,14 @@ export function No3yComposerModelButton(props: {
   readonly onPress: () => void;
 }) {
   const card = use(No3yComposerStyleContext);
-  const m = useMessages();
-  const mode = RUNTIME_MODE_CHOICES.find((choice) => choice.mode === card?.runtimeMode);
+  const accessLabel = useNo3yAccessLabel(card?.runtimeMode);
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
-      accessibilityValue={mode ? { text: m(mode.label) } : undefined}
+      accessibilityValue={accessLabel ? { text: accessLabel } : undefined}
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}

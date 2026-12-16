@@ -346,11 +346,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     draftMessage.trim().length > 0 ||
     draftAttachments.length > 0 ||
     queuedEditAttachments.length > 0;
-  const showStopAction = !hasContent && props.canStopThread && queuedEdit === null;
   const onResumeQueue = props.onResumeQueue;
   const [resumingQueue, setResumingQueue] = useState(false);
-  const showResumeAction =
-    !hasContent && !showStopAction && queuedEdit === null && onResumeQueue !== null;
   const handleResumeQueue = async () => {
     if (resumingQueue || onResumeQueue === null) return;
     setResumingQueue(true);
@@ -577,8 +574,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const { usesLargeControls, paddingVertical } = useComposerChrome();
   const no3yCard = useNo3yBottomNavEnabled();
-  const micReplacesEmptySend =
-    no3yCard && !hasContent && queuedEdit === null && voiceInput.isAvailable && !voiceInput.isBusy;
   const no3yScreenColor = useUniwindTheme()["--color-screen"];
   const surfacePaddingVertical = no3yCard ? NO3Y_CARD_INSET : paddingVertical;
   /* fork:end no3y-mobile-redesign */
@@ -637,6 +632,20 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     props.sendBlockedReason ??
     (pendingPastedTextAttachmentCount > 0 ? gt`Attaching pasted text` : null) ??
     attachmentBlockReason;
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const idleDraft = !hasContent && queuedEdit === null;
+  const showResumeAction = idleDraft && !props.canStopThread && onResumeQueue !== null;
+  const trailingAction =
+    !idleDraft || dictationOwnsSend
+      ? "send"
+      : props.canStopThread
+        ? "stop"
+        : showResumeAction
+          ? "resume"
+          : no3yCard && voiceInput.isAvailable && !voiceInput.isBusy && sendBlockedReason === null
+            ? null
+            : "send";
+  /* fork:end no3y-mobile-redesign */
   // Dictation adds the content and lifts its own lock before the queued send runs.
   const canSendAfterDictation =
     (props.canOperateThread || props.connectionState !== "connected") &&
@@ -1320,7 +1329,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   onStop={voiceInput.stop}
                   onCancel={voiceInput.cancel}
                 />
-                {showStopAction && !dictationOwnsSend ? (
+                {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
+                {trailingAction === "stop" ? (
                   <ComposerActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={gt`Stop agent`}
@@ -1329,7 +1339,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!props.canOperateThread}
                     onPress={props.onStopThread}
                   />
-                ) : showResumeAction && !dictationOwnsSend ? (
+                ) : trailingAction === "resume" ? (
                   <ComposerActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={gt`Resume thread`}
@@ -1337,9 +1347,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!props.canOperateThread || resumingQueue}
                     onPress={() => void handleResumeQueue()}
                   />
-                ) : /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-                micReplacesEmptySend ? null : (
-                  /* fork:end no3y-mobile-redesign */
+                ) : trailingAction === "send" ? (
                   <SendActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={sendBlockedReason ?? sendLabel}
@@ -1347,7 +1355,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!canTapSend}
                     onSend={isRecordingDictation ? handleDictationSend : handleSend}
                   />
-                )}
+                ) : null}
+                {/* fork:end no3y-mobile-redesign */}
               </View>
             </View>
           </View>

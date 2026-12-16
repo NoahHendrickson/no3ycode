@@ -68,12 +68,13 @@ export function ComposerModelControl(props: {
   const shortLabel = props.modelOption?.shortName ?? label;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   if (no3yCard) {
+    const account = badge?.showBadge ? badge.displayName : null;
     return (
       <No3yComposerModelButton
-        accessibilityLabel={[gt`Model and reasoning settings`, providerNameLabel, label, summary]
+        accessibilityLabel={[gt`Model and reasoning settings`, account, label, summary]
           .filter(Boolean)
           .join(", ")}
-        label={shortLabel}
+        label={account ? `${account} · ${shortLabel}` : shortLabel}
         detail={summary}
         disabled={props.disabled}
         onPress={props.onPress}

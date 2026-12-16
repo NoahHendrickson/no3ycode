@@ -48,7 +48,6 @@ export function useNo3yStagedModel(
   showModelUnavailable: () => void,
 ) {
   const messages = useMessages();
-  const [providerFilter, setProviderFilter] = useState<string | null>(null);
   const [pendingModel, setPendingModel] = useState<ModelOption | null>(null);
   // A staged prompt rewrites the draft text it was made from; if that text changes while the
   // sheet is open (outbox recovery appends a message), the rewrite is dropped, not saved over it.
@@ -195,8 +194,6 @@ export function useNo3yStagedModel(
     runtimeModeChoices,
     displayedDescriptors,
     promptTraits,
-    providerFilter,
-    setProviderFilter,
     commitPendingModel,
     isDisplayed,
     displayedModelSelection: pendingModel?.selection ?? props.selectedModel,

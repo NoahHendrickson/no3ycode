@@ -3,6 +3,7 @@
  * `.fork/customizations.yaml#no3y-mobile-redesign`. The model sheet's Access page shows and sets
  * the mode through the thread settings session.
  */
+import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import PenLineIcon from "@hugeicons/core-free-icons/PenLineIcon";
 import ShieldCheckIcon from "@hugeicons/core-free-icons/ShieldCheckIcon";
 import ShieldOffIcon from "@hugeicons/core-free-icons/ShieldOffIcon";
@@ -13,7 +14,10 @@ import { useMessages } from "gt-react-native";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import type { RuntimeModeChoice } from "../src/features/threads/thread-settings-options";
+import {
+  RUNTIME_MODE_CHOICES,
+  type RuntimeModeChoice,
+} from "../src/features/threads/thread-settings-options";
 import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 
@@ -39,6 +43,52 @@ export function No3yAccessIcon(props: {
   const access = ACCESS_ICONS[props.mode] ?? ACCESS_ICONS["approval-required"];
   return (
     <HugeIcon icon={access.icon} size={props.size} color={props.color} filled={access.filled} />
+  );
+}
+
+export function useNo3yAccessLabel(mode: RuntimeMode | undefined) {
+  const m = useMessages();
+  const choice = RUNTIME_MODE_CHOICES.find((item) => item.mode === mode);
+  return choice ? m(choice.label) : undefined;
+}
+
+export function No3yAccessRow(props: {
+  readonly runtimeMode: RuntimeMode;
+  readonly onPress: () => void;
+  readonly palette: FlatGlassPalette;
+}) {
+  const { palette } = props;
+  const accessLabel = useNo3yAccessLabel(props.runtimeMode);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Access: ${accessLabel}. Choose access`}
+      onPress={props.onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        minHeight: 54,
+        paddingHorizontal: 22,
+        backgroundColor: pressed ? palette.rowPressed : undefined,
+      })}
+    >
+      <No3yAccessIcon mode={props.runtimeMode} size={19} color={palette.foreground} />
+      <Text style={{ ...NO3Y_FONT.regular, fontSize: 16, color: palette.foreground }}>Access</Text>
+      <Text
+        numberOfLines={1}
+        style={{
+          ...NO3Y_FONT.regular,
+          fontSize: 16,
+          color: palette.quietInk,
+          flex: 1,
+          textAlign: "right",
+        }}
+      >
+        {accessLabel}
+      </Text>
+      <HugeIcon icon={ArrowRight01Icon} size={15} color={palette.quietInk} />
+    </Pressable>
   );
 }
 

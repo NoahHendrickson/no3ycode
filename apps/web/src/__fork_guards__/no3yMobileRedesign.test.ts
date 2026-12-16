@@ -540,7 +540,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "<No3yGlassMenuButton",
     );
     expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain(
-      'buttonStyle(props.plain ? "plain" : "glass"),',
+      'buttonStyle("glass")',
     );
     // Threads search, filter and sort live in fork/No3yThreadsFilterBar.tsx; upstream stays as is.
     expect(filters).not.toContain("fork:begin");
@@ -587,7 +587,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(usageSheet).toContain('const CALM_GREEN = "#38a169";');
     // The glass belongs to the card. The attachment menu and model row draw directly on it.
     expect(composerStyle).not.toContain("<No3yGlassLayer");
-    expect(composerStyle).toMatch(/<No3yGlassMenuButton[^>]*\bplain\b/u);
+    expect(composerStyle).not.toContain("<No3yGlassMenuButton");
     expect(composerStyle).not.toContain("<No3yAccessIcon");
     const modelControl = readRepoFile("apps/mobile/src/components/ComposerModelControl.tsx");
     expect(modelControl).toContain("<No3yComposerModelButton");
@@ -646,7 +646,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       'statusKind === "limited" ? palette.statusAttention : palette.statusFailed',
     );
     // The model sheet still shows and changes access for threads and New agent drafts.
-    expect(modelPicker).toContain("<No3yAccessIcon mode={session.runtimeMode}");
+    expect(modelPicker).toContain("<No3yAccessRow");
     // Composer controls are a step smaller than the 44pt controls elsewhere; the shields all fill.
     expect(composerStyle).toContain("width: NO3Y_COMPOSER_CONTROL_SIZE,");
     expect(threadComposer).toContain(
@@ -741,9 +741,13 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(screenHeader).toContain("icon={MoreHorizontalIcon}");
     expect(screenHeader).toContain("<No3yGlassMenuButton");
     expect(automations).toContain("<No3yGlassMenuButton");
-    expect(modelPicker).toContain("actions={optionActions}");
+    const sheetControls = readRepoFile("apps/mobile/fork/No3yModelSheetControls.tsx");
+    expect(sheetControls).toContain("actions={optionActions}");
+    expect(sheetControls).toContain("<SegmentedControl");
+    expect(modelPicker).toContain("session.selectRail(");
+    expect(threadSettings).toContain("ProviderInstanceId.make(rail)");
     expect(readRepoFile("apps/mobile/src/features/threads/ComposerAttachmentButton.tsx")).toContain(
-      "<No3yComposerMenuButton",
+      "<No3yComposerRoundButton",
     );
     expect(readRepoFile("apps/mobile/fork/No3yPullRequestMark.tsx")).toContain(
       "merged: GitMergeIcon,",

@@ -9828,10 +9828,11 @@
     into fork/no3yUsageCompact.ts), actionable limit notices, usage links and
     a See all usage link (white, with a chevron) to Settings › Usage, 24pt
     clear of the grabber and of the rounded bottom. The iPhone composer has
-    one glass surface with 21pt corners. The editor sits above a plain plus,
-    model name and muted reasoning effort, with dictation and send actions on
-    the right. An available mic takes the place of the idle disabled send
-    button. Access remains in the model sheet, with its mode also announced
+    one glass surface with 21pt corners. The editor defaults to “Ask anything”
+    and sits above a plain plus, model name and muted reasoning effort.
+    Include the account name for badged instances. Dictation and send actions
+    sit on the right. An available mic replaces idle Send unless Send explains
+    a block. Access remains in the model sheet, with its mode also announced
     on the model button. The composer sits over a fade-to-page scrim so the
     transcript never reads through; the upstream controls draw that style
     through fork/No3yComposerStyle.tsx's context and keep their behaviour.
@@ -9982,8 +9983,9 @@
     red tile, both on the title line in one 28pt slot so elapsed times align;
     workflow groups keep upstream's rows. On
     iPhone the model name opens a half-height sheet (fork/No3yModelPicker.tsx)
-    on the selected provider. The header switches between providers and
-    Favorites. Show provider marks in Favorites and stars beside favorite
+    on the selected provider. The header and workspace refresh share the
+    settings session’s provider selection. The header switches between providers
+    and Favorites. Show provider marks in Favorites and stars beside favorite
     models in a provider list. Long press still toggles favorites. The model
     list scrolls above Access and a direct service tier switch when available.
     Access opens a page of modes with their descriptions or the reason a
@@ -10144,6 +10146,7 @@
     - apps/mobile/fork/No3yComposerStyle.tsx
     - apps/mobile/fork/No3yAccess.tsx
     - apps/mobile/fork/No3yModelPicker.tsx
+    - apps/mobile/fork/No3yModelSheetControls.tsx
     - apps/mobile/fork/No3yGlass.tsx
     - apps/mobile/fork/No3yBeadRing.tsx
     - apps/mobile/fork/beadRing.ts
@@ -12183,6 +12186,7 @@
     - apps/mobile/fork/No3yBottomNav.tsx
     - apps/mobile/fork/No3yThreadParts.tsx
     - apps/mobile/fork/No3yModelPicker.tsx
+    - apps/mobile/fork/No3yModelSheetControls.tsx
   shadows: []
   watch:
     - packages/client-runtime/src/state/providerInstanceDisplay.ts
