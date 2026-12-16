@@ -10936,7 +10936,7 @@
     directory when identifying orphan checkouts. The owner can edit or clear the
     file in Thread details using the same editor as projects. Stopping disconnects the note.
     Web and desktop use the starting folder's project tile artwork in the sidebar and header,
-    following that machine's cached favicon and updates on reconnect. Without artwork they show
+    reading the original favicon from its machine again on reconnect. Without artwork they show
     the folder monogram without writing icon.json. The sidebar adds only active
     helpers and open requests below the 20 by 16 px sidebar tile. Their provider marks and titles
     align with the tile and coordinator title without arms. Both titles use regular weight. The
