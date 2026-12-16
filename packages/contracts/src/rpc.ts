@@ -534,7 +534,6 @@ export const WS_METHODS = {
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
   /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  threadsDraftSprint: "threads.draftSprint",
   threadsCreateSprint: "threads.createSprint",
   /* fork:end fork-thread-to-sprint */
   threadsMoveWorkspace: "threads.moveWorkspace",
@@ -1852,20 +1851,6 @@ export const ThreadWorkspaceDestination = Schema.Union([
 export type ThreadWorkspaceDestination = typeof ThreadWorkspaceDestination.Type;
 
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-export const ForkSprintDraft = Schema.Struct({
-  goal: Schema.String,
-  done: Schema.Array(Schema.String),
-  open: Schema.Array(Schema.String),
-  memory: Schema.Array(Schema.String),
-  crew: Schema.Array(Schema.String),
-});
-export type ForkSprintDraft = typeof ForkSprintDraft.Type;
-
-const WsThreadsDraftSprintRpc = Rpc.make(WS_METHODS.threadsDraftSprint, {
-  payload: Schema.Struct({ threadId: ThreadId }),
-  success: Schema.Struct({ draft: ForkSprintDraft, revision: Schema.String }),
-  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
-});
 export const FORK_SPRINT_NOTE_PATHS = ["PLAN.md", "MEMORY.md", "CREW.md"] as const;
 export const FORK_SPRINT_NOTE_MAX_BYTES = 8 * 1024;
 const seedPaths = [
@@ -2954,7 +2939,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
   /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  WsThreadsDraftSprintRpc,
   WsThreadsCreateSprintRpc,
   /* fork:end fork-thread-to-sprint */
   WsThreadsMoveWorkspaceRpc,

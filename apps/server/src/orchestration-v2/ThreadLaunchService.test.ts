@@ -194,9 +194,6 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       },
     }),
     Layer.succeed(TextGeneration.TextGeneration, {
-      /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-      generateSprintDraft: () => Effect.die("unused"),
-      /* fork:end fork-thread-to-sprint */
       generateTranscriptionPostProcessing: () => Effect.die("unused"),
       generateCommitMessage: () => Effect.die("unused"),
       generatePrContent: () => Effect.die("unused"),

@@ -23,9 +23,6 @@ import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
-/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-import * as ForkSprintDraftService from "../project/ForkSprintDraftService.ts";
-/* fork:end fork-thread-to-sprint */
 import * as ThreadWorkspaceService from "../project/ThreadWorkspaceService.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
 import * as CheckpointCaptureService from "./CheckpointCaptureService.ts";
@@ -462,11 +459,6 @@ export const layerProduction = Layer.mergeAll(
   layerThreadImportProvided,
   layerScheduledTaskProvided,
   layerWorkflowsProvided,
-  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  ForkSprintDraftService.layer.pipe(
-    Layer.provide(Layer.merge(layerThreadManagementProvided, layerManagedProjectFoldersProvided)),
-  ),
-  /* fork:end fork-thread-to-sprint */
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,
   layerFeedbackStoreProvided,

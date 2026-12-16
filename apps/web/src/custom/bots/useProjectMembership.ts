@@ -107,9 +107,6 @@ export function useProjectMembership() {
                 !canDraftSprint(thread.source) ||
                 !appAtomRegistry.get(
                   projectEnvironment.createSprint.permissionAtom(thread.environmentId),
-                ) ||
-                !appAtomRegistry.get(
-                  projectEnvironment.draftSprint.permissionAtom(thread.environmentId),
                 ),
             },
           ]

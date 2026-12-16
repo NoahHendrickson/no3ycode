@@ -24,7 +24,7 @@ import {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import * as Schema from "effect/Schema";
 import { ForkCreateSprintInput, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { assert, describe, expect, it, vi } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import { isListedSprint } from "../custom/bots/botThreads";
@@ -157,15 +157,18 @@ describe("fork guard: fork-sprints", () => {
       expect(canDraftSprint(blocked)).toBe(false);
     }
     const files = sprintDraftFiles(
-      {
-        goal: "Ship search",
-        done: ["Index"],
-        open: ["Ranking"],
-        memory: ["Use SQLite"],
-        crew: ["Always check ranking."],
-      },
+      `## Goal
+Ship search
+## Phases
+- [x] Index
+- [ ] Ranking
+## Memory
+- Use SQLite
+## Instructions
+- Always check ranking.`,
       regular.modelSelection,
     );
+    assert.isNotNull(files);
     /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
     const input = sprintConversionInput(
       regular.id,

@@ -22,9 +22,6 @@ import {
 } from "./sdk.ts";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import { isMuseUsageLimitFailure } from "./usageLimits.ts";
-/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-import { ForkSprintDraft } from "@t3tools/contracts";
-/* fork:end fork-thread-to-sprint */
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import {
   generatedThreadTitle,
@@ -401,15 +398,6 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
   return {
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    generateSprintDraft: (input) =>
-      runMuseJson({
-        operation: "generateSprintDraft",
-        prompt: input.prompt,
-        modelSelection: input.modelSelection,
-        outputSchema: ForkSprintDraft,
-      }),
-    /* fork:end fork-thread-to-sprint */
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

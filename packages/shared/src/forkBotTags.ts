@@ -10,6 +10,7 @@ import {
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
   type OrchestrationV2ThreadShell,
+  type OrchestrationV2Run,
 } from "@t3tools/contracts";
 
 /** The tag that makes a thread a bot. */
@@ -98,6 +99,23 @@ export function coordinatorMemoryPath(threadId: string): string {
 }
 
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+export function sprintRevision(
+  thread: Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath" | "modelSelection">,
+  runs: readonly OrchestrationV2Run[],
+) {
+  const last = runs.reduce<OrchestrationV2Run | undefined>(
+    (a, b) => (!a || a.ordinal < b.ordinal ? b : a),
+    undefined,
+  );
+  return JSON.stringify([
+    thread.projectId,
+    thread.worktreePath,
+    thread.modelSelection,
+    last?.id,
+    last?.status,
+  ]);
+}
+
 export function canForkStartSprint(
   thread: Parameters<typeof canForkCoordinate>[0] &
     Pick<

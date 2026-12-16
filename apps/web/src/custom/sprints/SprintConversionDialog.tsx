@@ -8,6 +8,7 @@ import type {
 } from "@t3tools/client-runtime/state/models";
 import {
   ForkCreateSprintInput,
+  type MessageId,
   FORK_SPRINT_NOTE_PATHS as paths,
   oversizedSprintNote,
 } from "@t3tools/contracts";
@@ -41,8 +42,13 @@ import {
   canDraftSprint,
   sprintConversion,
   sprintDraftFiles,
+  sprintDraftRequest,
+  type SprintNotes,
 } from "./sprintConversion";
-import { useForkThreadModel } from "../forkThreadModel";
+import { useTellThread } from "../useTellThread";
+import { sprintRevision } from "@t3tools/shared/forkBotTags";
+import { newMessageId } from "~/lib/utils";
+import { environmentThreadDetails } from "~/state/threads";
 import { keepSprintTile } from "./sprintTileMaker";
 import { sprintWorkDefaults } from "./useCreateSprint";
 
@@ -70,63 +76,68 @@ function ConversionForm({
   const { scratchWorkspaceRootFor } = useScratchProject();
   const { environmentId, id: threadId } = thread;
   const root = scratchWorkspaceRootFor(environmentId);
-  const model = useForkThreadModel({
-    environmentId,
-    modelSelection: thread.modelSelection,
-    runtime: null,
-  });
   const [name, setName] = useState(thread.title);
-  const [edits, setEdits] = useState<Partial<ReturnType<typeof sprintDraftFiles>>>({});
-  const [generated, setGenerated] = useState<{
-    revision: string;
-    files: ReturnType<typeof sprintDraftFiles>;
+  const [edits, setEdits] = useState<Partial<SprintNotes>>({});
+  const [request, setRequest] = useState<{
+    messageId: MessageId;
+    source: EnvironmentThreadShell["source"];
   } | null>(null);
-  const draft = generated && { ...generated, files: { ...generated.files, ...edits } };
-  const [pending, setPending] = useState<"draft" | "create" | null>(null);
-  const [controller] = useState(() => new AbortController());
+  const tellThread = useTellThread();
+  const ref = { environmentId, threadId };
+  const projection = useAtomValue(environmentThreadDetails.threadAtom(ref))?.projection;
+  const run = request && projection?.runs.find((r) => r.userMessageId === request.messageId);
+  const reply =
+    run?.status === "completed"
+      ? projection?.messages.findLast(
+          (m) => m.runId === run.id && m.role === "assistant" && !m.streaming,
+        )
+      : null;
+  const files =
+    reply && sprintDraftFiles(reply.text, sprintWorkDefaults(appAtomRegistry, project).threadModel);
+  const draft = files &&
+    run &&
+    request && {
+      revision: sprintRevision(request.source, [run]),
+      files: { ...files, ...edits },
+    };
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const generate = useAtomCommand(projectEnvironment.draftSprint, { reportFailure: false });
   const create = useAtomCommand(projectEnvironment.createSprint, { reportFailure: false });
   const close = () => {
-    if (pending === "create") return;
-    controller.abort();
-    appAtomRegistry.set(sprintConversion, null);
+    if (!creating) appAtomRegistry.set(sprintConversion, null);
   };
   const title = name.trim();
+  const drafting =
+    !!request &&
+    (!run || ["preparing", "queued", "starting", "running", "waiting"].includes(run.status));
+  const pending = creating || drafting;
   const over =
     draft &&
     oversizedSprintNote(
       paths.map((relativePath) => ({ relativePath, contents: draft.files[relativePath] })),
     );
-  const warning = !canDraftSprint(thread.source)
-    ? gt`Choose an idle regular thread.`
-    : root === null
-      ? gt`Notes are unavailable on this machine.`
-      : over
-        ? gt`Keep ${{ file: over }} under 8 KB.`
-        : null;
+  const warning =
+    !drafting && !canDraftSprint(thread.source)
+      ? gt`Choose an idle regular thread.`
+      : root === null
+        ? gt`Notes are unavailable on this machine.`
+        : over
+          ? gt`Keep ${{ file: over }} under 8 KB.`
+          : null;
+  const failure =
+    error ??
+    (request && !drafting && !draft
+      ? gt`Could not read a draft. Check the reply in the thread or try again.`
+      : null);
   const draftNotes = async () => {
     if (pending || !title || warning || !root) return;
     setError(null);
-    setPending("draft");
-    const result = await generate(
-      { environmentId, input: { threadId } },
-      { signal: controller.signal },
-    );
-    setPending(null);
-    if (result._tag === "Failure") {
-      setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`Could not draft the files.`,
-      );
-      return;
+    const messageId = newMessageId();
+    setRequest({ messageId, source: thread.source });
+    if (!(await tellThread(ref, sprintDraftRequest, messageId))) {
+      setRequest(null);
+      setError(gt`Could not ask this thread to draft the files.`);
     }
-    setGenerated({
-      revision: result.value.revision,
-      files: sprintDraftFiles(
-        result.value.draft,
-        sprintWorkDefaults(appAtomRegistry, project).threadModel,
-      ),
-    });
   };
   const createLead = async () => {
     if (!draft || pending || !title || warning || !root) return;
@@ -136,9 +147,9 @@ function ConversionForm({
       setError(gt`Check the name and files.`);
       return;
     }
-    setPending("create");
+    setCreating(true);
     const result = await create({ environmentId, input });
-    setPending(null);
+    setCreating(false);
     if (result._tag === "Failure") {
       setError(
         errorDisplayMessage(squashAtomCommandFailure(result), m) ??
@@ -169,7 +180,7 @@ function ConversionForm({
           <DialogDescription>
             {draft
               ? gt`Review and edit these files before saving. This thread will become the lead and work from its new notes directory.`
-              : gt`This thread’s model, ${{ model: model.label }}, will draft a plan, memory and standing instructions in a separate request. Review them before saving. Nothing is added to the chat.`}
+              : gt`Ask this thread to draft a plan, memory and standing instructions. The request and reply stay in chat. Review the files before saving.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -179,7 +190,7 @@ function ConversionForm({
               <Input
                 id="sprint-name"
                 value={name}
-                disabled={pending === "create"}
+                disabled={creating}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
@@ -191,42 +202,34 @@ function ConversionForm({
                     id={path}
                     value={draft.files[path]}
                     rows={path === "PLAN.md" ? 7 : 3}
-                    disabled={pending === "create"}
+                    disabled={creating}
                     onChange={(e) => setEdits({ ...edits, [path]: e.target.value })}
                   />
                 </div>
               ))}
-            {(warning || error) && (
+            {(warning || failure) && (
               <p role="alert" className="text-sm text-destructive">
-                {warning ?? error}
+                {warning ?? failure}
               </p>
             )}
           </div>
         </DialogPanel>
         <DialogFooter>
-          <Button
-            variant="ghost"
-            disabled={pending === "create"}
-            onClick={close}
-          >{gt`Cancel`}</Button>
+          <Button variant="ghost" disabled={creating} onClick={close}>{gt`Cancel`}</Button>
           {draft && error && (
             <Button
               variant="outline"
-              disabled={!!pending || !title || !!warning}
+              disabled={pending || !title || !!warning}
               onClick={draftNotes}
             >
               {gt`Draft files`}
             </Button>
           )}
           <Button
-            disabled={!!pending || !title || !!warning}
+            disabled={pending || !title || !!warning}
             onClick={draft ? createLead : draftNotes}
           >
-            {pending === "draft"
-              ? gt`Reading history…`
-              : draft
-                ? gt`Create and open`
-                : gt`Draft files`}
+            {drafting ? gt`Drafting in chat…` : draft ? gt`Create and open` : gt`Draft files`}
           </Button>
         </DialogFooter>
       </DialogPopup>

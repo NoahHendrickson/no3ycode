@@ -6,9 +6,6 @@ import { type ChatAttachment, type ModelSelection, TextGenerationError } from "@
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
-/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-import { ForkSprintDraft } from "@t3tools/contracts";
-/* fork:end fork-thread-to-sprint */
 import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
@@ -248,16 +245,6 @@ export function fromRunner(
   });
 
   return {
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    generateSprintDraft: (input) =>
-      run({
-        operation: "generateSprintDraft",
-        cwd: input.cwd,
-        prompt: input.prompt,
-        modelSelection: input.modelSelection,
-        outputSchema: ForkSprintDraft,
-      }),
-    /* fork:end fork-thread-to-sprint */
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

@@ -230,10 +230,6 @@ export function createProjectEnvironmentAtoms<R, E>(
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    draftSprint: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:threads:draft-sprint",
-      tag: WS_METHODS.threadsDraftSprint,
-    }),
     createSprint: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:threads:create-sprint",
       tag: WS_METHODS.threadsCreateSprint,

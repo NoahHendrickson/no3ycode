@@ -9046,14 +9046,12 @@
 - id: fork-thread-to-sprint
   intent: >
     The thread menu can turn an idle regular conversation into a project lead.
-    Draft the plan, memory and owner instructions from its full history on the
-    owning machine. Review and edit before creating files or changing the thread.
+    Ask that thread for a plan, memory and owner instructions in one chat turn.
+    Review and edit its reply before creating the project files.
     Confirm through the existing workspace move checks, preserving the thread,
     model and folder. The separate upstream action still makes a folder.
   tier: 4
   files:
-    - apps/server/src/project/ForkSprintDraftService.ts
-    - apps/server/src/project/forkSprintDraft.ts
     - apps/web/src/custom/sprints/SprintConversionDialog.tsx
     - apps/web/src/custom/sprints/sprintConversion.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
@@ -9062,23 +9060,11 @@
     - scripts/lib/fork-english-vocabulary.ts
   shadows: []
   watch:
-    - apps/server/integration/wireTransferBenchmark.integration.test.ts
-    - packages/provider-kiro/src/server/driver.ts
-    - packages/provider-fx/src/server/driver.ts
-    - apps/server/src/ws.test.ts
-    - apps/server/src/textGeneration/CodexTextGeneration.test.ts
-    - apps/server/src/speech/http.test.ts
-    - apps/server/src/orchestration-v2/runtimeLayer.ts
-    - apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
-    - apps/server/src/git/GitManager.test.ts
     - apps/server/src/environment/ServerEnvironment.ts
     - apps/server/src/observability/RpcInstrumentation.ts
     - apps/server/src/orchestration-v2/Orchestrator.ts
     - apps/server/src/orchestration-v2/runtimeLayer.test.ts
     - apps/server/src/project/ThreadWorkspaceService.ts
-    - apps/server/src/provider/Drivers/CodexManagedProvider.ts
-    - apps/server/src/textGeneration/CodexTextGeneration.ts
-    - apps/server/src/textGeneration/TextGeneration.ts
     - apps/server/src/ws.ts
     - apps/web/src/routes/__root.tsx
     - packages/client-runtime/src/state/projectCommands.ts
@@ -9086,16 +9072,9 @@
     - packages/contracts/src/environment.ts
     - packages/contracts/src/orchestrationV2.ts
     - packages/contracts/src/rpc.ts
-    - packages/provider-acp-registry/src/server/textGeneration.ts
-    - packages/provider-core/src/server/textGeneration.ts
-    - packages/provider-core/src/server/textGenerationOperations.ts
-    - packages/provider-muse/src/server/textGeneration.ts
-    - packages/provider-opencode/src/server/driver.ts
-    - packages/provider-opencode/src/server/textGeneration.ts
     - packages/shared/src/forkBotTags.ts
   verify:
     - apps/web/src/custom/sprints/refreshSprintRules.test.ts
-    - apps/server/src/project/forkSprintDraft.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/server/src/orchestration-v2/runtimeLayer.test.ts
 

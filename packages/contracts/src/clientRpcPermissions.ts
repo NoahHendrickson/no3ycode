@@ -63,7 +63,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.pullRequestsGenerateReviewGuide]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateFromThread]: AuthOrchestrationOperateScope,
   /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  [WS_METHODS.threadsDraftSprint]: AuthOrchestrationOperateScope,
   [WS_METHODS.threadsCreateSprint]: AuthOrchestrationOperateScope,
   /* fork:end fork-thread-to-sprint */
   [WS_METHODS.threadsMoveWorkspace]: AuthOrchestrationOperateScope,
@@ -132,8 +131,6 @@ export function clientRpcRequiredScopes(
   input: unknown,
 ): readonly AuthEnvironmentScope[] {
   /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  if (method === WS_METHODS.threadsDraftSprint)
-    return [AuthOrchestrationReadScope, AuthOrchestrationOperateScope];
   if (method === WS_METHODS.threadsCreateSprint)
     return [AuthOrchestrationReadScope, AuthOrchestrationOperateScope, AuthFilesystemWriteScope];
   /* fork:end fork-thread-to-sprint */

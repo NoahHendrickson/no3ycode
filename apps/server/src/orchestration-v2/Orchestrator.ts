@@ -256,10 +256,10 @@ import * as ServerSettings from "../serverSettings.ts";
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
 import {
   canForkStartSprint,
+  sprintRevision,
   FORK_SPRINT_TAG,
   FORK_BOT_THREAD_TAG,
 } from "@t3tools/shared/forkBotTags";
-import { sprintRevision } from "../project/forkSprintDraft.ts";
 /* fork:end fork-thread-to-sprint */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";

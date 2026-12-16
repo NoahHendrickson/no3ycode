@@ -24,9 +24,6 @@ const OpenCodeTextGenerationOperation = Schema.Literals([
   "generatePrContent",
   "generateBranchName",
   "generateThreadTitle",
-  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  "generateSprintDraft",
-  /* fork:end fork-thread-to-sprint */
   "generateReviewGuide",
   "generateTranscriptionPostProcessing",
 ]);

@@ -651,13 +651,6 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           generatePrContent: () => Effect.die("unused"),
           generateBranchName: () => Effect.die("unused"),
           generateReviewGuide: () => Effect.die("unused"),
-          /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-          generateSprintDraft: (input) =>
-            Effect.sync(() => {
-              calls.push(input.modelSelection);
-              return { goal: "Draft", done: [], open: [], memory: [], crew: [] };
-            }),
-          /* fork:end fork-thread-to-sprint */
           generateTranscriptionPostProcessing: () => Effect.die("unused"),
           generateThreadTitle: (input) =>
             Effect.sync(() => {
@@ -683,13 +676,6 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
               },
             },
             defaultModelSelection: threadDefault,
-            /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-            projectSettingsOverrides: {
-              [ProjectId.make("restricted-folder")]: {
-                providerInstances: { [primary]: { enabled: false } },
-              },
-            },
-            /* fork:end fork-thread-to-sprint */
             ...(primaryState.endsWith("fallback disabled for project")
               ? {
                   projectSettingsOverrides: {
@@ -706,26 +692,6 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ),
       ),
     );
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    if (primaryState === "ready") {
-      const denied = yield* service
-        .generateSprintDraft({
-          cwd: "/tmp",
-          prompt: "Private history",
-          modelSelection: selection,
-          projectId: ProjectId.make("restricted-folder"),
-        })
-        .pipe(Effect.exit);
-      expect(calls).toEqual([]);
-      expect(Exit.isFailure(denied)).toBe(true);
-    }
-    const draft = yield* service
-      .generateSprintDraft({ cwd: "/tmp", prompt: "Draft", modelSelection: selection, projectId })
-      .pipe(Effect.exit);
-    const available = primaryState === "ready" || primaryState === "pending";
-    expect(Exit.isSuccess(draft)).toBe(available);
-    expect(calls.splice(0)).toEqual(available ? [selection] : []);
-    /* fork:end fork-thread-to-sprint */
     const generated = yield* service
       .generateThreadTitle({
         cwd: "/tmp",
@@ -797,9 +763,6 @@ it.effect.each(["openrouter", "opencode"] as const)(
           generatePrContent: () => Effect.die("unused"),
           generateBranchName: () => Effect.die("unused"),
           generateThreadTitle: () => Effect.die("unused"),
-          /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-          generateSprintDraft: () => Effect.die("unused"),
-          /* fork:end fork-thread-to-sprint */
           generateTranscriptionPostProcessing: () => Effect.die("unused"),
           generateReviewGuide: (input) =>
             Effect.sync(() => {

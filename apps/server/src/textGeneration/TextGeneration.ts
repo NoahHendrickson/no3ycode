@@ -42,9 +42,6 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
-  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  | "generateSprintDraft"
-  /* fork:end fork-thread-to-sprint */
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -88,29 +85,6 @@ export const make = Effect.gen(function* () {
   ) {
     const textGenerator = yield* textGenerators.runner(selection.instanceId);
     const rejectedId = selection.instanceId;
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    if (operation === "generateSprintDraft") {
-      const settings = yield* serverSettings.getSettings.pipe(
-        Effect.mapError(
-          (cause) =>
-            new TextGenerationError({
-              operation,
-              detail: "Could not read folder provider settings.",
-              cause,
-            }),
-        ),
-      );
-      if (
-        textGenerator !== undefined ||
-        !projectId ||
-        !resolveProjectProviderInstanceEnabled(settings, projectId, selection.instanceId)
-      )
-        return yield* new TextGenerationError({
-          operation,
-          detail: "The thread provider is unavailable in this folder.",
-        });
-    }
-    /* fork:end fork-thread-to-sprint */
     if (textGenerator !== undefined && operation !== "generateReviewGuide") {
       return yield* invoke(
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
@@ -142,13 +116,6 @@ export const make = Effect.gen(function* () {
           (selected.status === "error" &&
             (!selected.installed || selected.auth.status === "unauthenticated"))));
     if (unusable || exhaustedUsageWindow(selected, now, selection.model)) {
-      /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-      if (operation === "generateSprintDraft")
-        return yield* new TextGenerationError({
-          operation,
-          detail: "The thread model is unavailable for drafting.",
-        });
-      /* fork:end fork-thread-to-sprint */
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.mapError(
           (cause) =>
@@ -207,16 +174,6 @@ export const make = Effect.gen(function* () {
     );
   });
   return TextGeneration.of({
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    generateSprintDraft: Effect.fn("TextGeneration.generateSprintDraft")(function (input) {
-      return generate(
-        "generateSprintDraft",
-        input.modelSelection,
-        input.projectId,
-        (service, modelSelection) => service.generateSprintDraft({ ...input, modelSelection }),
-      );
-    }),
-    /* fork:end fork-thread-to-sprint */
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

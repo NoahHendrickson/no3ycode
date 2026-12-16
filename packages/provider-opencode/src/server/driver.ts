@@ -231,13 +231,6 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateThreadTitle(input),
         v2: v2.generateThreadTitle(input),
       }),
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    generateSprintDraft: (input) =>
-      byOpenCodeRuntime(resolve, {
-        v1: v1.generateSprintDraft(input),
-        v2: v2.generateSprintDraft(input),
-      }),
-    /* fork:end fork-thread-to-sprint */
     generateReviewGuide: (input) =>
       byOpenCodeRuntime(resolve, {
         v1: v1.generateReviewGuide(input),
