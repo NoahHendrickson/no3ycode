@@ -5600,6 +5600,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     renderOneThreadRow(sprint, "active", {
       inListSection: true,
       sprintList,
+      onOpenSplitPair: sprintList?.groupActive === true,
       botWork:
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });
@@ -5643,6 +5644,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           threads={threads}
           rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
+          activeProjectKey={routeRowThreadKey}
           openThreadKey={sprintChildKey}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}

@@ -205,6 +205,8 @@ describe("fork guard: fork-sprints", () => {
     expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
     expect(list).toContain("threadCardTitleClassName(");
     expect(list).toContain("threadRowSurfaceClassName(");
+    expect(list).toContain('groupActive && threadRowOpenSurfaceClassName("card")');
+    expect(list).toContain('<ForkThreadProviderMark provider={model} size="md"');
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {
