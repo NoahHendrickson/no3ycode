@@ -18,7 +18,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
-import { ThreadMachine } from "../ThreadMachine";
+import { ThreadMachine, useThreadMachine } from "../ThreadMachine";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
@@ -109,23 +109,21 @@ function useForkThreadRowModel(
   // The panel row's chips.
   const chips = useBotThreadRowChips(thread, threadRef.environmentId);
   const title = thread?.title ?? fallbackTitle ?? "Thread";
+  const machine = useThreadMachine(threadRef.environmentId);
   return {
     thread,
     live,
     chips,
     view: {
       selected: split?.childKey === threadKey,
-      mark: (
-        <>
-          {thread === null ? (
-            <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
-          ) : (
-            <ThreadMark thread={thread} status={status} seed={threadKey} />
-          )}
-          <ThreadMachine mode="icon" environmentId={threadRef.environmentId} />
-        </>
-      ),
+      mark:
+        thread === null ? (
+          <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
+        ) : (
+          <ThreadProviderMark thread={thread} status={status} seed={threadKey} />
+        ),
       title,
+      machine,
       statusLabel: status?.label ?? null,
       error: status?.label === "Failed" ? threadLaunchActivityLine(thread?.source.lastError) : null,
       activity: live.activity,
@@ -169,7 +167,7 @@ export function useForkThreadRowStatus(thread: EnvironmentThreadShell | null, th
 
 /** The provider the thread runs on, ahead of its name, wearing the thread's status; the status
     alone until the provider is known. */
-export function ThreadMark(props: {
+function ThreadProviderMark(props: {
   readonly thread: EnvironmentThreadShell;
   readonly status: SidebarV2TopStatusMark | null;
   readonly seed: string;
@@ -180,6 +178,15 @@ export function ThreadMark(props: {
       status={props.status}
       seed={props.seed}
     />
+  );
+}
+
+export function ThreadMark(props: ComponentProps<typeof ThreadProviderMark>) {
+  return (
+    <>
+      <ThreadProviderMark {...props} />
+      <ThreadMachine tooltip mode="icon" environmentId={props.thread.environmentId} />
+    </>
   );
 }
 

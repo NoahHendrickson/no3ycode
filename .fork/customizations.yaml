@@ -11866,6 +11866,8 @@
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
     - apps/web/src/custom/sprints/SprintPullRequests.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkThreadReadyToMerge.tsx
+    - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
