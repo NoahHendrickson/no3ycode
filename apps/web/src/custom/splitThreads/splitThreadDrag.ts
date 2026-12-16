@@ -642,7 +642,7 @@ export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) 
       const { target } = event;
       // The row's menus and tooltips are portaled, but their presses still bubble here.
       if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
-      if (target.closest(CONTROL_SELECTOR)) return;
+      if (target.closest(CONTROL_SELECTOR) || target.closest("[data-fork-sprint-reorder]")) return;
       watchPress(event.currentTarget, threadKey, event.nativeEvent);
     },
   };

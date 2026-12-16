@@ -7324,7 +7324,8 @@
     has written in stays a draft of its own. Dragging one sidebar card or
     collapsed thread tab onto another pairs them, across the two surfaces too
     (custom/splitThreads/splitThreadDrag owns the drag, the pair and the
-    open): the one dropped on keeps the left pane, and the dragged thread
+    open). In Manual, dragging a project icon reorders projects while dragging the rest
+    of its card still starts a split. The one dropped on keeps the left pane, and the dragged thread
     opens unless the route shows one of the two. Dropped on the chat instead, it
     opens on the side it was held over, or takes the place of that side's pane in
     an open split, at that pane's width (a new pair starts even). An empty new-agent
@@ -9321,10 +9322,13 @@
     agent (SplitPaneHeaderControls paneActions; Unsplit stays while a launched thread is open
     beside it), no terminal drawer or right panel toggle. It lists in its own Sprints
     section above the threads (custom/sprints/SidebarV2SprintsSection; folds per device, hidden
-    while there are no sprints), as an ordinary thread card. In web and desktop View settings,
-    Show in sidebar lists every project, checked by default. Only unchecked project keys are
+    while there are no sprints), as an ordinary thread card. On web and desktop, Sort and filter projects
+    offers Manual (oldest first until reordered, drag project icons or tiles, keep hidden and offline
+    slots), Recent activity (including direct children) and Alphabetical. Save the sort and
+    manual order per device in localStorage. Show threads stays in View settings.
+    Below the sort choices, Show in sidebar lists every project, checked by default. Only unchecked project keys are
     saved per device and machine. Exclude them from the cards, grid, nested thread lists and
-    section-wide mark as read. Keep the gear available even when all are hidden. Hiding a
+    section-wide mark as read. Keep the filter available even when all are hidden. Hiding a
     project leaves its conversation, membership and background work alone. An empty sprint shows
     starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation SprintEmptyConversationOr, in MessagesTimeline)
     that write a prompt into the composer draft and never send it. Archiving a sprint wraps it up: its threads list again,
@@ -9340,6 +9344,7 @@
     - apps/web/src/custom/sprints/useCreateSprint.ts
     - apps/web/src/custom/sprints/useIsSprintThread.ts
     - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
+    - apps/web/src/custom/sprints/sidebarSprintOrder.ts
     - apps/web/src/custom/sprints/NewSprintDialog.tsx
     - apps/web/src/custom/sprints/SprintGoal.tsx
     - apps/web/src/custom/addFolderFor.ts
@@ -10084,7 +10089,8 @@
     pass the same scope, chat and automation filters and the same ranked search as threads (a
     message match jumps to it), and follow a status filter by their own status, as Pinned does.
     Owner answers 2026-11-29: no swipe on these rows; a long press
-    offers Rename and Archive.
+    offers Rename and Archive. Coordinators also offer Settle on long press when supported
+    (owner, 2026-12-16). Project rows keep their existing menu.
   tier: 4
   files:
     - apps/mobile/fork/useNo3yStagedModel.ts
@@ -11002,9 +11008,9 @@
     glyph (kit icon/coordinator), as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
     (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
-    plus, and is hidden while there are none. A standalone coordinator lists only there: Sidebar.logic's
-    filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
-    puts it back among them; its delegate_task children stay under it as before.
+    plus, and is hidden while there are none. Settling a standalone coordinator moves it to
+    Settled without changing its role or sending settle actions to its helpers. Un-settle returns it to
+    Coordinators. "Stop coordinating" returns it to the ordinary thread groups.
     A coordinator keeps the normal conversation, checkout, inline subagent rows and composer.
     It favors parallel subagents, uses judgment for routine steps and returns results in the same
     conversation. The switch keeps its tag and the same entry points. The owner message
