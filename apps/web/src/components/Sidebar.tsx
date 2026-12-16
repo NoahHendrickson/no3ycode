@@ -1217,6 +1217,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   const isCurrent = props.isActive && !props.sprintList?.childActive;
   const showCardStatus = !props.sprintList?.childrenVisible;
+  const onOpenProject = props.sprintList?.groupActive === true;
+  const onOpenGroup = props.onOpenSplitPair === true || onOpenProject;
   /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
@@ -1566,7 +1568,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         />
       ),
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenSplitPair: props.onOpenSplitPair === true,
+      onOpenSplitPair: onOpenGroup,
       /* fork:end fork-split-threads */
     },
     (variant !== "slim" && snoozeMenuOpen) || props.sortable?.isDragging === true,
@@ -1594,8 +1596,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
+      isSelected: !onOpenProject && (isSelected || isSwept),
       /* fork:end fork-sprint-thread-list */
-      isSelected: isSelected || isSwept,
       /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
       // One definition of "receded" per row: the card's surface reads the same
       // Done/Idle predicate as its title, or a Working card dims its inherited
@@ -1607,7 +1609,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       shape: rowShape,
       /* fork:end sidebar-v2-compact-cards */
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenPair: props.onOpenSplitPair === true,
+      onOpenPair: onOpenGroup,
       /* fork:end fork-split-threads */
     }),
     // Upstream #13344: keyboard focus draws the same inset ring on every row.
@@ -2496,6 +2498,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [showSprintThreads, setShowSprintThreads] = useLocalStorage(
     "t3code:fork:sidebar-v2-sprint-threads:v1",
     false,
+    Schema.Boolean,
+  );
+  const [showSprintThreadProviders, setShowSprintThreadProviders] = useLocalStorage(
+    "t3code:fork:sidebar-v2-sprint-thread-providers:v1",
+    true,
     Schema.Boolean,
   );
   /* fork:end fork-sprint-thread-list */
@@ -5546,6 +5553,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {gt({ context: "sidebar view setting" })`Show threads`}
         </OptionCheckboxItem>
       )}
+      {!sprintsGrid && showSprintThreads && (
+        <OptionCheckboxItem
+          checked={showSprintThreadProviders}
+          onCheckedChange={setShowSprintThreadProviders}
+          testId="sidebar-v2-sprint-thread-providers-toggle"
+        >
+          {gt({ context: "sidebar view setting" })`Show provider icons`}
+        </OptionCheckboxItem>
+      )}
       {/* fork:end fork-sprint-thread-list */}
       {visibilityMenu}
     </>,
@@ -5646,11 +5662,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         <SidebarV2SprintList
           sprints={shownSprints}
           compact={compactCards}
+          showProviderIcons={showSprintThreadProviders}
           foldedRows={
             sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
           }
           threads={threads}
           rowSize={CARD_INTRINSIC_SIZE[compactCards ? "compact" : "threadCard"]}
+          activeProjectKey={routeRowThreadKey}
           openThreadKey={sprintChildKey}
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}

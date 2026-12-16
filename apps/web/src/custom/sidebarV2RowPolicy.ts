@@ -123,6 +123,7 @@ export function threadRowSurfaceClassName(input: {
   readonly shape: ThreadRowShape;
   /** Sits on an open split pair, whose row paints the open fill: the card paints only selection. */
   readonly onOpenPair?: boolean;
+  readonly insetHover?: boolean;
 }): string {
   return cn(
     "group/v2-row relative w-full cursor-pointer overflow-hidden text-left outline-none select-none",
@@ -133,9 +134,14 @@ export function threadRowSurfaceClassName(input: {
         ? "bg-sidebar-row-selected text-sidebar-foreground"
         : input.onOpenPair
           ? "text-sidebar-foreground"
-          : input.recedes
-            ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-            : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
+          : [
+              input.recedes
+                ? "text-sidebar-muted-foreground/75 hover:text-sidebar-foreground"
+                : "bg-transparent text-sidebar-foreground",
+              input.insetHover
+                ? "hover:before:absolute hover:before:inset-1 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
+                : "hover:bg-sidebar-row-hover",
+            ],
   );
 }
 
