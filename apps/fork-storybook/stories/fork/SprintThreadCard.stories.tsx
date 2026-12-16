@@ -3,6 +3,7 @@ import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
+import { ThreadMachineLabel } from "~/custom/ThreadMachine";
 import { SidebarV2IconButton } from "~/custom/SidebarV2IconButton";
 import { SlidersHorizontalIcon } from "~/custom/icons/lucide-hugeicons";
 import { BotThreadRowTrailingView } from "~/custom/bots/BotThreadRowActions";
@@ -190,10 +191,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A sprint's (and a coordinator's) threads as their panel lists them: status, title and age;
-    under the title one muted line, its PR's mark then what it is doing, its state, or its PR's
-    checks, else its folder and model. A card that needs input shows its open question (up to two lines), its PR's mark on a
-    line below. Hovered, the age gives way to the sidebar row's actions. */
+/** Simple cards show the optional machine and PR, then the model and one truncated helper line. */
 export const States: Story = {
   render: () => (
     <>
@@ -201,6 +199,9 @@ export const States: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
+          machine={
+            <ThreadMachineLabel mode="icon" machine={{ kind: "laptop", label: "MacBook" }} />
+          }
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

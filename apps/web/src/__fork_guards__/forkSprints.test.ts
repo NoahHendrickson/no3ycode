@@ -705,6 +705,7 @@ Ship search
     expect(row).toContain("useBotThreadsRowLiveLine(");
     expect(row).toContain("statusLine={");
     expect(row).toContain("data-fork-bot-row-status");
+    expect(row).toContain('mode={layout === "simple" ? "icon" : "fit"}');
     expect(row).toContain("arm={props.statusLine !== null}");
   });
 

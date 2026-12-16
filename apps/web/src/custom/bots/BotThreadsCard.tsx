@@ -1,8 +1,4 @@
-/**
- * A bot panel's thread card (`fork-sprints`, `fork-coordinator-threads`): title over one muted
- * line of what it is doing or its state, else its folder and model, or its question with its pull
- * request below. Detailed cards add pull requests and model; Compact cards keep the title line alone.
- */
+/** Project Threads cards (fork-sprints). */
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -19,6 +15,7 @@ import { type ForkThreadModel, useForkThreadModel } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { SidebarV2ThreadCardCompactMarks } from "../SidebarV2ThreadCardCompactMarks";
 import { ThreadCardProjectModel } from "../SidebarV2ThreadCardSubtitle";
+import { ThreadMachine } from "../ThreadMachine";
 import { BotPullRequestMark } from "./BotPullRequestMark";
 import { BotThreadRowTrailing } from "./BotThreadRowActions";
 import { type BotThreadRowChip, BotThreadRowChips } from "./BotThreadRowChips";
@@ -61,6 +58,13 @@ export function BotThreadsCard(props: {
   return (
     <BotThreadsCardView
       {...rowProps}
+      machine={
+        <ThreadMachine
+          tooltip
+          mode={layout === "simple" ? "icon" : "fit"}
+          environmentId={thread.environmentId}
+        />
+      }
       model={model}
       folder={project?.title ?? null}
       statusLine={statusLine}
@@ -82,7 +86,7 @@ type BotThreadsCardViewProps = Omit<
   readonly folder: string | null;
   /** What the thread is doing; null shows its state (simple), or no third line (detailed). */
   readonly statusLine: string | null;
-  /** A simple card that needs input: its open question in place of the status, on up to two lines. */
+  /** A simple card that needs input: its open question in place of the status. */
   readonly question: string | null;
   readonly layout: BotThreadsCardLayout;
 };
@@ -105,37 +109,41 @@ export function BotThreadsCardView(props: BotThreadsCardViewProps) {
   }
 }
 
-/** The title line over the card's question, else what it is doing, else its folder and model;
-    alone when it has none of these. */
-function SimpleCard(props: BotThreadsCardViewProps) {
+function SimpleCard({ machine, ...props }: BotThreadsCardViewProps) {
   const own = props.pullRequests[0];
-  const mark =
-    own === undefined ? null : <BotPullRequestMark number={own.number} state={own.state ?? null} />;
   const words =
+    props.question ??
     props.statusLine ??
     statusWords(props.status) ??
-    (own?.checks == null ? null : CHECKS_WORDS[own.checks]);
+    (own?.checks == null ? null : CHECKS_WORDS[own.checks]) ??
+    props.folder;
   const modelLabel = props.model?.label ?? null;
   return (
     <BotThreadsRowFrame
       {...props}
       detail={
-        props.question !== null ? (
-          <QuestionLine question={props.question} mark={mark} />
-        ) : words !== null ? (
-          <StatusLine mark={mark}>
-            <span className="min-w-0 truncate">{words}</span>
-          </StatusLine>
-        ) : mark !== null || props.folder || modelLabel ? (
-          <StatusLine mark={mark}>
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <ThreadCardProjectModel
-                projectTitle={props.folder}
-                projectTitleHidden={false}
-                modelLabel={modelLabel}
-              />
-            </span>
-          </StatusLine>
+        machine || own || modelLabel || words ? (
+          <span
+            className="flex min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
+            data-fork-bot-row-status=""
+          >
+            {machine}
+            {own && <BotPullRequestMark number={own.number} state={own.state ?? null} />}
+            <ThreadCardProjectModel
+              projectTitle={null}
+              projectTitleHidden={false}
+              modelLabel={modelLabel}
+            />
+            {modelLabel && words ? <span aria-hidden>·</span> : null}
+            {words ? (
+              <span
+                className="min-w-0 flex-1 truncate"
+                data-fork-bot-row-question={props.question ? "" : undefined}
+              >
+                {words}
+              </span>
+            ) : null}
+          </span>
         ) : null
       }
     />
@@ -147,34 +155,6 @@ function SimpleCard(props: BotThreadsCardViewProps) {
 function statusWords(status: BotThreadsCardViewProps["status"]): string | null {
   if (status == null || (status.mark === "dot" && status.tone === "done")) return null;
   return status.label;
-}
-
-/** The PR's mark then the line's words. */
-function StatusLine(props: { readonly mark: ReactNode; readonly children: ReactNode }) {
-  return (
-    <span
-      className="flex min-w-0 items-center gap-1.5 text-sidebar-label text-muted-foreground"
-      data-fork-bot-row-status=""
-    >
-      {props.mark}
-      {props.children}
-    </span>
-  );
-}
-
-/** A card that needs input: its open question on up to two lines, then its PR's mark. */
-function QuestionLine(props: { readonly question: string; readonly mark: ReactNode }) {
-  return (
-    <span
-      className="flex min-w-0 flex-col items-start gap-1 text-sidebar-label text-muted-foreground"
-      data-fork-bot-row-status=""
-    >
-      <span className="line-clamp-2 min-w-0" data-fork-bot-row-question="">
-        {props.question}
-      </span>
-      {props.mark}
-    </span>
-  );
 }
 
 /** The title line alone, the pull request's mark ahead of the time as the sidebar's compact

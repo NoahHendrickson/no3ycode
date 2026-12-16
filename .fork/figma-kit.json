@@ -380,7 +380,7 @@
     "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "7d25a1ddef8705cd",
+    "hash": "40dcb7ee9d725c6b",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -436,9 +436,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "922fbeaf0af8e463",
+    "hash": "dc70b3c0cc8f8fc8",
     "node": null,
-    "reason": "The kit has no Threads search, filter or sort controls. The shared panel now remembers section folds and uses the visibility supplied by the chat."
+    "reason": "The kit has no Threads search, filter or sort controls. Only the thread row machine slot moved, leaving these controls unchanged."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",
