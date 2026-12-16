@@ -21,6 +21,7 @@ import {
   parseSprintThreadModels,
   withSprintThreadModel,
 } from "@t3tools/client-runtime/fork-sprint-threads";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -34,7 +35,11 @@ import {
   withoutSprintProject,
   withSprintProject,
 } from "../custom/sprints/sprintProjectsFile";
-import { SPRINT_PANEL_TABS } from "../custom/sprints/sprintPanelState";
+import {
+  SPRINT_PANEL_TABS,
+  sprintChildRouteState,
+  sprintChildView,
+} from "../custom/sprints/sprintPanelState";
 import {
   SPRINT_CHANGE_PREVIEW_BYTES,
   SPRINT_FILE_PREVIEW_BYTES,
@@ -649,14 +654,12 @@ describe("fork guard: fork-sprints", () => {
   });
 
   it("keeps the routed project child on glass and restores its lead from the breadcrumb", () => {
-    expect(readSibling("../components/Sidebar.tsx")).toContain(
-      "forkSprintChild: scopedThreadKey(ref)",
-    );
+    expect(readSibling("../components/Sidebar.tsx")).toContain("sprintChildRouteState(ref, view)");
     const chat = readSibling("../components/ChatView.tsx");
     expect(chat).toContain("{sprintSplit?.lead}");
     expect(chat).toContain("{sprintSplit?.breadcrumb}");
     const split = readSibling("../custom/sprints/useSprintThreadSplit.tsx");
-    expect(split).toContain("location.state.forkSprintChild === childKey");
+    expect(split).toContain("sprintChildView(location.state, childKey)");
     expect(split).toContain("trackForkPanelLiquidGlass(column, row)");
     expect(split).toContain("childRef={owner}");
     expect(split).not.toContain("WorkspacePageHeader");
@@ -683,15 +686,24 @@ describe("fork guard: fork-sprints", () => {
     expect(chatView).toContain("paneActions={forkSprintRef === null}");
   });
 
-  it("routes both project lists through the same action and keeps transcript links in the panel", () => {
+  it("opens sidebar children full width and returns to the project with that child in the panel", () => {
     const panel = readSibling("../custom/sprints/SprintPanel.tsx");
     expect(panel).toContain("<BotThreadsChildPanelBody");
     expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toContain(
       "<BotThreadsChildConversation",
     );
     const sidebar = readSibling("../components/Sidebar.tsx");
-    expect(sidebar).toContain("onOpen={openSprintChild}");
-    expect(sidebar).toMatch(/registerSidebarThreadActions\(\{\s*openSprintChild,/);
+    expect(sidebar).toContain('onOpen={(ref) => openSprintChild(ref, "full")}');
+    expect(sidebar).toContain('openSprintChild(ref, "split")');
+    const ref = { environmentId: sprintWork.environmentId, threadId: sprintWork.id };
+    const key = scopedThreadKey(ref);
+    const full = sprintChildRouteState(ref, "full");
+    expect(sprintChildView(full, key)).toBe("full");
+    expect(sprintChildView(full, "other")).toBeNull();
+    expect(sprintChildView(sprintChildRouteState(ref, "split"), key)).toBe("split");
+    expect(sprintChildView({ forkSprintChild: key }, key)).toBe("split");
+    const split = readSibling("../custom/sprints/useSprintThreadSplit.tsx");
+    expect(split).toContain("openInSprintPanel(owner, child)");
     expect(panel).toContain("actions.openSprintChild(ref)");
     expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toContain(
       "onOpenThread={props.openThread}",

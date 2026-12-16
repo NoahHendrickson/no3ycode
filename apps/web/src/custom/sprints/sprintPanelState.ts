@@ -4,6 +4,7 @@
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { HistoryState } from "@tanstack/react-router";
 import { create } from "zustand";
 
 import { readThreadShell } from "~/state/entities";
@@ -11,6 +12,23 @@ import { readThreadShell } from "~/state/entities";
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { SprintPullRequestFilter } from "./sprintPullRequestList";
+
+export type SprintChildView = "full" | "split";
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    forkSprintChild?: string;
+    forkSprintView?: SprintChildView;
+  }
+}
+
+export function sprintChildRouteState(ref: ScopedThreadRef, view: SprintChildView) {
+  return { forkSprintChild: scopedThreadKey(ref), forkSprintView: view };
+}
+
+export function sprintChildView(state: HistoryState, childKey: string) {
+  return state.forkSprintChild === childKey ? (state.forkSprintView ?? "split") : null;
+}
 
 export const SPRINT_PANEL_TABS = [
   { id: "threads", label: "Threads" },

@@ -38,14 +38,13 @@ import { restoreMaximizedRightPanel } from "../stageColumns/restoreMaximizedRigh
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
 import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
 import { ProjectChatPanel, useLeadRoom } from "./ProjectChatPanel";
-import { setSprintPanelTab } from "./sprintPanelState";
+import {
+  openInSprintPanel,
+  setSprintPanelTab,
+  sprintChildRouteState,
+  sprintChildView,
+} from "./sprintPanelState";
 import { SPRINT_HEADER_TILE_HEIGHT, SprintTile } from "./SprintTile";
-
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    forkSprintChild?: string;
-  }
-}
 
 export function useSprintThreadSplit(
   thread: EnvironmentThreadShell | null,
@@ -56,15 +55,16 @@ export function useSprintThreadSplit(
   const router = useRouter();
   const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
-  const picked = useLocation({ select: (location) => location.state.forkSprintChild === childKey });
-  // A coordinating member opens Subagents in its header and keeps the project lead beside it.
-  const owner = picked && thread ? threadParentOf(thread) : null;
+  const view = useLocation({ select: (location) => sprintChildView(location.state, childKey) });
+  // Coordinating members still belong to the project even when their header opens Subagents.
+  const owner = view && thread ? threadParentOf(thread) : null;
   const parent = useQuietThreadShell(owner);
   const sprint = parent && isListedSprint(parent) ? parent : null;
   const key = owner && sprint ? scopedThreadKey(owner) : null;
   const row = key === null ? null : workspace;
+  const leadRow = view === "split" ? row : null;
   const wide = useLeadRoom(
-    row,
+    leadRow,
     (room) => room >= PROJECT_CHAT_MIN_WIDTH + CONVERSATION_MIN_BESIDE_TWO_PANELS,
   );
   const [closed, setClosed] = useLocalStorage(
@@ -76,8 +76,7 @@ export function useSprintThreadSplit(
   const { active, durationMs } = usePanelAnimationSettings();
   const presence = usePanelPresence(inline, key, active && wide, key, durationMs);
   const [drawer, setDrawer] = useState<string | null>(null);
-  if (drawer !== null && (wide || key === null || drawer !== childKey || maximized))
-    setDrawer(null);
+  if (drawer !== null && (!leadRow || wide || drawer !== childKey || maximized)) setDrawer(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the routed child occupies the native glass panel's rectangle
   useLayoutEffect(() => {
     const column = row && stageChatColumn(row);
@@ -86,11 +85,12 @@ export function useSprintThreadSplit(
   }, [row, maximized]);
 
   const close = useStableCallback(() => (wide ? setClosed(true) : setDrawer(null)));
-  const reopen = () => (wide ? setClosed(false) : setDrawer(childKey));
-  const returnToProject = useStableCallback((list: boolean) => {
+  const returnToProject = useStableCallback((target: "chat" | "threads" | "child") => {
     if (!owner || !key) return;
-    closeBotThreadsChild(key);
-    if (list) {
+    const showPanel = target !== "chat";
+    const showChild = target === "child";
+    if (!showChild) closeBotThreadsChild(key);
+    if (target === "threads") {
       setSprintPanelTab(key, "threads");
       openBotThreadsPanel(owner);
     }
@@ -105,7 +105,7 @@ export function useSprintThreadSplit(
     void router
       .navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(owner) })
       .then(() => {
-        if (!list || !isThreadRoutePathname(router.state.location.pathname, owner)) return;
+        if (!showPanel || !isThreadRoutePathname(router.state.location.pathname, owner)) return;
         // A drawer can only show one panel. Wait until the lead no longer borrows the child's panel.
         restoreMaximizedRightPanel(owner);
         const panel = useRightPanelStore.getState();
@@ -118,16 +118,22 @@ export function useSprintThreadSplit(
         if (!useBotThreadsPanelStore.getState().openByBotKey[key]) {
           toggleBotThreadsPanel({ botRef: owner, threadRef: owner, trigger: null });
         }
+        if (showChild) openInSprintPanel(owner, child);
       });
   });
-  const showThreads = useStableCallback(() => returnToProject(true));
+  const reopen = () => {
+    if (view === "full") returnToProject("child");
+    else if (wide) setClosed(false);
+    else setDrawer(childKey);
+  };
+  const showThreads = useStableCallback(() => returnToProject("threads"));
   const openThread = useStableCallback((ref: ScopedThreadRef) => {
     setDrawer(null);
     if (scopedThreadKey(ref) !== childKey)
       void router.navigate({
         to: "/$environmentId/$threadId",
         params: buildThreadRouteParams(ref),
-        state: { forkSprintChild: scopedThreadKey(ref) },
+        state: sprintChildRouteState(ref, "split"),
       });
     return true;
   });
@@ -210,7 +216,7 @@ export function useSprintThreadSplit(
     ),
     closeChild: (
       <span className="[-webkit-app-region:no-drag]">
-        <StagePanelCloseButton label="Close thread" onClose={() => returnToProject(false)} />
+        <StagePanelCloseButton label="Close thread" onClose={() => returnToProject("chat")} />
       </span>
     ),
   };
