@@ -153,15 +153,19 @@ function ActiveAgent({
     void onOpen(parent);
   };
   return (
-    <li className="relative min-w-0 list-none ps-8" data-fork-active-subagent={row.key}>
+    <li className="min-w-0 list-none ps-2" data-fork-active-subagent={row.key}>
       <Button
         variant="ghost"
-        size="sm"
-        className="w-full justify-start"
+        size="xs"
+        className="w-full justify-start pointer-coarse:after:hidden"
         onClick={open}
         title={title}
         aria-label={`${title} · ${status}`}
       >
+        <span
+          aria-hidden
+          className="size-2.5 shrink-0 -translate-y-1 rounded-es-sm border-s border-b border-muted-foreground/50"
+        />
         <SidebarV2StatusBadge
           status={{
             mark: request
