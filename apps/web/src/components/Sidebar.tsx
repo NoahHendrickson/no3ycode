@@ -148,7 +148,9 @@ import {
   type ReactNode,
 } from "react";
 import { type HistoryState, useMatches, useRouter } from "@tanstack/react-router";
-import { useRightPanelStore } from "../rightPanelStore";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+/* fork:end fork-thread-machine */
 
 import {
   isAtomCommandInterrupted,
@@ -357,6 +359,9 @@ import {
 } from "./sidebar/routeReveal";
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
 import { SidebarV2ThreadCardSubtitle } from "~/custom/SidebarV2ThreadCardSubtitle";
@@ -1171,6 +1176,59 @@ type SidebarThreadRowProps = {
   revealRef?: ((row: HTMLElement, threadKey: string) => void) | undefined;
 };
 
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+function SidebarThreadPullRequestBadge(props: {
+  thread: SidebarThreadSummary;
+  variant: "slim" | "card";
+  inPanel: boolean;
+  routed: boolean;
+  onOpen: (ref: ScopedThreadRef) => void;
+  pr: Pick<
+    React.ComponentProps<typeof ThreadPullRequestBadgeControl>,
+    "badge" | "number" | "url" | "status"
+  >;
+}) {
+  const { thread, variant, onOpen, pr } = props;
+  const ref = scopeThreadRef(thread.environmentId, thread.id);
+  const openPr = useOpenPrLink();
+  const revealPanel = () => {
+    if (!props.routed && scopedThreadKey(rightPanelHostRef(ref)) === scopedThreadKey(ref))
+      onOpen(ref);
+  };
+  return (
+    <ThreadPullRequestBadgeControl
+      render={
+        <InlineButton
+          className={cn(
+            "relative shrink-0",
+            variant === "card" &&
+              // oxlint-disable-next-line shadcn/no-restyle -- the card's 12px meta
+              "flex items-center gap-1 [&>span]:text-sidebar-meta",
+          )}
+          data-fork-sidebar-pr-badge
+        />
+      }
+      badge={pr.badge}
+      environmentId={thread.environmentId}
+      projectId={thread.projectId}
+      pullRequests={thread.pullRequests}
+      number={pr.number}
+      url={pr.url}
+      status={pr.status}
+      onOpenList={() => {
+        useRightPanelStore.getState().open(ref, "pull-requests");
+        revealPanel();
+      }}
+      onOpenPullRequest={(event, target) => {
+        const url = target ?? pr.url;
+        const inPanel = target !== undefined || props.inPanel;
+        if (url && openPr(event, url, inPanel ? ref : undefined) && inPanel) revealPanel();
+      }}
+    />
+  );
+}
+/* fork:end fork-thread-machine */
+
 const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
   const {
     isRenaming,
@@ -1229,7 +1287,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
-  const openPrLink = useOpenPrLink();
   const runningTerminalIds = useThreadRunningTerminalIds({
     environmentId: thread.environmentId,
     threadId: thread.id,
@@ -1376,6 +1433,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : formatModelSlugName(thread.modelSelection.model);
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const machine = useThreadMachine(thread.environmentId);
+  const machineSlot = machine && <ThreadMachineLabel machine={machine} mode="fit" />;
+  /* fork:end fork-thread-machine */
 
   /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
   // Attribution is the port scanner's existing terminal→thread mapping — the
@@ -1574,16 +1635,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     (variant !== "slim" && snoozeMenuOpen) || props.sortable?.isDragging === true,
   );
   /* fork:end fork-sidebar-row-hover-card */
-  const handlePrClick = (event: ReactMouseEvent<HTMLElement>, targetUrl?: string) => {
-    const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
-    if (!url) return;
-    const showInRightPanel = targetUrl !== undefined || openPullRequestsInRightPanel;
-    const openedInRightPanel = openPrLink(event, url, showInRightPanel ? threadRef : undefined);
-    if (openedInRightPanel && showInRightPanel && !props.isRouteThread) {
-      onThreadActivate(threadRef);
-    }
-  };
-
   // Hoisted above the slim return: the drag bag reaches both variants (the
   // slim shelves only read isDragging, to suppress their tooltip).
   const sortable = props.sortable;
@@ -1593,6 +1644,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const rowShape = threadRowShape({ variant, compact: props.compact === true });
   /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    machine && "@container/thread",
+    /* fork:end fork-thread-machine */
+
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
@@ -1691,46 +1746,24 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     thread.projectId,
     supportsMultiplePullRequests ? thread.pullRequests : undefined,
   );
-  const handlePrListClick = () => {
-    useRightPanelStore.getState().open(threadRef, "pull-requests");
-    if (!props.isRouteThread) onThreadActivate(threadRef);
-  };
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
   const prBadge =
     prBadgeShape?.kind === "stack" || pr || currentLinkedPr ? (
-      <ThreadPullRequestBadgeControl
-        render={
-          <InlineButton
-            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
-               On a card the badge rides the repo line (Figma 364:14308) at an
-               explicit 12px, so the panel's --text-xs → 13px remap cannot grow
-               it past the branch beside it; gap-1 is the design's 4px between
-               the glyph and the number. Upstream's control already draws glyph
-               then number with no hash, which is the card's own shape, so the
-               size is the only thing set here; its inner span carries the
-               text-xs, hence the child selector. Slim shelf rows keep
-               upstream's text-xs. */
-            className={cn(
-              "shrink-0",
-              variant === "card" &&
-                // oxlint-disable-next-line shadcn/no-restyle -- the card's 12px meta
-                "flex items-center gap-1 [&>span]:text-sidebar-meta",
-            )}
-            // The number takes the glyph's state ink (theme.custom.css).
-            data-fork-sidebar-pr-badge
-            /* fork:end sidebar-v2-card-rows */
-          />
-        }
-        badge={prBadgeShape}
-        environmentId={thread.environmentId}
-        projectId={thread.projectId}
-        pullRequests={thread.pullRequests}
-        number={pr?.number ?? currentLinkedPr?.number}
-        url={pr?.url ?? currentLinkedPr?.url}
-        status={prStatus}
-        onOpenList={handlePrListClick}
-        onOpenPullRequest={handlePrClick}
+      <SidebarThreadPullRequestBadge
+        thread={thread}
+        variant={variant}
+        pr={{
+          badge: prBadgeShape,
+          number: pr?.number ?? currentLinkedPr?.number,
+          url: pr?.url ?? currentLinkedPr?.url,
+          status: prStatus,
+        }}
+        inPanel={openPullRequestsInRightPanel}
+        routed={props.isRouteThread}
+        onOpen={onThreadActivate}
       />
     ) : null;
+  /* fork:end fork-thread-machine */
   const terminalStatusIcon = (
     <ThreadTerminalStatusButton
       threadRef={threadRef}
@@ -1887,6 +1920,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           role="button"
           tabIndex={0}
           aria-label={accessibility.label}
+          /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+          aria-description={machine?.label}
+          /* fork:end fork-thread-machine */
+
           aria-current={accessibility.current}
           data-testid="sidebar-row-slim"
           /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
@@ -1944,6 +1981,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {draftIndicator}
           {title}
           {pinIndicator}
+          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+          <ThreadMachineLabel machine={machine} mode="icon" />
+          {/* fork:end fork-thread-machine */}
           {terminalStatusIcon}
           {isRegeneratingTitle ? (
             <span role="status" className="sr-only">
@@ -2082,6 +2122,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         role="button"
         tabIndex={0}
         aria-label={accessibility.label}
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        aria-description={machine?.label}
+        /* fork:end fork-thread-machine */
         aria-current={accessibility.current}
         data-testid="sidebar-row-card"
         /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
@@ -2193,6 +2236,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {props.compact === true || threadCard ? (
                 <SidebarV2ThreadCardCompactMarks
                   isRemote={isRemote}
+                  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+                  machineSlot={machineSlot}
+                  /* fork:end fork-thread-machine */
+
                   terminalSlot={terminalStatusIcon}
                   prSlot={prBadge}
                 />
@@ -2338,6 +2385,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               modelLabel={cardModelName}
               /* fork:end sidebar-v2-card-rows */
               isRemote={isRemote}
+              /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+              machineSlot={machineSlot}
+              /* fork:end fork-thread-machine */
             />
             /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
           )}
@@ -5442,6 +5492,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         currentEnvironmentId={primaryEnvironmentId}
         environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
         environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
+
         project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
         projectIconFallbacks={projectIconFallbacksByKey.get(
           `${thread.environmentId}:${thread.projectId}`,
@@ -5673,7 +5724,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+          /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
           onOpen={(ref) => openSprintChild(ref, "full")}
+          renderPullRequest={(thread, pr) => (
+            <SidebarThreadPullRequestBadge
+              thread={thread}
+              variant="card"
+              pr={pr}
+              inPanel={routeThreadRef !== null}
+              routed={
+                routeThreadRef?.threadId === thread.id &&
+                routeThreadRef.environmentId === thread.environmentId
+              }
+              onOpen={(ref) => openSprintChild(ref, "full")}
+            />
+          )}
+          /* fork:end fork-thread-machine */
           /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />

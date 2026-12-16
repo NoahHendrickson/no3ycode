@@ -273,6 +273,9 @@ Ship search
     expect(list).toContain("props.showProviderIcons ?");
     expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
     expect(list).toContain("insetHover: props.groupActive");
+    expect(list).toContain("props.renderPullRequest(thread, pr)");
+    expect(sidebar).toMatch(/renderPullRequest=\{[^]*?<SidebarThreadPullRequestBadge/);
+    expect(list).toContain("<ThreadMachineLabel ");
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {

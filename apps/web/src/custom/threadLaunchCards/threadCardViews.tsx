@@ -15,6 +15,7 @@ import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPending
 
 import { type BotThreadRowChip, BotThreadRowChips } from "../bots/BotThreadRowChips";
 import { ForkApprovalCard, type ForkApprovalCardProps } from "../ForkApprovalCard";
+import { ThreadMachineLabel } from "../ThreadMachine";
 import type { ForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import {
@@ -99,6 +100,7 @@ export function ForkThreadRowMark(props: {
 
 /** A thread as its row or its PR's line draws it. */
 export interface ForkThreadRowDisplay {
+  readonly machine?: ComponentProps<typeof ThreadMachineLabel>["machine"];
   readonly mark: ReactNode;
   readonly title: string;
   /** Read to screen readers; null while the thread is idle. */
@@ -129,6 +131,7 @@ export function ForkThreadHookRowView(
       >
         {props.mark}
         <span className="truncate">{props.title}</span>
+        {props.machine && <ThreadMachineLabel tooltip mode="icon" machine={props.machine} />}
         <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
           {props.statusLabel ?? "Idle"}
@@ -174,6 +177,7 @@ function ThreadPullRequestLine(props: {
   readonly title: string;
   readonly mark: ReactNode;
   readonly threadTitle: string;
+  readonly machine?: ForkThreadRowDisplay["machine"];
   /** Read to screen readers; null while the thread is idle. */
   readonly statusLabel: string | null;
   /** What the thread is up to: its failure, or its background work. */
@@ -198,6 +202,7 @@ function ThreadPullRequestLine(props: {
         >
           <span className="flex shrink-0">{props.mark}</span>
           <span className="truncate">{props.threadTitle}</span>
+          {props.machine && <ThreadMachineLabel mode="icon" machine={props.machine} />}
           <span role={props.statusLabel === null ? undefined : "status"} className="sr-only">
             {/* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */}
             {props.statusLabel ?? "Idle"}
@@ -205,7 +210,7 @@ function ThreadPullRequestLine(props: {
           </span>
         </TooltipTrigger>
         <TooltipPopup>
-          {props.note === null ? props.threadTitle : `${props.threadTitle} · ${props.note}`}
+          {[props.threadTitle, props.machine?.label, props.note].filter(Boolean).join(" · ")}
         </TooltipPopup>
       </Tooltip>
       {props.end !== null ? (

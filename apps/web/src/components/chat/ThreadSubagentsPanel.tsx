@@ -70,6 +70,9 @@ import {
   useReopenedRemoteTasks,
   useServerConfigs,
 } from "~/state/entities";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
 import { useEnvironment, useEnvironmentProviders } from "~/state/environments";
 import { useLinkedThreadOpener } from "~/state/linkedThreadView";
 import { orchestrationEnvironment } from "~/state/orchestration";
@@ -243,6 +246,9 @@ function SubagentRowLayout(props: {
   readonly avatar: ReactNode;
   readonly title: string;
   readonly titleBadge?: ReactNode;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  readonly machineFallback?: ReactNode;
+  /* fork:end fork-thread-machine */
   readonly trailing?: ReactNode;
   readonly meta?: ReactNode;
   readonly updatedAt?: string | null;
@@ -255,18 +261,33 @@ function SubagentRowLayout(props: {
   const hasActions = Boolean(props.actions);
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   const coordinator = use(PanelCtx)!.coordinator;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const machine = useThreadMachine(props.agent.environmentId, props.agent.machine);
   const body = coordinator ? (
-    <CoordinatorAgent {...props.agent} title={props.title} />
+    <>
+      <CoordinatorAgent {...props.agent} title={props.title} />
+      <ThreadMachineLabel mode="icon" machine={machine} />
+    </>
   ) : (
+    /* fork:end fork-thread-machine */
     /* fork:end fork-coordinator-threads */
     <>
       {props.avatar}
-      <span className="min-w-0 flex-1">
+      {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+      <span className="@container/thread min-w-0 flex-1">
+        {/* fork:end fork-thread-machine */}
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 truncate text-sm font-medium text-foreground">
             {props.title}
           </span>
           {props.titleBadge}
+          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+          {machine && (props.triggerProps || props.machineFallback) ? (
+            <ThreadMachineLabel tooltip machine={machine} mode="fit" />
+          ) : (
+            props.machineFallback
+          )}
+          {/* fork:end fork-thread-machine */}
           {props.trailing ? (
             <span
               className={cn(
@@ -431,13 +452,15 @@ function RemoteSubagentRow(props: {
           />
         }
         title={title}
-        titleBadge={
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        machineFallback={
           <span className="shrink-0 text-2xs text-muted-foreground">
             <T>
               on <Var>{remoteChild.label}</Var>
             </T>
           </span>
         }
+        /* fork:end fork-thread-machine */
         trailing={
           <SubagentRowTrailing
             status={row.status}

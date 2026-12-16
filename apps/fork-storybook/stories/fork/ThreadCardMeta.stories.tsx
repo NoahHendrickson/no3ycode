@@ -13,6 +13,7 @@ import {
 } from "~/custom/SidebarV2ThreadCardCompactMarks";
 import { SidebarV2CheckoutMark, SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 
+import { ThreadMachine, ThreadMachineLabel } from "~/custom/ThreadMachine";
 import { Row, Stack } from "../Specimen.tsx";
 
 type MetaProps = ComponentProps<typeof SidebarV2ThreadCardMeta>;
@@ -54,7 +55,12 @@ function Line(props: MetaProps) {
 const meta = {
   title: "Fork/Thread card meta",
   component: Line,
-  subcomponents: { SidebarV2CheckoutMark, SidebarV2ThreadCardCompactMarks },
+  subcomponents: {
+    SidebarV2CheckoutMark,
+    SidebarV2ThreadCardCompactMarks,
+    ThreadMachine,
+    ThreadMachineLabel,
+  },
   tags: ["autodocs"],
   parameters: { surface: "sidebar" },
   args: BASE,
@@ -140,6 +146,17 @@ export const Compact: Story = {
       <Row label="Lead">
         <SidebarV2CompactCardLead project={PROJECT} />
         <SidebarV2CompactCardLead project={null} />
+      </Row>
+      <Row label="Machine">
+        <SidebarV2ThreadCardCompactMarks
+          isRemote
+          machineSlot={
+            <ThreadMachineLabel machine={{ kind: "desktop", label: "Dolores-2" }} mode="icon" />
+          }
+          terminalSlot={null}
+          prSlot={pullRequest(452, "open")}
+        />
+        <ThreadMachineLabel machine={{ kind: "laptop", label: "MacBook" }} mode="name" />
       </Row>
       <Row label="Marks">
         <SidebarV2ThreadCardCompactMarks isRemote={false} terminalSlot={null} prSlot={null} />

@@ -47,6 +47,7 @@ export function linkedPullRequestLine(
     title: link.snapshot.title,
     mark: view.mark,
     threadTitle: view.title,
+    machine: view.machine,
     statusLabel: view.statusLabel,
     onOpenThread: view.onOpenThread,
   };

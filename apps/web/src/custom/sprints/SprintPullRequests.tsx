@@ -17,6 +17,7 @@ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
+import { ThreadMachine } from "~/custom/ThreadMachine";
 import { useQuietThreadShells } from "~/state/entities";
 
 import { BotPanelSearchBar } from "../bots/BotThreadsPanel";
@@ -174,6 +175,7 @@ function PullRequestRow(props: {
             <span className="block">{row.title ?? title}</span>
             {waitsOn === null ? null : <span className="block">{waitsOn.label}</span>}
             <span className="block text-muted-foreground">{row.thread.title}</span>
+            <ThreadMachine environmentId={row.thread.environmentId} mode="wrap" />
           </>
         }
         render={
@@ -218,7 +220,7 @@ function PullRequestRow(props: {
               type="button"
               // Not a tab stop: it can be clipped, and the Threads tab lists every thread.
               tabIndex={-1}
-              className="truncate text-sidebar-label text-muted-foreground hover:text-foreground hover:underline"
+              className="flex min-w-0 items-center gap-1 text-sidebar-label text-muted-foreground hover:text-foreground hover:underline"
               onClick={(event) => {
                 event.stopPropagation();
                 openInSprintPanel(sprintRef, threadRef);
@@ -227,7 +229,8 @@ function PullRequestRow(props: {
               onAuxClick={(event) => event.stopPropagation()}
               data-testid="sprint-pull-request-thread"
             >
-              {row.thread.title}
+              <ThreadMachine environmentId={row.thread.environmentId} mode="icon" />
+              <span className="truncate">{row.thread.title}</span>
             </button>
           </span>
         </span>

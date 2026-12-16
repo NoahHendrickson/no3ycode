@@ -14,6 +14,8 @@ import { useGT } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { shallow } from "zustand/shallow";
 
+import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
+import { ThreadMachineLabel, useThreadMachine } from "../ThreadMachine";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { useNowAfter } from "~/hooks/useDeadline";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -65,6 +67,10 @@ interface ListProps {
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
   readonly onOpen: (ref: ScopedThreadRef) => void;
+  readonly renderPullRequest: (
+    thread: EnvironmentThreadShell,
+    pr: ReturnType<typeof useThreadDisplayedPullRequest>,
+  ) => ReactNode;
   readonly compact: boolean;
   readonly showProviderIcons: boolean;
   readonly rowSize: string;
@@ -233,6 +239,7 @@ export function SidebarV2SprintList(
         activeProjectKey={props.activeProjectKey}
         activeThreadKey={props.activeThreadKey}
         onOpen={props.onOpen}
+        renderPullRequest={props.renderPullRequest}
         renderSprint={props.renderSprint}
       />
     );
@@ -307,6 +314,7 @@ function SprintWithThreads(
             revealRef={props.revealRef}
             activeThreadKey={active}
             onOpen={props.onOpen}
+            renderPullRequest={props.renderPullRequest}
           />
         ) : null}
       </ul>
@@ -315,10 +323,7 @@ function SprintWithThreads(
 }
 
 function SprintChildren(
-  props: Pick<
-    ListProps,
-    "compact" | "showProviderIcons" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"
-  > & {
+  props: Omit<ListProps, "activeProjectKey" | "renderSprint"> & {
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
@@ -350,6 +355,7 @@ function SprintChildren(
                 groupActive={props.groupActive}
                 active={active}
                 onOpen={props.onOpen}
+                renderPullRequest={props.renderPullRequest}
               />
             </li>
           );
@@ -360,7 +366,7 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen"> &
+  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen" | "renderPullRequest"> &
     SprintThreadRow & {
       readonly choose: Choose;
       readonly groupActive: boolean;
@@ -380,9 +386,24 @@ function SprintChild(
     isSelected: false,
   });
   const key = scopedThreadKey(ref);
+  const machine = useThreadMachine(ref.environmentId);
+  const pr = useThreadDisplayedPullRequest(ref.environmentId, thread);
   const prefetch = useThreadIntentPrefetch(ref);
   const hover = useSidebarRowHoverCard(
-    { render: () => thread.title, onOpenSplitPair: props.groupActive },
+    {
+      render: () =>
+        machine ? (
+          <>
+            {thread.title}
+            <div className="flex text-sidebar-label">
+              <ThreadMachineLabel machine={machine} mode="wrap" />
+            </div>
+          </>
+        ) : (
+          thread.title
+        ),
+      onOpenSplitPair: props.groupActive,
+    },
     false,
   );
   return (
@@ -397,6 +418,7 @@ function SprintChild(
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
         "flex items-center",
+        machine && "@container/thread",
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
       onContextMenu={(event) => {
@@ -454,7 +476,9 @@ function SprintChild(
               </span>
             )}
           </span>
+          <ThreadMachineLabel machine={machine} mode="fit" />
         </button>
+        {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
         {props.pinned ? (
           <span className="relative inline-flex shrink-0">
             <ThreadRowPinnedMark onUnpin={() => props.choose(key, null)} />
