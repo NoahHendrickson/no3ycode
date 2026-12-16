@@ -311,8 +311,6 @@ export type ExistingThreadSettingsRouteParams = {
 
 type ThreadSettingsSessionValue = {
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  readonly providerFilter: string | null;
-  readonly setProviderFilter: (providerKey: string | null) => void;
   readonly commitPendingModel: () => boolean;
   readonly isDisplayed: (option: ModelOption) => boolean;
   /* fork:end no3y-mobile-redesign */
@@ -422,7 +420,10 @@ function ThreadSettingsSessionProvider(
     railChoice === FAVORITES_SECTION_KEY ||
     (railChoice !== undefined && providerGroups.some((group) => group.providerKey === railChoice))
       ? railChoice
-      : favoriteCatalogModels(providerGroups, favoriteKeys).length > 0
+      : /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+        !NO3Y_MODEL_SHEET &&
+          /* fork:end no3y-mobile-redesign */
+          favoriteCatalogModels(providerGroups, favoriteKeys).length > 0
         ? FAVORITES_SECTION_KEY
         : (providerGroups.find((group) => group.providerKey === props.selectedModel?.instanceId)
             ?.providerKey ??
@@ -495,7 +496,6 @@ function ThreadSettingsSessionProvider(
       gt`Set up this provider on web or desktop, or select another model.`,
     ),
   );
-  const { providerFilter } = model;
   /* fork:end no3y-mobile-redesign */
 
   const toggleProvider = (providerKey: string) => {
@@ -512,13 +512,8 @@ function ThreadSettingsSessionProvider(
   // Like the web picker's open tab: scanning every provider would spawn a probe per provider.
   const providerInstanceId = props.selectedModel?.instanceId;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  const scannedInstanceId = NO3Y_MODEL_SHEET
-    ? providerFilter && providerFilter !== "@favorites"
-      ? ProviderInstanceId.make(providerFilter)
-      : providerInstanceId
-    : rail === FAVORITES_SECTION_KEY
-      ? providerInstanceId
-      : ProviderInstanceId.make(rail);
+  const scannedInstanceId =
+    rail === FAVORITES_SECTION_KEY ? providerInstanceId : ProviderInstanceId.make(rail);
   /* fork:end no3y-mobile-redesign */
   const workspaceScan =
     props.cwd && scannedInstanceId ? { instanceId: scannedInstanceId, cwd: props.cwd } : null;
@@ -1222,6 +1217,7 @@ function No3yModelPickerHost(props: {
   }, []);
   return (
     <No3yModelPicker
+      favoritesKey={FAVORITES_SECTION_KEY}
       modelOnly={props.modelOnly === true}
       session={session}
       onClose={props.onClose}

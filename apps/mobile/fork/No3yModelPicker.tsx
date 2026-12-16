@@ -5,17 +5,19 @@
  * upstream picker uses (ThreadSettingsSheet.tsx), so picks, favorites and options save the same way.
  */
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
-import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
-import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import {
+  buildTraitsTriggerDisplay,
+  getDescriptorStringValue,
+  isReasoningSelect,
+} from "@t3tools/client-runtime/model-traits";
 import type { ModelSelection, ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
 import { getProviderOptionCurrentValue } from "@t3tools/shared/model";
 import * as Haptics from "expo-haptics";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -34,16 +36,22 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import type { RuntimeModeChoice } from "../src/features/threads/thread-settings-options";
+import {
+  selectableChoices,
+  type RuntimeModeChoice,
+} from "../src/features/threads/thread-settings-options";
 import type { ModelOption, ProviderGroup } from "../src/lib/modelOptions";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { effortLevelAt, effortStopX } from "./effortSlider";
 import { HugeIcon } from "./HugeIcon";
-import { No3yAccessIcon, No3yAccessMenu } from "./No3yAccess";
+import { No3yAccessRow, No3yAccessPage } from "./No3yAccess";
 import { No3yProviderMark } from "./No3yProviderMark";
-import { No3yCircleButton } from "./No3yControls";
+import {
+  No3yModelSheetHeader,
+  No3yServiceTierSwitch,
+  type ModelSheetPage,
+} from "./No3yModelSheetControls";
 import { No3yGlassLayer } from "./No3yGlass";
-import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { NO3Y_IPHONE } from "./no3yIphone";
 import { no3ySheetBackground } from "./no3ySheet";
 
@@ -55,9 +63,8 @@ type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
 /** The parts of the thread settings session the picker reads and drives. */
 export interface No3yModelPickerSession {
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
-  /** Also picks the provider whose workspace models the session scans for this folder. */
-  readonly providerFilter: string | null;
-  readonly setProviderFilter: (providerKey: string | null) => void;
+  readonly rail: string;
+  readonly selectRail: (key: string) => void;
   readonly favoriteKeys: ReadonlySet<string>;
   readonly favoritesLoaded: boolean;
   readonly toggleFavorite: (option: ModelOption) => void;
@@ -78,42 +85,75 @@ export interface No3yModelPickerSession {
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
 }
 
-const FAVORITES = "@favorites";
-
-/** The models a choice lists: favorites across providers, or one provider's current models. */
-function modelsFor(
-  session: No3yModelPickerSession,
-  choice: string,
-): ReadonlyArray<{ readonly option: ModelOption; readonly providerLabel: string }> {
-  return session.providerGroups.flatMap((group) =>
-    choice !== FAVORITES && group.providerKey !== choice
-      ? []
-      : group.models
-          .filter((option) =>
-            choice === FAVORITES
-              ? session.favoriteKeys.has(option.key)
-              : !option.isLegacy ||
-                session.isDisplayed(option) ||
-                session.favoriteKeys.has(option.key),
-          )
-          .map((option) => ({ option, providerLabel: group.providerLabel })),
+function modelsFor(session: No3yModelPickerSession, provider: ProviderGroup | undefined) {
+  return (provider ? [provider] : session.providerGroups).flatMap((group) =>
+    group.models
+      .filter((option) =>
+        provider
+          ? !option.isLegacy || session.isDisplayed(option) || session.favoriteKeys.has(option.key)
+          : session.favoriteKeys.has(option.key),
+      )
+      .map((option) => ({ option, providerLabel: group.providerLabel })),
   );
 }
 
-function effortStopIndex(descriptor: SelectDescriptor, ultrathinkActive: boolean): number {
-  const value = ultrathinkActive ? "ultrathink" : getProviderOptionCurrentValue(descriptor);
-  const index = descriptor.options.findIndex((option) => option.id === value);
-  if (index >= 0) return index;
-  return Math.max(
-    0,
-    descriptor.options.findIndex((option) => option.isDefault),
+function isServiceTier(descriptor: ProviderOptionDescriptor): descriptor is SelectDescriptor {
+  return (
+    descriptor.id === "serviceTier" && descriptor.type === "select" && descriptor.options.length > 1
   );
 }
 
-const ROW_HEIGHT = 52;
+function selectControl(session: No3yModelPickerSession, descriptor: SelectDescriptor) {
+  const primary = descriptor.id === session.promptTraits.primarySelectDescriptor?.id;
+  const controlled = primary && session.promptTraits.ultrathinkPromptControlled;
+  const value = getDescriptorStringValue(
+    descriptor,
+    session.displayedModelSelection,
+    session.reportedModelSelection,
+  );
+  return {
+    id: descriptor.id,
+    label: descriptor.label,
+    options: selectableChoices(descriptor),
+    committedId: controlled ? null : value,
+    disabled: primary && session.promptTraits.ultrathinkInBodyText,
+    value,
+  };
+}
+
+function effortControl(session: No3yModelPickerSession) {
+  const descriptor = session.displayedDescriptors.find(
+    (item): item is SelectDescriptor => isReasoningSelect(item) && item.options.length > 1,
+  );
+  if (!descriptor) return null;
+  const control = selectControl(session, descriptor);
+  const current = control.options.findIndex((option) => option.id === control.value);
+  const initialIndex =
+    current >= 0
+      ? current
+      : Math.max(
+          0,
+          control.options.findIndex((option) => option.isDefault),
+        );
+  const { label } = buildTraitsTriggerDisplay({
+    descriptors: [descriptor],
+    primarySelectDescriptorId: session.promptTraits.primarySelectDescriptor?.id ?? null,
+    ultrathinkPromptControlled: session.promptTraits.ultrathinkPromptControlled,
+    modelSelection: session.displayedModelSelection,
+    reportedModelSelection: session.reportedModelSelection,
+  });
+  return {
+    ...control,
+    initialIndex,
+    committedLabel: label || control.options[initialIndex]?.label || "",
+  };
+}
+
+// The inset iPhone sheet scales a 48pt control to about 46pt on screen.
+const ROW_HEIGHT = 48;
 /** The tick's slot at the row's end, which becomes the meter's save button. */
 const TRAILING_SIZE = 40;
-const ROW_PADDING_LEFT = 14;
+const ROW_PADDING_LEFT = 12;
 const ROW_PADDING_RIGHT = 6;
 /** The open meter takes the row's whole height and width, short of the save button. */
 const METER_RIGHT = ROW_PADDING_RIGHT + TRAILING_SIZE + 6;
@@ -149,26 +189,29 @@ function PushedRow(props: {
   return <Animated.View style={style}>{props.children}</Animated.View>;
 }
 
-function RowLead(props: {
-  readonly palette: FlatGlassPalette;
-  readonly option: ModelOption;
-  readonly favorite: boolean;
-}) {
+function RowLead(props: ModelRowProps) {
   const { palette, option } = props;
   return (
     <>
-      <No3yProviderMark
-        iconUrl={option.providerIconUrl}
-        provider={option.providerDriver}
-        size={20}
-      />
+      {props.inFavorites ? (
+        <No3yProviderMark
+          iconUrl={option.providerIconUrl}
+          provider={option.providerDriver}
+          size={20}
+        />
+      ) : null}
       <Text
         numberOfLines={1}
-        style={{ ...NO3Y_FONT.regular, flex: 1, fontSize: 17, color: palette.foreground }}
+        style={{
+          ...(props.selected ? NO3Y_FONT.medium : NO3Y_FONT.regular),
+          flex: 1,
+          fontSize: 17,
+          color: palette.foreground,
+        }}
       >
-        {option.label}
+        {option.shortName ?? option.label}
       </Text>
-      {props.favorite ? (
+      {!props.inFavorites && props.favorite ? (
         <HugeIcon icon={StarIcon} size={14} color={palette.statusAttention} filled />
       ) : null}
     </>
@@ -182,7 +225,7 @@ interface ModelRowProps {
   readonly selected: boolean;
   readonly favorite: boolean;
   /** A star marks favorites in a provider's list; the Favorites list needs none. */
-  readonly showFavorite: boolean;
+  readonly inFavorites: boolean;
   readonly onPress: () => void;
   readonly onLongPress: () => void;
 }
@@ -225,7 +268,7 @@ function ModelRow(props: ModelRowProps) {
         opacity: option.isUnavailable ? 0.45 : 1,
       })}
     >
-      <RowLead palette={palette} option={option} favorite={props.showFavorite && props.favorite} />
+      <RowLead {...props} />
       <View
         style={{
           width: TRAILING_SIZE,
@@ -247,16 +290,14 @@ function levelLabel(option: SelectDescriptor["options"][number] | undefined) {
 }
 
 /**
- * The selected model's row, with its reasoning level as a chip before the tick. Tapping the chip
+ * The selected model's row, with its reasoning level before the tick. Tapping the level
  * grows it into a pill slider that takes over the row: a dot per level, a white fill and a glass
  * knob with its level named beneath, the rows below stepping down to make room. Taps jump, drags
  * snap with a haptic tick, and the tick becomes a save button that shrinks it back.
  */
 function ReasoningModelRow(
   props: ModelRowProps & {
-    readonly descriptor: SelectDescriptor;
-    readonly committedIndex: number;
-    readonly disabled: boolean;
+    readonly effort: NonNullable<ReturnType<typeof effortControl>>;
     /** 0 while the chip rests, 1 while the meter is open; the picker drives it. */
     readonly meter: SharedValue<number>;
     readonly editing: boolean;
@@ -264,18 +305,18 @@ function ReasoningModelRow(
     readonly onSave: (optionId: string | null) => void;
   },
 ) {
-  const { palette, option, descriptor, meter } = props;
+  const { palette, option, effort, meter } = props;
   const [rowWidth, setRowWidth] = useState(0);
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
   const rowWidthValue = useSharedValue(0);
   const chip = useSharedValue({ x: 0, y: 0, width: 0, height: CHIP_HEIGHT });
-  const lastIndex = descriptor.options.length - 1;
-  const index = pendingIndex ?? props.committedIndex;
+  const lastIndex = effort.options.length - 1;
+  const index = pendingIndex ?? effort.initialIndex;
   const meterWidth = Math.max(0, rowWidth - METER_RIGHT);
   const track = {
     width: meterWidth - KNOB_INSET * 2,
     thumbWidth: KNOB_SIZE,
-    levels: descriptor.options.length,
+    levels: effort.options.length,
   };
   const stopX = (stop: number) => KNOB_INSET + effortStopX(track, stop);
   const snapTo = (x: number) => {
@@ -290,15 +331,15 @@ function ReasoningModelRow(
     props.onOpen();
   };
   const save = () => {
-    const picked = descriptor.options[index];
-    props.onSave(picked && index !== props.committedIndex ? picked.id : null);
+    const picked = pendingIndex === null ? null : effort.options[pendingIndex];
+    props.onSave(picked && picked.id !== effort.committedId ? picked.id : null);
   };
 
   // A meter closed from outside (the row left the list) can leave the shared value at 1.
   const editing = props.editing;
   const shown = useDerivedValue(() => (editing ? meter.get() : 0));
 
-  // The meter grows out of the chip's pill to become the row, short of the save button.
+  // The meter grows out of the effort label to become the row, short of the save button.
   const meterStyle = useAnimatedStyle(() => {
     const progress = shown.get();
     const rect = chip.get();
@@ -329,17 +370,18 @@ function ReasoningModelRow(
     opacity: interpolate(shown.get(), [0, 0.6], [0, 1], Extrapolation.CLAMP),
   }));
 
-  const chipText = { ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground } as const;
-  const committedLabel = descriptor.options[props.committedIndex]?.label ?? "";
+  const chipText = { ...NO3Y_FONT.regular, fontSize: 15, color: palette.quietInk } as const;
+  const { committedLabel } = effort;
 
   return (
     <Pressable
       {...rowAccessibility(props)}
       // Open, the meter and its save button take VoiceOver focus themselves.
       accessible={!props.editing}
+      accessibilityValue={{ text: committedLabel }}
       accessibilityState={{ selected: true, disabled: option.isUnavailable === true }}
       accessibilityActions={
-        props.disabled ? [] : [{ name: "reasoning", label: `Change ${descriptor.label}` }]
+        effort.disabled ? [] : [{ name: "reasoning", label: `Change ${effort.label}` }]
       }
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "reasoning") open();
@@ -380,18 +422,14 @@ function ReasoningModelRow(
           fadeOutStyle,
         ]}
       >
-        <RowLead
-          palette={palette}
-          option={option}
-          favorite={props.showFavorite && props.favorite}
-        />
+        <RowLead {...props} />
       </Animated.View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${descriptor.label}: ${committedLabel}`}
+        accessibilityLabel={`${effort.label}: ${committedLabel}`}
         accessibilityHint="Opens a slider to change it"
-        accessibilityState={{ disabled: props.disabled }}
-        disabled={props.disabled || props.editing}
+        accessibilityState={{ disabled: effort.disabled }}
+        disabled={effort.disabled || props.editing}
         hitSlop={8}
         onPress={open}
         onLayout={(event: LayoutChangeEvent) => {
@@ -400,16 +438,17 @@ function ReasoningModelRow(
         }}
         style={({ pressed }) => ({
           height: CHIP_HEIGHT,
-          paddingHorizontal: 12,
-          borderRadius: CHIP_HEIGHT / 2,
-          justifyContent: "center",
-          backgroundColor: palette.circleFill,
-          opacity: props.editing ? 0 : props.disabled ? 0.45 : pressed ? 0.6 : 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          maxWidth: "55%",
+          opacity: props.editing ? 0 : effort.disabled ? 0.45 : pressed ? 0.6 : 1,
         })}
       >
-        <Text numberOfLines={1} style={chipText}>
+        <Text numberOfLines={1} style={{ ...chipText, flexShrink: 1 }}>
           {committedLabel}
         </Text>
+        <HugeIcon icon={ArrowDown01Icon} size={15} color={palette.quietInk} />
       </Pressable>
       {props.editing ? (
         <Animated.View
@@ -432,8 +471,8 @@ function ReasoningModelRow(
           <Animated.View
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={descriptor.label}
-            accessibilityValue={{ text: levelLabel(descriptor.options[index]) }}
+            accessibilityLabel={effort.label}
+            accessibilityValue={{ text: levelLabel(effort.options[index]) }}
             accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
             onAccessibilityAction={(event) =>
               step(event.nativeEvent.actionName === "increment" ? 1 : -1)
@@ -472,7 +511,7 @@ function ReasoningModelRow(
                 }}
               />
               {meterWidth > 0
-                ? descriptor.options.map((level, stop) => (
+                ? effort.options.map((level, stop) => (
                     <View
                       key={level.id}
                       style={{
@@ -497,7 +536,6 @@ function ReasoningModelRow(
                   width: KNOB_SIZE,
                   height: KNOB_SIZE,
                   borderRadius: KNOB_SIZE / 2,
-                  // The sheet under the header's glass buttons, so the knob's glass matches theirs.
                   backgroundColor: no3ySheetBackground(palette.stageBackground),
                 },
                 knobInStyle,
@@ -529,13 +567,13 @@ function ReasoningModelRow(
               color: palette.foreground,
             }}
           >
-            {descriptor.options[index]?.label}
+            {effort.options[index]?.label}
           </Text>
         </Animated.View>
       ) : null}
       <Pressable
         accessibilityRole={props.editing ? "button" : undefined}
-        accessibilityLabel={props.editing ? `Save ${descriptor.label.toLowerCase()}` : undefined}
+        accessibilityLabel={props.editing ? `Save ${effort.label.toLowerCase()}` : undefined}
         accessibilityElementsHidden={!props.editing}
         disabled={!props.editing}
         onPress={save}
@@ -570,6 +608,7 @@ function ReasoningModelRow(
 }
 
 export function No3yModelPicker(props: {
+  readonly favoritesKey: string;
   readonly modelOnly?: boolean;
   readonly session: No3yModelPickerSession;
   readonly onClose: () => void;
@@ -578,7 +617,8 @@ export function No3yModelPicker(props: {
   const insets = useSafeAreaInsets();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const choice = session.providerFilter ?? FAVORITES;
+  const [page, setPage] = useState<ModelSheetPage>("models");
+  const group = session.providerGroups.find((candidate) => candidate.providerKey === session.rail);
   const committed = useRef(false);
   const meter = useSharedValue(0);
   const listRef = useAnimatedRef<Animated.ScrollView>();
@@ -590,9 +630,9 @@ export function No3yModelPicker(props: {
     meter.set(0);
     setEditingKey(null);
   };
-  const setChoice = (next: string | null) => {
+  const setChoice = (next: string) => {
     closeMeterNow();
-    session.setProviderFilter(next);
+    session.selectRail(next);
   };
 
   // A swipe-down dismissal keeps the pick, as the close button does.
@@ -606,71 +646,41 @@ export function No3yModelPicker(props: {
     props.onClose();
   };
 
-  const choices = [
-    { id: FAVORITES, label: "Favorites" },
-    ...session.providerGroups.map((group) => ({
-      id: group.providerKey,
-      label: group.providerLabel,
-    })),
-  ];
-  const accessLabel =
-    session.runtimeModeChoices.find((candidate) => candidate.mode === session.runtimeMode)?.label ??
-    "Access";
-  const choiceLabel = choices.find((candidate) => candidate.id === choice)?.label ?? "Favorites";
-  const choiceModel =
-    choice === FAVORITES
-      ? null
-      : (session.providerGroups.find((group) => group.providerKey === choice)?.models[0] ?? null);
-  const models = modelsFor(session, choice);
-
-  const effort =
-    session.displayedDescriptors.find(
-      (descriptor): descriptor is SelectDescriptor =>
-        isReasoningSelect(descriptor) && descriptor.options.length > 1,
-    ) ?? null;
+  const models = modelsFor(session, group);
+  const effort = effortControl(session);
+  const tier = session.displayedDescriptors.find(isServiceTier);
+  const hasFooter = !props.modelOnly || tier !== undefined;
   // With no visible selected row (a Favorites list without it), reasoning joins the Options menu.
   const selectedListed = models.some(({ option }) => session.isDisplayed(option));
-  const effortIsPrimary =
-    effort !== null && effort.id === session.promptTraits.primarySelectDescriptor?.id;
-  const effortIndex = effort
-    ? effortStopIndex(effort, effortIsPrimary && session.promptTraits.ultrathinkPromptControlled)
-    : -1;
-  const effortDisabled = effortIsPrimary && session.promptTraits.ultrathinkInBodyText;
-  // The model's other options (fast mode, context size…), which the upstream sheet lists as rows.
   const otherOptions = session.displayedDescriptors.filter(
-    (descriptor) => descriptor.id !== effort?.id || !selectedListed,
+    (descriptor) => descriptor !== tier && (descriptor.id !== effort?.id || !selectedListed),
   );
-  // What the provider reports wins, as in the full settings sheet's rows.
   const currentValue = (descriptor: ProviderOptionDescriptor) =>
     getProviderOptionCurrentValue(
       descriptor,
       session.displayedModelSelection,
       session.reportedModelSelection,
     );
-  const optionActions: MenuAction[] = otherOptions.map((descriptor) =>
-    descriptor.type === "select"
-      ? {
-          id: descriptor.id,
-          title: descriptor.label,
-          attributes: { disabled: descriptor.id === effort?.id && effortDisabled },
-          subactions: descriptor.options.map((option, stop) => ({
-            id: `select:${descriptor.id}:${option.id}`,
-            title: option.label,
-            state: (
-              descriptor.id === effort?.id
-                ? stop === effortIndex
-                : option.id === currentValue(descriptor)
-            )
-              ? ("on" as const)
-              : ("off" as const),
-          })),
-        }
-      : {
-          id: `toggle:${descriptor.id}`,
-          title: descriptor.label,
-          state: currentValue(descriptor) === true ? ("on" as const) : ("off" as const),
-        },
-  );
+  const optionActions: MenuAction[] = otherOptions.map((descriptor): MenuAction => {
+    if (descriptor.type === "boolean") {
+      return {
+        id: `toggle:${descriptor.id}`,
+        title: descriptor.label,
+        state: currentValue(descriptor) === true ? "on" : "off",
+      };
+    }
+    const control = descriptor.id === effort?.id ? effort : selectControl(session, descriptor);
+    return {
+      id: control.id,
+      title: control.label,
+      subactions: control.options.map((option) => ({
+        id: `select:${control.id}:${option.id}`,
+        title: option.label,
+        attributes: { disabled: control.disabled },
+        state: option.id === control.committedId ? "on" : "off",
+      })),
+    };
+  });
   const pressOption = (actionId: string) => {
     for (const descriptor of otherOptions) {
       if (descriptor.type === "select") {
@@ -713,153 +723,135 @@ export function No3yModelPicker(props: {
 
   return (
     <View style={{ flex: 1, backgroundColor: no3ySheetBackground(palette.stageBackground) }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 8,
-        }}
-      >
-        <No3yCircleButton
+      <No3yModelSheetHeader
+        palette={palette}
+        page={page}
+        groups={session.providerGroups}
+        group={group}
+        favoritesKey={props.favoritesKey}
+        optionActions={optionActions}
+        onOption={pressOption}
+        onSelectProvider={setChoice}
+        onBack={() => setPage("models")}
+        onClose={close}
+      />
+      {page === "access" ? (
+        <No3yAccessPage
+          runtimeMode={session.runtimeMode}
+          choices={session.runtimeModeChoices}
+          onSelect={(mode) => {
+            session.onUpdateRuntimeMode(mode);
+            setPage("models");
+          }}
           palette={palette}
-          accessibilityLabel="Close"
-          icon={Cancel01Icon}
-          onPress={close}
+          bottomInset={insets.bottom}
         />
-        <No3yGlassMenuButton
-          palette={palette}
-          title="Show models from"
-          accessibilityLabel={`Showing ${choiceLabel}. Choose favorites or a provider`}
-          actions={choices.map((candidate) => ({
-            id: candidate.id,
-            title: candidate.label,
-            state: candidate.id === choice ? ("on" as const) : ("off" as const),
-          }))}
-          onPressAction={setChoice}
-          label={
-            <>
-              {choiceModel ? (
-                <No3yProviderMark
-                  provider={choiceModel.providerDriver}
-                  iconUrl={choiceModel.providerIconUrl}
-                  size={16}
-                />
-              ) : null}
-              <Text
-                numberOfLines={1}
-                style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
-              >
-                {choiceLabel}
-              </Text>
-              <HugeIcon icon={ArrowDown01Icon} size={14} color={palette.quietInk} />
-            </>
-          }
-        />
-        <View style={{ flex: 1 }} />
-        {optionActions.length > 0 ? (
-          <No3yGlassMenuButton
-            palette={palette}
-            title="Options"
-            accessibilityLabel="Model options"
-            icon={SlidersHorizontalIcon}
-            actions={optionActions}
-            onPressAction={pressOption}
-          />
-        ) : null}
-        {props.modelOnly ? null : (
-          <No3yAccessMenu
-            runtimeMode={session.runtimeMode}
-            choices={session.runtimeModeChoices}
-            onSelect={session.onUpdateRuntimeMode}
-            palette={palette}
-            accessibilityLabel={`Access: ${accessLabel}. Choose access`}
-            label={
-              <>
-                <No3yAccessIcon mode={session.runtimeMode} size={16} color={palette.foreground} />
-                <Text
-                  numberOfLines={1}
-                  style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
+      ) : null}
+      {/* Keep the list mounted so Back restores the same scroll position. */}
+      <View style={{ flex: 1, display: page === "models" ? "flex" : "none" }}>
+        <Animated.ScrollView
+          ref={listRef}
+          style={{ flex: 1, marginBottom: hasFooter ? 10 : 0 }}
+          onLayout={(event: LayoutChangeEvent) => {
+            listHeight.current = event.nativeEvent.layout.height;
+          }}
+          contentContainerStyle={{
+            paddingHorizontal: 10,
+            paddingBottom: hasFooter ? LABEL_SPACE : insets.bottom + 24,
+          }}
+          scrollEnabled={!editing}
+          showsVerticalScrollIndicator={false}
+        >
+          {models.length === 0 ? (
+            <Text
+              style={{
+                ...NO3Y_FONT.regular,
+                fontSize: 14,
+                color: palette.metaInk,
+                textAlign: "center",
+                paddingVertical: 32,
+                paddingHorizontal: 24,
+              }}
+            >
+              {!group
+                ? session.favoritesLoaded
+                  ? "No favorite models. Pick a provider, then long-press a model to favorite it."
+                  : "Loading favorites…"
+                : "No models available"}
+            </Text>
+          ) : (
+            models.map(({ option, providerLabel }, position) => {
+              const rowProps = {
+                palette,
+                option,
+                providerLabel,
+                selected: session.isDisplayed(option),
+                favorite: session.favoriteKeys.has(option.key),
+                inFavorites: !group,
+                onPress: () => {
+                  closeMeterNow();
+                  session.pressModel(option);
+                },
+                onLongPress: () => session.toggleFavorite(option),
+              };
+              const row =
+                rowProps.selected && effort ? (
+                  <ReasoningModelRow
+                    {...rowProps}
+                    effort={effort}
+                    meter={meter}
+                    editing={editing}
+                    onOpen={() => openMeter(option.key, position)}
+                    onSave={saveMeter}
+                  />
+                ) : (
+                  <ModelRow {...rowProps} />
+                );
+              return (
+                <PushedRow
+                  key={option.key}
+                  meter={meter}
+                  order={editing ? position - editingIndex : 0}
                 >
-                  {accessLabel}
-                </Text>
-              </>
-            }
-          />
-        )}
-      </View>
-      <Animated.ScrollView
-        ref={listRef}
-        style={{ flex: 1 }}
-        onLayout={(event: LayoutChangeEvent) => {
-          listHeight.current = event.nativeEvent.layout.height;
-        }}
-        // 24pt clear of the sheet's rounded bottom, as the usage sheet keeps its rows.
-        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: insets.bottom + 24 }}
-        scrollEnabled={!editing}
-        showsVerticalScrollIndicator={false}
-      >
-        {models.length === 0 ? (
-          <Text
+                  {row}
+                </PushedRow>
+              );
+            })
+          )}
+        </Animated.ScrollView>
+        {hasFooter ? (
+          <View
             style={{
-              ...NO3Y_FONT.regular,
-              fontSize: 14,
-              color: palette.metaInk,
-              textAlign: "center",
-              paddingVertical: 32,
-              paddingHorizontal: 24,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderColor: palette.hairline,
+              paddingBottom: insets.bottom + 6,
             }}
           >
-            {choice === FAVORITES
-              ? session.favoritesLoaded
-                ? "No favorite models. Pick a provider, then long-press a model to favorite it."
-                : "Loading favorites…"
-              : "No models available"}
-          </Text>
-        ) : (
-          models.map(({ option, providerLabel }, position) => {
-            const rowProps = {
-              palette,
-              option,
-              providerLabel,
-              selected: session.isDisplayed(option),
-              favorite: session.favoriteKeys.has(option.key),
-              showFavorite: choice !== FAVORITES,
-              onPress: () => {
-                closeMeterNow();
-                session.pressModel(option);
-              },
-              onLongPress: () => session.toggleFavorite(option),
-            };
-            const row =
-              rowProps.selected && effort ? (
-                <ReasoningModelRow
-                  {...rowProps}
-                  descriptor={effort}
-                  committedIndex={effortIndex}
-                  disabled={effortDisabled}
-                  meter={meter}
-                  editing={editing}
-                  onOpen={() => openMeter(option.key, position)}
-                  onSave={saveMeter}
-                />
-              ) : (
-                <ModelRow {...rowProps} />
-              );
-            return (
-              <PushedRow
-                key={option.key}
-                meter={meter}
-                order={editing ? position - editingIndex : 0}
-              >
-                {row}
-              </PushedRow>
-            );
-          })
-        )}
-      </Animated.ScrollView>
+            {!props.modelOnly ? (
+              <No3yAccessRow
+                palette={palette}
+                runtimeMode={session.runtimeMode}
+                onPress={() => {
+                  closeMeterNow();
+                  setPage("access");
+                }}
+              />
+            ) : null}
+            {tier ? (
+              <No3yServiceTierSwitch
+                palette={palette}
+                tier={tier}
+                selected={getDescriptorStringValue(
+                  tier,
+                  session.displayedModelSelection,
+                  session.reportedModelSelection,
+                )}
+                onSelect={(value) => session.applyOptionChange(tier.id, value)}
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

@@ -9,12 +9,7 @@ import { Menu } from "../../components/ui/Menu";
 import type { ComposerMediaSource } from "../../lib/composerImages";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
-import {
-  No3yComposerMenuButton,
-  No3yComposerRoundButton,
-  useNo3yComposerStyle,
-} from "../../../fork/No3yComposerStyle";
-import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
+import { No3yComposerRoundButton, useNo3yComposerStyle } from "../../../fork/No3yComposerStyle";
 /* fork:end no3y-mobile-redesign */
 /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
 import { useNo3yStashMenu } from "../../../fork/No3yPromptStashSheet";
@@ -85,24 +80,6 @@ export function ComposerAttachmentButton(props: {
     else if (id === "photos") void props.onPickMedia("library");
     else if (id === "files") void props.onPickFiles?.();
   };
-  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  if (!props.children && no3yCard && NATIVE_LIQUID_GLASS_SUPPORTED && !props.disabled) {
-    return (
-      <>
-        {camera}
-        <No3yComposerMenuButton
-          // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-          accessibilityLabel="Add attachment"
-          icon={PlusIcon}
-          actions={[...actions, ...(stashMenu?.actions ?? [])]}
-          onPressAction={(id) => {
-            if (!stashMenu?.handle(id)) pick(id);
-          }}
-        />
-      </>
-    );
-  }
-  /* fork:end no3y-mobile-redesign */
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   if (stashMenu && !props.disabled) {
     return (

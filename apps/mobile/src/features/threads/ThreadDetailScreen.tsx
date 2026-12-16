@@ -2413,11 +2413,9 @@ function ThreadDetailBody(
                               ? gt`Send feedback to decline this request`
                               : gt`Send a message to decline and redirect the agent`
                             : /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-                              no3yBottomNav
-                              ? props.draftMode?.sendBlockedReason === NO3Y_PICK_PROJECT_REASON
-                                ? NO3Y_PICK_PROJECT_REASON
-                                : // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-                                  "What do you want to do?"
+                              no3yBottomNav &&
+                                props.draftMode?.sendBlockedReason === NO3Y_PICK_PROJECT_REASON
+                              ? NO3Y_PICK_PROJECT_REASON
                               : /* fork:end no3y-mobile-redesign */
                                 gt`Ask anything`
                         }

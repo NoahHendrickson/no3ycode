@@ -151,8 +151,8 @@ import { NO3Y_COMPOSER_CONTROL_SIZE } from "../../../fork/flatGlassTheme";
 /* fork:end no3y-mobile-redesign */
 
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-/** The no3y card's inset on every side; the editor adds as much again so text sits 24pt in. */
-const NO3Y_CARD_INSET = 12;
+const NO3Y_CARD_INSET = 6;
+const NO3Y_EDITOR_INSET = 11;
 /**
  * The editor's bottom above its row's bottom: the controls' top in their 44pt toolbar row, plus
  * the card inset, so the last line sits as far above the controls as the first sits below the top.
@@ -346,11 +346,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     draftMessage.trim().length > 0 ||
     draftAttachments.length > 0 ||
     queuedEditAttachments.length > 0;
-  const showStopAction = !hasContent && props.canStopThread && queuedEdit === null;
   const onResumeQueue = props.onResumeQueue;
   const [resumingQueue, setResumingQueue] = useState(false);
-  const showResumeAction =
-    !hasContent && !showStopAction && queuedEdit === null && onResumeQueue !== null;
   const handleResumeQueue = async () => {
     if (resumingQueue || onResumeQueue === null) return;
     setResumingQueue(true);
@@ -613,7 +610,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     Platform.OS === "ios" && isFocused,
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
     no3yCard
-      ? { inset: NO3Y_CARD_INSET, controlsClearance: NO3Y_CARD_CONTROLS_CLEARANCE }
+      ? { inset: NO3Y_EDITOR_INSET, controlsClearance: NO3Y_CARD_CONTROLS_CLEARANCE }
       : undefined,
     /* fork:end no3y-mobile-redesign */
   );
@@ -635,6 +632,20 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     props.sendBlockedReason ??
     (pendingPastedTextAttachmentCount > 0 ? gt`Attaching pasted text` : null) ??
     attachmentBlockReason;
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const idleDraft = !hasContent && queuedEdit === null;
+  const showResumeAction = idleDraft && !props.canStopThread && onResumeQueue !== null;
+  const trailingAction =
+    !idleDraft || dictationOwnsSend
+      ? "send"
+      : props.canStopThread
+        ? "stop"
+        : showResumeAction
+          ? "resume"
+          : no3yCard && voiceInput.isAvailable && !voiceInput.isBusy && sendBlockedReason === null
+            ? null
+            : "send";
+  /* fork:end no3y-mobile-redesign */
   // Dictation adds the content and lifts its own lock before the queued send runs.
   const canSendAfterDictation =
     (props.canOperateThread || props.connectionState !== "connected") &&
@@ -1008,7 +1019,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           /* fork:end no3y-mobile-redesign */
           style={{
             /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            borderRadius: no3yCard ? 32 : usesLargeControls ? 31 : 27,
+            borderRadius: no3yCard ? 21 : usesLargeControls ? 31 : 27,
             /* fork:end no3y-mobile-redesign */
             borderCurve: "circular",
             overflow: "hidden",
@@ -1288,7 +1299,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               <View
                 className="min-w-0 shrink flex-row items-center"
                 style={
-                  compactEditor.isExpanded ? { flex: 1, justifyContent: "flex-end" } : undefined
+                  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+                  no3yCard
+                    ? { flexGrow: 1, flexShrink: 0, justifyContent: "flex-end" }
+                    : /* fork:end no3y-mobile-redesign */
+                      compactEditor.isExpanded
+                      ? { flex: 1, justifyContent: "flex-end" }
+                      : undefined
                 }
               >
                 <Animated.View
@@ -1312,7 +1329,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   onStop={voiceInput.stop}
                   onCancel={voiceInput.cancel}
                 />
-                {showStopAction && !dictationOwnsSend ? (
+                {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
+                {trailingAction === "stop" ? (
                   <ComposerActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={gt`Stop agent`}
@@ -1321,7 +1339,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!props.canOperateThread}
                     onPress={props.onStopThread}
                   />
-                ) : showResumeAction && !dictationOwnsSend ? (
+                ) : trailingAction === "resume" ? (
                   <ComposerActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={gt`Resume thread`}
@@ -1329,7 +1347,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!props.canOperateThread || resumingQueue}
                     onPress={() => void handleResumeQueue()}
                   />
-                ) : (
+                ) : trailingAction === "send" ? (
                   <SendActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={sendBlockedReason ?? sendLabel}
@@ -1337,7 +1355,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!canTapSend}
                     onSend={isRecordingDictation ? handleDictationSend : handleSend}
                   />
-                )}
+                ) : null}
+                {/* fork:end no3y-mobile-redesign */}
               </View>
             </View>
           </View>
