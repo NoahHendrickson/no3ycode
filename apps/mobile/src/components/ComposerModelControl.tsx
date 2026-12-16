@@ -3,6 +3,9 @@ import { useGT, useMessages } from "gt-react-native";
 import {
   buildTraitsTriggerDisplay,
   getPromptControlledTraits,
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  isReasoningSelect,
+  /* fork:end no3y-mobile-redesign */
 } from "@t3tools/client-runtime/model-traits";
 import type { ModelOption } from "../lib/modelOptions";
 import { resolveProviderOptionDescriptors } from "../lib/providerOptions";
@@ -10,8 +13,7 @@ import { AppText as Text } from "./ui/AppText";
 import { ComposerInlineControl } from "./ComposerToolbar";
 import { ProviderIcon, ProviderInstanceIcon, providerInstanceNameLabel } from "./ProviderIcon";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import { No3yModelChip, useNo3yComposerStyle } from "../../fork/No3yComposerStyle";
-import { No3yProviderMark } from "../../fork/No3yProviderMark";
+import { No3yComposerModelButton, useNo3yComposerStyle } from "../../fork/No3yComposerStyle";
 /* fork:end no3y-mobile-redesign */
 
 export function ComposerModelControl(props: {
@@ -42,7 +44,9 @@ export function ComposerModelControl(props: {
   const summary = props.provider
     ? buildTraitsTriggerDisplay(
         {
-          descriptors,
+          /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+          descriptors: no3yCard ? descriptors.filter(isReasoningSelect) : descriptors,
+          /* fork:end no3y-mobile-redesign */
           primarySelectDescriptorId: promptTraits.primarySelectDescriptor?.id ?? null,
           ultrathinkPromptControlled: promptTraits.ultrathinkPromptControlled,
           modelSelection: props.selection,
@@ -65,18 +69,11 @@ export function ComposerModelControl(props: {
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   if (no3yCard) {
     return (
-      <No3yModelChip
-        accessibilityLabel={["Model and reasoning settings", label, summary]
+      <No3yComposerModelButton
+        accessibilityLabel={[gt`Model and reasoning settings`, providerNameLabel, label, summary]
           .filter(Boolean)
           .join(", ")}
-        icon={
-          <No3yProviderMark
-            iconUrl={props.modelOption?.providerIconUrl}
-            provider={driver}
-            size={16}
-          />
-        }
-        label={providerNameLabel ?? shortLabel}
+        label={shortLabel}
         detail={summary}
         disabled={props.disabled}
         onPress={props.onPress}

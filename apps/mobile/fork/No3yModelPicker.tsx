@@ -4,6 +4,9 @@
  * `.fork/customizations.yaml#no3y-mobile-redesign`. It drives the thread settings session the
  * upstream picker uses (ThreadSettingsSheet.tsx), so picks, favorites and options save the same way.
  */
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
+import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
@@ -15,7 +18,8 @@ import { getProviderOptionCurrentValue } from "@t3tools/shared/model";
 import * as Haptics from "expo-haptics";
 import type { MenuAction } from "@react-native-menu/menu";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import { useGT, useMessages } from "gt-react-native";
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -34,16 +38,19 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import type { RuntimeModeChoice } from "../src/features/threads/thread-settings-options";
+import {
+  selectableChoices,
+  type RuntimeModeChoice,
+} from "../src/features/threads/thread-settings-options";
 import type { ModelOption, ProviderGroup } from "../src/lib/modelOptions";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { effortLevelAt, effortStopX } from "./effortSlider";
 import { HugeIcon } from "./HugeIcon";
-import { No3yAccessIcon, No3yAccessMenu } from "./No3yAccess";
+import { No3yAccessIcon, No3yAccessPage } from "./No3yAccess";
 import { No3yProviderMark } from "./No3yProviderMark";
-import { No3yCircleButton } from "./No3yControls";
+import { Menu } from "../src/components/ui/Menu";
+import { SegmentedControl } from "../src/components/ui/SegmentedControl";
 import { No3yGlassLayer } from "./No3yGlass";
-import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { NO3Y_IPHONE } from "./no3yIphone";
 import { no3ySheetBackground } from "./no3ySheet";
 
@@ -100,8 +107,10 @@ function modelsFor(
   );
 }
 
-function effortStopIndex(descriptor: SelectDescriptor, ultrathinkActive: boolean): number {
-  const value = ultrathinkActive ? "ultrathink" : getProviderOptionCurrentValue(descriptor);
+function effortStopIndex(
+  descriptor: SelectDescriptor,
+  value: string | boolean | undefined,
+): number {
   const index = descriptor.options.findIndex((option) => option.id === value);
   if (index >= 0) return index;
   return Math.max(
@@ -110,10 +119,11 @@ function effortStopIndex(descriptor: SelectDescriptor, ultrathinkActive: boolean
   );
 }
 
-const ROW_HEIGHT = 52;
+// The inset iPhone sheet scales a 48pt control to about 46pt on screen.
+const ROW_HEIGHT = 48;
 /** The tick's slot at the row's end, which becomes the meter's save button. */
 const TRAILING_SIZE = 40;
-const ROW_PADDING_LEFT = 14;
+const ROW_PADDING_LEFT = 12;
 const ROW_PADDING_RIGHT = 6;
 /** The open meter takes the row's whole height and width, short of the save button. */
 const METER_RIGHT = ROW_PADDING_RIGHT + TRAILING_SIZE + 6;
@@ -149,26 +159,29 @@ function PushedRow(props: {
   return <Animated.View style={style}>{props.children}</Animated.View>;
 }
 
-function RowLead(props: {
-  readonly palette: FlatGlassPalette;
-  readonly option: ModelOption;
-  readonly favorite: boolean;
-}) {
+function RowLead(props: ModelRowProps) {
   const { palette, option } = props;
   return (
     <>
-      <No3yProviderMark
-        iconUrl={option.providerIconUrl}
-        provider={option.providerDriver}
-        size={20}
-      />
+      {props.inFavorites ? (
+        <No3yProviderMark
+          iconUrl={option.providerIconUrl}
+          provider={option.providerDriver}
+          size={20}
+        />
+      ) : null}
       <Text
         numberOfLines={1}
-        style={{ ...NO3Y_FONT.regular, flex: 1, fontSize: 17, color: palette.foreground }}
+        style={{
+          ...(props.selected ? NO3Y_FONT.medium : NO3Y_FONT.regular),
+          flex: 1,
+          fontSize: 17,
+          color: palette.foreground,
+        }}
       >
-        {option.label}
+        {option.shortName ?? option.label}
       </Text>
-      {props.favorite ? (
+      {!props.inFavorites && props.favorite ? (
         <HugeIcon icon={StarIcon} size={14} color={palette.statusAttention} filled />
       ) : null}
     </>
@@ -182,7 +195,7 @@ interface ModelRowProps {
   readonly selected: boolean;
   readonly favorite: boolean;
   /** A star marks favorites in a provider's list; the Favorites list needs none. */
-  readonly showFavorite: boolean;
+  readonly inFavorites: boolean;
   readonly onPress: () => void;
   readonly onLongPress: () => void;
 }
@@ -225,7 +238,7 @@ function ModelRow(props: ModelRowProps) {
         opacity: option.isUnavailable ? 0.45 : 1,
       })}
     >
-      <RowLead palette={palette} option={option} favorite={props.showFavorite && props.favorite} />
+      <RowLead {...props} />
       <View
         style={{
           width: TRAILING_SIZE,
@@ -247,7 +260,7 @@ function levelLabel(option: SelectDescriptor["options"][number] | undefined) {
 }
 
 /**
- * The selected model's row, with its reasoning level as a chip before the tick. Tapping the chip
+ * The selected model's row, with its reasoning level before the tick. Tapping the level
  * grows it into a pill slider that takes over the row: a dot per level, a white fill and a glass
  * knob with its level named beneath, the rows below stepping down to make room. Taps jump, drags
  * snap with a haptic tick, and the tick becomes a save button that shrinks it back.
@@ -256,6 +269,7 @@ function ReasoningModelRow(
   props: ModelRowProps & {
     readonly descriptor: SelectDescriptor;
     readonly committedIndex: number;
+    readonly promptControlled: boolean;
     readonly disabled: boolean;
     /** 0 while the chip rests, 1 while the meter is open; the picker drives it. */
     readonly meter: SharedValue<number>;
@@ -291,14 +305,16 @@ function ReasoningModelRow(
   };
   const save = () => {
     const picked = descriptor.options[index];
-    props.onSave(picked && index !== props.committedIndex ? picked.id : null);
+    const changed =
+      pendingIndex !== null && (props.promptControlled || index !== props.committedIndex);
+    props.onSave(picked && changed ? picked.id : null);
   };
 
   // A meter closed from outside (the row left the list) can leave the shared value at 1.
   const editing = props.editing;
   const shown = useDerivedValue(() => (editing ? meter.get() : 0));
 
-  // The meter grows out of the chip's pill to become the row, short of the save button.
+  // The meter grows out of the effort label to become the row, short of the save button.
   const meterStyle = useAnimatedStyle(() => {
     const progress = shown.get();
     const rect = chip.get();
@@ -329,14 +345,17 @@ function ReasoningModelRow(
     opacity: interpolate(shown.get(), [0, 0.6], [0, 1], Extrapolation.CLAMP),
   }));
 
-  const chipText = { ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground } as const;
-  const committedLabel = descriptor.options[props.committedIndex]?.label ?? "";
+  const chipText = { ...NO3Y_FONT.regular, fontSize: 15, color: palette.quietInk } as const;
+  const committedLabel = props.promptControlled
+    ? "Ultrathink"
+    : (descriptor.options[props.committedIndex]?.label ?? "");
 
   return (
     <Pressable
       {...rowAccessibility(props)}
       // Open, the meter and its save button take VoiceOver focus themselves.
       accessible={!props.editing}
+      accessibilityValue={{ text: committedLabel }}
       accessibilityState={{ selected: true, disabled: option.isUnavailable === true }}
       accessibilityActions={
         props.disabled ? [] : [{ name: "reasoning", label: `Change ${descriptor.label}` }]
@@ -380,11 +399,7 @@ function ReasoningModelRow(
           fadeOutStyle,
         ]}
       >
-        <RowLead
-          palette={palette}
-          option={option}
-          favorite={props.showFavorite && props.favorite}
-        />
+        <RowLead {...props} />
       </Animated.View>
       <Pressable
         accessibilityRole="button"
@@ -400,16 +415,17 @@ function ReasoningModelRow(
         }}
         style={({ pressed }) => ({
           height: CHIP_HEIGHT,
-          paddingHorizontal: 12,
-          borderRadius: CHIP_HEIGHT / 2,
-          justifyContent: "center",
-          backgroundColor: palette.circleFill,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          maxWidth: "55%",
           opacity: props.editing ? 0 : props.disabled ? 0.45 : pressed ? 0.6 : 1,
         })}
       >
-        <Text numberOfLines={1} style={chipText}>
+        <Text numberOfLines={1} style={{ ...chipText, flexShrink: 1 }}>
           {committedLabel}
         </Text>
+        <HugeIcon icon={ArrowDown01Icon} size={15} color={palette.quietInk} />
       </Pressable>
       {props.editing ? (
         <Animated.View
@@ -497,7 +513,6 @@ function ReasoningModelRow(
                   width: KNOB_SIZE,
                   height: KNOB_SIZE,
                   borderRadius: KNOB_SIZE / 2,
-                  // The sheet under the header's glass buttons, so the knob's glass matches theirs.
                   backgroundColor: no3ySheetBackground(palette.stageBackground),
                 },
                 knobInStyle,
@@ -578,7 +593,16 @@ export function No3yModelPicker(props: {
   const insets = useSafeAreaInsets();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const choice = session.providerFilter ?? FAVORITES;
+  const gt = useGT();
+  const m = useMessages();
+  const [showAccess, setShowAccess] = useState(false);
+  const provider = session.providerFilter ?? session.displayedModelSelection?.instanceId;
+  const choice =
+    provider &&
+    (provider === FAVORITES ||
+      session.providerGroups.some((group) => group.providerKey === provider))
+      ? provider
+      : (session.providerGroups[0]?.providerKey ?? FAVORITES);
   const committed = useRef(false);
   const meter = useSharedValue(0);
   const listRef = useAnimatedRef<Animated.ScrollView>();
@@ -590,7 +614,7 @@ export function No3yModelPicker(props: {
     meter.set(0);
     setEditingKey(null);
   };
-  const setChoice = (next: string | null) => {
+  const setChoice = (next: string) => {
     closeMeterNow();
     session.setProviderFilter(next);
   };
@@ -613,9 +637,10 @@ export function No3yModelPicker(props: {
       label: group.providerLabel,
     })),
   ];
-  const accessLabel =
-    session.runtimeModeChoices.find((candidate) => candidate.mode === session.runtimeMode)?.label ??
-    "Access";
+  const activeMode = session.runtimeModeChoices.find(
+    (candidate) => candidate.mode === session.runtimeMode,
+  );
+  const accessLabel = activeMode ? m(activeMode.label) : "Access";
   const choiceLabel = choices.find((candidate) => candidate.id === choice)?.label ?? "Favorites";
   const choiceModel =
     choice === FAVORITES
@@ -632,13 +657,18 @@ export function No3yModelPicker(props: {
   const selectedListed = models.some(({ option }) => session.isDisplayed(option));
   const effortIsPrimary =
     effort !== null && effort.id === session.promptTraits.primarySelectDescriptor?.id;
-  const effortIndex = effort
-    ? effortStopIndex(effort, effortIsPrimary && session.promptTraits.ultrathinkPromptControlled)
-    : -1;
+  const promptControlled = effortIsPrimary && session.promptTraits.ultrathinkPromptControlled;
+  const slider = effort && { ...effort, options: selectableChoices(effort) };
   const effortDisabled = effortIsPrimary && session.promptTraits.ultrathinkInBodyText;
-  // The model's other options (fast mode, context size…), which the upstream sheet lists as rows.
+  const tier = session.displayedDescriptors.find(
+    (descriptor): descriptor is SelectDescriptor =>
+      descriptor.id === "serviceTier" &&
+      descriptor.type === "select" &&
+      descriptor.options.length > 1,
+  );
+  const hasFooter = !props.modelOnly || tier !== undefined;
   const otherOptions = session.displayedDescriptors.filter(
-    (descriptor) => descriptor.id !== effort?.id || !selectedListed,
+    (descriptor) => descriptor !== tier && (descriptor !== effort || !selectedListed),
   );
   // What the provider reports wins, as in the full settings sheet's rows.
   const currentValue = (descriptor: ProviderOptionDescriptor) =>
@@ -652,17 +682,14 @@ export function No3yModelPicker(props: {
       ? {
           id: descriptor.id,
           title: descriptor.label,
-          attributes: { disabled: descriptor.id === effort?.id && effortDisabled },
-          subactions: descriptor.options.map((option, stop) => ({
+          subactions: selectableChoices(descriptor).map((option) => ({
             id: `select:${descriptor.id}:${option.id}`,
             title: option.label,
-            state: (
-              descriptor.id === effort?.id
-                ? stop === effortIndex
-                : option.id === currentValue(descriptor)
-            )
-              ? ("on" as const)
-              : ("off" as const),
+            attributes: { disabled: descriptor === effort && effortDisabled },
+            state:
+              !(descriptor === effort && promptControlled) && option.id === currentValue(descriptor)
+                ? ("on" as const)
+                : ("off" as const),
           })),
         }
       : {
@@ -717,87 +744,137 @@ export function No3yModelPicker(props: {
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 8,
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 8,
+          paddingHorizontal: 8,
+          paddingTop: 12,
+          paddingBottom: 6,
         }}
       >
-        <No3yCircleButton
-          palette={palette}
-          accessibilityLabel="Close"
-          icon={Cancel01Icon}
-          onPress={close}
-        />
-        <No3yGlassMenuButton
-          palette={palette}
-          title="Show models from"
-          accessibilityLabel={`Showing ${choiceLabel}. Choose favorites or a provider`}
-          actions={choices.map((candidate) => ({
-            id: candidate.id,
-            title: candidate.label,
-            state: candidate.id === choice ? ("on" as const) : ("off" as const),
-          }))}
-          onPressAction={setChoice}
-          label={
-            <>
+        {showAccess ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Back`}
+            accessibilityValue={{ text: "Access" }}
+            onPress={() => setShowAccess(false)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              height: ROW_HEIGHT,
+              paddingHorizontal: 10,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <HugeIcon icon={ArrowLeft01Icon} size={20} color={palette.foreground} />
+            <Text style={{ ...NO3Y_FONT.medium, fontSize: 18, color: palette.foreground }}>
+              Access
+            </Text>
+          </Pressable>
+        ) : (
+          <Menu
+            accessible
+            accessibilityRole="button"
+            title="Show models from"
+            accessibilityLabel={`Showing ${choiceLabel}. Choose favorites or a provider`}
+            style={{ flexShrink: 1 }}
+            actions={choices.map((candidate) => ({
+              id: candidate.id,
+              title: candidate.label,
+              state: candidate.id === choice ? "on" : "off",
+            }))}
+            onPressAction={({ nativeEvent }) => setChoice(nativeEvent.event)}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 7,
+                height: ROW_HEIGHT,
+                paddingHorizontal: 14,
+              }}
+            >
               {choiceModel ? (
                 <No3yProviderMark
                   provider={choiceModel.providerDriver}
                   iconUrl={choiceModel.providerIconUrl}
-                  size={16}
+                  size={20}
                 />
-              ) : null}
+              ) : (
+                <HugeIcon icon={StarIcon} size={19} color={palette.foreground} />
+              )}
               <Text
                 numberOfLines={1}
-                style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
+                style={{
+                  ...NO3Y_FONT.medium,
+                  fontSize: 18,
+                  flexShrink: 1,
+                  color: palette.foreground,
+                }}
               >
                 {choiceLabel}
               </Text>
-              <HugeIcon icon={ArrowDown01Icon} size={14} color={palette.quietInk} />
-            </>
-          }
-        />
+              <HugeIcon icon={ArrowDown01Icon} size={15} color={palette.quietInk} />
+            </View>
+          </Menu>
+        )}
         <View style={{ flex: 1 }} />
         {optionActions.length > 0 ? (
-          <No3yGlassMenuButton
-            palette={palette}
+          <Menu
+            accessible
+            accessibilityRole="button"
             title="Options"
             accessibilityLabel="Model options"
-            icon={SlidersHorizontalIcon}
             actions={optionActions}
-            onPressAction={pressOption}
-          />
+            onPressAction={({ nativeEvent }) => pressOption(nativeEvent.event)}
+          >
+            <View
+              style={{
+                width: ROW_HEIGHT,
+                height: ROW_HEIGHT,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <HugeIcon icon={SlidersHorizontalIcon} size={21} color={palette.foreground} />
+            </View>
+          </Menu>
         ) : null}
-        {props.modelOnly ? null : (
-          <No3yAccessMenu
-            runtimeMode={session.runtimeMode}
-            choices={session.runtimeModeChoices}
-            onSelect={session.onUpdateRuntimeMode}
-            palette={palette}
-            accessibilityLabel={`Access: ${accessLabel}. Choose access`}
-            label={
-              <>
-                <No3yAccessIcon mode={session.runtimeMode} size={16} color={palette.foreground} />
-                <Text
-                  numberOfLines={1}
-                  style={{ ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
-                >
-                  {accessLabel}
-                </Text>
-              </>
-            }
-          />
-        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt`Close`}
+          onPress={close}
+          style={({ pressed }) => ({
+            width: ROW_HEIGHT,
+            height: ROW_HEIGHT,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <HugeIcon icon={Cancel01Icon} size={21} color={palette.foreground} />
+        </Pressable>
       </View>
+      {showAccess ? (
+        <No3yAccessPage
+          runtimeMode={session.runtimeMode}
+          choices={session.runtimeModeChoices}
+          onSelect={(mode) => {
+            session.onUpdateRuntimeMode(mode);
+            setShowAccess(false);
+          }}
+          palette={palette}
+          bottomInset={insets.bottom}
+        />
+      ) : null}
       <Animated.ScrollView
         ref={listRef}
-        style={{ flex: 1 }}
+        style={{ flex: 1, display: showAccess ? "none" : "flex", marginBottom: hasFooter ? 10 : 0 }}
         onLayout={(event: LayoutChangeEvent) => {
           listHeight.current = event.nativeEvent.layout.height;
         }}
-        // 24pt clear of the sheet's rounded bottom, as the usage sheet keeps its rows.
-        contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 10,
+          paddingBottom: hasFooter ? LABEL_SPACE : insets.bottom + 24,
+        }}
         scrollEnabled={!editing}
         showsVerticalScrollIndicator={false}
       >
@@ -826,7 +903,7 @@ export function No3yModelPicker(props: {
               providerLabel,
               selected: session.isDisplayed(option),
               favorite: session.favoriteKeys.has(option.key),
-              showFavorite: choice !== FAVORITES,
+              inFavorites: choice === FAVORITES,
               onPress: () => {
                 closeMeterNow();
                 session.pressModel(option);
@@ -834,11 +911,12 @@ export function No3yModelPicker(props: {
               onLongPress: () => session.toggleFavorite(option),
             };
             const row =
-              rowProps.selected && effort ? (
+              rowProps.selected && slider ? (
                 <ReasoningModelRow
                   {...rowProps}
-                  descriptor={effort}
-                  committedIndex={effortIndex}
+                  descriptor={slider}
+                  committedIndex={effortStopIndex(slider, currentValue(slider))}
+                  promptControlled={promptControlled}
                   disabled={effortDisabled}
                   meter={meter}
                   editing={editing}
@@ -860,6 +938,87 @@ export function No3yModelPicker(props: {
           })
         )}
       </Animated.ScrollView>
+      {!showAccess && hasFooter ? (
+        <View
+          style={{
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: palette.hairline,
+            paddingBottom: insets.bottom + 6,
+          }}
+        >
+          {!props.modelOnly ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Access: ${accessLabel}. Choose access`}
+              onPress={() => {
+                closeMeterNow();
+                setShowAccess(true);
+              }}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                minHeight: 54,
+                paddingHorizontal: 22,
+                backgroundColor: pressed ? palette.rowPressed : undefined,
+              })}
+            >
+              <No3yAccessIcon mode={session.runtimeMode} size={19} color={palette.foreground} />
+              <Text style={{ ...NO3Y_FONT.regular, fontSize: 16, color: palette.foreground }}>
+                Access
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  ...NO3Y_FONT.regular,
+                  fontSize: 16,
+                  color: palette.quietInk,
+                  flex: 1,
+                  textAlign: "right",
+                }}
+              >
+                {accessLabel}
+              </Text>
+              <HugeIcon icon={ArrowRight01Icon} size={15} color={palette.quietInk} />
+            </Pressable>
+          ) : null}
+          {tier ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                minHeight: 48,
+                paddingHorizontal: 22,
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexGrow: 1 }}>
+                <HugeIcon icon={ZapIcon} size={19} color={palette.foreground} />
+                <Text
+                  style={{
+                    ...NO3Y_FONT.regular,
+                    fontSize: 16,
+                    color: palette.foreground,
+                  }}
+                >
+                  Service tier
+                </Text>
+              </View>
+              <View style={{ width: tier.options.length > 2 ? "100%" : 156, maxWidth: "100%" }}>
+                <SegmentedControl
+                  options={tier.options.map((option) => ({
+                    value: option.id,
+                    label: option.label,
+                  }))}
+                  selected={String(currentValue(tier) ?? "")}
+                  onSelect={(value) => session.applyOptionChange(tier.id, value)}
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }

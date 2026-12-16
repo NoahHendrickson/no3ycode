@@ -540,7 +540,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "<No3yGlassMenuButton",
     );
     expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain(
-      'buttonStyle("glass"),',
+      'buttonStyle(props.plain ? "plain" : "glass"),',
     );
     // Threads search, filter and sort live in fork/No3yThreadsFilterBar.tsx; upstream stays as is.
     expect(filters).not.toContain("fork:begin");
@@ -585,8 +585,13 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const usageSheet = readRepoFile("apps/mobile/fork/No3yUsageSheet.tsx");
     expect(usageSheet).toContain("compactTrayWindows(pool)");
     expect(usageSheet).toContain('const CALM_GREEN = "#38a169";');
-    // Glass controls and card, the looping working mark.
-    expect(composerStyle).toContain("<No3yGlassLayer");
+    // The glass belongs to the card. The attachment menu and model row draw directly on it.
+    expect(composerStyle).not.toContain("<No3yGlassLayer");
+    expect(composerStyle).toMatch(/<No3yGlassMenuButton[^>]*\bplain\b/u);
+    expect(composerStyle).not.toContain("<No3yAccessIcon");
+    const modelControl = readRepoFile("apps/mobile/src/components/ComposerModelControl.tsx");
+    expect(modelControl).toContain("<No3yComposerModelButton");
+    expect(modelControl).toContain("descriptors.filter(isReasoningSelect)");
     // Upstream moved the composer surface into its own module.
     expect(readRepoFile("apps/mobile/src/components/ComposerSurface.tsx")).toContain(
       "<No3yGlassLayer radius={targetBorderRadius} />",
@@ -640,9 +645,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(readRepoFile("apps/mobile/fork/No3yThreadRow.tsx")).not.toContain(
       'statusKind === "limited" ? palette.statusAttention : palette.statusFailed',
     );
-    // Access lives on the model chip and in the model sheet, for threads and New agent drafts,
-    // with the Mac's icons and weights: Full access's crossed shield stays a stroke.
-    expect(composerStyle).toContain("<No3yAccessIcon mode={card.runtimeMode}");
+    // The model sheet still shows and changes access for threads and New agent drafts.
     expect(modelPicker).toContain("<No3yAccessIcon mode={session.runtimeMode}");
     // Composer controls are a step smaller than the 44pt controls elsewhere; the shields all fill.
     expect(composerStyle).toContain("width: NO3Y_COMPOSER_CONTROL_SIZE,");
@@ -652,10 +655,14 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const access = readRepoFile("apps/mobile/fork/No3yAccess.tsx");
     expect(access).toContain('"approval-required": { icon: SquareLock02Icon, filled: true },');
     expect(access).toContain('"full-access": { icon: ShieldOffIcon, filled: false },');
-    expect(modelPicker).toContain("onSelect={session.onUpdateRuntimeMode}");
-    expect(modelPicker).toContain("paddingBottom: insets.bottom + 24 }");
+    expect(modelPicker).toContain("<No3yAccessPage");
+    expect(modelPicker).toContain("session.onUpdateRuntimeMode(mode)");
+    expect(access).toContain("choice.disabledReason ?? m(choice.description)");
+    expect(access).toContain("disabled={disabled}");
+    expect(modelPicker).toContain('descriptor.id === "serviceTier"');
+    expect(modelPicker).toContain("session.applyOptionChange(tier.id, value)");
     expect(threadComposer).toContain("runtimeMode: props.selectedThread.runtimeMode");
-    // The composer chip opens the half-sheet model picker on iPhone.
+    // The model button opens the half-sheet model picker on iPhone.
     expect(threadSettings).toContain(
       "<No3yModelPickerHost modelOnly={props.modelOnly === true} onClose={props.onClose} />",
     );
@@ -734,7 +741,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(screenHeader).toContain("icon={MoreHorizontalIcon}");
     expect(screenHeader).toContain("<No3yGlassMenuButton");
     expect(automations).toContain("<No3yGlassMenuButton");
-    expect(modelPicker).toContain("<No3yGlassMenuButton");
+    expect(modelPicker).toContain("actions={optionActions}");
     expect(readRepoFile("apps/mobile/src/features/threads/ComposerAttachmentButton.tsx")).toContain(
       "<No3yComposerMenuButton",
     );

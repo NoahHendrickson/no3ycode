@@ -41,6 +41,7 @@ type GlassMenuButtonProps = Trigger & {
   readonly accessibilityLabel: string;
   readonly title?: string;
   readonly selected?: boolean;
+  readonly plain?: boolean;
   /** Defaults to the 44pt header control; the composer's are 40pt. */
   readonly size?: number;
   readonly actions: ReadonlyArray<MenuAction>;
@@ -57,6 +58,7 @@ function glassMenuButtonPropsEqual(
     prev.title === next.title &&
     prev.selected === next.selected &&
     prev.size === next.size &&
+    prev.plain === next.plain &&
     prev.icon === next.icon &&
     prev.filled === next.filled &&
     prev.label === next.label &&
@@ -79,7 +81,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
     props.icon !== undefined ? (
       <HugeIcon
         icon={props.icon}
-        size={ICON_SIZE}
+        size={props.plain ? 24 : ICON_SIZE}
         color={palette.foreground}
         filled={props.filled ?? true}
       />
@@ -126,7 +128,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
   const circle = props.icon !== undefined;
   // SwiftUI sizes the glass from its own padding around the label, not from this host, so the
   // label takes the slot less that padding and the glass comes out the slot's size.
-  const labelSize = size - 2 * GLASS_PADDING;
+  const labelSize = props.plain ? size : size - 2 * GLASS_PADDING;
   return (
     <Host
       // A circle has the control's size; a capsule takes its width from its label.
@@ -166,7 +168,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
           </RNHostView>
         }
         modifiers={[
-          buttonStyle("glass"),
+          buttonStyle(props.plain ? "plain" : "glass"),
           buttonBorderShape(circle ? "circle" : "capsule"),
           controlSize("regular"),
           menuIndicator("hidden"),

@@ -9769,8 +9769,7 @@
     items mapped from the same menu actions by fork/No3yMenuItems.tsx; earlier
     iOS keeps the RN glass button under the UIMenu; the thread header's ⋯
     becomes its own glass bubble beside the usage one for it, and the
-    Automations filter and the model sheet's Favorites/provider and Access
-    menus use it too) (fork/No3yThreadsFilterBar.tsx; upstream
+    Automations filter uses it too) (fork/No3yThreadsFilterBar.tsx; upstream
     ThreadListFilters.tsx stays untouched). No grid sits above the sections: a thread tagged `bot`
     alone lists as an ordinary thread, as on the Mac, and reads unread only when the server's report
     is newer than the last visit (resolveNo3yThreadCardStatusKind); its transcript still shows its
@@ -9792,7 +9791,7 @@
     three 44pt glass bubbles float over the transcript under a fade from the
     page colour (fork/No3yScreenHeader.tsx's No3yThreadHeader): back, the
     title in its own pill (16pt Medium, one line), and a pill holding one usage
-    button (a ring for the model the composer chip shows, a switch in the
+    button (a ring for the model the composer shows, a switch in the
     model sheet included: the share left of its limit that will interrupt
     first: the session (shortest) window, unless the weekly (longest) has 20%
     or less left (WEEKLY_BINDING_REMAINING_PERCENT), since shares of windows of
@@ -9828,14 +9827,12 @@
     Claude's seven_day_fable left out, the calmer #38a169 green; rules copied
     into fork/no3yUsageCompact.ts), actionable limit notices, usage links and
     a See all usage link (white, with a chevron) to Settings › Usage, 24pt
-    clear of the grabber and of the rounded bottom. The composer is a glass card (editor on top; 40pt +, model
-    chip, mic and send below, the dictation row's cancel, waveform, confirm and
-    stop or send at the same 12pt inset so stop never sits in the rounded corner, the text's last line as far above them as its
-    first sits below the card's top; no chip row above it; the model chip ends
-    in the current runtime mode's access icon, the Mac's own: Supervised a
-    filled square lock, Auto-accept edits a filled pen, Auto a filled shield
-    check, Full access a stroked crossed shield, which has no filled weight;
-    fork/No3yAccess.tsx) over a fade-to-page scrim so the
+    clear of the grabber and of the rounded bottom. The iPhone composer has
+    one glass surface with 21pt corners. The editor sits above a plain plus,
+    model name and muted reasoning effort, with dictation and send actions on
+    the right. An available mic takes the place of the idle disabled send
+    button. Access remains in the model sheet, with its mode also announced
+    on the model button. The composer sits over a fade-to-page scrim so the
     transcript never reads through; the upstream controls draw that style
     through fork/No3yComposerStyle.tsx's context and keep their behaviour.
     Above the card, the upstream full-width floating status control gives way
@@ -9984,16 +9981,16 @@
     neutral round stop button in place of the chevron instead of upstream's
     red tile, both on the title line in one 28pt slot so elapsed times align;
     workflow groups keep upstream's rows. On
-    iPhone the model chip opens a half-height sheet (fork/No3yModelPicker.tsx)
-    with a close button, a Favorites/provider select, an Access menu (the
-    session's runtime mode: the thread's composer draft settings, or the New
-    agent draft's mode) and the model list (long-press to favorite; 17pt
-    names, 20pt marks, no provider subtitle). The selected row carries its
-    reasoning level as a chip; tapping it grows the chip into a pill slider that takes over the row
-    (a dot per level, a white fill up to a glass knob like the header buttons, the chosen level's name under the knob as the rows below step down one by one, tap-to-jump, snapping drags with a haptic tick) and
-    turns the tick into a save button, which writes the level and shrinks it
-    back; opening it first scrolls the row and its label into view, as the list
-    stays still while the meter is open. When the selected model is not in the
+    iPhone the model name opens a half-height sheet (fork/No3yModelPicker.tsx)
+    on the selected provider. The header switches between providers and
+    Favorites. Show provider marks in Favorites and stars beside favorite
+    models in a provider list. Long press still toggles favorites. The model
+    list scrolls above Access and a direct service tier switch when available.
+    Access opens a page of modes with their descriptions or the reason a
+    choice is disabled (fork/No3yAccess.tsx). Model-only pickers omit access.
+    Tap the selected model's effort to open its slider with haptic stops,
+    a glass knob and a save button. The row scrolls into view before the
+    meter locks scrolling. When the selected model is not in the
     list shown (Favorites without it), reasoning moves to the Options menu.
     All of it drives the same thread settings session so picks, favorites and
     options save exactly as before. Claude and Codex draw the Mac fork's own
@@ -10019,7 +10016,7 @@
     starts every draft with no project, its send blocked and its placeholder
     saying "Pick a project above to start" until one is picked), and a hidden tab holds the flow value it
     last had (fork/No3yHomeDraftGate.tsx) so it never renders the other tab's
-    draft. The model chip, model sheet, effort, access, +, the prompt stash and
+    draft. The model button, model sheet, effort, access, +, the prompt stash and
     dictation are New agent's and what is picked starts the chat. A sent chat
     or New agent thread is pushed over Home while the tab takes a fresh draft;
     back returns to Chat, but a New agent send switches Home to Threads once

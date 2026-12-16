@@ -151,8 +151,8 @@ import { NO3Y_COMPOSER_CONTROL_SIZE } from "../../../fork/flatGlassTheme";
 /* fork:end no3y-mobile-redesign */
 
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-/** The no3y card's inset on every side; the editor adds as much again so text sits 24pt in. */
-const NO3Y_CARD_INSET = 12;
+const NO3Y_CARD_INSET = 6;
+const NO3Y_EDITOR_INSET = 11;
 /**
  * The editor's bottom above its row's bottom: the controls' top in their 44pt toolbar row, plus
  * the card inset, so the last line sits as far above the controls as the first sits below the top.
@@ -577,6 +577,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const { usesLargeControls, paddingVertical } = useComposerChrome();
   const no3yCard = useNo3yBottomNavEnabled();
+  const micReplacesEmptySend =
+    no3yCard && !hasContent && queuedEdit === null && voiceInput.isAvailable && !voiceInput.isBusy;
   const no3yScreenColor = useUniwindTheme()["--color-screen"];
   const surfacePaddingVertical = no3yCard ? NO3Y_CARD_INSET : paddingVertical;
   /* fork:end no3y-mobile-redesign */
@@ -613,7 +615,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     Platform.OS === "ios" && isFocused,
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
     no3yCard
-      ? { inset: NO3Y_CARD_INSET, controlsClearance: NO3Y_CARD_CONTROLS_CLEARANCE }
+      ? { inset: NO3Y_EDITOR_INSET, controlsClearance: NO3Y_CARD_CONTROLS_CLEARANCE }
       : undefined,
     /* fork:end no3y-mobile-redesign */
   );
@@ -1008,7 +1010,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           /* fork:end no3y-mobile-redesign */
           style={{
             /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            borderRadius: no3yCard ? 32 : usesLargeControls ? 31 : 27,
+            borderRadius: no3yCard ? 21 : usesLargeControls ? 31 : 27,
             /* fork:end no3y-mobile-redesign */
             borderCurve: "circular",
             overflow: "hidden",
@@ -1288,7 +1290,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               <View
                 className="min-w-0 shrink flex-row items-center"
                 style={
-                  compactEditor.isExpanded ? { flex: 1, justifyContent: "flex-end" } : undefined
+                  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+                  no3yCard
+                    ? { flexGrow: 1, flexShrink: 0, justifyContent: "flex-end" }
+                    : /* fork:end no3y-mobile-redesign */
+                      compactEditor.isExpanded
+                      ? { flex: 1, justifyContent: "flex-end" }
+                      : undefined
                 }
               >
                 <Animated.View
@@ -1329,7 +1337,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     disabled={!props.canOperateThread || resumingQueue}
                     onPress={() => void handleResumeQueue()}
                   />
-                ) : (
+                ) : /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+                micReplacesEmptySend ? null : (
+                  /* fork:end no3y-mobile-redesign */
                   <SendActionButton
                     size={usesLargeControls ? "large" : "regular"}
                     accessibilityLabel={sendBlockedReason ?? sendLabel}
