@@ -8630,6 +8630,7 @@
     moves the thread out until they pass, and the grouping stays a pure read of the shells.
     groupHostChildren decides it and names every section (HOST_CHILD_GROUP_LABELS), so the iOS
     sheet follows.
+    The device remembers each section's fold per project, scoped to its machine.
     Each section's header is the sidebar's own status section header (SidebarV2StatusSectionHeader:
     its label 1px under the Sidebar font size, its hover fill, its fold caret), in one list with
     the rows, which take the sidebar card's inset and hover, so hovering a row shows its header's
@@ -8694,6 +8695,7 @@
     - apps/web/src/custom/icons/lucide-hugeicons.tsx
   verify:
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+    - apps/web/src/__fork_guards__/forkBotWorkThreads.browser.test.tsx
     - apps/web/src/custom/bots/stagePanelResizeHandles.browser.test.tsx
     - apps/server/src/orchestration-v2/ThreadLaunchService.test.ts
 - id: fork-stage-columns
