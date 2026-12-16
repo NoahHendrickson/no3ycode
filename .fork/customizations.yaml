@@ -10938,8 +10938,9 @@
     Web and desktop use the starting folder's project tile artwork in the sidebar and header,
     falling back to the folder monogram without writing icon.json. The sidebar adds only active
     helpers and open requests below the 20 by 16 px sidebar tile. Their provider marks and titles
-    align with the tile and coordinator title without arms. The open coordinator and its active
-    helpers share one fill, with an independent button for each helper.
+    align with the tile and coordinator title without arms. Both titles use regular weight. The
+    coordinator uses full foreground (white on dark) and helper titles use 75% opacity. The open
+    coordinator and its active helpers share one fill, with an independent button for each helper.
     Background coordinators use shell data. Only the open conversation reads the full roster.
     The normal side view can show a linked helper even when the client
     also has its own connection to that machine. A coordinator's header

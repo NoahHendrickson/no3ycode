@@ -9,3 +9,13 @@
   [data-fork-thread-row][aria-current="page"] {
   background-color: transparent;
 }
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-tree] .text-sidebar-title {
+  color: var(--contrast-foreground);
+}
+
+:root[data-fork="noahhendrickson-t3code"].dark:not([data-fork-theme="inlet"])
+  [data-fork-coordinator-tree]
+  :is(.text-sidebar-title, [data-fork-active-subagent] .text-sidebar-label) {
+  color: var(--color-white);
+}

@@ -201,7 +201,7 @@ function ActiveAgent({
             }
           />
         </SidebarV2StatusBadge>
-        <span className="ms-1 truncate text-sidebar-label">{title}</span>
+        <span className="ms-1 truncate text-sidebar-label font-normal opacity-75">{title}</span>
       </Button>
     </li>
   );
