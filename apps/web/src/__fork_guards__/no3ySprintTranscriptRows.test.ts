@@ -39,6 +39,10 @@ describe("no3y-sprint-transcript-rows", () => {
       /<No3yThreadRowList listId=\{entry\.id\} rows=\{entry\.no3yThreadRows\} \/>[\s\S]{0,800}<ReplyActionsReveal/u,
     );
     expect(feed).toMatch(/entry\.type === "no3y-thread-rows"/u);
+    const parts = read("../../../mobile/fork/No3yThreadParts.tsx");
+    expect(parts).toMatch(
+      /host === "sprint"[\s\S]*?<No3yThreadRowButton\s+variant="projectChild"/u,
+    );
     expect(pending).toMatch(/\|\s*No3yHostFeedEntry;/u);
     expect(feed).toMatch(/<No3yThreadPlaces\s+placesKey=\{no3yThreadPlaces\}/u);
   });

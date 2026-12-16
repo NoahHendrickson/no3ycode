@@ -3,7 +3,7 @@
  * (iOS kit Hook row 31:311, the Mac's ForkThreadHookRow). Shell data only, so no row opens a detail
  * stream.
  */
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -19,14 +19,17 @@ import { No3yNextSteps } from "./No3yNextSteps";
 import { No3yHookRowView, useNo3yThreadRead } from "./No3yThreadParts";
 import { No3yNeedsYouCard } from "./No3yNeedsYouCard";
 import type { No3yThreadRow } from "./no3yThreadRows";
-import { useNo3yThreadRowItems } from "./no3yTimelineCards";
+import { useNo3yFeedHostKind, useNo3yThreadRowItems } from "./no3yTimelineCards";
 import type { No3yRowGap } from "./no3yTranscriptSpacing";
+
+const ROW_GAP = 6;
 
 /** A thread's row with the next steps it offers; a launched thread's ready-to-merge card instead,
     once its PR reads ready. */
 function ThreadRow(props: {
   readonly row: Extract<No3yThreadRow, { readonly thread: object }>;
   readonly palette: FlatGlassPalette;
+  readonly joinPrevious: boolean;
 }) {
   const { row, palette } = props;
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.threadId);
@@ -45,7 +48,7 @@ function ThreadRow(props: {
     );
   }
   return (
-    <View>
+    <View style={{ marginTop: props.joinPrevious ? -ROW_GAP : 0 }}>
       <No3yHookRowView
         {...read}
         threadRef={threadRef}
@@ -68,17 +71,24 @@ export function No3yThreadRowList(props: {
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const items = useNo3yThreadRowItems(props.listId, props.rows);
+  const host = useNo3yFeedHostKind();
+  const { items, threads } = useNo3yThreadRowItems(props.listId, props.rows);
   if (items.length === 0) return props.room ? <View style={{ height: props.room.empty }} /> : null;
+  const threadByKey = new Map(threads.map((thread) => [thread.key, thread]));
+  const projectRows = items.map((item) => {
+    if (host !== "sprint" || item.kind !== "row" || !("thread" in item.row)) return undefined;
+    const thread = threadByKey.get(scopedThreadKey(item.row.thread));
+    return item.row.kind === "launch" && thread?.readyCard ? undefined : thread;
+  });
   return (
     <View
       style={{
-        gap: 6,
+        gap: ROW_GAP,
         paddingTop: props.room?.above ?? 8,
         paddingBottom: props.room?.below ?? 4,
       }}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         if (item.kind === "card") {
           return item.card.kind === "needs-you" ? (
             <No3yNeedsYouCard key={item.id} listId={props.listId} card={item.card} />
@@ -91,7 +101,14 @@ export function No3yThreadRowList(props: {
         }
         const { row } = item;
         return "thread" in row ? (
-          <ThreadRow key={item.id} row={row} palette={palette} />
+          <ThreadRow
+            key={item.id}
+            row={row}
+            palette={palette}
+            joinPrevious={
+              projectRows[index] !== undefined && projectRows[index - 1]?.offers === false
+            }
+          />
         ) : (
           <Text
             key={item.id}

@@ -13,6 +13,9 @@ import Svg, { Path } from "react-native-svg";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
+import { resolveThreadProviderInstance } from "../src/features/threads/thread-provider-instance";
+import { No3yThreadRowButton } from "./No3yThreadRow";
+import { useNo3yFeedHostKind } from "./no3yTimelineCards";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import { environmentThreadShells } from "../src/state/threads";
 import { useThreadPr } from "../src/state/use-thread-pr";
@@ -175,6 +178,17 @@ interface HookRowProps {
 export function No3yHookRowView(props: HookRowProps & ReturnType<typeof useNo3yThreadRead>) {
   const { palette, threadRef, thread, status, activity } = props;
   const openThread = useNo3yOpenThread();
+  const host = useNo3yFeedHostKind();
+  if (host === "sprint" && props.arm !== "down" && thread !== null) {
+    return (
+      <ProjectThreadRow
+        thread={thread}
+        status={status}
+        palette={palette}
+        onPress={() => openThread(threadRef)}
+      />
+    );
+  }
   const title = thread?.title ?? props.fallbackTitle ?? "Thread";
   return (
     <Pressable
@@ -220,5 +234,26 @@ export function No3yHookRowView(props: HookRowProps & ReturnType<typeof useNo3yT
         </Text>
       )}
     </Pressable>
+  );
+}
+
+function ProjectThreadRow(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly status: SidebarV2CardStatusKind | null;
+  readonly palette: FlatGlassPalette;
+  readonly onPress: () => void;
+}) {
+  const providers = useEnvironmentServerConfig(props.thread.environmentId)?.providers;
+  return (
+    <No3yThreadRowButton
+      variant="projectChild"
+      thread={props.thread}
+      statusKind={props.status}
+      selected={false}
+      palette={props.palette}
+      providers={providers}
+      providerInstance={resolveThreadProviderInstance(providers, props.thread)}
+      onPress={props.onPress}
+    />
   );
 }

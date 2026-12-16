@@ -21,9 +21,8 @@ import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import type { ThreadListProvider } from "../src/state/thread-list-environments";
-import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
 import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";
-import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
+import { No3yThreadRowButton } from "./No3yThreadRow";
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { Menu } from "../src/components/ui/Menu";
@@ -190,73 +189,6 @@ function BranchRow(props: {
   );
 }
 
-function ProjectThreadRow(props: {
-  readonly branch: No3yHostBranch;
-  readonly provider: ThreadRowProviderInstance | null;
-  readonly providers: ReadonlyArray<ThreadListProvider> | undefined;
-  readonly selected: boolean;
-  readonly palette: FlatGlassPalette;
-  readonly onOpen: (thread: EnvironmentThreadShell) => void;
-}) {
-  const { thread, statusKind } = props.branch;
-  const instanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
-  const { provider } = props;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${thread.title}, ${statusAccessibilityLabel(statusKind)}`}
-      accessibilityState={{ selected: props.selected }}
-      onPress={() => props.onOpen(thread)}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        minHeight: 44,
-        paddingLeft: 16,
-        paddingRight: 10,
-        borderRadius: 12,
-        backgroundColor: props.selected
-          ? props.palette.rowSelected
-          : pressed
-            ? props.palette.rowPressed
-            : "transparent",
-      })}
-    >
-      {!provider ? (
-        <View style={{ width: 14 }} />
-      ) : hasNo3yProviderMark(provider.driverKind) && !provider.showBadge ? (
-        <No3yProviderMark provider={provider.driverKind} size={14} />
-      ) : (
-        <ProviderInstanceIcon
-          iconUrl={
-            props.providers?.find((candidate) => candidate.instanceId === instanceId)?.iconUrl
-          }
-          provider={provider.driverKind}
-          size={14}
-          displayName={provider.displayName}
-          accentColor={provider.accentColor}
-          showBadge={provider.showBadge}
-          surfaceColor={props.palette.stageBackground}
-        />
-      )}
-      <Text
-        numberOfLines={1}
-        style={{
-          ...NO3Y_FONT.regular,
-          fontSize: 16,
-          lineHeight: 20,
-          flex: 1,
-          minWidth: 0,
-          color: props.palette.titleInk,
-        }}
-      >
-        {thread.title}
-      </Text>
-      <No3yStatusMark kind={statusKind} palette={props.palette} idleMode="dot" />
-    </Pressable>
-  );
-}
-
 function TreeChevron(props: {
   readonly project: boolean;
   readonly open: boolean;
@@ -407,15 +339,17 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
         ...tree.branches.map((branch) => ({
           key: scopedThreadKey(branch.thread.environmentId, branch.thread.id),
           node: project ? (
-            <ProjectThreadRow
-              branch={branch}
-              provider={props.resolveProviderInstance(branch.thread)}
+            <No3yThreadRowButton
+              variant="projectChild"
+              thread={branch.thread}
+              statusKind={branch.statusKind}
+              providerInstance={props.resolveProviderInstance(branch.thread)}
               providers={props.providersByEnvironmentId.get(branch.thread.environmentId)}
               selected={
                 scopedThreadKey(branch.thread.environmentId, branch.thread.id) === selectedThreadKey
               }
               palette={palette}
-              onOpen={props.onOpen}
+              onPress={() => props.onOpen(branch.thread)}
             />
           ) : (
             <BranchRow branch={branch} palette={palette} onOpen={props.onOpen} />
@@ -431,7 +365,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                     accessibilityLabel={`${moreLabel}, open the Threads sheet`}
                     onPress={() => props.onOpenThreads(thread)}
                     style={({ pressed }) => ({
-                      paddingLeft: project ? 38 : BRANCH_INSET,
+                      paddingLeft: project ? 8 : BRANCH_INSET,
                       minHeight: project ? 44 : undefined,
                       justifyContent: "center",
                       opacity: pressed ? 0.65 : 1,

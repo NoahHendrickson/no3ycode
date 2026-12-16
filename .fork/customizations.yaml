@@ -10034,7 +10034,7 @@
     Above the status sections, Sprints (Package04) and Coordinators (the coordinator glyph)
     sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
-    fork/No3yHostSections.tsx, iOS kit frame 33:560): projects have compact previews
+    fork/No3yHostSections.tsx, iOS kit frame 33:560): projects have two-line previews
     (#no3y-home-sprint-tree). Coordinator rows keep a trailing status and a meta line with a PR
     and needs-you, working and completed counts (zeros left out; children by client-runtime
     threadParentOf, from shells only, so a coordinator's idle delegated children that shells
@@ -10771,10 +10771,10 @@
 
 - id: no3y-home-sprint-tree
   intent: >
-    The iPhone Threads tab's Projects list mirrors the desktop compact sidebar. Project tiles,
+    On the iPhone Threads tab, project tiles,
     titles and folding carets sit on one line with the same status as the grid. Up to three
-    thread buttons follow, with a small provider mark, one title and a trailing status aligned
-    with the project. No connectors, counts or PR chips on project rows. Preview threads needing
+    normal thread rows follow, with a title, a trailing status and the provider and model
+    on line two, without a folder. No connectors, counts or PR chips on project rows. Preview threads needing
     attention first, then failing or ready PRs, working threads and unread results, newest first
     within each rank. Coordinators retain their favicon, PR and counts, with up to two branches
     on the connecting line and no ordinary completed previews.
@@ -10783,6 +10783,7 @@
     when showing a search excerpt.
   tier: 4
   files:
+    - apps/mobile/fork/No3yThreadRow.tsx
     - apps/mobile/fork/No3yHostSections.tsx
     - apps/mobile/fork/No3yProjectsGrid.tsx
     - apps/mobile/fork/no3yHostThreads.ts
@@ -11171,9 +11172,9 @@
     (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
     delegated children and subagents). A project lists Attention needed, Working and Completed
     first, then Ready to merge, Idle and Settled when present. The device remembers section folds
-    per host and machine. Only Settled starts folded. A provider mark precedes
-    the single-line title and the status follows it. Only Working rows add a 15pt activity line
-    under the 16pt title. Keep model choice explanations, pins and snooze times available.
+    per host and machine. Only Settled starts folded. Every project child, including Working,
+    uses the normal thread row with status on the right and the provider mark and model
+    under the title, without a folder. Keep model choice explanations, pins and snooze times available.
     Coordinators retain the Mac section order and detailed rows with PR chips, model, effort,
     time and an optional activity line. No row opens a thread detail stream.
     Search matches titles and branches; one glass menu holds Status, Project (when
@@ -11220,8 +11221,9 @@
 - id: no3y-sprint-transcript-rows
   intent: >
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 4, iOS kit Hook
-    row 31:311) draws the threads it started and its work reports as thread rows, as the Mac does
-    (fork-thread-launch-cards): an arm off the reply, the thread's provider mark wearing its status
+    row 31:311) draws the threads it started and its work reports from shells. Project children
+    use the normal two-line row without a folder. Coordinator rows and request card headers
+    keep the arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
     thinking word, the error of a failed thread, "Archived"), from the shell only. The feed
     holds the host's thread family (useNo3yHostFamily, shared with the Threads sheet), since the
@@ -11256,6 +11258,7 @@
     its end, as the card folds.
   tier: 4
   files:
+    - apps/mobile/fork/No3yThreadRow.tsx
     - apps/mobile/fork/no3yThreadRows.ts
     - apps/mobile/fork/no3yThreadRows.test.ts
     - apps/mobile/fork/No3yThreadHookRow.tsx
