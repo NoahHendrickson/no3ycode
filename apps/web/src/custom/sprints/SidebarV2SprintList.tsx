@@ -166,13 +166,15 @@ export function sprintThreadLists(
     if (parent === null) continue;
     const rows = lists.get(scopedThreadKey(parent));
     if (!rows) continue;
-    const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
     const key = scopedThreadKey(refOf(thread));
-    const keep = key === openKey || sidebarV2StatusBucketForKind(kind) !== "idle";
     const pinned = choices[key] === "pinned";
+    const open = key === openKey;
+    const pinnedOrEditing = pinned || key === renamingKey;
+    if (thread.settledOverride === "settled" && !open && !pinnedOrEditing) continue;
+    const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
     // An open or busy row has no deadline. Leaving either state starts one full window.
     let until = Infinity;
-    if (!keep) {
+    if (!open && sidebarV2StatusBucketForKind(kind) === "idle") {
       const before = previous.get(key);
       const completedAt = thread.latestRun?.completedAt;
       until =
@@ -180,7 +182,7 @@ export function sprintThreadLists(
           ? deadlineAfter(IDLE_GRACE_MS)
           : (before ?? (completedAt ? Date.parse(completedAt) + IDLE_GRACE_MS : 0));
       if (until >= expiredThrough) nextExpiry = Math.min(nextExpiry, until + 1);
-      else if (!pinned && key !== renamingKey) continue;
+      else if (!pinnedOrEditing) continue;
     }
     visibleUntil.set(key, until);
     rows.push({ thread, topStatus, pinned });
@@ -438,7 +440,6 @@ function SprintChild(
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const wakeClock = useSnoozeWakeClock([thread]);
   const snoozeGateNow = useSnoozeGateNow(thread);
-  // Project children stay on the same card when snoozed or settled, so the two actions are independent.
   const row: ProjectChildMenu = {
     isPinned: props.pinned,
     isSettled: thread.settledOverride === "settled",

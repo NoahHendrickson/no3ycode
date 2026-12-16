@@ -252,7 +252,7 @@ Ship search
     ]);
     const panel = sprintThreadLists(
       [sprint],
-      [nested, { ...asking, hasPendingUserInput: false }],
+      [nested, { ...asking, hasPendingUserInput: false, settledOverride: "settled" }],
       {},
       "environment-test:sprint",
       { "environment-test:ask": "hidden" },
@@ -309,7 +309,7 @@ Ship search
     expect(step(2_200_001, false)).toBeUndefined();
   });
 
-  it("keeps pins and an active rename through idle expiry and ignores legacy hides", () => {
+  it("keeps pins and an active rename through settlement or idle expiry and ignores legacy hides", () => {
     const key = "environment-test:sprint-fix";
     const completedAt = "2026-12-13T10:00:00Z";
     const now = Date.parse(completedAt);
@@ -348,6 +348,10 @@ Ship search
     expect(show(idle, null, false, 900_000).visibleUntil.has(key)).toBe(false);
     expect(show(idle, null).visibleUntil.has(key)).toBe(true);
     expect(show(idle, "hidden").visibleUntil.has(key)).toBe(true);
+    const settled = { ...idle, settledOverride: "settled" as const };
+    expect(show(settled, null).visibleUntil.has(key)).toBe(false);
+    expect(show(settled, "pinned").visibleUntil.has(key)).toBe(true);
+    expect(show(settled, null, true).visibleUntil.has(key)).toBe(true);
     const editing = show(idle, null, true, 900_000);
     expect(editing.lists.get("environment-test:sprint")?.[0]?.thread).toBe(idle);
     expect(editing.visibleUntil.get(key)).toBe(now + 600_000);
