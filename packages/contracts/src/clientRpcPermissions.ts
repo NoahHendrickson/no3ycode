@@ -1,6 +1,9 @@
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  AuthFilesystemWriteScope,
+  /* fork:end fork-thread-to-sprint */
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
   AuthOrchestrationOperateScope,
@@ -59,6 +62,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // Writing a guide runs a model on this environment's providers, which reading one does not.
   [WS_METHODS.pullRequestsGenerateReviewGuide]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateFromThread]: AuthOrchestrationOperateScope,
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  [WS_METHODS.threadsDraftSprint]: AuthOrchestrationOperateScope,
+  [WS_METHODS.threadsCreateSprint]: AuthOrchestrationOperateScope,
+  /* fork:end fork-thread-to-sprint */
   [WS_METHODS.threadsMoveWorkspace]: AuthOrchestrationOperateScope,
   [WS_METHODS.sourceControlCloneRepository]: AuthSourceControlWriteScope,
   [WS_METHODS.sourceControlPublishRepository]: AuthSourceControlWriteScope,
@@ -124,6 +131,12 @@ export function clientRpcRequiredScopes(
   method: string,
   input: unknown,
 ): readonly AuthEnvironmentScope[] {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  if (method === WS_METHODS.threadsDraftSprint)
+    return [AuthOrchestrationReadScope, AuthOrchestrationOperateScope];
+  if (method === WS_METHODS.threadsCreateSprint)
+    return [AuthOrchestrationReadScope, AuthOrchestrationOperateScope, AuthFilesystemWriteScope];
+  /* fork:end fork-thread-to-sprint */
   if (method === WS_METHODS.gitPreparePullRequestThread && input !== undefined) {
     const payload = decodePrepareThread(input);
     if (payload.mode === "worktree" && payload.threadId !== undefined)

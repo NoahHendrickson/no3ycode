@@ -215,6 +215,10 @@ const RPC_AGGREGATES = {
   [WS_METHODS.projectsEnsureScratch]: "orchestration",
   [WS_METHODS.projectsCreateNew]: "orchestration",
   [WS_METHODS.projectsCreateFromThread]: "orchestration",
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  [WS_METHODS.threadsDraftSprint]: "orchestration",
+  [WS_METHODS.threadsCreateSprint]: "orchestration",
+  /* fork:end fork-thread-to-sprint */
   [WS_METHODS.threadsMoveWorkspace]: "orchestration",
   [WS_METHODS.shellOpenInEditor]: "workspace",
   [WS_METHODS.filesystemBrowse]: "workspace",

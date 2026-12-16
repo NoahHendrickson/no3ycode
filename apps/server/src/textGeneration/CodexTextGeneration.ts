@@ -71,6 +71,9 @@ const encodeJsonString = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknow
 type CodexTextGenerationSnapshot = Pick<ServerProvider, "models" | "version" | "installedVersion">;
 // Codex's own snake_case feature names; Codex special-cases an ephemeral "thread_title".
 const CODEX_THREAD_SOURCE = {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  generateSprintDraft: "sprint_draft",
+  /* fork:end fork-thread-to-sprint */
   generateThreadTitle: "thread_title",
   generateCommitMessage: "commit_message",
   generatePrContent: "pr_content",

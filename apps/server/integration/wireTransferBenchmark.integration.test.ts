@@ -163,6 +163,9 @@ import * as ProjectFaviconResolver from "../src/project/ProjectFaviconResolver.t
 import * as ProjectService from "../src/project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../src/project/ProjectSetupScriptRunner.ts";
 import * as RepositoryIdentityResolver from "../src/project/RepositoryIdentityResolver.ts";
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import * as ForkSprintDraftService from "../src/project/ForkSprintDraftService.ts";
+/* fork:end fork-thread-to-sprint */
 import * as ThreadWorkspaceService from "../src/project/ThreadWorkspaceService.ts";
 import * as WorktreeSetupTracker from "../src/project/WorktreeSetupTracker.ts";
 import * as AcpRegistrySessions from "../src/provider/AcpRegistrySessions.ts";
@@ -1412,6 +1415,9 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(LayoutCommandApprovalWrites.LayoutCommandApprovalWrites)({}),
         Layer.mock(WorkspaceFileSystem.WorkspaceFileSystem)({}),
         Layer.mock(WorktreeSetupTracker.WorktreeSetupTracker)({}),
+        /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+        Layer.mock(ForkSprintDraftService.ForkSprintDraftService)({}),
+        /* fork:end fork-thread-to-sprint */
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
         Layer.mock(VcsProcess.VcsProcess)({
           run: (input) =>

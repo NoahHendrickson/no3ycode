@@ -73,6 +73,9 @@ const dependencies = Layer.mergeAll(
       generateBranchName: () => Effect.die("not used"),
       generateThreadTitle: () => Effect.die("not used"),
       generateReviewGuide: () => Effect.die("not used"),
+      /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+      generateSprintDraft: () => Effect.die("unused"),
+      /* fork:end fork-thread-to-sprint */
       generateTranscriptionPostProcessing: () => Effect.die("not used"),
     }),
   ),

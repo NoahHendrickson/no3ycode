@@ -533,6 +533,10 @@ export const WS_METHODS = {
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  threadsDraftSprint: "threads.draftSprint",
+  threadsCreateSprint: "threads.createSprint",
+  /* fork:end fork-thread-to-sprint */
   threadsMoveWorkspace: "threads.moveWorkspace",
 
   shellOpenInEditor: "shell.openInEditor",
@@ -1847,6 +1851,64 @@ export const ThreadWorkspaceDestination = Schema.Union([
 ]);
 export type ThreadWorkspaceDestination = typeof ThreadWorkspaceDestination.Type;
 
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+export const ForkSprintDraft = Schema.Struct({
+  goal: Schema.String,
+  done: Schema.Array(Schema.String),
+  open: Schema.Array(Schema.String),
+  memory: Schema.Array(Schema.String),
+  crew: Schema.Array(Schema.String),
+});
+export type ForkSprintDraft = typeof ForkSprintDraft.Type;
+
+const WsThreadsDraftSprintRpc = Rpc.make(WS_METHODS.threadsDraftSprint, {
+  payload: Schema.Struct({ threadId: ThreadId }),
+  success: Schema.Struct({ draft: ForkSprintDraft, revision: Schema.String }),
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+export const FORK_SPRINT_NOTE_PATHS = ["PLAN.md", "MEMORY.md", "CREW.md"] as const;
+export const FORK_SPRINT_NOTE_MAX_BYTES = 8 * 1024;
+const seedPaths = [
+  ...FORK_SPRINT_NOTE_PATHS,
+  "CLAUDE.md",
+  "AGENTS.md",
+  "STATE.md",
+  "PROJECTS.md",
+  ".claude/compact-instructions.md",
+  ".claude/settings.json",
+  ".claude/hooks/lib.sh",
+  ".claude/hooks/turn.sh",
+  ".claude/hooks/session-start.sh",
+] as const;
+export type ForkSprintSeedPath = (typeof seedPaths)[number];
+export function oversizedSprintNote(
+  files: readonly { readonly relativePath: string; readonly contents: string }[],
+) {
+  return FORK_SPRINT_NOTE_PATHS.find((path) => {
+    const note = files.find((file) => file.relativePath === path);
+    return note && new TextEncoder().encode(note.contents).length > FORK_SPRINT_NOTE_MAX_BYTES;
+  });
+}
+export const ForkCreateSprintInput = Schema.Struct({
+  threadId: ThreadId,
+  projectId: ProjectId,
+  revision: Schema.String,
+  title: TrimmedNonEmptyString,
+  folder: Schema.String.check(Schema.isPattern(/^[a-z0-9-]{1,64}$/)),
+  files: Schema.Array(
+    Schema.Struct({
+      relativePath: Schema.Literals(seedPaths),
+      contents: Schema.String.check(Schema.isMaxLength(65536)),
+    }),
+  ).check(Schema.isMinLength(seedPaths.length), Schema.isMaxLength(seedPaths.length)),
+});
+export type ForkCreateSprintInput = typeof ForkCreateSprintInput.Type;
+const WsThreadsCreateSprintRpc = Rpc.make(WS_METHODS.threadsCreateSprint, {
+  payload: ForkCreateSprintInput,
+  success: Schema.Struct({ cwd: TrimmedNonEmptyString }),
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+/* fork:end fork-thread-to-sprint */
 const WsThreadsMoveWorkspaceRpc = Rpc.make(WS_METHODS.threadsMoveWorkspace, {
   payload: Schema.Struct({
     threadId: ThreadId,
@@ -2891,6 +2953,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsEnsureScratchRpc,
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  WsThreadsDraftSprintRpc,
+  WsThreadsCreateSprintRpc,
+  /* fork:end fork-thread-to-sprint */
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
   WsProjectsMutateRpc,

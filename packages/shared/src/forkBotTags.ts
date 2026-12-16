@@ -97,6 +97,28 @@ export function coordinatorMemoryPath(threadId: string): string {
   return `${COORDINATOR_MEMORY_DIRECTORY}/thread-${encodeURIComponent(threadId)}/MEMORY.md`;
 }
 
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+export function canForkStartSprint(
+  thread: Parameters<typeof canForkCoordinate>[0] &
+    Pick<
+      OrchestrationV2ThreadShell,
+      "archivedAt" | "deletedAt" | "handoff" | "scheduledTaskId" | "workflowRun"
+    >,
+) {
+  return (
+    canForkCoordinate(thread) &&
+    !thread.tags?.includes(FORK_COORDINATOR_TAG) &&
+    !thread.tags?.includes(FORK_SPRINT_TAG) &&
+    !thread.forkWorkOwner &&
+    forkBotWorkOwner(thread.tags) === null &&
+    thread.archivedAt === null &&
+    thread.deletedAt === null &&
+    !thread.scheduledTaskId &&
+    !thread.workflowRun &&
+    (!thread.handoff || thread.handoff.state === "failed")
+  );
+}
+/* fork:end fork-thread-to-sprint */
 export function isForkCoordinatorThread(thread: Parameters<typeof canForkCoordinate>[0]): boolean {
   return thread.tags?.includes(FORK_COORDINATOR_TAG) === true && canForkCoordinate(thread);
 }

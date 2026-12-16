@@ -229,6 +229,16 @@ export function createProjectEnvironmentAtoms<R, E>(
       scheduler: projectScheduler,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    draftSprint: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:threads:draft-sprint",
+      tag: WS_METHODS.threadsDraftSprint,
+    }),
+    createSprint: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:threads:create-sprint",
+      tag: WS_METHODS.threadsCreateSprint,
+    }),
+    /* fork:end fork-thread-to-sprint */
     moveThreadWorkspace: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:threads:move-workspace",
       tag: WS_METHODS.threadsMoveWorkspace,

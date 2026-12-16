@@ -22,7 +22,8 @@ import {
   withSprintThreadModel,
 } from "@t3tools/client-runtime/fork-sprint-threads";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import { ForkCreateSprintInput, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
@@ -58,6 +59,11 @@ import {
   withSprintAnswer,
 } from "@t3tools/client-runtime/fork-sprint-threads";
 import { sprintThreadLists } from "../custom/sprints/SidebarV2SprintList";
+import {
+  canDraftSprint,
+  sprintDraftFiles,
+  sprintConversionInput,
+} from "../custom/sprints/sprintConversion";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
 
@@ -131,7 +137,56 @@ const PINNED_RULES = {
   sha256: "bedf2b659c312481ff215b6f000566ed162e74d16a51efd73566512acdff44d7",
 };
 
+const isConversionInput = Schema.is(ForkCreateSprintInput);
+
 describe("fork guard: fork-sprints", () => {
+  it("only converts idle regular threads and keeps reviewed files free of default crew rules", () => {
+    const regular = tagged("regular", []).source;
+    expect(canDraftSprint(regular)).toBe(true);
+    for (const blocked of [
+      sprint.source,
+      sprintWork.source,
+      sprintSubagent.source,
+      tagged("coordinator", [FORK_COORDINATOR_TAG]).source,
+      { ...regular, status: "running" as const },
+      {
+        ...regular,
+        forkWorkOwner: { environmentId: sprint.environmentId, threadId: sprint.id, joinedAtMs: 1 },
+      },
+    ]) {
+      expect(canDraftSprint(blocked)).toBe(false);
+    }
+    const files = sprintDraftFiles(
+      {
+        goal: "Ship search",
+        done: ["Index"],
+        open: ["Ranking"],
+        memory: ["Use SQLite"],
+        crew: ["Always check ranking."],
+      },
+      regular.modelSelection,
+    );
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    const input = sprintConversionInput(
+      regular.id,
+      { id: regular.projectId, title: apiProject.title, workspaceRoot: apiProject.root },
+      "/scratch",
+      "Search",
+      { revision: "1", files },
+    );
+    expect(isConversionInput(input)).toBe(true);
+    expect(input.files.find((file) => file.relativePath === "CREW.md")?.contents).toBe(
+      files["CREW.md"],
+    );
+    /* fork:end fork-thread-to-sprint */
+    expect(parseSprintGoal(files["PLAN.md"])).toBe("Ship search");
+    expect(files["PLAN.md"]).toContain("- [x] Index\n- [ ] Ranking");
+    expect(files["CREW.md"]).toBe("# Instructions\n\n- Always check ranking.\n");
+    expect(files["MEMORY.md"]).toContain("Use SQLite");
+    expect(readSibling("../custom/bots/useProjectMembership.ts")).toContain(
+      'id: "turn-into-sprint"',
+    );
+  });
   it("round trips the ordered child pool and restores a single default", () => {
     const first = {
       instanceId: ProviderInstanceId.make("codex"),

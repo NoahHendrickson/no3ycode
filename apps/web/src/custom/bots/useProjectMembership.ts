@@ -22,7 +22,18 @@ import { readEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-type MembershipAction = "add-to-project" | "remove-from-project" | `project:${string}`;
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import { msg } from "gt-react";
+import { m } from "~/i18n/messages";
+import { canForkStartSprint } from "@t3tools/shared/forkBotTags";
+import { projectEnvironment } from "~/state/projects";
+import { sprintConversion, canDraftSprint } from "../sprints/sprintConversion";
+/* fork:end fork-thread-to-sprint */
+type MembershipAction =
+  | "turn-into-sprint"
+  | "add-to-project"
+  | "remove-from-project"
+  | `project:${string}`;
 
 function targets(thread: EnvironmentThreadShell) {
   return readThreadShells().flatMap((lead) => {
@@ -71,9 +82,31 @@ export function useProjectMembership() {
             readEnvironment(lead.environmentId)?.serverConfig?.environment.capabilities
               .forkLinkedWork !== true)),
     }));
+    const conversion: ContextMenuItem<MembershipAction>[] =
+      canForkStartSprint(thread.source) &&
+      readEnvironment(thread.environmentId)?.serverConfig?.environment.capabilities
+        .forkThreadToSprint === true
+        ? [
+            {
+              id: "turn-into-sprint",
+              label: m(msg("Turn into a project")),
+              icon: "list-tree",
+              disabled:
+                !canOperate ||
+                !canDraftSprint(thread.source) ||
+                !appAtomRegistry.get(
+                  projectEnvironment.createSprint.permissionAtom(thread.environmentId),
+                ) ||
+                !appAtomRegistry.get(
+                  projectEnvironment.draftSprint.permissionAtom(thread.environmentId),
+                ),
+            },
+          ]
+        : [];
     return children.length === 0
-      ? []
+      ? conversion
       : [
+          ...conversion,
           {
             id: "add-to-project",
             label: "Add to project",
@@ -126,6 +159,13 @@ export function useProjectMembership() {
     }
   }
   function pick(id: string, thread: EnvironmentThreadShell): id is MembershipAction {
+    if (id === "turn-into-sprint") {
+      appAtomRegistry.set(sprintConversion, {
+        threadId: thread.id,
+        environmentId: thread.environmentId,
+      });
+      return true;
+    }
     if (!id.startsWith("project:") && id !== "remove-from-project" && id !== "add-to-project")
       return false;
     void change(id, thread);

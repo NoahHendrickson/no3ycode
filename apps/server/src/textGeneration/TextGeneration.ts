@@ -42,6 +42,9 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  | "generateSprintDraft"
+  /* fork:end fork-thread-to-sprint */
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -174,6 +177,16 @@ export const make = Effect.gen(function* () {
     );
   });
   return TextGeneration.of({
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    generateSprintDraft: Effect.fn("TextGeneration.generateSprintDraft")(function (input) {
+      return generate(
+        "generateSprintDraft",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateSprintDraft({ ...input, modelSelection }),
+      );
+    }),
+    /* fork:end fork-thread-to-sprint */
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

@@ -4245,6 +4245,11 @@ const OrchestrationV2InternalCommand = Schema.Union([
     projectId: ProjectId,
     worktreePath: Schema.NullOr(TrimmedNonEmptyString),
     expectedProjectId: ProjectId,
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    sprint: Schema.optional(
+      Schema.Struct({ title: TrimmedNonEmptyString, revision: Schema.String }),
+    ),
+    /* fork:end fork-thread-to-sprint */
     expectedWorktreePath: Schema.NullOr(TrimmedNonEmptyString),
   }),
   /** Moves a thread to a project rooted at the folder it already works in, so its cwd never changes. */

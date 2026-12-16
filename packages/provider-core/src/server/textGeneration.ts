@@ -1,4 +1,7 @@
 import type {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  ForkSprintDraft,
+  /* fork:end fork-thread-to-sprint */
   BranchNamingOptions,
   ChatAttachment,
   ModelSelection,
@@ -122,6 +125,14 @@ export interface TranscriptionPostProcessingResult {
 }
 
 export interface ProviderTextGeneration {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  readonly generateSprintDraft: (input: {
+    cwd: string;
+    prompt: string;
+    modelSelection: ModelSelection;
+    projectId: ProjectId;
+  }) => Effect.Effect<ForkSprintDraft, TextGenerationError>;
+  /* fork:end fork-thread-to-sprint */
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

@@ -371,6 +371,10 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       ),
     );
   const textGeneration: ProviderInstance["textGeneration"] = {
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    generateSprintDraft: (value) =>
+      protect("generateSprintDraft", nativeGeneration.generateSprintDraft(value)),
+    /* fork:end fork-thread-to-sprint */
     generateCommitMessage: (value) =>
       protect("generateCommitMessage", nativeGeneration.generateCommitMessage(value)),
     generatePrContent: (value) =>
