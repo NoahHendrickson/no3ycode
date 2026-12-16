@@ -116,7 +116,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     }
   });
 
-  it("lists coordinators in their own sidebar section, never in the thread groups", () => {
+  it("moves coordinators between their own section and the settled shelf", () => {
     const thread = (id: string, tags: ReadonlyArray<string>, archivedAt: string | null = null) => {
       const base = makeThreadFixture({ id: id as Thread["id"] });
       return { ...base, archivedAt, source: { ...base.source, tags } };
@@ -130,6 +130,12 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(filterSidebarV2VisibleThreads(threads, null, new Set()).map((row) => row.id)).toEqual([
       "plain",
     ]);
+    const settled = { ...coordinator, settledOverride: "settled" as const };
+    expect(listSidebarCoordinators([settled])).toEqual([]);
+    expect(filterSidebarV2VisibleThreads([settled], null, new Set())).toEqual([settled]);
+    const restored = { ...settled, settledOverride: "active" as const };
+    expect(listSidebarCoordinators([restored])).toEqual([restored]);
+    expect(filterSidebarV2VisibleThreads([restored], null, new Set())).toEqual([]);
     // "Stop coordinating" drops the tag: it leaves the section and is back among the threads.
     const stopped = { ...coordinator, source: { ...coordinator.source, tags: [] } };
     expect(listSidebarCoordinators([plain, stopped])).toEqual([]);

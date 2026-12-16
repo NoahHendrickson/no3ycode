@@ -436,6 +436,11 @@ export function No3yThreadsListView(props: {
               }),
             )
           }
+          onSettle={
+            props.settlementEnvironmentIds.has(item.thread.environmentId)
+              ? props.onSettleThread
+              : null
+          }
           onToggleTree={(host) => hostTrees.toggle(scopedThreadKey(host.environmentId, host.id))}
           onRename={props.onRenameThread}
           onArchive={props.onArchiveThread}

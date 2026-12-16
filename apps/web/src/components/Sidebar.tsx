@@ -2475,7 +2475,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   useRefreshSprintRules(sprintThreads, projectByKey);
   /* fork:end fork-sprint-rules-refresh */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     Coordinators list in their own section, the open mode's only, and never among the threads. */
+     Unsettled coordinators list in their own section in the open mode. */
   const pickCoordinatorMenuItem = useCoordinatorMenuPick();
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   const membership = useProjectMembership();
