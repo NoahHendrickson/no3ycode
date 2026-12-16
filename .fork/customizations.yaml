@@ -9197,15 +9197,13 @@
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
     shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
     shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
-    muted line (bots/BotThreadsCard, shared with fork-coordinator-threads; owner, 2026-12-05):
-    mark, title and time, no provider mark (owner); under it, in text-sidebar-label, its own PR's
-    mark and number, then what it is doing (the working line below), else its state's label, else
-    its open PR's checks; never what the mark, dot or section already says (no Done, Merged or
-    Idle; owner, 2026-12-05); a card with none of these shows its folder then its model there, as
-    the sidebar's thread card does, so every card has two lines (owner, 2026-12-05). A card that needs input shows its open question there
-    instead, up to two lines, its PR's mark on a third line below (owner, 2026-12-05), read from its
-    thread's pending requests only for those cards and only in the desktop app, as the live line
-    is (bots/useBotThreadsRowQuestion, bots/botThreadsRowDetailAtom); a browser says the state. The panel
+    muted line (bots/BotThreadsCard). Simple cards keep the status mark, title and time on top.
+    The second line shows the machine icon with a name on hover when multiple machines are saved,
+    the plain PR mark and number when present, then the model and a single truncated helper
+    (owner, 2026-12-16). The helper shows the open question, activity, state, PR checks or folder
+    in that order, skipping redundant Done, Merged and Idle labels. Only desktop reads the
+    live line and pending question for eligible rows (bots/useBotThreadsRowQuestion,
+    bots/botThreadsRowDetailAtom). The panel
     gear's Detailed cards keeps the earlier card, drawn on up to three lines (mark, title and time; then
     the PR as the composer's chip in its row variant, ComposerPullRequestChip PullRequestRowChip,
     then its newest other merged PR as a merged chip with the rest folded into "+N"
@@ -11852,7 +11850,8 @@
   intent: >
     Web and desktop show the destination machine on thread rows and mentions when at least two
     environments are saved, even when one is offline. Use the saved machine icon and show the
-    name where space permits. Keep compact sidebar project children on one line with the same
+    name where space permits except on Simple project Threads cards, which use the icon alone.
+    Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
   tier: 4
   files:
@@ -11863,6 +11862,7 @@
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
     - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
