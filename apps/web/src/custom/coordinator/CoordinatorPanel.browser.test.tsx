@@ -17,6 +17,7 @@ import { AppRoot } from "~/AppRoot";
 // The thread route loads ChatView lazily; importing it here keeps its first transform out of the test's timeout.
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import {
   ENVIRONMENT_ID,
@@ -119,6 +120,10 @@ it("opens helpers beside the coordinator, loads previous runs and saves only exp
   await expect.element(panel.getByText(finished.title)).toBeVisible();
   await expect.element(panel.getByText("Previous")).toBeVisible();
   await expect.element(panel.getByText("Active", { exact: true })).toBeVisible();
+  const surfaces = () =>
+    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, coordinatorRef).surfaces;
+  expect(surfaces().some((surface) => surface.kind === "subagents")).toBe(false);
+  await expect.element(panel.getByText("GPT-5.4 · Render scenarios").first()).toBeVisible();
   const sidebar = document.querySelector("[data-fork-coordinators-row]")!;
   expect(sidebar.querySelector("[data-fork-sprint-tile]")).not.toBeNull();
   const helpers = Array.from(

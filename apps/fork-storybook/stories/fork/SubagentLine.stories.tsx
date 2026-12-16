@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 
+import { CoordinatorAgent, CoordinatorAgentIcon } from "~/custom/coordinator/CoordinatorAgent";
 import { ForkSubagentIdentity } from "~/custom/ComposerBackgroundWork";
 import { ForkSubagentStartLineView } from "~/custom/ForkSubagentGroup";
 import type { ForkSubagentTreeRow } from "~/custom/forkSubagentTree";
@@ -117,6 +118,34 @@ export const Identity: Story = {
           <ForkSubagentIdentity member={member} effort="High" environmentId={environmentId} />
         </div>
       ))}
+    </Stack>
+  ),
+};
+
+export const Coordinator: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <Stack gap={2}>
+      {Object.values(MEMBERS).map((member) => {
+        const icon = {
+          environmentId,
+          seed: member.id,
+          driver: member.driver,
+          providerInstanceId: member.providerInstanceId,
+          status: member.status,
+        };
+        return (
+          <div key={member.id} className="flex items-center gap-2.5">
+            <CoordinatorAgentIcon {...icon} />
+            <CoordinatorAgent
+              {...icon}
+              title={member.title}
+              model="6.3 Astra"
+              machine="Studio Mac"
+            />
+          </div>
+        );
+      })}
     </Stack>
   ),
 };

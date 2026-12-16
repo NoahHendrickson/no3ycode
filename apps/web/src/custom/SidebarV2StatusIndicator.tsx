@@ -528,11 +528,11 @@ export type SidebarV2TopStatusMark =
   | { readonly label: string; readonly mark: "woke"; readonly tone?: SidebarV2DotTone }
   | { readonly label: string; readonly mark: "dot"; readonly tone: SidebarV2DotTone };
 
-/** A 16px icon wearing its status in the bottom-right corner, on a disc of the surface's colour:
-    a subagent line's provider mark and a conversation's thread rows. Without an icon the status
-    draws alone in the box; without a status, the icon does. Idle draws the hollow dot. Hidden
-    from screen readers, so callers voice the status. */
+/** A 16px icon with a status mark in the bottom-right corner. By default the mark sits on
+    a surface-colored disc. The cutout masks the icon around the mark on varying backgrounds.
+    Either can render alone. Idle draws a hollow dot. Callers voice the status for screen readers. */
 export function SidebarV2StatusBadge(props: {
+  readonly cutout?: boolean;
   readonly children?: ReactNode;
   readonly status?:
     | {
@@ -560,9 +560,26 @@ export function SidebarV2StatusBadge(props: {
       aria-hidden
       className={cn("relative flex size-4 shrink-0 items-center justify-center", props.className)}
     >
-      {icon ?? mark}
+      {props.cutout && icon !== null && mark !== null ? (
+        <span
+          className="flex size-full items-center justify-center"
+          style={{
+            maskImage:
+              "radial-gradient(circle at 87.5% 87.5%, transparent calc(1.5 * var(--spacing)), black calc(1.625 * var(--spacing)))",
+          }}
+        >
+          {icon}
+        </span>
+      ) : (
+        (icon ?? mark)
+      )}
       {icon === null || mark === null ? null : (
-        <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background">
+        <span
+          className={cn(
+            "absolute -right-1 -bottom-1 flex size-3 items-center justify-center",
+            !props.cutout && "rounded-full bg-background",
+          )}
+        >
           <span className="flex scale-75 items-center justify-center">{mark}</span>
         </span>
       )}

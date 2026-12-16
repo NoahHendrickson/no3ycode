@@ -14,7 +14,6 @@ import type { OrchestrationV2RemoteTaskChild, ScopedThreadRef } from "@t3tools/c
 import { useGT } from "gt-react";
 import type { ReactNode } from "react";
 
-import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
@@ -27,9 +26,9 @@ import {
 } from "~/state/entities";
 import { readEnvironment } from "~/state/environments";
 import { forkSubagentRowFromAgent } from "../forkSubagentTree";
-import { ForkProviderMarkOr } from "../icons/ModelPickerProviderGlyph";
 import { threadRowOpenSurfaceClassName } from "../sidebarV2RowPolicy";
-import { SidebarV2StatusBadge } from "../SidebarV2StatusIndicator";
+import { CoordinatorAgentIcon } from "./CoordinatorAgent";
+import { openSubagentsPanel } from "./subagentsPanel";
 import "./CoordinatorSidebar.css";
 
 export function CoordinatorSidebar(props: {
@@ -118,9 +117,10 @@ export function CoordinatorSidebar(props: {
       <ul
         role="presentation"
         data-fork-coordinator-tree=""
+        data-with-agents={agents.length > 0 || undefined}
         className={cn(
           "flex min-w-0 flex-col",
-          agents.length > 0 && "pb-1.5",
+          agents.length > 0 && "gap-1 p-1",
           grouped && threadRowOpenSurfaceClassName("card"),
         )}
       >
@@ -166,11 +166,14 @@ function ActiveAgent({
     if (remote)
       panel.openLinkedThread(parent, { ...remote, viaEnvironmentId: parent.environmentId, title });
     else if (childThreadId) panel.openThread(parent, childThreadId);
-    else panel.open(parent, "subagents");
+    else {
+      void onOpen(parent).then(() => openSubagentsPanel(parent));
+      return;
+    }
     void onOpen(parent);
   };
   return (
-    <li className="min-w-0 list-none px-1" data-fork-active-subagent={row.key}>
+    <li className="flex min-w-0 list-none" data-fork-active-subagent={row.key}>
       <Button
         variant="ghost"
         size="xs"
@@ -180,30 +183,14 @@ function ActiveAgent({
         aria-description={machine?.label}
         aria-label={`${title} · ${status}`}
       >
-        <SidebarV2StatusBadge
-          status={{
-            mark: request
-              ? { label: status, mark: "dot", tone: "input" }
-              : { label: status, mark: "working" },
-            seed: row.key,
-          }}
-        >
-          <ForkProviderMarkOr
-            driver={remote ? null : (subagent?.driver ?? null)}
-            size="1rem"
-            fallback={
-              provider ? (
-                <EnvironmentSubagentAvatar
-                  environmentId={parent.environmentId}
-                  providerInstanceId={provider}
-                  remote={remote}
-                  className="size-4 rounded-none border-0 bg-transparent ring-0"
-                  iconClassName="size-4"
-                />
-              ) : null
-            }
-          />
-        </SidebarV2StatusBadge>
+        <CoordinatorAgentIcon
+          providerInstanceId={provider}
+          environmentId={remote?.environmentId ?? parent.environmentId}
+          driver={remote ? undefined : subagent?.driver}
+          seed={row.key}
+          request={request}
+          status="running"
+        />
         <span className="ms-1 truncate text-sidebar-label font-normal opacity-75">{title}</span>
         <ThreadMachine machine={machine} mode="icon" />
       </Button>

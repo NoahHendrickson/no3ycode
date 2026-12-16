@@ -533,7 +533,8 @@ import { useIsChatThread } from "~/custom/useChatMode";
 import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:end fork-bots */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "~/custom/bots/useBotWorkOwner";
+import { useBotThreadsPanelShown } from "~/custom/bots/BotThreadsPanel";
+import { useBotThreadsPanelBot } from "~/custom/bots/useBotWorkOwner";
 /* fork:end fork-bot-work-threads */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { ForkWaitingCard, ForkWaitingChip } from "~/custom/nextSteps/ForkWaiting";
@@ -548,6 +549,8 @@ import { sprintThreadHost } from "~/custom/sprints/sprintThreadHost";
 import { useIsSprintThread } from "~/custom/sprints/useIsSprintThread";
 /* fork:end fork-sprints */
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+import { CoordinatorPanelVisible } from "~/custom/coordinator/subagentsPanel";
+import { CoordinatorPanel } from "~/custom/coordinator/CoordinatorPanel";
 import { coordinatorThreadHost } from "~/custom/coordinator/coordinatorThreadHost";
 import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
 /* fork:end fork-coordinator-threads */
@@ -1533,10 +1536,12 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
   const forkBotThreadsIsSprint = useIsSprintThread(forkBotThreadsBot);
   /* fork:end fork-sprints */
-  const forkBotThreadsHeld =
-    rightPanelMaximized || splitPane.floating || (prefersPlanSidebarSheet && rightPanelOpen);
-  const forkBotThreadsInline =
-    useBotThreadsPanelOpen(forkBotThreadsBot) && !forkBotThreadsHeld && !prefersPlanSidebarSheet;
+  const forkBotThreadsShown = useBotThreadsPanelShown(
+    forkBotThreadsBot,
+    rightPanelMaximized || splitPane.floating || (prefersPlanSidebarSheet && rightPanelOpen),
+    inlineRightPanelOwnsTitleBar ? workspaceLayoutElement : null,
+  );
+  const forkBotThreadsInline = forkBotThreadsShown && !prefersPlanSidebarSheet;
   /* fork:end fork-bot-work-threads */
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
@@ -4663,6 +4668,9 @@ export default function ChatView(props: ChatViewProps) {
       className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
       data-fork-workspace-root=""
+      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      data-fork-coordinator-key={forkCoordinatorRef && !embedded ? activeThreadKey : undefined}
+      /* fork:end fork-coordinator-threads */
       /* fork:end fork-stage-stamps */
     >
       {embedded ? null : (
@@ -5575,15 +5583,28 @@ export default function ChatView(props: ChatViewProps) {
             threadRef={activeThreadRef}
             workspaceLayoutElement={workspaceLayoutElement}
             sheet={prefersPlanSidebarSheet}
-            held={forkBotThreadsHeld}
+            open={forkBotThreadsShown}
             rightPanelInline={inlineRightPanelOwnsTitleBar}
             animationsActive={panelAnimationsActive && !rightPanelMaximized}
             animationDurationMs={panelAnimationDurationMs}
             parentPanel={sideChatParentPanel}
           />
         ) : /* fork:end fork-sprints */
-        null
-      ) : null}
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        forkCoordinatorRef ? (
+          <CoordinatorPanel
+            botRef={forkCoordinatorRef}
+            threadRef={activeThreadRef}
+            workspaceLayoutElement={workspaceLayoutElement}
+            sheet={prefersPlanSidebarSheet}
+            open={forkBotThreadsShown}
+            rightPanelInline={inlineRightPanelOwnsTitleBar}
+            animationsActive={panelAnimationsActive && !rightPanelMaximized}
+            animationDurationMs={panelAnimationDurationMs}
+          />
+        ) : null
+      ) : /* fork:end fork-coordinator-threads */
+      null}
       {/* fork:end fork-bot-work-threads */}
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
@@ -5659,7 +5680,11 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
-          onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
+          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+          onAddSubagents={
+            isServerThread && !forkCoordinatorRef ? addSubagentsSurfaceStable : undefined
+          }
+          /* fork:end fork-coordinator-threads */
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
@@ -5706,7 +5731,11 @@ export default function ChatView(props: ChatViewProps) {
       checkpoints={serverProjection?.checkpoints}
       checkpointScopes={serverProjection?.checkpointScopes}
     >
-      {content}
+      {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
+      <CoordinatorPanelVisible value={forkCoordinatorRef ? forkBotThreadsShown : null}>
+        {content}
+      </CoordinatorPanelVisible>
+      {/* fork:end fork-coordinator-threads */}
     </FileMetadataThreadProvider>
   );
 }

@@ -472,7 +472,6 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(launch).toContain(": yield* forkBotCrewRules(forkBotId, input.initialMessage.text)");
     expect(mcp).toContain("yield* threadLaunch.withForkBotCrewRules(forkBotId, request.prompt)");
     expect(chatView).toContain("<SprintPanel");
-    expect(chatView).not.toContain("<CoordinatorPanel");
     expect(sidebar).toContain("openBotWorkOnPick(threadRef);");
     expect(panelControls).toContain("<BotThreadsPanelToggle threadRef={botThreadsThreadRef} />");
     // The Threads panel counts the right panel at its minimum, so the list keeps its width.
@@ -531,11 +530,11 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(
       botThreadsPanelBotId(makeThreadFixture({ id: "mine" as Thread["id"] }), null),
     ).toBeNull();
-    // Coordinators use the normal Subagents tab. Their helpers have no project panel.
+    // Coordinator helpers do not inherit the dedicated panel.
     const lead = withTags(makeThreadFixture({ id: "lead" as Thread["id"] }), [
       FORK_COORDINATOR_TAG,
     ]);
-    expect(botThreadsPanelBotId(lead, null)).toBeNull();
+    expect(botThreadsPanelBotId(lead, null)).toBe(lead.id);
     expect(botThreadsPanelBotId(subagentOf("lead"), lead)).toBeNull();
     expect(botThreadsPanelBotId(subagentOf("lead"), { ...lead, archivedAt: AT })).toBeNull();
   });
