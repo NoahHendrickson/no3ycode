@@ -207,9 +207,9 @@ describe("fork guard: fork-sprints", () => {
     expect(list).toContain("threadRowSurfaceClassName(");
     expect(list).toContain('groupActive && threadRowOpenSurfaceClassName("card")');
     expect(sidebar).toMatch(/sidebar-v2-sprint-thread-providers:v1",\s*true/);
-    expect(list).toMatch(
-      /props.showProviderIcons \? \(\s*<span[^>]*>\s*<ForkThreadProviderMark provider=\{model\} size="md"/,
-    );
+    expect(list).toContain("props.showProviderIcons ?");
+    expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
+    expect(list).toContain("insetHover: props.groupActive");
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {

@@ -1214,6 +1214,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   const isCurrent = props.isActive && !props.sprintList?.childActive;
   const showCardStatus = !props.sprintList?.childrenVisible;
+  const onOpenProject = props.sprintList?.groupActive === true;
+  const onOpenGroup = props.onOpenSplitPair === true || onOpenProject;
   /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
@@ -1563,7 +1565,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         />
       ),
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenSplitPair: props.onOpenSplitPair === true,
+      onOpenSplitPair: onOpenGroup,
       /* fork:end fork-split-threads */
     },
     (variant !== "slim" && snoozeMenuOpen) || props.sortable?.isDragging === true,
@@ -1591,7 +1593,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
-      isSelected: !props.sprintList?.groupActive && (isSelected || isSwept),
+      isSelected: !onOpenProject && (isSelected || isSwept),
       /* fork:end fork-sprint-thread-list */
       /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
       // One definition of "receded" per row: the card's surface reads the same
@@ -1604,7 +1606,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       shape: rowShape,
       /* fork:end sidebar-v2-compact-cards */
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenPair: props.onOpenSplitPair === true,
+      onOpenPair: onOpenGroup,
       /* fork:end fork-split-threads */
     }),
     // Upstream #13344: keyboard focus draws the same inset ring on every row.
@@ -5614,7 +5616,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     renderOneThreadRow(sprint, "active", {
       inListSection: true,
       sprintList,
-      onOpenSplitPair: sprintList?.groupActive === true,
       botWork:
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });

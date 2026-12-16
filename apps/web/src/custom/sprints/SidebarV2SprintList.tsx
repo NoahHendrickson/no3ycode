@@ -391,12 +391,11 @@ function SprintChild(
         threadRowSurfaceClassName({
           isActive: props.active,
           isSelected: false,
+          insetHover: props.groupActive,
           recedes,
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
         "flex items-center",
-        props.groupActive &&
-          "hover:bg-transparent hover:before:absolute hover:before:inset-1 hover:before:rounded-lg hover:before:bg-sidebar-row-hover",
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
       onContextMenu={(event) => {
