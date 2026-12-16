@@ -8,7 +8,7 @@ import type {
 import * as DateTime from "effect/DateTime";
 
 export function sprintRevision(
-  thread: Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath">,
+  thread: Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath" | "modelSelection">,
   runs: readonly OrchestrationV2Run[],
 ) {
   const last = runs.reduce<OrchestrationV2Run | undefined>(
@@ -18,6 +18,7 @@ export function sprintRevision(
   return JSON.stringify([
     thread.projectId,
     thread.worktreePath,
+    thread.modelSelection,
     last?.id,
     last?.status,
     runs.length,
@@ -111,7 +112,7 @@ const normalize = (s: string) => s.replace(/\s+/gu, " ").trim();
 
 // A verbatim feature request is still a one-off. Require an explicit ongoing qualifier too.
 const standingRule =
-  /\b(?:always|never|from now on|going forward|(?:for|on) (?:all )?future (?:changes|work|tasks|requests|commits|prs)|(?:after|before) (?:each|every)|every time|every (?:thread|task|turn|session|pr|pull request)|in (?:all|future) (?:threads|tasks|sessions)|by default|as a rule|whenever|immer|niemals|ab jetzt|siempre|nunca|a partir de ahora|toujours|jamais|désormais|sempre|doravante|zawsze|nigdy|od teraz|alltid|aldrig)\b|всегда|никогда|отныне|今後|必ず|常に|絶対に|항상|앞으로|절대|始终|总是|永远|从现在起|以后/iu;
+  /\b(?:always|never|from now on|going forward|(?:for|on) (?:all )?future (?:changes|work|tasks|requests|commits|prs)|(?:after|before) (?:each|every)|every time|every (?:thread|task|turn|session|pr|pull request)|in (?:all|future) (?:threads|tasks|sessions)|by default|as a rule|whenever|immer|niemals|ab jetzt|siempre|nunca|a partir de ahora|toujours|jamais|désormais|sempre|doravante|zawsze|nigdy|od teraz|alltid|aldrig)\b|всегда|никогда|отныне|今後は|毎回|常に|항상|앞으로는|매번|始终|总是|永远|从现在起|以后都/iu;
 
 export function verifiedSprintDraft(
   draft: ForkSprintDraft,

@@ -4684,7 +4684,10 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
         expectedWorktreePath: folder,
         sprint: {
           title: "Planning",
-          revision: sprintRevision({ projectId: SCRATCH_PROJECT_ID, worktreePath: folder }, []),
+          revision: sprintRevision(
+            { projectId: SCRATCH_PROJECT_ID, worktreePath: folder, modelSelection },
+            [],
+          ),
         },
       };
       yield* orchestrator
@@ -4693,7 +4696,10 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
           commandId: CommandId.make("stale-draft"),
           sprint: {
             ...move.sprint,
-            revision: sprintRevision({ projectId: SCRATCH_PROJECT_ID, worktreePath: "/other" }, []),
+            revision: sprintRevision(
+              { projectId: SCRATCH_PROJECT_ID, worktreePath: "/other", modelSelection },
+              [],
+            ),
           },
         })
         .pipe(Effect.flip);

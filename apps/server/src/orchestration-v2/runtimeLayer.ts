@@ -463,7 +463,9 @@ export const layerProduction = Layer.mergeAll(
   layerScheduledTaskProvided,
   layerWorkflowsProvided,
   /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-  ForkSprintDraftService.layer.pipe(Layer.provide(layerThreadManagementProvided)),
+  ForkSprintDraftService.layer.pipe(
+    Layer.provide(Layer.merge(layerThreadManagementProvided, layerManagedProjectFoldersProvided)),
+  ),
   /* fork:end fork-thread-to-sprint */
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,

@@ -12,6 +12,8 @@ it("keeps only explicit owner rules and splits oversized history without droppin
   const rule = "Always verify the build.";
   const once = "Make tabs wider.";
   const invented = "Never run tests.";
+  const later = "测试通过以后合并这个PR";
+  const standing = "以后都运行测试";
   const entries = [
     { at: 0, source: "owner" as const, text: rule + " ".repeat(50000) + once },
     { at: 1, source: "summary" as const, text: invented },
@@ -21,10 +23,16 @@ it("keeps only explicit owner rules and splits oversized history without droppin
   assert.include(chunks[0]!, rule);
   assert.include(chunks.at(-1)!, invented);
   const draft = verifiedSprintDraft(
-    { goal: "Tabs", memory: [], done: [], open: [], crew: [rule, rule, once, invented] },
-    [entries[0]!.text],
+    {
+      goal: "Tabs",
+      memory: [],
+      done: [],
+      open: [],
+      crew: [rule, rule, once, invented, later, standing],
+    },
+    [entries[0]!.text, later, standing],
   );
-  assert.deepEqual(draft.crew, [rule]);
+  assert.deepEqual(draft.crew, [rule, standing]);
 });
 
 it("keeps guest text and answers containing the agent's question out of owner quotes", () => {

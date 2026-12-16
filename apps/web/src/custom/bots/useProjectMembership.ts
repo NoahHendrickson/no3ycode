@@ -16,7 +16,9 @@ import {
   isForkCoordinatorThread,
   isForkProjectLead,
 } from "@t3tools/shared/forkBotTags";
-import { readThreadShells } from "~/state/entities";
+import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { readProject, readThreadShell, readThreadShells } from "~/state/entities";
 import { readEnvironment } from "~/state/environments";
 import { readEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
@@ -82,10 +84,19 @@ export function useProjectMembership() {
             readEnvironment(lead.environmentId)?.serverConfig?.environment.capabilities
               .forkLinkedWork !== true)),
     }));
+    const environment = readEnvironment(thread.environmentId);
+    const scratch = availableScratchWorkspaceRoot(
+      environment?.connection.phase,
+      environment?.serverConfig,
+    );
+    const project = readProject(scopeProjectRef(thread.environmentId, thread.projectId));
     const conversion: ContextMenuItem<MembershipAction>[] =
+      project &&
+      project.archivedAt == null &&
+      scratch !== null &&
+      project.workspaceRoot !== scratch &&
       canForkStartSprint(thread.source) &&
-      readEnvironment(thread.environmentId)?.serverConfig?.environment.capabilities
-        .forkThreadToSprint === true
+      environment?.serverConfig?.environment.capabilities.forkThreadToSprint === true
         ? [
             {
               id: "turn-into-sprint",
@@ -160,10 +171,10 @@ export function useProjectMembership() {
   }
   function pick(id: string, thread: EnvironmentThreadShell): id is MembershipAction {
     if (id === "turn-into-sprint") {
-      appAtomRegistry.set(sprintConversion, {
-        threadId: thread.id,
-        environmentId: thread.environmentId,
-      });
+      const ref = { threadId: thread.id, environmentId: thread.environmentId };
+      const current = readThreadShell(ref);
+      if (current && readProject(scopeProjectRef(current.environmentId, current.projectId)))
+        appAtomRegistry.set(sprintConversion, ref);
       return true;
     }
     if (!id.startsWith("project:") && id !== "remove-from-project" && id !== "add-to-project")

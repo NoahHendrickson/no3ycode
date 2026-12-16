@@ -23101,10 +23101,14 @@
   "c8882814660668f2": "Check the name and files.",
   "3c95841dbfb1c631": "Could not convert this thread.",
   "53e32d2d83da9d55": "Review and edit these files before saving. This thread will become the lead and work from its new notes directory.",
-  "9210d4764b20537f": "Use the text generation model to draft a plan, memory and standing instructions from this conversation. You can review everything before saving.",
+  "b69c9a4e64c440ab": [
+    "This thread’s model, ",
+    ["model"],
+    ", will draft a plan, memory and standing instructions in a separate request. Review them before saving. Nothing is added to the chat."
+  ],
+  "f18151fe17dc5403": "Draft files",
   "dd504d8756ec6cf0": "Reading history…",
   "6f4248d677daaf56": "Create and open",
-  "f18151fe17dc5403": "Draft files",
   "84ec3a4f442055df": ["New thread in ", ["name"]],
   "1dc340a570f2cc04": ["Could not confirm that the thread joined ", ["name"]],
   "c69e00ed1f6a149e": "Could not change the tile",

@@ -652,7 +652,11 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
           generateBranchName: () => Effect.die("unused"),
           generateReviewGuide: () => Effect.die("unused"),
           /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-          generateSprintDraft: () => Effect.die("unused"),
+          generateSprintDraft: (input) =>
+            Effect.sync(() => {
+              calls.push(input.modelSelection);
+              return { goal: "Draft", done: [], open: [], memory: [], crew: [] };
+            }),
           /* fork:end fork-thread-to-sprint */
           generateTranscriptionPostProcessing: () => Effect.die("unused"),
           generateThreadTitle: (input) =>
@@ -695,6 +699,14 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ),
       ),
     );
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    const draft = yield* service
+      .generateSprintDraft({ cwd: "/tmp", prompt: "Draft", modelSelection: selection, projectId })
+      .pipe(Effect.exit);
+    const available = primaryState === "ready" || primaryState === "pending";
+    expect(Exit.isSuccess(draft)).toBe(available);
+    expect(calls.splice(0)).toEqual(available ? [selection] : []);
+    /* fork:end fork-thread-to-sprint */
     const generated = yield* service
       .generateThreadTitle({
         cwd: "/tmp",

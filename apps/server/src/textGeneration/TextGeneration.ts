@@ -119,6 +119,13 @@ export const make = Effect.gen(function* () {
           (selected.status === "error" &&
             (!selected.installed || selected.auth.status === "unauthenticated"))));
     if (unusable || exhaustedUsageWindow(selected, now, selection.model)) {
+      /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+      if (operation === "generateSprintDraft")
+        return yield* new TextGenerationError({
+          operation,
+          detail: "The thread model is unavailable for drafting.",
+        });
+      /* fork:end fork-thread-to-sprint */
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.mapError(
           (cause) =>

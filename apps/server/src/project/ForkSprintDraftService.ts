@@ -6,12 +6,12 @@ import type {
   OrchestrationV2Run,
 } from "@t3tools/contracts";
 import { canForkStartSprint } from "@t3tools/shared/forkBotTags";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as ServerSettings from "../serverSettings.ts";
+import { ManagedProjectFolders } from "./ManagedProjectFolders.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import { threadHasUnfinishedWork } from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -41,8 +41,9 @@ const cancelledBeforeStart = (run: OrchestrationV2Run) =>
 const make = Effect.gen(function* () {
   const threads = yield* ThreadManagementService.ThreadManagementService;
   const projects = yield* ProjectService.ProjectService;
+  const fileSystem = yield* FileSystem.FileSystem;
   const fail = (reason: string) => (cause: unknown) => new ThreadWorkspaceError({ reason, cause });
-  const settings = yield* ServerSettings.ServerSettingsService;
+  const folders = yield* ManagedProjectFolders;
   const generation = yield* TextGeneration.TextGeneration;
   const inheritedEntries = Effect.fn("ForkSprintDraftService.inheritedEntries")(function* (
     thread: OrchestrationV2AppThread,
@@ -50,7 +51,11 @@ const make = Effect.gen(function* () {
     const segments: ReturnType<typeof sprintEntries>[] = [];
     const seen = new Set([thread.id]);
     let current = thread;
-    while (current.forkedFrom?.type === "run" && !seen.has(current.forkedFrom.threadId)) {
+    while (
+      current.forkedFrom?.type === "run" &&
+      current.lineage.sideChat !== true &&
+      !seen.has(current.forkedFrom.threadId)
+    ) {
       const { threadId, runId } = current.forkedFrom;
       seen.add(threadId);
       const source = yield* threads
@@ -92,8 +97,26 @@ const make = Effect.gen(function* () {
     const project = yield* projects
       .getById(thread.projectId)
       .pipe(Effect.mapError(fail("Could not read the folder.")));
-    if (Option.isNone(project))
-      return yield* new ThreadWorkspaceError({ reason: "Project drafting is unavailable." });
+    if (
+      Option.isNone(project) ||
+      project.value.archivedAt != null ||
+      project.value.deletedAt != null
+    )
+      return yield* new ThreadWorkspaceError({ reason: "The folder is unavailable." });
+    if (yield* folders.isScratchProject(thread.projectId))
+      return yield* new ThreadWorkspaceError({ reason: "Move this thread to a folder first." });
+    const isDirectory = (path: string) =>
+      fileSystem.stat(path).pipe(
+        Effect.map((info) => info.type === "Directory"),
+        Effect.orElseSucceed(() => false),
+      );
+    const cwd = (yield* isDirectory(project.value.workspaceRoot))
+      ? project.value.workspaceRoot
+      : thread.worktreePath && (yield* isDirectory(thread.worktreePath))
+        ? thread.worktreePath
+        : null;
+    if (!cwd)
+      return yield* new ThreadWorkspaceError({ reason: "The folder is missing on this machine." });
     const excluded = new Set(
       current.runs
         .filter((r) => r.status === "rolled_back" || cancelledBeforeStart(r))
@@ -106,24 +129,21 @@ const make = Effect.gen(function* () {
       ),
     );
     const ownerMessages = entries.filter((e) => e.source === "owner").map((e) => e.text);
-    const modelSelection = resolveProjectSettings(
-      yield* settings.getSettings.pipe(
-        Effect.mapError(fail("Could not read the text generation settings.")),
-      ),
-      thread.projectId,
-    ).settings.textGenerationModelSelection;
     let draft: ForkSprintDraft | undefined;
     for (const chunk of sprintChunks(entries)) {
-      const result: ForkSprintDraft = yield* generation
+      const result = yield* generation
         .generateSprintDraft({
-          cwd: project.value.workspaceRoot,
+          cwd,
           projectId: thread.projectId,
-          modelSelection,
+          modelSelection: thread.modelSelection,
           prompt: sprintPrompt(chunk, draft),
         })
         .pipe(
+          Effect.timeout("2 minutes"),
           Effect.mapError(
-            fail("Could not draft the project. Check the text generation model and try again."),
+            fail(
+              "Could not draft with this thread’s model. Check its availability or select another model in the thread.",
+            ),
           ),
         );
       draft = verifiedSprintDraft(result, ownerMessages);

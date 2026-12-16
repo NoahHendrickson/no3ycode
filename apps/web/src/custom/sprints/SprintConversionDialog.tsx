@@ -42,6 +42,7 @@ import {
   sprintConversion,
   sprintDraftFiles,
 } from "./sprintConversion";
+import { useForkThreadModel } from "../forkThreadModel";
 import { keepSprintTile } from "./sprintTileMaker";
 import { sprintWorkDefaults } from "./useCreateSprint";
 
@@ -69,11 +70,18 @@ function ConversionForm({
   const { scratchWorkspaceRootFor } = useScratchProject();
   const { environmentId, id: threadId } = thread;
   const root = scratchWorkspaceRootFor(environmentId);
+  const model = useForkThreadModel({
+    environmentId,
+    modelSelection: thread.modelSelection,
+    runtime: null,
+  });
   const [name, setName] = useState(thread.title);
-  const [draft, setDraft] = useState<{
+  const [edits, setEdits] = useState<Partial<ReturnType<typeof sprintDraftFiles>>>({});
+  const [generated, setGenerated] = useState<{
     revision: string;
     files: ReturnType<typeof sprintDraftFiles>;
   } | null>(null);
+  const draft = generated && { ...generated, files: { ...generated.files, ...edits } };
   const [pending, setPending] = useState<"draft" | "create" | null>(null);
   const [controller] = useState(() => new AbortController());
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +120,7 @@ function ConversionForm({
       );
       return;
     }
-    setDraft({
+    setGenerated({
       revision: result.value.revision,
       files: sprintDraftFiles(
         result.value.draft,
@@ -161,7 +169,7 @@ function ConversionForm({
           <DialogDescription>
             {draft
               ? gt`Review and edit these files before saving. This thread will become the lead and work from its new notes directory.`
-              : gt`Use the text generation model to draft a plan, memory and standing instructions from this conversation. You can review everything before saving.`}
+              : gt`This thread’s model, ${{ model: model.label }}, will draft a plan, memory and standing instructions in a separate request. Review them before saving. Nothing is added to the chat.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -184,9 +192,7 @@ function ConversionForm({
                     value={draft.files[path]}
                     rows={path === "PLAN.md" ? 7 : 3}
                     disabled={pending === "create"}
-                    onChange={(e) =>
-                      setDraft({ ...draft, files: { ...draft.files, [path]: e.target.value } })
-                    }
+                    onChange={(e) => setEdits({ ...edits, [path]: e.target.value })}
                   />
                 </div>
               ))}
@@ -203,6 +209,15 @@ function ConversionForm({
             disabled={pending === "create"}
             onClick={close}
           >{gt`Cancel`}</Button>
+          {draft && error && (
+            <Button
+              variant="outline"
+              disabled={!!pending || !title || !!warning}
+              onClick={draftNotes}
+            >
+              {gt`Draft files`}
+            </Button>
+          )}
           <Button
             disabled={!!pending || !title || !!warning}
             onClick={draft ? createLead : draftNotes}

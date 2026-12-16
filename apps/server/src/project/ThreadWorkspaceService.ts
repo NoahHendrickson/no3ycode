@@ -219,6 +219,11 @@ const make = Effect.gen(function* () {
         return yield* new ThreadWorkspaceError({
           reason: "The project notes directory is unavailable.",
         });
+      if (yield* managedFolders.isScratchProject(projectId))
+        return yield* new ThreadWorkspaceError({ reason: "Move this thread to a folder first." });
+      yield* managedFolders.ensureScratchProject.pipe(
+        Effect.mapError(fail("Could not open the project notes directory.")),
+      );
       const parent = path.join(root.value, "sprints");
       const cwd = path.join(parent, input.folder);
       const writeFailure = fail("Could not create the project files.");
