@@ -8,7 +8,9 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { projectFaviconResource, resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
+  coordinatorTilePath,
   decodeSprintTile,
+  decodeSprintTileChoices,
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
   type SprintFaviconTileKind,
@@ -180,12 +182,16 @@ async function tileFromFavicon(
   };
 }
 
-/** A coordinator uses the same artwork without creating a sprint or writing icon.json. */
-export async function repositoryTile(projectId: string, url: string) {
+/** Coordinators use the current folder artwork with their own art choice. */
+export async function repositoryTile(
+  projectId: string,
+  url: string,
+  markKind: SprintFaviconTileKind | undefined,
+) {
   if (isProjectFaviconFallbackUrl(url)) return null;
   const tile = await tileFromFavicon(
     { projectId, revision: projectFaviconRevision(url), url },
-    undefined,
+    markKind,
   );
   return tile?.kind === "monogram" ? null : tile;
 }
@@ -217,14 +223,15 @@ async function tileSource(
 async function makeSprintTile(
   files: TileFiles,
   source: FaviconSource | null,
-  markKind: SprintFaviconTileKind | undefined,
+  patch: SprintTileChoices,
 ): Promise<void> {
+  const { markKind } = patch;
   const tile = (source === null ? null : await tileFromFavicon(source, markKind)) ?? MONOGRAM;
   // Read again after the slow favicon work, so a fill or size picked meanwhile is not written over.
   const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   await files.write(
     SPRINT_TILE_FILE,
-    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale, markKind }),
+    JSON.stringify({ ...tile, fill: picks?.fill, markScale: picks?.markScale, ...patch }),
   );
   // Reading it refreshes the query every drawn tile watches.
   await files.read(SPRINT_TILE_FILE);
@@ -247,30 +254,48 @@ export async function keepSprintTile(
       : stored.kind !== "monogram" &&
         stored.source.projectId === source.projectId &&
         stored.source.revision === source.revision);
-  if (!current) await makeSprintTile(files, source, stored?.markKind);
+  if (!current) await makeSprintTile(files, source, { markKind: stored?.markKind });
 }
 
-/** Sets the owner's picks on the sprint's tile; a pick set to undefined goes back to the made one
-    (JSON drops it). A sprint with no readable tile yet gets a monogram, which is what it draws
-    already; the next refresh swaps in its favicon's art and keeps the picks. */
-export async function setSprintTileChoice(
+async function updateTileChoices(
+  files: TileFiles,
+  path: string,
+  decode: (text: string | null) => SprintTileChoices,
+  patch: SprintTileChoices,
+) {
+  const stored = decode(await files.read(path));
+  await files.write(path, JSON.stringify({ ...stored, ...patch }));
+  await files.read(path);
+}
+
+export function setCoordinatorTileChoices(
   registry: AtomRegistry.AtomRegistry,
   folder: HostFolder,
+  threadId: string,
   patch: SprintTileChoices,
-): Promise<void> {
-  const files = quietFolderFiles(registry, folder);
-  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE)) ?? MONOGRAM;
-  await files.write(SPRINT_TILE_FILE, JSON.stringify({ ...stored, ...patch }));
-  await files.read(SPRINT_TILE_FILE);
+) {
+  return updateTileChoices(
+    quietFolderFiles(registry, folder),
+    coordinatorTilePath(threadId),
+    decodeSprintTileChoices,
+    patch,
+  );
 }
 
-/** Makes the sprint's tile again from its favicon as `markKind` (undefined goes back to the guess),
-    and stores the pick with it. */
-export async function setSprintTileMarkKind(
+export async function setSprintTileChoices(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
-  markKind: SprintFaviconTileKind | undefined,
+  patch: SprintTileChoices,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  await makeSprintTile(files, await tileSource(registry, target), markKind);
+  // Clearing the art mode also rebuilds the stored image, this time with the automatic choice.
+  if ("markKind" in patch) {
+    return makeSprintTile(files, await tileSource(registry, target), patch);
+  }
+  return updateTileChoices(
+    files,
+    SPRINT_TILE_FILE,
+    (text) => decodeSprintTile(text) ?? MONOGRAM,
+    patch,
+  );
 }

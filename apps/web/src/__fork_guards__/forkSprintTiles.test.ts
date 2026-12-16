@@ -45,7 +45,8 @@ describe("fork guard: fork-sprint-tiles", () => {
     expect(row).toContain("sprintTile ??");
     expect(row).toContain("const titleLead =");
     expect(row).toContain("{titleLead}");
-    expect(header).toContain("<SprintTilePicker sprint={shell} />");
+    expect(header).toContain("<SprintHeaderTile sprint={shell} />");
+    expect(readSibling("../custom/sprints/SprintTilePicker.tsx")).toContain("<SprintTilePicker");
     expect(readSibling("../custom/sprints/SprintTile.tsx")).toContain(
       "SPRINT_HEADER_TILE_HEIGHT = 20",
     );
