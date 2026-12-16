@@ -116,7 +116,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     }
   });
 
-  it("lists coordinators in their own sidebar section, never in the thread groups", () => {
+  it("moves coordinators between their own section and the settled shelf", () => {
     const thread = (id: string, tags: ReadonlyArray<string>, archivedAt: string | null = null) => {
       const base = makeThreadFixture({ id: id as Thread["id"] });
       return { ...base, archivedAt, source: { ...base.source, tags } };
@@ -130,6 +130,27 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(filterSidebarV2VisibleThreads(threads, null, new Set()).map((row) => row.id)).toEqual([
       "plain",
     ]);
+    const settled = { ...coordinator, settledOverride: "settled" as const };
+    const restored = {
+      ...thread("restored", [FORK_COORDINATOR_TAG]),
+      settledOverride: "active" as const,
+    };
+    const isSettled = (row: Thread) => row.settledOverride === "settled";
+    const roster = (supported: boolean) => {
+      const classify = (row: Thread) => supported && isSettled(row);
+      return {
+        cards: listSidebarCoordinators([settled, restored], classify),
+        rows: filterSidebarV2VisibleThreads(
+          [settled, restored],
+          null,
+          new Set(),
+          undefined,
+          classify,
+        ),
+      };
+    };
+    expect(roster(false)).toEqual({ cards: [settled, restored], rows: [] });
+    expect(roster(true)).toEqual({ cards: [restored], rows: [settled] });
     // "Stop coordinating" drops the tag: it leaves the section and is back among the threads.
     const stopped = { ...coordinator, source: { ...coordinator.source, tags: [] } };
     expect(listSidebarCoordinators([plain, stopped])).toEqual([]);

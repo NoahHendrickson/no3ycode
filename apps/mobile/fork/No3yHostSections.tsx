@@ -10,6 +10,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { useGT } from "gt-react-native";
 import { memo, useState, type ComponentProps, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -318,15 +319,20 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly onOpen: (thread: EnvironmentThreadShell) => void;
   readonly onOpenThreads: (thread: EnvironmentThreadShell) => void;
   readonly onToggleTree: (thread: EnvironmentThreadShell) => void;
+  readonly settlementSupported: boolean;
+  readonly onSettle: (thread: EnvironmentThreadShell) => void;
   readonly onRename: (thread: EnvironmentThreadShell) => void;
   readonly onArchive: (thread: EnvironmentThreadShell) => void;
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
+  const gt = useGT();
   const { thread, counts, tree, pullRequest, morePullRequests } = props.item;
   const counted = countsLabel(counts);
   const hasTree = tree.branches.length > 0;
   const project = isSprintThread(thread.source);
+  const canSettle = !project && props.settlementSupported;
+  const settleLabel = gt({ context: "verb, thread action" })`Settle`;
   const selectedThreadKey = props.selectedThreadKey ?? (project ? props.lastThreadKey : null);
   const selected = scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey;
   const projectStatus = project ? liftedHostStatus(props.item) : null;
@@ -393,10 +399,12 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                   : { id: "tree", title: "Collapse threads", image: "chevron.up" },
               ]
             : []),
+          ...(canSettle ? [{ id: "settle", title: settleLabel, image: "checkmark" }] : []),
           ...NO3Y_HOST_MENU_ACTIONS,
         ]}
         onPressAction={({ nativeEvent }) => {
           if (nativeEvent.event === "tree") props.onToggleTree(thread);
+          if (nativeEvent.event === "settle" && canSettle) props.onSettle(thread);
           if (nativeEvent.event === "rename") props.onRename(thread);
           if (nativeEvent.event === "archive") props.onArchive(thread);
         }}
@@ -413,6 +421,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           accessibilityState={{ selected }}
           // Only coordinator branches are nested inside the host button.
           accessibilityActions={[
+            ...(canSettle ? [{ name: "settle", label: settleLabel }] : []),
             ...(hasTree && props.treeCollapsed !== null && !props.searchMatch
               ? [{ name: "tree", label: props.treeCollapsed ? "Show threads" : "Collapse threads" }]
               : []),
@@ -427,6 +436,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
               : []),
           ]}
           onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === "settle" && canSettle) props.onSettle(thread);
             if (nativeEvent.actionName === "tree") props.onToggleTree(thread);
             if (nativeEvent.actionName === "threads") props.onOpenThreads(thread);
             const branch = nativeEvent.actionName.startsWith("branch:")
