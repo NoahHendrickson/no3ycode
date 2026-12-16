@@ -7,11 +7,16 @@ import {
 } from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  AuthOrchestrationOperateScope,
+  type ContextMenuSource,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { shallow } from "zustand/shallow";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "~/contextMenuSource";
@@ -21,17 +26,23 @@ import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPre
 import { useNowAfter } from "~/hooks/useDeadline";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
-import { useProject } from "~/state/entities";
+import { useProject, useServerConfigs } from "~/state/entities";
+import { useEnvironmentScopeDenied } from "~/state/session";
+import { useClientSettings } from "~/hooks/useSettings";
+import { useSnoozeWakeClock } from "~/components/Sidebar.logic";
+import { useSnoozeGateNow } from "../useSnoozeGateNow";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadsOpenChild } from "../bots/botThreadsPanelStore";
 import { useBotThreadsPanelOpen } from "../bots/useBotWorkOwner";
-import { BotThreadRowTrailing } from "../bots/BotThreadRowActions";
+import { BotThreadRowTrailingView } from "../bots/BotThreadRowActions";
 import { ThreadRenameInput } from "~/components/sidebar/SidebarThreadRow";
-import { openSidebarThreadMenu, type ProjectChildActions } from "../sidebarActionsBridge";
+import { sidebarThreadActions } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadModel } from "../forkThreadModel";
 import {
+  PROJECT_ROW_OFFSET,
+  THREAD_TITLE_TYPE,
   threadCardRecedeStatus,
   threadCardTitleClassName,
   threadCardTitleRecedes,
@@ -63,7 +74,29 @@ export interface SprintListDetails {
   readonly childrenVisible: boolean;
 }
 
+export interface ProjectChildMenu {
+  readonly isPinned: boolean;
+  readonly isSettled: boolean;
+  readonly isSnoozed: boolean;
+  readonly settlement: boolean;
+  readonly snooze: boolean;
+  readonly setPinned: (pinned: boolean) => void;
+}
+
 interface ListProps {
+  readonly onContextMenu: (
+    ref: ScopedThreadRef,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+    row: ProjectChildMenu,
+  ) => void;
+  readonly rename: {
+    readonly key: string;
+    readonly title: string;
+    readonly onTitleChange: (title: string) => void;
+    readonly onCommit: (ref: ScopedThreadRef, title: string) => void;
+    readonly onCancel: () => void;
+  } | null;
   readonly activeProjectKey: string | null;
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
@@ -99,6 +132,7 @@ export function sprintThreadLists(
   previous: ReadonlyMap<string, number>,
   expiredThrough: number,
   panelChild: ScopedThreadRef | null = null,
+  renamingKey: string | null = null,
 ) {
   // A nested panel conversation is represented by its direct child under the project.
   let openKey = routeKey;
@@ -121,7 +155,6 @@ export function sprintThreadLists(
     }
   }
   const visibleUntil = new Map<string, number>();
-  const restored: string[] = [];
   let nextExpiry = Infinity;
   const lists = new Map<string, SprintThreadRow[]>();
   for (const sprint of sprints) lists.set(scopedThreadKey(refOf(sprint)), []);
@@ -135,10 +168,6 @@ export function sprintThreadLists(
     const key = scopedThreadKey(refOf(thread));
     const keep = key === openKey || sidebarV2StatusBucketForKind(kind) !== "idle";
     const pinned = choices[key] === "pinned";
-    if (choices[key] === "hidden") {
-      if (!keep) continue;
-      restored.push(key);
-    }
     // An open or busy row has no deadline. Leaving either state starts one full window.
     let until = Infinity;
     if (!keep) {
@@ -149,7 +178,7 @@ export function sprintThreadLists(
           ? deadlineAfter(IDLE_GRACE_MS)
           : (before ?? (completedAt ? Date.parse(completedAt) + IDLE_GRACE_MS : 0));
       if (until >= expiredThrough) nextExpiry = Math.min(nextExpiry, until + 1);
-      else if (!pinned) continue;
+      else if (!pinned && key !== renamingKey) continue;
     }
     visibleUntil.set(key, until);
     rows.push({ thread, topStatus, pinned });
@@ -159,7 +188,7 @@ export function sprintThreadLists(
       (b.latestUserMessageAt ?? b.updatedAt).localeCompare(a.latestUserMessageAt ?? a.updatedAt),
     );
   }
-  return { lists, visibleUntil, nextExpiry, restored };
+  return { lists, visibleUntil, nextExpiry };
 }
 
 export function SidebarV2SprintList(
@@ -190,7 +219,7 @@ export function SidebarV2SprintList(
   const panelOpen = useBotThreadsPanelOpen(owner ? refOf(owner) : null);
   const panelChild = useBotThreadsOpenChild(props.openThreadKey ?? "");
   const expiredThrough = useNowAfter(previous.nextExpiry);
-  const { lists, visibleUntil, nextExpiry, restored } = sprintThreadLists(
+  const { lists, visibleUntil, nextExpiry } = sprintThreadLists(
     props.sprints,
     props.threads,
     localVisits,
@@ -199,22 +228,17 @@ export function SidebarV2SprintList(
     previous.visibleUntil,
     expiredThrough,
     panelOpen ? panelChild : null,
+    props.rename?.key,
   );
   if (!shallow(previous.visibleUntil, visibleUntil) || previous.nextExpiry !== nextExpiry) {
     setPrevious({ visibleUntil, nextExpiry });
   }
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a wake clears the device's saved hide, including in other tabs
-  useEffect(() => {
-    if (restored.length === 0) return;
-    setChoices((current) => {
-      const next = { ...current };
-      for (const key of restored) if (next[key] === "hidden") delete next[key];
-      return next;
-    });
-  }, [restored, setChoices]);
   const choose: Choose = (key, pinned) => {
     setChoices((current) => {
-      const next = { ...current };
+      // Older clients also stored "hidden". Keep only pins on the next write.
+      const next = Object.fromEntries(
+        Object.entries(current).filter(([, value]) => value === "pinned"),
+      );
       if (pinned) next[key] = "pinned";
       else delete next[key];
       return next;
@@ -238,6 +262,8 @@ export function SidebarV2SprintList(
         revealRef={props.revealRef}
         activeProjectKey={props.activeProjectKey}
         activeThreadKey={props.activeThreadKey}
+        rename={props.rename}
+        onContextMenu={props.onContextMenu}
         onOpen={props.onOpen}
         renderPullRequest={props.renderPullRequest}
         renderSprint={props.renderSprint}
@@ -299,6 +325,7 @@ function SprintWithThreads(
           "flex flex-col",
           SIDEBAR_V2_CARD_ALIGNMENT.listGap,
           groupActive && threadRowOpenSurfaceClassName("card"),
+          // Match insetHover in sidebarV2RowPolicy and the nested radius in theme.custom.palettes.
           groupActive && "-mb-0.5 pb-0.5",
         )}
       >
@@ -314,6 +341,8 @@ function SprintWithThreads(
             rowSize={props.rowSize}
             revealRef={props.revealRef}
             activeThreadKey={active}
+            rename={props.rename}
+            onContextMenu={props.onContextMenu}
             onOpen={props.onOpen}
             renderPullRequest={props.renderPullRequest}
           />
@@ -355,6 +384,8 @@ function SprintChildren(
                 showProviderIcons={props.showProviderIcons}
                 groupActive={props.groupActive}
                 active={active}
+                rename={props.rename}
+                onContextMenu={props.onContextMenu}
                 onOpen={props.onOpen}
                 renderPullRequest={props.renderPullRequest}
               />
@@ -367,7 +398,10 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen" | "renderPullRequest"> &
+  props: Pick<
+    ListProps,
+    "rename" | "onContextMenu" | "compact" | "showProviderIcons" | "onOpen" | "renderPullRequest"
+  > &
     SprintThreadRow & {
       readonly choose: Choose;
       readonly groupActive: boolean;
@@ -389,8 +423,32 @@ function SprintChild(
   const machine = useThreadMachine(ref.environmentId);
   const pr = useThreadDisplayedPullRequest(ref.environmentId, thread);
   const prefetch = useThreadIntentPrefetch(ref);
-  const [editor, setEditor] = useState<{ title: string; save: (title: string) => void } | null>(
-    null,
+  const editor = props.rename?.key === key ? props.rename : null;
+  const capabilities = useServerConfigs().get(thread.environmentId)?.environment.capabilities;
+  const canTriage = !useEnvironmentScopeDenied(thread.environmentId, AuthOrchestrationOperateScope);
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const wakeClock = useSnoozeWakeClock([thread]);
+  const snoozeGateNow = useSnoozeGateNow(thread);
+  // Project children stay on the same card when snoozed or settled, so the two actions are independent.
+  const row: ProjectChildMenu = {
+    isPinned: props.pinned,
+    isSettled: thread.settledOverride === "settled",
+    isSnoozed: effectiveSnoozed(thread, { now: new Date(wakeClock).toISOString() }),
+    settlement: capabilities?.threadSettlement === true,
+    snooze: capabilities?.threadSnooze === true,
+    setPinned: (pinned) => props.choose(key, pinned),
+  };
+  const meta = props.compact ? null : (
+    <span
+      data-fork-thread-card-meta=""
+      className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
+    >
+      <ThreadCardProjectModel
+        projectTitle={project?.title ?? null}
+        projectTitleHidden={false}
+        modelLabel={model.label}
+      />
+    </span>
   );
   const hover = useSidebarRowHoverCard(
     {
@@ -409,11 +467,6 @@ function SprintChild(
     },
     editor !== null,
   );
-  const child: ProjectChildActions = {
-    pinned: props.pinned,
-    setPinned: (pinned) => props.choose(key, pinned),
-    rename: (save) => setEditor({ title: thread.title, save }),
-  };
   return (
     <div
       data-fork-thread-row=""
@@ -432,11 +485,11 @@ function SprintChild(
       onContextMenu={(event) => {
         if (event.target instanceof HTMLInputElement) return;
         event.preventDefault();
-        openSidebarThreadMenu(
+        props.onContextMenu(
           ref,
           { x: event.clientX, y: event.clientY },
-          child,
           contextMenuSourceOf(event),
+          row,
         );
       }}
       onKeyDown={openContextMenuFromKeyboard}
@@ -447,22 +500,33 @@ function SprintChild(
           "relative z-10 flex min-w-0 flex-1 items-center",
           SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
           SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-          props.topStatus ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd : "pe-2.5",
+          props.topStatus ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd : PROJECT_ROW_OFFSET.titleEnd,
           props.compact
             ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
             : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
         )}
       >
         {editor ? (
-          <ThreadRenameInput
-            title={editor.title}
-            onTitleChange={(title) => setEditor({ ...editor, title })}
-            onCommit={() => {
-              setEditor(null);
-              editor.save(editor.title);
-            }}
-            onCancel={() => setEditor(null)}
-          />
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 flex-col",
+              SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
+            )}
+          >
+            <span className="flex h-sidebar-18">
+              <ThreadRenameInput
+                className={cn(
+                  THREAD_TITLE_TYPE,
+                  "min-h-0 border border-input ring-0 focus:border-foreground focus:ring-0",
+                )}
+                title={editor.title}
+                onTitleChange={editor.onTitleChange}
+                onCommit={() => editor.onCommit(ref, editor.title)}
+                onCancel={editor.onCancel}
+              />
+            </span>
+            {meta}
+          </span>
         ) : (
           <button
             type="button"
@@ -489,18 +553,7 @@ function SprintChild(
               <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
                 {thread.title}
               </span>
-              {props.compact ? null : (
-                <span
-                  data-fork-thread-card-meta=""
-                  className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
-                >
-                  <ThreadCardProjectModel
-                    projectTitle={project?.title ?? null}
-                    projectTitleHidden={false}
-                    modelLabel={model.label}
-                  />
-                </span>
-              )}
+              {meta}
             </span>
             {machine ? (
               <span className="inline-flex shrink-0 @max-[4rem]/title:sr-only">
@@ -510,8 +563,35 @@ function SprintChild(
           </button>
         )}
         {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
-        <span className={cn("relative flex shrink-0 items-center", !props.pinned && "-ms-1.5")}>
-          <BotThreadRowTrailing thread={thread} projectChild={child} />
+        <span
+          className={cn(
+            "relative flex shrink-0 items-center",
+            !props.pinned && PROJECT_ROW_OFFSET.collapsedActions,
+          )}
+        >
+          <BotThreadRowTrailingView
+            layout="sidebar-row"
+            pinned={row.isPinned}
+            environmentId={thread.environmentId}
+            timestampFormat={timestampFormat}
+            actions={{
+              pin: !row.isPinned,
+              unpin: row.isPinned,
+              settle: canTriage && row.settlement && !row.isSettled,
+              unsettle: canTriage && row.settlement && row.isSettled,
+              snooze:
+                canTriage &&
+                row.snooze &&
+                !row.isSnoozed &&
+                canSnooze(thread, { now: snoozeGateNow }),
+              wake: canTriage && row.snooze && row.isSnoozed,
+            }}
+            onAction={(action) => {
+              if (action === "pin" || action === "unpin") row.setPinned(action === "pin");
+              else sidebarThreadActions()?.[action](ref);
+            }}
+            onSnooze={(preset) => sidebarThreadActions()?.snooze(ref, preset)}
+          />
         </span>
         {props.topStatus ? (
           <span

@@ -17,11 +17,11 @@ import type { SnoozePreset } from "~/components/Sidebar.snooze";
 import { useClientSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { useServerConfigs } from "~/state/entities";
-import { useEnvironmentScope, useEnvironmentScopeDenied } from "~/state/session";
+import { useEnvironmentScope } from "~/state/session";
 
 import { ProjectThreadSettings } from "../sprints/ProjectThreadSettings";
 import { AlarmClockOffIcon, Undo2Icon } from "../icons/lucide-hugeicons";
-import { type ProjectChildActions, sidebarThreadActions } from "../sidebarActionsBridge";
+import { sidebarThreadActions } from "../sidebarActionsBridge";
 import { SidebarV2IconButton } from "../SidebarV2IconButton";
 import { ThreadRowActionCell, ThreadRowPinnedMark } from "../ThreadRowActionCell";
 import {
@@ -35,74 +35,46 @@ import { useSnoozeGateNow } from "../useSnoozeGateNow";
 type BotThreadRowAction = Exclude<keyof ThreadRowActions, "snooze">;
 
 /** The live card's slot: the sidebar row's rules for `thread`, run through its handlers. */
-export function BotThreadRowTrailing(
-  props: {
-    readonly thread: EnvironmentThreadShell;
-  } & (
-    | { readonly time: string; readonly projectChild?: never }
-    | { readonly projectChild: ProjectChildActions; readonly time?: never }
-  ),
-) {
-  const { thread, projectChild } = props;
+export function BotThreadRowTrailing(props: {
+  readonly thread: EnvironmentThreadShell;
+  readonly time: string;
+}) {
+  const { thread } = props;
   const ref = scopeThreadRef(thread.environmentId, thread.id);
-  const canOperate = useEnvironmentScope(
-    projectChild ? null : thread.environmentId,
-    AuthOrchestrationOperateScope,
-  );
-  const triageDenied = useEnvironmentScopeDenied(
-    projectChild ? thread.environmentId : null,
-    AuthOrchestrationOperateScope,
-  );
+  const canOperate = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const capabilities = useServerConfigs().get(thread.environmentId)?.environment.capabilities;
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   // The sidebar's two clocks: its sections flip at a snooze's wake, its snooze gate when a queued
   // turn's grace ends.
   const wakeClockMs = useSnoozeWakeClock([thread]);
   const snoozeGateNow = useSnoozeGateNow(thread);
-  const settlementSupported = !triageDenied && capabilities?.threadSettlement === true;
-  const snoozeSupported = !triageDenied && capabilities?.threadSnooze === true;
-  const isPinned = projectChild?.pinned ?? thread.pinnedAt != null;
-  const snoozed =
-    snoozeSupported && effectiveSnoozed(thread, { now: new Date(wakeClockMs).toISOString() });
-  const canSnoozeNow = !snoozed && canSnooze(thread, { now: snoozeGateNow });
+  const settlementSupported = capabilities?.threadSettlement === true;
+  const snoozeSupported = capabilities?.threadSnooze === true;
+  const isPinned = thread.pinnedAt != null;
   const section = resolveThreadListSection({
-    // A project child stays on its card while snoozed. Wake replaces Snooze, leaving Settle available.
-    snoozed: !projectChild && snoozed,
+    snoozed:
+      snoozeSupported && effectiveSnoozed(thread, { now: new Date(wakeClockMs).toISOString() }),
     settled: settlementSupported && thread.settledOverride === "settled",
     pinned: isPinned,
   });
   return (
     <>
-      {projectChild ? null : <ProjectThreadSettings thread={thread} row />}
+      <ProjectThreadSettings thread={thread} row />
       <BotThreadRowTrailingView
-        time={props.time ?? null}
+        time={props.time}
         pinned={isPinned}
-        actions={{
-          ...resolveThreadRowActions({
-            variantAction: threadRowVariantAction(section),
-            canOperate: projectChild ? !triageDenied : canOperate,
-            settlementSupported,
-            snoozeSupported,
-            pinningSupported: capabilities?.threadPinning === true,
-            isPinned,
-            canSnoozeNow,
-          }),
-          ...(projectChild && {
-            pin: !isPinned,
-            unpin: isPinned,
-            snooze: snoozeSupported && canSnoozeNow,
-            wake: snoozed,
-          }),
-        }}
+        actions={resolveThreadRowActions({
+          variantAction: threadRowVariantAction(section),
+          canOperate,
+          settlementSupported,
+          snoozeSupported,
+          pinningSupported: capabilities?.threadPinning === true,
+          isPinned,
+          canSnoozeNow: canSnooze(thread, { now: snoozeGateNow }),
+        })}
         environmentId={thread.environmentId}
         timestampFormat={timestampFormat}
-        onAction={(action) => {
-          if (projectChild && (action === "pin" || action === "unpin")) {
-            projectChild.setPinned(action === "pin");
-          } else {
-            sidebarThreadActions()?.[action](ref);
-          }
-        }}
+        onAction={(action) => sidebarThreadActions()?.[action](ref)}
         onSnooze={(preset) => sidebarThreadActions()?.snooze(ref, preset)}
       />
     </>
@@ -112,7 +84,8 @@ export function BotThreadRowTrailing(
 /** @public — the slot as drawn, from plain props (Storybook draws it in the sprint card): the
     pinned glyph, then the time, which hover swaps for the actions. */
 export function BotThreadRowTrailingView(props: {
-  readonly time: string | null;
+  readonly layout?: "bot-card" | "sidebar-row";
+  readonly time?: string;
   readonly pinned: boolean;
   readonly actions: ThreadRowActions;
   readonly environmentId: EnvironmentId;
@@ -121,7 +94,7 @@ export function BotThreadRowTrailingView(props: {
   readonly onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
 }) {
   const { actions } = props;
-  const sidebar = props.time === null;
+  const sidebar = props.layout === "sidebar-row";
   const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);
   // Closing here, not just masking, keeps the menu from reopening when snooze returns.
   if (snoozeMenuOpenRaw && !actions.snooze) setSnoozeMenuOpen(false);

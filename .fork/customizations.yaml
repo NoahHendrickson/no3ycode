@@ -11901,7 +11901,6 @@
   tier: 4
   files:
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
-    - apps/web/src/custom/sidebarActionsBridge.ts
     - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/sidebarV2RowPolicy.ts
     - apps/web/src/theme.custom.inlet-menus.css

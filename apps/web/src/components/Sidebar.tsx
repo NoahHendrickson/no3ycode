@@ -230,9 +230,6 @@ import {
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
   registerSidebarThreadActions,
   /* fork:end fork-sprints */
-  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-  type ProjectChildActions,
-  /* fork:end fork-sprint-thread-list */
   registerSidebarThreadMenu,
 } from "../custom/sidebarActionsBridge";
 import { collapsedTabProjectForScope } from "../custom/collapsedThreadTabsModel";
@@ -372,6 +369,7 @@ import { SidebarV2ThreadCardSubtitle } from "~/custom/SidebarV2ThreadCardSubtitl
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "~/custom/sidebarV2CardAlignment";
 import { triggerModelName } from "~/custom/modelPickerDisplayName";
 import {
+  PROJECT_ROW_OFFSET,
   THREAD_TITLE_TYPE,
   threadCardTitleClassName,
   threadCardRecedeStatus,
@@ -415,7 +413,11 @@ import {
 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
 import { sprintChildRouteState, type SprintChildView } from "~/custom/sprints/sprintPanelState";
 /* fork:end fork-sprint-thread-split */
-import { SidebarV2SprintList, type SprintListDetails } from "~/custom/sprints/SidebarV2SprintList";
+import {
+  SidebarV2SprintList,
+  type SprintListDetails,
+  type ProjectChildMenu,
+} from "~/custom/sprints/SidebarV2SprintList";
 import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
 /* fork:end fork-sprint-thread-list */
 import {
@@ -1805,15 +1807,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const sprintTile =
     props.sprintList?.tile ??
     (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
+  const showCardStatus =
+    sprintTile === null || (!props.sprintList?.childrenVisible && topStatus !== null);
   /* fork:end fork-sprint-thread-list */
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
      The card's shape, resolved once. Projects and Coordinators rows (inListSection) keep the full
      card; sprints are listed only there (listSidebarSprints), so a thread card has no tile. */
-  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-  const showCardStatus =
-    sprintTile === null || (!props.sprintList?.childrenVisible && topStatus !== null);
-  /* fork:end fork-sprint-thread-list */
   const threadCard = props.inListSection !== true;
   const cardShape: CardShape = threadCard
     ? props.compact === true
@@ -2235,7 +2235,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               className={cn(
                 "flex shrink-0 items-center",
                 SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-                !showCardStatus && SIDEBAR_V2_TRAILING_OFFSET.cardStatus,
+                !showCardStatus && cardStatusClassName,
               )}
             >
               {/* fork:end sidebar-v2-card-rows */}
@@ -2285,7 +2285,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
                   className={cn(
                     SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-                    !showCardStatus && "-ms-1.5",
+                    !showCardStatus && PROJECT_ROW_OFFSET.collapsedActions,
                     isSwept && "hidden",
                   )}
                   onPin={rowActions.pin ? handlePinClick : null}
@@ -3614,7 +3614,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [renamingTitle, setRenamingTitle] = useState("");
   const renamingOriginalTitleRef = useRef("");
   const startThreadRename = useCallback(
-    (threadRef: ScopedThreadRef, title: string) => {
+    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+    (threadRef: ScopedThreadRef, title: string, projectChild = false) => {
+      /* fork:end fork-sprint-thread-list */
       if (!readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)) return;
       /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
       // Drafts are client-only until the first send; there is no server title
@@ -3624,7 +3626,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs
        The title edits in place on the card: a rename from the collapsed tabs opens
        the sidebar, and one for a card the list hides never starts a hidden editor. */
-      if (!threadByKeyRef.current.has(scopedThreadKey(threadRef))) return;
+      if (!projectChild && !threadByKeyRef.current.has(scopedThreadKey(threadRef))) return;
       if (!isMobile) setSidebarOpen(true);
       /* fork:end fork-collapsed-thread-tabs */
       setRenamingThreadKey(scopedThreadKey(threadRef));
@@ -3637,13 +3639,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-collapsed-thread-tabs */
   const cancelThreadRename = useCallback(() => setRenamingThreadKey(null), []);
   const commitThreadRename = useCallback(
-    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-    (
-      threadRef: ScopedThreadRef,
-      title: string,
-      originalTitle = renamingOriginalTitleRef.current,
-    ) => {
-      /* fork:end fork-sprint-thread-list */
+    (threadRef: ScopedThreadRef, title: string) => {
+      const originalTitle = renamingOriginalTitleRef.current;
       void (async () => {
         if (!readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)) return;
         const trimmed = title.trim();
@@ -4642,7 +4639,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       position: { x: number; y: number },
       source?: ContextMenuSource,
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-      child?: ProjectChildActions,
+      child?: ProjectChildMenu,
       /* fork:end fork-sprint-thread-list */
     ) => {
       void (async () => {
@@ -4721,14 +4718,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const configLoaded = serverConfigs.has(thread.environmentId);
         const isRegeneratingTitle = thread.titleRegeneration != null;
         /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-        const isSettled = child
-          ? thread.settledOverride === "settled"
-          : settledThreadKeysRef.current.has(threadKey);
-        const isSnoozed = child
-          ? effectiveSnoozed(thread, { now: new Date().toISOString() })
-          : snoozedThreadKeysRef.current.has(threadKey);
+        const { isSettled, isSnoozed, isPinned, settlement, snooze } = child ?? {
+          isSettled: settledThreadKeysRef.current.has(threadKey),
+          isSnoozed: snoozedThreadKeysRef.current.has(threadKey),
+          isPinned: thread.pinnedAt != null,
+          settlement: configLoaded,
+          snooze: configLoaded,
+        };
+        const stayOnThread = child !== undefined;
         /* fork:end fork-sprint-thread-list */
-        const isPinned = thread.pinnedAt != null;
         const snoozePresets = resolveSnoozePresets(
           new Date(),
           timestampFormat,
@@ -4746,19 +4744,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             [
-              /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-              ...(child
-                ? [
-                    child.pinned
-                      ? {
-                          id: "project-unpin" as const,
-                          label: gt`Unpin thread`,
-                          icon: "pin-off" as const,
-                        }
-                      : { id: "project-pin" as const, label: gt`Pin thread`, icon: "pin" as const },
-                  ]
-                : []),
-              /* fork:end fork-sprint-thread-list */
               ...buildThreadActionMenuItems({
                 canOperate: readEnvironmentScope(
                   threadRef.environmentId,
@@ -4804,25 +4789,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 supports: {
                   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-                  settlement: child
-                    ? serverConfigs.get(thread.environmentId)?.environment.capabilities
-                        .threadSettlement === true
-                    : configLoaded,
+                  settlement,
                   /* fork:end fork-sprint-thread-list */
                   autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(
                     threadRef.environmentId,
                   ),
                   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-                  snooze: child
-                    ? serverConfigs.get(thread.environmentId)?.environment.capabilities
-                        .threadSnooze === true
-                    : configLoaded,
-                  pinning: !child && configLoaded,
+                  snooze,
+                  pinning: !!child || configLoaded,
                   /* fork:end fork-sprint-thread-list */
                   titleRegeneration: configLoaded,
                 },
                 snoozePresets,
-              }),
+                /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+              }).map((item) =>
+                child && (item.id === "pin" || item.id === "unpin")
+                  ? {
+                      ...item,
+                      disabled: false,
+                      label: isPinned ? "Unpin from project" : "Pin in project",
+                    }
+                  : item,
+              ),
+              /* fork:end fork-sprint-thread-list */
               /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
               /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
               ...membership.items(
@@ -4848,8 +4837,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
         /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-        if (clicked.value === "project-pin" || clicked.value === "project-unpin") {
-          child?.setPinned(clicked.value === "project-pin");
+        // Local pins do not require the server's operate grant.
+        if (child && (clicked.value === "pin" || clicked.value === "unpin")) {
+          child.setPinned(clicked.value === "pin");
           return;
         }
         /* fork:end fork-sprint-thread-list */
@@ -4883,7 +4873,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   thread.environmentId,
                 );
           /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-          if (preset) attemptSnooze(threadRef, preset, { stayOnThread: !!child });
+          if (preset) attemptSnooze(threadRef, preset, { stayOnThread });
           /* fork:end fork-sprint-thread-list */
           return;
         }
@@ -4940,7 +4930,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "settle":
             /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-            attemptSettle(threadRef, { stayOnThread: !!child });
+            attemptSettle(threadRef, { stayOnThread });
             /* fork:end fork-sprint-thread-list */
             return;
           case "unsettle":
@@ -4995,8 +4985,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "rename":
             /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-            if (child) child.rename((title) => commitThreadRename(threadRef, title, thread.title));
-            else startThreadRename(threadRef, thread.title);
+            startThreadRename(threadRef, thread.title, !!child);
             /* fork:end fork-sprint-thread-list */
             return;
           case "share-guest":
@@ -5778,6 +5767,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           sprints={shownSprints}
           compact={compactCards}
           showProviderIcons={showSprintThreadProviders}
+          rename={
+            renamingThreadKey === null
+              ? null
+              : {
+                  key: renamingThreadKey,
+                  title: renamingTitle,
+                  onTitleChange: setRenamingTitle,
+                  onCommit: commitThreadRename,
+                  onCancel: cancelThreadRename,
+                }
+          }
+          onContextMenu={(ref, position, source, row) => {
+            clearSelection();
+            handleThreadContextMenu(ref, position, source, row);
+          }}
           foldedRows={
             sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
           }

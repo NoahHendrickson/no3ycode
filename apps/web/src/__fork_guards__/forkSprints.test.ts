@@ -259,7 +259,6 @@ Ship search
       Date.parse("2026-12-04T00:00:00Z"),
       { environmentId: nested.environmentId, threadId: nested.id },
     );
-    expect(panel.restored).toEqual(["environment-test:ask"]);
     expect(panel.lists.get("environment-test:sprint")?.[0]?.thread.id).toBe(asking.id);
     const sidebar = readSibling("../components/Sidebar.tsx");
     expect(sidebar).toMatch(/sidebar-v2-sprint-threads:v1",\s*false/);
@@ -273,8 +272,6 @@ Ship search
     expect(list).toContain("props.showProviderIcons ?");
     expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
     expect(list).toContain("insetHover: props.groupActive");
-    expect(list).toContain("<BotThreadRowTrailing thread={thread} projectChild={child}");
-    expect(list).toContain("props.topStatus ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd");
     expect(list).toContain("props.renderPullRequest(thread, pr)");
     expect(sidebar).toMatch(/renderPullRequest=\{[^]*?<SidebarThreadPullRequestBadge/);
     expect(list).toContain("<ThreadMachineLabel ");
@@ -311,7 +308,7 @@ Ship search
     expect(step(2_200_001, false)).toBeUndefined();
   });
 
-  it("keeps project pins and restores a hidden row on opening, activity, input or unread results", () => {
+  it("keeps pins and an active rename through idle expiry and ignores legacy hides", () => {
     const key = "environment-test:sprint-fix";
     const completedAt = "2026-12-13T10:00:00Z";
     const now = Date.parse(completedAt);
@@ -327,31 +324,32 @@ Ship search
       },
       lastVisitedAt: completedAt,
     };
-    const show = (thread: Thread, choice: "pinned" | "hidden" | null, open = false, elapsed = 0) =>
+    const show = (
+      thread: Thread,
+      choice: "pinned" | "hidden" | null,
+      editing = false,
+      elapsed = 0,
+    ) =>
       sprintThreadLists(
         [sprint],
         [thread],
         {},
-        open ? key : null,
+        null,
         choice ? { [key]: choice } : {},
         new Map(),
         now + elapsed,
+        null,
+        editing ? key : null,
       );
     expect(
       show(idle, "pinned", false, 900_000).lists.get("environment-test:sprint")?.[0],
     ).toMatchObject({ pinned: true });
     expect(show(idle, null, false, 900_000).visibleUntil.has(key)).toBe(false);
     expect(show(idle, null).visibleUntil.has(key)).toBe(true);
-    expect(show(idle, "hidden").visibleUntil.has(key)).toBe(false);
-    for (const result of [
-      show(idle, "hidden", true),
-      show({ ...idle, remoteWorking: true }, "hidden"),
-      show({ ...idle, hasPendingUserInput: true }, "hidden"),
-      show({ ...idle, lastVisitedAt: "2026-12-13T09:59:00Z" }, "hidden"),
-    ]) {
-      expect(result.restored).toEqual([key]);
-      expect(result.visibleUntil.has(key)).toBe(true);
-    }
+    expect(show(idle, "hidden").visibleUntil.has(key)).toBe(true);
+    const editing = show(idle, null, true, 900_000);
+    expect(editing.lists.get("environment-test:sprint")?.[0]?.thread).toBe(idle);
+    expect(editing.visibleUntil.get(key)).toBe(now + 600_000);
   });
 
   it("lists sprints in their own section, and nothing else there", () => {

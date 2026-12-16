@@ -149,6 +149,13 @@ export function threadRowSurfaceClassName(input: {
     (at the default 14px), named so the panel's 13px --text-sm remap cannot shrink them. */
 export const THREAD_TITLE_TYPE = "text-sidebar-row";
 
+// Clear the 6px trailingGap beside a collapsed action cell. Without a status the last glyph
+// uses the status axis, 10px from the edge (12px cardPad less the 2px optical correction).
+export const PROJECT_ROW_OFFSET = {
+  collapsedActions: "-ms-1.5",
+  titleEnd: "pe-2.5",
+} as const;
+
 /** A card title's colour and size. Hover restores a receded title, which is
     what keeps the dimming reading as depth rather than as a disabled row.
     Weight is Regular for every status (Figma 113:724 draws no medium titles);
