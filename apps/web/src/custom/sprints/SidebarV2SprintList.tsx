@@ -281,6 +281,7 @@ function SprintWithThreads(
   });
   return (
     <li
+      data-fork-status-section=""
       data-fork-sprint-group=""
       data-active={groupActive ? "" : undefined}
       className={cn("min-w-0 list-none", childrenVisible && props.hasNextProject && "mb-3")}
