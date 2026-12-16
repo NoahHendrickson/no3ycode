@@ -2,18 +2,8 @@
  * The pieces a compact thread card adds to its single line — see
  * `.fork/customizations.yaml#sidebar-v2-compact-cards`.
  *
- * A compact card is the full card's title line alone. What the repo line said
- * in words is reduced to marks that ride ahead of the trailing group: a cloud
- * when the agent runs on another machine, the terminal glyph, and the pull
- * request badge. The project, which the repo line names, leads the title as
- * its favicon instead (`SidebarV2CompactCardLead`). Names — project, branch,
- * model — are in the row's hover card, which every card already has.
- *
- * Laptop and the worktree/branch mark are not drawn: on one line a mark that
- * nearly every thread carries says nothing.
- *
- * Presentational only, with the PR badge and terminal glyph as slots, for the
- * same reason as `SidebarV2ThreadCardMeta`: no row state crosses the seam.
+ * The caller supplies a machine when several are saved. Otherwise keep the
+ * compact card's remote-only cloud. The hover card carries the full names.
  */
 import type { ReactNode } from "react";
 
@@ -24,6 +14,7 @@ import { SidebarV2ProjectFolderMark } from "./SidebarV2ThreadCardMeta";
 
 export interface SidebarV2ThreadCardCompactMarksProps {
   readonly isRemote: boolean;
+  readonly machineSlot?: ReactNode;
   /** Required slots, so a call site has to say `null` out loud — see
       `SidebarV2ThreadCardMetaProps.terminalSlot`. */
   readonly terminalSlot: ReactNode;
@@ -42,12 +33,13 @@ export function SidebarV2ThreadCardCompactMarks(props: SidebarV2ThreadCardCompac
       data-fork-thread-card-meta=""
       className="flex shrink-0 items-center gap-1.5 text-sidebar-meta text-muted-foreground"
     >
-      {props.isRemote ? (
-        <>
-          <span className="sr-only">Remote</span>
-          <CloudIcon aria-hidden className={MARK} />
-        </>
-      ) : null}
+      {props.machineSlot ??
+        (props.isRemote ? (
+          <>
+            <span className="sr-only">Remote</span>
+            <CloudIcon aria-hidden className={MARK} />
+          </>
+        ) : null)}
       {props.terminalSlot ?? null}
       {props.prSlot ?? null}
     </span>

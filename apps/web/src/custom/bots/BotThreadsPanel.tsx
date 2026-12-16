@@ -29,6 +29,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { SearchIcon } from "../icons/lucide-hugeicons";
 import { ListItem } from "../ListItem";
@@ -400,6 +401,7 @@ export function useBotThreadsRow(
     status: card.topStatus,
     seed: scopedThreadKey(ref),
     title: thread.title,
+    machine: <ThreadMachine tooltip machine={useThreadMachine(thread.environmentId)} />,
     modelPick: thread.source.forkModelPick,
     time,
     pullRequest: pullRequests[0] ?? null,
@@ -431,6 +433,7 @@ export function BotThreadsRowFrame(props: {
   readonly status: ComponentProps<typeof SidebarV2StatusMark>["status"];
   readonly seed: string;
   readonly title: string;
+  readonly machine?: ReactNode;
   readonly modelPick?: string | undefined;
   /** Relative time without " ago", as the row shows it. */
   readonly time: string;
@@ -480,10 +483,11 @@ export function BotThreadsRowFrame(props: {
         <span className="flex h-lh w-3 shrink-0 items-center justify-center text-sidebar-title">
           <SidebarV2StatusMark status={props.status} seed={props.seed} idle="dot" />
         </span>
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="@container/thread flex min-w-0 items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
+          {props.machine}
           {props.marks}
           {props.trailing ?? (
             <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">

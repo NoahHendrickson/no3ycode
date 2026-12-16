@@ -39,6 +39,7 @@ import { WorkLogBlock } from "~/components/chat/WorkLog";
 import { cn } from "~/lib/utils";
 import { serverEnvironment } from "~/state/server";
 import { useQuietThreadShell } from "~/state/entities";
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
 import { environmentThreadDetails } from "~/state/threads";
 
 import { useIsCoordinatorThread } from "./coordinator/useIsCoordinatorThread";
@@ -244,6 +245,10 @@ function ForkSubagentLine(props: {
 }) {
   const { member, open } = props;
   const trigger = useSideThreadTrigger();
+  const machine = useThreadMachine(
+    member.remote?.environmentId ?? props.environmentId,
+    member.remote?.label,
+  );
   const content = (
     <>
       <ForkSubagentLineMark
@@ -252,6 +257,7 @@ function ForkSubagentLine(props: {
         withStatus={props.withStatus === true}
       />
       {props.children}
+      {open && <ThreadMachine tooltip machine={machine} mode="icon" />}
       {member.startedAt ? (
         <span className="shrink-0 tabular-nums">
           {"· "}

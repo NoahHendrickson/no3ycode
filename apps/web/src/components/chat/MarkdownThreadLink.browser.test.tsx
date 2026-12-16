@@ -45,6 +45,9 @@ vi.mock(import("../../state/environments"), () => ({
     { environmentId: EnvironmentId.make("remote"), label: "Remote" },
     { environmentId: EnvironmentId.make("saved-vm"), label: "Saved VM" },
   ],
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  useEnvironmentMachines: () => new Map([[EnvironmentId.make("environment"), "laptop" as const]]),
+  /* fork:end fork-thread-machine */
   useConnectedEnvironmentIds: () => state.connected as never,
 }));
 vi.mock(import("../../state/peerLinks"), () => ({
@@ -130,6 +133,10 @@ it.each([{ legacy: false, encoded: false }])(
     );
     const link = screen.getByRole("link", { name: "Thread, Older essay" });
     await expect.element(link).toBeVisible();
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    await expect.element(link).toHaveAttribute("aria-description", "Here");
+    /* fork:end fork-thread-machine */
+
     await expect.element(screen.getByRole("img", { name: "Essays project icon" })).toBeVisible();
     await link.click();
     await vi.waitFor(() =>
@@ -188,6 +195,9 @@ it.for([{ name: "a machine only this environment links to", linkedId: "linked-vm
       </RegistryContext>,
     );
     const chip = screen.getByRole("button", { name: "Thread, Thread on fs-17" });
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    await expect.element(chip).toHaveAttribute("aria-description", "fs-17");
+    /* fork:end fork-thread-machine */
     await chip.click();
     const surface = linkedThreadSurface({
       viaEnvironmentId: environmentId,

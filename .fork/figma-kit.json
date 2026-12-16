@@ -302,7 +302,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "9363ed548083ffef",
+    "hash": "a99dbd57f6882083",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -400,13 +400,13 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "75a4aec26e3e8bb2",
+    "hash": "5a3bf084cbaa6b49",
     "node": "99:1032"
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "d8ffbf2af8d4e575",
+    "hash": "6d631ae0f934bd65",
     "node": null,
-    "reason": "Kit set 327:732's Thread link is still the neutral chip; the blue underlined link with the thread icon (owner, 2026-12-05 and 2026-12-06) needs the Kit bridge, since its text is Cinnabar"
+    "reason": "The kit's 327:732 covers status and provider capsules. It does not draw the underlined thread mention with its destination machine."
   },
   "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": {
     "hash": "b82ad6c866452318",
@@ -419,7 +419,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "975d1109c9ae3e02",
+    "hash": "b43eabbecc07c43b",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -435,9 +435,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "f2ddd9dd42855583",
+    "hash": "7956bcf2153d7d79",
     "node": null,
-    "reason": "The kit has no Threads search, filter or sort controls. Only the list's saved section folds changed."
+    "reason": "The kit draws the thread card at 563:9140, not the panel search and filter controls. Those controls are unchanged."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",

@@ -11802,6 +11802,39 @@
     - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/web/src/__fork_guards__/forkBots.test.ts
 
+- id: fork-thread-machine
+  intent: >
+    Web and desktop show the destination machine on thread rows and mentions when at least two
+    environments are saved, even when one is offline. Use the saved machine icon and show the
+    name where space permits. Keep compact sidebar project children on one line with the same
+    unboxed PR badge as regular threads. The PR opens independently of the thread.
+  tier: 4
+  files:
+    - apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx
+    - apps/web/src/custom/CollapsedThreadTabs.tsx
+    - apps/web/src/custom/ForkSubagentGroup.tsx
+    - apps/web/src/custom/ForkSubagentLinkChip.tsx
+    - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
+    - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
+    - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
+    - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+    - apps/web/src/custom/sprints/SprintPullRequests.tsx
+    - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/ThreadChipHoverCard.tsx
+    - apps/web/src/components/ThreadContextChip.tsx
+    - apps/web/src/components/chat/MarkdownThreadLink.tsx
+    - apps/web/src/components/chat/ThreadSubagentsPanel.tsx
+    - apps/web/src/components/chat/MarkdownThreadLink.browser.test.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+
 - id: fork-sprint-thread-list
   intent: >
     In the Projects list on web and desktop, Show threads is off by default and saved per device.

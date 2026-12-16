@@ -25,6 +25,7 @@ import { composerTargetKey, useComposerDraftStore } from "~/composerDraftStore";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "~/rightPanelLayout";
 import { useProject, useQuietThreadShell } from "~/state/entities";
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
 import { useEnvironment } from "~/state/environments";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
@@ -136,6 +137,7 @@ function ThreadSettingsContent({
   const lead = useQuietThreadShell(owner);
   const folder = useProject(scopeProjectRef(environmentId, projectId));
   const machine = useEnvironment(environmentId);
+  const indicator = useThreadMachine(environmentId);
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const update = useOrchestrationCommand(threadEnvironment.updateMetadata);
   const [name, setName] = useState<string | null>(null);
@@ -269,7 +271,13 @@ function ThreadSettingsContent({
         )}
       </div>
       <div className="px-3 py-2">
-        <Detail label={gt`Machine`}>{machine?.label ?? environmentId}</Detail>
+        <Detail label={gt`Machine`}>
+          {indicator ? (
+            <ThreadMachine tooltip machine={indicator} mode="name" />
+          ) : (
+            (machine?.label ?? environmentId)
+          )}
+        </Detail>
         <Detail label={gt`Folder`}>{folder?.title ?? projectId}</Detail>
         {thread.branch && <Detail label={gt`Branch`}>{thread.branch}</Detail>}
         <Detail label={gt`Worktree`}>{thread.worktreePath ?? gt`Main checkout`}</Detail>

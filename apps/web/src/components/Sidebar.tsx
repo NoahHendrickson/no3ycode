@@ -357,6 +357,9 @@ import {
 } from "./sidebar/routeReveal";
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
 import { SidebarV2ThreadCardSubtitle } from "~/custom/SidebarV2ThreadCardSubtitle";
@@ -1094,6 +1097,9 @@ type SidebarThreadRowProps = {
   currentEnvironmentId: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  showMachine: boolean;
+  /* fork:end fork-thread-machine */
   /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
      Upstream #17022 names a projectless thread's machine in place of its
      branch through scratchMachineLabel. The fork card's repo line is its own
@@ -1376,6 +1382,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : formatModelSlugName(thread.modelSelection.model);
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const machine =
+    props.showMachine && props.environmentLabel
+      ? { label: props.environmentLabel, kind: props.environmentMachine }
+      : null;
+  const machineSlot = machine && <ThreadMachine machine={machine} />;
+  /* fork:end fork-thread-machine */
 
   /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
   // Attribution is the port scanner's existing terminal→thread mapping — the
@@ -1593,6 +1606,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const rowShape = threadRowShape({ variant, compact: props.compact === true });
   /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    machine && "@container/thread",
+    /* fork:end fork-thread-machine */
+
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
@@ -1887,6 +1904,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           role="button"
           tabIndex={0}
           aria-label={accessibility.label}
+          /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+          aria-description={machine?.label}
+          /* fork:end fork-thread-machine */
+
           aria-current={accessibility.current}
           data-testid="sidebar-row-slim"
           /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
@@ -1944,6 +1965,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {draftIndicator}
           {title}
           {pinIndicator}
+          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+          <ThreadMachine machine={machine} mode="icon" />
+          {/* fork:end fork-thread-machine */}
           {terminalStatusIcon}
           {isRegeneratingTitle ? (
             <span role="status" className="sr-only">
@@ -2082,6 +2106,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         role="button"
         tabIndex={0}
         aria-label={accessibility.label}
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        aria-description={machine?.label}
+        /* fork:end fork-thread-machine */
         aria-current={accessibility.current}
         data-testid="sidebar-row-card"
         /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
@@ -2190,6 +2217,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {props.compact === true || threadCard ? (
                 <SidebarV2ThreadCardCompactMarks
                   isRemote={isRemote}
+                  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+                  machineSlot={machineSlot}
+                  /* fork:end fork-thread-machine */
+
                   terminalSlot={terminalStatusIcon}
                   prSlot={prBadge}
                 />
@@ -2335,6 +2366,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               modelLabel={cardModelName}
               /* fork:end sidebar-v2-card-rows */
               isRemote={isRemote}
+              /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+              machineSlot={machineSlot}
+              /* fork:end fork-thread-machine */
             />
             /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
           )}
@@ -5439,6 +5473,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         currentEnvironmentId={primaryEnvironmentId}
         environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
         environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        showMachine={environmentLabelById.size > 1}
+        /* fork:end fork-thread-machine */
+
         project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
         projectIconFallbacks={projectIconFallbacksByKey.get(
           `${thread.environmentId}:${thread.projectId}`,

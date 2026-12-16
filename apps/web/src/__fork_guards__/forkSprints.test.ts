@@ -215,6 +215,11 @@ describe("fork guard: fork-sprints", () => {
     expect(list).toContain("props.showProviderIcons ?");
     expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
     expect(list).toContain("insetHover: props.groupActive");
+    expect(list).toContain("<ThreadPullRequestBadgeControl");
+    expect(list).toContain("useThreadDisplayedPullRequest(ref.environmentId, thread)");
+    expect(list).toContain("useThreadMachine(ref.environmentId)");
+    expect(list).toContain("<ThreadMachine machine={machine} />");
+    expect(sidebar).toContain("showMachine={environmentLabelById.size > 1}");
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {

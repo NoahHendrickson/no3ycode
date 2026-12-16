@@ -14,6 +14,14 @@ import { useGT } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { shallow } from "zustand/shallow";
 
+import {
+  ThreadPullRequestBadgeControl,
+  useThreadDisplayedPullRequest,
+} from "~/components/ThreadStatusIndicators";
+import { InlineButton } from "~/components/ui/button";
+import { useOpenPrLink } from "~/lib/openPullRequestLink";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { ThreadMachine, useThreadMachine } from "../ThreadMachine";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { useNowAfter } from "~/hooks/useDeadline";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -380,9 +388,25 @@ function SprintChild(
     isSelected: false,
   });
   const key = scopedThreadKey(ref);
+  const machine = useThreadMachine(ref.environmentId);
+  const pr = useThreadDisplayedPullRequest(ref.environmentId, thread);
+  const openPr = useOpenPrLink();
   const prefetch = useThreadIntentPrefetch(ref);
   const hover = useSidebarRowHoverCard(
-    { render: () => thread.title, onOpenSplitPair: props.groupActive },
+    {
+      render: () =>
+        machine ? (
+          <>
+            {thread.title}
+            <div className="flex text-sidebar-label">
+              <ThreadMachine machine={machine} mode="name" />
+            </div>
+          </>
+        ) : (
+          thread.title
+        ),
+      onOpenSplitPair: props.groupActive,
+    },
     false,
   );
   return (
@@ -397,6 +421,7 @@ function SprintChild(
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
         "flex items-center",
+        machine && "@container/thread",
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
       onContextMenu={(event) => {
@@ -454,7 +479,34 @@ function SprintChild(
               </span>
             )}
           </span>
+          <ThreadMachine machine={machine} />
         </button>
+        {pr.badge || pr.number !== undefined ? (
+          <ThreadPullRequestBadgeControl
+            render={
+              <InlineButton
+                // oxlint-disable-next-line shadcn/no-restyle -- match the sidebar card's PR number
+                className="relative flex shrink-0 items-center gap-1 [&>span]:text-sidebar-meta"
+                data-fork-sidebar-pr-badge
+              />
+            }
+            badge={pr.badge}
+            environmentId={thread.environmentId}
+            projectId={thread.projectId}
+            pullRequests={thread.pullRequests}
+            number={pr.number}
+            url={pr.url}
+            status={pr.status}
+            onOpenList={() => {
+              useRightPanelStore.getState().open(ref, "pull-requests");
+              props.onOpen(ref);
+            }}
+            onOpenPullRequest={(event, target) => {
+              const url = target ?? pr.url;
+              if (url && openPr(event, url, ref)) props.onOpen(ref);
+            }}
+          />
+        ) : null}
         {props.pinned ? (
           <span className="relative inline-flex shrink-0">
             <ThreadRowPinnedMark onUnpin={() => props.choose(key, null)} />

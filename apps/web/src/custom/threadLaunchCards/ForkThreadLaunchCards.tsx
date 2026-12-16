@@ -18,6 +18,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadRowChips } from "../bots/BotThreadRowChips";
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
 import { useForkThreadProvider } from "../forkThreadModel";
 import { ForkThreadNextSteps } from "../nextSteps/ForkNextSteps";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
@@ -116,7 +117,10 @@ function useForkThreadRowModel(
       selected: split?.childKey === threadKey,
       mark:
         thread === null ? (
-          <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
+          <>
+            <ForkThreadRowMark provider={null} status={status} seed={threadKey} />
+            <MissingThreadMachine threadRef={threadRef} />
+          </>
         ) : (
           <ThreadMark thread={thread} status={status} seed={threadKey} />
         ),
@@ -162,6 +166,10 @@ export function useForkThreadRowStatus(thread: EnvironmentThreadShell | null, th
       });
 }
 
+function MissingThreadMachine({ threadRef }: { threadRef: ScopedThreadRef }) {
+  return <ThreadMachine tooltip machine={useThreadMachine(threadRef.environmentId)} />;
+}
+
 /** The provider the thread runs on, ahead of its name, wearing the thread's status; the status
     alone until the provider is known. */
 export function ThreadMark(props: {
@@ -170,11 +178,14 @@ export function ThreadMark(props: {
   readonly seed: string;
 }) {
   return (
-    <ForkThreadRowMark
-      provider={useForkThreadProvider(props.thread)}
-      status={props.status}
-      seed={props.seed}
-    />
+    <>
+      <ForkThreadRowMark
+        provider={useForkThreadProvider(props.thread)}
+        status={props.status}
+        seed={props.seed}
+      />
+      <ThreadMachine tooltip machine={useThreadMachine(props.thread.environmentId)} />
+    </>
   );
 }
 
@@ -274,7 +285,11 @@ function MergeStripLine(props: {
 
 /** One item of a row list: a thread's row, or a card, 4px (with the list's gap-px) above the next. */
 function RowItem(props: { readonly card?: boolean; readonly children: ReactNode }) {
-  return <li className={props.card ? "not-last:pb-0.75" : "ps-2 pe-1"}>{props.children}</li>;
+  return (
+    <li className={props.card ? "not-last:pb-0.75" : "@container/thread ps-2 pe-1"}>
+      {props.children}
+    </li>
+  );
 }
 
 /** A launch's thread row; a placeholder while the launch is pending. */

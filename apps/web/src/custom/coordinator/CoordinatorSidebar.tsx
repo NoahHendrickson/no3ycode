@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   useDescendantSubagentShells,
@@ -159,6 +160,7 @@ function ActiveAgent({
     request === "approval" ? gt`Needs approval` : request ? gt`Needs input` : gt`Working`;
   const provider = subagent?.providerInstanceId ?? childShell?.providerInstanceId;
   const remote = row.remote;
+  const machine = useThreadMachine(remote?.environmentId ?? parent.environmentId, remote?.label);
   const open = () => {
     const panel = useRightPanelStore.getState();
     if (remote)
@@ -174,7 +176,8 @@ function ActiveAgent({
         size="xs"
         className="w-full justify-start pointer-coarse:after:hidden"
         onClick={open}
-        title={title}
+        title={machine ? `${title} · ${machine.label}` : title}
+        aria-description={machine?.label}
         aria-label={`${title} · ${status}`}
       >
         <SidebarV2StatusBadge
@@ -202,6 +205,7 @@ function ActiveAgent({
           />
         </SidebarV2StatusBadge>
         <span className="ms-1 truncate text-sidebar-label font-normal opacity-75">{title}</span>
+        <ThreadMachine machine={machine} mode="icon" />
       </Button>
     </li>
   );

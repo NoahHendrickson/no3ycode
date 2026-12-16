@@ -21,6 +21,9 @@ import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
 import { ContextChip, ContextChipLabel } from "../ContextChip";
 import { UnresolvedChip } from "../contextChipParts";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
 import { ThreadContextChip } from "../ThreadContextChip";
 /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
 import { ForkSubagentLinkChip, useForkThreadLinkShape } from "../../custom/ForkSubagentLinkChip";
@@ -55,6 +58,9 @@ export function MarkdownThreadLink(props: {
     connected || writtenRef.environmentId === props.environmentId ? null : props.environmentId,
     writtenRef.environmentId,
   ).get(writtenRef.environmentId);
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const machine = useThreadMachine(writtenRef.environmentId, linkedLabel);
+  /* fork:end fork-thread-machine */
   // A shell cached from an earlier connection does not make the thread open there now.
   const linked =
     resolveLinkedThreadOpen({
@@ -124,10 +130,16 @@ export function MarkdownThreadLink(props: {
               />
             }
             aria-label={gt`Thread, ${{ title }}`}
+            /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+            aria-description={machine?.label}
+            /* fork:end fork-thread-machine */
             data-markdown-copy={formatHostedThreadLink(writtenRef, title, configuredHostedAppUrl())}
           >
             <MessagesSquareIcon />
             <ContextChipLabel>{title}</ContextChipLabel>
+            {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+            <ThreadMachine machine={machine} mode="icon" />
+            {/* fork:end fork-thread-machine */}
           </ContextChip>
         }
         label={gt`Read the thread on ${{ label: linkedLabel }}`}
