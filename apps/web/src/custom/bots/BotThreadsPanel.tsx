@@ -8,13 +8,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { PanelAnimationDurationMs } from "@t3tools/contracts/settings";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  type ComponentProps,
-  type MouseEvent,
-  type ReactNode,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, useSyncExternalStore } from "react";
 
 import { PreviewPanelShell } from "~/components/preview/PreviewPanelShell";
 import { RightPanelSheet } from "~/components/RightPanelSheet";
@@ -45,12 +39,19 @@ import {
   SidebarV2StatusSectionHeader,
 } from "../SidebarV2StatusSectionHeader";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
+import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { openSidebarThreadMenu } from "../sidebarActionsBridge";
 import { StagePanelCloseButton } from "../stageColumns/StagePanelCloseButton";
 import { useBotThreadRowChips } from "./BotThreadRowChips";
 import { BotThreadsPanelControls } from "./BotThreadsPanelControls";
-import { type BotWorkGroupKey, type BotWorkRow, filterBotWork, groupBotWork } from "./botWork";
+import {
+  BOT_WORK_GROUPS,
+  type BotWorkGroupKey,
+  type BotWorkRow,
+  filterBotWork,
+  groupBotWork,
+} from "./botWork";
 import {
   closeBotThreadsPanel,
   EMPTY_BOT_THREADS_VIEW,
@@ -183,7 +184,10 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
   const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const sort = useBotThreadsPanelStore((state) => state.sort);
   const view = useBotThreadsViewStore((state) => state.byBotKey[botKey]) ?? EMPTY_BOT_THREADS_VIEW;
-  const [folded, setFolded] = useState<ReadonlySet<BotWorkGroupKey>>(() => new Set());
+  const [folded, toggleFolded] = useSidebarV2CollapsedKeys(
+    `t3code:fork:bot-threads-folded:v1:${botKey}`,
+    (key): key is BotWorkGroupKey => BOT_WORK_GROUPS.some((group) => group.key === key),
+  );
   const all = groupBotWork(
     threads,
     { environmentId: botRef.environmentId, threadId: botRef.threadId },
@@ -205,12 +209,7 @@ export function useBotThreadsListing(botRef: ScopedThreadRef) {
     all,
     groups: filterBotWork(all, view),
     folded,
-    toggleFolded: (key: BotWorkGroupKey) =>
-      setFolded((previous) => {
-        const next = new Set(previous);
-        if (!next.delete(key)) next.add(key);
-        return next;
-      }),
+    toggleFolded,
     /** The projects its work is in, for the filter. */
     projects: projects
       .filter((project) => projectIds.has(`${project.environmentId}:${project.id}`))
