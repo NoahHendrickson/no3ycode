@@ -5,6 +5,10 @@ import {
   type ThreadId,
   type ThreadWorkspaceDestination,
 } from "@t3tools/contracts";
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import { type ForkCreateSprintInput, oversizedSprintNote } from "@t3tools/contracts";
+import { sprintConversionRefusal } from "../orchestration-v2/Orchestrator.ts";
+/* fork:end fork-thread-to-sprint */
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
@@ -56,6 +60,11 @@ const workspaceFailure = (fallback: string) => (cause: unknown) =>
 export class ThreadWorkspaceService extends Context.Service<
   ThreadWorkspaceService,
   {
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    readonly createSprint: (
+      input: ForkCreateSprintInput,
+    ) => Effect.Effect<{ cwd: string }, ThreadWorkspaceError>;
+    /* fork:end fork-thread-to-sprint */
     readonly moveWorkspace: (input: {
       readonly threadId: ThreadId;
       readonly target: ThreadWorkspaceDestination;
@@ -186,6 +195,79 @@ const make = Effect.gen(function* () {
   });
 
   const moves = yield* KeyedLock.make<ThreadId>();
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  const createSprint: ThreadWorkspaceService["Service"]["createSprint"] = Effect.fn(
+    "ThreadWorkspaceService.createSprint",
+  )(
+    function* (input) {
+      const { threadId, projectId, title, files, revision } = input;
+      const records = yield* threads
+        .getThreadRecords(threadId, ["runs", "runtimeRequests"], { turnItemTypes: [] })
+        .pipe(Effect.mapError(fail("Could not read the conversation.")));
+      const { thread } = records;
+      const refusal = sprintConversionRefusal(records, input);
+      if (refusal) return yield* new ThreadWorkspaceError({ reason: refusal });
+      if (
+        new Set(files.map((f) => f.relativePath)).size !== files.length ||
+        oversizedSprintNote(files)
+      )
+        return yield* new ThreadWorkspaceError({
+          reason: "Check the project files and keep each draft under 8 KB.",
+        });
+      const root = yield* managedFolders.scratchRoot;
+      if (Option.isNone(root))
+        return yield* new ThreadWorkspaceError({
+          reason: "The project notes directory is unavailable.",
+        });
+      if (yield* managedFolders.isScratchProject(projectId))
+        return yield* new ThreadWorkspaceError({ reason: "Move this thread to a folder first." });
+      yield* managedFolders.ensureScratchProject.pipe(
+        Effect.mapError(fail("Could not open the project notes directory.")),
+      );
+      const parent = path.join(root.value, "sprints");
+      const cwd = path.join(parent, input.folder);
+      const writeFailure = fail("Could not create the project files.");
+      const commandId = CommandId.make(`sprint:${yield* randomId}`);
+      yield* fileSystem
+        .makeDirectory(parent, { recursive: true })
+        .pipe(Effect.mapError(writeFailure));
+      yield* Effect.uninterruptible(
+        Effect.gen(function* () {
+          // Exclusive creation keeps a retry or another client from overwriting an existing lead.
+          yield* fileSystem.makeDirectory(cwd).pipe(Effect.mapError(writeFailure));
+          yield* Effect.gen(function* () {
+            for (const file of files) {
+              const target = path.join(cwd, file.relativePath);
+              yield* fileSystem
+                .makeDirectory(path.dirname(target), { recursive: true })
+                .pipe(Effect.mapError(writeFailure));
+              yield* fileSystem
+                .writeFileString(target, file.contents)
+                .pipe(Effect.mapError(writeFailure));
+            }
+            yield* threads
+              .dispatch({
+                type: "thread.workspace.move",
+                commandId,
+                threadId,
+                projectId,
+                expectedProjectId: projectId,
+                expectedWorktreePath: thread.worktreePath,
+                worktreePath: cwd,
+                sprint: { title, revision },
+              })
+              .pipe(Effect.mapError(workspaceFailure("Could not convert this thread.")));
+          }).pipe(
+            Effect.onError(() => fileSystem.remove(cwd, { recursive: true }).pipe(Effect.ignore)),
+          );
+        }),
+      );
+      return { cwd };
+    },
+    (effect, input) => moves.withLock(input.threadId, effect),
+  );
+
+  /* fork:end fork-thread-to-sprint */
   const moveWorkspace: ThreadWorkspaceService["Service"]["moveWorkspace"] = Effect.fn(
     "ThreadWorkspaceService.moveWorkspace",
   )(
@@ -391,7 +473,9 @@ const make = Effect.gen(function* () {
     (effect, input) => moves.withLock(input.threadId, effect),
   );
 
-  return ThreadWorkspaceService.of({ promote, moveWorkspace });
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  return ThreadWorkspaceService.of({ promote, moveWorkspace, createSprint });
+  /* fork:end fork-thread-to-sprint */
 });
 
 export const layer = Layer.effect(ThreadWorkspaceService, make);

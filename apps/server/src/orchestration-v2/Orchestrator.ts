@@ -253,6 +253,14 @@ import { newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import {
+  canForkStartSprint,
+  sprintRevision,
+  FORK_SPRINT_TAG,
+  FORK_BOT_THREAD_TAG,
+} from "@t3tools/shared/forkBotTags";
+/* fork:end fork-thread-to-sprint */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
@@ -736,6 +744,19 @@ function wakeWorkStartedAt(
 
 const threadPullRequestLinksEqual = Schema.toEquivalence(Schema.NullOr(ThreadLinkedPullRequest));
 
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+export function sprintConversionRefusal(
+  records: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "runtimeRequests">,
+  expected: { readonly projectId: ProjectId; readonly revision: string },
+) {
+  return !canForkStartSprint(records.thread) ||
+    records.thread.projectId !== expected.projectId ||
+    sprintRevision(records.thread, records.runs) !== expected.revision ||
+    threadHasUnfinishedWork(records)
+    ? "This thread changed. Review a new draft before creating a project."
+    : null;
+}
+/* fork:end fork-thread-to-sprint */
 /** Unfinished runs (including queued) or open requests block moving a thread to another project. */
 export function threadHasUnfinishedWork(records: {
   readonly runs: ReadonlyArray<{ readonly status: string }>;
@@ -5361,6 +5382,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const records = yield* loadProjectionForCommand(command, ["runs", "runtimeRequests"], {
         turnItemTypes: [],
       });
+      /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+      if (command.sprint) {
+        const refusal = sprintConversionRefusal(records, {
+          projectId: command.projectId,
+          revision: command.sprint.revision,
+        });
+        if (refusal) return yield* reject(refusal);
+      }
+      /* fork:end fork-thread-to-sprint */
       const blocker = yield* getWorkspaceMoveBlocker(records);
       if (blocker !== null) {
         return yield* reject(
@@ -5863,6 +5893,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ...thread,
             projectId: command.projectId,
             worktreePath: command.worktreePath,
+            /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+            ...(command.sprint
+              ? {
+                  title: command.sprint.title,
+                  titleRegeneration: null,
+                  settledOverride: null,
+                  titleRenamed: true,
+                  tags: [...(thread.tags ?? []), FORK_SPRINT_TAG, FORK_BOT_THREAD_TAG],
+                  settledAt: null,
+                  snoozedAt: null,
+                  snoozedUntil: null,
+                }
+              : {}),
+            /* fork:end fork-thread-to-sprint */
             ...(workspaceChanged ? { branch: null, branchPullRequest: null, updatedAt: now } : {}),
           };
         case "thread.metadata.update": {

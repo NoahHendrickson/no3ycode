@@ -23,6 +23,9 @@ import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog"
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import { SprintConversionDialog } from "../custom/sprints/SprintConversionDialog";
+/* fork:end fork-thread-to-sprint */
 import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
@@ -241,6 +244,9 @@ function RootRouteBranch() {
       <ForkDictationHotkeyHost />
       {/* fork:end fork-local-dictation */}
       <ThreadHandoffDialogHost />
+      {/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */}
+      <SprintConversionDialog />
+      {/* fork:end fork-thread-to-sprint */}
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
