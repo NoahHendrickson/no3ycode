@@ -436,9 +436,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "8090e38f78f50be6",
+    "hash": "3eb67126efcedd9a",
     "node": null,
-    "reason": "The kit has no Threads search, filter or sort controls. The shared panel now takes its visibility from the chat."
+    "reason": "The kit has no Threads search, filter or sort controls. The shared panel now remembers section folds and uses the visibility supplied by the chat."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",
