@@ -404,6 +404,9 @@ import {
 /* fork:end fork-sprints-grid */
 /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
 /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+/* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
+import { sprintChildRouteState, type SprintChildView } from "~/custom/sprints/sprintPanelState";
+/* fork:end fork-sprint-thread-split */
 import { SidebarV2SprintList, type SprintListDetails } from "~/custom/sprints/SidebarV2SprintList";
 import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
 /* fork:end fork-sprint-thread-list */
@@ -3475,9 +3478,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   /* fork:end fork-bot-work-threads */
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-  const openSprintChild = useStableCallback((ref: ScopedThreadRef) => {
+  const openSprintChild = useStableCallback((ref: ScopedThreadRef, view: SprintChildView) => {
     openBotWorkOnPick(ref);
-    return navigateToThread(ref, { state: { forkSprintChild: scopedThreadKey(ref) } });
+    return navigateToThread(ref, {
+      state: sprintChildRouteState(ref, view),
+    });
   });
   /* fork:end fork-sprint-thread-split */
   /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
@@ -4989,7 +4994,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   useEffect(
     () =>
       registerSidebarThreadActions({
-        openSprintChild,
+        openSprintChild: (ref) => openSprintChild(ref, "split"),
         pin: attemptPin,
         unpin: attemptUnpin,
         // A card's thread is off this list, so there is no next card to move on to: stay on it.
@@ -5647,7 +5652,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-          onOpen={openSprintChild}
+          onOpen={(ref) => openSprintChild(ref, "full")}
           /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />
