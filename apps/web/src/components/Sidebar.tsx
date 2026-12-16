@@ -2492,6 +2492,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     false,
     Schema.Boolean,
   );
+  const [showSprintThreadProviders, setShowSprintThreadProviders] = useLocalStorage(
+    "t3code:fork:sidebar-v2-sprint-thread-providers:v1",
+    true,
+    Schema.Boolean,
+  );
   /* fork:end fork-sprint-thread-list */
   const {
     settleThread,
@@ -5538,6 +5543,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {gt({ context: "sidebar view setting" })`Show threads`}
         </OptionCheckboxItem>
       )}
+      {!sprintsGrid && showSprintThreads && (
+        <OptionCheckboxItem
+          checked={showSprintThreadProviders}
+          onCheckedChange={setShowSprintThreadProviders}
+          testId="sidebar-v2-sprint-thread-providers-toggle"
+        >
+          {gt({ context: "sidebar view setting" })`Show provider icons`}
+        </OptionCheckboxItem>
+      )}
       {/* fork:end fork-sprint-thread-list */}
       {visibilityMenu}
     </>,
@@ -5639,6 +5653,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         <SidebarV2SprintList
           sprints={shownSprints}
           compact={compactCards}
+          showProviderIcons={showSprintThreadProviders}
           foldedRows={
             sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
           }

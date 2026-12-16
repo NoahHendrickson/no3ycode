@@ -66,6 +66,7 @@ interface ListProps {
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
   readonly onOpen: (ref: ScopedThreadRef) => void;
   readonly compact: boolean;
+  readonly showProviderIcons: boolean;
   readonly rowSize: string;
   readonly renderSprint: (sprint: EnvironmentThreadShell, details: SprintListDetails) => ReactNode;
 }
@@ -226,6 +227,7 @@ export function SidebarV2SprintList(
         onToggle={toggle}
         hasNextProject={index + 1 < props.sprints.length}
         compact={props.compact}
+        showProviderIcons={props.showProviderIcons}
         rowSize={props.rowSize}
         revealRef={props.revealRef}
         activeProjectKey={props.activeProjectKey}
@@ -299,6 +301,7 @@ function SprintWithThreads(
             rows={rows}
             groupActive={groupActive}
             compact={props.compact}
+            showProviderIcons={props.showProviderIcons}
             rowSize={props.rowSize}
             revealRef={props.revealRef}
             activeThreadKey={active}
@@ -311,7 +314,10 @@ function SprintWithThreads(
 }
 
 function SprintChildren(
-  props: Pick<ListProps, "compact" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"> & {
+  props: Pick<
+    ListProps,
+    "compact" | "showProviderIcons" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"
+  > & {
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
@@ -339,6 +345,7 @@ function SprintChildren(
                 {...row}
                 choose={props.choose}
                 compact={props.compact}
+                showProviderIcons={props.showProviderIcons}
                 groupActive={props.groupActive}
                 active={active}
                 onOpen={props.onOpen}
@@ -352,7 +359,7 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "onOpen"> &
+  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen"> &
     SprintThreadRow & {
       readonly choose: Choose;
       readonly groupActive: boolean;
@@ -420,9 +427,11 @@ function SprintChild(
             props.onOpen(ref);
           }}
         >
-          <span className="flex h-3 w-4 shrink-0 items-center justify-center">
-            <ForkThreadProviderMark provider={model} size="md" />
-          </span>
+          {props.showProviderIcons ? (
+            <span className="flex h-3 w-4 shrink-0 items-center justify-center">
+              <ForkThreadProviderMark provider={model} size="md" />
+            </span>
+          ) : null}
           <span
             className={cn(
               "flex min-w-0 flex-1 flex-col",
