@@ -489,7 +489,7 @@ export const ChatHeader = memo(function ChatHeader({
           )}
           {renamingTitle === null && activeThreadLinkOrigin && !originDismissed ? (
             <SharedTooltipTrigger
-              render={<Badge variant="info" size="sm" className="max-w-1/2" />}
+              render={<Badge variant="secondary" size="control" className="max-w-1/2" />}
               label={
                 <>
                   <T>
@@ -499,13 +499,13 @@ export const ChatHeader = memo(function ChatHeader({
                 </>
               }
             >
-              <span className="truncate">
+              <span className="truncate text-sm font-normal">
                 <T>
                   From <Var>{activeThreadLinkOrigin}</Var>
                 </T>
               </span>
               <Button
-                size="icon-tiny"
+                size="icon-micro"
                 variant="ghost-tint"
                 aria-label={gt`Dismiss origin badge`}
                 onClick={() => setOriginDismissed(true)}
