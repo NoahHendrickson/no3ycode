@@ -86,6 +86,9 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+import { sprintRevision } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-thread-to-sprint */
 import * as Orchestrator from "./Orchestrator.ts";
 import { ROLLBACK_FAILED_MESSAGE } from "./CheckpointRollbackService.ts";
 import * as EffectWorker from "./EffectWorker.ts";
@@ -4664,6 +4667,76 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
       Effect.flatMap((orchestrator) => orchestrator.getThreadShell(threadId)),
     );
 
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  it.effect("promotes in place only while the reviewed conversation is still eligible", () =>
+    Effect.gen(function* () {
+      const { folder, createThread } = yield* setup("convert");
+      const threadId = yield* createThread("lead", folder);
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const files = yield* FileSystem.FileSystem;
+      const cwd = yield* files.makeTempDirectoryScoped({ prefix: "t3-sprint-" });
+      const move = {
+        type: "thread.workspace.move" as const,
+        threadId,
+        projectId: SCRATCH_PROJECT_ID,
+        worktreePath: cwd,
+        expectedProjectId: SCRATCH_PROJECT_ID,
+        expectedWorktreePath: folder,
+        sprint: {
+          title: "Planning",
+          revision: sprintRevision(
+            { projectId: SCRATCH_PROJECT_ID, worktreePath: folder, modelSelection },
+            [],
+          ),
+        },
+      };
+      yield* orchestrator
+        .dispatch({
+          ...move,
+          commandId: CommandId.make("stale-draft"),
+          sprint: {
+            ...move.sprint,
+            revision: sprintRevision(
+              { projectId: SCRATCH_PROJECT_ID, worktreePath: "/other", modelSelection },
+              [],
+            ),
+          },
+        })
+        .pipe(Effect.flip);
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        threadId,
+        commandId: CommandId.make("coordinate"),
+        tag: "coordinator",
+        tagged: true,
+      });
+      yield* orchestrator
+        .dispatch({ ...move, commandId: CommandId.make("conflicting-role") })
+        .pipe(Effect.flip);
+      assert.equal((yield* shellOf(threadId))?.worktreePath, folder);
+      yield* orchestrator.dispatch({
+        type: "thread.tag.set",
+        threadId,
+        commandId: CommandId.make("stop-coordinate"),
+        tag: "coordinator",
+        tagged: false,
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.settle",
+        threadId,
+        commandId: CommandId.make("settle-lead"),
+      });
+      yield* orchestrator.dispatch({ ...move, commandId: CommandId.make("convert-sprint") });
+      const lead = yield* shellOf(threadId);
+      assert.deepEqual(lead?.tags, ["sprint", "bot"]);
+      assert.isNull(lead?.settledOverride);
+      assert.equal(lead?.title, "Planning");
+      assert.equal(lead?.worktreePath, cwd);
+      assert.equal(lead?.projectId, SCRATCH_PROJECT_ID);
+      assert.deepEqual(lead?.modelSelection, modelSelection);
+    }).pipe(Effect.scoped),
+  );
+  /* fork:end fork-thread-to-sprint */
   it.effect("moves every thread in the folder and its bound tasks into one project", () =>
     Effect.gen(function* () {
       const promotion = yield* ThreadWorkspaceService.ThreadWorkspaceService;

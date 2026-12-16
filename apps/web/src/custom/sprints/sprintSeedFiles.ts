@@ -4,7 +4,11 @@
  * at session start and after compaction, but not mid-session; the hooks show what changed between
  * and shape the compaction summary.
  */
-import type { ModelSelection } from "@t3tools/contracts";
+import {
+  FORK_SPRINT_NOTE_MAX_BYTES,
+  type ForkSprintSeedPath,
+  type ModelSelection,
+} from "@t3tools/contracts";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 
 import {
@@ -33,10 +37,10 @@ export const SPRINT_NAME_SEEN_FILE = ".claude/name-seen";
 export const SPRINT_PROJECTS_SEEN_FILE = ".claude/projects-seen.md";
 
 /** What PLAN.md, STATE.md and MEMORY.md should stay under: every thread reads MEMORY.md whole. */
-const SPRINT_FILE_BUDGET_KB = 8;
+const SPRINT_FILE_BUDGET_KB = FORK_SPRINT_NOTE_MAX_BYTES / 1024;
 
 export interface RulesSeedFile {
-  readonly relativePath: string;
+  readonly relativePath: ForkSprintSeedPath;
   readonly contents: string;
 }
 
@@ -198,7 +202,12 @@ The lines below import ${SPRINT_PLAN_FILE}, STATE.md and ${SPRINT_MEMORY_FILE} a
 `;
 }
 
-function plan(goal: string, threadModel: ModelSelection | null): string {
+export function sprintPlan(
+  goal: string,
+  threadModel: ModelSelection | null,
+  phases = "Nothing yet.",
+  next = "Nothing yet.",
+): string {
   return `# Plan
 
 ${sprintGoalLine(goal)}
@@ -208,11 +217,11 @@ ${sprintThreadModelLine(threadModel)}
 
 ## Phases
 
-Nothing yet.
+${phases}
 
 ## Next
 
-Nothing yet.
+${next}
 `;
 }
 
@@ -533,21 +542,35 @@ const CLAUDE_SETTINGS = {
 
 type SprintFolderInput = SprintIdentity & {
   readonly otherProjects: ReadonlyArray<SprintOtherProject>;
-  readonly goal: string;
-  readonly threadModel: ModelSelection | null;
   readonly today: string;
-};
+} & (
+    | {
+        readonly notes: Record<
+          typeof SPRINT_PLAN_FILE | typeof SPRINT_MEMORY_FILE | typeof FORK_BOT_CREW_FILE,
+          string
+        >;
+      }
+    | { readonly goal: string; readonly threadModel: ModelSelection | null }
+  );
 
 /** Every file of a sprint's folder, sorted by who writes it: T3 Code replaces CLAUDE.md (`rules`)
     and `replace`; the owner and the sprint keep `addIfMissing`. */
 function sprintFolderFiles(input: SprintFolderInput): SprintRulesRefresh {
+  const notes =
+    "notes" in input
+      ? input.notes
+      : {
+          [SPRINT_PLAN_FILE]: sprintPlan(input.goal, input.threadModel),
+          [FORK_BOT_CREW_FILE]: crew(input.folderPath),
+          [SPRINT_MEMORY_FILE]: MEMORY,
+        };
   return {
     rules: instructions(input),
     addIfMissing: [
-      { relativePath: SPRINT_PLAN_FILE, contents: plan(input.goal, input.threadModel) },
+      { relativePath: SPRINT_PLAN_FILE, contents: notes[SPRINT_PLAN_FILE] },
       { relativePath: "STATE.md", contents: state(input.today) },
-      { relativePath: FORK_BOT_CREW_FILE, contents: crew(input.folderPath) },
-      { relativePath: SPRINT_MEMORY_FILE, contents: MEMORY },
+      { relativePath: FORK_BOT_CREW_FILE, contents: notes[FORK_BOT_CREW_FILE] },
+      { relativePath: SPRINT_MEMORY_FILE, contents: notes[SPRINT_MEMORY_FILE] },
       { relativePath: SPRINT_PROJECTS_FILE, contents: sprintProjectsFile(input.otherProjects) },
     ],
     replace: [

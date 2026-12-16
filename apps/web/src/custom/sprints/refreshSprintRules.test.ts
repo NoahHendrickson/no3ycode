@@ -52,7 +52,7 @@ const GENERATED = [
   ".claude/hooks/lib.sh",
   ".claude/hooks/turn.sh",
   ".claude/hooks/session-start.sh",
-];
+] as const;
 
 // What a version 5 sprint's owner and sprint wrote.
 const OWNED = {

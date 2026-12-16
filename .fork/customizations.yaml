@@ -9043,6 +9043,41 @@
   verify:
     - apps/server/src/orchestration-v2/forkBotWork.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
+- id: fork-thread-to-sprint
+  intent: >
+    The thread menu can turn an idle regular conversation into a project lead.
+    Ask that thread for a plan, memory and owner instructions in one chat turn.
+    Review and edit its reply before creating the project files.
+    Confirm through the existing workspace move checks, preserving the thread,
+    model and folder. The separate upstream action still makes a folder.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/SprintConversionDialog.tsx
+    - apps/web/src/custom/sprints/sprintConversion.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+    - apps/web/src/custom/sprints/useCreateSprint.ts
+    - apps/web/src/custom/bots/useProjectMembership.ts
+    - scripts/lib/fork-english-vocabulary.ts
+  shadows: []
+  watch:
+    - apps/server/src/environment/ServerEnvironment.ts
+    - apps/server/src/observability/RpcInstrumentation.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/orchestration-v2/runtimeLayer.test.ts
+    - apps/server/src/project/ThreadWorkspaceService.ts
+    - apps/server/src/ws.ts
+    - apps/web/src/routes/__root.tsx
+    - packages/client-runtime/src/state/projectCommands.ts
+    - packages/contracts/src/clientRpcPermissions.ts
+    - packages/contracts/src/environment.ts
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/contracts/src/rpc.ts
+    - packages/shared/src/forkBotTags.ts
+  verify:
+    - apps/web/src/custom/sprints/refreshSprintRules.test.ts
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+    - apps/server/src/orchestration-v2/runtimeLayer.test.ts
+
 - id: fork-sprints
   intent: >
     A sprint is one long-running conversation the owner drives a piece of work through over

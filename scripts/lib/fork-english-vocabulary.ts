@@ -41,6 +41,8 @@ export const REWORDED: Readonly<Record<string, string>> = {
 
 /** Phrases where "project" names something other than a T3 project; kept as written. */
 export const KEPT_PHRASES: ReadonlyArray<string> = [
+  // The fork action makes a sprint. Upstream’s “Turn into project” still makes a folder.
+  "Turn into a project",
   "Expo project",
   "GCP project",
   "Google Cloud project",

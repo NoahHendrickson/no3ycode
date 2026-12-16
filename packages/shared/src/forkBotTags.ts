@@ -10,6 +10,7 @@ import {
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
   type OrchestrationV2ThreadShell,
+  type OrchestrationV2Run,
 } from "@t3tools/contracts";
 
 /** The tag that makes a thread a bot. */
@@ -101,6 +102,45 @@ export function coordinatorMemoryPath(threadId: string): string {
   return `${coordinatorFolderPath(threadId)}/MEMORY.md`;
 }
 
+/* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+export function sprintRevision(
+  thread: Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath" | "modelSelection">,
+  runs: readonly OrchestrationV2Run[],
+) {
+  const last = runs.reduce<OrchestrationV2Run | undefined>(
+    (a, b) => (!a || a.ordinal < b.ordinal ? b : a),
+    undefined,
+  );
+  return JSON.stringify([
+    thread.projectId,
+    thread.worktreePath,
+    thread.modelSelection,
+    last?.id,
+    last?.status,
+  ]);
+}
+
+export function canForkStartSprint(
+  thread: Parameters<typeof canForkCoordinate>[0] &
+    Pick<
+      OrchestrationV2ThreadShell,
+      "archivedAt" | "deletedAt" | "handoff" | "scheduledTaskId" | "workflowRun"
+    >,
+) {
+  return (
+    canForkCoordinate(thread) &&
+    !thread.tags?.includes(FORK_COORDINATOR_TAG) &&
+    !thread.tags?.includes(FORK_SPRINT_TAG) &&
+    !thread.forkWorkOwner &&
+    forkBotWorkOwner(thread.tags) === null &&
+    thread.archivedAt === null &&
+    thread.deletedAt === null &&
+    !thread.scheduledTaskId &&
+    !thread.workflowRun &&
+    (!thread.handoff || thread.handoff.state === "failed")
+  );
+}
+/* fork:end fork-thread-to-sprint */
 export function isForkCoordinatorThread(thread: Parameters<typeof canForkCoordinate>[0]): boolean {
   return thread.tags?.includes(FORK_COORDINATOR_TAG) === true && canForkCoordinate(thread);
 }

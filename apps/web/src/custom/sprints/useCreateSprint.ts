@@ -11,6 +11,7 @@ import {
 } from "@t3tools/contracts";
 import { FORK_BOT_THREAD_TAG } from "@t3tools/shared/forkBotTags";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import type { AtomRegistry } from "effect/reactivity";
 import { useRouter } from "@tanstack/react-router";
 
 import { scheduledTaskDefaultModel } from "~/components/settings/scheduledTasksSettings.logic";
@@ -30,6 +31,20 @@ import {
   SPRINT_FOLDERS_DIRECTORY,
   sprintFolderPath,
 } from "@t3tools/client-runtime/fork-sprint-threads";
+
+export function sprintWorkDefaults(
+  registry: AtomRegistry.AtomRegistry,
+  project: EnvironmentProject,
+) {
+  const { environmentId } = project;
+  const settings =
+    registry.get(serverEnvironment.settingsValueAtom(environmentId)) ?? DEFAULT_SERVER_SETTINGS;
+  const providers =
+    registry.get(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
+  const entries = providerInstanceEntriesFor(providers, settings, project.id);
+  // The owner's default for the project, so the work runs where they would start it themselves.
+  return { settings, threadModel: scheduledTaskDefaultModel(settings, project, entries) };
+}
 
 const FAILURE_TITLE = "Could not create the project";
 
@@ -68,14 +83,7 @@ export function useCreateSprint(): (sprint: NewSprint) => Promise<ScopedThreadRe
     // Opening it creates the folder the sprint's notes go in, on a machine that never used it.
     if ((await openScratchProject(environmentId, FAILURE_TITLE)) === null) return null;
 
-    const settings =
-      registry.get(serverEnvironment.settingsValueAtom(environmentId)) ?? DEFAULT_SERVER_SETTINGS;
-    const providers =
-      registry.get(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-    const entries = providerInstanceEntriesFor(providers, settings, project.id);
-    // The owner's default for the project, so the work runs where they would start it themselves.
-    const threadModel = scheduledTaskDefaultModel(settings, project, entries);
-
+    const { settings, threadModel } = sprintWorkDefaults(registry, project);
     const threadId = newThreadId();
     const folderName = botFolderName(name, threadId);
     const folderPath = sprintFolderPath(scratchRoot, folderName);
