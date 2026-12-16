@@ -829,6 +829,10 @@ type SidebarThreadRowProps = {
   preview?: boolean | undefined;
 };
 
+/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+export { ThreadRenameInput };
+/* fork:end fork-sprint-thread-list */
+
 // Mounted only while renaming, so each rename starts uncommitted.
 function ThreadRenameInput(props: {
   title: string;

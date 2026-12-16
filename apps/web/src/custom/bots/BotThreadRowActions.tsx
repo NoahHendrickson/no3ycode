@@ -84,7 +84,8 @@ export function BotThreadRowTrailing(props: {
 /** @public — the slot as drawn, from plain props (Storybook draws it in the sprint card): the
     pinned glyph, then the time, which hover swaps for the actions. */
 export function BotThreadRowTrailingView(props: {
-  readonly time: string;
+  readonly layout?: "bot-card" | "sidebar-row";
+  readonly time?: string;
   readonly pinned: boolean;
   readonly actions: ThreadRowActions;
   readonly environmentId: EnvironmentId;
@@ -93,6 +94,7 @@ export function BotThreadRowTrailingView(props: {
   readonly onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
 }) {
   const { actions } = props;
+  const sidebar = props.layout === "sidebar-row";
   const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);
   // Closing here, not just masking, keeps the menu from reopening when snooze returns.
   if (snoozeMenuOpenRaw && !actions.snooze) setSnoozeMenuOpen(false);
@@ -104,23 +106,34 @@ export function BotThreadRowTrailingView(props: {
     event.stopPropagation();
     props.onAction(action);
   };
+  const pin = props.pinned ? (
+    <ThreadRowPinnedMark onUnpin={actions.unpin ? only("unpin") : null} />
+  ) : null;
   return (
     <>
-      {props.pinned ? <ThreadRowPinnedMark onUnpin={actions.unpin ? only("unpin") : null} /> : null}
+      {sidebar ? null : pin}
       <span className="group/bot-row-trailing flex shrink-0 items-center">
-        <span
-          className={cn(
-            "shrink-0 text-sidebar-label text-muted-foreground tabular-nums",
-            hoverActions &&
-              "group-any-hover/bot-row:hidden group-focus-within/bot-row-trailing:hidden",
-            snoozeMenuOpen && "hidden",
-          )}
-        >
-          {props.time}
-        </span>
+        {sidebar ? null : (
+          <span
+            className={cn(
+              "shrink-0 text-sidebar-label text-muted-foreground tabular-nums",
+              hoverActions &&
+                "group-any-hover/bot-row:hidden group-focus-within/bot-row-trailing:hidden",
+              snoozeMenuOpen && "hidden",
+            )}
+          >
+            {props.time}
+          </span>
+        )}
         {hoverActions ? (
           <ThreadRowActionCell
-            reveal="bot-row"
+            reveal={sidebar ? "v2-row" : "bot-row"}
+            data-fork-thread-card-actions={sidebar ? "" : undefined}
+            className={
+              sidebar
+                ? cn("-my-1", props.pinned && "group-any-hover/v2-row:me-1.5 focus-within:me-1.5")
+                : undefined
+            }
             open={snoozeMenuOpen}
             onPin={actions.pin ? only("pin") : null}
             snooze={
@@ -136,7 +149,6 @@ export function BotThreadRowTrailingView(props: {
             }
             onSettle={actions.settle ? only("settle") : null}
           >
-            {/* The sidebar's settled and snoozed rows' one action, in the same cell. */}
             {actions.unsettle ? (
               <SidebarV2IconButton aria-label="Un-settle thread" onClick={only("unsettle")}>
                 <Undo2Icon className="mb-px size-3.5" />
@@ -150,6 +162,7 @@ export function BotThreadRowTrailingView(props: {
           </ThreadRowActionCell>
         ) : null}
       </span>
+      {sidebar ? pin : null}
     </>
   );
 }

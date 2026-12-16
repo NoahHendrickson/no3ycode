@@ -11936,17 +11936,20 @@
     In the Projects list on web and desktop, Show threads is off by default and saved per device.
     When on, each smaller project tile heads one foldable list of active, blocked or unread direct
     children. Keep idle rows for ten minutes after going idle or leaving the open thread, whichever
-    is later. Device-local pins keep rows visible. Hide dismisses an unpinned idle row until reopened
-    or active, blocked or unread again. Child rows follow the Threads list's compact setting,
-    spacing, title and selection.
+    is later. Device-local pins keep rows visible. Child rows follow the Threads list's
+    compact setting, spacing, title and selection.
     They sit flush with the list, with a 16px provider mark on the left and status aligned with the
-    project's on the right. Only expanded lists with visible threads add space and hide the project
-    status mark. A selected project and its visible children share one rounded fill. Children
-    keep their own hover and selection. Show provider icons defaults on and is saved per device.
+    project's on the right. Idle rows and expanded project headers leave no empty status slot.
+    A selected project and its children share one rounded fill. Keep the full hover height
+    with a small gap at the sides and below the last child.
+    Hover and context actions share the thread controls, including Settle and Snooze and their
+    reverses. Both use the same local project pins without changing the main Threads list.
+    Show provider icons defaults on and is saved per device.
     Turning it off removes the icon and its gap from project children only. The grid is unchanged.
   tier: 4
   files:
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+    - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/sidebarV2RowPolicy.ts
     - apps/web/src/theme.custom.inlet-menus.css
     - apps/web/src/theme.custom.palettes.css
@@ -11954,6 +11957,7 @@
   shadows: []
   watch:
     - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/sidebar/SidebarThreadRow.tsx
     - docs/user/thread-sidebar.md
     - .fork/design-rules.mjs
   verify:
