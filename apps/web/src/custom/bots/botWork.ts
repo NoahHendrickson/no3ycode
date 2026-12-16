@@ -34,13 +34,12 @@ import {
   threadParentOf,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 
-/** Only a project and its work share a separate Threads panel. */
+/** Projects share their panel with their work. A coordinator has its own panel only. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage" | "environmentId">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt" | "environmentId"> | null,
 ) {
-  if (isSprintThread(thread.source)) return thread.id;
-  if (isForkCoordinatorThread(thread.source)) return null;
+  if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
   const owner = threadParentOf(thread);
   return parent !== null &&
     parent.id === owner?.threadId &&

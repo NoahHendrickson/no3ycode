@@ -12,7 +12,7 @@ import { MessagesSquareIcon, UsersIcon } from "../icons/lucide-hugeicons";
 import { Toggle } from "~/components/ui/toggle";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
-import { useCoordinatorPanel } from "../coordinator/CoordinatorPanel";
+import { CoordinatorPanelVisible } from "../coordinator/subagentsPanel";
 import { useIsCoordinatorThread } from "../coordinator/useIsCoordinatorThread";
 import { toggleBotThreadsPanel } from "./botThreadsPanelStore";
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "./useBotWorkOwner";
@@ -21,17 +21,17 @@ export function BotThreadsPanelToggle(props: { readonly threadRef: ScopedThreadR
   const { threadRef } = props;
   const split = use(SprintSplitSelection);
   const botRef = useBotThreadsPanelBot(threadRef);
-  const open = useBotThreadsPanelOpen(botRef);
   const coordinator = useIsCoordinatorThread(threadRef);
-  const subagents = useCoordinatorPanel(coordinator ? threadRef : null);
-  if (coordinator) return <BotThreadsPanelToggleView {...subagents} subagents />;
+  const dedicatedOpen = use(CoordinatorPanelVisible);
+  const open = useBotThreadsPanelOpen(coordinator ? null : botRef);
   if (botRef === null || threadRef === null) return null;
   if (split?.ownerKey === scopedThreadKey(threadRef)) {
     return <BotThreadsPanelToggleView open={false} onToggle={split.showThreads} />;
   }
   return (
     <BotThreadsPanelToggleView
-      open={open}
+      subagents={coordinator}
+      open={coordinator ? dedicatedOpen : open}
       onToggle={(trigger) => toggleBotThreadsPanel({ botRef, threadRef, trigger })}
     />
   );

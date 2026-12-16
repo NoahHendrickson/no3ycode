@@ -2110,6 +2110,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               from custom/sidebarV2CardAlignment. List pad 8 + px-12 puts the
               prompt on the 20px edge the project header's folder mark shares. */}
         <div
+          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+          data-fork-coordinator-card={coordinatorTile ? "" : undefined}
+          /* fork:end fork-coordinator-threads */
           className={cn(
             "relative z-10 flex flex-col",
             /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */

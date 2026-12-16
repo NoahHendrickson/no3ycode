@@ -10946,8 +10946,11 @@
     Background coordinators use shell data. Only the open conversation reads the full roster.
     The normal side view can show a linked helper even when the client
     also has its own connection to that machine. A coordinator's header
-    toggle opens the ordinary Subagents tab on demand with Active and Previous groups. No extra
-    Threads column. The timeline host keeps question cards in the main conversation. A delegated
+    toggle opens a dedicated resizable Subagents panel with Active and Previous groups. Other
+    thread types keep their tab. The model and machine sit under the title. Bare provider icons
+    have a transparent corner cutout for status here and in the sidebar. Active sidebar rows
+    nest with equal insets and concentric corners inside the shared selection.
+    The timeline host keeps question cards in the main conversation. A delegated
     child's question notice (the server's DelegatedTaskQuestionReactor message,
     `message:delegated-task-question:<parent>:<request>`, source delegated_task; read by
     forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
@@ -11019,6 +11022,8 @@
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
     - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
+    - apps/web/src/custom/coordinator/CoordinatorAgent.tsx
+    - apps/web/src/custom/coordinator/subagentsPanel.ts
     - apps/web/src/custom/coordinator/CoordinatorMemory.tsx
     - apps/web/src/custom/coordinator/CoordinatorTile.tsx
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
@@ -11041,6 +11046,9 @@
     - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    - apps/web/src/components/CommandPalette.tsx
+    - apps/web/src/components/chat/useRightPanelActions.ts
+    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
     - apps/server/src/storageCleanup.ts
     - apps/server/src/storageCleanup.test.ts
     - apps/web/src/state/linkedThreadView.ts
@@ -11449,7 +11457,7 @@
 
 - id: fork-panel-trimmed-children
   intent: >
-    A sprint's Threads panel and a coordinator's Subagents tab retain finished and settled
+    A sprint's Threads panel and a coordinator's Subagents panel retain finished and settled
     children, under Settled and Previous respectively. Shell snapshots
     leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
     (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's

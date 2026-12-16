@@ -285,7 +285,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
   });
 
-  it("uses the normal subagents tab and keeps the owner on the coordinator", () => {
+  it("keeps the owner on the coordinator when opening a helper", () => {
     const chatView = read("../components/ChatView.tsx");
     expect(chatView).toContain("coordinatorThreadHost(forkCoordinatorRef, Boolean(embedded))");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(

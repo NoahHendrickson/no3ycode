@@ -62,12 +62,19 @@ import { BOT_THREADS_PANEL_MIN_WIDTH, stageFitsBothPanels } from "./stagePanels"
 import { useBotThreadsPanelOpen } from "./useBotWorkOwner";
 import { useHeldBotWork } from "./useHeldBotWork";
 
-/** Whether the stage row holds the conversation and both panels, kept current as it resizes. */
-function useStageFitsBothPanels(row: HTMLElement | null): boolean {
-  return useSyncExternalStore(
+/** A narrowed stage keeps the right panel until both columns fit again. */
+export function useBotThreadsPanelShown(
+  botRef: ScopedThreadRef | null,
+  held: boolean,
+  rightPanelRow: HTMLElement | null,
+): boolean {
+  const requested = useBotThreadsPanelOpen(botRef) && !held;
+  const row = requested ? rightPanelRow : null;
+  const fits = useSyncExternalStore(
     (onChange) => (row === null ? () => {} : observeResize(row, onChange)),
     () => row === null || stageFitsBothPanels(row.clientWidth),
   );
+  return requested && fits;
 }
 
 export interface BotThreadsPanelProps {
@@ -77,9 +84,8 @@ export interface BotThreadsPanelProps {
   readonly workspaceLayoutElement: HTMLElement | null;
   /** Where the right panel is a sheet, this is one too. */
   readonly sheet: boolean;
-  /** Held closed without forgetting it is open: a maximized right panel, a floating pane, or
-      the right panel holding the one sheet slot. */
-  readonly held: boolean;
+  /** The chat resolves saved state and available space with useBotThreadsPanelShown. */
+  readonly open: boolean;
   /** The right panel is open inline to its right; else this is the rightmost column. */
   readonly rightPanelInline: boolean;
   readonly animationsActive: boolean;
@@ -102,10 +108,7 @@ export function BotThreadsPanelFrame(
   },
 ) {
   const botKey = scopedThreadKey(props.botRef);
-  const fitsBoth = useStageFitsBothPanels(props.workspaceLayoutElement);
-  // A row narrowed below both panels keeps the right panel; this one waits for room.
-  const open =
-    useBotThreadsPanelOpen(props.botRef) && !props.held && !(props.rightPanelInline && !fitsBoth);
+  const { open } = props;
   const presence = usePanelPresence(
     open,
     botKey,
