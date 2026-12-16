@@ -94,8 +94,12 @@ export function canForkCoordinate(
 export const COORDINATOR_MEMORY_DIRECTORY = "coordinators";
 
 /** Relative to the owning environment's scratch root, never the checkout. */
+export function coordinatorFolderPath(threadId: string): string {
+  return `${COORDINATOR_MEMORY_DIRECTORY}/thread-${encodeURIComponent(threadId)}`;
+}
+
 export function coordinatorMemoryPath(threadId: string): string {
-  return `${COORDINATOR_MEMORY_DIRECTORY}/thread-${encodeURIComponent(threadId)}/MEMORY.md`;
+  return `${coordinatorFolderPath(threadId)}/MEMORY.md`;
 }
 
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
