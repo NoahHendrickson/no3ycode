@@ -830,7 +830,8 @@ type SidebarThreadRowProps = {
 };
 
 // Mounted only while renaming, so each rename starts uncommitted.
-function ThreadRenameInput(props: {
+/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+export function ThreadRenameInput(props: {
   title: string;
   onTitleChange: (title: string) => void;
   onCommit: () => void;
@@ -874,6 +875,8 @@ function ThreadRenameInput(props: {
     />
   );
 }
+
+/* fork:end fork-sprint-thread-list */
 
 /** Lines joined into one keep a spacer only where it separates two items. */
 function withoutStraySpacers(tokens: ReadonlyArray<SidebarRowToken>) {

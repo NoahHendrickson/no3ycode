@@ -14,6 +14,7 @@ import { useGT } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { shallow } from "zustand/shallow";
 
+import { contextMenuSourceOf, openContextMenuFromKeyboard } from "~/contextMenuSource";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
 import { ThreadMachineLabel, useThreadMachine } from "../ThreadMachine";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
@@ -25,9 +26,9 @@ import { useUiStateStore } from "~/uiStateStore";
 
 import { useBotThreadsOpenChild } from "../bots/botThreadsPanelStore";
 import { useBotThreadsPanelOpen } from "../bots/useBotWorkOwner";
-import { EyeOffIcon } from "../icons/lucide-hugeicons";
-import { ThreadRowActionCell, ThreadRowPinnedMark } from "../ThreadRowActionCell";
-import { openSidebarThreadMenu } from "../sidebarActionsBridge";
+import { BotThreadRowTrailing } from "../bots/BotThreadRowActions";
+import { ThreadRenameInput } from "~/components/sidebar/SidebarThreadRow";
+import { openSidebarThreadMenu, type ProjectChildActions } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadModel } from "../forkThreadModel";
 import {
@@ -80,12 +81,11 @@ interface ListProps {
 const IDLE_GRACE_MS = 10 * 60_000;
 const Choices = Schema.Record(Schema.String, Schema.Literals(["pinned", "hidden"]));
 type Choices = typeof Choices.Type;
-type Choose = (key: string, choice: Choices[string] | null) => void;
+type Choose = (key: string, pinned: boolean) => void;
 const NO_CHOICES: Choices = {};
 
 interface SprintThreadRow {
   readonly pinned: boolean;
-  readonly canHide: boolean;
   readonly thread: EnvironmentThreadShell;
   readonly topStatus: SidebarV2CardTopStatus;
 }
@@ -152,7 +152,7 @@ export function sprintThreadLists(
       else if (!pinned) continue;
     }
     visibleUntil.set(key, until);
-    rows.push({ thread, topStatus, pinned, canHide: !keep && !pinned });
+    rows.push({ thread, topStatus, pinned });
   }
   for (const rows of lists.values()) {
     rows.sort(({ thread: a }, { thread: b }) =>
@@ -212,11 +212,11 @@ export function SidebarV2SprintList(
       return next;
     });
   }, [restored, setChoices]);
-  const choose: Choose = (key, choice) => {
+  const choose: Choose = (key, pinned) => {
     setChoices((current) => {
       const next = { ...current };
-      if (choice === null) delete next[key];
-      else next[key] = choice;
+      if (pinned) next[key] = "pinned";
+      else delete next[key];
       return next;
     });
   };
@@ -299,6 +299,7 @@ function SprintWithThreads(
           "flex flex-col",
           SIDEBAR_V2_CARD_ALIGNMENT.listGap,
           groupActive && threadRowOpenSurfaceClassName("card"),
+          groupActive && "-mb-0.5 pb-0.5",
         )}
       >
         {header}
@@ -373,7 +374,6 @@ function SprintChild(
       readonly active: boolean;
     },
 ) {
-  const gt = useGT();
   const { thread } = props;
   const ref = refOf(thread);
   const model = useForkThreadModel(thread);
@@ -389,6 +389,9 @@ function SprintChild(
   const machine = useThreadMachine(ref.environmentId);
   const pr = useThreadDisplayedPullRequest(ref.environmentId, thread);
   const prefetch = useThreadIntentPrefetch(ref);
+  const [editor, setEditor] = useState<{ title: string; save: (title: string) => void } | null>(
+    null,
+  );
   const hover = useSidebarRowHoverCard(
     {
       render: () =>
@@ -404,8 +407,13 @@ function SprintChild(
         ),
       onOpenSplitPair: props.groupActive,
     },
-    false,
+    editor !== null,
   );
+  const child: ProjectChildActions = {
+    pinned: props.pinned,
+    setPinned: (pinned) => props.choose(key, pinned),
+    rename: (save) => setEditor({ title: thread.title, save }),
+  };
   return (
     <div
       data-fork-thread-row=""
@@ -422,9 +430,16 @@ function SprintChild(
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
       onContextMenu={(event) => {
+        if (event.target instanceof HTMLInputElement) return;
         event.preventDefault();
-        openSidebarThreadMenu(ref, { x: event.clientX, y: event.clientY });
+        openSidebarThreadMenu(
+          ref,
+          { x: event.clientX, y: event.clientY },
+          child,
+          contextMenuSourceOf(event),
+        );
       }}
+      onKeyDown={openContextMenuFromKeyboard}
       aria-current={props.active ? "page" : undefined}
     >
       <span
@@ -432,87 +447,83 @@ function SprintChild(
           "relative z-10 flex min-w-0 flex-1 items-center",
           SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
           SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-          SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd,
+          props.topStatus ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd : "pe-2.5",
           props.compact
             ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
             : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
         )}
       >
-        <button
-          type="button"
-          className={cn(
-            "flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
-            SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-          )}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            props.onOpen(ref);
-          }}
-        >
-          {props.showProviderIcons ? (
-            <span className="flex h-3 w-4 shrink-0 items-center justify-center">
-              <ForkThreadProviderMark provider={model} size="md" />
+        {editor ? (
+          <ThreadRenameInput
+            title={editor.title}
+            onTitleChange={(title) => setEditor({ ...editor, title })}
+            onCommit={() => {
+              setEditor(null);
+              editor.save(editor.title);
+            }}
+            onCancel={() => setEditor(null)}
+          />
+        ) : (
+          <button
+            type="button"
+            className={cn(
+              "@container/title flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
+              SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
+            )}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              props.onOpen(ref);
+            }}
+          >
+            {props.showProviderIcons ? (
+              <span className="flex h-3 w-4 shrink-0 items-center justify-center @max-[6rem]/title:hidden">
+                <ForkThreadProviderMark provider={model} size="md" />
+              </span>
+            ) : null}
+            <span
+              className={cn(
+                "flex min-w-0 flex-1 flex-col",
+                SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
+              )}
+            >
+              <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
+                {thread.title}
+              </span>
+              {props.compact ? null : (
+                <span
+                  data-fork-thread-card-meta=""
+                  className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
+                >
+                  <ThreadCardProjectModel
+                    projectTitle={project?.title ?? null}
+                    projectTitleHidden={false}
+                    modelLabel={model.label}
+                  />
+                </span>
+              )}
             </span>
-          ) : null}
+            {machine ? (
+              <span className="inline-flex shrink-0 @max-[4rem]/title:sr-only">
+                <ThreadMachineLabel machine={machine} mode="fit" />
+              </span>
+            ) : null}
+          </button>
+        )}
+        {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
+        <span className={cn("relative flex shrink-0 items-center", !props.pinned && "-ms-1.5")}>
+          <BotThreadRowTrailing thread={thread} projectChild={child} />
+        </span>
+        {props.topStatus ? (
           <span
             className={cn(
-              "flex min-w-0 flex-1 flex-col",
-              SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap,
+              "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
+              SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
+              SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus,
             )}
           >
-            <span className={cn("h-sidebar-18", threadCardTitleClassName({ recedes }))}>
-              {thread.title}
-            </span>
-            {props.compact ? null : (
-              <span
-                data-fork-thread-card-meta=""
-                className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
-              >
-                <ThreadCardProjectModel
-                  projectTitle={project?.title ?? null}
-                  projectTitleHidden={false}
-                  modelLabel={model.label}
-                />
-              </span>
-            )}
+            <SidebarV2StatusMark status={props.topStatus} seed={key} />
           </span>
-          <ThreadMachineLabel machine={machine} mode="fit" />
-        </button>
-        {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
-        {props.pinned ? (
-          <span className="relative inline-flex shrink-0">
-            <ThreadRowPinnedMark onUnpin={() => props.choose(key, null)} />
-          </span>
-        ) : (
-          <ThreadRowActionCell
-            data-fork-thread-card-actions=""
-            className="relative -my-1"
-            reveal="v2-row"
-            open={false}
-            onPin={() => props.choose(key, "pinned")}
-            snooze={null}
-            onSettle={null}
-          >
-            {props.canHide ? (
-              <SidebarV2IconButton
-                aria-label={gt`Hide`}
-                title={gt`Hide`}
-                onClick={() => props.choose(key, "hidden")}
-              >
-                <EyeOffIcon className="size-3" />
-              </SidebarV2IconButton>
-            ) : null}
-          </ThreadRowActionCell>
-        )}
-        <span
-          className={cn(
-            "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
-            SIDEBAR_V2_CARD_ALIGNMENT.statusBox,
-            SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus,
-          )}
-        >
-          <SidebarV2StatusMark status={props.topStatus} seed={key} />
-        </span>
+        ) : null}
       </span>
     </div>
   );

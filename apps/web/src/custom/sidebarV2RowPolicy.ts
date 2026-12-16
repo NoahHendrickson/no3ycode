@@ -139,7 +139,7 @@ export function threadRowSurfaceClassName(input: {
                 ? "text-sidebar-muted-foreground/75 hover:text-sidebar-foreground"
                 : "bg-transparent text-sidebar-foreground",
               input.insetHover
-                ? "hover:before:absolute hover:before:inset-1 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
+                ? "hover:before:absolute hover:before:inset-x-0.5 hover:before:inset-y-0 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
                 : "hover:bg-sidebar-row-hover",
             ],
   );

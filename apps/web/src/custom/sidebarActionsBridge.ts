@@ -1,11 +1,22 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
 
 import type { SnoozePreset } from "~/components/Sidebar.snooze";
 import { useThreadSelectionStore } from "~/threadSelectionStore";
 
+export interface ProjectChildActions {
+  readonly pinned: boolean;
+  readonly setPinned: (pinned: boolean) => void;
+  readonly rename: (save: (title: string) => void) => void;
+}
+
 /** Sidebar actions reached from outside it (fork-collapsed-thread-tabs), so both run the
     sidebar's own code. The collapsed sidebar stays mounted offcanvas, so they stay live. */
-type OpenThreadMenu = (threadRef: ScopedThreadRef, position: { x: number; y: number }) => void;
+type OpenThreadMenu = (
+  threadRef: ScopedThreadRef,
+  position: { x: number; y: number },
+  source?: ContextMenuSource,
+  child?: ProjectChildActions,
+) => void;
 type StartThreadInProject = (projectKey: string) => void;
 
 let registeredOpenThreadMenu: OpenThreadMenu | null = null;
@@ -22,10 +33,12 @@ export function registerSidebarThreadMenu(handler: OpenThreadMenu): () => void {
 export function openSidebarThreadMenu(
   threadRef: ScopedThreadRef,
   position: { x: number; y: number },
+  child?: ProjectChildActions,
+  source?: ContextMenuSource,
 ): void {
   const selection = useThreadSelectionStore.getState();
   if (selection.hasSelection()) selection.clearSelection();
-  registeredOpenThreadMenu?.(threadRef, position);
+  registeredOpenThreadMenu?.(threadRef, position, source, child);
 }
 
 export function registerSidebarStartThreadInProject(handler: StartThreadInProject): () => void {
