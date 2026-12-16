@@ -9,7 +9,8 @@ import { readThreadShell } from "~/state/entities";
 import { threadPopoutWindow } from "~/threadPopoutStore";
 import { showBotThreadsPanel } from "../bots/botThreadsPanelStore";
 
-export const CoordinatorPanelVisible = createContext(false);
+/** Null when Subagents uses the ordinary right-panel tab. */
+export const CoordinatorPanelVisible = createContext<boolean | null>(null);
 
 export function closeSubagentsLabel(gt: ReturnType<typeof useGT>) {
   return gt`Close ${{ title: gt`Subagents` }}`;
@@ -21,17 +22,14 @@ export function openSubagentsPanel(ref: ScopedThreadRef, options?: { replaceRigh
     useRightPanelStore.getState().open(ref, "subagents");
     return;
   }
-  if (options?.replaceRightPanel) {
+  const trigger = (threadPopoutWindow(ref) ?? window).document.querySelector(
+    `[data-fork-coordinator-key="${CSS.escape(scopedThreadKey(ref))}"]`,
+  );
+  // Navigation can finish before the stage mounts. Keep the requested list visible until it can be measured.
+  if (!trigger || options?.replaceRightPanel) {
     const panels = useRightPanelStore.getState();
     panels.setMaximized(ref, false);
     panels.close(ref);
   }
-  showBotThreadsPanel({
-    botRef: ref,
-    threadRef: ref,
-    // The palette, sidebar and restored tabs can open this panel from outside its stage.
-    trigger: (threadPopoutWindow(ref) ?? window).document.querySelector(
-      `[data-fork-coordinator-key="${CSS.escape(scopedThreadKey(ref))}"]`,
-    ),
-  });
+  showBotThreadsPanel({ botRef: ref, threadRef: ref, trigger });
 }

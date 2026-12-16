@@ -236,7 +236,7 @@
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "62c314face88f6f1",
+    "hash": "3d3a5aefbc4f065d",
     "node": null,
     "reason": "Checked stage header 411:116. It has no Threads or Subagents toggle. The button itself is unchanged."
   },

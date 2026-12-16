@@ -1,5 +1,4 @@
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
 import { closeBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 import {
   closeSubagentsLabel,
@@ -569,8 +568,8 @@ export function ThreadRelationshipsPanel(props: {
   const navigate = useNavigate();
   const view = useOwnerWindow();
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = useIsCoordinatorThread(ref);
   const dedicatedOpen = use(CoordinatorPanelVisible);
+  const coordinator = dedicatedOpen !== null;
   /* fork:end fork-coordinator-threads */
   const storeOpen = useRightPanelStore((state) => {
     const stored = selectThreadRightPanelState(state.byThreadKey, rightPanelHostRef(ref));
@@ -578,7 +577,7 @@ export function ThreadRelationshipsPanel(props: {
     return panel.isOpen && panel.activeSurfaceId === "subagents";
   });
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const subagentsOpen = coordinator ? dedicatedOpen : storeOpen;
+  const subagentsOpen = dedicatedOpen ?? storeOpen;
   /* fork:end fork-coordinator-threads */
   const toggleSubagents = () => {
     /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */

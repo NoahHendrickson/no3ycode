@@ -13,7 +13,6 @@ import { Toggle } from "~/components/ui/toggle";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 import { CoordinatorPanelVisible } from "../coordinator/subagentsPanel";
-import { useIsCoordinatorThread } from "../coordinator/useIsCoordinatorThread";
 import { toggleBotThreadsPanel } from "./botThreadsPanelStore";
 import { useBotThreadsPanelBot, useBotThreadsPanelOpen } from "./useBotWorkOwner";
 
@@ -21,8 +20,8 @@ export function BotThreadsPanelToggle(props: { readonly threadRef: ScopedThreadR
   const { threadRef } = props;
   const split = use(SprintSplitSelection);
   const botRef = useBotThreadsPanelBot(threadRef);
-  const coordinator = useIsCoordinatorThread(threadRef);
   const dedicatedOpen = use(CoordinatorPanelVisible);
+  const coordinator = dedicatedOpen !== null;
   const open = useBotThreadsPanelOpen(coordinator ? null : botRef);
   if (botRef === null || threadRef === null) return null;
   if (split?.ownerKey === scopedThreadKey(threadRef)) {
@@ -31,7 +30,7 @@ export function BotThreadsPanelToggle(props: { readonly threadRef: ScopedThreadR
   return (
     <BotThreadsPanelToggleView
       subagents={coordinator}
-      open={coordinator ? dedicatedOpen : open}
+      open={dedicatedOpen ?? open}
       onToggle={(trigger) => toggleBotThreadsPanel({ botRef, threadRef, trigger })}
     />
   );

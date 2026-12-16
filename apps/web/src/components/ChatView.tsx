@@ -5732,7 +5732,7 @@ export default function ChatView(props: ChatViewProps) {
       checkpointScopes={serverProjection?.checkpointScopes}
     >
       {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-      <CoordinatorPanelVisible value={forkCoordinatorRef !== null && forkBotThreadsShown}>
+      <CoordinatorPanelVisible value={forkCoordinatorRef ? forkBotThreadsShown : null}>
         {content}
       </CoordinatorPanelVisible>
       {/* fork:end fork-coordinator-threads */}
