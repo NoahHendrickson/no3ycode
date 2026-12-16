@@ -216,9 +216,13 @@ The **Compact cards** setting under **Threads** also applies to these threads. T
 
 <!-- fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split -->
 
-Open a thread under **Projects** or from the project’s **Threads** tab. Both keep the project
-chat beside the thread. Use **Details** to view project chat details or **Threads** to return
-to the list. Drag the divider to resize the project chat.
+Click a thread under **Projects** in the sidebar to give it the full workspace. Click the
+project tile, name, or **Open project chat** button above the thread to return to the project
+with that thread open in the right panel.
+
+Open a thread from the project’s **Threads** tab to keep the project chat beside it. Use
+**Details** to view project chat details or **Threads** to return to the list.
+Drag the divider to resize the project chat.
 This device remembers one width across all projects and threads. Click **×** to hide the chat.
 This device remembers that choice for each project. Click the project tile, name, or
 **Open project chat** button above the thread to bring it back. On narrow windows it opens
