@@ -49,7 +49,7 @@ it("draws the title line without the provider's mark", async () => {
   expect(screen.getByRole("img", { name: "Opus 5.5 · High" }).query()).toBeNull();
 });
 
-it("says what the card is doing, else its state, else its open PR's checks, else its folder and model", async () => {
+it("shows the model followed by activity, state, open PR checks or folder", async () => {
   const open = {
     number: 438,
     ...pullRequestLookOf({ state: "open", isDraft: false, checksState: "passing" }),
@@ -58,21 +58,21 @@ it("says what the card is doing, else its state, else its open PR's checks, else
     await using screen = await render(card({ statusLine: "Reading the cart drawer" }), {
       router: false,
     });
-    expect(lowerLine(screen.container)).toBe("Reading the cart drawer");
+    expect(lowerLine(screen.container)).toBe("Opus 5.5·Reading the cart drawer");
   }
   {
     await using screen = await render(
       card({ status: { label: "Failed", tone: "failed", mark: "dot" } }),
       { router: false },
     );
-    expect(lowerLine(screen.container)).toBe("Failed");
+    expect(lowerLine(screen.container)).toBe("Opus 5.5·Failed");
   }
   {
     await using screen = await render(card({ pullRequests: [open] }), { router: false });
-    expect(lowerLine(screen.container)).toBe("Open pull request438Checks passed");
+    expect(lowerLine(screen.container)).toBe("Open pull request438Opus 5.5·Checks passed");
   }
   {
-    // Merged and Done repeat the PR's mark and the dot, so the folder and model follow it.
+    // Merged and Done repeat the PR's mark and the dot, so the model and folder follow it.
     const merged = {
       number: 659,
       ...pullRequestLookOf({ state: "merged", isDraft: false, checksState: "passing" }),
@@ -81,22 +81,24 @@ it("says what the card is doing, else its state, else its open PR's checks, else
       card({ status: { label: "Done", tone: "done", mark: "dot" }, pullRequests: [merged] }),
       { router: false },
     );
-    expect(lowerLine(screen.container)).toBe("Merged pull request659no3ycodeOpus 5.5");
+    expect(lowerLine(screen.container)).toBe("Merged pull request659Opus 5.5·no3ycode");
   }
   {
     // An idle card with no PR names its folder and model.
     await using screen = await render(card({}), { router: false });
-    expect(lowerLine(screen.container)).toBe("no3ycodeOpus 5.5");
+    expect(lowerLine(screen.container)).toBe("Opus 5.5·no3ycode");
   }
   {
     // With no folder or model either, there is no empty second row.
-    await using screen = await render(card({ folder: null, model: null }), { router: false });
+    await using screen = await render(card({ machine: null, folder: null, model: null }), {
+      router: false,
+    });
     expect(lowerLine(screen.container)).toBeNull();
     expect(screen.container.querySelector(".row-start-2")).toBeNull();
   }
 });
 
-it("shows a card's open question in place of its state, its PR's mark on the line below", async () => {
+it("keeps the machine, PR, model and truncated question together on the second line", async () => {
   const question =
     "Where should the Apple Pay button sit: above the card form with cards below a divider, beside the Pay button at equal weight, or in the cart drawer too?";
   const open = {
@@ -106,6 +108,7 @@ it("shows a card's open question in place of its state, its PR's mark on the lin
   await using screen = await render(
     card({
       status: { label: "Needs input", tone: "input", mark: "dot" },
+      machine: { label: "Laptop", kind: "laptop" },
       question,
       pullRequests: [open],
     }),
@@ -113,12 +116,10 @@ it("shows a card's open question in place of its state, its PR's mark on the lin
   );
   const line = screen.container.querySelector<HTMLElement>("[data-fork-bot-row-question]");
   expect(line?.textContent).toBe(question);
-  expect(getComputedStyle(line!).webkitLineClamp).toBe("2");
-  const mark = line!.nextElementSibling!;
-  expect(mark.textContent).toBe("Open pull request438");
-  expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-    line!.getBoundingClientRect().bottom,
-  );
+  expect(lowerLine(screen.container)).toBe(`LaptopOpen pull request438Opus 5.5·${question}`);
+  expect(getComputedStyle(line!).textOverflow).toBe("ellipsis");
+  expect(line!.scrollWidth).toBeGreaterThan(line!.clientWidth);
+  expect(line!.parentElement!.clientHeight).toBe(line!.clientHeight);
 });
 
 it("keeps the earlier card under Detailed cards: the model under the title, no tile", async () => {
