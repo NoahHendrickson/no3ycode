@@ -181,10 +181,12 @@ async function tileFromFavicon(
 }
 
 /** A coordinator uses the same artwork without creating a sprint or writing icon.json. */
-export async function repositoryTile(registry: AtomRegistry.AtomRegistry, project: TileProject) {
-  const source = await faviconSource(registry, project);
-  if (!source) return null;
-  const tile = await tileFromFavicon(source, undefined);
+export async function repositoryTile(projectId: string, url: string) {
+  if (isProjectFaviconFallbackUrl(url)) return null;
+  const tile = await tileFromFavicon(
+    { projectId, revision: projectFaviconRevision(url), url },
+    undefined,
+  );
   return tile?.kind === "monogram" ? null : tile;
 }
 
