@@ -176,6 +176,21 @@ Hover a card to see its project, branch, and model.
 
 <!-- fork:end sidebar-v2-compact-cards -->
 
+<!-- fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints -->
+
+### Choose which projects appear
+
+On web and desktop, open **View settings** on the **Projects** header. Under **Show in sidebar**,
+uncheck a project to hide it and its nested threads on this device. All projects start checked,
+including new ones. You can reopen the menu and check a project again even if you hide them all.
+
+Opening a hidden project or one of its threads leaves it hidden in the sidebar. Work continues,
+but the **Projects** section won't show requests for approval or input from that project.
+Keep a project checked if you rely on those signals. **Mark as read** in this section skips
+hidden projects and their threads.
+
+<!-- fork:end fork-sprints -->
+
 <!-- fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list -->
 
 ### Threads under each project

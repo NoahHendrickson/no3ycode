@@ -1,37 +1,5 @@
-:root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-tree] {
-  /* Align the second line with the title, leaving the tile column for branches. */
-  & [data-fork-thread-card-meta] {
-    padding-inline-start: calc(6.5 * var(--spacing));
-  }
-
-  & > li:first-child:not(:only-child) {
-    position: relative;
-  }
-
-  & > li:first-child:not(:only-child)::after,
-  & > [data-fork-active-subagent]:not(:last-child)::before,
-  & > [data-fork-active-subagent]::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    inset-inline-start: calc(5 * var(--spacing));
-    inset-block: 0;
-    border-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
-    border-inline-start-width: 1px;
-  }
-
-  & > li:first-child:not(:only-child)::after {
-    inset-block-start: calc(5 * var(--spacing) + var(--spacing-sidebar-18) / 2);
-  }
-
-  & > [data-fork-active-subagent]::after {
-    inset-block-end: 50%;
-    width: calc(4 * var(--spacing));
-    border-bottom-width: 1px;
-    border-end-start-radius: var(--radius-md);
-  }
-
-  & > [data-fork-active-subagent]:not(:last-child)::after {
-    inset-block-start: calc(50% - var(--radius-md) - 1px);
-  }
+:root[data-fork="noahhendrickson-t3code"]
+  [data-fork-coordinator-tree]
+  [data-fork-thread-card-meta] {
+  padding-inline-start: calc(6.5 * var(--spacing));
 }

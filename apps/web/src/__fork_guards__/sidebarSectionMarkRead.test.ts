@@ -23,7 +23,7 @@ describe("fork guard: sidebar-section-mark-read", () => {
     expect(sidebar).toContain(
       "markReadItem={ <SidebarV2MarkReadMenuItem threads={section.allThreads}",
     );
-    for (const hosts of ["sprintThreads", "coordinatorThreads"]) {
+    for (const hosts of ["shownSprints", "coordinatorThreads"]) {
       expect(sidebar).toContain(`<SidebarV2HostsMarkRead hosts={${hosts}} threads={threads}`);
     }
   });

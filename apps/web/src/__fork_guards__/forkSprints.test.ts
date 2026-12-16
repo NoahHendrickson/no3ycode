@@ -745,8 +745,11 @@ describe("fork guard: fork-sprints", () => {
     expect(sidebar).toContain("const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;");
     expect(sidebar).toContain("const sprintsSection = !sprintsShown ? null");
     expect(sidebar).toContain("{sprintsSection}");
-    // Sprints and Coordinators take the status header with only the Compact cards gear (owner,
-    // 2026-12-01): grouping and the project scope never touch their cards.
+    // Keep the gear available with every project hidden, but filter before even the folded
+    // section picks its active card. The nested list also receives only checked projects.
+    expect(sidebar).toContain("{visibilityMenu}");
+    expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
+    expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);
     expect(sidebar).toContain("<SidebarV2CardSettingsMenu");
     expect([...sidebar.matchAll(/renderTrailing=\{renderListSectionSettings\}/gu)]).toHaveLength(1);
     expect(sidebar).toContain("renderTrailing={renderSprintsSectionSettings}");
