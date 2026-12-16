@@ -6,7 +6,7 @@ import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/enviro
 
 type Machine = { readonly label: string; readonly kind: EnvironmentMachineKind };
 
-export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: string) {
+export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: string | null) {
   const saved = useEnvironmentIdentities();
   const machines = useEnvironmentMachines();
   if (saved.length < 2) return null;
@@ -14,29 +14,28 @@ export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: str
   return label ? { label, kind: machines.get(environmentId) ?? "server" } : null;
 }
 
-export function ThreadMachine(props: {
-  readonly machine: Machine | null;
-  readonly tooltip?: boolean;
-  readonly mode?: "icon" | "name";
-}) {
+const labelClass = {
+  icon: "sr-only",
+  name: "max-w-36 truncate",
+  wrap: "wrap-anywhere whitespace-normal",
+  // Measure the available row width on the enclosing @container/thread.
+  fit: "sr-only max-w-24 @sm/thread:not-sr-only @sm/thread:truncate",
+};
+
+type Display = { readonly mode: keyof typeof labelClass; readonly tooltip?: boolean };
+
+export function ThreadMachine(props: Display & { readonly environmentId: EnvironmentId }) {
+  const machine = useThreadMachine(props.environmentId);
+  return <ThreadMachineLabel {...props} machine={machine} />;
+}
+
+export function ThreadMachineLabel(props: Display & { readonly machine: Machine | null }) {
   const { machine, mode } = props;
   if (!machine) return null;
   const content = (
     <>
       <EnvironmentMachineIcon aria-hidden kind={machine.kind} className="size-3 shrink-0" />
-      <span
-        className={
-          mode === "icon"
-            ? "sr-only"
-            : mode === "name"
-              ? props.tooltip
-                ? "max-w-36 truncate"
-                : "wrap-anywhere whitespace-normal"
-              : "sr-only max-w-24 @sm/thread:not-sr-only @sm/thread:truncate"
-        }
-      >
-        {machine.label}
-      </span>
+      <span className={labelClass[mode]}>{machine.label}</span>
     </>
   );
   const className =

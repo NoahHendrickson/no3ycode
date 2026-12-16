@@ -400,12 +400,12 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "98ca5974747981bb",
+    "hash": "1fc62b54b45ba279",
     "node": null,
     "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no compact two-line coordinator list item or matching sidebar icon."
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "6d631ae0f934bd65",
+    "hash": "46de98003813e1b9",
     "node": null,
     "reason": "The kit's 327:732 covers status and provider capsules. It does not draw the underlined thread mention with its destination machine."
   },
@@ -420,7 +420,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "af89c3ba6f622008",
+    "hash": "22397d3b5b81bbe5",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -436,7 +436,7 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "11a261951a8a8bb1",
+    "hash": "922fbeaf0af8e463",
     "node": null,
     "reason": "The kit has no Threads search, filter or sort controls. The shared panel now remembers section folds and uses the visibility supplied by the chat."
   },

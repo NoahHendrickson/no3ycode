@@ -17,7 +17,7 @@ import { useEnvironmentQuery } from "~/state/query";
 import { ContextChip, ContextChipLabel } from "./ContextChip";
 import { ProjectFavicon } from "./ProjectFavicon";
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
 import { ThreadChipHoverCard } from "./ThreadChipHoverCard";
 import { ThreadHoverCardPopup } from "./ThreadHoverCard";
@@ -113,7 +113,7 @@ export function ThreadContextChip(props: {
             )}
             <ContextChipLabel dir={textDirection(title)}>{title}</ContextChipLabel>
             {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
-            <ThreadMachine machine={machine} mode="icon" />
+            <ThreadMachineLabel machine={machine} mode="icon" />
             {/* fork:end fork-thread-machine */}
           </ContextChip>
         }
@@ -122,7 +122,7 @@ export function ThreadContextChip(props: {
         <ThreadChipHoverCard
           title={title}
           /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-          machine={<ThreadMachine machine={machine} mode="name" />}
+          machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
           /* fork:end fork-thread-machine */
           project={project}
           shell={shell}

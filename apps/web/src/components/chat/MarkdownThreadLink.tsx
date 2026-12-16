@@ -22,7 +22,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { ContextChip, ContextChipLabel } from "../ContextChip";
 import { UnresolvedChip } from "../contextChipParts";
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
 import { ThreadContextChip } from "../ThreadContextChip";
 /* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */
@@ -138,7 +138,7 @@ export function MarkdownThreadLink(props: {
             <MessagesSquareIcon />
             <ContextChipLabel>{title}</ContextChipLabel>
             {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
-            <ThreadMachine machine={machine} mode="icon" />
+            <ThreadMachineLabel machine={machine} mode="icon" />
             {/* fork:end fork-thread-machine */}
           </ContextChip>
         }

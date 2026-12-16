@@ -2,8 +2,11 @@
  * The pieces a compact thread card adds to its single line — see
  * `.fork/customizations.yaml#sidebar-v2-compact-cards`.
  *
- * The caller supplies a machine when several are saved. Otherwise keep the
- * compact card's remote-only cloud. The hover card carries the full names.
+ * A laptop mark on every local row adds little until there are several
+ * saved machines. Then the shared machine mark distinguishes them.
+ *
+ * Presentational only, with the PR badge and terminal glyph as slots, for the
+ * same reason as `SidebarV2ThreadCardMeta`: no row state crosses the seam.
  */
 import type { ReactNode } from "react";
 

@@ -33,7 +33,7 @@ import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/stat
 import { ContextChip, ContextChipLabel } from "~/components/ContextChip";
 import { ThreadChipHoverCard } from "~/components/ThreadChipHoverCard";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { ThreadHoverCardPopup } from "~/components/ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -343,7 +343,7 @@ export function ForkSubagentLinkChip(props: {
               />
             ) : null}
             <ContextChipLabel>{link.label || props.title}</ContextChipLabel>
-            <ThreadMachine machine={machine} mode="icon" />
+            <ThreadMachineLabel machine={machine} mode="icon" />
 
             <SubagentLinkMark kind={link.kind} seed={key} />
           </ContextChip>
@@ -352,7 +352,7 @@ export function ForkSubagentLinkChip(props: {
       <ThreadHoverCardPopup side="top">
         <ThreadChipHoverCard
           title={title}
-          machine={<ThreadMachine machine={machine} mode="name" />}
+          machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
           project={project}
           shell={link.shell}
           unreadable={false}

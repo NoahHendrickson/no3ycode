@@ -17,7 +17,7 @@ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { cn } from "~/lib/utils";
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachine } from "~/custom/ThreadMachine";
 import { useQuietThreadShells } from "~/state/entities";
 
 import { BotPanelSearchBar } from "../bots/BotThreadsPanel";
@@ -162,7 +162,6 @@ function PullRequestRow(props: {
 }) {
   const { row, sprintRef, openPrLink } = props;
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.id);
-  const machine = useThreadMachine(row.thread.environmentId);
   const title = sprintPullRequestTitle(row);
   const waitsOn = sprintPullRequestWaitsOn(row);
   return (
@@ -176,7 +175,7 @@ function PullRequestRow(props: {
             <span className="block">{row.title ?? title}</span>
             {waitsOn === null ? null : <span className="block">{waitsOn.label}</span>}
             <span className="block text-muted-foreground">{row.thread.title}</span>
-            <ThreadMachine machine={machine} mode="name" />
+            <ThreadMachine environmentId={row.thread.environmentId} mode="wrap" />
           </>
         }
         render={
@@ -230,7 +229,7 @@ function PullRequestRow(props: {
               onAuxClick={(event) => event.stopPropagation()}
               data-testid="sprint-pull-request-thread"
             >
-              <ThreadMachine machine={machine} mode="icon" />
+              <ThreadMachine environmentId={row.thread.environmentId} mode="icon" />
               <span className="truncate">{row.thread.title}</span>
             </button>
           </span>

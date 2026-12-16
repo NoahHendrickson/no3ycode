@@ -54,7 +54,7 @@ import {
   useQuietThreadShells,
   useServerConfigs,
 } from "~/state/entities";
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachine, ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { useEnvironmentProviders } from "~/state/environments";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import {
@@ -701,7 +701,11 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
                       idle="dot"
                     />
                     <span className="min-w-0 truncate">{entry.tab.thread.title}</span>
-                    <TabMachine thread={entry.tab.thread} />
+                    <ThreadMachine
+                      tooltip
+                      environmentId={entry.tab.thread.environmentId}
+                      mode="name"
+                    />
                   </MenuItem>
                 ),
               )}
@@ -711,10 +715,6 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
       </nav>
     </div>
   );
-}
-
-function TabMachine({ thread }: { thread: CollapsedThreadTab["thread"] }) {
-  return <ThreadMachine tooltip machine={useThreadMachine(thread.environmentId)} mode="name" />;
 }
 
 function ThreadTab(props: {
@@ -828,7 +828,7 @@ function ThreadTab(props: {
             <span aria-hidden className="min-w-0 flex-1 truncate text-start">
               {thread.title}
             </span>
-            <ThreadMachine machine={machine} mode="icon" />
+            <ThreadMachineLabel machine={machine} mode="icon" />
           </span>
           <span
             data-fork-tab-actions=""

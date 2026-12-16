@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
   useDescendantSubagentShells,
@@ -192,7 +192,7 @@ function ActiveAgent({
           status="running"
         />
         <span className="ms-1 truncate text-sidebar-label font-normal opacity-75">{title}</span>
-        <ThreadMachine machine={machine} mode="icon" />
+        <ThreadMachineLabel machine={machine} mode="icon" />
       </Button>
     </li>
   );

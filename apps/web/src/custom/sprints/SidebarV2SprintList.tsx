@@ -14,14 +14,8 @@ import { useGT } from "gt-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { shallow } from "zustand/shallow";
 
-import {
-  ThreadPullRequestBadgeControl,
-  useThreadDisplayedPullRequest,
-} from "~/components/ThreadStatusIndicators";
-import { InlineButton } from "~/components/ui/button";
-import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { useRightPanelStore } from "~/rightPanelStore";
-import { ThreadMachine, useThreadMachine } from "../ThreadMachine";
+import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
+import { ThreadMachineLabel, useThreadMachine } from "../ThreadMachine";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { useNowAfter } from "~/hooks/useDeadline";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -72,7 +66,11 @@ interface ListProps {
   readonly activeProjectKey: string | null;
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
-  readonly onOpen: (ref: ScopedThreadRef, target: "thread" | "pull-request") => void;
+  readonly onOpen: (ref: ScopedThreadRef) => void;
+  readonly renderPullRequest: (
+    thread: EnvironmentThreadShell,
+    pr: ReturnType<typeof useThreadDisplayedPullRequest>,
+  ) => ReactNode;
   readonly compact: boolean;
   readonly showProviderIcons: boolean;
   readonly rowSize: string;
@@ -241,6 +239,7 @@ export function SidebarV2SprintList(
         activeProjectKey={props.activeProjectKey}
         activeThreadKey={props.activeThreadKey}
         onOpen={props.onOpen}
+        renderPullRequest={props.renderPullRequest}
         renderSprint={props.renderSprint}
       />
     );
@@ -315,6 +314,7 @@ function SprintWithThreads(
             revealRef={props.revealRef}
             activeThreadKey={active}
             onOpen={props.onOpen}
+            renderPullRequest={props.renderPullRequest}
           />
         ) : null}
       </ul>
@@ -323,10 +323,7 @@ function SprintWithThreads(
 }
 
 function SprintChildren(
-  props: Pick<
-    ListProps,
-    "compact" | "showProviderIcons" | "rowSize" | "onOpen" | "activeThreadKey" | "revealRef"
-  > & {
+  props: Omit<ListProps, "activeProjectKey" | "renderSprint"> & {
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
@@ -358,6 +355,7 @@ function SprintChildren(
                 groupActive={props.groupActive}
                 active={active}
                 onOpen={props.onOpen}
+                renderPullRequest={props.renderPullRequest}
               />
             </li>
           );
@@ -368,7 +366,7 @@ function SprintChildren(
 }
 
 function SprintChild(
-  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen"> &
+  props: Pick<ListProps, "compact" | "showProviderIcons" | "onOpen" | "renderPullRequest"> &
     SprintThreadRow & {
       readonly choose: Choose;
       readonly groupActive: boolean;
@@ -390,7 +388,6 @@ function SprintChild(
   const key = scopedThreadKey(ref);
   const machine = useThreadMachine(ref.environmentId);
   const pr = useThreadDisplayedPullRequest(ref.environmentId, thread);
-  const openPr = useOpenPrLink();
   const prefetch = useThreadIntentPrefetch(ref);
   const hover = useSidebarRowHoverCard(
     {
@@ -399,7 +396,7 @@ function SprintChild(
           <>
             {thread.title}
             <div className="flex text-sidebar-label">
-              <ThreadMachine machine={machine} mode="name" />
+              <ThreadMachineLabel machine={machine} mode="wrap" />
             </div>
           </>
         ) : (
@@ -449,7 +446,7 @@ function SprintChild(
           )}
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            props.onOpen(ref, "thread");
+            props.onOpen(ref);
           }}
         >
           {props.showProviderIcons ? (
@@ -479,34 +476,9 @@ function SprintChild(
               </span>
             )}
           </span>
-          <ThreadMachine machine={machine} />
+          <ThreadMachineLabel machine={machine} mode="fit" />
         </button>
-        {pr.badge || pr.number !== undefined ? (
-          <ThreadPullRequestBadgeControl
-            render={
-              <InlineButton
-                // oxlint-disable-next-line shadcn/no-restyle -- match the sidebar card's PR number
-                className="relative flex shrink-0 items-center gap-1 [&>span]:text-sidebar-meta"
-                data-fork-sidebar-pr-badge
-              />
-            }
-            badge={pr.badge}
-            environmentId={thread.environmentId}
-            projectId={thread.projectId}
-            pullRequests={thread.pullRequests}
-            number={pr.number}
-            url={pr.url}
-            status={pr.status}
-            onOpenList={() => {
-              useRightPanelStore.getState().open(ref, "pull-requests");
-              props.onOpen(ref, "pull-request");
-            }}
-            onOpenPullRequest={(event, target) => {
-              const url = target ?? pr.url;
-              if (url && openPr(event, url, ref)) props.onOpen(ref, "pull-request");
-            }}
-          />
-        ) : null}
+        {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
         {props.pinned ? (
           <span className="relative inline-flex shrink-0">
             <ThreadRowPinnedMark onUnpin={() => props.choose(key, null)} />

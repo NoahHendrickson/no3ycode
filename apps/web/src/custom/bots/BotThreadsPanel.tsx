@@ -29,7 +29,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
 
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachine } from "~/custom/ThreadMachine";
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
 import { SearchIcon } from "../icons/lucide-hugeicons";
 import { ListItem } from "../ListItem";
@@ -404,7 +404,7 @@ export function useBotThreadsRow(
     status: card.topStatus,
     seed: scopedThreadKey(ref),
     title: thread.title,
-    machine: <ThreadMachine tooltip machine={useThreadMachine(thread.environmentId)} />,
+    machine: <ThreadMachine tooltip mode="fit" environmentId={thread.environmentId} />,
     modelPick: thread.source.forkModelPick,
     time,
     pullRequest: pullRequests[0] ?? null,

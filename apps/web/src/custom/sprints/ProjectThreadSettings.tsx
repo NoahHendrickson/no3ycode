@@ -25,7 +25,7 @@ import { composerTargetKey, useComposerDraftStore } from "~/composerDraftStore";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "~/rightPanelLayout";
 import { useProject, useQuietThreadShell } from "~/state/entities";
-import { ThreadMachine, useThreadMachine } from "~/custom/ThreadMachine";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { useEnvironment } from "~/state/environments";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
@@ -273,7 +273,7 @@ function ThreadSettingsContent({
       <div className="px-3 py-2">
         <Detail label={gt`Machine`}>
           {indicator ? (
-            <ThreadMachine tooltip machine={indicator} mode="name" />
+            <ThreadMachineLabel tooltip machine={indicator} mode="name" />
           ) : (
             (machine?.label ?? environmentId)
           )}
