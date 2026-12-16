@@ -10,7 +10,12 @@ function work(
   id: string,
   owner: string,
   updatedAt: string,
-  links: ReadonlyArray<{ number: number; snapshot: object | null }>,
+  links: ReadonlyArray<{
+    number: number;
+    snapshot: object | null;
+    source?: string;
+    watch?: object;
+  }>,
 ) {
   return {
     id: ThreadId.make(id),
@@ -21,12 +26,15 @@ function work(
     source: { tags: [`${FORK_BOT_WORK_TAG_PREFIX}${owner}`] },
     linkedPullRequest: null,
     branchPullRequest: null,
-    pullRequests: links.map(({ number, snapshot }) => ({
+    branch: null,
+    pullRequests: links.map(({ number, snapshot, source = "created", watch }) => ({
       host: "github.com",
       repository: "o/r",
       number,
       url: `https://github.com/o/r/pull/${number}`,
-      source: "created",
+      source,
+      watch,
+      stack: null,
       snapshot: snapshot === null ? null : { title: `PR ${number}`, ...snapshot },
     })),
   } as unknown as EnvironmentThreadShell;
@@ -91,6 +99,22 @@ describe("sprintPullRequests", () => {
     ).toEqual([
       [3, "deep-link"],
       [6, "attached"],
+    ]);
+  });
+
+  it("keeps the newest reference but takes the snapshot and merge watch from its owner", () => {
+    const owner = work("owner", "sprint", "2026-11-01", [
+      { number: 1, snapshot: open, watch: { until: "merged" } },
+      { number: 2, snapshot: open, watch: {} },
+      { number: 3, snapshot: open, source: "agent", watch: { until: "merged" } },
+    ]);
+    const reference = work("reference", "sprint", "2026-11-02", [
+      { number: 1, snapshot: null, source: "agent" },
+    ]);
+    expect(sprintPullRequests([owner, reference], sprint)).toMatchObject([
+      { number: 1, thread: { id: "reference" }, snapshot: open, watchingUntilMerge: true },
+      { number: 2, watchingUntilMerge: false },
+      { number: 3, watchingUntilMerge: false },
     ]);
   });
 

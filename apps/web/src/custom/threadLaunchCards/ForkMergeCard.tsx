@@ -105,6 +105,7 @@ export function MergeCardLine(props: {
         <ForkLinkPullRequestChip
           threadRef={threadRef}
           projectId={projectId}
+          branch={thread?.branch ?? null}
           pr={pr}
           link={link}
           onOpenThread={openThread}

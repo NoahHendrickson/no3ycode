@@ -56,6 +56,9 @@ export const ThreadPullRequestSnapshot = Schema.Struct({
   checksState: Schema.optional(Schema.NullOr(PullRequestChecksState)),
   mergeability: Schema.optional(PullRequestMergeability),
   rebaseRequired: Schema.optional(Schema.Boolean),
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  autoMergeEnabled: Schema.optional(Schema.Boolean),
+  /* fork:end fork-thread-machine */
 });
 export type ThreadPullRequestSnapshot = typeof ThreadPullRequestSnapshot.Type;
 

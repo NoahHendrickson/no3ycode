@@ -194,7 +194,7 @@ function PullRequestRow(props: {
         }
       >
         <PullRequestRowChip
-          {...pullRequestLookOf(row.snapshot)}
+          {...pullRequestLookOf(row.snapshot, row.watchingUntilMerge)}
           number={row.number}
           variant="composer"
           className="justify-self-start"

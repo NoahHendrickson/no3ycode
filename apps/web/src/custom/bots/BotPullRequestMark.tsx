@@ -52,9 +52,10 @@ export function useBotPullRequestState(
           state: summary.state,
           isDraft: summary.isDraft ?? false,
           title: summary.title,
+          autoMergeEnabled: summary.autoMergeEnabled,
           checksState: summary.checksState ?? null,
         });
-  return { ...pullRequestLookOf(pr), title: pr?.title ?? null };
+  return { ...pullRequestLookOf(pr, pullRequest?.watchingUntilMerge), title: pr?.title ?? null };
 }
 
 export function BotPullRequestMark(props: {

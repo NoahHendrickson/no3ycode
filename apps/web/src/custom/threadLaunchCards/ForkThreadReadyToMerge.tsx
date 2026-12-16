@@ -39,6 +39,7 @@ export function linkedPullRequestLine(
       <ForkLinkPullRequestChip
         threadRef={scopeThreadRef(thread.environmentId, thread.id)}
         projectId={thread.projectId}
+        branch={thread.branch}
         pr={link}
         link={link}
         onOpenThread={view.onOpenThread}
@@ -93,6 +94,7 @@ export function ForkLinkPullRequestChip(props: {
   readonly threadRef: ScopedThreadRef;
   /** Null once the thread is gone. */
   readonly projectId: ProjectId | null;
+  readonly branch: string | null;
   readonly pr: Pick<ThreadPullRequestLink, "number" | "url">;
   readonly link: ThreadPullRequestLink | null;
   readonly onOpenThread: () => void;
@@ -107,6 +109,7 @@ export function ForkLinkPullRequestChip(props: {
       ? null
       : {
           projectId,
+          branch: props.branch,
           pullRequests: onlyLink,
           linkedPullRequest: null,
           branchPullRequest: null,

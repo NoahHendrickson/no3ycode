@@ -12,7 +12,35 @@ import type { PullRequestState } from "@t3tools/contracts";
 import { msg } from "gt-react";
 import type { Unresolved } from "~/i18n/messages";
 
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import type { IconSvgElement } from "~/custom/icons/hugeiconsFill";
+import { HugeGlyph, type LucideIcon } from "~/custom/icons/lucide-hugeicons";
+
+const branchBolt: IconSvgElement = [
+  ["circle", { cx: 5, cy: 5, r: 2.6, stroke: "currentColor", key: "top" }],
+  ["circle", { cx: 5, cy: 19, r: 2.6, stroke: "currentColor", key: "bottom" }],
+  ["path", { d: "M5 8v8", stroke: "currentColor", key: "branch" }],
+  [
+    "path",
+    {
+      d: "M19 2 10 13h5l-2 9 9-12h-5Z",
+      fill: "currentColor",
+      stroke: "currentColor",
+      strokeWidth: 1,
+      key: "bolt",
+    },
+  ],
+];
+
+const AutoMergeIcon: LucideIcon = ({ weight: _weight, ...props }) => (
+  <HugeGlyph {...props} data={branchBolt} filled={false} data-fork-pr-auto-merge="" />
+);
+/* fork:end fork-thread-machine */
+
 export const PullRequestGlyph = {
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  autoMerge: AutoMergeIcon,
+  /* fork:end fork-thread-machine */
   pullRequest: GitPullRequestArrowIcon,
   reopen: GitPullRequestArrowIcon,
   draft: GitPullRequestDraftIcon,
@@ -27,6 +55,9 @@ export const PullRequestGlyph = {
 export type PullRequestGlyphIcon = (typeof PullRequestGlyph)[keyof typeof PullRequestGlyph];
 
 export interface PullRequestStatePresentation {
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  readonly mergeIntent?: "host" | "watch";
+  /* fork:end fork-thread-machine */
   readonly label: string;
   readonly toneClassName: string;
   readonly Icon: PullRequestGlyphIcon;

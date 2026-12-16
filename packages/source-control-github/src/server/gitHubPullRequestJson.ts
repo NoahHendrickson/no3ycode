@@ -1030,6 +1030,9 @@ export interface GitHubPullRequestSummary {
   readonly baseBranch: string;
   readonly state: PullRequestState;
   readonly isDraft: boolean;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  readonly autoMergeEnabled?: boolean;
+  /* fork:end fork-thread-machine */
   readonly closedAt: string | null;
   readonly mergedAt: string | null;
   readonly updatedAt: string;
@@ -1055,6 +1058,9 @@ export function toPullRequestSummary(
     baseBranch: pr.baseRefName,
     state: toState(pr),
     isDraft: pr.isDraft,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    ...autoMergeFields(pr),
+    /* fork:end fork-thread-machine */
     closedAt: trimmed(pr.closedAt),
     mergedAt: trimmed(pr.mergedAt),
     updatedAt: pr.updatedAt,
