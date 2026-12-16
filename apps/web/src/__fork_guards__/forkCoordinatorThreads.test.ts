@@ -3,6 +3,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
+import { coordinatorTilePath } from "@t3tools/client-runtime/fork-sprint-tile";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
@@ -146,8 +147,8 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(section).toContain("icon={CoordinatorIcon}");
     // The header and sidebar use the same repository tile for a coordinator.
     const mascot = read("../custom/bots/BotHeaderIcon.tsx");
-    expect(mascot).toContain("if (isSprintThread(shell.source)) return <SprintTile");
-    expect(mascot).toContain("<CoordinatorTile");
+    expect(mascot).toContain("if (isSprintThread(shell.source)) return <SprintHeaderTile");
+    expect(mascot).toContain("<CoordinatorHeaderTile thread={shell} />");
     expect(sidebar).toContain("<CoordinatorTile");
     const tile = read("../custom/coordinator/CoordinatorTile.tsx");
     expect(tile).toContain(
@@ -155,6 +156,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
     expect(tile).toContain("projectFaviconResource(project.cwd, project.faviconPath)");
     expect(tile).toContain("environmentId: project.environmentId");
+    expect(tile).toContain("<SprintTilePicker");
     // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with
     // only its top node filled, drawn by web's CoordinatorIcon and the phone's host-kind map.
     expect(FORK_COORDINATOR_GLYPH.map(([, attrs]) => "fill" in attrs)).toEqual([
@@ -293,7 +295,10 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
   });
 
-  it("isolates the coordinator note even for machine-qualified thread ids", () => {
+  it("isolates coordinator notes and tile choices even for machine-qualified thread ids", () => {
+    expect(coordinatorTilePath("mcp:abc/../other")).toBe(
+      "coordinators/thread-mcp%3Aabc%2F..%2Fother/icon.json",
+    );
     expect(coordinatorMemoryPath("mcp:abc/../other")).toBe(
       "coordinators/thread-mcp%3Aabc%2F..%2Fother/MEMORY.md",
     );

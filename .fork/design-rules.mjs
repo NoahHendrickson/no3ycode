@@ -166,10 +166,16 @@ export const DESIGN_LINT_ALLOWLIST = [
       SidebarV2SectionMarkRead: "SidebarV2MarkReadButton",
     },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
-    "coordinator/CoordinatorTile.tsx": { CoordinatorTile: "SprintTileMark" },
+    "coordinator/CoordinatorTile.tsx": {
+      CoordinatorTile: "SprintTileMark",
+      CoordinatorHeaderTile: "SprintTileMark",
+    },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
     // The header tile and its fill and size picker, whose swatches are the storied tile.
-    "sprints/SprintTilePicker.tsx": { SprintTilePicker: "SprintTileMark" },
+    "sprints/SprintTilePicker.tsx": {
+      SprintTilePicker: "SprintTileMark",
+      SprintHeaderTile: "SprintTileMark",
+    },
     "ForkSubagentGroup.tsx": {
       ForkSubagentGroup: "ForkSubagentStartLineView",
       ForkSubagentNotice: "ForkSubagentStartLineView",
