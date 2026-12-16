@@ -11808,12 +11808,16 @@
     is later. Device-local pins keep rows visible. Hide dismisses an unpinned idle row until reopened
     or active, blocked or unread again. Child rows follow the Threads list's compact setting,
     spacing, title and selection.
-    They sit flush with the list, with a small provider mark on the left and status aligned with the
+    They sit flush with the list, with a 16px provider mark on the left and status aligned with the
     project's on the right. Only expanded lists with visible threads add space and hide the project
-    status mark. The grid is unchanged.
+    status mark. A selected project and its visible children share one rounded fill. Children
+    keep their own hover and selection. Show provider icons defaults on and is saved per device.
+    Turning it off removes the icon and its gap from project children only. The grid is unchanged.
   tier: 4
   files:
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+    - apps/web/src/custom/sidebarV2RowPolicy.ts
+    - apps/web/src/theme.custom.inlet-menus.css
     - apps/web/src/theme.custom.palettes.css
     - apps/web/src/theme.custom.inlet.css
   shadows: []
