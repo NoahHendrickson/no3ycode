@@ -6221,9 +6221,10 @@
     words; the task and live progress live in the thread, not the line. It is
     spaced as a tool row (fork-transcript-spacing's boxOf), so reply text sits
     24px from it. One fenced branch in TimelineV2EventRow takes every subagent
-    item; a lone line selects only its own agent. A batch keeps its list-tree
-    lead line ("Kicked off N subagents", the status summary, the batch's
-    elapsed span) above one line per member. The composer's background-work
+    item; a lone line selects only its own agent. Coordinator transcripts show
+    only the individual lines and keep the batch name for screen readers.
+    Other threads keep the batch heading, status counts and elapsed time
+    above those lines. The composer's background-work
     list draws the same identity as a tile over two lines (ForkSubagentIdentity,
     in ComposerBackgroundWork.tsx). Every subagent mark picks its logo through
     ForkProviderMarkOr (the model picker's marks, else the avatar or icon).
