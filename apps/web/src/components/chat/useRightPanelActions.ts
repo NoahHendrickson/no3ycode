@@ -1,3 +1,6 @@
+/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+import { openSubagentsPanel } from "~/custom/coordinator/subagentsPanel";
+/* fork:end fork-coordinator-threads */
 import { msg } from "gt-react";
 import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
@@ -193,7 +196,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const addPullRequestsSurfaceStable = useStableCallback(addPullRequestsSurface);
   const addSubagentsSurface = () => {
     if (!activeThreadRef || !subagentsSurfaceAvailable) return;
-    useRightPanelStore.getState().open(activeThreadRef, "subagents");
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    openSubagentsPanel(activeThreadRef, { replaceRightPanel: true });
+    /* fork:end fork-coordinator-threads */
   };
   const addSubagentsSurfaceStable = useStableCallback(addSubagentsSurface);
   const addDeviceSurface = () => {

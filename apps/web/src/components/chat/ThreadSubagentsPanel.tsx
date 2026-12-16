@@ -47,6 +47,10 @@ import {
 import { createContext, Fragment, use, useState, type ReactNode } from "react";
 
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+import {
+  CoordinatorAgent,
+  type CoordinatorAgentDetails,
+} from "~/custom/coordinator/CoordinatorAgent";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-coordinator-threads */
 import { RelativeTime } from "~/components/RelativeTime";
@@ -103,6 +107,11 @@ const TRIGGER_CLASS =
   "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
 
 interface PanelCtxValue {
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  readonly coordinator: boolean;
+  readonly machine: string | null;
+  /* fork:end fork-coordinator-threads */
+
   readonly threadRef: ScopedThreadRef;
   readonly currentThread: Pick<
     OrchestrationV2ThreadShell,
@@ -228,6 +237,9 @@ function SubagentRowLayout(props: {
   readonly rowId?: string;
   readonly depth: number;
   readonly rail?: boolean;
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  readonly agent: CoordinatorAgentDetails;
+  /* fork:end fork-coordinator-threads */
   readonly avatar: ReactNode;
   readonly title: string;
   readonly titleBadge?: ReactNode;
@@ -241,7 +253,12 @@ function SubagentRowLayout(props: {
 }) {
   const clampedDepth = Math.min(props.depth, 3);
   const hasActions = Boolean(props.actions);
-  const body = (
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  const coordinator = use(PanelCtx)!.coordinator;
+  const body = coordinator ? (
+    <CoordinatorAgent {...props.agent} title={props.title} />
+  ) : (
+    /* fork:end fork-coordinator-threads */
     <>
       {props.avatar}
       <span className="min-w-0 flex-1">
@@ -279,10 +296,13 @@ function SubagentRowLayout(props: {
       </span>
     </>
   );
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  const rowClass = cn(ROW_CLASS, coordinator && "py-1");
+  /* fork:end fork-coordinator-threads */
   return (
     <div
       data-subagent-panel-row={props.rowId}
-      className={ROW_CLASS}
+      className={rowClass}
       style={{ paddingLeft: `${0.5 + clampedDepth * 1.25}rem` }}
     >
       {props.rail ? (
@@ -337,6 +357,12 @@ function SubagentRowLayout(props: {
   );
 }
 
+/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+function reportedModel(metadata: ReturnType<typeof resolveSubagentMetadata>) {
+  return metadata.modelSlug !== null ? metadata.modelLabel : null;
+}
+/* fork:end fork-coordinator-threads */
+
 function RemoteSubagentRow(props: {
   readonly row: ThreadSubagentOverviewRow;
   readonly subagent: OrchestrationV2Subagent & {
@@ -375,6 +401,25 @@ function RemoteSubagentRow(props: {
     <li className="list-none">
       <SubagentRowLayout
         rowId={row.key}
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        agent={{
+          seed: row.key,
+          environmentId: remoteChild.environmentId,
+          providerInstanceId: subagent.providerInstanceId,
+          driver: provider?.driver,
+          status: row.status,
+          request: childShell ? subagentRequest(childShell.source) : null,
+          machine: remoteChild.label,
+          model: reportedModel(
+            resolveSubagentMetadata({
+              model: subagent.model ?? null,
+              modelSelection: childShell?.modelSelection ?? subagent.modelSelection,
+              provider,
+            }),
+          ),
+        }}
+        /* fork:end fork-coordinator-threads */
+
         depth={row.depth}
         avatar={
           <EnvironmentSubagentAvatar
@@ -477,7 +522,9 @@ function SubagentRowItem(props: {
     },
     m,
   );
-  const modelLabel = metadata.modelSlug !== null ? metadata.modelLabel : null;
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  const modelLabel = reportedModel(metadata);
+  /* fork:end fork-coordinator-threads */
   const branchLabel =
     childShell?.branch && childShell.branch !== ctx.currentThread?.branch
       ? childShell.branch
@@ -534,6 +581,19 @@ function SubagentRowItem(props: {
             <li className="list-none">
               <SubagentRowLayout
                 depth={depth + 1}
+                /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+                agent={{
+                  seed: member.id,
+                  environmentId: ctx.threadRef.environmentId,
+                  providerInstanceId,
+                  driver,
+                  status: member.status,
+                  machine: ctx.machine,
+                  model: reportedModel(
+                    resolveSubagentMetadata({ model: member.model ?? null, provider }),
+                  ),
+                }}
+                /* fork:end fork-coordinator-threads */
                 rail
                 avatar={
                   providerInstanceId ? (
@@ -610,6 +670,19 @@ function SubagentRowItem(props: {
     <li className="list-none">
       <SubagentRowLayout
         rowId={childThreadId ?? row.key}
+        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+        agent={{
+          seed: row.key,
+          environmentId: ctx.threadRef.environmentId,
+          providerInstanceId,
+          driver,
+          status,
+          request: attentionKind,
+          machine: ctx.machine,
+          model: modelLabel,
+        }}
+        /* fork:end fork-coordinator-threads */
+
         depth={depth}
         avatar={
           providerInstanceId ? (
@@ -788,12 +861,18 @@ function SubagentRowItem(props: {
                     className={cn("size-3 shrink-0 transition-transform", !isOpen && "-rotate-90")}
                   />
                   <span className="min-w-0 flex-1 truncate">{phase.title}</span>
-                  <span className="shrink-0 tabular-nums">
-                    {phase.settledCount}/{phase.members.length}
-                  </span>
-                  <span className="shrink-0 tabular-nums empty:hidden">
-                    <AgentElapsed agent={phaseElapsed(phase)} compact />
-                  </span>
+                  {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
+                  {!ctx.coordinator ? (
+                    <>
+                      <span className="shrink-0 tabular-nums">
+                        {phase.settledCount}/{phase.members.length}
+                      </span>
+                      <span className="shrink-0 tabular-nums empty:hidden">
+                        <AgentElapsed agent={phaseElapsed(phase)} compact />
+                      </span>
+                    </>
+                  ) : null}
+                  {/* fork:end fork-coordinator-threads */}
                 </button>
                 {isOpen ? renderWorkflowMembers(phase.members) : null}
               </div>
@@ -854,6 +933,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
 
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   const coordinator = currentShell !== null && isForkCoordinatorThread(currentShell.source);
+  const machine = useEnvironment(coordinator ? environmentId : null)?.label ?? null;
   // A completed descendant can sit between two live roots. Keep each tree together.
   const firstPrevious = coordinator
     ? overview.rows.findIndex((row) => row.depth === 0 && !row.subtreeActive)
@@ -929,6 +1009,10 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     <TooltipProvider>
       <PanelCtx
         value={{
+          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+          coordinator,
+          machine,
+          /* fork:end fork-coordinator-threads */
           threadRef,
           currentThread,
           currentProject: projects.find((project) => project.id === currentThread?.projectId),

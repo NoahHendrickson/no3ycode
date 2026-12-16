@@ -19,3 +19,18 @@
   :is(.text-sidebar-title, [data-fork-active-subagent] .text-sidebar-label) {
   color: var(--color-white);
 }
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-coordinator-tree][data-with-agents] {
+  & [data-fork-coordinator-card] {
+    padding: var(--spacing) calc(2 * var(--spacing));
+  }
+
+  & [data-fork-active-subagent],
+  & [data-fork-active-subagent] > button {
+    corner-shape: inherit;
+    --control-radius: calc(
+      var(--fork-flat-radius, var(--fork-inlet-row-radius, calc(4 * var(--spacing)))) -
+        var(--spacing)
+    );
+  }
+}

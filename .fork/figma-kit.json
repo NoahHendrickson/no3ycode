@@ -236,9 +236,9 @@
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "79e3b8aaaae63743",
+    "hash": "3d3a5aefbc4f065d",
     "node": null,
-    "reason": "Stage header 411:116 covers Close panel and Run back. It has no Threads or Subagents toggle."
+    "reason": "Checked stage header 411:116. It has no Threads or Subagents toggle. The button itself is unchanged."
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
     "hash": "d5666669698522a5",
@@ -396,12 +396,13 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "b14288f914a061db",
+    "hash": "497067d13370b1c3",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "75a4aec26e3e8bb2",
-    "node": "99:1032"
+    "hash": "6069161bf6ec295c",
+    "node": null,
+    "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no compact two-line coordinator list item or matching sidebar icon."
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
     "hash": "d8ffbf2af8d4e575",
@@ -427,7 +428,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "d613e0f0264582ad",
+    "hash": "6d55bbea606b91a8",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
@@ -435,9 +436,9 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "f2ddd9dd42855583",
+    "hash": "3eb67126efcedd9a",
     "node": null,
-    "reason": "The kit has no Threads search, filter or sort controls. Only the list's saved section folds changed."
+    "reason": "The kit has no Threads search, filter or sort controls. The shared panel now remembers section folds and uses the visibility supplied by the chat."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
     "hash": "05943b15c4146aa3",
