@@ -1,3 +1,6 @@
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { forkNoteWaiting } from "./forkLeadNotes.ts";
+/* fork:end fork-lead-notes */
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
@@ -589,7 +592,13 @@ export const make = Effect.gen(function* () {
           runs.push(run);
           continue;
         }
-        if (run.queueHeld === true && retryableRuns.length === 0) continue;
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        const waitingForOwner = forkNoteWaiting(run, {
+          runtimeRequests: messageRequests,
+          runs: queuedRuns,
+        });
+        if ((waitingForOwner || run.queueHeld === true) && retryableRuns.length === 0) continue;
+        /* fork:end fork-lead-notes */
         events.push({
           id: yield* allocateEventId(),
           type: "run.updated",
@@ -600,7 +609,9 @@ export const make = Effect.gen(function* () {
           payload: {
             ...run,
             status: "queued",
-            queueHeld: true,
+            /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+            ...(!waitingForOwner && { queueHeld: true as const }),
+            /* fork:end fork-lead-notes */
             ...(retryableRuns.length === 0 ? {} : { queuePosition: index + 1 }),
           },
         });

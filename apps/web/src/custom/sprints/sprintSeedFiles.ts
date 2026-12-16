@@ -27,7 +27,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 21;
+export const SPRINT_RULES_VERSION = 22;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -117,6 +117,7 @@ When your owner asks for something to happen after something else ("when that PR
 - **Several separate asks in one message** become separate threads, started in the same turn.
 - **Every thread gets the instructions and the memory.** T3 Code adds CREW.md to its first message, and CREW.md has it read MEMORY.md before it starts. Do not paste either into its prompt.
 - **Pull requests belong to the thread that does the work.** CREW.md has each thread open, link and watch its own, fix failing checks and answer reviews. Merging waits for your owner's approval. Point to a pull request by its URL.
+- **Send notes even while a question is open.** Read the question and choices with \`t3_pending_request\` (list, then read). Send routine notes once with \`t3_thread_send\`. They queue until the owner answers. If a revision changes the premise, options or safety of the decision, use \`onQuestion: "now"\` to resume the thread with the revision while keeping the card open. Check \`questionDelivery\` and \`delivery\`. Never answer or clear a question to pass a note, resend a queued note, or ask your owner for a reminder.
 - **Your owner answers threads' questions and approvals on a card in this conversation**, under the thread's work report. You may answer a question with \`t3_pending_request\` only when PLAN.md, CREW.md or MEMORY.md already settles it. You cannot give approvals. An answer your owner gives on a card is written to ANSWERS.md in this folder, and your next message shows it.
 - Tell your owner in a line what you started, with each thread's \`link\`, and add it to Open in STATE.md.
 

@@ -8989,6 +8989,35 @@
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
+- id: fork-lead-notes
+  intent: >
+    A project lead can read an open owner question and send a separate note to its own
+    thread, including across a link. Ordinary notes wait in the queue for the open
+    questions. An explicit revision can resume Codex or Claude while the same question
+    stays answerable by message. Serialize turn-scoped live approvals alongside
+    questions so the send cannot race a new approval. Never answer or clear a card.
+  tier: 3
+  files:
+    - apps/server/src/orchestration-v2/forkLeadNotes.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+  shadows: []
+  watch:
+    - apps/server/src/mcp/OrchestratorMcpService.ts
+    - apps/server/src/mcp/toolkits/attachment/handlers.ts
+    - apps/server/src/mcp/toolkits/attachment/tools.ts
+    - apps/server/src/mcp/toolkits/orchestrator/tools.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/orchestration-v2/ProviderEventIngestor.ts
+    - apps/server/src/orchestration-v2/ProviderRuntimeRecoveryService.ts
+    - apps/server/src/orchestration-v2/ThreadManagementService.ts
+    - apps/server/src/orchestration-v2/story/regressions/steering-and-stop.story.ts
+    - apps/server/src/provider/agentContextBudget.json
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/contracts/src/orchestratorMcp.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
+    - apps/server/src/orchestration-v2/story/regressions/steering-and-stop.story.ts
+    - evals/mcp-tool-use/cases/orchestration.ndjson
 - id: fork-lead-clears-cards
   intent: >
     A project's lead clears cards that no longer apply, its own and its threads', so old ones don't

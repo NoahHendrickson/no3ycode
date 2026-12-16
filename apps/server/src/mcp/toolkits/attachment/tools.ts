@@ -7,6 +7,10 @@ import {
   RunId,
   ThreadId,
   OrchestrationV2RunStatus,
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  ForkQuestionDelivery,
+  OrchestratorMcpThreadSendResult,
+  /* fork:end fork-lead-notes */
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -51,9 +55,14 @@ const AttachmentSendTool = Tool.make("t3_thread_send_attachments", {
   ...shared,
   dependencies: [...shared.dependencies, DocumentText.DocumentText],
   description:
-    "Send uploaded attachments as a new message to a thread. No retry key. Target modes cannot exceed yours. Success does not mean the provider read them or finished.",
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    "Send uploads as a new message within your modes. No retry key. Success does not confirm reading or completion.",
+  /* fork:end fork-lead-notes */
   parameters: Schema.Struct({
     threadId: Schema.optional(ThreadId),
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    onQuestion: Schema.optional(ForkQuestionDelivery.fields.timing),
+    /* fork:end fork-lead-notes */
     message: Schema.optional(Schema.String.check(Schema.isMaxLength(120000))),
     attachments: Schema.Array(McpAttachmentInput).check(
       Schema.isMinLength(1),
@@ -64,6 +73,10 @@ const AttachmentSendTool = Tool.make("t3_thread_send_attachments", {
     threadId: ThreadId,
     messageId: MessageId,
     runId: RunId,
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    delivery: OrchestratorMcpThreadSendResult.fields.delivery,
+    questionDelivery: OrchestratorMcpThreadSendResult.fields.questionDelivery,
+    /* fork:end fork-lead-notes */
     status: OrchestrationV2RunStatus,
   }),
 })

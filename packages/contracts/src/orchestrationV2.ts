@@ -942,6 +942,16 @@ export const OrchestrationV2RunOutput = Schema.Struct({
 });
 export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
 
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+export const ForkQuestionDelivery = Schema.Struct({
+  requestIds: Schema.Array(RuntimeRequestId),
+  timing: Schema.Literals(["afterAnswer", "now"]),
+  reason: Schema.optional(
+    Schema.Literals(["approvalPending", "notResumable", "interruptFailed", "queuedCommand"]),
+  ),
+});
+export type ForkQuestionDelivery = typeof ForkQuestionDelivery.Type;
+/* fork:end fork-lead-notes */
 export const OrchestrationV2Run = Schema.Struct({
   id: RunId,
   threadId: ThreadId,
@@ -954,6 +964,9 @@ export const OrchestrationV2Run = Schema.Struct({
   activeAttemptId: Schema.NullOr(RunAttemptId),
   status: OrchestrationV2RunStatus,
   queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  forkQuestionDelivery: Schema.optional(ForkQuestionDelivery),
+  /* fork:end fork-lead-notes */
   queueHeld: Schema.optional(Schema.Boolean),
   /** The sender asked for a separate turn; it is not an ordering barrier for a later auto send. */
   explicitQueue: Schema.optional(Schema.Literal(true)),
@@ -1552,6 +1565,10 @@ export function isQueuedProviderThreadPlaceholder(
 }
 
 export const OrchestrationV2RuntimeRequest = Schema.Struct({
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  forkLeadDetached: Schema.optional(Schema.Literal(true)),
+  /* fork:end fork-lead-notes */
+
   id: RuntimeRequestId,
   nodeId: NodeId,
   providerTurnId: Schema.NullOr(ProviderTurnId),
@@ -1765,6 +1782,10 @@ export const OrchestrationV2IdleCompaction = Schema.Literals(["beforeCacheExpire
 export type OrchestrationV2IdleCompaction = typeof OrchestrationV2IdleCompaction.Type;
 
 export const OrchestrationV2ConversationMessage = Schema.Struct({
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  forkQuestionDelivery: Schema.optional(ForkQuestionDelivery),
+  /* fork:end fork-lead-notes */
+
   notification: Schema.optional(OrchestrationV2Notification),
   ...OrchestrationV2CreationFields,
   scheduledTaskId: Schema.optional(ScheduledTaskId),
@@ -3981,6 +4002,9 @@ export const OrchestrationV2Command = Schema.Union([
     steerFollowUpOfRunId: Schema.optional(RunId),
     steerFollowUpAfterRunOrdinal: Schema.optional(NonNegativeInt),
     usageLimitRecoveryRequestId: Schema.optional(CommandId),
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    forkQuestionTiming: Schema.optional(ForkQuestionDelivery.fields.timing),
+    /* fork:end fork-lead-notes */
     deliveryIntent: Schema.optional(Schema.Literals(["auto", "steer", "restart"])),
     explicitQueue: Schema.optional(Schema.Literal(true)),
     delegatedCompletion: Schema.optional(

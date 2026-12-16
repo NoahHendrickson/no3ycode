@@ -167,6 +167,9 @@ import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import { forkBotWakePrompt } from "../scheduledTasks/forkBotTasks.ts";
 import { forkBotScheduleRefusal } from "./forkBotWakes.ts";
 /* fork:end fork-bots */
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { forkLeadSendOptions } from "../orchestration-v2/forkLeadNotes.ts";
+/* fork:end fork-lead-notes */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { forkBotIdFor, linkForkBotWork } from "../orchestration-v2/forkBotWork.ts";
 /* fork:end fork-bot-work-threads */
@@ -4228,6 +4231,13 @@ const make = Effect.gen(function* () {
             ? { linkedSender: scope.client.senderThread }
             : {}),
           messageId,
+          /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+          ...forkLeadSendOptions(
+            parent?.thread,
+            input.onQuestion,
+            scope.client?.senderThread !== undefined,
+          ),
+          /* fork:end fork-lead-notes */
           text: input.message,
           attachments: [],
           mode,
@@ -4256,6 +4266,9 @@ const make = Effect.gen(function* () {
         runId: result.run.id,
         ...(result.run.delegatedTaskId === undefined ? {} : { taskId: result.run.delegatedTaskId }),
         status: result.run.status,
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        ...(result.questionDelivery && { questionDelivery: result.questionDelivery }),
+        /* fork:end fork-lead-notes */
         delivery: result.delivery,
         ...(result.read === undefined ? {} : { read: result.read }),
       } satisfies OrchestratorMcpThreadSendResult;

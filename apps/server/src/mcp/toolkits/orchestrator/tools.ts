@@ -291,7 +291,9 @@ const ThreadUpdateTool = Tool.make("t3_thread_update", {
 
 const ThreadSendTool = Tool.make("t3_thread_send", {
   description:
-    "Message a thread whose modes are within yours; if `readOnly`, message its parent. `mode:'auto'` starts an idle thread, steers a running turn, or queues. `queue`: new turn. `steer`: read between tool calls. `restart`: interrupt, restart. A send to a finished child thread starts a new task; returns its `taskId`. In your reply, name it as its `link` verbatim.",
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    "Message within your modes. For readOnly, send to parent. `auto` starts, steers or queues. `queue` next turn, `steer` between tools, `restart` interrupts. Finished child gets a new taskId. Lead notes wait for answers. Use onQuestion 'now' for revisions. In replies use `link` verbatim.",
+  /* fork:end fork-lead-notes */
   parameters: OrchestratorMcpThreadSendInput,
   success: OrchestratorMcpThreadSendResult,
   failure: OrchestratorMcpFailure,
