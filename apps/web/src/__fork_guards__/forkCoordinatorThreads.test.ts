@@ -8,6 +8,7 @@ import {
   FORK_BOT_THREAD_TAG,
   FORK_COORDINATOR_TAG,
   FORK_SPRINT_TAG,
+  coordinatorMemoryPath,
   isForkCoordinatorThread,
 } from "@t3tools/shared/forkBotTags";
 import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
@@ -143,10 +144,11 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(section).toContain('label="Coordinators"');
     // The label leads with the coordinator glyph (kit icon/coordinator), as Sprints leads with its own.
     expect(section).toContain("icon={CoordinatorIcon}");
-    // The chat header's title leads with the coordinator icon, or a sprint's own tile.
+    // The header and sidebar use the same repository tile for a coordinator.
     const mascot = read("../custom/bots/BotHeaderIcon.tsx");
     expect(mascot).toContain("if (isSprintThread(shell.source)) return <SprintTile");
-    expect(mascot).toContain("return <CoordinatorIcon");
+    expect(mascot).toContain("<CoordinatorTile");
+    expect(sidebar).toContain("<CoordinatorTile");
     // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with
     // only its top node filled, drawn by web's CoordinatorIcon and the phone's host-kind map.
     expect(FORK_COORDINATOR_GLYPH.map(([, attrs]) => "fill" in attrs)).toEqual([
@@ -271,41 +273,27 @@ describe("fork guard: fork-coordinator-threads", () => {
     );
   });
 
-  it("keeps the standing rules short, with no model rule", () => {
-    const rules = COORDINATOR_START_MESSAGE;
-    expect(rules).toContain("`delegate_task`");
-    expect(rules).toContain("never wait on a child");
-    // The children show in the subagents card and the panel; a reply's thread links get cut off.
-    expect(rules).toContain("Don't list or link them");
-    expect(rules).toContain("scopes don't overlap");
-    expect(rules).toContain("or restate the question");
-    expect(rules).toContain('reply exactly "Nothing to report." (I answer on its card)');
-    expect(rules).toContain("never ask me it yourself");
-    expect(rules).not.toMatch(/model/i);
-    expect(rules.length).toBeLessThan(800);
+  it("leaves coordination to the model with one standing preference", () => {
+    expect(COORDINATOR_START_MESSAGE.split("\n\n")[0]).toBe(
+      "Favor using subagents in parallel. Use your judgment on routine next steps and bring the results back here.",
+    );
   });
 
-  it("shows the coordinator's own panel, a child opening inside it, on itself and its children", () => {
+  it("uses the normal subagents tab and keeps the owner on the coordinator", () => {
     const chatView = read("../components/ChatView.tsx");
-    expect(chatView).toContain("forkBotThreadsIsCoordinator ? (");
-    expect(chatView).toContain("<CoordinatorPanel");
     expect(chatView).toContain("coordinatorThreadHost(forkCoordinatorRef, Boolean(embedded))");
-    // The body it shares with the sprint panel: cards under the sidebar's status section headers
-    // (their gear holds Compact cards), and a child opened in place, only on the owner's own page.
-    expect(read("../custom/coordinator/CoordinatorPanel.tsx")).toContain(
-      "<BotThreadsChildPanelBody",
-    );
-    expect(read("../custom/sprints/SprintPanel.tsx")).toContain("<BotThreadsChildPanelBody");
-    const body = read("../custom/bots/BotThreadsChild.tsx");
-    expect(body).toContain("const child = onOwnerPage ? openChild : null;");
-    expect(body).toContain("<BotThreadsChildConversation");
-    expect(body).toContain("<BotThreadsChildHeading");
-    expect(body).toContain("<BotThreadsCard");
-    expect(body).toContain("<SidebarV2CardSettingsMenu");
-    expect(body).toContain("layout={layout}");
-    expect(read("../custom/bots/BotThreadsPanel.tsx")).toContain("<SidebarV2StatusSectionHeader");
     expect(read("../custom/coordinator/coordinatorThreadHost.tsx")).toContain(
-      "openThread: (ref) => !embedded && openBotThreadsChild(coordinatorRef, ref),",
+      "openThread(coordinatorRef, ref.threadId)",
+    );
+  });
+
+  it("isolates the coordinator note even for machine-qualified thread ids", () => {
+    expect(coordinatorMemoryPath("mcp:abc/../other")).toBe(
+      "coordinators/thread-mcp%3Aabc%2F..%2Fother/MEMORY.md",
+    );
+    expect(coordinatorMemoryPath("a/b")).not.toBe(coordinatorMemoryPath("a%2Fb"));
+    expect(read("../../../server/src/orchestration-v2/ProviderTurnStartService.ts")).toContain(
+      "coordinatorMemoryPath(thread.id)",
     );
   });
 

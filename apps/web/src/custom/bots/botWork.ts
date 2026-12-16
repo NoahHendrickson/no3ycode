@@ -34,19 +34,18 @@ import {
   threadParentOf,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 
-/** Whose Threads panel a thread shows: a sprint or a coordinator (fork-coordinator-threads) its
-    own, their work (a launched thread, or a subagent) theirs, and nothing for any other thread. */
+/** Only a project and its work share a separate Threads panel. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage" | "environmentId">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt" | "environmentId"> | null,
 ) {
-  if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
+  if (isSprintThread(thread.source)) return thread.id;
+  if (isForkCoordinatorThread(thread.source)) return null;
   const owner = threadParentOf(thread);
   return parent !== null &&
     parent.id === owner?.threadId &&
     parent.environmentId === owner.environmentId &&
-    (isListedSprint(parent) ||
-      (isForkCoordinatorThread(parent.source) && parent.archivedAt === null))
+    isListedSprint(parent)
     ? parent.id
     : null;
 }

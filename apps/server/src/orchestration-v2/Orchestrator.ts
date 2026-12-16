@@ -1125,7 +1125,7 @@ const DELEGATED_RESULT_INLINE_BYTES = 16_000;
 /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
    A coordinator's owner answers its children on their cards, so a result that only repeats the
    card's answer ends the exchange there, on the quiet reply its timeline hides. */
-const COORDINATOR_COMPLETION_REPLY = `If a child only did what the owner answered on its card (nothing failed, nothing new), reply exactly "${FORK_BOT_QUIET_REPLY}"; otherwise report its result in a line.`;
+const COORDINATOR_COMPLETION_REPLY = `If a child only did what the owner answered on its card (nothing failed, nothing new), reply exactly "${FORK_BOT_QUIET_REPLY}"; otherwise check the result, continue the task and summarize what matters for the owner, including any failures.`;
 /* fork:end fork-coordinator-threads */
 
 function delegatedCompletionWakeDetail(

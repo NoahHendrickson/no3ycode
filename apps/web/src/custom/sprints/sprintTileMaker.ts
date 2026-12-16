@@ -45,12 +45,17 @@ interface FaviconSource {
   readonly url: string;
 }
 
+type TileProject = Pick<
+  EnvironmentProject,
+  "environmentId" | "id" | "workspaceRoot" | "faviconPath" | "projectIcon"
+>;
+
 /** The project's favicon URL and revision, or null when it has none. An icon the owner picked in
     project settings (lucide, emoji, monogram) is not artwork, so it counts as none. Throws when it
     cannot tell, so a stored tile is never replaced on a failed lookup. */
 async function faviconSource(
   registry: AtomRegistry.AtomRegistry,
-  project: EnvironmentProject,
+  project: TileProject,
 ): Promise<FaviconSource | null> {
   if (project.projectIcon != null) return null;
   const result = await executeAtomQuery(
@@ -173,6 +178,14 @@ async function tileFromFavicon(
     image: image64,
     source: { projectId: source.projectId, revision: source.revision },
   };
+}
+
+/** A coordinator uses the same artwork without creating a sprint or writing icon.json. */
+export async function repositoryTile(registry: AtomRegistry.AtomRegistry, project: TileProject) {
+  const source = await faviconSource(registry, project);
+  if (!source) return null;
+  const tile = await tileFromFavicon(source, undefined);
+  return tile?.kind === "monogram" ? null : tile;
 }
 
 export interface SprintTileTarget {

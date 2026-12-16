@@ -7,13 +7,17 @@ import { StageHeaderControls } from "~/custom/stageColumns/StageHeaderControls";
 import { Row, Stack } from "../Specimen.tsx";
 
 /** A sprint conversation's header, with the toggle at its right end. */
-function Header(props: { readonly open: boolean }) {
+function Header(props: { readonly open: boolean; readonly subagents?: boolean }) {
   const [open, setOpen] = useState(props.open);
   return (
     <div className="flex h-12 w-[560px] max-w-full items-center border-b border-border px-3">
       <span className="truncate text-sm font-medium">Checkout v2</span>
       <StageHeaderControls>
-        <BotThreadsPanelToggleView open={open} onToggle={() => setOpen((current) => !current)} />
+        <BotThreadsPanelToggleView
+          subagents={props.subagents === true}
+          open={open}
+          onToggle={() => setOpen((current) => !current)}
+        />
       </StageHeaderControls>
     </div>
   );
@@ -46,6 +50,9 @@ export const States: Story = {
       </Row>
       <Row label="Open">
         <Header open />
+      </Row>
+      <Row label="Coordinator">
+        <Header open={false} subagents />
       </Row>
     </Stack>
   ),

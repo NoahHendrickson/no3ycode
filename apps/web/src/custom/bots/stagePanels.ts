@@ -10,7 +10,6 @@ export const CONVERSATION_MIN_BESIDE_TWO_PANELS = 480;
 /** The Threads panel is a list: narrower than the right panel. */
 export const BOT_THREADS_PANEL_MIN_WIDTH = 280;
 export const PROJECT_CHAT_MIN_WIDTH = 320;
-export const BOT_THREADS_PANEL_DEFAULT_WIDTH = 320;
 /** The right panel's own minimum (usePreviewPanelInlineSize). */
 const RIGHT_PANEL_MIN_WIDTH = 360;
 

@@ -2395,7 +2395,7 @@
     Figma's 16% black so it reads like the native cards rather than a white wash.
     Native and fallback share one prompt well.
 
-    A docked sprint or coordinator Threads panel on Flat Glass wears the
+    A docked sprint Threads panel on Flat Glass wears the
     sidebar's glass too (custom/forkPanelLiquidGlass.ts): a second AppKit
     split-view sidebar item at the panel's frame, macOS 27+ main windows only,
     since macOS 26's inset pane would not match the sidebar there. A spike
@@ -3932,10 +3932,10 @@
     drawn only when upstream's row would enable Stop (useThreadLifecycle's
     canStopBackgroundWork), since mid-turn the composer owns Stop.
     Neither shows on the draft hero. An embedded thread (a side chat, or a
-    thread opened in a sprint's or coordinator's panel) shows its PR chip too,
+    thread opened in a sprint's panel) shows its PR chip too,
     unchanged, and clicking a stack or multi-PR chip opens that child's PR list
     in the host's right panel (see fork-embedded-pr-list). An embedded thread that is not a side chat
-    (one opened in a sprint's, coordinator's or workflow's panel) also shows its branch
+    (one opened in a sprint's or workflow's panel) also shows its branch
     read-only at the context row's left, the worktree mark in place of the branch glyph when it
     runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
     chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
@@ -8593,9 +8593,9 @@
     thread in its Threads panel running, pinned or not, so a bot waiting on its work never reads
     as Monitoring. An unread report or a wake keeps its own mark over running work.
 
-    A sprint's or a coordinator's conversation and each of its threads (a launched thread, or a
-    subagent) have its Threads panel (custom/sprints/SprintPanel, custom/coordinator/
-    CoordinatorPanel, built on custom/bots/BotThreadsPanel's frame, list, search and controls),
+    A sprint's conversation and each of its threads (a launched thread, or a
+    subagent) have its Threads panel (custom/sprints/SprintPanel, built on
+    custom/bots/BotThreadsPanel's frame, list, search and controls),
     while it is not archived (an archived bot's threads are ordinary
     threads again; their header still names the bot) (useBotThreadsPanelBot, botThreadsPanelBotId,
     which share threadParentOf with the header's back link): its own column in the stage
@@ -10469,7 +10469,7 @@
     value, so a theme that sets none draws what upstream draws. menu.tsx
     exports MenuItem's row (menuRowClassName) and its tones (menuRowToneClassName,
     "muted"), and custom/ListItem, a row for lists that stay on screen (the new
-    agent launchpad, the music strip, the sprint and coordinator Threads panels), is built from
+    agent launchpad, the music strip, the sprint Threads panel), is built from
     the same string, so the two cannot drift. Variants several fork features pick: Button "ghost-tint" (the
     sidebar's icon buttons), RadioGroup density "compact", TableRow
     interactive={false}, TableCell tone and truncate. Every default is
@@ -10921,34 +10921,24 @@
     plus, and is hidden while there are none. A standalone coordinator lists only there: Sidebar.logic's
     filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
     puts it back among them; its delegate_task children stay under it as before.
-    A coordinator keeps its own checkout and branch and hands the work to delegate_task
-    children there, so several chunks
-    of one branch run while it stays free to talk; a sprint (fork-sprints) is the separate home
-    for work across branches and projects.
-    It stays as light as possible (maintainer, 2026-11-27): no default thread model, model
-    setting or model rule, so children inherit the coordinator's model unless the owner names
-    one in chat. The switch is the `coordinator` tag (thread.tag.set). The standing rules reach
-    the thread as a queued owner message when it is switched on (client-runtime
-    forkCoordinatorThreads COORDINATOR_START_MESSAGE, and COORDINATOR_STOP_MESSAGE to switch off, sent
-    through custom/useTellThread), which works
-    on every provider and marks when the mode began. They stay short: delegate real work with
-    delegate_task so the panel shows it, never listing or linking the children (a reply's
-    thread links get cut off; the subagents card and the panel show them); short turns that
-    never wait on a child; children in
-    parallel only when their scopes do not overlap, one after another on the same section of a
-    file, with targeted edits and git only for their own files; a child's question the owner's
-    instructions do not settle is left to the owner's card in one line, never restated.
-    Only a coordinator gets a sub-agent panel (custom/coordinator/CoordinatorPanel: the body it
-    shares with the sprint panel, bots/BotThreadsChild BotThreadsChildPanelBody, with no tabs;
-    cards, bots/BotThreadsCard, under the sidebar's status section headers); ordinary
-    threads keep their inline sub-agent cards. It shows on the coordinator and on each of its
-    children (fork-bot-work-threads botThreadsPanelBotId; none for an archived coordinator's
-    children), behind the usual Threads toggle, and lists the children by status with the
-    shared panel parts (bots/BotThreadsPanel). No tabs. On the coordinator's own page a child
-    opens inside the panel with a back arrow (bots/BotThreadsChild, shared with fork-sprints), so
-    the coordinator keeps the main column; on a child's page the child holds the column and is
-    never embedded in itself. The coordinator's timeline gets a host (coordinatorThreadHost,
-    fork-thread-launch-cards forkThreadHost) that opens named threads in that panel. A delegated
+    A coordinator keeps the normal conversation, checkout, inline subagent rows and composer.
+    It favors parallel subagents, uses judgment for routine steps and returns results in the same
+    conversation. The switch keeps its tag and the same entry points. The owner message
+    carries the preference (forkCoordinatorThreads). A provider prompt refreshes it for existing
+    coordinators, including ones with the older delegation rules, without changing recorded messages.
+    On hosts with scratch storage, it points to an optional per-thread MEMORY.md outside the repo.
+    Only full-access coordinators are asked to save lasting preferences and decisions. Other modes
+    can use existing notes without requesting access. Scratch cleanup skips the shared notes
+    directory when identifying orphan checkouts. The owner can edit or clear the
+    file in Thread details using the same editor as projects. Stopping disconnects the note.
+    Web and desktop use the starting folder's project tile artwork in the sidebar and header,
+    falling back to the folder monogram without writing icon.json. The sidebar adds only active
+    helpers and open requests, with branches from the 20 by 16 px sidebar tile to each row.
+    Background coordinators use shell data. Only the open conversation reads the full roster.
+    The normal side view can show a linked helper even when the client
+    also has its own connection to that machine. A coordinator's header
+    toggle opens the ordinary Subagents tab on demand with Active and Previous groups. No extra
+    Threads column. The timeline host keeps question cards in the main conversation. A delegated
     child's question notice (the server's DelegatedTaskQuestionReactor message,
     `message:delegated-task-question:<parent>:<request>`, source delegated_task; read by
     forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
@@ -10972,9 +10962,9 @@
     FORK_DELEGATED_QUESTION_MESSAGE_PREFIX and FORK_DELEGATED_TASK_THREAD_PREFIX, which a server
     test pins to the ids the server makes.
     A quiet question wake drops from its notice on, so its reads ("Worked for") go too, and so
-    does a child's "finished" wake when the coordinator replies the quiet reply (the rules ask for
-    it when the child only did what the card answered, and the server's completion wake says so
-    to a coordinator parent: Orchestrator delegatedCompletionWakeDetail, fenced). A card
+    does a child's "finished" wake when the coordinator replies the quiet reply (the server's
+    completion notice requests it when the child only did what the card answered,
+    Orchestrator delegatedCompletionWakeDetail, fenced). A card
     answers the request its report names, not the child's first open one (forkWorkReportRequestId,
     client-runtime forkChildRequests pendingRequestFor), and falls back to the answered view once that
     request settles. A coordinator's timeline end drops the "Subagent needs input" line for its
@@ -11020,6 +11010,10 @@
     - apps/web/src/custom/coordinator/useSetCoordinator.ts
     - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
+    - apps/web/src/custom/coordinator/CoordinatorMemory.tsx
+    - apps/web/src/custom/coordinator/CoordinatorTile.tsx
+    - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
+    - apps/web/src/custom/coordinator/CoordinatorSidebar.css
     - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadRowChips.tsx
@@ -11038,6 +11032,15 @@
     - packages/shared/src/forkCoordinatorGlyph.ts
   shadows: []
   watch:
+    - apps/server/src/storageCleanup.ts
+    - apps/server/src/storageCleanup.test.ts
+    - apps/web/src/state/linkedThreadView.ts
+    - apps/web/src/state/linkedThreadView.test.ts
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
+    - apps/web/src/components/chat/ThreadSubagentsPanel.tsx
+    - apps/web/test/fakeEnvironment.ts
+    - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+    - apps/server/src/orchestration-v2/runtimeLayer.ts
     # A stopped child can wake its parent before the handoff fixture disposes the notice.
     - apps/server/src/peer/handoff/ThreadHandoff.test.ts
     # Unfenced (strict JSON): the `./forkCoordinatorGlyph` subpath export.
@@ -11434,8 +11437,8 @@
 
 - id: fork-panel-trimmed-children
   intent: >
-    A sprint's or coordinator's Threads panel lists all of its work for as long as the
-    owner exists, finished and settled children included (they sit under Settled). Shell snapshots
+    A sprint's Threads panel and a coordinator's Subagents tab retain finished and settled
+    children, under Settled and Previous respectively. Shell snapshots
     leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
     (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's
     settled launched threads dropped out of the panel on the next snapshot (a reload or

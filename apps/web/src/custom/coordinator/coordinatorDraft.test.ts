@@ -79,11 +79,11 @@ describe("coordinatorFirstSendTurns", () => {
     expect(task.input.threadId).toBe(threadId);
   });
 
-  it("asks for a one-word reply when the task follows, and one line otherwise", () => {
-    expect(COORDINATOR_START_BEFORE_TASK_MESSAGE).toMatch(
-      /My first task is my next message\.[^\n]*$/,
-    );
-    expect(COORDINATOR_START_MESSAGE).toMatch(/Reply in one line that you're coordinating\.$/);
+  it("limits the one-word acknowledgement to the switch message", () => {
+    for (const message of [COORDINATOR_START_MESSAGE, COORDINATOR_START_BEFORE_TASK_MESSAGE]) {
+      expect(message.split("\n\n")[0]).toBe(COORDINATOR_START_MESSAGE.split("\n\n")[0]);
+      expect(message).toMatch(/Reply only "Coordinating\." to this message\.$/);
+    }
   });
 });
 

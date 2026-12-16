@@ -1,13 +1,14 @@
 /**
  * How a coordinator hosts the threads its conversation names — see
- * `.fork/customizations.yaml#fork-coordinator-threads` and `#fork-thread-launch-cards`. A thread
- * opens in the coordinator's panel, and a child's question is answered on its card in place; once
+ * `.fork/customizations.yaml#fork-coordinator-threads` and `#fork-thread-launch-cards`. A subagent
+ * opens in the standard right panel, and a child's question is answered on its card in place; once
  * settled, the card shows the question and its answer, read off the child.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 
-import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { readThreadShell } from "~/state/entities";
 import { forkDelegatedQuestionOf } from "@t3tools/client-runtime/fork-work-reports";
 import { useChildAnswers } from "../threadLaunchCards/childAnswers";
 import { ForkAnsweredRequestCard } from "../threadLaunchCards/ForkThreadRequestCard";
@@ -44,7 +45,17 @@ export function coordinatorThreadHost(
     hostRef: coordinatorRef,
     delegatedQuestionOf: forkDelegatedQuestionOf,
     // An embedded chat borrows the lead’s panel. Leave navigation to the caller there.
-    openThread: (ref) => !embedded && openBotThreadsChild(coordinatorRef, ref),
+    openThread: (ref) => {
+      if (
+        embedded ||
+        ref.environmentId !== coordinatorRef.environmentId ||
+        ref.threadId === coordinatorRef.threadId
+      )
+        return false;
+      if (readThreadShell(ref)?.lineage.relationshipToParent !== "subagent") return false;
+      useRightPanelStore.getState().openThread(coordinatorRef, ref.threadId);
+      return true;
+    },
     // The answer reaches the child; the coordinator keeps no record of it.
     onAnswered: () => {},
     AnsweredRequest,

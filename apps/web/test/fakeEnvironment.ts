@@ -239,6 +239,9 @@ export interface FakeThread {
   readonly providerSubagentOf?: ThreadId;
   /** Makes this an older settled thread the shell leaves out; only its family read returns it. */
   readonly olderSettled?: true;
+  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+  readonly runningSubagentCount?: number;
+  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
   readonly tags?: ReadonlyArray<string>;
   /* fork:end fork-panel-trimmed-children */
@@ -322,9 +325,16 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     createdBy: thread.providerSubagentOf ? "agent" : "user",
     creationSource: thread.providerSubagentOf ? "provider" : "web",
     latestRunId: latest?.id ?? null,
-    activeRunId: null,
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    ...(thread.runningSubagentCount === undefined
+      ? {}
+      : { runningSubagentCount: thread.runningSubagentCount }),
+    activeRunId: latest?.status === "running" ? latest.id : null,
+    /* fork:end fork-coordinator-threads */
     // Idle reads as waiting on the user, which shows a per-second duration in the sidebar.
-    status: latest ? "completed" : "idle",
+    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    status: latest?.status === "running" ? "running" : latest ? "completed" : "idle",
+    /* fork:end fork-coordinator-threads */
     pendingRuntimeRequest: null,
     latestVisibleMessage: null,
     latestUserMessageAt: AT,
@@ -691,6 +701,12 @@ export async function rejectPendingCommand(message: string): Promise<void> {
     ),
   );
 }
+
+/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+export function hasThreadSubscription(threadId: ThreadId) {
+  return threadSubscribers.has(threadId);
+}
+/* fork:end fork-coordinator-threads */
 
 /** Commands the app dispatched to the environment, oldest first. */
 export function dispatchedCommands(): ReadonlyArray<OrchestrationV2Command> {
