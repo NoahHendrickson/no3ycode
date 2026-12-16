@@ -75,6 +75,8 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     expect(mobileRow).toContain(
       "const CARD_META_TYPE = { fontSize: 15, lineHeight: 18 } as const;",
     );
-    expect(mobileRow).toMatch(/"No folder"\}[^]{0,120}\{prMark\}[^]{0,80}\{providerMark \?/u);
+    expect(mobileRow).toMatch(
+      /"No folder"\}[^]{0,120}\{prMark\}[^]{0,80}\{providerMark \? modelMark : null/u,
+    );
   });
 });

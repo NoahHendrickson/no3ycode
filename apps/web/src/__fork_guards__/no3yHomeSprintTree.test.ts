@@ -23,11 +23,10 @@ describe("no3y-home-sprint-tree", () => {
     expect(read("fork/no3yHostThreads.ts")).toContain("const BRANCH_LIMIT = 2;");
   });
 
-  it("aligns the project preview's provider, title and status like the desktop sidebar", () => {
+  it("uses the project child row for previews while retaining the project status", () => {
     const row = read("fork/No3yHostSections.tsx");
-    const preview = row.split("function ProjectThreadRow(")[1]?.split("function TreeChevron")[0];
-    expect(preview).toMatch(
-      /No3yProviderMark[\s\S]*numberOfLines=\{1\}[\s\S]*thread.title[\s\S]*No3yStatusMark/u,
+    expect(row).toMatch(
+      /<No3yThreadRowButton\s+variant="projectChild"\s+thread=\{branch.thread\}/u,
     );
     expect(row).toContain("liftedHostStatus(props.item)");
   });

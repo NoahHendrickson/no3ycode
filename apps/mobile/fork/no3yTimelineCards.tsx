@@ -21,6 +21,7 @@ import { appAtomRegistry } from "../src/state/atom-registry";
 import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
 import type { No3yAnswering, No3yAnsweringHold } from "./no3yAnsweringHold";
+import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import type { No3yHostKind } from "./no3yHostSheet";
 import { No3yListReadyContext } from "./no3yListReadyContext";
 import type { No3yThreadRow } from "./no3yThreadRows";
@@ -104,6 +105,11 @@ const PlacesKeyContext = createContext("");
 const HeldCardsContext = createContext<ForkHeldCards | null>(null);
 const FeedHostContext = createContext<No3yFeedHost | null>(null);
 
+export function useNo3yProjectChildRows() {
+  const host = use(FeedHostContext);
+  return useNo3yBottomNavEnabled() && host?.kind === "sprint";
+}
+
 /** Pauses PR polling for every row in a host's feed once, without making each row subscribe to focus. */
 function FocusedThreadPrDemand(props: { readonly active: boolean; readonly children: ReactNode }) {
   const focused = useIsFocused();
@@ -166,5 +172,6 @@ export function useNo3yAnswering(rowId: string): {
 /** What a reply's thread rows (or a turn's, standing) draw, in the feed entry `listId`. */
 export function useNo3yThreadRowItems(listId: string, rows: ReadonlyArray<No3yThreadRow>) {
   const threads = useAtomValue(rowThreadsAtom(rows.flatMap((row) => no3yThreadRowRef(row) ?? [])));
-  return forkThreadRowItems(listId, rows, useNo3yTimelineCards(), threads, no3yThreadRowRef);
+  const items = forkThreadRowItems(listId, rows, useNo3yTimelineCards(), threads, no3yThreadRowRef);
+  return { items, threads };
 }

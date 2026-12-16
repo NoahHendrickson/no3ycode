@@ -553,7 +553,7 @@ export function No3yHostThreadsSheet({
               keyExtractor={(item) => item.key}
               getItemType={(item) => item.type}
               ListEmptyComponent={<Quiet palette={palette}>{emptyMessage}</Quiet>}
-              estimatedItemSize={kind === "sprint" ? 46 : 64}
+              estimatedItemSize={64}
               drawDistance={HOST_SHEET_DRAW_DISTANCE}
               recycleItems
               onLoad={() => activateVisibleRows(items)}

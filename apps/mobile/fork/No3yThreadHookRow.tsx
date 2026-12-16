@@ -3,7 +3,7 @@
  * (iOS kit Hook row 31:311, the Mac's ForkThreadHookRow). Shell data only, so no row opens a detail
  * stream.
  */
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -19,8 +19,10 @@ import { No3yNextSteps } from "./No3yNextSteps";
 import { No3yHookRowView, useNo3yThreadRead } from "./No3yThreadParts";
 import { No3yNeedsYouCard } from "./No3yNeedsYouCard";
 import type { No3yThreadRow } from "./no3yThreadRows";
-import { useNo3yThreadRowItems } from "./no3yTimelineCards";
+import { useNo3yProjectChildRows, useNo3yThreadRowItems } from "./no3yTimelineCards";
 import type { No3yRowGap } from "./no3yTranscriptSpacing";
+
+const ROW_GAP = 6;
 
 /** A thread's row with the next steps it offers; a launched thread's ready-to-merge card instead,
     once its PR reads ready. */
@@ -45,7 +47,7 @@ function ThreadRow(props: {
     );
   }
   return (
-    <View>
+    <>
       <No3yHookRowView
         {...read}
         threadRef={threadRef}
@@ -53,7 +55,7 @@ function ThreadRow(props: {
         palette={palette}
       />
       <No3yNextSteps {...row.thread} />
-    </View>
+    </>
   );
 }
 
@@ -68,39 +70,51 @@ export function No3yThreadRowList(props: {
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const items = useNo3yThreadRowItems(props.listId, props.rows);
+  const projectRows = useNo3yProjectChildRows();
+  const { items, threads } = useNo3yThreadRowItems(props.listId, props.rows);
   if (items.length === 0) return props.room ? <View style={{ height: props.room.empty }} /> : null;
+  const threadByKey = new Map(threads.map((thread) => [thread.key, thread]));
+  const children = [];
+  let previousPlain = false;
+  for (const item of items) {
+    const row = item.kind === "row" ? item.row : null;
+    const thread =
+      projectRows && row && "thread" in row
+        ? threadByKey.get(scopedThreadKey(row.thread))
+        : undefined;
+    const plain = thread !== undefined && !(row?.kind === "launch" && thread.readyCard);
+    const gap = children.length > 0 && !(previousPlain && plain);
+    previousPlain = plain && !thread.offers;
+    children.push(
+      <View key={item.id} style={gap ? { marginTop: ROW_GAP } : undefined}>
+        {item.kind === "card" ? (
+          item.card.kind === "needs-you" ? (
+            <No3yNeedsYouCard listId={props.listId} card={item.card} />
+          ) : (
+            <No3yMergeCard card={item.card} palette={palette} />
+          )
+        ) : item.kind === "strip" ? (
+          <No3yMergeStrip threadRefs={item.threadRefs} palette={palette} />
+        ) : "thread" in item.row ? (
+          <ThreadRow row={item.row} palette={palette} />
+        ) : (
+          <Text
+            style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
+          >
+            {item.row.label}
+          </Text>
+        )}
+      </View>,
+    );
+  }
   return (
     <View
       style={{
-        gap: 6,
         paddingTop: props.room?.above ?? 8,
         paddingBottom: props.room?.below ?? 4,
       }}
     >
-      {items.map((item) => {
-        if (item.kind === "card") {
-          return item.card.kind === "needs-you" ? (
-            <No3yNeedsYouCard key={item.id} listId={props.listId} card={item.card} />
-          ) : (
-            <No3yMergeCard key={item.id} card={item.card} palette={palette} />
-          );
-        }
-        if (item.kind === "strip") {
-          return <No3yMergeStrip key={item.id} threadRefs={item.threadRefs} palette={palette} />;
-        }
-        const { row } = item;
-        return "thread" in row ? (
-          <ThreadRow key={item.id} row={row} palette={palette} />
-        ) : (
-          <Text
-            key={item.id}
-            style={{ ...NO3Y_FONT.regular, fontSize: 15, lineHeight: 20, color: palette.metaInk }}
-          >
-            {row.label}
-          </Text>
-        );
-      })}
+      {children}
     </View>
   );
 }
