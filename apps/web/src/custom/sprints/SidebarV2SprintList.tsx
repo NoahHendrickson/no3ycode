@@ -172,7 +172,6 @@ export function sprintThreadLists(
     const held = pinned || key === renamingKey;
     const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
     const bucket = sidebarV2StatusBucketForKind(kind);
-    if (!open && !held && hostChildGroupKey(thread, kind, bucket) === "settled") continue;
     // An open or busy row has no deadline. Leaving either state starts one full window.
     let until = Infinity;
     if (!open && bucket === "idle") {
@@ -186,6 +185,8 @@ export function sprintThreadLists(
       else if (!held) continue;
     }
     visibleUntil.set(key, until);
+    // Undoing settlement should restore only the time left on the original idle timer.
+    if (!open && !held && hostChildGroupKey(thread, kind, bucket) === "settled") continue;
     rows.push({ thread, topStatus, pinned });
   }
   for (const rows of lists.values()) {
