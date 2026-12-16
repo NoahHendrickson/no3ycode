@@ -52,6 +52,34 @@ it("updates palette PR status from linked snapshots without a legacy link or bra
   await expect.element(screen.getByLabelText("PR #7 - Merged: Linked change")).toBeVisible();
   await expect.element(screen.getByLabelText("PR #7, status pending")).not.toBeInTheDocument();
 
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const open = { ...link.snapshot!, state: "open" as const };
+  await screen.rerender(row({ ...link, snapshot: { ...open, autoMergeEnabled: true } }));
+  await expect
+    .element(screen.getByLabelText("PR #7 - Open · Auto-merge enabled: Linked change"))
+    .toBeVisible();
+  const bolt = () => screen.container.querySelector("[data-fork-pr-auto-merge]");
+  expect(bolt()).not.toBeNull();
+  await screen.rerender(row({ ...link, snapshot: open }));
+  expect(bolt()).toBeNull();
+  const watch = {
+    startedAt: link.linkedAt,
+    headSha: null,
+    failedChecks: [],
+    passedChecks: [],
+    passed: false,
+    remarksThrough: link.linkedAt,
+    remarkIds: [],
+    conflicting: false,
+    wakes: 0,
+  };
+  await screen.rerender(row({ ...link, snapshot: open, watch: { ...watch, until: "merged" } }));
+  expect(bolt()).not.toBeNull();
+  await screen.rerender(row({ ...link, snapshot: open, watch }));
+  expect(bolt()).toBeNull();
+  await expect.element(screen.getByLabelText("PR #7 - Open: Linked change")).toBeVisible();
+  /* fork:end fork-thread-machine */
+
   await screen.rerender(row({ ...link, snapshot: null }));
   await expect.element(screen.getByLabelText("PR #7, status pending")).toBeVisible();
   await expect

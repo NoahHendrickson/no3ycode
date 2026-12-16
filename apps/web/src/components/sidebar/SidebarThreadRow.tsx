@@ -972,6 +972,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     thread.branchPullRequest,
     thread.projectId,
     props.multiplePullRequestsSupported,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    thread.branch,
+    /* fork:end fork-thread-machine */
   );
   const branchTarget =
     leaseLiveStatus && (thread.branch != null || thread.worktreePath !== null) && gitCwd !== null

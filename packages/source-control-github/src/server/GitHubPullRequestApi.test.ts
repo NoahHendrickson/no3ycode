@@ -1026,6 +1026,10 @@ layer("GitHubPullRequestApi.layer", (it) => {
         headRefName: `feat/${number}`,
         state: "OPEN",
         isDraft: false,
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        autoMergeRequest: number === 7 ? { mergeMethod: "SQUASH" } : null,
+        isInMergeQueue: number === 8,
+        /* fork:end fork-thread-machine */
         mergeable: "MERGEABLE",
         reviewDecision: null,
         latestReviews: {
@@ -1097,6 +1101,9 @@ layer("GitHubPullRequestApi.layer", (it) => {
           mergeability: "mergeable",
         },
       );
+      /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+      assert.deepStrictEqual([seven?.autoMergeEnabled, eight?.autoMergeEnabled], [true, true]);
+      /* fork:end fork-thread-machine */
       assert.strictEqual(eight?.headBranch, "feat/8");
       assert.deepStrictEqual(
         [seven?.stack, eight?.stack],
@@ -1211,6 +1218,10 @@ layer("GitHubPullRequestApi.layer", (it) => {
                       headRefName: "feat/eight",
                       state: "OPEN",
                       isDraft: false,
+                      /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+                      autoMergeRequest: null,
+                      isInMergeQueue: false,
+                      /* fork:end fork-thread-machine */
                       mergeable: "MERGEABLE",
                       reviewDecision: null,
                       latestReviews: { nodes: [] },

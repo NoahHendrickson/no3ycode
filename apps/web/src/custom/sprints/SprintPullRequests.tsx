@@ -5,7 +5,6 @@
  * thread.
  */
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   type SprintPullRequest,
@@ -24,7 +23,6 @@ import { useQuietThreadShells } from "~/state/entities";
 import { BotPanelSearchBar } from "../bots/BotThreadsPanel";
 import { BotPanelFilterMenu } from "../bots/BotThreadsPanelControls";
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";
-import { threadMergeWatch, useThreadRowAutoMerge } from "../threadRowAutoMerge";
 import { ListItem } from "../ListItem";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
 import { SidebarV2StatusSectionHeader } from "../SidebarV2StatusSectionHeader";
@@ -61,12 +59,6 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
       </p>
     );
   }
-  // Deduplication picks the newest reference, which can be a different thread from the owner.
-  const watchers = threads.filter(
-    (thread) =>
-      isHostChild(thread, props.sprintRef) &&
-      thread.pullRequests.some((link) => link.watch?.until === "merged"),
-  );
   const sections = sprintPullRequestSections(rows, view, now);
   return (
     <>
@@ -149,11 +141,6 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
                       <PullRequestRow
                         key={row.url}
                         row={row}
-                        watcher={
-                          row.snapshot && row.snapshot.state !== "open"
-                            ? undefined
-                            : watchers.find((thread) => threadMergeWatch(thread, row.url))
-                        }
                         sprintRef={props.sprintRef}
                         openPrLink={openPrLink}
                       />
@@ -170,7 +157,6 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
 /** One line: the chip, the title, then the thread it came from where there is room. */
 function PullRequestRow(props: {
   readonly row: SprintPullRequest;
-  readonly watcher: SprintPullRequest["thread"] | undefined;
   readonly sprintRef: ScopedThreadRef;
   readonly openPrLink: ReturnType<typeof useOpenPrLink>;
 }) {
@@ -178,11 +164,6 @@ function PullRequestRow(props: {
   const threadRef = scopeThreadRef(row.thread.environmentId, row.thread.id);
   const title = sprintPullRequestTitle(row);
   const waitsOn = sprintPullRequestWaitsOn(row);
-  const owner = props.watcher ?? row.thread;
-  const look = pullRequestLookOf(
-    row.snapshot ?? threadMergeWatch(owner, row.url)?.snapshot ?? null,
-  );
-  const state = useThreadRowAutoMerge(owner, row.url, look.state);
   return (
     <li className="grid grid-cols-subgrid">
       <SharedTooltipTrigger
@@ -213,8 +194,7 @@ function PullRequestRow(props: {
         }
       >
         <PullRequestRowChip
-          {...look}
-          state={state}
+          {...pullRequestLookOf(row.snapshot, row.watchingUntilMerge)}
           number={row.number}
           variant="composer"
           className="justify-self-start"

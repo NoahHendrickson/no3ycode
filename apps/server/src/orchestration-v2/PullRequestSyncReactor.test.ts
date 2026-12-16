@@ -545,6 +545,39 @@ describe("PullRequestSyncReactor", () => {
     }),
   );
 
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  it.effect("syncs auto-merge changes even when the PR timestamp stays the same", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse(NOW));
+      const enabled = yield* Ref.make(true);
+      const fixture = yield* makeHarness({
+        snapshot: makeSnapshot([
+          makeThread("one", { pullRequests: [makeLink(42, { updatedAt: NOW })] }),
+        ]),
+        summary: (input) =>
+          Ref.get(enabled).pipe(
+            Effect.map((autoMergeEnabled) =>
+              makeSummary(input, { updatedAt: NOW, autoMergeEnabled }),
+            ),
+          ),
+      });
+      yield* Effect.gen(function* () {
+        const reactor = yield* startAndSweep(fixture);
+        const first = yield* Ref.get(fixture.syncCommands);
+        assert.strictEqual(first[0]?.snapshot.autoMergeEnabled, true);
+        yield* Ref.update(fixture.snapshots, (snapshot) => applySync(snapshot, first));
+        yield* Ref.set(enabled, false);
+        yield* sweepAgain(fixture, reactor);
+        const commands = yield* Ref.get(fixture.syncCommands);
+        assert.deepStrictEqual(
+          commands.map((command) => command.snapshot.autoMergeEnabled),
+          [true, undefined],
+        );
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  );
+  /* fork:end fork-thread-machine */
+
   it.effect("keeps the known mergeability while the host recomputes it", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse(NOW));

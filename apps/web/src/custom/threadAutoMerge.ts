@@ -36,8 +36,7 @@ const selectArmed = <E>(result: AsyncResult.AsyncResult<PullRequestDetail, E>) =
 };
 
 /** Auto-merge on `link`, the thread's current PR: null when it is off or the PR isn't open,
- * "unknown" until its detail answers. Link snapshots don't carry auto-merge, so this reads the
- * detail the PR panel reads (same query, so the panel and the details card share the request). */
+ * "unknown" until its detail answers. Disabling it needs the viewer permissions in the PR panel's detail query. */
 export function useThreadAutoMerge(
   environmentId: EnvironmentId,
   projectId: ProjectId | null | undefined,

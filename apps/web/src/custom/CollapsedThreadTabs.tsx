@@ -13,7 +13,6 @@ import { flushSync } from "react-dom";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
-import { useThreadRowAutoMerge } from "./threadRowAutoMerge";
 import { filterSidebarV2VisibleThreads } from "./forkSidebarVisibleThreads";
 import {
   ThreadPullRequestBadgeControl,
@@ -752,6 +751,7 @@ function ThreadTab(props: {
     thread.pullRequests,
     thread.branchPullRequest,
     thread.projectId,
+    thread.branch,
   );
   const pr = linkedPullRequest?.pr ?? null;
   const currentLinkedPr = supportsMultiplePullRequests
@@ -761,11 +761,6 @@ function ThreadTab(props: {
     thread.environmentId,
     thread.projectId,
     supportsMultiplePullRequests ? thread.pullRequests : undefined,
-  );
-  const prStatus = useThreadRowAutoMerge(
-    thread,
-    prBadge?.kind === "stack" || prBadge?.others ? undefined : pr?.url,
-    prStatusIndicator(pr, linkedPullRequest?.sourceControlProvider),
   );
   const openPullRequest = (event: MouseEvent<HTMLElement>, targetUrl?: string) => {
     const url = targetUrl ?? pr?.url ?? currentLinkedPr?.url;
@@ -878,7 +873,7 @@ function ThreadTab(props: {
             pullRequests={thread.pullRequests}
             number={pr?.number ?? currentLinkedPr?.number}
             url={pr?.url ?? currentLinkedPr?.url}
-            status={prStatus}
+            status={prStatusIndicator(pr, linkedPullRequest?.sourceControlProvider)}
             onOpenList={openPullRequestList}
             onOpenPullRequest={openPullRequest}
           />

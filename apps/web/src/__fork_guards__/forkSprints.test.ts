@@ -277,14 +277,6 @@ Ship search
     expect(list).toContain("props.renderPullRequest(thread, pr)");
     expect(sidebar).toMatch(/renderPullRequest=\{[^]*?<SidebarThreadPullRequestBadge/);
     expect(list).toContain("<ThreadMachineLabel ");
-    for (const surface of [
-      sidebar,
-      readSibling("../custom/CollapsedThreadTabs.tsx"),
-      readSibling("../custom/bots/BotThreadRowChips.tsx"),
-      readSibling("../custom/sprints/SprintPullRequests.tsx"),
-    ]) {
-      expect(surface).toContain("useThreadRowAutoMerge(");
-    }
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {

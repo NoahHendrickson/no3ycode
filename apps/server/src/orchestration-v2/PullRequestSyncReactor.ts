@@ -366,6 +366,9 @@ function snapshotFieldsOf(summary: PullRequestSummary): SnapshotFields {
     headBranch: summary.headBranch,
     baseBranch: summary.baseBranch,
     isDraft: summary.isDraft ?? false,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    ...(summary.autoMergeEnabled === true && { autoMergeEnabled: true }),
+    /* fork:end fork-thread-machine */
     updatedAt: summary.updatedAt,
     closedAt: summary.closedAt ?? null,
     mergedAt: summary.mergedAt ?? null,
@@ -415,6 +418,9 @@ function snapshotFieldsEqual(left: SnapshotFields, right: SnapshotFields): boole
     left.headBranch === right.headBranch &&
     left.baseBranch === right.baseBranch &&
     left.isDraft === right.isDraft &&
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    left.autoMergeEnabled === right.autoMergeEnabled &&
+    /* fork:end fork-thread-machine */
     left.updatedAt === right.updatedAt &&
     (left.closedAt ?? null) === (right.closedAt ?? null) &&
     (left.mergedAt ?? null) === (right.mergedAt ?? null) &&

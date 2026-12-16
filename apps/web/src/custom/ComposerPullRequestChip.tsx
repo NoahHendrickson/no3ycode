@@ -180,7 +180,11 @@ export function PullRequestChipControl({
 /** What a pull request's mark and row chip show, from what is known of it; nothing known reads
     neutral. */
 export function pullRequestLookOf(
-  pr: Pick<ThreadPullRequestSnapshot, "state" | "isDraft" | "checksState"> | null,
+  pr: Pick<
+    ThreadPullRequestSnapshot,
+    "state" | "isDraft" | "checksState" | "autoMergeEnabled"
+  > | null,
+  watchingUntilMerge = false,
 ): {
   readonly state: PullRequestStatePresentation | null;
   readonly chipState: PullRequestChipState | undefined;
@@ -188,7 +192,7 @@ export function pullRequestLookOf(
 } {
   if (pr === null) return { state: null, chipState: undefined, checks: null };
   return {
-    state: resolvePullRequestState(pr),
+    state: resolvePullRequestState({ ...pr, watchingUntilMerge }),
     chipState: pullRequestChipStateOf(pr),
     checks: pullRequestChecksOf(pr),
   };
