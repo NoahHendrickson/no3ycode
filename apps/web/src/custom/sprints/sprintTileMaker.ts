@@ -76,6 +76,13 @@ async function faviconSource(
 }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
+  // The folder cache returns inline images. Desktop allows them in img-src only.
+  if (url.startsWith("data:")) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  }
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Favicon request failed with ${response.status}.`);
   const objectUrl = URL.createObjectURL(await response.blob());
@@ -181,10 +188,8 @@ async function tileFromFavicon(
 }
 
 /** A coordinator uses the same artwork without creating a sprint or writing icon.json. */
-export async function repositoryTile(registry: AtomRegistry.AtomRegistry, project: TileProject) {
-  const source = await faviconSource(registry, project);
-  if (!source) return null;
-  const tile = await tileFromFavicon(source, undefined);
+export async function repositoryTile(projectId: string, url: string) {
+  const tile = await tileFromFavicon({ projectId, revision: "live", url }, undefined);
   return tile?.kind === "monogram" ? null : tile;
 }
 

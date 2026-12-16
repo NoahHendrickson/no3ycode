@@ -1,24 +1,27 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { SPRINT_TILE_HEIGHT, sprintMonogramTile } from "@t3tools/client-runtime/fork-sprint-tile";
+import type { ProjectFaviconTarget } from "@t3tools/client-runtime/project-favicon-cache";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { projectFaviconUrlAtom } from "~/state/assets";
 import { useProject } from "~/state/entities";
 import { SprintTileMark } from "../sprints/SprintTile";
 import { repositoryTile } from "../sprints/sprintTileMaker";
 
 // Share lookup and canvas work across the header and all coordinators in the same folder.
-const tileAtom = Atom.family((project: Parameters<typeof repositoryTile>[1] | null) =>
-  Atom.make(
-    Effect.tryPromise({
-      try: () => (project ? repositoryTile(appAtomRegistry, project) : Promise.resolve(null)),
+const tileAtom = Atom.family((project: (ProjectFaviconTarget & { readonly id: string }) | null) =>
+  Atom.make((get) => {
+    const url = project && get(projectFaviconUrlAtom(project));
+    if (!url) return Effect.succeed(null);
+    return Effect.tryPromise({
+      try: () => repositoryTile(project.id, url),
       catch: () => "unavailable" as const,
-    }),
-  ).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel("coordinator-repository-tile")),
+    });
+  }).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel("coordinator-repository-tile")),
 );
 
 export function CoordinatorTile(props: {
@@ -34,9 +37,8 @@ export function CoordinatorTile(props: {
         ? {
             environmentId: project.environmentId,
             id: project.id,
-            workspaceRoot: project.workspaceRoot,
+            cwd: project.workspaceRoot,
             faviconPath: project.faviconPath,
-            projectIcon: project.projectIcon,
           }
         : null,
     ),
