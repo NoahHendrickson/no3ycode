@@ -180,6 +180,10 @@ export interface Preferences {
   /** The sprints and coordinators (scoped thread keys) whose Home row hides its thread tree. */
   readonly no3yCollapsedHostTrees?: readonly string[];
   /* fork:end no3y-home-sprint-tree */
+  /* fork:begin no3y-sprint-threads-sheet — see .fork/customizations.yaml#no3y-sprint-threads-sheet */
+  /** Host and section keys toggled away from the default. Only Settled starts folded. */
+  readonly no3yHostToggledSections?: readonly string[];
+  /* fork:end no3y-sprint-threads-sheet */
   /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
   /** Home shows its Projects as a grid of tiles. */
   readonly no3yProjectsGrid?: boolean;
@@ -312,6 +316,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
     no3yCollapsedHostTrees?: readonly string[];
     /* fork:end no3y-home-sprint-tree */
+    /* fork:begin no3y-sprint-threads-sheet — see .fork/customizations.yaml#no3y-sprint-threads-sheet */
+    no3yHostToggledSections?: readonly string[];
+    /* fork:end no3y-sprint-threads-sheet */
     /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
     no3yProjectsGrid?: boolean;
     /* fork:end no3y-projects-grid */
@@ -598,6 +605,11 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   if (Array.isArray(parsed.threadListToggledGroups)) {
     preferences.threadListToggledGroups = uniqueKeys(parsed.threadListToggledGroups);
   }
+  /* fork:begin no3y-sprint-threads-sheet — see .fork/customizations.yaml#no3y-sprint-threads-sheet */
+  if (Array.isArray(parsed.no3yHostToggledSections)) {
+    preferences.no3yHostToggledSections = uniqueKeys(parsed.no3yHostToggledSections);
+  }
+  /* fork:end no3y-sprint-threads-sheet */
   if (isThreadListFilters(parsed.threadListFilters)) {
     preferences.threadListFilters = parsed.threadListFilters;
   }

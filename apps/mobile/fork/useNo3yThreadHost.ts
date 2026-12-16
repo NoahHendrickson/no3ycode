@@ -1,19 +1,27 @@
 /**
- * Whether the open thread hosts a Threads sheet, and its badge — see
+ * Whether the open thread hosts a Threads sheet, its badge and its saved section folds — see
  * `.fork/customizations.yaml#no3y-sprint-threads-sheet`. Primitive atoms, so the thread bar
  * re-renders only when the kind or the count changes, not on every shell update.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { isHostChild } from "@t3tools/client-runtime/fork-bot-work-roster";
+import { isHostChild, type HostChildGroupKey } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { arrayElementsEqual } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffect } from "react";
 
 import { appAtomRegistry } from "../src/state/atom-registry";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../src/state/preferences";
+import { useAtomCommand } from "../src/state/use-atom-command";
 import { environmentThreadShells, threadFamilies } from "../src/state/threads";
-import { countNo3yHostNeedsYou, no3yHostKind, type No3yHostKind } from "./no3yHostSheet";
+import {
+  hostSectionFolded,
+  toggleHostSection,
+  countNo3yHostNeedsYou,
+  no3yHostKind,
+  type No3yHostKind,
+} from "./no3yHostSheet";
 
 const NO_HOST_ATOM = Atom.make<No3yHostKind | null>(null).pipe(
   Atom.withLabel("no3y-thread-host:none"),
@@ -87,4 +95,26 @@ export function useNo3yHostFamily(
     if (!held) return;
     return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
   }, [environmentId, threadId, held]);
+}
+
+export function useNo3yHostSectionFolds(host: ScopedThreadRef) {
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const save = useAtomCommand(saveMobilePreferences);
+  const loaded = AsyncResult.isSuccess(preferences);
+  const saved = loaded ? (preferences.value.no3yHostToggledSections ?? []) : [];
+  return {
+    folded: (key: HostChildGroupKey) => hostSectionFolded(saved, host, key),
+    toggle: (key: HostChildGroupKey) => {
+      if (!loaded) return;
+      void save({
+        transform: (current) => ({
+          no3yHostToggledSections: toggleHostSection(
+            current.no3yHostToggledSections ?? [],
+            host,
+            key,
+          ),
+        }),
+      });
+    },
+  };
 }

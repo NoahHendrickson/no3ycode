@@ -65,7 +65,12 @@ import { useNo3ySwipeRowActivation } from "./useNo3ySwipeRowActivation";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3yThreadRow } from "./No3yThreadRow";
-import { useNo3yHostChildren, useNo3yHostFamily, useNo3yHostKind } from "./useNo3yThreadHost";
+import {
+  useNo3yHostChildren,
+  useNo3yHostFamily,
+  useNo3yHostKind,
+  useNo3yHostSectionFolds,
+} from "./useNo3yThreadHost";
 
 type Segment = "threads" | "pullRequests" | "notes";
 
@@ -214,7 +219,7 @@ export function No3yHostThreadsSheet({
   const [status, setStatus] = useState<No3yHostStatusFilter>("all");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [sort, setSort] = useState<HostChildSort>("activity");
-  const [folded, setFolded] = useState<ReadonlySet<HostChildGroupKey>>(() => new Set(["settled"]));
+  const folds = useNo3yHostSectionFolds({ environmentId, threadId });
 
   useNo3yHostFamily(environmentId, threadId, true);
 
@@ -243,7 +248,7 @@ export function No3yHostThreadsSheet({
         )
       : groups;
   sections.forEach((group, index) => {
-    const collapsed = folded.has(group.key);
+    const collapsed = folds.folded(group.key);
     items.push({
       type: "section",
       key: `section:${group.key}`,
@@ -297,13 +302,6 @@ export function No3yHostThreadsSheet({
   };
   const handleSwipeableClose = (methods: SwipeableMethods) => {
     if (openSwipeableRef.current === methods) openSwipeableRef.current = null;
-  };
-  const toggleGroup = (groupKey: HostChildGroupKey) => {
-    setFolded((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(groupKey)) next.add(groupKey);
-      return next;
-    });
   };
 
   const menu = filterMenu({
@@ -430,7 +428,7 @@ export function No3yHostThreadsSheet({
           isFirst={item.isFirst}
           inProjectSheet={kind === "sprint"}
           collapsed={item.collapsed}
-          onPress={() => toggleGroup(item.groupKey)}
+          onPress={() => folds.toggle(item.groupKey)}
         />
       );
     }
