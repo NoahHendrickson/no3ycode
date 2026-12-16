@@ -3,7 +3,6 @@ import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 
 import { pullRequestLookOf } from "~/custom/ComposerPullRequestChip";
-import { ThreadMachineLabel } from "~/custom/ThreadMachine";
 import { SidebarV2IconButton } from "~/custom/SidebarV2IconButton";
 import { SlidersHorizontalIcon } from "~/custom/icons/lucide-hugeicons";
 import { BotThreadRowTrailingView } from "~/custom/bots/BotThreadRowActions";
@@ -199,9 +198,7 @@ export const States: Story = {
         <BotThreadsCardView
           key={name}
           {...card}
-          machine={
-            <ThreadMachineLabel mode="icon" machine={{ kind: "laptop", label: "MacBook" }} />
-          }
+          machine={{ kind: "laptop", label: "MacBook" }}
           seed={name}
           trailing={card.trailing ?? slot(card.time)}
         />

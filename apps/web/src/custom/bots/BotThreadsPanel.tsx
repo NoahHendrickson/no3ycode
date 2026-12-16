@@ -434,7 +434,6 @@ export function BotThreadsRowFrame(props: {
   readonly status: ComponentProps<typeof SidebarV2StatusMark>["status"];
   readonly seed: string;
   readonly title: string;
-  readonly machine?: ReactNode;
   readonly modelPick?: string | undefined;
   /** Relative time without " ago", as the row shows it. */
   readonly time: string;
@@ -443,7 +442,7 @@ export function BotThreadsRowFrame(props: {
   readonly onContextMenu?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   readonly detail: ReactNode;
   readonly arm?: boolean;
-  /** Marks ahead of the time's slot (a compact card's pull request). */
+  /** Machine and PR marks ahead of the time. */
   readonly marks?: ReactNode;
   /** The time's slot, when something more than the time fills it (a card's row actions). */
   readonly trailing?: ReactNode;
@@ -488,7 +487,6 @@ export function BotThreadsRowFrame(props: {
           <span className="min-w-0 flex-1 truncate text-sidebar-title text-foreground">
             {props.title}
           </span>
-          {props.machine}
           {props.marks}
           {props.trailing ?? (
             <span className="shrink-0 text-sidebar-label text-muted-foreground tabular-nums">

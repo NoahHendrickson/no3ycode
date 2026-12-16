@@ -7,7 +7,6 @@ import "~/index.css";
 
 import { render } from "../../../test/render";
 import { pullRequestLookOf } from "../ComposerPullRequestChip";
-import { ThreadMachineLabel } from "../ThreadMachine";
 import { BotThreadsCardView } from "./BotThreadsCard";
 
 const MODEL = {
@@ -91,7 +90,9 @@ it("shows the model followed by activity, state, open PR checks or folder", asyn
   }
   {
     // With no folder or model either, there is no empty second row.
-    await using screen = await render(card({ folder: null, model: null }), { router: false });
+    await using screen = await render(card({ machine: null, folder: null, model: null }), {
+      router: false,
+    });
     expect(lowerLine(screen.container)).toBeNull();
     expect(screen.container.querySelector(".row-start-2")).toBeNull();
   }
@@ -107,7 +108,7 @@ it("keeps the machine, PR, model and truncated question together on the second l
   await using screen = await render(
     card({
       status: { label: "Needs input", tone: "input", mark: "dot" },
-      machine: <ThreadMachineLabel machine={{ label: "Laptop", kind: "laptop" }} mode="icon" />,
+      machine: { label: "Laptop", kind: "laptop" },
       question,
       pullRequests: [open],
     }),
