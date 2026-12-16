@@ -82,6 +82,7 @@ export interface SidebarV2ThreadCardMetaProps {
   /** Cloud vs laptop. The design's "Runtime" slot is about *where the agent
       runs*, not which provider it is — the provider survives in the tooltip. */
   readonly isRemote: boolean;
+  readonly machineSlot?: ReactNode;
 }
 
 /** Repo line is 16px tall at 0.75rem/1rem — explicit rem so the panel's
@@ -138,11 +139,12 @@ export function SidebarV2ThreadCardMeta(props: SidebarV2ThreadCardMetaProps) {
         <span className="flex min-w-0 flex-1 items-center gap-1">
           {/* Runtime leads the line (364:18405): where the agent runs, then a
               hairline, then which code it is on. */}
-          {props.isRemote ? (
-            <CloudIcon aria-hidden className={MARK} />
-          ) : (
-            <LaptopIcon aria-hidden className={MARK} />
-          )}
+          {props.machineSlot ??
+            (props.isRemote ? (
+              <CloudIcon aria-hidden className={MARK} />
+            ) : (
+              <LaptopIcon aria-hidden className={MARK} />
+            ))}
           <span aria-hidden className="h-2 w-px shrink-0 rounded-full bg-foreground/12" />
           {props.projectTitle ? (
             // The 40% cap is only for when a branch shares this line: two

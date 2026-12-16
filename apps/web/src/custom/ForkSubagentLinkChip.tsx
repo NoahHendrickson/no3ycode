@@ -33,6 +33,7 @@ import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/stat
 import { ContextChip, ContextChipLabel } from "~/components/ContextChip";
 import { ThreadChipHoverCard } from "~/components/ThreadChipHoverCard";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { ThreadHoverCardPopup } from "~/components/ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -290,6 +291,8 @@ export function ForkSubagentLinkChip(props: {
   const gt = useGT();
   const scope = use(ForkSubagentLinkScopeContext);
   const { environmentId, threadId } = props.threadRef;
+  const machine = useThreadMachine(environmentId);
+
   const key = linkKey(props.threadRef, scope?.familyRef ?? null);
   const link = useAtomValue(scope === null ? NO_LINK_ATOM : subagentLinkAtom(key));
   const staleKey = link?.staleKey ?? null;
@@ -326,6 +329,7 @@ export function ForkSubagentLinkChip(props: {
               />
             }
             aria-label={gt`Thread, ${{ title: `${title}, ${status}` }}`}
+            aria-description={machine?.label}
             data-markdown-copy={props.copyMarkdown}
             data-fork-subagent-link=""
             shape="capsule"
@@ -339,6 +343,8 @@ export function ForkSubagentLinkChip(props: {
               />
             ) : null}
             <ContextChipLabel>{link.label || props.title}</ContextChipLabel>
+            <ThreadMachineLabel machine={machine} mode="icon" />
+
             <SubagentLinkMark kind={link.kind} seed={key} />
           </ContextChip>
         }
@@ -346,6 +352,7 @@ export function ForkSubagentLinkChip(props: {
       <ThreadHoverCardPopup side="top">
         <ThreadChipHoverCard
           title={title}
+          machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
           project={project}
           shell={link.shell}
           unreadable={false}

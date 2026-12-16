@@ -29,6 +29,7 @@ import {
   MenuTrigger,
 } from "~/components/ui/menu";
 import { useSidebar, useSidebarVisibility } from "~/components/ui/sidebar";
+import { useSharedTooltip } from "~/components/ui/shared-tooltip";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useNowMinute } from "~/hooks/useNowMinute";
@@ -53,6 +54,7 @@ import {
   useQuietThreadShells,
   useServerConfigs,
 } from "~/state/entities";
+import { ThreadMachine, ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { useEnvironmentProviders } from "~/state/environments";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import {
@@ -699,6 +701,11 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
                       idle="dot"
                     />
                     <span className="min-w-0 truncate">{entry.tab.thread.title}</span>
+                    <ThreadMachine
+                      tooltip
+                      environmentId={entry.tab.thread.environmentId}
+                      mode="name"
+                    />
                   </MenuItem>
                 ),
               )}
@@ -729,6 +736,11 @@ function ThreadTab(props: {
 }) {
   const { thread, threadKey } = props.tab;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
+  const machine = useThreadMachine(thread.environmentId);
+  const tooltip = useSharedTooltip(
+    { render: () => machine?.label, side: "bottom" },
+    machine !== null,
+  );
   // The sidebar card's PR badge: same resolution, same click routing.
   const openPrLink = useOpenPrLink();
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
@@ -791,6 +803,8 @@ function ThreadTab(props: {
         type="button"
         data-fork-split-drag-surface=""
         aria-current={props.routed ? "page" : undefined}
+        aria-description={machine?.label}
+        {...tooltip}
         className="absolute inset-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         onClick={props.onOpen}
       >
@@ -814,6 +828,7 @@ function ThreadTab(props: {
             <span aria-hidden className="min-w-0 flex-1 truncate text-start">
               {thread.title}
             </span>
+            <ThreadMachineLabel machine={machine} mode="icon" />
           </span>
           <span
             data-fork-tab-actions=""

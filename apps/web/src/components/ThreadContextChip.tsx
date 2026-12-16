@@ -16,6 +16,9 @@ import { orchestrationEnvironment } from "~/state/orchestration";
 import { useEnvironmentQuery } from "~/state/query";
 import { ContextChip, ContextChipLabel } from "./ContextChip";
 import { ProjectFavicon } from "./ProjectFavicon";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
 import { ThreadChipHoverCard } from "./ThreadChipHoverCard";
 import { ThreadHoverCardPopup } from "./ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "./ui/tooltip";
@@ -31,6 +34,10 @@ export function ThreadContextChip(props: {
 }) {
   const gt = useGT();
   const { environmentId, threadId } = props.record;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const machine = useThreadMachine(environmentId);
+  /* fork:end fork-thread-machine */
+
   const shell = useThreadShell({ environmentId, threadId });
   const lookup = useEnvironmentQuery(
     shell === null && props.projectId === undefined
@@ -91,6 +98,9 @@ export function ThreadContextChip(props: {
               />
             }
             aria-label={gt`Thread, ${{ title }}`}
+            /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+            aria-description={machine?.label}
+            /* fork:end fork-thread-machine */
             data-markdown-copy={props.copyMarkdown}
             className="no-underline"
           >
@@ -102,12 +112,18 @@ export function ThreadContextChip(props: {
               <MessagesSquareIcon />
             )}
             <ContextChipLabel dir={textDirection(title)}>{title}</ContextChipLabel>
+            {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+            <ThreadMachineLabel machine={machine} mode="icon" />
+            {/* fork:end fork-thread-machine */}
           </ContextChip>
         }
       />
       <ThreadHoverCardPopup side="top">
         <ThreadChipHoverCard
           title={title}
+          /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+          machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
+          /* fork:end fork-thread-machine */
           project={project}
           shell={shell}
           unreadable={props.unreadable === true}

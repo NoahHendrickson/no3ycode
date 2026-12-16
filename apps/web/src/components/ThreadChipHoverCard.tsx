@@ -1,3 +1,6 @@
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import type { ReactNode } from "react";
+/* fork:end fork-thread-machine */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { CircleAlertIcon, GitBranchIcon } from "lucide-react";
@@ -18,6 +21,10 @@ type ChipProject = NonNullable<ReturnType<typeof useProject>>;
 
 export function ThreadChipHoverCard(props: {
   title: string;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  machine?: ReactNode;
+  /* fork:end fork-thread-machine */
+
   project: ChipProject | null;
   shell: EnvironmentThreadShell | null;
   unreadable: boolean;
@@ -57,6 +64,9 @@ export function ThreadChipHoverCard(props: {
         ) : null
       }
     >
+      {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+      {props.machine}
+      {/* fork:end fork-thread-machine */}
       {props.project ? (
         <div className="flex min-w-0 items-center gap-2">
           <ProjectFavicon project={props.project} className="size-3 shrink-0" />

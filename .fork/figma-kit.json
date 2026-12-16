@@ -302,7 +302,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "9363ed548083ffef",
+    "hash": "a99dbd57f6882083",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -320,12 +320,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "4ad6a181613f483d",
+    "hash": "e3ddcfe4a11539a1",
     "node": null,
     "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "4526a4f273fe7d75",
+    "hash": "5b7abfc3c1baf54a",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -345,7 +345,7 @@
     "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "1991afecf35f5d1f",
+    "hash": "31c1a13f807a5f20",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -400,14 +400,14 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "6069161bf6ec295c",
+    "hash": "1fc62b54b45ba279",
     "node": null,
     "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no compact two-line coordinator list item or matching sidebar icon."
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "d8ffbf2af8d4e575",
+    "hash": "46de98003813e1b9",
     "node": null,
-    "reason": "Kit set 327:732's Thread link is still the neutral chip; the blue underlined link with the thread icon (owner, 2026-12-05 and 2026-12-06) needs the Kit bridge, since its text is Cinnabar"
+    "reason": "The kit's 327:732 covers status and provider capsules. It does not draw the underlined thread mention with its destination machine."
   },
   "apps/fork-storybook/stories/fork/SwatchPicker.stories.tsx": {
     "hash": "b82ad6c866452318",
@@ -420,7 +420,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "975d1109c9ae3e02",
+    "hash": "22397d3b5b81bbe5",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -428,15 +428,15 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "6d55bbea606b91a8",
+    "hash": "fc4f500970658888",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "10853cb7c6722b18",
+    "hash": "e3ab17a00d148b72",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "3eb67126efcedd9a",
+    "hash": "922fbeaf0af8e463",
     "node": null,
     "reason": "The kit has no Threads search, filter or sort controls. The shared panel now remembers section folds and uses the visibility supplied by the chat."
   },

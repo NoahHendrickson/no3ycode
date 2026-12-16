@@ -210,6 +210,11 @@ The project’s **Threads** tab still shows idle threads.
 
 Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
 To start each row with the title, turn off **Show provider icons** in the same menu.
+
+Click the pull request number beside a thread to open its pull request. When you have two or more
+machines saved, a computer icon shows where the thread runs. Hover over the row to see the machine
+name when the sidebar is narrow.
+
 The **Compact cards** setting under **Threads** also applies to these threads. The setting under
 **Projects** controls the project cards. Each device remembers your choices.
 
