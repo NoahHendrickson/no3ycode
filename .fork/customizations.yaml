@@ -9242,7 +9242,11 @@
     agent (SplitPaneHeaderControls paneActions; Unsplit stays while a launched thread is open
     beside it), no terminal drawer or right panel toggle. It lists in its own Sprints
     section above the threads (custom/sprints/SidebarV2SprintsSection; folds per device, hidden
-    while there are no sprints), as an ordinary thread card. An empty sprint shows
+    while there are no sprints), as an ordinary thread card. In web and desktop View settings,
+    Show in sidebar lists every project, checked by default. Only unchecked project keys are
+    saved per device and machine. Exclude them from the cards, grid, nested thread lists and
+    section-wide mark as read. Keep the gear available even when all are hidden. Hiding a
+    project leaves its conversation, membership and background work alone. An empty sprint shows
     starters instead, in the split draft's card (custom/sprints/SprintEmptyConversation SprintEmptyConversationOr, in MessagesTimeline)
     that write a prompt into the composer draft and never send it. Archiving a sprint wraps it up: its threads list again,
     and unarchiving brings it back. Web and desktop only: the mobile app has no sprint support yet.

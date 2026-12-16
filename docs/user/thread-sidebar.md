@@ -178,6 +178,12 @@ Hover a card to see its project, branch, and model.
 
 <!-- fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list -->
 
+### Choose which projects appear
+
+On web and desktop, open **View settings** on the **Projects** header. Under **Show in sidebar**,
+uncheck a project to hide it and its nested threads on this device. Check it again to bring it
+back. You can still open the menu when every project is hidden. New projects appear by default.
+
 ### Threads under each project
 
 On web and desktop, open **View settings** on the **Projects** header and turn on **Show threads**.

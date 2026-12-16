@@ -407,7 +407,10 @@ import {
 import { SidebarV2SprintList, type SprintListDetails } from "~/custom/sprints/SidebarV2SprintList";
 import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
 /* fork:end fork-sprint-thread-list */
-import { SidebarV2SprintsSection } from "~/custom/sprints/SidebarV2SprintsSection";
+import {
+  SidebarV2SprintsSection,
+  useSidebarSprintVisibility,
+} from "~/custom/sprints/SidebarV2SprintsSection";
 import { visibleSectionThreads } from "~/custom/sidebarV2SectionThreads";
 import {
   listSidebarSprints,
@@ -2407,6 +2410,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Sprints list in their own section above the threads, in Code only: Chat lists chats alone. */
   const sprintThreads = listSidebarSprints(threads);
+  const { shownSprints, visibilityMenu } = useSidebarSprintVisibility(sprintThreads);
   const sprintsSectionCollapsed = isListSectionCollapsed("sprints");
   /* fork:end fork-sprints */
   /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
@@ -5506,8 +5510,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-     The Sprints and Coordinators headers carry only their own Compact cards gear, apart from the
-     thread list's: grouping and the project add, sort and scope never touch their cards. Chat shows no list settings at all. */
+     Projects and Coordinators share Compact cards. Projects also have their own view settings. */
   const listSectionSettings = (extraItems?: ReactNode) =>
     modePolicy.chat
       ? undefined
@@ -5536,10 +5539,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </OptionCheckboxItem>
       )}
       {/* fork:end fork-sprint-thread-list */}
+      {visibilityMenu}
     </>,
   );
   const visibleSprints = visibleSectionThreads(
-    sprintThreads,
+    shownSprints,
     sprintsSectionCollapsed,
     routeRowThreadKey,
   );
@@ -5610,7 +5614,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
       renderMarkRead={(engaged) => (
         <SidebarV2HostsMarkRead
-          hosts={sprintThreads}
+          hosts={shownSprints}
           threads={threads}
           now={snoozeNow}
           engaged={engaged}
@@ -5632,7 +5636,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ) : /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       showSprintThreads ? (
         <SidebarV2SprintList
-          sprints={sprintThreads}
+          sprints={shownSprints}
           compact={compactCards}
           foldedRows={
             sprintsSectionCollapsed ? visibleSprints.map((sprint) => renderSprint(sprint)) : null
