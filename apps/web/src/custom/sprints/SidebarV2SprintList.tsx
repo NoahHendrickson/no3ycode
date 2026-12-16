@@ -72,7 +72,7 @@ interface ListProps {
   readonly activeProjectKey: string | null;
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
-  readonly onOpen: (ref: ScopedThreadRef) => void;
+  readonly onOpen: (ref: ScopedThreadRef, target: "thread" | "pull-request") => void;
   readonly compact: boolean;
   readonly showProviderIcons: boolean;
   readonly rowSize: string;
@@ -449,7 +449,7 @@ function SprintChild(
           )}
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            props.onOpen(ref);
+            props.onOpen(ref, "thread");
           }}
         >
           {props.showProviderIcons ? (
@@ -499,11 +499,11 @@ function SprintChild(
             status={pr.status}
             onOpenList={() => {
               useRightPanelStore.getState().open(ref, "pull-requests");
-              props.onOpen(ref);
+              props.onOpen(ref, "pull-request");
             }}
             onOpenPullRequest={(event, target) => {
               const url = target ?? pr.url;
-              if (url && openPr(event, url, ref)) props.onOpen(ref);
+              if (url && openPr(event, url, ref)) props.onOpen(ref, "pull-request");
             }}
           />
         ) : null}

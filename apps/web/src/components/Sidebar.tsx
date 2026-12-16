@@ -148,7 +148,9 @@ import {
   type ReactNode,
 } from "react";
 import { type HistoryState, useMatches, useRouter } from "@tanstack/react-router";
-import { useRightPanelStore } from "../rightPanelStore";
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+/* fork:end fork-thread-machine */
 
 import {
   isAtomCommandInterrupted,
@@ -5708,7 +5710,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activeThreadKey={routeRowThreadKey === sprintChildKey ? null : sprintChildKey}
           revealRef={revealActiveRow}
           /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-          onOpen={(ref) => openSprintChild(ref, "full")}
+          /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+          onOpen={(ref, target) => {
+            if (
+              target === "pull-request" &&
+              (routeThreadKey === scopedThreadKey(ref) || rightPanelHostRef(ref) !== ref)
+            ) {
+              return;
+            }
+            void openSprintChild(ref, "full");
+          }}
+          /* fork:end fork-thread-machine */
           /* fork:end fork-sprint-thread-split */
           renderSprint={renderSprint}
         />

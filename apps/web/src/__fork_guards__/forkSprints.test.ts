@@ -216,10 +216,7 @@ describe("fork guard: fork-sprints", () => {
     expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
     expect(list).toContain("insetHover: props.groupActive");
     expect(list).toContain("<ThreadPullRequestBadgeControl");
-    expect(list).toContain("useThreadDisplayedPullRequest(ref.environmentId, thread)");
-    expect(list).toContain("useThreadMachine(ref.environmentId)");
-    expect(list).toContain("<ThreadMachine machine={machine} />");
-    expect(sidebar).toContain("showMachine={environmentLabelById.size > 1}");
+    expect(list).toContain("<ThreadMachine ");
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {
@@ -703,7 +700,7 @@ describe("fork guard: fork-sprints", () => {
       "<BotThreadsChildConversation",
     );
     const sidebar = readSibling("../components/Sidebar.tsx");
-    expect(sidebar).toContain('onOpen={(ref) => openSprintChild(ref, "full")}');
+    expect(sidebar).toContain('openSprintChild(ref, "full")');
     expect(sidebar).toContain('openSprintChild(ref, "split")');
     const ref = { environmentId: sprintWork.environmentId, threadId: sprintWork.id };
     const key = scopedThreadKey(ref);

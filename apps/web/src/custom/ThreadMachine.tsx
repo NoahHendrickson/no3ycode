@@ -29,8 +29,10 @@ export function ThreadMachine(props: {
           mode === "icon"
             ? "sr-only"
             : mode === "name"
-              ? "max-w-36 truncate"
-              : "sr-only max-w-24 truncate @sm/thread:not-sr-only"
+              ? props.tooltip
+                ? "max-w-36 truncate"
+                : "wrap-anywhere whitespace-normal"
+              : "sr-only max-w-24 @sm/thread:not-sr-only @sm/thread:truncate"
         }
       >
         {machine.label}
@@ -38,7 +40,7 @@ export function ThreadMachine(props: {
     </>
   );
   const className =
-    "inline-flex shrink-0 items-center gap-1 text-sidebar-label text-muted-foreground";
+    "inline-flex max-w-full shrink-0 items-center gap-1 text-sidebar-label text-muted-foreground";
   return props.tooltip ? (
     <SharedTooltipTrigger
       label={machine.label}

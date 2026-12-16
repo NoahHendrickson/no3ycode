@@ -714,7 +714,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
 }
 
 function TabMachine({ thread }: { thread: CollapsedThreadTab["thread"] }) {
-  return <ThreadMachine machine={useThreadMachine(thread.environmentId)} mode="name" />;
+  return <ThreadMachine tooltip machine={useThreadMachine(thread.environmentId)} mode="name" />;
 }
 
 function ThreadTab(props: {
