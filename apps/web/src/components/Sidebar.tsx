@@ -2118,7 +2118,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           : undefined
       }
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-      {...(sortable?.listeners ?? (isRenaming ? undefined : sprintDrag))}
+      {...(isRenaming ? undefined : (sortable?.listeners ?? sprintDrag))}
       /* fork:end fork-sprints */
       {...(fileDropHandlers ?? {})}
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
