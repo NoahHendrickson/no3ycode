@@ -86,7 +86,7 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
   [data-sidebar-version="v2"]
   :is([data-fork-thread-row], [data-testid="sidebar-v2-scheduled"])[data-popup-open]:not(
-    li[data-fork-split-pair][data-active] *
+    li:is([data-fork-coordinator-group], [data-fork-split-pair])[data-active] *
   ) {
   --foreground: var(--fork-inlet-row-card-foreground);
   --sidebar-foreground: var(--fork-inlet-row-card-foreground);
