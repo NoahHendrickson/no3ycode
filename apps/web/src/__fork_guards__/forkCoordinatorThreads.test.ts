@@ -131,11 +131,26 @@ describe("fork guard: fork-coordinator-threads", () => {
       "plain",
     ]);
     const settled = { ...coordinator, settledOverride: "settled" as const };
-    expect(listSidebarCoordinators([settled])).toEqual([]);
-    expect(filterSidebarV2VisibleThreads([settled], null, new Set())).toEqual([settled]);
-    const restored = { ...settled, settledOverride: "active" as const };
-    expect(listSidebarCoordinators([restored])).toEqual([restored]);
-    expect(filterSidebarV2VisibleThreads([restored], null, new Set())).toEqual([]);
+    const restored = {
+      ...thread("restored", [FORK_COORDINATOR_TAG]),
+      settledOverride: "active" as const,
+    };
+    const isSettled = (row: Thread) => row.settledOverride === "settled";
+    const roster = (supported: boolean) => {
+      const classify = (row: Thread) => supported && isSettled(row);
+      return {
+        cards: listSidebarCoordinators([settled, restored], classify),
+        rows: filterSidebarV2VisibleThreads(
+          [settled, restored],
+          null,
+          new Set(),
+          undefined,
+          classify,
+        ),
+      };
+    };
+    expect(roster(false)).toEqual({ cards: [settled, restored], rows: [] });
+    expect(roster(true)).toEqual({ cards: [restored], rows: [settled] });
     // "Stop coordinating" drops the tag: it leaves the section and is back among the threads.
     const stopped = { ...coordinator, source: { ...coordinator.source, tags: [] } };
     expect(listSidebarCoordinators([plain, stopped])).toEqual([]);

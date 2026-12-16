@@ -36,7 +36,7 @@ export function coordinatorChildInputs<
   );
 }
 
-/** A standalone coordinator, outside any project. */
+/** An unarchived coordinator outside any project. */
 export function isListedCoordinator(thread: {
   readonly archivedAt: string | null;
   readonly lineage: CoordinatorShell["lineage"];
@@ -50,21 +50,12 @@ export function isListedCoordinator(thread: {
   );
 }
 
-/** Web partitions the ordinary roster into shelves after separating coordinator cards. */
-export function isCoordinatorCard(
-  thread: Parameters<typeof isListedCoordinator>[0] & {
-    readonly settledOverride?: "settled" | "active" | null;
-  },
-): boolean {
-  return thread.settledOverride !== "settled" && isListedCoordinator(thread);
-}
-
 /** The Coordinators section's threads, oldest first so a coordinator keeps its place. */
 export function listSidebarCoordinators<
-  T extends Parameters<typeof isCoordinatorCard>[0] & { readonly createdAt: string },
->(threads: ReadonlyArray<T>): T[] {
+  T extends Parameters<typeof isListedCoordinator>[0] & { readonly createdAt: string },
+>(threads: ReadonlyArray<T>, isSettled: (thread: T) => boolean = () => false): T[] {
   return threads
-    .filter(isCoordinatorCard)
+    .filter((thread) => isListedCoordinator(thread) && !isSettled(thread))
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
 
