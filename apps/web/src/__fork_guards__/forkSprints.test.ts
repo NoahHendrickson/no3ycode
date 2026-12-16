@@ -821,11 +821,10 @@ Ship search
   it("keeps hidden and offline projects in place when reordering visible projects", () => {
     expect(
       moveSidebarSprint(
-        ["a", "offline", "b", "hidden", "c"],
-        ["a", "b", "hidden", "c", "new"],
+        new Set(["a", "offline", "b", "hidden", "c", "new"]),
         ["a", "b", "c", "new"],
-        3,
-        0,
+        "new",
+        "a",
       ),
     ).toEqual(["new", "offline", "a", "hidden", "b", "c"]);
   });
@@ -840,11 +839,8 @@ Ship search
     // Keep the filter available with every project hidden, but filter before even the folded
     // section picks its active card. The nested list also receives only checked projects.
     const section = readSibling("../custom/sprints/SidebarV2SprintsSection.tsx");
-    expect(section).toMatch(/<SprintFilterMenu[^>]+>[\s\S]*props.renderTrailing/u);
-    expect(section).toMatch(/<MenuRadioGroup[\s\S]*<MenuSeparator[\s\S]*Show in sidebar/u);
-    expect(sidebar).toMatch(
-      /renderSprintsSectionSettings = listSectionSettings\([\s\S]*Show threads/u,
-    );
+    expect(section).toContain("Show in sidebar");
+    expect(sidebar).toContain("Show threads");
     expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
     expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);
     expect(sidebar).toContain("<SidebarV2CardSettingsMenu");

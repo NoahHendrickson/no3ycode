@@ -181,7 +181,8 @@ Hover a card to see its project, branch, and model.
 ### Sort and filter projects
 
 On web and desktop, open **Sort and filter projects** beside the gear on the **Projects** header.
-**Manual** starts with the oldest project first. Drag a card or grid tile to move it. New projects
+**Manual** starts with the oldest project first. Drag the icon on a card or a grid tile to move it.
+Drag the rest of a card onto a thread to open them side by side. New projects
 appear at the end. Switch to **Recent activity** to put projects with recent work in their own
 conversation or child threads first, or **Alphabetical** to sort by name. Returning to **Manual**
 restores your order on this device.

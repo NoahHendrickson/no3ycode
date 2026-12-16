@@ -981,44 +981,33 @@ type SortableThreadRowBag = Pick<
   "listeners" | "setNodeRef" | "transform" | "transition" | "isDragging"
 >;
 
-/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-function SortableSprintRow(props: {
-  readonly id: string;
-  readonly children: (bag: SortableThreadRowBag | undefined) => ReactNode;
-}) {
-  const sortable = useSortable({ id: props.id });
-  return props.children(sortable.listeners ? sortable : undefined);
-}
-
-/* fork:end fork-sprints */
-
 // useSortable memoizes on its `disabled` object, so a fresh one per render
 // re-renders every row and marker on each sidebar update.
 const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
 const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 
 /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping
-   Only the pinned block's own DndContext sorts rows here, and it draws them
-   through the fork's renderThreadRow, so the row arrives as a render prop
-   rather than as upstream's row props. Upstream's context-drag-to-composer
-   is unadopted, so there is no contextDrag either. */
+   Pinned rows need permission to write their order. Projects reorder locally
+   and inherit the Projects section's disabled state. */
 function SortableThreadRow(props: {
   id: string;
-  disabled: boolean;
+  disabled?: boolean;
   environmentId: EnvironmentId;
   children: (bag: SortableThreadRowBag) => ReactNode;
 }) {
   const { id: sortableId, disabled: sortableDisabled } = props;
   const canOperateThread = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
-  /* fork:end sidebar-v2-project-grouping */
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sortableId,
-    disabled:
-      sortableDisabled || !canOperateThread
-        ? SIDEBAR_SORTABLE_DRAG_DISABLED
-        : SIDEBAR_SORTABLE_DRAG_ENABLED,
+    ...(sortableDisabled !== undefined && {
+      disabled:
+        sortableDisabled || !canOperateThread
+          ? SIDEBAR_SORTABLE_DRAG_DISABLED
+          : SIDEBAR_SORTABLE_DRAG_ENABLED,
+    }),
     animateLayoutChanges: animateSidebarLayoutChanges,
   });
+  /* fork:end sidebar-v2-project-grouping */
   // dnd-kit memoizes each field but not the bag, so the memoized row would
   // rerender on every shell update without this.
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
@@ -1650,8 +1639,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   // slim shelves only read isDragging, to suppress their tooltip).
   const sortable = props.sortable;
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-  const sprintDrag = props.sprintList?.dragListeners;
-  const canDragToSplit = !sortable && !sprintDrag && !props.isPinned && !isRenaming;
+  const dragListeners = isRenaming
+    ? undefined
+    : (sortable?.listeners ?? props.sprintList?.dragListeners);
   /* fork:end fork-sprints */
   // Rows a sweep will apply to take the selected fill, like upstream's.
   const isSwept = props.sweepAction !== null;
@@ -1815,9 +1805,29 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
   const hideTitleMark = props.hideProjectMark === true && !coordinatorTile;
   /* fork:end fork-coordinator-threads */
-  const sprintTile =
+  const tile =
     props.sprintList?.tile ??
     (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
+  const sprintTile =
+    tile && dragListeners ? (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              data-fork-sprint-reorder=""
+              className="flex shrink-0 cursor-grab"
+              {...dragListeners}
+            />
+          }
+        >
+          {tile}
+        </TooltipTrigger>
+        <TooltipPopup side="top">{m(msg("Drag to reorder"))}</TooltipPopup>
+      </Tooltip>
+    ) : (
+      tile
+    );
+  const canDragToSplit = !isRenaming && !props.isPinned && (sprintTile !== null || !dragListeners);
   /* fork:end fork-sprint-thread-list */
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
@@ -2118,7 +2128,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           : undefined
       }
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-      {...(isRenaming ? undefined : (sortable?.listeners ?? sprintDrag))}
+      {...(sprintTile === null ? dragListeners : undefined)}
       /* fork:end fork-sprints */
       {...(fileDropHandlers ?? {})}
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
@@ -5771,9 +5781,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         visibleSprints.map((sprint) => {
           const key = scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
           return (
-            <SortableSprintRow key={key} id={key}>
+            <MemoSortableThreadRow key={key} id={key} environmentId={sprint.environmentId}>
               {(sortable) => renderSprint(sprint, undefined, sortable)}
-            </SortableSprintRow>
+            </MemoSortableThreadRow>
           );
         })
       )}

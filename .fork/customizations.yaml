@@ -7308,7 +7308,8 @@
     has written in stays a draft of its own. Dragging one sidebar card or
     collapsed thread tab onto another pairs them, across the two surfaces too
     (custom/splitThreads/splitThreadDrag owns the drag, the pair and the
-    open): the one dropped on keeps the left pane, and the dragged thread
+    open). In Manual, dragging a project icon reorders projects while dragging the rest
+    of its card still starts a split. The one dropped on keeps the left pane, and the dragged thread
     opens unless the route shows one of the two. Dropped on the chat instead, it
     opens on the side it was held over, or takes the place of that side's pane in
     an open split, at that pane's width (a new pair starts even). An empty new-agent
@@ -9279,7 +9280,7 @@
     beside it), no terminal drawer or right panel toggle. It lists in its own Sprints
     section above the threads (custom/sprints/SidebarV2SprintsSection; folds per device, hidden
     while there are no sprints), as an ordinary thread card. On web and desktop, Sort and filter projects
-    offers Manual (oldest first until reordered, drag cards or tiles, keep hidden and offline
+    offers Manual (oldest first until reordered, drag project icons or tiles, keep hidden and offline
     slots), Recent activity (including direct children) and Alphabetical. Save the sort and
     manual order per device in localStorage. Show threads stays in View settings.
     Below the sort choices, Show in sidebar lists every project, checked by default. Only unchecked project keys are

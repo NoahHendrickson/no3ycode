@@ -14,8 +14,6 @@ import {
   type SprintTileDrawn,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -38,6 +36,7 @@ import {
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
+import { useSprintSortable } from "./sidebarSprintOrder";
 
 const SPRINTS_GRID_STORAGE_KEY = "t3code:fork:sidebar-v2-sprints-grid:v1";
 
@@ -233,9 +232,7 @@ function SprintGridTile(props: {
   const { sprint } = props;
   const threadRef = scopeThreadRef(sprint.environmentId, sprint.id);
   const threadKey = scopedThreadKey(threadRef);
-  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: threadKey,
-  });
+  const { listeners, itemProps, dragClass } = useSprintSortable(threadKey);
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
   const tile = useSprintTileDrawn(sprint);
@@ -249,15 +246,7 @@ function SprintGridTile(props: {
   );
   const indicator = sprintGridTileIndicator(kind, topStatus, botWork?.count ?? 1);
   return (
-    <li
-      ref={setNodeRef}
-      {...listeners}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        transition,
-      }}
-      className={cn("flex min-w-0", isDragging && "z-20 opacity-80")}
-    >
+    <li {...itemProps} {...listeners} className={cn("flex min-w-0", dragClass)}>
       <SprintGridTileView
         tile={tile}
         title={sprint.title}

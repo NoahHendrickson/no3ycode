@@ -1,8 +1,12 @@
-import { arrayMove } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { arrayMove, useSortable } from "@dnd-kit/sortable";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import {
+  resolveThreadActivityTimestamp,
+  toSortableTimestamp,
+} from "@t3tools/client-runtime/state/thread-sort";
 import * as Schema from "effect/Schema";
 
 import { orderItemsByPreferredIds } from "~/components/Sidebar.logic";
@@ -12,7 +16,7 @@ export const sprintKey = (sprint: EnvironmentThreadShell) =>
   scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
 
 const activity = (thread: EnvironmentThreadShell) =>
-  Date.parse(resolveThreadActivityTimestamp(thread) ?? thread.createdAt);
+  toSortableTimestamp(resolveThreadActivityTimestamp(thread) ?? thread.createdAt) ?? 0;
 
 export function orderSidebarSprints(
   sprints: readonly EnvironmentThreadShell[],
@@ -22,35 +26,48 @@ export function orderSidebarSprints(
 ) {
   if (sprints.length < 2) return sprints;
   if (sort === "manual") {
+    if (manual.length === 0) return sprints;
     return orderItemsByPreferredIds({ items: sprints, preferredIds: manual, getId: sprintKey });
   }
   if (sort === "alphabetical") {
     const names = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
     return sprints.toSorted((a, b) => names.compare(a.title, b.title));
   }
-  const latest = new Map(sprints.map((sprint) => [sprintKey(sprint), activity(sprint)]));
+  const projects = sprints.map((sprint) => ({ sprint, latest: activity(sprint) }));
+  const byKey = new Map(projects.map((project) => [sprintKey(project.sprint), project]));
   for (const thread of threads) {
     if (thread.archivedAt !== null) continue;
     const parent = threadParentOf(thread);
     if (!parent) continue;
-    const key = scopedThreadKey(parent);
-    const previous = latest.get(key);
-    if (previous !== undefined) latest.set(key, Math.max(previous, activity(thread)));
+    const project = byKey.get(scopedThreadKey(parent));
+    if (project) project.latest = Math.max(project.latest, activity(thread));
   }
-  return sprints.toSorted((a, b) => latest.get(sprintKey(b))! - latest.get(sprintKey(a))!);
+  return projects.sort((a, b) => b.latest - a.latest).map((project) => project.sprint);
 }
 
 export function moveSidebarSprint(
-  saved: readonly string[],
-  all: readonly string[],
-  visible: string[],
-  from: number,
-  to: number,
+  order: ReadonlySet<string>,
+  visible: readonly string[],
+  activeId: string,
+  overId: string,
 ) {
-  // Keep hidden projects and disconnected machines in their slots across drags.
-  const order = new Set([...saved, ...all]);
+  const from = visible.indexOf(activeId);
+  const to = visible.indexOf(overId);
+  if (from < 0 || to < 0 || from === to) return null;
   const slots = new Set(visible);
-  const moved = arrayMove(visible, from, to);
+  const moved = arrayMove([...visible], from, to);
   let index = 0;
   return Array.from(order, (key) => (slots.has(key) ? moved[index++]! : key));
+}
+
+export function useSprintSortable(id: string) {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  return {
+    listeners,
+    itemProps: {
+      ref: setNodeRef,
+      style: { transform: CSS.Translate.toString(transform), transition },
+    },
+    dragClass: isDragging && "z-20 opacity-80",
+  };
 }

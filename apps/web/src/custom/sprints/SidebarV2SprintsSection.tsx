@@ -68,18 +68,33 @@ export function useSidebarSprints(
   );
   const ordered = orderSidebarSprints(sprints, threads, sort, manual);
   const shownSprints = ordered.filter((sprint) => !hidden.has(sprintKey(sprint)));
-  const keys = shownSprints.map(sprintKey);
-  const reorder = (from: number, to: number) => {
-    if (sort === "manual" && from >= 0 && to >= 0 && from !== to) {
-      setManual(moveSidebarSprint(manual, ordered.map(sprintKey), keys, from, to));
-    }
+  const reorder = (activeId: string, overId: string) => {
+    // Missing keys may be archived or temporarily offline. Retain their slots on purpose.
+    const order = new Set([...manual, ...sprints.map(sprintKey)]);
+    const moved = moveSidebarSprint(order, shownSprints.map(sprintKey), activeId, overId);
+    if (moved) setManual(moved);
   };
-  return { shownSprints, sort, setSort, hidden, toggle, keys, reorder, sprints };
+  const renderFilter: SidebarV2SectionTrailing = (onOpenChange) => (
+    <SprintFilterMenu
+      sort={sort}
+      onSortChange={setSort}
+      sprints={sprints}
+      hidden={hidden}
+      onToggleHidden={toggle}
+      onOpenChange={onOpenChange}
+    />
+  );
+  return { shownSprints, sort, reorder, renderFilter };
 }
 
-type SprintView = ReturnType<typeof useSidebarSprints>;
-
-function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: boolean) => void }) {
+function SprintFilterMenu(props: {
+  readonly sort: typeof SprintSort.Type;
+  readonly onSortChange: (sort: typeof SprintSort.Type) => void;
+  readonly sprints: readonly EnvironmentThreadShell[];
+  readonly hidden: ReadonlySet<string>;
+  readonly onToggleHidden: (key: string) => void;
+  readonly onOpenChange: (open: boolean) => void;
+}) {
   const gt = useGT();
   const label = gt`Sort and filter projects`;
   const labels = {
@@ -98,7 +113,7 @@ function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: bo
                   shape="icon"
                   type="button"
                   aria-label={label}
-                  lit={props.shownSprints.length < props.sprints.length}
+                  lit={props.sprints.some((sprint) => props.hidden.has(sprintKey(sprint)))}
                   data-fork-tab-trigger=""
                   data-testid="sidebar-v2-sprint-filter"
                   onClick={(event) => event.stopPropagation()}
@@ -114,7 +129,7 @@ function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: bo
       <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
         <MenuGroup>
           <MenuGroupLabel>{gt`Sort by`}</MenuGroupLabel>
-          <MenuRadioGroup value={props.sort} onValueChange={(value) => props.setSort(value)}>
+          <MenuRadioGroup value={props.sort} onValueChange={props.onSortChange}>
             {SprintSort.literals.map((value) => (
               <SidebarChromeRadioItem key={value} value={value} closeOnClick>
                 <span className="flex items-center justify-between">
@@ -134,7 +149,7 @@ function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: bo
               <OptionCheckboxItem
                 key={key}
                 checked={!props.hidden.has(key)}
-                onCheckedChange={() => props.toggle(key)}
+                onCheckedChange={() => props.onToggleHidden(key)}
                 testId={`sidebar-v2-sprint-visibility-${key}`}
               >
                 <span className="flex items-center gap-2">
@@ -153,13 +168,13 @@ function SprintFilterMenu(props: SprintView & { readonly onOpenChange: (open: bo
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
-  readonly view: SprintView;
+  readonly view: ReturnType<typeof useSidebarSprints>;
   readonly grid: boolean;
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
 }) {
-  const { keys, sort, reorder } = props.view;
+  const { shownSprints, sort, reorder, renderFilter } = props.view;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   return (
     <SidebarV2ListSection
@@ -171,7 +186,7 @@ export function SidebarV2SprintsSection(props: {
       onToggleCollapsed={props.onToggleCollapsed}
       renderTrailing={(onOpenChange) => (
         <>
-          <SprintFilterMenu {...props.view} onOpenChange={onOpenChange} />
+          {renderFilter(onOpenChange)}
           {props.renderTrailing?.(onOpenChange)}
         </>
       )}
@@ -187,12 +202,12 @@ export function SidebarV2SprintsSection(props: {
             : [restrictToVerticalAxis, restrictToFirstScrollableAncestor]
         }
         onDragEnd={({ active, over }) => {
-          if (over) reorder(keys.indexOf(String(active.id)), keys.indexOf(String(over.id)));
+          if (over) reorder(String(active.id), String(over.id));
         }}
       >
         <SortableContext
-          items={keys}
-          disabled={sort !== "manual" || props.collapsed || keys.length < 2}
+          items={shownSprints.map(sprintKey)}
+          disabled={sort !== "manual" || props.collapsed || shownSprints.length < 2}
           strategy={props.grid ? rectSortingStrategy : verticalListSortingStrategy}
         >
           {props.children}
