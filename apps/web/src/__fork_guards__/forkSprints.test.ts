@@ -350,6 +350,8 @@ Ship search
     expect(show(idle, "hidden").visibleUntil.has(key)).toBe(true);
     const settled = { ...idle, settledOverride: "settled" as const };
     expect(show(settled, null).visibleUntil.has(key)).toBe(false);
+    expect(show({ ...settled, remoteWorking: true }, null).visibleUntil.has(key)).toBe(true);
+    expect(show({ ...settled, hasPendingUserInput: true }, null).visibleUntil.has(key)).toBe(true);
     expect(show(settled, "pinned").visibleUntil.has(key)).toBe(true);
     expect(show(settled, null, true).visibleUntil.has(key)).toBe(true);
     const editing = show(idle, null, true, 900_000);

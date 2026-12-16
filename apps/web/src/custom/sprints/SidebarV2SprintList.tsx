@@ -5,7 +5,7 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
+import { hostChildGroupKey, threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -169,12 +169,13 @@ export function sprintThreadLists(
     const key = scopedThreadKey(refOf(thread));
     const pinned = choices[key] === "pinned";
     const open = key === openKey;
-    const pinnedOrEditing = pinned || key === renamingKey;
-    if (thread.settledOverride === "settled" && !open && !pinnedOrEditing) continue;
+    const held = pinned || key === renamingKey;
     const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
+    const bucket = sidebarV2StatusBucketForKind(kind);
+    if (!open && !held && hostChildGroupKey(thread, kind, bucket) === "settled") continue;
     // An open or busy row has no deadline. Leaving either state starts one full window.
     let until = Infinity;
-    if (!open && sidebarV2StatusBucketForKind(kind) === "idle") {
+    if (!open && bucket === "idle") {
       const before = previous.get(key);
       const completedAt = thread.latestRun?.completedAt;
       until =
@@ -182,7 +183,7 @@ export function sprintThreadLists(
           ? deadlineAfter(IDLE_GRACE_MS)
           : (before ?? (completedAt ? Date.parse(completedAt) + IDLE_GRACE_MS : 0));
       if (until >= expiredThrough) nextExpiry = Math.min(nextExpiry, until + 1);
-      else if (!pinnedOrEditing) continue;
+      else if (!held) continue;
     }
     visibleUntil.set(key, until);
     rows.push({ thread, topStatus, pinned });
