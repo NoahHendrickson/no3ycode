@@ -1,3 +1,6 @@
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { threadWatchesUntilMerge } from "@t3tools/client-runtime/fork-owned-pull-requests";
+/* fork:end fork-thread-machine */
 import { changeRequestTermKind, type ChangeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import {
   scopeProjectRef,
@@ -109,7 +112,14 @@ export interface TerminalStatusIndicator {
   pulse: boolean;
 }
 
-export type ThreadPr = VcsStatusResult["pr"];
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+export type ThreadPr =
+  | (NonNullable<VcsStatusResult["pr"]> & {
+      readonly autoMergeEnabled?: boolean | undefined;
+      readonly watchingUntilMerge?: boolean | undefined;
+    })
+  | null;
+/* fork:end fork-thread-machine */
 
 export interface LinkedThreadPullRequestStatus {
   readonly pr: NonNullable<ThreadPr>;
@@ -124,6 +134,9 @@ export function useLinkedThreadPullRequestWithSupport(
   branchPullRequest: ThreadLinkedPullRequest | null | undefined,
   projectId: ProjectId | undefined,
   supportsLinks: boolean,
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  branch: string | null = null,
+  /* fork:end fork-thread-machine */
 ): LinkedThreadPullRequestStatus | null {
   const current = supportsLinks ? resolveThreadCurrentPullRequestLink(pullRequests ?? []) : null;
   const currentStatus = useLinkedPullRequestStatus(environmentId, projectId ?? null, current);
@@ -138,6 +151,11 @@ export function useLinkedThreadPullRequestWithSupport(
       : linkedPullRequestDetailAtom({ environmentId, input: reference }),
   );
   const detail = useSharedPullRequestSummary(environmentId, reference);
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  if (currentStatus && pullRequests && threadWatchesUntilMerge({ branch, pullRequests }, current)) {
+    return { ...currentStatus, pr: { ...currentStatus.pr, watchingUntilMerge: true } };
+  }
+  /* fork:end fork-thread-machine */
   return currentStatus ?? (detail === null ? null : summaryStatus(detail));
 }
 
@@ -148,6 +166,9 @@ export function useLinkedThreadPullRequest(
   pullRequests?: ReadonlyArray<ThreadPullRequestLink>,
   branchPullRequest?: ThreadLinkedPullRequest | null,
   projectId?: ProjectId,
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  branch?: string | null,
+  /* fork:end fork-thread-machine */
 ): LinkedThreadPullRequestStatus | null {
   const supportsLinks = useSupportsMultiplePullRequests(environmentId);
   return useLinkedThreadPullRequestWithSupport(
@@ -158,12 +179,26 @@ export function useLinkedThreadPullRequest(
     branchPullRequest,
     projectId,
     supportsLinks,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    branch,
+    /* fork:end fork-thread-machine */
   );
 }
 
-function summaryStatus(detail: PullRequestSummary): LinkedThreadPullRequestStatus {
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+function summaryStatus(
+  detail: PullRequestSummary,
+  snapshot?: ThreadPullRequestLink["snapshot"],
+): LinkedThreadPullRequestStatus {
+  /* fork:end fork-thread-machine */
   return {
-    pr: pullRequestDetailToVcsStatus(detail),
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    // A cached detail can win a timestamp tie even after a queue change synced to the link.
+    pr: {
+      ...pullRequestDetailToVcsStatus(detail),
+      autoMergeEnabled: (snapshot ?? detail).autoMergeEnabled,
+    },
+    /* fork:end fork-thread-machine */
     sourceControlProvider: {
       kind: detail.provider,
       name: sourceControlClients.get(detail.provider).label,
@@ -182,7 +217,7 @@ export function useLinkedPullRequestStatus(
     ? link === null
       ? null
       : linkedPullRequestSnapshotStatus(link)
-    : summaryStatus(summary);
+    : summaryStatus(summary, link?.snapshot);
 }
 
 /** The pull request a thread shows: its current link, else the one found for its branch. */
@@ -190,7 +225,9 @@ export function useThreadDisplayedPullRequest(
   environmentId: EnvironmentId,
   thread: Pick<
     EnvironmentThreadShell,
-    "projectId" | "pullRequests" | "linkedPullRequest" | "branchPullRequest"
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    "projectId" | "pullRequests" | "linkedPullRequest" | "branchPullRequest" | "branch"
+    /* fork:end fork-thread-machine */
   > | null,
   branchPr: ThreadPr = null,
   branchSourceControlProvider?: VcsStatusResult["sourceControlProvider"],
@@ -204,6 +241,9 @@ export function useThreadDisplayedPullRequest(
     thread?.pullRequests,
     thread?.branchPullRequest,
     thread?.projectId,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    thread?.branch,
+    /* fork:end fork-thread-machine */
   );
   const currentLink = supportsLinks
     ? resolveThreadCurrentPullRequestLink(thread?.pullRequests ?? [])
@@ -253,6 +293,9 @@ function linkedPullRequestSnapshotStatus(
       title: snapshot.title,
       state: snapshot.state,
       isDraft: snapshot.isDraft,
+      /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+      autoMergeEnabled: snapshot.autoMergeEnabled,
+      /* fork:end fork-thread-machine */
       headRef: snapshot.headBranch,
       baseRef: snapshot.baseBranch,
       ...(snapshot.updatedAt === null ? {} : { updatedAt: snapshot.updatedAt }),
@@ -622,6 +665,11 @@ function PullRequestBadge({
   ) : (
     <a href={url} target="_blank" rel="noopener noreferrer" />
   );
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const showLinkedList =
+    (opensList || status === null) &&
+    pullRequests.some((link) => link.source !== "stack-dismissed");
+  /* fork:end fork-thread-machine */
   const preloadTarget = opensList ? preloadThreadPullRequestsPanel : preloadPullRequestDetailPanel;
   const control = useRender({
     render,
@@ -643,7 +691,9 @@ function PullRequestBadge({
       text={presentation.text}
       side={side}
     >
-      {pullRequests.some((link) => link.source !== "stack-dismissed") ? (
+      {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+      {showLinkedList ? (
+        /* fork:end fork-thread-machine */
         <ThreadPullRequestsMiniList
           environmentId={environmentId}
           projectId={projectId}
@@ -941,7 +991,9 @@ function LinkedPullRequestMiniListItem({
       presentation={
         pr === null
           ? null
-          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false })
+          : /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+            resolvePullRequestState({ ...pr, isDraft: pr.isDraft ?? false })
+        /* fork:end fork-thread-machine */
       }
       onOpenPullRequest={onOpenPullRequest}
     />
@@ -1003,15 +1055,20 @@ export function prStatusIndicator(
 ): PrStatusIndicator | null {
   if (!pr) return null;
   const term = changeRequestTermKind(sourceControlClients.get(provider?.kind).changeRequest);
-  const state = resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true }, resolve);
-  const { label, tooltipLead } = prStatusLabels(
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const state = resolvePullRequestState({ ...pr, isDraft: pr.isDraft === true }, resolve);
+  const labels = prStatusLabels(
     pr.state === "open" && pr.isDraft === true ? "draft" : pr.state,
     term,
     pr.number,
     resolve,
   );
+  const hasIntent = state.mergeIntent !== undefined;
+  const tooltipLead = hasIntent
+    ? [labels.tooltipLead, state.label].join(" · ")
+    : labels.tooltipLead;
   return {
-    label,
+    label: hasIntent ? state.label : labels.label,
     colorClass: state.toneClassName,
     Icon: state.Icon,
     tooltip: resolve(msg`${{ tooltipLead }}: ${{ title: pr.title }}`),
@@ -1019,6 +1076,7 @@ export function prStatusIndicator(
     tooltipTitle: pr.title,
     url: pr.url,
   };
+  /* fork:end fork-thread-machine */
 }
 
 export function ChangeRequestStatusIcon({
@@ -1272,6 +1330,9 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
     thread.pullRequests,
     thread.branchPullRequest,
     thread.projectId,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    thread.branch,
+    /* fork:end fork-thread-machine */
   );
   const gitStatus = useEnvironmentQuery(
     leaseLiveStatus &&
@@ -1335,7 +1396,9 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
             </>
           }
         >
-          <ChangeRequestStatusIcon state={pr.state} isDraft={pr.isDraft} className="size-3" />
+          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+          <prStatus.Icon className="size-3" />
+          {/* fork:end fork-thread-machine */}
         </SharedTooltipTrigger>
       ) : null}
       {pendingLink ? (
@@ -1454,6 +1517,9 @@ export function ThreadSearchPullRequestNumber({
     thread.pullRequests,
     thread.branchPullRequest,
     thread.projectId,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    thread.branch,
+    /* fork:end fork-thread-machine */
   );
   const m = useMessages();
   const badge = useSharedThreadPullRequestBadge(

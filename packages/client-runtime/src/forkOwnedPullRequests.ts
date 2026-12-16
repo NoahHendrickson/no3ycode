@@ -49,3 +49,10 @@ export function resolveThreadOwnedCurrentPullRequestLink(
 ): ThreadPullRequestLink | null {
   return resolveThreadCurrentPullRequestLink(threadOwnedPullRequests(thread));
 }
+
+export function threadWatchesUntilMerge(
+  thread: ThreadPullRequests,
+  link: ThreadPullRequestLink | null,
+): boolean {
+  return link?.watch?.until === "merged" && threadOwnedPullRequests(thread).includes(link);
+}

@@ -262,7 +262,7 @@
     "node": "242:1016"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "635e6f3195c9aae6",
+    "hash": "d198921f839dec06",
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
@@ -380,7 +380,7 @@
     "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "7591a11b42cfb36f",
+    "hash": "8cc388629c4a4ea5",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -420,7 +420,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "22397d3b5b81bbe5",
+    "hash": "f03d6af31af6a0ab",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -428,7 +428,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "fc4f500970658888",
+    "hash": "005bf2debb33561b",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {

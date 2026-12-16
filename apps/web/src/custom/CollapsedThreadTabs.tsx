@@ -751,6 +751,7 @@ function ThreadTab(props: {
     thread.pullRequests,
     thread.branchPullRequest,
     thread.projectId,
+    thread.branch,
   );
   const pr = linkedPullRequest?.pr ?? null;
   const currentLinkedPr = supportsMultiplePullRequests

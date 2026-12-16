@@ -7,6 +7,12 @@ fragment PullRequestSummaryFields on PullRequest {
   url
   state
   isDraft
+  # fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine
+  autoMergeRequest {
+    mergeMethod
+  }
+  isInMergeQueue
+  # fork:end fork-thread-machine
   mergeable
   reviewDecision
   additions

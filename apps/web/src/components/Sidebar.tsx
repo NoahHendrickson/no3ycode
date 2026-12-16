@@ -1315,6 +1315,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     thread.pullRequests,
     thread.branchPullRequest,
     thread.projectId,
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    thread.branch,
+    /* fork:end fork-thread-machine */
   );
   const gitStatus = useEnvironmentQuery(
     leaseLiveStatus && (thread.branch != null || thread.worktreePath !== null) && gitCwd !== null

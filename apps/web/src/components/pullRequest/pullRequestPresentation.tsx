@@ -129,11 +129,27 @@ export function resolvePullRequestState(
   input: {
     readonly state: PullRequestState;
     readonly isDraft: boolean;
+    /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+    readonly autoMergeEnabled?: boolean | undefined;
+    readonly watchingUntilMerge?: boolean | undefined;
+    /* fork:end fork-thread-machine */
   },
   resolve: MessageResolver = m,
 ): PullRequestStatePresentation {
   const key = input.state === "open" && input.isDraft ? "draft" : input.state;
   const presentation = PULL_REQUEST_STATE_PRESENTATION[key];
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  if (key === "open" && (input.autoMergeEnabled || input.watchingUntilMerge)) {
+    return {
+      mergeIntent: input.autoMergeEnabled ? "host" : "watch",
+      Icon: PullRequestGlyph.autoMerge,
+      toneClassName: presentation.toneClassName,
+      label: resolve(
+        input.autoMergeEnabled ? msg("Auto-merge enabled") : msg("Watching until merge"),
+      ),
+    };
+  }
+  /* fork:end fork-thread-machine */
   return { ...presentation, label: resolve(presentation.label) };
 }
 

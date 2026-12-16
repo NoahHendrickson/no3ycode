@@ -18,6 +18,7 @@ export interface BotPullRequest {
   readonly snapshot: ThreadPullRequestSnapshot | null;
   /** The thread's attached or branch pull request this is, whose state the shared summaries hold. */
   readonly branch: ThreadLinkedPullRequest | null;
+  readonly watchingUntilMerge?: boolean;
 }
 
 /** A thread row's pull requests: its own, in the composer chip's order (its current link, else
@@ -33,7 +34,13 @@ export function botThreadRowPullRequests(
   const attached = shell.linkedPullRequest ?? shell.branchPullRequest ?? null;
   const own: BotPullRequest | null =
     current !== null
-      ? { url: current.url, number: current.number, snapshot: current.snapshot, branch: null }
+      ? {
+          url: current.url,
+          number: current.number,
+          snapshot: current.snapshot,
+          branch: null,
+          ...(current.watch?.until === "merged" && { watchingUntilMerge: true }),
+        }
       : attached === null
         ? null
         : { url: attached.url, number: attached.number, snapshot: null, branch: attached };

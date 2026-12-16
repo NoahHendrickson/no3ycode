@@ -11875,6 +11875,10 @@
     name where space permits except on Simple project Threads cards, which use the icon alone.
     Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
+    On thread rows, tabs and project PR rows, replace the plain open PR icon with a green
+    branch and bolt when GitHub auto-merge is enabled (including the merge queue) or the
+    owning thread actively watches that PR until merge. Preserve drafts, finished states
+    and aggregate badges. A checks watch alone keeps the ordinary icon.
   tier: 4
   files:
     - apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx
@@ -11884,6 +11888,14 @@
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/ComposerPullRequestChip.tsx
+    - apps/web/src/custom/bots/BotPullRequestMark.tsx
+    - apps/web/src/custom/threadAutoMerge.ts
+    - apps/web/src/custom/threadLaunchCards/ForkMergeCard.tsx
+    - packages/client-runtime/src/forkBotDigestLinks.ts
+    - packages/client-runtime/src/forkOwnedPullRequests.ts
+    - packages/client-runtime/src/forkSprintPullRequests.ts
+    - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
@@ -11895,6 +11907,18 @@
     - apps/web/src/custom/threadLaunchCards/threadCardViews.tsx
   shadows: []
   watch:
+    - apps/server/src/orchestration-v2/PullRequestSyncReactor.ts
+    - apps/server/src/orchestration-v2/PullRequestSyncReactor.test.ts
+    - packages/contracts/src/threadPullRequest.ts
+    - packages/source-control-github/src/server/gitHubPullRequestJson.ts
+    - packages/source-control-github/src/server/GitHubPullRequestApi.test.ts
+    - packages/source-control-github/src/server/pullRequestBatches.graphql
+    - packages/source-control-github/src/server/pullRequestBatches.graphql.ts
+    - apps/web/src/components/ThreadStatusIndicators.tsx
+    - apps/web/src/components/ThreadStatusIndicators.linkedPr.browser.test.tsx
+    - apps/web/src/components/pullRequest/pullRequestIcons.tsx
+    - apps/web/src/components/pullRequest/pullRequestPresentation.tsx
+    - apps/web/src/components/sidebar/SidebarThreadRow.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/ThreadChipHoverCard.tsx
     - apps/web/src/components/ThreadContextChip.tsx
@@ -11904,6 +11928,8 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkSprints.test.ts
+    - apps/web/src/components/ThreadStatusIndicators.linkedPr.browser.test.tsx
+    - packages/client-runtime/src/forkSprintPullRequests.test.ts
 
 - id: fork-sprint-thread-list
   intent: >

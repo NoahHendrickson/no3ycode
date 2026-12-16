@@ -6,6 +6,7 @@
 import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
+import { threadWatchesUntilMerge } from "./forkOwnedPullRequests.ts";
 import { isHostChild } from "./forkBotWorkRoster.ts";
 import { type ThreadPullRequestStage, threadPullRequestStage } from "./forkThreadRowLiveState.ts";
 import { sourceControlClients } from "./sourceControlClients.ts";
@@ -16,6 +17,7 @@ export interface SprintPullRequest {
   readonly url: string;
   readonly title: string | null;
   readonly snapshot: ThreadPullRequestSnapshot | null;
+  readonly watchingUntilMerge?: boolean;
   readonly stage: ThreadPullRequestStage | null;
   readonly thread: EnvironmentThreadShell;
 }
@@ -40,6 +42,7 @@ function threadPullRequests(thread: EnvironmentThreadShell): ReadonlyArray<Sprin
     title: link.snapshot?.title ?? null,
     snapshot: link.snapshot ?? null,
     stage: threadPullRequestStage(link.snapshot),
+    watchingUntilMerge: threadWatchesUntilMerge(thread, link),
     thread,
   }));
   const attached = [thread.linkedPullRequest, thread.branchPullRequest].flatMap((pr) =>
@@ -66,7 +69,18 @@ export function sprintPullRequests(
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   for (const thread of work) {
     for (const pr of threadPullRequests(thread)) {
-      if (!rows.some((known) => samePullRequest(known, pr))) rows.push(pr);
+      const index = rows.findIndex((known) => samePullRequest(known, pr));
+      if (index === -1) {
+        rows.push(pr);
+        continue;
+      }
+      // Keep the newest thread as the destination even when another child owns the watch.
+      const known = rows[index]!;
+      rows[index] = {
+        ...known,
+        ...(known.snapshot === null && { snapshot: pr.snapshot, title: pr.title, stage: pr.stage }),
+        ...(pr.watchingUntilMerge && { watchingUntilMerge: true }),
+      };
     }
   }
   // A stable sort keeps the newest thread's first within a stage.
