@@ -11764,8 +11764,9 @@
 
 - id: fork-sprint-thread-split
   intent: >
-    The Projects sidebar and the project's Threads tab use the same openSprintChild action
-    through sidebarActionsBridge, keeping the lead chat beside the routed child on glass.
+    The Projects sidebar opens a child full width. Its breadcrumb returns to the project
+    route with that child in the Threads panel. The project's Threads tab still opens
+    the routed child on glass beside the lead through sidebarActionsBridge.
     The project row and child view share the project header, details card and one
     resizable chat width across projects and threads. The child
     owns its right panel. Hide the lead per project on this device and reopen
@@ -11773,6 +11774,7 @@
   tier: 4
   files:
     - apps/web/src/custom/sprints/useSprintThreadSplit.tsx
+    - apps/web/src/custom/sprints/sprintPanelState.ts
     - apps/web/src/custom/sprints/ProjectChatPanel.tsx
     - apps/web/src/custom/sidebarActionsBridge.ts
     - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
