@@ -208,10 +208,10 @@ stays visible, and its ten minutes start when you leave it. Folding **Projects**
 running. When you reload or switch away from the list view, returning to it uses each thread’s
 last completion time.
 
-Hover over a thread to pin it in this project’s list. Click the pin to unpin it. An idle thread
-whose ten minutes have passed disappears when you unpin it unless it’s open. To remove an idle
-thread early, switch away from it and choose **Hide** on hover. It returns when you open it, work
-resumes, it needs attention, or a new result arrives. Pins and hides apply on this device.
+Hover over a thread to pin, snooze, or settle it. Right-click for the same actions and **Rename thread**.
+**Pin in project** keeps idle threads visible on this device without pinning them in the main
+**Threads** list. Click the pin to unpin a thread. If its ten minutes have passed, it disappears
+when you unpin it unless it’s open. Hover over a settled thread to un-settle it.
 The project’s **Threads** tab still shows idle threads.
 
 Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
