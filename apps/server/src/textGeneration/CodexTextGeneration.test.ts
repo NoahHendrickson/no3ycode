@@ -683,6 +683,13 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
               },
             },
             defaultModelSelection: threadDefault,
+            /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+            projectSettingsOverrides: {
+              [ProjectId.make("restricted-folder")]: {
+                providerInstances: { [primary]: { enabled: false } },
+              },
+            },
+            /* fork:end fork-thread-to-sprint */
             ...(primaryState.endsWith("fallback disabled for project")
               ? {
                   projectSettingsOverrides: {
@@ -700,6 +707,18 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
       ),
     );
     /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    if (primaryState === "ready") {
+      const denied = yield* service
+        .generateSprintDraft({
+          cwd: "/tmp",
+          prompt: "Private history",
+          modelSelection: selection,
+          projectId: ProjectId.make("restricted-folder"),
+        })
+        .pipe(Effect.exit);
+      expect(calls).toEqual([]);
+      expect(Exit.isFailure(denied)).toBe(true);
+    }
     const draft = yield* service
       .generateSprintDraft({ cwd: "/tmp", prompt: "Draft", modelSelection: selection, projectId })
       .pipe(Effect.exit);

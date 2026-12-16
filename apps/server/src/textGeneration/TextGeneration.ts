@@ -88,6 +88,29 @@ export const make = Effect.gen(function* () {
   ) {
     const textGenerator = yield* textGenerators.runner(selection.instanceId);
     const rejectedId = selection.instanceId;
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    if (operation === "generateSprintDraft") {
+      const settings = yield* serverSettings.getSettings.pipe(
+        Effect.mapError(
+          (cause) =>
+            new TextGenerationError({
+              operation,
+              detail: "Could not read folder provider settings.",
+              cause,
+            }),
+        ),
+      );
+      if (
+        textGenerator !== undefined ||
+        !projectId ||
+        !resolveProjectProviderInstanceEnabled(settings, projectId, selection.instanceId)
+      )
+        return yield* new TextGenerationError({
+          operation,
+          detail: "The thread provider is unavailable in this folder.",
+        });
+    }
+    /* fork:end fork-thread-to-sprint */
     if (textGenerator !== undefined && operation !== "generateReviewGuide") {
       return yield* invoke(
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
@@ -102,6 +125,19 @@ export const make = Effect.gen(function* () {
       );
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
+    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+    if (
+      operation === "generateSprintDraft" &&
+      selected?.driver === "acpRegistry" &&
+      selection.model.length > 0 &&
+      selection.model !== "default" &&
+      !selected.models.some((model) => model.slug === selection.model)
+    )
+      return yield* new TextGenerationError({
+        operation,
+        detail: "The thread model is missing from the ACP catalog.",
+      });
+    /* fork:end fork-thread-to-sprint */
     const selectedDisabled = selected?.enabled === false;
     // A review guide reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =
