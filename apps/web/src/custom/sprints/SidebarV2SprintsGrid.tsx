@@ -36,6 +36,7 @@ import {
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
 import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
+import { useSprintSortable } from "./sidebarSprintOrder";
 
 const SPRINTS_GRID_STORAGE_KEY = "t3code:fork:sidebar-v2-sprints-grid:v1";
 
@@ -231,6 +232,7 @@ function SprintGridTile(props: {
   const { sprint } = props;
   const threadRef = scopeThreadRef(sprint.environmentId, sprint.id);
   const threadKey = scopedThreadKey(threadRef);
+  const { listeners, itemProps, dragClass } = useSprintSortable(threadKey);
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
   const tile = useSprintTileDrawn(sprint);
@@ -244,7 +246,7 @@ function SprintGridTile(props: {
   );
   const indicator = sprintGridTileIndicator(kind, topStatus, botWork?.count ?? 1);
   return (
-    <li className="flex min-w-0">
+    <li {...itemProps} {...listeners} className={cn("flex min-w-0", dragClass)}>
       <SprintGridTileView
         tile={tile}
         title={sprint.title}
