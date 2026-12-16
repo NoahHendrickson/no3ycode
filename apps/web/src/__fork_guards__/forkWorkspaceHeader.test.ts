@@ -29,6 +29,23 @@ const chatHeader = readSibling("../components/chat/ChatHeader.tsx");
 const iconShim = readSibling("../custom/icons/lucide-hugeicons.tsx");
 
 describe("fork guard: fork-workspace-header", () => {
+  it("keeps the dismissed machine origin available in details for the same scoped thread", () => {
+    const details = readSibling("../components/chat/ThreadDetailsPanel.tsx");
+    const preference = readSibling("../custom/useThreadOriginDismissed.ts");
+    expect(preference).toContain("scopedThreadKey(threadRef)");
+    for (const surface of [chatHeader, details]) {
+      expect(surface).toContain("useThreadOriginDismissed(activeThreadRef)");
+    }
+    expect(chatHeader).toContain("activeThreadLinkOrigin && !originDismissed");
+    expect(chatHeader).toContain("setOriginDismissed(true)");
+    expect(details).toContain("originDismissed ? props.threadLinkOrigin : null");
+    expect(details).toContain("From <Var>{hiddenOrigin}</Var>");
+    expect(details).toContain("setOriginDismissed(null)");
+    expect(readSibling("../components/ChatView.tsx")).toContain(
+      "threadLinkOrigin={threadLinkOrigin}",
+    );
+  });
+
   it("keeps the header controls marked as pills", () => {
     // One attribute per file, and the whole restyle hangs off it. Upstream's
     // GitActionsControl now renders only inside the thread details panel, which

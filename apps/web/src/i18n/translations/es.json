@@ -9848,6 +9848,7 @@
   "5ccdfad88d67abce": "Ruta de navegación del hilo",
   "e250dd3ecc9f364a": ["Abrir el hilo principal: ", ["title"]],
   "8db02b98d4297404": ["Acciones del hilo ", ["title"]],
+  "c05eb3aac75e9a6d": "Ocultar la insignia de origen",
   "6776c8c65bce6d94": [
     "Nuevo hilo en ",
     {
@@ -10932,6 +10933,7 @@
   "2a38ecc77815d9a8": "Los agentes esperan una y otra vez mientras el sistema libera memoria.",
   "b4d3e3d43fd03323": "Disco",
   "41301931ddd142c7": [["used"], " de ", ["total"], " usados, ", ["free"], " libres"],
+  "3b272f22e4287756": "Mostrar en el encabezado",
   "8ab1235557b08956": "Elige qué mostrar",
   "f3e7ef7251a8e6f4": "Añadido al cuadro de mensaje",
   "14f9582ca9470f21": "La tarea está en el cuadro de mensaje. Revísala y envíala.",

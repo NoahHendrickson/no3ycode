@@ -3545,6 +3545,9 @@
     fork fence, so a sync will not re-apply upstream changes to them
     automatically; port upstream's intent by hand when that hunk drifts.
 
+    The linked machine badge can be dismissed per environment and thread on
+    this device. Thread details keeps the origin and restores the badge.
+
     Those three controls (Add action / Open / PR) become 28px-tall, 4px-radius
     split pills. They were already built from the right primitives — a Group
     wrapping an outline Button size="xs", a separator, and a caret Button
@@ -3572,9 +3575,12 @@
     carry no pill (and the multiline-readout exception went with them).
   tier: 4
   files:
+    - apps/web/src/custom/useThreadOriginDismissed.ts
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
     - apps/web/src/components/GitActionsControl.tsx
     - apps/web/src/components/ProjectScriptsControl.tsx
     - apps/web/src/components/chat/ChatHeader.tsx

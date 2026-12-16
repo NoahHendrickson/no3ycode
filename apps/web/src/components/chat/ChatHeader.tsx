@@ -16,7 +16,11 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+/* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+import { useThreadOriginDismissed } from "~/custom/useThreadOriginDismissed";
+import { Button } from "../ui/button";
+import { ChevronDownIcon, XIcon } from "lucide-react";
+/* fork:end fork-workspace-header */
 import {
   memo,
   useEffect,
@@ -136,6 +140,9 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
+  /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+  const [originDismissed, setOriginDismissed] = useThreadOriginDismissed(activeThreadRef);
+  /* fork:end fork-workspace-header */
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -480,9 +487,9 @@ export const ChatHeader = memo(function ChatHeader({
               <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
-          {renamingTitle === null && activeThreadLinkOrigin ? (
+          {renamingTitle === null && activeThreadLinkOrigin && !originDismissed ? (
             <SharedTooltipTrigger
-              render={<Badge variant="info" size="sm" />}
+              render={<Badge variant="info" size="sm" className="max-w-1/2" />}
               label={
                 <>
                   <T>
@@ -492,9 +499,19 @@ export const ChatHeader = memo(function ChatHeader({
                 </>
               }
             >
-              <T>
-                From <Var>{activeThreadLinkOrigin}</Var>
-              </T>
+              <span className="truncate">
+                <T>
+                  From <Var>{activeThreadLinkOrigin}</Var>
+                </T>
+              </span>
+              <Button
+                size="icon-tiny"
+                variant="ghost-tint"
+                aria-label={gt`Dismiss origin badge`}
+                onClick={() => setOriginDismissed(true)}
+              >
+                <XIcon aria-hidden className="size-3.5 opacity-100" />
+              </Button>
             </SharedTooltipTrigger>
           ) : null}
         </WorkspaceBreadcrumbItem>

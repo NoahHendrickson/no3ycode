@@ -1420,6 +1420,12 @@ export default function ChatView(props: ChatViewProps) {
   const forkDesignPanelRoom = useDesignPanelRoom(activeThreadKey);
   /* fork:end fork-design-mode */
   const activeThreadShell = serverThread;
+  /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+  const threadLinkOrigin =
+    activeThreadShell?.linkOrigin == null
+      ? null
+      : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label);
+  /* fork:end fork-workspace-header */
   const limitRecoveryRun =
     serverRuntime?.status === "failed" && serverRuntime.lastErrorClass === "usage_limit"
       ? (activeThreadShell?.latestRun ?? null)
@@ -4782,11 +4788,9 @@ export default function ChatView(props: ChatViewProps) {
                 activeThreadId={activeThread.id}
                 isServerThread={isServerThread}
                 activeThreadTitle={activeThread.title}
-                activeThreadLinkOrigin={
-                  activeThreadShell?.linkOrigin == null
-                    ? null
-                    : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
-                }
+                /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+                activeThreadLinkOrigin={threadLinkOrigin}
+                /* fork:end fork-workspace-header */
                 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
                 activeProject={activeProject ?? null}
                 hideProjectBreadcrumb={sprintSplit !== null}
@@ -5442,6 +5446,9 @@ export default function ChatView(props: ChatViewProps) {
                 {/* fork-split-threads: the floating window leaves the details card out. */}
                 {forkProjectlessDraft || splitPane.floating ? null : (
                   <ThreadDetailsPanel
+                    /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+                    threadLinkOrigin={threadLinkOrigin}
+                    /* fork:end fork-workspace-header */
                     /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
                     coordinator={forkCoordinatorRef !== null}
                     /* fork:end fork-coordinator-threads */
