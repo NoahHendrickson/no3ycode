@@ -47,7 +47,12 @@ describe("fork guard: fork-subagent-spawn-card", () => {
   });
 
   it("draws each subagent as one start line: mark, status, title, model and effort, elapsed", () => {
-    // A batch keeps its lead line above the lines.
+    // The coordinator keeps the accessible group name without either visible summary line.
+    expect(group).toContain("aria-labelledby={leadId}");
+    expect(group).toContain("useIsCoordinatorThread(use(TimelineRowCtx).threadRef)");
+    expect(group).toMatch(
+      /if \(coordinator\) \{\s*return \(\s*<span id=\{id\} className="sr-only">\s*\{tree\.lead\}\s*<\/span>\s*\);/u,
+    );
     expect(group).toContain('<ListTreeIcon weight="stroke"');
     expect(model).toContain("subagentGroupSummary(rows)");
     expect(model).toContain("summarizeSubagentStatuses(rows.map((row) => row.status))");
