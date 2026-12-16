@@ -1591,8 +1591,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
+      isSelected: !props.sprintList?.groupActive && (isSelected || isSwept),
       /* fork:end fork-sprint-thread-list */
-      isSelected: isSelected || isSwept,
       /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
       // One definition of "receded" per row: the card's surface reads the same
       // Done/Idle predicate as its title, or a Working card dims its inherited

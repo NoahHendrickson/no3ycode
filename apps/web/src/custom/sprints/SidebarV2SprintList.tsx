@@ -420,7 +420,7 @@ function SprintChild(
             props.onOpen(ref);
           }}
         >
-          <span className="flex size-4 shrink-0 items-center justify-center">
+          <span className="flex h-3 w-4 shrink-0 items-center justify-center">
             <ForkThreadProviderMark provider={model} size="md" />
           </span>
           <span
