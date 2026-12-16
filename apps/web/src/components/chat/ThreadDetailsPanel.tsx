@@ -65,6 +65,9 @@ interface ThreadDetailsPanelProps extends Pick<
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   coordinator?: boolean;
   /* fork:end fork-coordinator-threads */
+  /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+  hiddenOrigin?: { origin: string; row: ReactNode } | undefined;
+  /* fork:end fork-thread-origin-dismiss */
   forceNewWorktree?: boolean;
   environmentId: EnvironmentId;
   threadId: ThreadId;
@@ -177,9 +180,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
       forkGlassPopup={props.forkGlassPopup ?? false}
       /* fork:end fork-popup-surface */
+      /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)
-        .join()}`}
+        .join()}:${props.hiddenOrigin?.origin ?? ""}`}
+      /* fork:end fork-thread-origin-dismiss */
       onContextMenu={(event) => {
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.
@@ -343,6 +348,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           <>
             <div className="group/details-items">
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
+              {/* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */}
+              {props.hiddenOrigin?.row}
+              {/* fork:end fork-thread-origin-dismiss */}
               {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
               {props.coordinator && (
                 <CoordinatorMemory

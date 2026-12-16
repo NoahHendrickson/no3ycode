@@ -29,6 +29,13 @@ const chatHeader = readSibling("../components/chat/ChatHeader.tsx");
 const iconShim = readSibling("../custom/icons/lucide-hugeicons.tsx");
 
 describe("fork guard: fork-workspace-header", () => {
+  it("connects the same scoped machine origin to the header and details", () => {
+    const view = readSibling("../components/ChatView.tsx");
+    expect(view).toMatch(/useThreadOrigin\(\s*activeThreadKey/u);
+    expect(view).toMatch(/activeThreadLinkOrigin=\{\w+\?\.header\}/u);
+    expect(view).toMatch(/hiddenOrigin=\{\w+\?\.details\}/u);
+  });
+
   it("keeps the header controls marked as pills", () => {
     // One attribute per file, and the whole restyle hangs off it. Upstream's
     // GitActionsControl now renders only inside the thread details panel, which
