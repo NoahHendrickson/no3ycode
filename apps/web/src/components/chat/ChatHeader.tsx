@@ -16,11 +16,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-/* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
-import { useThreadOriginDismissed } from "~/custom/useThreadOriginDismissed";
-import { Button } from "../ui/button";
-import { ChevronDownIcon, XIcon } from "lucide-react";
-/* fork:end fork-workspace-header */
+import { ChevronDownIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -31,7 +27,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
-import { Badge } from "../ui/badge";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
@@ -73,7 +68,9 @@ interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
-  activeThreadLinkOrigin?: string | null | undefined;
+  /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+  activeThreadLinkOrigin?: React.ReactNode;
+  /* fork:end fork-thread-origin-dismiss */
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
@@ -140,9 +137,6 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
-  /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
-  const [originDismissed, setOriginDismissed] = useThreadOriginDismissed(activeThreadRef);
-  /* fork:end fork-workspace-header */
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -487,33 +481,7 @@ export const ChatHeader = memo(function ChatHeader({
               <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
-          {renamingTitle === null && activeThreadLinkOrigin && !originDismissed ? (
-            <SharedTooltipTrigger
-              render={<Badge variant="secondary" size="control" className="max-w-1/2" />}
-              label={
-                <>
-                  <T>
-                    Started by an agent on <Var>{activeThreadLinkOrigin}</Var> through a linked
-                    environment.
-                  </T>
-                </>
-              }
-            >
-              <span className="truncate text-sm font-normal">
-                <T>
-                  From <Var>{activeThreadLinkOrigin}</Var>
-                </T>
-              </span>
-              <Button
-                size="icon-micro"
-                variant="ghost-tint"
-                aria-label={gt`Dismiss origin badge`}
-                onClick={() => setOriginDismissed(true)}
-              >
-                <XIcon aria-hidden className="size-3.5 opacity-100" />
-              </Button>
-            </SharedTooltipTrigger>
-          ) : null}
+          {renamingTitle === null ? activeThreadLinkOrigin : null}
         </WorkspaceBreadcrumbItem>
         {/* fork:end fork-workspace-header */}
       </WorkspaceBreadcrumb>

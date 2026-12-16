@@ -29,21 +29,11 @@ const chatHeader = readSibling("../components/chat/ChatHeader.tsx");
 const iconShim = readSibling("../custom/icons/lucide-hugeicons.tsx");
 
 describe("fork guard: fork-workspace-header", () => {
-  it("keeps the dismissed machine origin available in details for the same scoped thread", () => {
-    const details = readSibling("../components/chat/ThreadDetailsPanel.tsx");
-    const preference = readSibling("../custom/useThreadOriginDismissed.ts");
-    expect(preference).toContain("scopedThreadKey(threadRef)");
-    for (const surface of [chatHeader, details]) {
-      expect(surface).toContain("useThreadOriginDismissed(activeThreadRef)");
-    }
-    expect(chatHeader).toContain("activeThreadLinkOrigin && !originDismissed");
-    expect(chatHeader).toContain("setOriginDismissed(true)");
-    expect(details).toContain("originDismissed ? props.threadLinkOrigin : null");
-    expect(details).toContain("From <Var>{hiddenOrigin}</Var>");
-    expect(details).toContain("setOriginDismissed(null)");
-    expect(readSibling("../components/ChatView.tsx")).toContain(
-      "threadLinkOrigin={threadLinkOrigin}",
-    );
+  it("connects the same scoped machine origin to the header and details", () => {
+    const view = readSibling("../components/ChatView.tsx");
+    expect(view).toMatch(/useThreadOrigin\(\s*activeThreadKey/u);
+    expect(view).toMatch(/activeThreadLinkOrigin=\{\w+\?\.header\}/u);
+    expect(view).toMatch(/hiddenOrigin=\{\w+\?\.details\}/u);
   });
 
   it("keeps the header controls marked as pills", () => {

@@ -16,10 +16,7 @@ import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
 import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
-/* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
-import { useThreadOriginDismissed } from "~/custom/useThreadOriginDismissed";
-import { T, Var } from "gt-react";
-/* fork:end fork-workspace-header */
+import { T } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
 import { OpenInPicker } from "./OpenInPicker";
@@ -68,9 +65,9 @@ interface ThreadDetailsPanelProps extends Pick<
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   coordinator?: boolean;
   /* fork:end fork-coordinator-threads */
-  /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
-  threadLinkOrigin?: string | null;
-  /* fork:end fork-workspace-header */
+  /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+  hiddenOrigin?: { origin: string; row: ReactNode } | undefined;
+  /* fork:end fork-thread-origin-dismiss */
   forceNewWorktree?: boolean;
   environmentId: EnvironmentId;
   threadId: ThreadId;
@@ -126,10 +123,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
   const activeThreadRef = { environmentId: props.environmentId, threadId: props.threadId };
-  /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
-  const [originDismissed, setOriginDismissed] = useThreadOriginDismissed(activeThreadRef);
-  const hiddenOrigin = originDismissed ? props.threadLinkOrigin : null;
-  /* fork:end fork-workspace-header */
   const project = useProject(scopeProjectRef(props.environmentId, props.projectId));
   const serverConfig = useServerConfigs().get(props.environmentId);
   const tracksFolders = (project?.trackedFolders?.length ?? 0) > 0;
@@ -187,11 +180,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
       forkGlassPopup={props.forkGlassPopup ?? false}
       /* fork:end fork-popup-surface */
-      /* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */
+      /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)
-        .join()}:${hiddenOrigin ?? ""}`}
-      /* fork:end fork-workspace-header */
+        .join()}:${props.hiddenOrigin?.origin ?? ""}`}
+      /* fork:end fork-thread-origin-dismiss */
       onContextMenu={(event) => {
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.
@@ -355,22 +348,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           <>
             <div className="group/details-items">
               <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
-              {/* fork:begin fork-workspace-header — see .fork/customizations.yaml#fork-workspace-header */}
-              {hiddenOrigin ? (
-                <div data-thread-details-block="origin" className="border-t border-border p-2">
-                  <ThreadDetailsControl multiline onClick={() => setOriginDismissed(null)}>
-                    <span className="min-w-0 whitespace-normal wrap-anywhere">
-                      <T>
-                        From <Var>{hiddenOrigin}</Var>
-                      </T>
-                      <span className="block text-xs text-muted-foreground">
-                        <T>Show in header</T>
-                      </span>
-                    </span>
-                  </ThreadDetailsControl>
-                </div>
-              ) : null}
-              {/* fork:end fork-workspace-header */}
+              {/* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */}
+              {props.hiddenOrigin?.row}
+              {/* fork:end fork-thread-origin-dismiss */}
               {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
               {props.coordinator && (
                 <CoordinatorMemory
