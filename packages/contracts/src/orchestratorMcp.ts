@@ -41,6 +41,9 @@ import {
   OrchestrationV2Actor,
   OrchestrationV2CreationSource,
   OrchestrationV2DelegatedFrom,
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  ForkQuestionDelivery,
+  /* fork:end fork-lead-notes */
   OrchestrationV2RunStatus,
   OrchestrationV2TurnItemStatus,
   isProviderNativeSubagentThread,
@@ -619,6 +622,9 @@ export const OrchestratorMcpThreadSendInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   message: OrchestratorMcpPrompt,
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  onQuestion: Schema.optional(ForkQuestionDelivery.fields.timing),
+  /* fork:end fork-lead-notes */
   mode: Schema.optional(Schema.Literals(["auto", "queue", "steer", "restart"])),
   freshContext: Schema.optional(
     Schema.Boolean.annotate({
@@ -643,6 +649,9 @@ export const OrchestratorMcpThreadSendResult = Schema.Struct({
   runId: RunId,
   taskId: Schema.optional(NodeId),
   status: OrchestrationV2RunStatus,
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  questionDelivery: Schema.optional(ForkQuestionDelivery),
+  /* fork:end fork-lead-notes */
   delivery: Schema.Literals(["started", "queued", "steered", "restarted"]),
   /** With `steered`: whether the provider has read the message yet. */
   read: Schema.optional(Schema.Boolean),

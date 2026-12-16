@@ -133,8 +133,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 21,
-  sha256: "bedf2b659c312481ff215b6f000566ed162e74d16a51efd73566512acdff44d7",
+  version: 22,
+  sha256: "c8a3d12dd5ad081226db9bfd8d9ea28bc81fca464fd591e14543ab331b6d3bed",
 };
 
 const isConversionInput = Schema.is(ForkCreateSprintInput);
@@ -662,6 +662,14 @@ Ship search
     }
   });
 
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  it("tells project leads how to revise work without answering the owner’s question", () => {
+    const { rules } = sprintRulesRefresh(identity, otherProjects);
+    expect(rules).toContain('onQuestion: "now"');
+    expect(rules).toContain("queue until the owner answers");
+    expect(rules).toContain("Never answer or clear a question to pass a note");
+  });
+  /* fork:end fork-lead-notes */
   it("pins the generated rules to their version", () => {
     const { rules, replace } = sprintRulesRefresh(identity, otherProjects);
     const generated = [{ relativePath: "CLAUDE.md", contents: rules }, ...replace];

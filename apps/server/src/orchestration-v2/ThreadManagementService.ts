@@ -176,6 +176,9 @@ export interface ThreadManagementSendInput {
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly modelSelection?: ModelSelection;
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  readonly forkQuestionTiming?: "afterAnswer" | "now";
+  /* fork:end fork-lead-notes */
   readonly mode: ThreadManagementSendMode;
   /** Start a new provider session; the orchestrator queues it instead of steering. */
   readonly freshContext?: boolean;
@@ -190,6 +193,9 @@ export interface ThreadManagementSendResult {
   readonly message: OrchestrationV2ConversationMessage;
   readonly run: OrchestrationV2Run;
   readonly turnItem: Extract<OrchestrationV2TurnItem, { readonly type: "user_message" }> | null;
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  readonly questionDelivery?: OrchestrationV2Run["forkQuestionDelivery"];
+  /* fork:end fork-lead-notes */
   readonly delivery: "started" | "queued" | "steered" | "restarted";
   /** With `steered`: whether the provider has read the message yet. */
   readonly read?: boolean;
@@ -1011,6 +1017,12 @@ const make = Effect.gen(function* () {
       ...(input.freshContext ? { freshContext: true } : {}),
       ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
       dispatchMode,
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      ...(input.forkQuestionTiming && {
+        forkQuestionTiming:
+          mode === "queue" || startsNewTurn ? "afterAnswer" : input.forkQuestionTiming,
+      }),
+      /* fork:end fork-lead-notes */
       ...(mode === "auto" ? { deliveryIntent: "auto" } : {}),
       ...(mode === "queue" ? { explicitQueue: true as const } : {}),
       createdBy: input.createdBy,
@@ -1046,7 +1058,9 @@ const make = Effect.gen(function* () {
     // A provider without interrupt-and-restart stops the turn and runs the
     // restart as the next turn. Read from this command's own events, so a replay agrees.
     const restartedAsNextTurn =
-      mode === "restart" &&
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      (mode === "restart" || run.forkQuestionDelivery?.timing === "now") &&
+      /* fork:end fork-lead-notes */
       dispatched.storedEvents.some(
         ({ event }) =>
           event.type === "turn-item.updated" &&
@@ -1075,6 +1089,10 @@ const make = Effect.gen(function* () {
       message,
       run,
       turnItem,
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      ...(run.forkQuestionDelivery &&
+        run.userMessageId === input.messageId && { questionDelivery: run.forkQuestionDelivery }),
+      /* fork:end fork-lead-notes */
       delivery,
       ...(read === undefined ? {} : { read }),
     };

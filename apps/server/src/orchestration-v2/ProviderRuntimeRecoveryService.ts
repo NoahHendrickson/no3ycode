@@ -589,6 +589,13 @@ export const make = Effect.gen(function* () {
           runs.push(run);
           continue;
         }
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        if (
+          run.forkQuestionDelivery?.timing === "afterAnswer" &&
+          run.forkQuestionDelivery.requestIds.some((id) => messageRequestIds.has(id))
+        )
+          continue;
+        /* fork:end fork-lead-notes */
         if (run.queueHeld === true && retryableRuns.length === 0) continue;
         events.push({
           id: yield* allocateEventId(),

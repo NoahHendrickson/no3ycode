@@ -11,6 +11,9 @@ import {
   type ModelSelection,
   OrchestrationV2ProviderTurn,
   ProviderInstanceId,
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  ProviderRequestKind,
+  /* fork:end fork-lead-notes */
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
@@ -246,18 +249,22 @@ const isEndedProviderTurn = (status: OrchestrationV2ProviderTurn["status"]) =>
   status === "failed" ||
   status === "cancelled";
 
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+const isApproval = Schema.is(ProviderRequestKind);
+
 /**
- * A live question a running turn starts to wait on. Session-scoped requests (no turn) arrive
+ * A live question or approval on a running turn. Session-scoped requests (no turn) arrive
  * under the session's request permit and never block a steer, so they stay unlocked.
  */
-const opensLiveTurnQuestion = (
+const opensLiveTurnRequest = (
   event: ProviderAdapter.ProviderAdapterV2Event,
 ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "runtime_request.updated" }> =>
   event.type === "runtime_request.updated" &&
   event.runtimeRequest.status === "pending" &&
-  event.runtimeRequest.kind === "user_input" &&
+  (event.runtimeRequest.kind === "user_input" || isApproval(event.runtimeRequest.kind)) &&
   event.runtimeRequest.responseCapability.type === "live" &&
   event.runtimeRequest.providerTurnId !== null;
+/* fork:end fork-lead-notes */
 
 export const layer: Layer.Layer<
   ProviderEventIngestorV2,
@@ -699,6 +706,19 @@ export const layer: Layer.Layer<
                 }),
               ];
             case "node.updated":
+              /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+              // Claude sends the node and item cancellation separately after its question callback aborts.
+              if (
+                input.event.node.kind === "user_input_request" &&
+                input.event.node.status === "cancelled" &&
+                input.event.node.runtimeRequestId !== null &&
+                (yield* projections.getRuntimeRequest(
+                  input.event.node.threadId,
+                  input.event.node.runtimeRequestId,
+                ))?.responseCapability.type === "message"
+              )
+                return [];
+              /* fork:end fork-lead-notes */
               // Adapters send an unchanged node again with each text delta. Compare with the
               // stored node, not the last one sent, because the server also writes nodes.
               if (!compareAtCommit && (yield* projections.isNodeStored(input.event.node)))
@@ -733,6 +753,17 @@ export const layer: Layer.Layer<
                 }),
               ];
             case "turn_item.updated":
+              /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+              if (
+                input.event.turnItem.type === "user_input_request" &&
+                input.event.turnItem.status === "cancelled" &&
+                (yield* projections.getRuntimeRequest(
+                  input.event.turnItem.threadId,
+                  input.event.turnItem.requestId,
+                ))?.responseCapability.type === "message"
+              )
+                return [];
+              /* fork:end fork-lead-notes */
               return [
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
@@ -1085,10 +1116,12 @@ export const layer: Layer.Layer<
                   ? threadCommands.withLock(input.event.appThread.id, effect)
                   : input.event.type === "thread_model_selection.updated"
                     ? threadCommands.withLock(input.event.threadId, effect)
-                    : opensLiveTurnQuestion(input.event)
-                      ? // An agent's steer checks for this question under the same lock.
+                    : /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+                      opensLiveTurnRequest(input.event)
+                      ? // Steers and lead revisions check pending requests under the same lock.
                         threadCommands.withLock(input.event.threadId ?? input.threadId, effect)
                       : effect,
+              /* fork:end fork-lead-notes */
             ),
         ),
     });

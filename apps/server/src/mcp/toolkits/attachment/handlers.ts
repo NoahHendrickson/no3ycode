@@ -1,4 +1,7 @@
 import { type ChatAttachment, MessageId, OrchestratorMcpFailure } from "@t3tools/contracts";
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-lead-notes */
 import * as Effect from "effect/Effect";
 import * as AssetSigner from "../../../assets/AssetSigner.ts";
 import * as PendingUploadOwners from "../../../assets/PendingUploadOwners.ts";
@@ -111,6 +114,11 @@ export const layer = McpToolAccess.toLayer(
               commandId,
               messageId,
               ...(caller === undefined ? {} : { senderThreadId: caller.id }),
+              /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+              ...(caller && isForkProjectLead(caller)
+                ? { forkQuestionTiming: input.onQuestion ?? "afterAnswer" }
+                : {}),
+              /* fork:end fork-lead-notes */
               text: input.message ?? "",
               attachments,
               mode: "auto",
@@ -132,6 +140,10 @@ export const layer = McpToolAccess.toLayer(
               threadId: projection.thread.id,
               messageId,
               runId: result.run.id,
+              /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+              delivery: result.delivery,
+              ...(result.questionDelivery && { questionDelivery: result.questionDelivery }),
+              /* fork:end fork-lead-notes */
               status: result.run.status,
             };
           }),

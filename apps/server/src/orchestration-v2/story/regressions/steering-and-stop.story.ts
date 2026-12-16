@@ -1,3 +1,8 @@
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { assert } from "@effect/vitest";
+import { RuntimeRequestId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+/* fork:end fork-lead-notes */
 import { describe, it } from "@effect/vitest";
 import { EnvironmentId } from "@t3tools/contracts";
 
@@ -92,6 +97,164 @@ describe("Regressions: Steering & Stop Safety", () => {
     );
   });
 
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  describe("project lead notes", () => {
+    const threadId = Thread.ref("lead-note");
+    const lead = Thread.ref("lead");
+    const requestId = RuntimeRequestId.make("owner");
+    const environmentId = EnvironmentId.make("workstation");
+    const note = (text: string, timing: "now" | "afterAnswer", linked = false) =>
+      Story.when({
+        _tag: "CommandBuilder",
+        label: text,
+        threadId,
+        build: (ctx, tid) =>
+          Effect.succeed({
+            type: "message.dispatch",
+            commandId: ctx.nextCommandId("note"),
+            threadId: tid,
+            messageId: ctx.nextMessageId("note"),
+            text,
+            attachments: [],
+            createdBy: "agent",
+            creationSource: "mcp",
+            ...(linked
+              ? { linkedSender: { environmentId, threadId: lead, title: "Lead" } }
+              : { senderThreadId: lead }),
+            forkQuestionTiming: timing,
+            deliveryIntent: "auto",
+            dispatchMode: { type: "start_immediately" },
+          }),
+      });
+    const waiting = (linked = false) => [
+      Story.runningTurn(threadId, "plan"),
+      Story.when({
+        _tag: "CommandBuilder",
+        label: "work for lead",
+        threadId,
+        build: (ctx, tid) =>
+          linked
+            ? Effect.succeed({
+                type: "thread.project.set",
+                commandId: ctx.nextCommandId("attach"),
+                threadId: tid,
+                owner: { threadId: lead, environmentId },
+                attached: true,
+              } as const)
+            : Effect.succeed({
+                type: "thread.tag.set",
+                commandId: ctx.nextCommandId("tag"),
+                threadId: tid,
+                tag: `bot-work:${lead}`,
+                tagged: true,
+              }),
+      }),
+      Story.emit(
+        Provider.turnItem(threadId, {
+          id: "card",
+          type: "user_input_request",
+          status: "waiting",
+          requestId,
+          questions: [{ id: "time", header: "When", question: "When can we start?", options: [] }],
+        }),
+      ),
+      Story.emit(Provider.userInputRequest(threadId, { id: requestId })),
+    ];
+    const answer = Story.when(
+      Thread.respond(threadId, requestId, { answers: { time: "tomorrow" } }),
+    );
+    it.effect(
+      "keeps the card open after a revision and delivers earlier notes after the answer",
+      () =>
+        story(
+          ...waiting(),
+          note("background", "afterAnswer"),
+          Story.runs(threadId, ["running", "queued"]),
+          Story.when(Thread.promoteQueued(threadId)),
+          Story.rejected("OrchestratorDispatchError", /waiting for an owner response/),
+          note("shorter test", "now"),
+          Story.turnInterrupts(threadId),
+          Story.turnStarts(threadId, /shorter test[\s\S]*wait for the owner's decision/),
+          Story.emit(Provider.turnCompleted(threadId)),
+          Story.projection(threadId, (p) => {
+            assert.equal(p.runtimeRequests[0]?.status, "pending");
+            assert.isUndefined(p.runtimeRequests[0]?.answers);
+            assert.equal(p.runtimeRequests[0]?.responseCapability.type, "message");
+            assert.equal(p.turnItems.find((item) => item.id === "card")?.status, "waiting");
+            assert.equal(p.runs[1]?.status, "queued");
+          }),
+          Story.reconcile("startup"),
+          Story.when(Thread.startQueued(threadId)),
+          Story.rejected("OrchestratorDispatchError", /waiting for an owner response/),
+          answer,
+          Story.turnStarts(threadId, /tomorrow$/),
+          Story.emit(Provider.turnCompleted(threadId)),
+          Story.turnStarts(threadId, /background$/),
+          Story.projection(threadId, (p) => {
+            assert.deepEqual(p.runtimeRequests[0]?.answers, { time: "tomorrow" });
+          }),
+        ),
+    );
+    it.effect("keeps an answer that arrives before Claude confirms the interruption", () =>
+      Story.make({
+        providers: {
+          claude: {
+            driver: "claudeAgent",
+            capabilities: { turns: { supportsSteeringByInterruptRestart: false } },
+          },
+        },
+      })(
+        ...waiting(true),
+        note("background", "afterAnswer", true),
+        note("new premise", "now", true),
+        Story.call(Provider.interruptTurn, { threadId }),
+        answer,
+        Story.succeed(Provider.interruptTurn),
+        Story.emit(Provider.turnInterrupted(threadId)),
+        Story.turnStarts(threadId, /new premise/),
+        Story.emit(Provider.turnCompleted(threadId)),
+        Story.turnStarts(threadId, /tomorrow$/),
+        Story.emit(Provider.turnCompleted(threadId)),
+        Story.turnStarts(threadId, /background$/),
+      ),
+    );
+    it.effect("keeps the question answerable when the provider never confirms the stop", () =>
+      story(
+        ...waiting(),
+        note("revision", "now"),
+        Story.call(Provider.interruptTurn, { threadId }),
+        Story.succeed(Provider.interruptTurn),
+        Story.advance("2 seconds"),
+        Story.turnStarts(threadId, /revision/),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.runtimeRequests[0]?.status, "pending");
+          assert.equal(p.turnItems.find((item) => item.id === "card")?.status, "waiting");
+        }),
+        Story.emit(Provider.turnCompleted(threadId)),
+        answer,
+        Story.turnStarts(threadId, /tomorrow$/),
+      ),
+    );
+    it.effect("never interrupts an approval to pass a note", () =>
+      story(
+        ...waiting(),
+        Story.emit(Provider.approvalRequest(threadId, { id: "permission" })),
+        note("revision", "now"),
+        Story.runs(threadId, ["running", "queued"]),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.runs[1]?.forkQuestionDelivery?.timing, "afterAnswer");
+          assert.deepEqual(
+            p.runtimeRequests.map((r) => [r.status, r.responseCapability.type]),
+            [
+              ["pending", "live"],
+              ["pending", "live"],
+            ],
+          );
+        }),
+      ),
+    );
+  });
+  /* fork:end fork-lead-notes */
   it.effect("[PR #16926] refuses a steer after Stop so a stopped run is never resurrected", () => {
     const t1 = Thread.ref("no-steer-after-stop");
     return story(
