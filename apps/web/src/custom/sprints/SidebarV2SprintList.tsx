@@ -61,12 +61,14 @@ import { SidebarV2SectionCaret } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { SIDEBAR_V2_TRAILING_OFFSET } from "../sidebarV2TrailingColumn";
 import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
+import { useSprintSortable } from "./sidebarSprintOrder";
 
 const TILE_HEIGHT = 22;
 const refOf = (thread: EnvironmentThreadShell) => scopeThreadRef(thread.environmentId, thread.id);
 const isKey = (key: string): key is string => key.length > 0;
 
 export interface SprintListDetails {
+  readonly dragListeners: ReturnType<typeof useSprintSortable>["listeners"];
   readonly tile: ReactNode;
   readonly fold: ReactNode;
   readonly groupActive: boolean;
@@ -286,6 +288,7 @@ function SprintWithThreads(
   const { sprint, rows, collapsed } = props;
   const tile = useSprintTileDrawn(sprint);
   const key = scopedThreadKey(refOf(sprint));
+  const { listeners, itemProps, dragClass } = useSprintSortable(key);
   const active = props.activeThreadKey;
   const childActive =
     !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
@@ -293,6 +296,7 @@ function SprintWithThreads(
   const childrenVisible = !collapsed && rows.length > 0;
   const groupActive = childrenVisible && props.activeProjectKey === key && !childActive;
   const header = props.renderSprint(sprint, {
+    dragListeners: listeners,
     tile: (
       <SprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={TILE_HEIGHT} />
     ),
@@ -316,8 +320,13 @@ function SprintWithThreads(
     <li
       data-fork-status-section=""
       data-fork-sprint-group=""
+      {...itemProps}
       data-active={groupActive ? "" : undefined}
-      className={cn("min-w-0 list-none", childrenVisible && props.hasNextProject && "mb-3")}
+      className={cn(
+        "min-w-0 list-none",
+        dragClass,
+        childrenVisible && props.hasNextProject && "mb-3",
+      )}
     >
       <ul
         role="presentation"
