@@ -1754,18 +1754,14 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = isForkCoordinatorThread(thread.source);
-  const hideTitleMark = props.hideProjectMark === true && !coordinator;
+  const coordinatorTile = isForkCoordinatorThread(thread.source) ? (
+    <CoordinatorTile thread={thread} size={16} className={variant === "card" ? "-ms-0.5" : ""} />
+  ) : null;
+  const hideTitleMark = props.hideProjectMark === true && !coordinatorTile;
   /* fork:end fork-coordinator-threads */
   const sprintTile =
-    props.sprintList
-      ?.tile /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */ ??
-    (coordinator ? (
-      <CoordinatorTile thread={thread} />
-    ) : /* fork:end fork-coordinator-threads */
-    isSprintThread(thread.source) ? (
-      <SprintTile sprint={thread} />
-    ) : null);
+    props.sprintList?.tile ??
+    (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
   /* fork:end fork-sprint-thread-list */
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
@@ -1811,6 +1807,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     threadCard
       ? null
       : (sprintTile ??
+        coordinatorTile ??
         (props.compact === true && props.projectTitleHidden !== true ? (
           <SidebarV2CompactCardLead
             project={props.project}
@@ -1915,6 +1912,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {
                 /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
                 sprintTile ??
+                  coordinatorTile ??
                   /* fork:end fork-sprint-tiles */
                   (props.project ? (
                     <ProjectFavicon

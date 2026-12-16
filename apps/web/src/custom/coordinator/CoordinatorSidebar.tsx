@@ -27,6 +27,7 @@ import {
 import { forkSubagentRowFromAgent } from "../forkSubagentTree";
 import { ForkProviderMarkOr } from "../icons/ModelPickerProviderGlyph";
 import { SidebarV2StatusBadge } from "../SidebarV2StatusIndicator";
+import "./CoordinatorSidebar.css";
 
 export function CoordinatorSidebar(props: {
   readonly thread: EnvironmentThreadShell;
@@ -61,22 +62,24 @@ export function CoordinatorSidebar(props: {
       hidden.has(threadKey({ environmentId: thread.environmentId, threadId })),
   }).rows;
   return (
-    <>
-      {props.children}
-      {rows.map((row) => {
-        const remote = row.subagent?.remoteChild;
-        const shell = remote
-          ? inputs.find(
-              (child) =>
-                child.environmentId === remote.environmentId && child.id === remote.threadId,
-            )?.source
-          : row.childShell;
-        const request = shell ? subagentRequest(shell) : null;
-        return row.active || request ? (
-          <ActiveAgent key={row.key} row={row} parent={ref} request={request} onOpen={onOpen} />
-        ) : null;
-      })}
-    </>
+    <li className="min-w-0 list-none">
+      <ul role="presentation" data-fork-coordinator-tree="" className="flex min-w-0 flex-col">
+        {props.children}
+        {rows.map((row) => {
+          const remote = row.subagent?.remoteChild;
+          const shell = remote
+            ? inputs.find(
+                (child) =>
+                  child.environmentId === remote.environmentId && child.id === remote.threadId,
+              )?.source
+            : row.childShell;
+          const request = shell ? subagentRequest(shell) : null;
+          return row.active || request ? (
+            <ActiveAgent key={row.key} row={row} parent={ref} request={request} onOpen={onOpen} />
+          ) : null;
+        })}
+      </ul>
+    </li>
   );
 }
 
@@ -110,7 +113,7 @@ function ActiveAgent({
     void onOpen(parent);
   };
   return (
-    <li className="min-w-0 list-none ps-6" data-fork-active-subagent={row.key}>
+    <li className="relative min-w-0 list-none ps-8" data-fork-active-subagent={row.key}>
       <Button
         variant="ghost"
         size="sm"

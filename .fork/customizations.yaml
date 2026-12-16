@@ -10931,7 +10931,8 @@
     file in Thread details using the same editor as projects. Stopping disconnects the note.
     Web and desktop use the starting folder's project tile artwork in the sidebar and header,
     falling back to the folder monogram without writing icon.json. The sidebar adds only active
-    helpers and open requests. The normal side view can show a linked helper even when the client
+    helpers and open requests, with branches from the 20 by 16 px sidebar tile to each row.
+    The normal side view can show a linked helper even when the client
     also has its own connection to that machine. A coordinator's header
     toggle opens the ordinary Subagents tab on demand with Active and Previous groups. No extra
     Threads column. The timeline host keeps question cards in the main conversation. A delegated
@@ -11009,6 +11010,7 @@
     - apps/web/src/custom/coordinator/CoordinatorMemory.tsx
     - apps/web/src/custom/coordinator/CoordinatorTile.tsx
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
+    - apps/web/src/custom/coordinator/CoordinatorSidebar.css
     - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadRowChips.tsx
