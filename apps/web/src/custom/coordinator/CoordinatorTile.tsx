@@ -5,6 +5,7 @@ import {
   decodeSprintTileChoices,
   SPRINT_TILE_HEIGHT,
   SPRINT_TILE_NO_FILE,
+  type SprintFaviconTile,
   type SprintTileChoices,
   sprintMonogramTile,
 } from "@t3tools/client-runtime/fork-sprint-tile";
@@ -18,12 +19,14 @@ import {
 } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useContext } from "react";
 
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { assetEnvironment } from "~/state/assets";
 import { useProject } from "~/state/entities";
+import { environmentPresentations } from "~/state/presentation";
 import { projectEnvironment } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
 import { environmentSession, useEnvironmentScope } from "~/state/session";
@@ -32,18 +35,20 @@ import { SprintTilePicker } from "../sprints/SprintTilePicker";
 import { SprintTileMark } from "../sprints/SprintTile";
 import { repositoryTile, setCoordinatorTileChoices } from "../sprints/sprintTileMaker";
 
+// A single tab return can fire both visibilitychange and focus.
 const documentReturn = Atom.readable<number>((get) => {
   let count = 0;
   get.addFinalizer(subscribeDocumentReturn(() => get.setSelf(++count)));
   return count;
-});
+}).pipe(Atom.debounce(100));
 
 const choicesFile = Atom.family((target: Parameters<typeof projectEnvironment.readFile>[0]) =>
   projectEnvironment.readFile(target).pipe(Atom.makeRefreshOnSignal(documentReturn)),
 );
 
-type TileSource = ProjectFaviconTarget & {
-  readonly id: string;
+type TileProject = ProjectFaviconTarget & { readonly id: string };
+
+type TileSource = TileProject & {
   readonly markKind: SprintTileChoices["markKind"];
 };
 
@@ -70,6 +75,32 @@ const tileAtom = Atom.family((project: TileSource | null) =>
   }).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel("coordinator-repository-tile")),
 );
 
+const coordinatorTile = Atom.family(
+  ({
+    project,
+    file,
+  }: {
+    readonly project: TileProject | null;
+    readonly file: ReturnType<typeof choicesFile> | typeof SPRINT_TILE_NO_FILE;
+  }) =>
+    Atom.make((get) => {
+      const stored = get(file);
+      const choices = decodeSprintTileChoices(
+        AsyncResult.getOrElse(stored, () => null)?.contents ?? null,
+      );
+      const loadingChoices = file !== SPRINT_TILE_NO_FILE && stored._tag === "Initial";
+      const result = get(
+        tileAtom(project && !loadingChoices ? { ...project, markKind: choices.markKind } : null),
+      );
+      // A new art mode starts a new canvas request. Keep this coordinator's last image until it settles.
+      const artwork =
+        result._tag === "Initial" || loadingChoices
+          ? (Option.getOrNull(get.self<{ artwork: SprintFaviconTile | null }>())?.artwork ?? null)
+          : AsyncResult.getOrElse(result, () => null);
+      return { artwork, choices };
+    }),
+);
+
 type Coordinator = Pick<EnvironmentThreadShell, "id" | "environmentId" | "projectId">;
 
 function useCoordinatorTileDrawn({ environmentId, projectId, id }: Coordinator) {
@@ -80,32 +111,25 @@ function useCoordinatorTileDrawn({ environmentId, projectId, id }: Coordinator) 
     (config) => config?.scratchWorkspaceRoot,
   );
   const relativePath = coordinatorTilePath(id);
-  const file = useAtomValue(
-    cwd && canRead
-      ? choicesFile({ environmentId, input: { cwd, relativePath, allowMissing: true } })
-      : SPRINT_TILE_NO_FILE,
-  );
-  const choices = decodeSprintTileChoices(
-    AsyncResult.getOrElse(file, () => null)?.contents ?? null,
+  const { artwork, choices } = useAtomValue(
+    coordinatorTile({
+      file:
+        cwd && canRead
+          ? choicesFile({ environmentId, input: { cwd, relativePath, allowMissing: true } })
+          : SPRINT_TILE_NO_FILE,
+      project:
+        project && project.projectIcon == null
+          ? {
+              environmentId: project.environmentId,
+              id: project.id,
+              cwd: project.workspaceRoot,
+              faviconPath: project.faviconPath,
+            }
+          : null,
+    }),
   );
   const name = project?.title ?? "";
-  const result = useAtomValue(
-    tileAtom(
-      project && project.projectIcon == null
-        ? {
-            environmentId: project.environmentId,
-            id: project.id,
-            cwd: project.workspaceRoot,
-            faviconPath: project.faviconPath,
-            markKind: choices.markKind,
-          }
-        : null,
-    ),
-  );
-  const tile = {
-    ...(AsyncResult.getOrElse(result, () => null) ?? sprintMonogramTile(name)),
-    ...choices,
-  };
+  const tile = { ...(artwork ?? sprintMonogramTile(name)), ...choices };
   return { tile, monogram: projectMonogram(name), cwd: canRead ? cwd : null };
 }
 
@@ -115,9 +139,10 @@ export function CoordinatorHeaderTile({ thread }: { readonly thread: Coordinator
   const registry = useContext(RegistryContext);
   const canWrite = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const openScratch = useAtomCommand(projectEnvironment.openScratch);
+  const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
+  const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
   const save =
-    !cwd || !canWrite || !canOperate
+    !cwd || !canWrite || !canOperate || phase !== "connected"
       ? null
       : async (patch: SprintTileChoices) => {
           const scratch = await openScratch({ environmentId, input: {} });
