@@ -1,3 +1,6 @@
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { isProviderRequestKind } from "./forkLeadNotes.ts";
+/* fork:end fork-lead-notes */
 import {
   NodeId,
   CommandId,
@@ -11,9 +14,6 @@ import {
   type ModelSelection,
   OrchestrationV2ProviderTurn,
   ProviderInstanceId,
-  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-  ProviderRequestKind,
-  /* fork:end fork-lead-notes */
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
@@ -250,8 +250,6 @@ const isEndedProviderTurn = (status: OrchestrationV2ProviderTurn["status"]) =>
   status === "cancelled";
 
 /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-const isApproval = Schema.is(ProviderRequestKind);
-
 /**
  * A live question or approval on a running turn. Session-scoped requests (no turn) arrive
  * under the session's request permit and never block a steer, so they stay unlocked.
@@ -261,7 +259,8 @@ const opensLiveTurnRequest = (
 ): event is Extract<ProviderAdapter.ProviderAdapterV2Event, { type: "runtime_request.updated" }> =>
   event.type === "runtime_request.updated" &&
   event.runtimeRequest.status === "pending" &&
-  (event.runtimeRequest.kind === "user_input" || isApproval(event.runtimeRequest.kind)) &&
+  (event.runtimeRequest.kind === "user_input" ||
+    isProviderRequestKind(event.runtimeRequest.kind)) &&
   event.runtimeRequest.responseCapability.type === "live" &&
   event.runtimeRequest.providerTurnId !== null;
 /* fork:end fork-lead-notes */
@@ -281,6 +280,16 @@ export const layer: Layer.Layer<
     const eventSink = yield* EventSink.EventSinkV2;
     const git = yield* GitVcsDriver.GitVcsDriver;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    // Claude can cancel the node and card separately after its question callback aborts.
+    const detachedQuestion = Effect.fnUntraced(function* (
+      threadId: ThreadId,
+      id: RuntimeRequestId | null,
+    ) {
+      return id !== null && (yield* projections.getRuntimeRequest(threadId, id))?.forkLeadDetached;
+    });
+    /* fork:end fork-lead-notes */
+
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
     const analytics = yield* ProviderTurnAnalytics;
@@ -707,15 +716,13 @@ export const layer: Layer.Layer<
               ];
             case "node.updated":
               /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-              // Claude sends the node and item cancellation separately after its question callback aborts.
               if (
                 input.event.node.kind === "user_input_request" &&
                 input.event.node.status === "cancelled" &&
-                input.event.node.runtimeRequestId !== null &&
-                (yield* projections.getRuntimeRequest(
+                (yield* detachedQuestion(
                   input.event.node.threadId,
                   input.event.node.runtimeRequestId,
-                ))?.responseCapability.type === "message"
+                ))
               )
                 return [];
               /* fork:end fork-lead-notes */
@@ -757,10 +764,10 @@ export const layer: Layer.Layer<
               if (
                 input.event.turnItem.type === "user_input_request" &&
                 input.event.turnItem.status === "cancelled" &&
-                (yield* projections.getRuntimeRequest(
+                (yield* detachedQuestion(
                   input.event.turnItem.threadId,
                   input.event.turnItem.requestId,
-                ))?.responseCapability.type === "message"
+                ))
               )
                 return [];
               /* fork:end fork-lead-notes */

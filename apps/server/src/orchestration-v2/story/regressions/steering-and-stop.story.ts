@@ -126,7 +126,7 @@ describe("Regressions: Steering & Stop Safety", () => {
             dispatchMode: { type: "start_immediately" },
           }),
       });
-    const waiting = (linked = false) => [
+    const assigned = (linked = false) => [
       Story.runningTurn(threadId, "plan"),
       Story.when({
         _tag: "CommandBuilder",
@@ -149,6 +149,9 @@ describe("Regressions: Steering & Stop Safety", () => {
                 tagged: true,
               }),
       }),
+    ];
+    const waiting = (linked = false) => [
+      ...assigned(linked),
       Story.emit(
         Provider.turnItem(threadId, {
           id: "card",
@@ -233,6 +236,81 @@ describe("Regressions: Steering & Stop Safety", () => {
         Story.emit(Provider.turnCompleted(threadId)),
         answer,
         Story.turnStarts(threadId, /tomorrow$/),
+      ),
+    );
+    it.effect("releases a held note when the owner dismisses an idle question", () =>
+      story(
+        ...waiting(),
+        note("revision", "now"),
+        Story.turnInterrupts(threadId),
+        Story.turnStarts(threadId, /revision/),
+        Story.emit(Provider.turnCompleted(threadId)),
+        note("background", "afterAnswer"),
+        Story.when(Thread.respond(threadId, requestId, { decision: "cancel" })),
+        Story.turnStarts(threadId, /background$/),
+      ),
+    );
+    it.effect("reports immediate delivery on the message and preserves queued commands", () =>
+      story(
+        ...assigned(),
+        Story.emit(Provider.userInputRequest(threadId, { id: requestId, responseMode: "message" })),
+        note("revision", "now"),
+        Story.call(Provider.steerTurn, { threadId, text: /revision/ }),
+        Story.succeed(Provider.steerTurn),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.messages.at(-1)?.forkQuestionDelivery?.timing, "now");
+        }),
+        Story.emit(Provider.turnCompleted(threadId)),
+        note("second", "now"),
+        Story.turnStarts(threadId, /second/),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.messages.at(-1)?.forkQuestionDelivery?.timing, "now");
+        }),
+        note("/compact", "now"),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.messages.at(-1)?.text, "/compact");
+          assert.equal(p.runs.at(-1)?.forkQuestionDelivery?.timing, "afterAnswer");
+        }),
+      ),
+    );
+    it.effect("omits the revision reminder when a live request lacks a resumable card", () =>
+      story(
+        ...assigned(),
+        Story.emit(Provider.userInputRequest(threadId, { id: requestId })),
+        note("revision", "now"),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.messages.at(-1)?.text, "[Lead note] revision");
+          assert.equal(p.runs.at(-1)?.forkQuestionDelivery?.reason, "notResumable");
+        }),
+      ),
+    );
+    it.effect("defers a revision without detaching the card if interrupt planning fails", () =>
+      Story.make({
+        providers: {
+          codex: { driver: "codex", capabilities: { turns: { supportsInterrupt: false } } },
+        },
+      })(
+        ...waiting(),
+        note("revision", "now"),
+        Story.runs(threadId, ["running", "queued"]),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.runtimeRequests[0]?.responseCapability.type, "live");
+          assert.equal(p.messages.at(-1)?.text, "[Lead note] revision");
+          assert.equal(p.runs.at(-1)?.forkQuestionDelivery?.reason, "interruptFailed");
+        }),
+      ),
+    );
+    it.effect("keeps ordinary Stop settlement for unrelated message questions", () =>
+      story(
+        ...assigned(),
+        Story.emit(Provider.userInputRequest(threadId, { id: requestId, responseMode: "message" })),
+        Story.when(Thread.stop(threadId)),
+        Story.call(Provider.interruptTurn, { threadId }),
+        Story.succeed(Provider.interruptTurn),
+        Story.advance("2 seconds"),
+        Story.projection(threadId, (p) => {
+          assert.equal(p.runtimeRequests[0]?.status, "cancelled");
+        }),
       ),
     );
     it.effect("never interrupts an approval to pass a note", () =>

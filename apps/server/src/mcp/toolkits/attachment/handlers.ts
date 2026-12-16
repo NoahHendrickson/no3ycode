@@ -1,6 +1,6 @@
 import { type ChatAttachment, MessageId, OrchestratorMcpFailure } from "@t3tools/contracts";
 /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+import { forkLeadSendOptions } from "../../../orchestration-v2/forkLeadNotes.ts";
 /* fork:end fork-lead-notes */
 import * as Effect from "effect/Effect";
 import * as AssetSigner from "../../../assets/AssetSigner.ts";
@@ -115,9 +115,7 @@ export const layer = McpToolAccess.toLayer(
               messageId,
               ...(caller === undefined ? {} : { senderThreadId: caller.id }),
               /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-              ...(caller && isForkProjectLead(caller)
-                ? { forkQuestionTiming: input.onQuestion ?? "afterAnswer" }
-                : {}),
+              ...forkLeadSendOptions(caller, input.onQuestion),
               /* fork:end fork-lead-notes */
               text: input.message ?? "",
               attachments,

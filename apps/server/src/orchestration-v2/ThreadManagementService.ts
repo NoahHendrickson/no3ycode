@@ -177,7 +177,7 @@ export interface ThreadManagementSendInput {
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly modelSelection?: ModelSelection;
   /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-  readonly forkQuestionTiming?: "afterAnswer" | "now";
+  readonly forkQuestionTiming?: NonNullable<OrchestrationV2Run["forkQuestionDelivery"]>["timing"];
   /* fork:end fork-lead-notes */
   readonly mode: ThreadManagementSendMode;
   /** Start a new provider session; the orchestrator queues it instead of steering. */
@@ -1018,10 +1018,7 @@ const make = Effect.gen(function* () {
       ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
       dispatchMode,
       /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-      ...(input.forkQuestionTiming && {
-        forkQuestionTiming:
-          mode === "queue" || startsNewTurn ? "afterAnswer" : input.forkQuestionTiming,
-      }),
+      ...(input.forkQuestionTiming && { forkQuestionTiming: input.forkQuestionTiming }),
       /* fork:end fork-lead-notes */
       ...(mode === "auto" ? { deliveryIntent: "auto" } : {}),
       ...(mode === "queue" ? { explicitQueue: true as const } : {}),
@@ -1084,14 +1081,18 @@ const make = Effect.gen(function* () {
           turnItem.startedAt !== null &&
           turnItem.completedAt !== null &&
           DateTime.toEpochMillis(turnItem.completedAt) > DateTime.toEpochMillis(turnItem.startedAt);
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    const questionDelivery =
+      message.forkQuestionDelivery ??
+      (run.userMessageId === input.messageId ? run.forkQuestionDelivery : undefined);
+    /* fork:end fork-lead-notes */
     return {
       dispatch: dispatched,
       message,
       run,
       turnItem,
       /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-      ...(run.forkQuestionDelivery &&
-        run.userMessageId === input.messageId && { questionDelivery: run.forkQuestionDelivery }),
+      ...(questionDelivery && { questionDelivery }),
       /* fork:end fork-lead-notes */
       delivery,
       ...(read === undefined ? {} : { read }),

@@ -56,7 +56,7 @@ const AttachmentSendTool = Tool.make("t3_thread_send_attachments", {
   dependencies: [...shared.dependencies, DocumentText.DocumentText],
   description:
     /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    "Send uploads within your modes. No retry key. Read unconfirmed.",
+    "Send uploads as a new message within your modes. No retry key. Success does not confirm reading or completion.",
   /* fork:end fork-lead-notes */
   parameters: Schema.Struct({
     threadId: Schema.optional(ThreadId),

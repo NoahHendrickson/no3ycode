@@ -1,5 +1,10 @@
 /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-import { forkLeadNote, forkNoteWaiting } from "./forkLeadNotes.ts";
+import {
+  deferForkRevision,
+  forkNoteHoldReason,
+  forkNoteWaiting,
+  planForkLeadNote,
+} from "./forkLeadNotes.ts";
 /* fork:end fork-lead-notes */
 import type {
   OrchestrationV2ThreadLinkMetadata,
@@ -2676,8 +2681,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       threadId,
       /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
       ["runs", "nodes", "attempts", "providerThreads", "turnItems", "messages", "runtimeRequests"],
+      {
+        turnItemTypes: ["user_message"],
+        messageRoles: ["user"],
+        runtimeRequestStatuses: ["pending"],
+      },
       /* fork:end fork-lead-notes */
-      { turnItemTypes: ["user_message"], messageRoles: ["user"] },
     );
     const queuedRun =
       queuedRunId === undefined
@@ -7418,6 +7427,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     readonly idleCompaction?: OrchestrationV2ConversationMessage["idleCompaction"];
     readonly delegatedCompletion?: OrchestrationV2ConversationMessage["delegatedCompletion"];
     readonly notification?: OrchestrationV2ConversationMessage["notification"];
+    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+    readonly forkQuestionDelivery?: OrchestrationV2Run["forkQuestionDelivery"];
+    /* fork:end fork-lead-notes */
     readonly forceRestart: boolean;
   }) {
     const targetRun = input.projection.runs.find((candidate) => candidate.id === input.targetRunId);
@@ -7559,6 +7571,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         readonly ordinal?: number;
       }) {
         const message: OrchestrationV2ConversationMessage = {
+          /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+          ...(input.forkQuestionDelivery && { forkQuestionDelivery: input.forkQuestionDelivery }),
+          /* fork:end fork-lead-notes */
           createdBy: input.createdBy,
           creationSource: input.creationSource,
           ...(input.delegatedCompletion === undefined
@@ -8298,20 +8313,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           }
         : undefined,
     );
-    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    const leadNote = forkLeadNote(command, projection);
-    let noteDelivery: OrchestrationV2Run["forkQuestionDelivery"] = leadNote?.delivery;
-    if (leadNote) {
-      const text =
-        "[Lead note] " +
-        command.text +
-        (leadNote.delivery.timing === "now"
-          ? "\n\nThis note does not answer the owner's question. Reconsider the premise and wait for the owner's decision before acting."
-          : "");
-      yield* ensureWithinTurnInputLimit(command, text);
-      command = { ...command, text };
-    }
-    /* fork:end fork-lead-notes */
     if (command.steerFollowUpOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
       if (
@@ -8884,50 +8885,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
     }
     /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    if (leadNote?.delivery.timing === "afterAnswer") {
-      dispatchMode = { type: "queue_after_active" };
-    } else if (leadNote?.interrupt) {
-      const { question, run } = leadNote.interrupt;
-      yield* refuseAboveDispatchModeLimit(
-        command,
-        command.threadId,
-        turnStartedModes(projection.attempts, run),
-      );
-      const { item, request } = yield* projectionStore
-        .getRuntimeResponseContext(command.threadId, question.id)
-        .pipe(mapDispatchError(command));
-      if (
-        request?.status !== "pending" ||
-        item?.type !== "user_input_request" ||
-        !item.questions.length ||
-        (yield* stopReachedRun(command, command.threadId, run.id))
-      ) {
-        noteDelivery = {
-          ...leadNote.delivery,
-          timing: "afterAnswer",
-          reason: "The turn cannot be resumed safely.",
-        };
-      } else {
-        // Detach the card before stopping its provider. The owner's later reply uses the normal async answer path.
-        const now = yield* DateTime.now;
+    const leadNote = command.forkQuestionTiming
+      ? yield* planForkLeadNote(command, projection, projectionStore).pipe(
+          mapDispatchError(command),
+        )
+      : undefined;
+    if (leadNote) {
+      yield* ensureWithinTurnInputLimit(command, leadNote.text);
+      command = { ...command, text: leadNote.text };
+      if (leadNote.queue) {
+        dispatchMode = { type: "queue_after_active" };
+        queuedRunStop = leadNote.stop;
+      }
+      if (leadNote.stop && leadNote.detach) {
+        yield* refuseAboveDispatchModeLimit(
+          command,
+          command.threadId,
+          turnStartedModes(projection.attempts, leadNote.stop.run),
+        );
         yield* emit(
           events,
           command,
         )({
           type: "runtime-request.updated",
           threadId: command.threadId,
-          nodeId: question.nodeId,
-          runId: run.id,
-          occurredAt: now,
-          payload: { ...question, responseCapability: { type: "message" } },
+          nodeId: leadNote.detach.nodeId,
+          runId: leadNote.stop.runId,
+          occurredAt: yield* DateTime.now,
+          payload: leadNote.detach,
         });
-        queuedRunStop = {
-          runId: run.id,
-          reason: "Resuming with a project lead revision",
-          skipsHeldQueue: true,
-        };
       }
-      dispatchMode = { type: "queue_after_active" };
     }
     /* fork:end fork-lead-notes */
     // A provider that can stop a turn but not restart it with new input runs a
@@ -9142,6 +9129,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.senderThreadId === undefined ? {} : { senderThreadId: command.senderThreadId }),
         ...(command.linkedSender === undefined ? {} : { linkedSender: command.linkedSender }),
         ...(command.idleCompaction === undefined ? {} : { idleCompaction: command.idleCompaction }),
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        ...(leadNote && { forkQuestionDelivery: leadNote.delivery }),
+        /* fork:end fork-lead-notes */
         forceRestart: dispatchMode.type === "restart_active",
       });
       return;
@@ -9190,7 +9180,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       activeRun ??
       worktreeMissingRun ??
       steerFollowUpSource ??
-      (noteDelivery?.timing === "afterAnswer" ? (latestRun ?? undefined) : undefined);
+      (leadNote?.delivery.timing === "afterAnswer" ? (latestRun ?? undefined) : undefined);
     /* fork:end fork-lead-notes */
     const pendingMergeBackTransfers = pendingMergeBackTransfersForThread(projection);
     const startsOrQueuesRun =
@@ -9398,7 +9388,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         status: "queued",
         ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
         /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-        ...(noteDelivery && { forkQuestionDelivery: noteDelivery, explicitQueue: true as const }),
+        // A held note must not block a later revision from the same sender.
+        ...(leadNote && { forkQuestionDelivery: leadNote.delivery, explicitQueue: true as const }),
         /* fork:end fork-lead-notes */
         ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
         // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
@@ -9898,6 +9889,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         completedAt: null,
       };
       const message: OrchestrationV2ConversationMessage = {
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        ...(leadNote && { forkQuestionDelivery: leadNote.delivery }),
+        /* fork:end fork-lead-notes */
+
         createdBy: command.createdBy,
         creationSource: command.creationSource,
         ...(command.scheduledTaskId === undefined
@@ -10744,6 +10739,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       completedAt: null,
     };
     const message: OrchestrationV2ConversationMessage = {
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      ...(leadNote && { forkQuestionDelivery: leadNote.delivery }),
+      /* fork:end fork-lead-notes */
+
       createdBy: command.createdBy,
       creationSource: command.creationSource,
       ...(command.scheduledTaskId === undefined
@@ -13799,7 +13798,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
         commandType: command.type,
-        cause: "This lead note is waiting for an owner response.",
+        cause: forkNoteHoldReason,
       });
     }
     /* fork:end fork-lead-notes */
@@ -15146,9 +15145,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       | "providerThreads"
     >;
     readonly providerTurn: OrchestrationV2ProviderTurn;
-    /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    readonly preservedQuestionIds?: readonly RuntimeRequestId[];
-    /* fork:end fork-lead-notes */
     readonly events: Ref.Ref<Array<OrchestrationV2DomainEvent>>;
     readonly effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>;
     readonly now: DateTime.Utc;
@@ -15223,15 +15219,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         .map((subagent) => subagent.id),
     );
     /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    // With no live session the interrupt settles before the card conversion commits.
-    const questions = new Set(input.preservedQuestionIds);
+    const questions = new Set<RuntimeRequestId>();
     for (const request of input.projection.runtimeRequests) {
-      if (
-        request.kind === "user_input" &&
-        request.status === "pending" &&
-        request.responseCapability.type === "message"
-      )
-        questions.add(request.id);
+      if (request.forkLeadDetached && request.status === "pending") questions.add(request.id);
     }
     /* fork:end fork-lead-notes */
     // Callers load only tool and message items; the request cards close with the requests below.
@@ -15956,7 +15946,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-    preservedQuestionIds: readonly RuntimeRequestId[] = [],
+    stagedRequests?: OrchestrationV2ThreadProjection["runtimeRequests"],
     /* fork:end fork-lead-notes */
   ) {
     const { turnItems } = yield* loadProjectionForCommand(command, ["turnItems"], {
@@ -16371,9 +16361,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         });
         cancellation = yield* settleInterruptedRun({
           command,
-          projection: { ...projection, nodes: settlement.nodes, messages: settlement.messages },
           /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-          preservedQuestionIds,
+          // Without a live session, settlement must see the card conversion staged by this send.
+          projection: {
+            ...projection,
+            nodes: settlement.nodes,
+            messages: settlement.messages,
+            runtimeRequests: stagedRequests ?? projection.runtimeRequests,
+          },
           /* fork:end fork-lead-notes */
           providerTurn,
           events,
@@ -16588,7 +16583,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       >;
       readonly events: Ref.Ref<Array<OrchestrationV2DomainEvent>>;
       readonly effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>;
-      readonly projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">;
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      readonly projection: Pick<
+        OrchestrationV2ThreadProjection,
+        "runs" | "messages" | "runtimeRequests"
+      >;
+      /* fork:end fork-lead-notes */
       readonly queuedRunId: RunId;
       readonly targetRunId: RunId | undefined;
       readonly reason: string;
@@ -16634,7 +16634,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           interruptEvents,
           interruptEffects,
           /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-          revision?.timing === "now" ? revision.requestIds : [],
+          revision?.timing === "now" ? projection.runtimeRequests : undefined,
           /* fork:end fork-lead-notes */
         ),
       );
@@ -16643,7 +16643,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (Exit.isFailure(interrupted)) {
         /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
         if (revision?.timing === "now") {
-          return yield* Effect.failCause(interrupted.cause);
+          yield* Ref.update(events, (batch) =>
+            deferForkRevision(batch, input.queuedRunId, revision),
+          );
         }
         /* fork:end fork-lead-notes */
         yield* Effect.logWarning("queued command could not stop the running turn", {
@@ -18740,7 +18742,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           messageIds: queued.map((run) => run.userMessageId),
           messageRoles: ["user"],
         });
-        const projection = { thread, runs, messages };
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        const { runtimeRequests } = queued.some(
+          (run) => run.forkQuestionDelivery?.timing === "afterAnswer",
+        )
+          ? yield* loadProjectionForCommand(command, ["runtimeRequests"], {
+              runtimeRequestStatuses: ["pending"],
+            })
+          : { runtimeRequests: [] };
+        const projection = { thread, runs, messages, runtimeRequests };
+        /* fork:end fork-lead-notes */
+
         const selectedRunId = command.type === "queued-run.start" ? command.runId : undefined;
         const selectedRun = queued.find((run) => run.id === selectedRunId);
         if (selectedRunId !== undefined) {
@@ -18748,19 +18760,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             (message) => message.id === selectedRun?.userMessageId,
           );
           /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-          if (
-            selectedRun?.forkQuestionDelivery?.timing === "afterAnswer" &&
-            forkNoteWaiting(selectedRun, {
-              runs,
-              ...(yield* loadProjectionForCommand(command, ["runtimeRequests"], {
-                runtimeRequestStatuses: ["pending"],
-              })),
-            })
-          ) {
+          if (selectedRun && forkNoteWaiting(selectedRun, projection)) {
             return yield* new OrchestratorDispatchError({
               commandId: command.commandId,
               commandType: command.type,
-              cause: "This lead note is waiting for an owner response.",
+              cause: forkNoteHoldReason,
             });
           }
           /* fork:end fork-lead-notes */
@@ -18778,7 +18782,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             });
           }
         }
-        const nextRun = selectedRun ?? queuedRunsInDeliveryOrder(projection)[0];
+        /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+        const nextRun =
+          selectedRun ??
+          queuedRunsInDeliveryOrder(projection).find((run) => !forkNoteWaiting(run, projection));
+        /* fork:end fork-lead-notes */
+
         const nextInstanceId =
           nextRun === undefined
             ? projection.thread.providerInstanceId
@@ -19338,6 +19347,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
 
     if (
+      /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+      (command.type === "runtime-request.respond" &&
+        committed.storedEvents.some(
+          ({ event }) =>
+            event.type === "runtime-request.updated" &&
+            event.payload.responseCapability.type === "message" &&
+            (event.payload.decision === "cancel" || event.payload.decision === "decline"),
+        )) ||
+      /* fork:end fork-lead-notes */
       (command.type === "message.dispatch" && command.steerFollowUpOfRunId !== undefined) ||
       (command.type === "thread.handoff.update" &&
         command.expected === "pending" &&

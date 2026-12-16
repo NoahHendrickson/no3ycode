@@ -946,8 +946,11 @@ export type OrchestrationV2RunOutput = typeof OrchestrationV2RunOutput.Type;
 export const ForkQuestionDelivery = Schema.Struct({
   requestIds: Schema.Array(RuntimeRequestId),
   timing: Schema.Literals(["afterAnswer", "now"]),
-  reason: Schema.optional(Schema.String),
+  reason: Schema.optional(
+    Schema.Literals(["approvalPending", "notResumable", "interruptFailed", "queuedCommand"]),
+  ),
 });
+export type ForkQuestionDelivery = typeof ForkQuestionDelivery.Type;
 /* fork:end fork-lead-notes */
 export const OrchestrationV2Run = Schema.Struct({
   id: RunId,
@@ -1562,6 +1565,10 @@ export function isQueuedProviderThreadPlaceholder(
 }
 
 export const OrchestrationV2RuntimeRequest = Schema.Struct({
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  forkLeadDetached: Schema.optional(Schema.Literal(true)),
+  /* fork:end fork-lead-notes */
+
   id: RuntimeRequestId,
   nodeId: NodeId,
   providerTurnId: Schema.NullOr(ProviderTurnId),
@@ -1775,6 +1782,10 @@ export const OrchestrationV2IdleCompaction = Schema.Literals(["beforeCacheExpire
 export type OrchestrationV2IdleCompaction = typeof OrchestrationV2IdleCompaction.Type;
 
 export const OrchestrationV2ConversationMessage = Schema.Struct({
+  /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+  forkQuestionDelivery: Schema.optional(ForkQuestionDelivery),
+  /* fork:end fork-lead-notes */
+
   notification: Schema.optional(OrchestrationV2Notification),
   ...OrchestrationV2CreationFields,
   scheduledTaskId: Schema.optional(ScheduledTaskId),

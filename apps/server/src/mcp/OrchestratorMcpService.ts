@@ -163,10 +163,13 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import { isForkBotThread, isForkProjectLead } from "@t3tools/shared/forkBotTags";
+import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import { forkBotWakePrompt } from "../scheduledTasks/forkBotTasks.ts";
 import { forkBotScheduleRefusal } from "./forkBotWakes.ts";
 /* fork:end fork-bots */
+/* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
+import { forkLeadSendOptions } from "../orchestration-v2/forkLeadNotes.ts";
+/* fork:end fork-lead-notes */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { forkBotIdFor, linkForkBotWork } from "../orchestration-v2/forkBotWork.ts";
 /* fork:end fork-bot-work-threads */
@@ -4229,9 +4232,11 @@ const make = Effect.gen(function* () {
             : {}),
           messageId,
           /* fork:begin fork-lead-notes — see .fork/customizations.yaml#fork-lead-notes */
-          ...((parent && isForkProjectLead(parent.thread)) || scope.client?.senderThread
-            ? { forkQuestionTiming: input.onQuestion ?? "afterAnswer" }
-            : {}),
+          ...forkLeadSendOptions(
+            parent?.thread,
+            input.onQuestion,
+            scope.client?.senderThread !== undefined,
+          ),
           /* fork:end fork-lead-notes */
           text: input.message,
           attachments: [],

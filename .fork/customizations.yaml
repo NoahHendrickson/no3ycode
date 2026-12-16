@@ -8994,7 +8994,8 @@
     A project lead can read an open owner question and send a separate note to its own
     thread, including across a link. Ordinary notes wait in the queue for the open
     questions. An explicit revision can resume Codex or Claude while the same question
-    stays answerable by message. Never answer or clear a card or interrupt an approval.
+    stays answerable by message. Serialize turn-scoped live approvals alongside
+    questions so the send cannot race a new approval. Never answer or clear a card.
   tier: 3
   files:
     - apps/server/src/orchestration-v2/forkLeadNotes.ts
@@ -9016,6 +9017,7 @@
   verify:
     - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/server/src/orchestration-v2/story/regressions/steering-and-stop.story.ts
+    - evals/mcp-tool-use/cases/orchestration.ndjson
 - id: fork-lead-clears-cards
   intent: >
     A project's lead clears cards that no longer apply, its own and its threads', so old ones don't
