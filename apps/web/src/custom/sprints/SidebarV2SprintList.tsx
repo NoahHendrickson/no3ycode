@@ -5,7 +5,7 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
+import { hostChildGroupKey, threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -166,13 +166,15 @@ export function sprintThreadLists(
     if (parent === null) continue;
     const rows = lists.get(scopedThreadKey(parent));
     if (!rows) continue;
-    const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
     const key = scopedThreadKey(refOf(thread));
-    const keep = key === openKey || sidebarV2StatusBucketForKind(kind) !== "idle";
     const pinned = choices[key] === "pinned";
+    const open = key === openKey;
+    const held = pinned || key === renamingKey;
+    const { kind, topStatus } = sidebarV2CardStatusFor(thread, localVisits, null);
+    const bucket = sidebarV2StatusBucketForKind(kind);
     // An open or busy row has no deadline. Leaving either state starts one full window.
     let until = Infinity;
-    if (!keep) {
+    if (!open && bucket === "idle") {
       const before = previous.get(key);
       const completedAt = thread.latestRun?.completedAt;
       until =
@@ -180,9 +182,11 @@ export function sprintThreadLists(
           ? deadlineAfter(IDLE_GRACE_MS)
           : (before ?? (completedAt ? Date.parse(completedAt) + IDLE_GRACE_MS : 0));
       if (until >= expiredThrough) nextExpiry = Math.min(nextExpiry, until + 1);
-      else if (!pinned && key !== renamingKey) continue;
+      else if (!held) continue;
     }
     visibleUntil.set(key, until);
+    // Undoing settlement should restore only the time left on the original idle timer.
+    if (!open && !held && hostChildGroupKey(thread, kind, bucket) === "settled") continue;
     rows.push({ thread, topStatus, pinned });
   }
   for (const rows of lists.values()) {
@@ -438,7 +442,6 @@ function SprintChild(
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const wakeClock = useSnoozeWakeClock([thread]);
   const snoozeGateNow = useSnoozeGateNow(thread);
-  // Project children stay on the same card when snoozed or settled, so the two actions are independent.
   const row: ProjectChildMenu = {
     isPinned: props.pinned,
     isSettled: thread.settledOverride === "settled",

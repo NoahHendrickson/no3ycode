@@ -252,7 +252,7 @@ Ship search
     ]);
     const panel = sprintThreadLists(
       [sprint],
-      [nested, { ...asking, hasPendingUserInput: false }],
+      [nested, { ...asking, hasPendingUserInput: false, settledOverride: "settled" }],
       {},
       "environment-test:sprint",
       { "environment-test:ask": "hidden" },
@@ -283,11 +283,11 @@ Ship search
     const start = Date.parse("2026-12-13T10:00:00Z");
     using clock = vi.spyOn(Date, "now").mockReturnValue(start);
     let previous = new Map<string, number>();
-    const step = (elapsed: number, open: boolean, working = false) => {
+    const step = (elapsed: number, open: boolean, thread = sprintWork) => {
       clock.mockReturnValue(start + elapsed);
       const result = sprintThreadLists(
         [sprint],
-        [{ ...sprintWork, remoteWorking: working }],
+        [thread],
         {},
         open ? key : null,
         {},
@@ -298,18 +298,19 @@ Ship search
       return result.lists.get("environment-test:sprint")?.[0];
     };
     expect(step(0, false)).toBeUndefined();
-    expect(step(0, false, true)).toBeDefined();
+    expect(step(0, false, { ...sprintWork, remoteWorking: true })).toBeDefined();
     expect(step(1000, false)).toBeDefined();
     expect(step(601_000, false)).toBeDefined();
     expect(step(601_001, false)).toBeUndefined();
     expect(step(700_000, true)).toBeDefined();
     expect(step(1_500_000, true)).toBeDefined();
-    expect(step(1_600_000, false)).toBeDefined();
+    expect(step(1_600_000, false, { ...sprintWork, settledOverride: "settled" })).toBeUndefined();
+    expect(step(1_720_000, false)).toBeDefined();
     expect(step(2_200_000, false)).toBeDefined();
     expect(step(2_200_001, false)).toBeUndefined();
   });
 
-  it("keeps pins and an active rename through idle expiry and ignores legacy hides", () => {
+  it("keeps pins and an active rename through settlement or idle expiry and ignores legacy hides", () => {
     const key = "environment-test:sprint-fix";
     const completedAt = "2026-12-13T10:00:00Z";
     const now = Date.parse(completedAt);
@@ -348,6 +349,15 @@ Ship search
     expect(show(idle, null, false, 900_000).visibleUntil.has(key)).toBe(false);
     expect(show(idle, null).visibleUntil.has(key)).toBe(true);
     expect(show(idle, "hidden").visibleUntil.has(key)).toBe(true);
+    const settled = { ...idle, settledOverride: "settled" as const };
+    const project = "environment-test:sprint";
+    expect(show(settled, null).lists.get(project)).toHaveLength(0);
+    expect(show({ ...settled, remoteWorking: true }, null).lists.get(project)).toHaveLength(1);
+    expect(show({ ...settled, hasPendingUserInput: true }, null).lists.get(project)).toHaveLength(
+      1,
+    );
+    expect(show(settled, "pinned").lists.get(project)).toHaveLength(1);
+    expect(show(settled, null, true).lists.get(project)).toHaveLength(1);
     const editing = show(idle, null, true, 900_000);
     expect(editing.lists.get("environment-test:sprint")?.[0]?.thread).toBe(idle);
     expect(editing.visibleUntil.get(key)).toBe(now + 600_000);

@@ -211,8 +211,12 @@ last completion time.
 Hover over a thread to pin, snooze, or settle it. Right-click for the same actions and **Rename thread**.
 **Pin in project** keeps idle threads visible on this device without pinning them in the main
 **Threads** list. Click the pin to unpin a thread. If its ten minutes have passed, it disappears
-when you unpin it unless it’s open. Hover over a settled thread to un-settle it.
-The project’s **Threads** tab still shows idle threads.
+when you unpin it unless it’s open.
+
+Threads move out of the sidebar as soon as the project’s **Threads** tab lists them under
+**Settled**. Open threads stay until you leave them, pinned threads until you unpin them, and
+threads you’re renaming until you finish or cancel. A settled thread returns if it starts working
+or asks for your input. You can also un-settle it from the **Threads** tab or find idle threads there.
 
 Click the arrow beside a project name to fold or expand its threads. Click a thread to open it.
 To start each row with the title, turn off **Show provider icons** in the same menu.
