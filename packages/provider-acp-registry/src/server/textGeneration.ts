@@ -77,6 +77,14 @@ export const makeAcpRegistryTextGeneration = Effect.fn("AcpRegistryTextGeneratio
               allowUnlistedValue: isCustomModel,
             });
           }
+          /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+          else if (request.operation === "generateSprintDraft") {
+            return yield* new TextGenerationError({
+              operation: request.operation,
+              detail: "The live ACP model selector does not offer this thread’s model.",
+            });
+          }
+          /* fork:end fork-thread-to-sprint */
         } else if (
           modelState != null &&
           modelState.currentModelId !== model &&
@@ -84,6 +92,17 @@ export const makeAcpRegistryTextGeneration = Effect.fn("AcpRegistryTextGeneratio
         ) {
           yield* runtime.setSessionModel(model);
         }
+        /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+        else if (
+          request.operation === "generateSprintDraft" &&
+          modelState?.currentModelId !== model
+        ) {
+          return yield* new TextGenerationError({
+            operation: request.operation,
+            detail: "The live ACP session cannot select this thread’s model.",
+          });
+        }
+        /* fork:end fork-thread-to-sprint */
       }
       // Agent startup can take as long as the answer on a loaded machine; only the answer is timed.
       yield* runtime

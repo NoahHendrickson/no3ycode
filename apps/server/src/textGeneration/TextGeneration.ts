@@ -125,19 +125,6 @@ export const make = Effect.gen(function* () {
       );
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
-    /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-    if (
-      operation === "generateSprintDraft" &&
-      selected?.driver === "acpRegistry" &&
-      selection.model.length > 0 &&
-      selection.model !== "default" &&
-      !selected.models.some((model) => model.slug === selection.model)
-    )
-      return yield* new TextGenerationError({
-        operation,
-        detail: "The thread model is missing from the ACP catalog.",
-      });
-    /* fork:end fork-thread-to-sprint */
     const selectedDisabled = selected?.enabled === false;
     // A review guide reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =

@@ -9086,6 +9086,7 @@
     - packages/contracts/src/environment.ts
     - packages/contracts/src/orchestrationV2.ts
     - packages/contracts/src/rpc.ts
+    - packages/provider-acp-registry/src/server/textGeneration.ts
     - packages/provider-core/src/server/textGeneration.ts
     - packages/provider-core/src/server/textGenerationOperations.ts
     - packages/provider-muse/src/server/textGeneration.ts
