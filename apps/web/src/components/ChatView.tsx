@@ -186,6 +186,9 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { isElectron } from "../env";
+/* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+import { useThreadOrigin } from "~/custom/threadOrigin";
+/* fork:end fork-thread-origin-dismiss */
 import { useActiveThreadRef } from "../hooks/useActiveThreadRef";
 import { composerRequiresModifier, formatAssistantCitationForComposer } from "../composer-logic";
 import {
@@ -1420,6 +1423,15 @@ export default function ChatView(props: ChatViewProps) {
   const forkDesignPanelRoom = useDesignPanelRoom(activeThreadKey);
   /* fork:end fork-design-mode */
   const activeThreadShell = serverThread;
+  /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+  const threadOrigin = useThreadOrigin(
+    activeThreadKey ?? routeThreadKey,
+    activeThreadShell?.linkOrigin == null
+      ? null
+      : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label),
+    splitPane.floating,
+  );
+  /* fork:end fork-thread-origin-dismiss */
   const limitRecoveryRun =
     serverRuntime?.status === "failed" && serverRuntime.lastErrorClass === "usage_limit"
       ? (activeThreadShell?.latestRun ?? null)
@@ -4782,11 +4794,9 @@ export default function ChatView(props: ChatViewProps) {
                 activeThreadId={activeThread.id}
                 isServerThread={isServerThread}
                 activeThreadTitle={activeThread.title}
-                activeThreadLinkOrigin={
-                  activeThreadShell?.linkOrigin == null
-                    ? null
-                    : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
-                }
+                /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+                activeThreadLinkOrigin={threadOrigin?.header}
+                /* fork:end fork-thread-origin-dismiss */
                 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
                 activeProject={activeProject ?? null}
                 hideProjectBreadcrumb={sprintSplit !== null}
@@ -5442,6 +5452,9 @@ export default function ChatView(props: ChatViewProps) {
                 {/* fork-split-threads: the floating window leaves the details card out. */}
                 {forkProjectlessDraft || splitPane.floating ? null : (
                   <ThreadDetailsPanel
+                    /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
+                    hiddenOrigin={threadOrigin?.details}
+                    /* fork:end fork-thread-origin-dismiss */
                     /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
                     coordinator={forkCoordinatorRef !== null}
                     /* fork:end fork-coordinator-threads */

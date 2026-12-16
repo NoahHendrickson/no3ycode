@@ -9907,6 +9907,7 @@
   "5ccdfad88d67abce": "Fil d’Ariane du fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
+  "c05eb3aac75e9a6d": "Masquer le badge d’origine",
   "6776c8c65bce6d94": [
     "Nouveau fil dans ",
     {
@@ -11006,6 +11007,7 @@
   "2a38ecc77815d9a8": "Les agents attendent sans cesse que le système libère de la mémoire.",
   "b4d3e3d43fd03323": "Disque",
   "41301931ddd142c7": [["used"], " sur ", ["total"], " utilisés, ", ["free"], " libres"],
+  "3b272f22e4287756": "Afficher dans l’en-tête",
   "8ab1235557b08956": "Choisir ce qui s’affiche",
   "f3e7ef7251a8e6f4": "Ajouté à la zone de saisie",
   "14f9582ca9470f21": "La tâche est dans la zone de saisie. Relisez-la, puis envoyez.",

@@ -3584,6 +3584,22 @@
   verify:
     - apps/web/src/__fork_guards__/forkWorkspaceHeader.test.ts
 
+- id: fork-thread-origin-dismiss
+  intent: >
+    Dismiss the linked machine badge per environment and thread on this device.
+    Thread details keeps the origin and restores the badge. Only offer dismissal
+    where the thread has a details panel.
+  tier: 4
+  files:
+    - apps/web/src/custom/threadOrigin.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ChatHeader.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkWorkspaceHeader.test.ts
+
 - id: narrow-workspace-layout
   intent: >
     The chat column has one minimum width, and the sidebar never takes it below
