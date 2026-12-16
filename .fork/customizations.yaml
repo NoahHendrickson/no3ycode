@@ -10062,7 +10062,8 @@
     pass the same scope, chat and automation filters and the same ranked search as threads (a
     message match jumps to it), and follow a status filter by their own status, as Pinned does.
     Owner answers 2026-11-29: no swipe on these rows; a long press
-    offers Rename and Archive.
+    offers Rename and Archive. Coordinators also offer Settle on long press when supported
+    (owner, 2026-12-16). Project rows keep their existing menu.
   tier: 4
   files:
     - apps/mobile/fork/useNo3yStagedModel.ts
@@ -10980,9 +10981,9 @@
     glyph (kit icon/coordinator), as the Sprints label leads with Package04 (owner, 2026-11-28). It
     folds per device with the other list sections
     (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
-    plus, and is hidden while there are none. A standalone coordinator lists only there: Sidebar.logic's
-    filterSidebarV2VisibleThreads keeps it out of every thread group, so "Stop coordinating"
-    puts it back among them; its delegate_task children stay under it as before.
+    plus, and is hidden while there are none. Settling a standalone coordinator moves it to
+    Settled without changing its role or sending settle actions to its helpers. Un-settle returns it to
+    Coordinators. "Stop coordinating" returns it to the ordinary thread groups.
     A coordinator keeps the normal conversation, checkout, inline subagent rows and composer.
     It favors parallel subagents, uses judgment for routine steps and returns results in the same
     conversation. The switch keeps its tag and the same entry points. The owner message

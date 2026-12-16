@@ -27,6 +27,7 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
   scopedProjectKeys: ReadonlySet<string> | null,
   delegatedUnderParent: ReadonlySet<string>,
   listedInMode: (thread: T) => boolean = () => true,
+  isSettled: (thread: T) => boolean = () => false,
 ): T[] {
   const listedBots = listedBotKeys(threads);
   return filterVisibleThreadListThreads(
@@ -37,8 +38,8 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
         !isScheduledRunOffSidebar(thread) &&
         // A sprint lists in its own section, never among the threads.
         !isSprintThread(thread.source) &&
-        // Coordinators list in the sidebar's Coordinators section.
-        !isListedCoordinator(thread) &&
+        // Settled coordinators use the ordinary shelf and its Un-settle action.
+        (!isListedCoordinator(thread) || isSettled(thread)) &&
         // While its bot lists, a bot's work lists in the bot's Threads panel unless pinned.
         !isBotWorkOffSidebar(thread, listedBots),
     ),
