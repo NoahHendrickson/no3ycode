@@ -9698,6 +9698,7 @@
   "5ccdfad88d67abce": "Thread breadcrumb",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
+  "c05eb3aac75e9a6d": "Dismiss origin badge",
   "6776c8c65bce6d94": [
     "New thread in ",
     {
@@ -10768,6 +10769,7 @@
   "2a38ecc77815d9a8": "Agents keep waiting while the system frees up memory.",
   "b4d3e3d43fd03323": "Disk",
   "41301931ddd142c7": [["used"], " of ", ["total"], " used, ", ["free"], " free"],
+  "3b272f22e4287756": "Show in header",
   "8ab1235557b08956": "Choose what to show",
   "f3e7ef7251a8e6f4": "Added to the composer",
   "14f9582ca9470f21": "The task is in the composer. Read it over, then send.",
