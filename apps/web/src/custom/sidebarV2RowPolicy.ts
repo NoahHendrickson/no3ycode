@@ -98,6 +98,8 @@ const THREAD_ROW_RADIUS = {
 
 export type ThreadRowShape = keyof typeof THREAD_ROW_RADIUS;
 
+export const PROJECT_GROUP_SURFACE = "-m-0.5 bg-sidebar-foreground/3 p-0.5";
+
 const THREAD_ROW_OPEN_FILL = "bg-sidebar-row-active text-sidebar-foreground";
 
 /** The open row's surface, for a split pair's row (fork-split-threads), which paints it for both
@@ -123,7 +125,6 @@ export function threadRowSurfaceClassName(input: {
   readonly shape: ThreadRowShape;
   /** Sits on an open split pair, whose row paints the open fill: the card paints only selection. */
   readonly onOpenPair?: boolean;
-  readonly insetHover?: boolean;
 }): string {
   return cn(
     "group/v2-row relative w-full cursor-pointer overflow-hidden text-left outline-none select-none",
@@ -138,9 +139,7 @@ export function threadRowSurfaceClassName(input: {
               input.recedes
                 ? "text-sidebar-muted-foreground/75 hover:text-sidebar-foreground"
                 : "bg-transparent text-sidebar-foreground",
-              input.insetHover
-                ? "hover:before:absolute hover:before:inset-x-0.5 hover:before:inset-y-0 hover:before:rounded-lg hover:before:bg-sidebar-row-hover"
-                : "hover:bg-sidebar-row-hover",
+              "hover:bg-sidebar-row-hover",
             ],
   );
 }

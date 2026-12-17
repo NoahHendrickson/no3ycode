@@ -154,8 +154,7 @@ describe("fork guard: fork-split-threads", () => {
     // An open pair is one item: its row paints the open fill and its cards leave it alone.
     expect(sidebar).toContain("active={pairOpen}");
     expect(sidebar).toContain("onOpenSplitPair: pairOpen,");
-    expect(sidebar).toContain("const onOpenGroup = props.onOpenSplitPair === true ||");
-    expect(sidebar).toContain("onOpenPair: onOpenGroup,");
+    expect(sidebar).toContain("onOpenPair: props.onOpenSplitPair === true,");
     // The docked thread's card marks it beside the pin glyph, ahead of the status mark.
     expect(sidebar).toContain("const docked = useThreadDocked(threadRef);");
     expect(sidebar).toMatch(
