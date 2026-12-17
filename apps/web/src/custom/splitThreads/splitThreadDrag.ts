@@ -633,16 +633,69 @@ function watchPress(source: HTMLElement, threadKey: string, press: PointerEvent)
   );
 }
 
+// Portaled menus still bubble through the row. Its own controls handle their presses too.
+export function isSplitDragSurface({ currentTarget, target }: ReactPointerEvent<HTMLElement>) {
+  return (
+    target instanceof Element && currentTarget.contains(target) && !target.closest(CONTROL_SELECTOR)
+  );
+}
+
+/** The Projects sensor owns the whole press. Borrow the split preview only outside its section. */
+export function projectSplitDrag(
+  press: Event,
+  threadKey: string,
+  setSplitting: (value: boolean) => void,
+) {
+  if (
+    !(press instanceof PointerEvent) ||
+    press.pointerType !== "mouse" ||
+    !(press.target instanceof Element)
+  ) {
+    return null;
+  }
+  const source = press.target.closest<HTMLElement>(`[${ITEM_ATTRIBUTE}]`);
+  const section = source?.closest("[data-fork-sprints-row]");
+  if (!source || !section) return null;
+  let drag: Drag | null = null;
+  const reset = () => {
+    if (!drag) return;
+    endDrag(drag);
+    drag = null;
+    setSplitting(false);
+  };
+  const move = (point: Drag["pointer"]) => {
+    const { left, right, top, bottom } = section.getBoundingClientRect();
+    if (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom) {
+      reset();
+      return false;
+    }
+    if (!drag) {
+      drag = pickUp(source, threadKey, press);
+      setSplitting(true);
+    }
+    drag.pointer = point;
+    return true;
+  };
+  return {
+    move,
+    reset,
+    release(point: Drag["pointer"]) {
+      if (!move(point) || !drag) return false;
+      drop(drag);
+      drag = null;
+      setSplitting(false);
+      return true;
+    },
+  };
+}
+
 export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) {
   return {
     [ITEM_ATTRIBUTE]: threadKey,
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => {
       // Control-click is the context menu on a Mac.
       if (!enabled || event.pointerType !== "mouse" || event.button !== 0 || event.ctrlKey) return;
-      const { target } = event;
-      // The row's menus and tooltips are portaled, but their presses still bubble here.
-      if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
-      if (target.closest(CONTROL_SELECTOR) || target.closest("[data-fork-sprint-reorder]")) return;
+      if (!isSplitDragSurface(event)) return;
       watchPress(event.currentTarget, threadKey, event.nativeEvent);
     },
   };

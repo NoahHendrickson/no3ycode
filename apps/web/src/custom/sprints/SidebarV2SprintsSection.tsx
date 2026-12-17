@@ -3,7 +3,7 @@
  * section header folds it (SidebarV2ListSection). Its cards are ordinary thread cards, its
  * children.
  */
-import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { closestCenter, DndContext, pointerWithin, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
   SortableContext,
@@ -13,8 +13,9 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
+import { SidebarPointerSensor } from "~/components/Sidebar.pointer";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import {
@@ -28,6 +29,7 @@ import {
   MenuSeparator,
 } from "~/components/ui/menu";
 
+import { projectSplitDrag } from "../splitThreads/splitThreadDrag";
 import { SidebarChromeButton, SidebarChromeRadioItem } from "../SidebarChromeButton";
 import {
   moveSidebarSprint,
@@ -175,7 +177,21 @@ export function SidebarV2SprintsSection(props: {
   readonly children: ReactNode;
 }) {
   const { shownSprints, sort, reorder, renderFilter } = props.view;
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const split = useRef<ReturnType<typeof projectSplitDrag>>(null);
+  const [splitting, setSplitting] = useState(false);
+  const sensors = useSensors(
+    useSensor(SidebarPointerSensor, {
+      distance: 6,
+      commitReleasePosition: true,
+      onAttach: () => {},
+      onMove: (point) => split.current?.move(point) ?? false,
+      onDrop: (point) => split.current?.release(point) ?? false,
+      onFinish: () => {
+        split.current?.reset();
+        split.current = null;
+      },
+    }),
+  );
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
@@ -195,7 +211,17 @@ export function SidebarV2SprintsSection(props: {
     >
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        onDragStart={({ activatorEvent, active }) => {
+          if (!props.grid)
+            split.current = projectSplitDrag(activatorEvent, String(active.id), setSplitting);
+        }}
+        autoScroll={!splitting}
+        collisionDetection={(args) => {
+          if (splitting) return [];
+          // An expanded project's centre may be several rows below its handle.
+          const hit = pointerWithin(args);
+          return hit.length ? hit : closestCenter(args);
+        }}
         modifiers={
           props.grid
             ? [restrictToFirstScrollableAncestor]

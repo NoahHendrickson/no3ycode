@@ -864,6 +864,13 @@ Ship search
     // section picks its active card. The nested list also receives only checked projects.
     const section = readSibling("../custom/sprints/SidebarV2SprintsSection.tsx");
     expect(section).toContain("Show in sidebar");
+    // The row owns reordering, and the split preview takes over outside Projects.
+    expect(sidebar).toMatch(
+      /data-thread-item=\{threadKey\}[^]*?isSplitDragSurface\(event\)[^]*?dragListeners\?\.onPointerDown[^]*?data-testid="sidebar-row-card"/u,
+    );
+    expect(section).toContain("projectSplitDrag(");
+    expect(section).toContain("if (splitting) return [];");
+    expect(section).toContain("pointerWithin(args)");
     expect(sidebar).toContain("Show threads");
     expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
     expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);
