@@ -11,7 +11,10 @@ import { readThreadShell } from "~/state/entities";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { SprintPullRequestFilter } from "./sprintPullRequestList";
+import {
+  EMPTY_SPRINT_PULL_REQUESTS_VIEW,
+  type SprintPullRequestsView,
+} from "@t3tools/client-runtime/fork-sprint-pull-request-list";
 
 export type SprintChildView = "full" | "split";
 
@@ -62,24 +65,6 @@ export function setSprintPanelTab(sprintKey: string, tab: SprintPanelTab): void 
 export function useSprintPanelTab(sprintKey: string): SprintPanelTab {
   return useSprintPanelTabStore((state) => state.bySprintKey[sprintKey]) ?? "threads";
 }
-
-/** What a sprint's Pull requests tab is searched and narrowed to, and its folded sections. For the
-    session only, so a filter never hides PRs after a restart. */
-export interface SprintPullRequestsView extends SprintPullRequestFilter {
-  readonly folded: ReadonlyArray<string>;
-}
-
-/** Clearing writes this, so the folded sections stay folded. */
-export const EMPTY_SPRINT_PULL_REQUEST_FILTER: SprintPullRequestFilter = {
-  query: "",
-  statuses: [],
-  areas: [],
-};
-
-const EMPTY_SPRINT_PULL_REQUESTS_VIEW: SprintPullRequestsView = {
-  ...EMPTY_SPRINT_PULL_REQUEST_FILTER,
-  folded: [],
-};
 
 const useSprintPullRequestsViewStore = create<{
   readonly bySprintKey: Readonly<Record<string, SprintPullRequestsView>>;

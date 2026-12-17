@@ -62,6 +62,11 @@ describe("no3y-sprint-threads-sheet", () => {
       /const modelMark =[\s\S]*?no3yModelLabel\(thread.modelSelection.model\)[\s\S]*?variant === "projectChild" \?\s*\(?\s*modelMark[\s\S]*?"No folder"/u,
     );
     expect(sheet).toContain("useNo3yHostChildren(");
+    expect(sheet).toContain("useHostPullRequestsPane(");
+    const prs = read("../../../mobile/fork/No3yHostPullRequests.tsx");
+    expect(prs).toContain("sprintPullRequests(threads, { environmentId, threadId })");
+    expect(prs).toContain("sprintPullRequestSections(");
+    expect(prs).toContain("<RowPullRequestChip");
     expect(sheet).toContain("useNo3yHostFamily(environmentId, threadId, true);");
     const hostHook = read("../../../mobile/fork/useNo3yThreadHost.ts");
     expect(hostHook).toMatch(/environmentThreadShells\.quietThreadShellsAtom/u);
