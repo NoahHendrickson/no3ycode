@@ -48,7 +48,10 @@ import {
 import { ListFilterIcon, StructureFolderIcon } from "../icons/lucide-hugeicons";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
-import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
+import {
+  sidebarV2ProjectSectionCollision,
+  useSidebarV2CollapsedKeys,
+} from "../sidebarV2ProjectGrouping";
 import type {
   SidebarV2SectionMarkReadSlot,
   SidebarV2SectionTrailing,
@@ -262,7 +265,8 @@ export function SidebarV2SprintsSection(props: {
         autoScroll={!splitting}
         collisionDetection={(args) => {
           if (splitting) return [];
-          // An expanded project's centre may be several rows below its handle.
+          // The gap below an expanded group belongs to that group, right up to the next header.
+          if (!props.grid) return sidebarV2ProjectSectionCollision(args);
           const hit = pointerWithin(args);
           return hit.length ? hit : closestCenter(args);
         }}

@@ -633,6 +633,16 @@ export function watchSplitPress(
         document.body.append(grip);
         grip.setPointerCapture(press.pointerId);
         sort?.start();
+        // Edge scrolling can bring the sortable list back under a stationary pointer.
+        if (sort) {
+          source.closest('[data-slot="scroll-area-viewport"]')?.addEventListener(
+            "scroll",
+            () => {
+              if (drag) move(drag.pointer);
+            },
+            { signal: abort.signal },
+          );
+        }
       }
       move({ x: event.clientX, y: event.clientY });
     },

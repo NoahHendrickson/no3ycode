@@ -868,7 +868,7 @@ Ship search
     expect(section).toContain("isSplitDragSurface(event)");
     expect(section).toContain("watchSplitPress(");
     expect(section).toContain("if (splitting) return [];");
-    expect(section).toContain("pointerWithin(args)");
+    expect(section).toContain("sidebarV2ProjectSectionCollision(args)");
     expect(sidebar).toContain("Show threads");
     expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
     expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);
