@@ -18,12 +18,7 @@ import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import type { MenuAction } from "@react-native-menu/menu";
-import {
-  StackActions,
-  useNavigation,
-  useRoute,
-  type StaticScreenProps,
-} from "@react-navigation/native";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
   HOST_CHILD_GROUP_LABELS,
   HOST_CHILD_SORT_LABELS,
@@ -76,11 +71,15 @@ import { No3yThreadRow } from "./No3yThreadRow";
 import {
   useNo3yHostChildren,
   useNo3yHostFamily,
-  useNo3yHostKind,
   useNo3yHostSectionFolds,
 } from "./useNo3yThreadHost";
 
-const PROJECT_VIEWS = ["Threads", "PRs", "Notes"] as const;
+const PROJECT_VIEWS = [
+  { id: "threads", label: "Threads" },
+  { id: "pullRequests", label: "PRs" },
+  { id: "notes", label: "Notes" },
+] as const;
+type ProjectView = (typeof PROJECT_VIEWS)[number]["id"];
 
 type HostSheetListItem =
   | {
@@ -176,24 +175,52 @@ function filterMenu(input: {
   return { actions, handlers };
 }
 
-export function No3yHostThreadsSheet({
+type HostThreadsProps = StaticScreenProps<{
+  readonly environmentId: string;
+  readonly threadId: string;
+}>;
+
+export function No3yProjectThreadsPage({ route }: HostThreadsProps) {
+  return <No3yHostThreadsList route={route} presentation="page" />;
+}
+
+export function No3yHostThreadsSheet({ route }: HostThreadsProps) {
+  return <No3yHostThreadsList route={route} presentation="sheet" />;
+}
+
+function No3yHostThreadsList({
   route,
-}: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }>) {
+  presentation,
+}: HostThreadsProps & { readonly presentation: "page" | "sheet" }) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const page = useRoute().name === "No3yProjectThreads";
   const trayInset = useNo3yTrayRestingInset();
-  const bottom = page ? trayInset : Math.max(insets.bottom, 18);
+  const { project, top, bottom, onBack, dismiss } =
+    presentation === "page"
+      ? {
+          project: true,
+          top: insets.top,
+          bottom: trayInset,
+          onBack: navigation.goBack,
+          dismiss: undefined,
+        }
+      : {
+          project: false,
+          top: 11,
+          bottom: Math.max(insets.bottom, 18),
+          onBack: undefined,
+          dismiss: navigation.goBack,
+        };
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const threadId = ThreadId.make(route.params.threadId);
-  const kind = useNo3yHostKind({ environmentId, threadId });
   const [editingModels, setEditingModels] = useState(false);
   const canRead = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const canWrite = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
-  const host = useThreadShell(kind === "sprint" ? scopeThreadRef(environmentId, threadId) : null);
-  const canEditModels = canRead && canWrite && host?.worktreePath != null;
+  const host = useThreadShell(project ? scopeThreadRef(environmentId, threadId) : null);
+  const canEditModels =
+    canRead && canWrite && host?.archivedAt === null && host.worktreePath != null;
   const familyRead = useAtomValue(
     threadFamilies.familyAtom(environmentId, threadId),
     threadFamilyRead,
@@ -218,7 +245,7 @@ export function No3yHostThreadsSheet({
   const listRef = useRef<LegendListRef>(null);
   const sheetScrollGesture = useNativeGesture();
 
-  const [projectView, setProjectView] = useState<(typeof PROJECT_VIEWS)[number]>("Threads");
+  const [activeView, setActiveView] = useState<ProjectView>("threads");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<No3yHostStatusFilter>("all");
@@ -246,12 +273,11 @@ export function No3yHostThreadsSheet({
     projectId: activeProjectId,
   });
   const items: HostSheetListItem[] = [];
-  const sections =
-    kind === "sprint"
-      ? [...groups].sort(
-          (a, b) => PROJECT_GROUP_ORDER.indexOf(a.key) - PROJECT_GROUP_ORDER.indexOf(b.key),
-        )
-      : groups;
+  const sections = project
+    ? [...groups].sort(
+        (a, b) => PROJECT_GROUP_ORDER.indexOf(a.key) - PROJECT_GROUP_ORDER.indexOf(b.key),
+      )
+    : groups;
   sections.forEach((group, index) => {
     const collapsed = folds.folded(group.key);
     items.push({
@@ -274,7 +300,8 @@ export function No3yHostThreadsSheet({
       }
     }
   });
-  const activeView = kind === "sprint" ? projectView : "Threads";
+  const activeLabel =
+    PROJECT_VIEWS.find((view) => view.id === activeView)?.label ?? PROJECT_VIEWS[0].label;
 
   const { swipeEnabled, swipeRowActivation, activateVisibleRows, listHandlers } =
     useNo3ySwipeRowActivation({
@@ -285,7 +312,7 @@ export function No3yHostThreadsSheet({
 
   const openThread = (params: ReactNavigation.RootParamList["Thread"]) => {
     startOpeningDetail({ name: "Thread", params });
-    if (!page) navigation.goBack();
+    dismiss?.();
     navigation.dispatch(StackActions.push("Thread", params));
   };
   const openChild = (thread: EnvironmentThreadShell) =>
@@ -309,7 +336,7 @@ export function No3yHostThreadsSheet({
   };
 
   const menu = filterMenu({
-    project: kind === "sprint",
+    project,
     status,
     projectId: activeProjectId,
     projects: childProjects,
@@ -324,7 +351,7 @@ export function No3yHostThreadsSheet({
     setSearching(false);
   };
 
-  const titleStyle = { fontSize: 20, color: palette.foreground };
+  const titleStyle = { ...NO3Y_FONT.medium, fontSize: 20, color: palette.foreground };
   const header = (
     <View
       style={{
@@ -335,12 +362,12 @@ export function No3yHostThreadsSheet({
         gap: 8,
       }}
     >
-      {page ? (
+      {onBack ? (
         <No3yCircleButton
           palette={palette}
           accessibilityLabel="Back"
           icon={ArrowLeft01Icon}
-          onPress={() => navigation.goBack()}
+          onPress={onBack}
         />
       ) : null}
       {searching ? (
@@ -377,20 +404,20 @@ export function No3yHostThreadsSheet({
             }}
           />
         </View>
-      ) : kind === "sprint" ? (
+      ) : project ? (
         <View style={{ flex: 1, alignItems: "flex-start", paddingLeft: 4 }}>
           <Menu
             accessible
             accessibilityRole="button"
-            accessibilityLabel={activeView}
-            actions={PROJECT_VIEWS.map((title) => ({
-              id: title,
-              title,
-              state: title === activeView ? "on" : "off",
+            accessibilityLabel={`Switch project view, ${activeLabel}`}
+            actions={PROJECT_VIEWS.map(({ id, label }) => ({
+              id,
+              title: label,
+              state: id === activeView ? "on" : "off",
             }))}
             onPressAction={({ nativeEvent }) => {
-              const view = PROJECT_VIEWS.find((title) => title === nativeEvent.event);
-              if (view) setProjectView(view);
+              const view = PROJECT_VIEWS.find(({ id }) => id === nativeEvent.event);
+              if (view) setActiveView(view.id);
             }}
           >
             <View
@@ -401,8 +428,8 @@ export function No3yHostThreadsSheet({
                 gap: 8,
               }}
             >
-              <Text numberOfLines={1} style={{ ...titleStyle, fontWeight: "600", flexShrink: 1 }}>
-                {activeView}
+              <Text numberOfLines={1} style={{ ...titleStyle, flexShrink: 1 }}>
+                {activeLabel}
               </Text>
               <SymbolView
                 name={{ ios: "chevron.up.chevron.down", android: "keyboard_arrow_down" }}
@@ -417,12 +444,12 @@ export function No3yHostThreadsSheet({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
-          style={{ ...titleStyle, ...NO3Y_FONT.medium, flex: 1, paddingLeft: 4 }}
+          style={{ ...titleStyle, flex: 1, paddingLeft: 4 }}
         >
           Threads
         </Text>
       )}
-      {activeView === "Threads" ? (
+      {activeView === "threads" ? (
         <>
           {!searching && canEditModels ? (
             <No3yCircleButton
@@ -467,13 +494,11 @@ export function No3yHostThreadsSheet({
     if (item.type === "section") {
       return (
         <No3ySectionLabel
-          label={
-            (kind === "sprint" ? PROJECT_GROUP_LABELS : HOST_CHILD_GROUP_LABELS)[item.groupKey]
-          }
+          label={(project ? PROJECT_GROUP_LABELS : HOST_CHILD_GROUP_LABELS)[item.groupKey]}
           count={item.count}
           unit="thread"
           isFirst={item.isFirst}
-          inProjectSheet={kind === "sprint"}
+          inProjectSheet={project}
           collapsed={item.collapsed}
           onPress={() => folds.toggle(item.groupKey)}
         />
@@ -485,7 +510,7 @@ export function No3yHostThreadsSheet({
     return (
       <No3yThreadRow
         thread={thread}
-        variant={kind === "sprint" ? "projectChild" : "child"}
+        variant={project ? "projectChild" : "child"}
         statusKind={statusKind}
         statusSection={item.groupKey === "working" ? "working" : undefined}
         selected={false}
@@ -546,7 +571,7 @@ export function No3yHostThreadsSheet({
   };
 
   const emptyMessage =
-    activeView !== "Threads"
+    activeView !== "threads"
       ? "Not on the phone yet. Open this project on your Mac."
       : all.length > 0
         ? "No threads match."
@@ -554,35 +579,26 @@ export function No3yHostThreadsSheet({
           ? "Loading threads…"
           : familyRead === "failed"
             ? "Could not load these threads."
-            : kind === "coordinator"
+            : !project
               ? "This coordinator has not delegated any work."
               : "This project has not started any threads.";
 
   if (editingModels && canEditModels && host?.worktreePath)
     return (
-      <View
-        style={{
-          flex: 1,
-          paddingTop: page ? insets.top : 0,
-          // The embedded picker already pads its list and service-tier footer for the safe area.
-          paddingBottom: Math.max(0, bottom - insets.bottom),
-          backgroundColor: palette.stageBackground,
-        }}
-      >
-        <No3yModelPool
-          host={host}
-          cwd={host.worktreePath}
-          palette={palette}
-          now={nowMs}
-          onClose={() => setEditingModels(false)}
-        />
-      </View>
+      <No3yModelPool
+        host={host}
+        cwd={host.worktreePath}
+        palette={palette}
+        now={nowMs}
+        bottomInset={bottom}
+        onClose={() => setEditingModels(false)}
+      />
     );
   return (
     // Match the opaque background behind each row's swipe actions.
     <View collapsable={false} style={{ flex: 1, backgroundColor: palette.stageBackground }}>
-      <View style={{ paddingTop: page ? insets.top : 11 }}>{header}</View>
-      {activeView !== "Threads" ? (
+      <View style={{ paddingTop: top }}>{header}</View>
+      {activeView !== "threads" ? (
         <View style={{ flex: 1, paddingBottom: bottom + 18 }}>
           <Quiet palette={palette}>{emptyMessage}</Quiet>
         </View>

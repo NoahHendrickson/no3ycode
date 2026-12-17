@@ -39,9 +39,8 @@ describe("no3y-home-sprint-tree", () => {
     expect(row).toContain('"Collapse threads"');
     const list = read("fork/No3yThreadsListView.tsx");
     expect(list).toContain("useNo3yCollapsedHostTrees()");
-    expect(list).toContain(
-      'isSprintThread(host.source) ? "No3yProjectThreads" : "No3yHostThreads"',
-    );
+    expect(list).toContain("no3yHostKind(host)");
+    expect(list).toContain("StackActions.push(no3yHostThreadsRoute(");
   });
 
   it("keeps the turned-down hosts in device preferences", () => {
