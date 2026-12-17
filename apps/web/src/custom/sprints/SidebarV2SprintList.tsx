@@ -41,6 +41,7 @@ import { sidebarThreadActions } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadModel } from "../forkThreadModel";
 import {
+  PROJECT_GROUP_SURFACE,
   PROJECT_ROW_OFFSET,
   THREAD_TITLE_TYPE,
   threadCardRecedeStatus,
@@ -296,7 +297,6 @@ function SprintWithThreads(
     !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
   const { onToggle } = props;
   const childrenVisible = !collapsed && rows.length > 0;
-  const groupActive = childrenVisible && props.activeProjectKey === key;
   const header = props.renderSprint(sprint, {
     dragListeners: listeners,
     tile: (
@@ -333,7 +333,7 @@ function SprintWithThreads(
         className={cn(
           "flex flex-col",
           SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-          groupActive && "-m-0.5 rounded-2xl bg-sidebar-foreground/3 p-0.5",
+          childrenVisible && props.activeProjectKey === key && PROJECT_GROUP_SURFACE,
         )}
       >
         {header}

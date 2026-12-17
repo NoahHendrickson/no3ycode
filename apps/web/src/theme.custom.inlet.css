@@ -513,6 +513,10 @@
   border-radius: var(--fork-inlet-row-radius) 0 0 var(--fork-inlet-row-radius);
 }
 
+:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"] li[data-fork-sprint-group] > ul {
+  border-radius: calc(var(--fork-inlet-row-radius) + var(--spacing) * 0.5);
+}
+
 /* A group joins the panel along its full height. */
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
@@ -557,6 +561,12 @@
       [data-sidebar-version="v2"]
       [data-slot="sidebar-group"]:is([data-fork-chrome-rows], [data-fork-projects-row]) {
       padding-inline-end: var(--fork-inlet-margin);
+    }
+
+    /* The project wash stops where the open row joins the panel. */
+    & li[data-fork-sprint-group] > ul {
+      margin-inline-end: 0;
+      padding-inline-end: 0;
     }
 
     /* The open row's item. content-visibility: auto implies paint containment,

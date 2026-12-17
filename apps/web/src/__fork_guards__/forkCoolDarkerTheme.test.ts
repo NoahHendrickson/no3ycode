@@ -110,7 +110,7 @@ describe("fork guard: fork-cool-darker-theme", () => {
     // The plain Flat Glass card is the default (owner, 2026-12-09).
     const list = [
       `${MARKER}[data-fork-glass-selected-card="on"].dark[${FORK_THEME_ATTRIBUTE}="${COOL_DARKER_THEME}"]`,
-      ":is([data-fork-thread-list], [data-fork-sprint-group])",
+      ":is([data-fork-thread-list], [data-fork-sprints-row])",
     ];
     // The cards round with it, all but slim shelf rows.
     expect(ruleBodyFor(themeRules, [...list, `li[data-fork-thread-shape="shelf"]`])).toContain(

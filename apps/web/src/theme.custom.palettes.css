@@ -225,7 +225,6 @@
       [data-fork-thread-row],
       [data-fork-chrome-row],
       [data-fork-coordinator-tree],
-      li[data-fork-sprint-group] > ul,
       li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
@@ -278,6 +277,19 @@
   & [data-slot="command-item"],
   & [data-fork-model-picker="list"] > label {
     border-radius: var(--fork-flat-radius);
+  }
+
+  /* The project tile has a larger corner than its children. 3D Glass rounds both alike. */
+  & li[data-fork-sprint-group] > ul {
+    --fork-group-top-radius: calc(
+      var(--fork-thread-radius, var(--radius-2xl)) + var(--spacing) * 0.5
+    );
+    --fork-group-bottom-radius: calc(
+      var(--fork-thread-radius, var(--fork-flat-radius)) + var(--spacing) * 0.5
+    );
+    border-radius: var(--fork-group-top-radius) var(--fork-group-top-radius)
+      var(--fork-group-bottom-radius) var(--fork-group-bottom-radius);
+    corner-shape: var(--fork-thread-corner, superellipse(1.6));
   }
 
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
@@ -521,7 +533,7 @@
    Keyed on the row's own hook: a card fading out of the list drops data-thread-item. The shadow
    list carries Tailwind's ring variables so focus and file-drag rings still draw. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"].dark[data-fork-theme="cool-darker"]
-  :is([data-fork-thread-list], [data-fork-sprint-group]) {
+  :is([data-fork-thread-list], [data-fork-sprints-row]) {
   --fork-thread-radius: var(--radius-3xl);
   --fork-thread-corner: round;
 
@@ -612,7 +624,7 @@
 /* Figma's 6% white fill, the docked panel's selected step under window vibrancy. An open split
    pair already fills both its cards. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-selected-card="on"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
-  :is([data-fork-thread-list], [data-fork-sprint-group])
+  :is([data-fork-thread-list], [data-fork-sprints-row])
   [data-fork-thread-row][aria-current="page"]:not(li[data-fork-split-pair][data-active] *) {
   background-color: var(--sidebar-row-selected);
 }
