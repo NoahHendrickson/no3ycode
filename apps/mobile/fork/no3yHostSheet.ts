@@ -39,7 +39,11 @@ export const NO3Y_HOST_ICONS: Readonly<Record<No3yHostKind, HugeIconData>> = {
   coordinator: FORK_COORDINATOR_GLYPH,
 };
 
-/** A thread whose conversation owns a Threads sheet: a sprint, or a coordinator. */
+export function no3yHostThreadsRoute(kind: No3yHostKind) {
+  return kind === "sprint" ? "No3yProjectThreads" : "No3yHostThreads";
+}
+
+/** A thread whose conversation owns a Threads list: a sprint, or a coordinator. */
 export function no3yHostKind(
   shell: Pick<EnvironmentThreadShell, "lineage" | "archivedAt"> & {
     readonly source: Pick<EnvironmentThreadShell["source"], "tags" | "delegatedFrom">;
