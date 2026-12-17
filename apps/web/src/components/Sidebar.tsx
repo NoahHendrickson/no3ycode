@@ -554,7 +554,6 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
 import { SidebarSplitPairRow } from "~/custom/splitThreads/SidebarSplitPairRow";
 import {
-  isSplitDragSurface,
   splitThreadDragSourceProps,
   useSplitDropList,
 } from "~/custom/splitThreads/splitThreadDrag";
@@ -1811,20 +1810,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
   const hideTitleMark = props.hideProjectMark === true && !coordinatorTile;
   /* fork:end fork-coordinator-threads */
-  const tile =
+  const sprintTile =
     props.sprintList?.tile ??
     (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
-  const sprintTile =
-    tile && dragListeners ? (
-      <Tooltip>
-        <TooltipTrigger render={<span className="flex shrink-0 cursor-grab" />}>
-          {tile}
-        </TooltipTrigger>
-        <TooltipPopup side="top">{m(msg("Drag to reorder"))}</TooltipPopup>
-      </Tooltip>
-    ) : (
-      tile
-    );
   const canDragToSplit = !isRenaming && !props.isPinned && !dragListeners;
   const showCardStatus =
     sprintTile === null || (!props.sprintList?.childrenVisible && topStatus !== null);
@@ -2128,14 +2116,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           : undefined
       }
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-      {...(sprintTile === null
-        ? dragListeners
-        : {
-            onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-              if (!event.ctrlKey && isSplitDragSurface(event))
-                dragListeners?.onPointerDown?.(event);
-            },
-          })}
+      {...dragListeners}
       /* fork:end fork-sprints */
       {...(fileDropHandlers ?? {})}
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads

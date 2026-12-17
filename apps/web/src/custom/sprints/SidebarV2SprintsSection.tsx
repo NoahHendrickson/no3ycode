@@ -3,7 +3,15 @@
  * section header folds it (SidebarV2ListSection). Its cards are ordinary thread cards, its
  * children.
  */
-import { closestCenter, DndContext, pointerWithin, useSensor, useSensors } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  pointerWithin,
+  PointerSensor,
+  type SensorProps,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
   SortableContext,
@@ -13,9 +21,9 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 
-import { SidebarPointerSensor } from "~/components/Sidebar.pointer";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import {
@@ -29,7 +37,7 @@ import {
   MenuSeparator,
 } from "~/components/ui/menu";
 
-import { projectSplitDrag } from "../splitThreads/splitThreadDrag";
+import { isSplitDragSurface, watchSplitPress } from "../splitThreads/splitThreadDrag";
 import { SidebarChromeButton, SidebarChromeRadioItem } from "../SidebarChromeButton";
 import {
   moveSidebarSprint,
@@ -167,6 +175,55 @@ function SprintFilterMenu(props: {
   );
 }
 
+const DRAG_DISTANCE = 6;
+
+class ProjectCardSensor {
+  static activators = [
+    {
+      eventName: "onPointerDown" as const,
+      handler: (event: ReactPointerEvent<HTMLElement>) =>
+        event.isPrimary && event.button === 0 && !event.ctrlKey && isSplitDragSurface(event),
+    },
+  ];
+  autoScrollEnabled = true;
+
+  constructor(props: SensorProps<{ onSplitChange: (splitting: boolean) => void }>) {
+    const press = props.event as PointerEvent;
+    const row = (press.target as Element).closest<HTMLElement>("[data-thread-item]");
+    const section = row?.closest("[data-fork-sprints-row]");
+    if (!row || !section) {
+      props.onCancel();
+      return;
+    }
+    const start = { x: press.clientX, y: press.clientY };
+    props.onPending(props.active, { distance: DRAG_DISTANCE }, start);
+    watchSplitPress(row, String(props.active), press, {
+      distance: DRAG_DISTANCE,
+      start: () => props.onStart(start),
+      abort() {
+        props.onAbort(props.active);
+        props.onCancel();
+      },
+      move(point) {
+        const { left, right, top, bottom } = section.getBoundingClientRect();
+        const outside =
+          press.pointerType === "mouse" &&
+          (point.x < left || point.x > right || point.y < top || point.y > bottom);
+        props.options.onSplitChange(outside);
+        if (!outside) props.onMove(point);
+        return !outside;
+      },
+      finish(point) {
+        props.options.onSplitChange(false);
+        if (!point) return props.onCancel();
+        // A quick release can beat the last pointermove commit.
+        flushSync(() => props.onMove(point));
+        props.onEnd();
+      },
+    });
+  }
+}
+
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
@@ -177,21 +234,12 @@ export function SidebarV2SprintsSection(props: {
   readonly children: ReactNode;
 }) {
   const { shownSprints, sort, reorder, renderFilter } = props.view;
-  const split = useRef<ReturnType<typeof projectSplitDrag>>(null);
   const [splitting, setSplitting] = useState(false);
-  const sensors = useSensors(
-    useSensor(SidebarPointerSensor, {
-      distance: 6,
-      commitReleasePosition: true,
-      onAttach: () => {},
-      onMove: (point) => split.current?.move(point) ?? false,
-      onDrop: (point) => split.current?.release(point) ?? false,
-      onFinish: () => {
-        split.current?.reset();
-        split.current = null;
-      },
-    }),
-  );
+  const listSensor = useSensor(ProjectCardSensor, { onSplitChange: setSplitting });
+  const gridSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: DRAG_DISTANCE },
+  });
+  const sensors = useSensors(props.grid ? gridSensor : listSensor);
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
@@ -211,10 +259,6 @@ export function SidebarV2SprintsSection(props: {
     >
       <DndContext
         sensors={sensors}
-        onDragStart={({ activatorEvent, active }) => {
-          if (!props.grid)
-            split.current = projectSplitDrag(activatorEvent, String(active.id), setSplitting);
-        }}
         autoScroll={!splitting}
         collisionDetection={(args) => {
           if (splitting) return [];

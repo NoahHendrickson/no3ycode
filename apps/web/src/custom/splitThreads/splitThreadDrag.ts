@@ -442,12 +442,11 @@ function copyCard(source: HTMLElement) {
   return { carried, card, hint };
 }
 
-function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent, origin?: Box): Drag {
+function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent, home: Box): Drag {
   if (active) endDrag(active);
   finishSplitMorph();
   // The press focused the row; an Escape would make that focus visible and open its hover card.
   if (source.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-  const home = origin ?? boxOf(cardOf(source));
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = { x: press.clientX, y: press.clientY };
   const drag: Drag = {
@@ -572,62 +571,92 @@ function swallowClick() {
   );
 }
 
-function watchPress(source: HTMLElement, threadKey: string, press: PointerEvent) {
+interface DragSort {
+  readonly distance: number;
+  readonly start: () => void;
+  readonly abort: () => void;
+  /** Return true while sorting owns the pointer. */
+  readonly move: (point: Drag["pointer"]) => boolean;
+  readonly finish: (dropPoint: Drag["pointer"] | null) => void;
+}
+
+export function watchSplitPress(
+  source: HTMLElement,
+  threadKey: string,
+  press: PointerEvent,
+  sort?: DragSort,
+) {
   const abort = new AbortController();
   const options = { capture: true, signal: abort.signal };
+  let home: Box | null = null;
   let drag: Drag | null = null;
-  // Holds the pointer, so nothing under it hovers and frames pass moves on, and the cursor: set
-  // on the root, either would restyle the page.
+  // Capture on a grip so nothing underneath hovers and frames pass moves on.
   const grip = document.createElement("div");
   grip.setAttribute(GRIP_ATTRIBUTE, "");
-  const release = (finish: (drag: Drag) => void) => {
+  const move = (point: Drag["pointer"]) => {
+    if (!home) return;
+    if (sort?.move(point)) {
+      if (drag) endDrag(drag);
+      drag = null;
+      return;
+    }
+    drag ??= pickUp(source, threadKey, press, home);
+    drag.pointer = point;
+  };
+  const release = (point: Drag["pointer"] | null) => {
     abort.abort();
     grip.remove();
-    if (drag === null || drag !== active) return;
+    if (!home) {
+      sort?.abort();
+      return;
+    }
     swallowClick();
-    finish(drag);
+    if (point) move(point);
+    sort?.finish(drag ? null : point);
+    if (drag && drag === active) {
+      if (point) drop(drag);
+      else flyHome(drag);
+    }
   };
+  const cancel = () => release(null);
   window.addEventListener(
     "pointermove",
     (event) => {
       if (event.pointerId !== press.pointerId) return;
       // The button came up where the page could not see it (a native menu, another window).
-      if ((event.buttons & 1) === 0) {
-        release(flyHome);
-        return;
-      }
-      if (drag === null) {
+      if ((event.buttons & 1) === 0) return cancel();
+      if (!home) {
         const travel = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY);
-        if (travel < DRAG_THRESHOLD) return;
-        drag = pickUp(source, threadKey, press);
+        if (sort ? travel <= sort.distance : travel < DRAG_THRESHOLD) return;
+        // Sorting can translate the entire group before the pointer enters a split target.
+        home = boxOf(cardOf(source));
         document.body.append(grip);
         grip.setPointerCapture(press.pointerId);
+        sort?.start();
       }
-      drag.pointer = { x: event.clientX, y: event.clientY };
+      move({ x: event.clientX, y: event.clientY });
     },
     options,
   );
   window.addEventListener(
     "pointerup",
     (event) => {
-      if (event.pointerId !== press.pointerId) return;
-      if (drag) drag.pointer = { x: event.clientX, y: event.clientY };
-      release(drop);
+      if (event.pointerId === press.pointerId) release({ x: event.clientX, y: event.clientY });
     },
     options,
   );
-  window.addEventListener("pointercancel", () => release(flyHome), options);
+  window.addEventListener("pointercancel", cancel, options);
   // Captured, so a control losing focus passes through here too.
-  window.addEventListener("blur", (event) => event.target === window && release(flyHome), options);
+  window.addEventListener("blur", (event) => event.target === window && cancel(), options);
   window.addEventListener("selectstart", (event) => event.preventDefault(), options);
   window.addEventListener("dragstart", (event) => event.preventDefault(), options);
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || drag === null) return;
+      if (event.key !== "Escape" || home === null) return;
       event.preventDefault();
       event.stopPropagation();
-      release(flyHome);
+      cancel();
     },
     options,
   );
@@ -640,57 +669,6 @@ export function isSplitDragSurface({ currentTarget, target }: ReactPointerEvent<
   );
 }
 
-/** The Projects sensor owns the whole press. Borrow the split preview only outside its section. */
-export function projectSplitDrag(
-  press: Event,
-  threadKey: string,
-  setSplitting: (value: boolean) => void,
-) {
-  if (
-    !(press instanceof PointerEvent) ||
-    press.pointerType !== "mouse" ||
-    !(press.target instanceof Element)
-  ) {
-    return null;
-  }
-  const source = press.target.closest<HTMLElement>(`[${ITEM_ATTRIBUTE}]`);
-  const section = source?.closest("[data-fork-sprints-row]");
-  if (!source || !section) return null;
-  // Measure before sorting translates the card or its expanded group away from the press.
-  const home = boxOf(cardOf(source));
-  let drag: Drag | null = null;
-  const reset = () => {
-    if (!drag) return;
-    endDrag(drag);
-    drag = null;
-    setSplitting(false);
-  };
-  const move = (point: Drag["pointer"]) => {
-    const { left, right, top, bottom } = section.getBoundingClientRect();
-    if (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom) {
-      reset();
-      return false;
-    }
-    if (!drag) {
-      drag = pickUp(source, threadKey, press, home);
-      setSplitting(true);
-    }
-    drag.pointer = point;
-    return true;
-  };
-  return {
-    move,
-    reset,
-    release(point: Drag["pointer"]) {
-      if (!move(point) || !drag) return false;
-      drop(drag);
-      drag = null;
-      setSplitting(false);
-      return true;
-    },
-  };
-}
-
 export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) {
   return {
     [ITEM_ATTRIBUTE]: threadKey,
@@ -698,7 +676,7 @@ export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) 
       // Control-click is the context menu on a Mac.
       if (!enabled || event.pointerType !== "mouse" || event.button !== 0 || event.ctrlKey) return;
       if (!isSplitDragSurface(event)) return;
-      watchPress(event.currentTarget, threadKey, event.nativeEvent);
+      watchSplitPress(event.currentTarget, threadKey, event.nativeEvent);
     },
   };
 }
