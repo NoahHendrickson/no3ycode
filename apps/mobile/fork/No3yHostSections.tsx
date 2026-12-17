@@ -368,7 +368,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 node: (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${moreLabel}, open the Threads sheet`}
+                    accessibilityLabel={`${moreLabel}, open Threads`}
                     onPress={() => props.onOpenThreads(thread)}
                     style={({ pressed }) => ({
                       paddingLeft: project ? 8 : BRANCH_INSET,

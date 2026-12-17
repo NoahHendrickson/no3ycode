@@ -10829,9 +10829,9 @@
     attention first, then failing or ready PRs, working threads and unread results, newest first
     within each rank. Coordinators retain their favicon, PR and counts, with up to two branches
     on the connecting line and no ordinary completed previews.
-    "+N more" opens the Threads sheet. The caret and long-press menu fold each host using
-    no3yCollapsedHostTrees in device preferences. Hide previews during preference loading and
-    when showing a search excerpt.
+    "+N more" opens the project Threads page or coordinator sheet. The caret and long-press
+    menu fold each host using no3yCollapsedHostTrees in device preferences. Hide previews
+    during preference loading and when showing a search excerpt.
   tier: 4
   files:
     - apps/mobile/fork/No3yThreadRow.tsx
@@ -11219,10 +11219,11 @@
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
     page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
     the coordinator glyph for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
-    usage, with an amber count of its threads in Needs input. The button opens a native formSheet
-    (0.5 / 0.9 detents, grabber) listing the host's threads (a sprint's bot work, a coordinator's
-    delegated children and subagents). A project lists Attention needed, Working and Completed
-    first, then Ready to merge, Idle and Settled when present. The device remembers section folds
+    usage, with an amber count of its threads in Needs input. The button pushes a project’s Threads
+    page with Back and room for the dock. Coordinators keep their native formSheet
+    (0.5 / 0.9 detents, grabber) listing delegated children and subagents. A project lists
+    Attention needed, Working and Completed first, then Ready to merge, Idle and Settled
+    when present. The device remembers section folds
     per host and machine. Only Settled starts folded. Every project child, including Working,
     uses the normal thread row with status on the right and the provider mark and model
     under the title, without a folder. Keep pins and snooze times visible. Neither project
@@ -11231,9 +11232,10 @@
     time and an optional activity line. No row opens a thread detail stream.
     Search matches titles and branches; one glass menu holds Status, Project (when
     the threads span several) and Sort by. Rows keep the standard swipes and long-press menu (a
-    settled row swipes to un-settle). A tap closes the sheet and pushes the child's full thread
-    screen over the host, so back returns to it. A sprint's sheet carries the Threads · PRs · Notes
-    control; PRs and Notes say they are Mac-only until their step lands. While the sheet is open it
+    settled row swipes to un-settle). Opening a project child pushes it above Threads so Back returns
+    to that list, then to the caller. A coordinator closes its sheet before pushing a child.
+    The project title menu switches between Threads, PRs and Notes. PRs and Notes say they are
+    Mac-only until their step lands. While the list is open it
     holds the host's thread family (threadFamilies.mount), so idle subagents and older settled
     threads the shell leaves out still list. The section, filter and sort rule is the Mac panel's
     own (client-runtime fork-bot-work-roster groupHostChildren / filterHostChildren, which web
@@ -11251,17 +11253,17 @@
     - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
   shadows: []
   watch:
-    # Device-local section toggles for the Threads sheet.
+    # Device-local section toggles for the Threads list.
     - apps/mobile/src/persistence/mobile-preferences.ts
     # The thread bar draws the host glyph and the Threads button.
     - apps/mobile/fork/No3yScreenHeader.tsx
-    # Project and coordinator rows and the project sheet’s tap targets.
+    # Project and coordinator rows and the project page’s tap targets.
     - apps/mobile/fork/No3yStatusSectionHeader.tsx
     - apps/mobile/fork/No3yThreadRow.tsx
     # The shared section rule, effort words and chip cap.
     - packages/client-runtime/src/forkBotWorkRoster.ts
     - packages/client-runtime/src/forkBotDigestLinks.ts
-    # Registers the No3yHostThreads sheet route.
+    # Registers the project page and coordinator sheet.
     - apps/mobile/src/Stack.tsx
     # Passes the thread id to the no3y thread bar.
     - apps/mobile/src/features/threads/ThreadHeader.tsx
@@ -11278,7 +11280,7 @@
     keep the arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
     thinking word, the error of a failed thread, "Archived"), from the shell only. The feed
-    holds the host's thread family (useNo3yHostFamily, shared with the Threads sheet), since the
+    holds the host's thread family (useNo3yHostFamily, shared with the Threads list), since the
     shell leaves out older settled children and idle subagents and their rows would lose their
     thread; under another screen too, or its cards would come apart and back. A tap pushes the thread's full screen. A thread shows once, under the
     latest settled reply about it: a launch under its turn's last reply once that settles (the live

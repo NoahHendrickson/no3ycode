@@ -48,7 +48,7 @@ import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { useNo3yCoordinatorMenuItem } from "./no3yCoordinator";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
-import { NO3Y_HOST_ICONS, type No3yHostKind } from "./no3yHostSheet";
+import { NO3Y_HOST_ICONS, no3yHostThreadsRoute, type No3yHostKind } from "./no3yHostSheet";
 import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
 /** Opens the half-height usage sheet (fork/No3yUsageSheet.tsx), a thread's provider first. */
@@ -369,7 +369,8 @@ export function useNo3yThreadBar(
         ? null
         : {
             ...host,
-            openThreads: () => navigation.dispatch(StackActions.push("No3yHostThreads", hostRef)),
+            openThreads: () =>
+              navigation.dispatch(StackActions.push(no3yHostThreadsRoute(host.kind), hostRef)),
           },
   };
 }

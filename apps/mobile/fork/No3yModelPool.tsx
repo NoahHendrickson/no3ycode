@@ -1,4 +1,4 @@
-/** Ordered defaults in the project's Threads sheet. See .fork/customizations.yaml#fork-model-pool. */
+/** Ordered defaults in the project's Threads page. See .fork/customizations.yaml#fork-model-pool. */
 import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
@@ -28,6 +28,8 @@ import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
@@ -47,14 +49,17 @@ export function No3yModelPool({
   cwd,
   palette,
   now,
+  bottomInset,
   onClose,
 }: {
   readonly host: EnvironmentThreadShell;
   readonly cwd: string;
   readonly palette: FlatGlassPalette;
   readonly now: number;
+  readonly bottomInset: number;
   readonly onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const { environmentId, projectId } = host;
   useAtomMount(limitsAutoRefreshSetAtom(environmentIdsKey([environmentId])));
   const config = useEnvironmentServerConfig(environmentId);
@@ -132,23 +137,27 @@ export function No3yModelPool({
       update(edited);
     };
     return (
-      <ThreadSettingsPickerScreen
-        modelOnly
-        environmentId={environmentId}
-        projectId={projectId}
-        cwd={null}
-        providerGroups={groupByProvider(options)}
-        selectedModel={selected}
-        prompt=""
-        onPromptChange={() => {}}
-        onSelectModel={(opt) => replace(opt.selection)}
-        onUpdateOptionSelections={(options) => {
-          if (selected) replace({ ...selected, options });
-        }}
-        runtimeMode={host.runtimeMode}
-        onUpdateRuntimeMode={() => {}}
-        onClose={() => setEditing(null)}
-      />
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: palette.stageBackground }}>
+        <SafeAreaInsetsContext value={{ ...insets, top: 0, bottom: bottomInset }}>
+          <ThreadSettingsPickerScreen
+            modelOnly
+            environmentId={environmentId}
+            projectId={projectId}
+            cwd={null}
+            providerGroups={groupByProvider(options)}
+            selectedModel={selected}
+            prompt=""
+            onPromptChange={() => {}}
+            onSelectModel={(opt) => replace(opt.selection)}
+            onUpdateOptionSelections={(options) => {
+              if (selected) replace({ ...selected, options });
+            }}
+            runtimeMode={host.runtimeMode}
+            onUpdateRuntimeMode={() => {}}
+            onClose={() => setEditing(null)}
+          />
+        </SafeAreaInsetsContext>
+      </View>
     );
   }
   const providers =
@@ -163,7 +172,7 @@ export function No3yModelPool({
       style={{
         flex: 1,
         backgroundColor: palette.stageBackground,
-        paddingTop: 16,
+        paddingTop: insets.top + 16,
         paddingHorizontal: 16,
       }}
     >
@@ -186,7 +195,9 @@ export function No3yModelPool({
           onPress={() => void save()}
         />
       </View>
-      <ScrollView contentContainerStyle={{ gap: 18, paddingTop: 18, paddingBottom: 50 }}>
+      <ScrollView
+        contentContainerStyle={{ gap: 18, paddingTop: 18, paddingBottom: bottomInset + 18 }}
+      >
         {file === null || file.truncated ? (
           <Text style={meta}>
             {AsyncResult.isFailure(plan) || file?.truncated ? m(copy.readError) : m(copy.loading)}

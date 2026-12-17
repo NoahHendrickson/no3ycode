@@ -4,7 +4,7 @@
  *
  * Pins the iPhone's way into a sprint's or coordinator's threads, which an upstream sync could
  * silently drop: the thread bar gets the open thread's id, draws the host's Threads button, and
- * the root stack registers the sheet that button opens.
+ * the root stack pushes project lists and presents coordinator lists as sheets.
  */
 
 import * as NodeFS from "node:fs";
@@ -26,20 +26,33 @@ describe("no3y-sprint-threads-sheet", () => {
     expect(threadHeader).toMatch(/readonly threadId: ThreadId;/u);
   });
 
-  it("draws a host's Threads button that opens its sheet", () => {
+  it("opens the project page or coordinator sheet from the Threads button", () => {
     expect(screenHeader).toMatch(/useNo3yThreadHost\(/u);
-    expect(screenHeader).toMatch(/StackActions\.push\("No3yHostThreads", hostRef\)/u);
+    expect(screenHeader).toMatch(
+      /StackActions\.push\(\s*no3yHostThreadsRoute\(host\.kind\),\s*hostRef/u,
+    );
     expect(screenHeader).toMatch(/<No3yThreadsButton/u);
   });
 
-  it("registers the sheet as a formSheet with 0.5 and 0.9 detents", () => {
+  it("keeps the project page on the stack when pushing a child and dismisses only the coordinator sheet", () => {
+    expect(stack).toMatch(
+      /No3yProjectThreads: createNativeStackScreen\(\{\s*screen: No3yProjectThreadsPage,\s*options: pageRoute\(\{ header: "none" \}\)/u,
+    );
+    expect(sheet).toContain('presentation="page"');
+    expect(sheet).toContain('presentation="sheet"');
+    expect(sheet).toMatch(/<Menu\s[\s\S]*?chevron\.up\.chevron\.down/u);
+    expect(sheet).not.toContain("<SegmentedControl");
+    expect(sheet).toMatch(
+      /dismiss\?\.\(\);\s*navigation\.dispatch\(StackActions\.push\("Thread",/u,
+    );
+    expect(sheet).toContain('accessibilityLabel="Back"');
     expect(stack).toMatch(
       /No3yHostThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: no3ySheetOptions\(sheetRoute\(\{ detent: 0\.5, maxDetent: 0\.9, header: "none" \}\)\),/u,
     );
   });
 
   it("lists rows from shells, holding the host's family while open", () => {
-    expect(sheet).toContain('variant={kind === "sprint" ? "projectChild" : "child"}');
+    expect(sheet).toContain('variant={project ? "projectChild" : "child"}');
     const row = read("../../../mobile/fork/No3yThreadRow.tsx");
     const coordinatorRow = read("../../../mobile/fork/No3yHostThreadRow.tsx");
     expect(row + coordinatorRow).not.toMatch(/model-reason|ⓘ/u);
