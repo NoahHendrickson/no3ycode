@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { GlassSurface } from "../src/components/ui/GlassSurface";
@@ -329,12 +329,15 @@ function No3yDetailPage({
   readonly height: number;
   readonly children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   const { height: keyboardTranslation } = useReanimatedKeyboardAnimation();
   const clearance = useAnimatedStyle(() => ({
     marginBottom: Math.max(0, height + keyboardTranslation.value),
   }));
   return (
-    <Animated.View style={[{ flex: 1, overflow: "hidden" }, clearance]}>{children}</Animated.View>
+    <Animated.View style={[{ flex: 1, overflow: "hidden" }, clearance]}>
+      <SafeAreaInsetsContext value={{ ...insets, bottom: 0 }}>{children}</SafeAreaInsetsContext>
+    </Animated.View>
   );
 }
 

@@ -103,6 +103,11 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     paddingTop: cardCoverage.value * cardProgress.value,
   }));
   const overlayHeightStyle = useAnimatedStyle(() => ({ height: maxHeight.value }));
+  // Clip the bar at the moving card edge so its Stop button never shows through the glass.
+  const barClipStyle = useAnimatedStyle(() => ({
+    height: Math.max(0, NO3Y_CONTROL_SIZE - cardHeight.value * cardProgress.value),
+    overflow: "hidden",
+  }));
 
   const muted = { fontSize: 14, color: palette.metaInk } as const;
   const progressLabel = questionCount > 1 ? `${activeIndex + 1}/${questionCount}` : null;
@@ -256,7 +261,14 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     <Animated.View
       style={[{ position: "relative" }, Platform.OS === "android" ? androidBoundsStyle : null]}
     >
-      {props.collapsed ? bar : <View style={{ height: NO3Y_CONTROL_SIZE }} />}
+      <View
+        style={{ height: NO3Y_CONTROL_SIZE }}
+        pointerEvents={props.collapsed ? "auto" : "none"}
+        accessibilityElementsHidden={!props.collapsed}
+        importantForAccessibility={props.collapsed ? "auto" : "no-hide-descendants"}
+      >
+        <Animated.View style={barClipStyle}>{bar}</Animated.View>
+      </View>
       <Animated.View
         pointerEvents={props.collapsed ? "none" : "box-none"}
         style={[
