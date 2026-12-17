@@ -270,7 +270,7 @@ Ship search
     expect(list).toContain(
       "const groupActive = childrenVisible && props.activeProjectKey === key;",
     );
-    expect(list).toMatch(/groupActive && "[^"]*bg-sidebar-foreground\/3 [^"]*p-0\.5/);
+    expect(list).toContain('groupActive && "-m-0.5 rounded-2xl bg-sidebar-foreground/3 p-0.5"');
     expect(sidebar).toMatch(/threadRowSurfaceClassName\(\{[^}]*isActive: isCurrent,/);
     expect(list).toMatch(/threadRowSurfaceClassName\(\{\s*isActive: props.active,/);
     expect(sidebar).toMatch(/sidebar-v2-sprint-thread-providers:v1",\s*true/);
