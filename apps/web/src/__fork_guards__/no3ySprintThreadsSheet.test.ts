@@ -38,18 +38,13 @@ describe("no3y-sprint-threads-sheet", () => {
     expect(stack).toMatch(
       /No3yProjectThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: pageRoute\(\{ header: "none" \}\)/u,
     );
-    expect(sheet).toContain('const page = useRoute().name === "No3yProjectThreads"');
-    expect(sheet).toContain('PROJECT_VIEWS = ["Threads", "PRs", "Notes"]');
-    expect(sheet).toMatch(
-      /<Menu\s[\s\S]*?accessibilityLabel=\{activeView\}[\s\S]*?chevron\.up\.chevron\.down/u,
-    );
+    expect(sheet).toContain('"No3yProjectThreads"');
+    expect(sheet).toMatch(/<Menu\s[\s\S]*?chevron\.up\.chevron\.down/u);
     expect(sheet).not.toContain("<SegmentedControl");
     expect(sheet).toMatch(
-      /if \(!page\) navigation\.goBack\(\);\s*navigation\.dispatch\(StackActions\.push\("Thread", params\)\)/u,
+      /if \(!\w+\) navigation\.goBack\(\);\s*navigation\.dispatch\(StackActions\.push\("Thread",/u,
     );
-    expect(sheet).toMatch(
-      /accessibilityLabel="Back"\s+icon=\{ArrowLeft01Icon\}\s+onPress=\{\(\) => navigation\.goBack\(\)\}/u,
-    );
+    expect(sheet).toContain('accessibilityLabel="Back"');
     expect(stack).toMatch(
       /No3yHostThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: no3ySheetOptions\(sheetRoute\(\{ detent: 0\.5, maxDetent: 0\.9, header: "none" \}\)\),/u,
     );

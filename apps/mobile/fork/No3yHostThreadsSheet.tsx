@@ -563,8 +563,9 @@ export function No3yHostThreadsSheet({
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top,
-          paddingBottom: bottom,
+          paddingTop: page ? insets.top : 0,
+          // The embedded picker already pads its list and service-tier footer for the safe area.
+          paddingBottom: Math.max(0, bottom - insets.bottom),
           backgroundColor: palette.stageBackground,
         }}
       >

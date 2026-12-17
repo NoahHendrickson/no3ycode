@@ -473,6 +473,7 @@ describe("selectNo3yNavPeekItems", () => {
 describe("bottom nav route resolution", () => {
   it("maps stack routes to active nav items and hides only on overlays/immersive routes", () => {
     expect(resolveActiveNo3yNavItem([{ name: "Home" }])).toBe("threads");
+    expect(resolveActiveNo3yNavItem([{ name: "No3yProjectThreads" }])).toBe("threads");
     expect(
       resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Thread", params: { threadId: "t1" } }]),
     ).toBe("threads");
