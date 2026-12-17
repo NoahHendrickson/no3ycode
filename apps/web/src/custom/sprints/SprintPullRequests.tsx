@@ -27,23 +27,18 @@ import { ListItem } from "../ListItem";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "../sidebarV2CardAlignment";
 import { SidebarV2StatusSectionHeader } from "../SidebarV2StatusSectionHeader";
 import {
-  EMPTY_SPRINT_PULL_REQUEST_FILTER,
   openInSprintPanel,
   updateSprintPullRequestsView,
   useSprintPullRequestsView,
 } from "./sprintPanelState";
 import {
-  SPRINT_PULL_REQUEST_STATUSES,
-  sprintPullRequestAreaLabel,
-  sprintPullRequestAreas,
+  EMPTY_SPRINT_PULL_REQUEST_FILTER,
+  sprintPullRequestFilters,
+  toggleSprintPullRequestValue,
   sprintPullRequestSections,
   sprintPullRequestTitle,
   sprintPullRequestWaitsOn,
 } from "@t3tools/client-runtime/fork-sprint-pull-request-list";
-
-function toggled<T>(list: ReadonlyArray<T>, value: T): ReadonlyArray<T> {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-}
 
 export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef }) {
   const sprintKey = scopedThreadKey(props.sprintRef);
@@ -71,31 +66,9 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
         <BotPanelFilterMenu
           noun="pull requests"
           testId="sprint-pull-requests-filter"
-          filtered={view.statuses.length > 0 || view.areas.length > 0}
-          onClear={() => updateSprintPullRequestsView(sprintKey, { statuses: [], areas: [] })}
-          groups={[
-            {
-              label: "Status",
-              options: SPRINT_PULL_REQUEST_STATUSES.map((status) => ({
-                ...status,
-                checked: view.statuses.includes(status.key),
-                onToggle: () =>
-                  updateSprintPullRequestsView(sprintKey, {
-                    statuses: toggled(view.statuses, status.key),
-                  }),
-              })),
-            },
-            {
-              label: "Area",
-              options: sprintPullRequestAreas(rows, view.areas).map((area) => ({
-                key: area,
-                label: sprintPullRequestAreaLabel(area),
-                checked: view.areas.includes(area),
-                onToggle: () =>
-                  updateSprintPullRequestsView(sprintKey, { areas: toggled(view.areas, area) }),
-              })),
-            },
-          ]}
+          {...sprintPullRequestFilters(rows, view, (patch) =>
+            updateSprintPullRequestsView(sprintKey, patch),
+          )}
         />
       </BotPanelSearchBar>
       {sections.length === 0 ? (
@@ -131,7 +104,7 @@ export function SprintPullRequests(props: { readonly sprintRef: ScopedThreadRef 
                   collapsed={collapsed}
                   onToggleCollapsed={() =>
                     updateSprintPullRequestsView(sprintKey, {
-                      folded: toggled(view.folded, section.key),
+                      folded: toggleSprintPullRequestValue(view.folded, section.key),
                     })
                   }
                 />
