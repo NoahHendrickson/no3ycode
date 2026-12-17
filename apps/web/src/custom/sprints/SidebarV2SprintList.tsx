@@ -46,7 +46,6 @@ import {
   threadCardRecedeStatus,
   threadCardTitleClassName,
   threadCardTitleRecedes,
-  threadRowOpenSurfaceClassName,
   threadRowShape,
   threadRowSurfaceClassName,
 } from "../sidebarV2RowPolicy";
@@ -71,7 +70,6 @@ export interface SprintListDetails {
   readonly dragListeners: ReturnType<typeof useSprintSortable>["listeners"];
   readonly tile: ReactNode;
   readonly fold: ReactNode;
-  readonly groupActive: boolean;
   readonly childActive: boolean;
   readonly childrenVisible: boolean;
 }
@@ -298,7 +296,7 @@ function SprintWithThreads(
     !collapsed && rows.some(({ thread }) => scopedThreadKey(refOf(thread)) === active);
   const { onToggle } = props;
   const childrenVisible = !collapsed && rows.length > 0;
-  const groupActive = childrenVisible && props.activeProjectKey === key && !childActive;
+  const groupActive = childrenVisible && props.activeProjectKey === key;
   const header = props.renderSprint(sprint, {
     dragListeners: listeners,
     tile: (
@@ -318,14 +316,12 @@ function SprintWithThreads(
     ),
     childActive,
     childrenVisible,
-    groupActive,
   });
   return (
     <li
       data-fork-status-section=""
       data-fork-sprint-group=""
       {...itemProps}
-      data-active={groupActive ? "" : undefined}
       className={cn(
         "min-w-0 list-none",
         dragClass,
@@ -337,9 +333,7 @@ function SprintWithThreads(
         className={cn(
           "flex flex-col",
           SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-          groupActive && threadRowOpenSurfaceClassName("card"),
-          // Match insetHover in sidebarV2RowPolicy and the nested radius in theme.custom.palettes.
-          groupActive && "-mb-0.5 pb-0.5",
+          groupActive && "-m-0.5 rounded-2xl bg-sidebar-foreground/3 p-0.5",
         )}
       >
         {header}
@@ -348,7 +342,6 @@ function SprintWithThreads(
             choose={props.choose}
             host={refOf(sprint)}
             rows={rows}
-            groupActive={groupActive}
             compact={props.compact}
             showProviderIcons={props.showProviderIcons}
             rowSize={props.rowSize}
@@ -370,7 +363,6 @@ function SprintChildren(
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];
-    readonly groupActive: boolean;
   },
 ) {
   return (
@@ -395,7 +387,6 @@ function SprintChildren(
                 choose={props.choose}
                 compact={props.compact}
                 showProviderIcons={props.showProviderIcons}
-                groupActive={props.groupActive}
                 active={active}
                 rename={props.rename}
                 onContextMenu={props.onContextMenu}
@@ -417,7 +408,6 @@ function SprintChild(
   > &
     SprintThreadRow & {
       readonly choose: Choose;
-      readonly groupActive: boolean;
       readonly active: boolean;
     },
 ) {
@@ -475,7 +465,7 @@ function SprintChild(
         ) : (
           thread.title
         ),
-      onOpenSplitPair: props.groupActive,
+      onOpenSplitPair: false,
     },
     editor !== null,
   );
@@ -486,7 +476,6 @@ function SprintChild(
         threadRowSurfaceClassName({
           isActive: props.active,
           isSelected: false,
-          insetHover: props.groupActive,
           recedes,
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),

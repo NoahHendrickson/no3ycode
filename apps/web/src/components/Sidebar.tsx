@@ -1279,8 +1279,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(props.isActive);
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
   const isCurrent = props.isActive && !props.sprintList?.childActive;
-  const onOpenProject = props.sprintList?.groupActive === true;
-  const onOpenGroup = props.onOpenSplitPair === true || onOpenProject;
   /* fork:end fork-sprint-thread-list */
   const { revealRef } = props;
   const rowRef = (row: HTMLElement | null) => {
@@ -1636,7 +1634,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         />
       ),
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenSplitPair: onOpenGroup,
+      onOpenSplitPair: props.onOpenSplitPair === true,
       /* fork:end fork-split-threads */
     },
     (variant !== "slim" && snoozeMenuOpen) || props.sortable?.isDragging === true,
@@ -1663,7 +1661,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     threadRowSurfaceClassName({
       /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
       isActive: isCurrent,
-      isSelected: !onOpenProject && (isSelected || isSwept),
+      isSelected: isSelected || isSwept,
       /* fork:end fork-sprint-thread-list */
       /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
       // One definition of "receded" per row: the card's surface reads the same
@@ -1676,7 +1674,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       shape: rowShape,
       /* fork:end sidebar-v2-compact-cards */
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-      onOpenPair: onOpenGroup,
+      onOpenPair: props.onOpenSplitPair === true,
       /* fork:end fork-split-threads */
     }),
     // Upstream #13344: keyboard focus draws the same inset ring on every row.

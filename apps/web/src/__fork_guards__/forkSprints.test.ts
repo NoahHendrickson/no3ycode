@@ -267,12 +267,15 @@ Ship search
     const list = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
     expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
     expect(list).toContain("threadCardTitleClassName(");
-    expect(list).toContain("threadRowSurfaceClassName(");
-    expect(list).toContain('groupActive && threadRowOpenSurfaceClassName("card")');
+    expect(list).toContain(
+      "const groupActive = childrenVisible && props.activeProjectKey === key;",
+    );
+    expect(list).toMatch(/groupActive && "[^"]*bg-sidebar-foreground\/3 [^"]*p-0\.5/);
+    expect(sidebar).toMatch(/threadRowSurfaceClassName\(\{[^}]*isActive: isCurrent,/);
+    expect(list).toMatch(/threadRowSurfaceClassName\(\{\s*isActive: props.active,/);
     expect(sidebar).toMatch(/sidebar-v2-sprint-thread-providers:v1",\s*true/);
     expect(list).toContain("props.showProviderIcons ?");
     expect(list).toMatch(/<ForkThreadProviderMark\b[^>]*size="md"/);
-    expect(list).toContain("insetHover: props.groupActive");
     expect(list).toContain("props.renderPullRequest(thread, pr)");
     expect(sidebar).toMatch(/renderPullRequest=\{[^]*?<SidebarThreadPullRequestBadge/);
     expect(list).toContain("<ThreadMachineLabel ");
