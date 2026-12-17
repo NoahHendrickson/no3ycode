@@ -1817,9 +1817,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const sprintTile =
     tile && dragListeners ? (
       <Tooltip>
-        <TooltipTrigger
-          render={<span data-fork-sprint-reorder="" className="flex shrink-0 cursor-grab" />}
-        >
+        <TooltipTrigger render={<span className="flex shrink-0 cursor-grab" />}>
           {tile}
         </TooltipTrigger>
         <TooltipPopup side="top">{m(msg("Drag to reorder"))}</TooltipPopup>

@@ -442,12 +442,12 @@ function copyCard(source: HTMLElement) {
   return { carried, card, hint };
 }
 
-function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent): Drag {
+function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent, origin?: Box): Drag {
   if (active) endDrag(active);
   finishSplitMorph();
   // The press focused the row; an Escape would make that focus visible and open its hover card.
   if (source.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-  const home = boxOf(cardOf(source));
+  const home = origin ?? boxOf(cardOf(source));
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = { x: press.clientX, y: press.clientY };
   const drag: Drag = {
@@ -656,6 +656,8 @@ export function projectSplitDrag(
   const source = press.target.closest<HTMLElement>(`[${ITEM_ATTRIBUTE}]`);
   const section = source?.closest("[data-fork-sprints-row]");
   if (!source || !section) return null;
+  // Measure before sorting translates the card or its expanded group away from the press.
+  const home = boxOf(cardOf(source));
   let drag: Drag | null = null;
   const reset = () => {
     if (!drag) return;
@@ -670,7 +672,7 @@ export function projectSplitDrag(
       return false;
     }
     if (!drag) {
-      drag = pickUp(source, threadKey, press);
+      drag = pickUp(source, threadKey, press, home);
       setSplitting(true);
     }
     drag.pointer = point;
