@@ -49,7 +49,11 @@ export function SettingsScreen(
         guardBack={props.guardBack}
         hideBottomBorder
       />
-      <ScreenScrollViewBottomInset value={deviceType === "pad" || compactTabs ? 80 : 0}>
+      {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
+      <ScreenScrollViewBottomInset
+        value={deviceType === "pad" || (compactTabs && workspaceRoot) ? 80 : 0}
+      >
+        {/* fork:end no3y-mobile-redesign */}
         <ScreenScrollViewSurface value={surfaceClassName}>
           <SettingsScreenContent>{props.children}</SettingsScreenContent>
         </ScreenScrollViewSurface>

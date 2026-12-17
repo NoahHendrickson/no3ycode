@@ -25,7 +25,7 @@ import {
   type LayoutChangeEvent,
   type ViewStyle,
 } from "react-native";
-import { KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
+import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
   Extrapolation,
@@ -40,7 +40,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { ProjectFavicon } from "../src/components/ProjectFavicon";
@@ -70,12 +69,7 @@ import { useAtomCommand } from "../src/state/use-atom-command";
 import { useRemoteConnectionStatus } from "../src/state/use-remote-environment-registry";
 import { useNo3ySentChats } from "./no3yChatTagging";
 import { setNo3yCoordinatorDraft, useNo3yCoordinatorDraft } from "./no3yCoordinatorDraft";
-import {
-  flatGlassPalette,
-  NO3Y_FONT,
-  no3yDraftHeroBottomInset,
-  type FlatGlassPalette,
-} from "./flatGlassTheme";
+import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
@@ -487,8 +481,6 @@ function ProjectTiles(props: {
   const { connectedEnvironments } = useRemoteConnectionStatus();
   const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
   const sentChatKeys = useNo3ySentChats();
-  const keyboardVisible = useKeyboardState((state) => state.isVisible);
-  const insets = useSafeAreaInsets();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [openScrollY, setOpenScrollY] = useState(0);
@@ -691,15 +683,10 @@ function ProjectTiles(props: {
     ],
   }));
 
-  const heroBottomInset = no3yDraftHeroBottomInset({
-    bottomInset: props.bottomInset,
-    safeBottom: insets.bottom,
-    keyboardVisible,
-  });
   const showHero =
     collapsedPill !== null &&
     viewportHeight > 0 &&
-    viewportHeight - (TOP_FADE + ROW_HEIGHT) - heroBottomInset >= 40;
+    viewportHeight - (TOP_FADE + ROW_HEIGHT) - props.bottomInset >= 40;
   const heroAccessible = phase === "collapsed";
 
   const listRows = rows.map((row, rowIndex) => (
@@ -730,7 +717,7 @@ function ProjectTiles(props: {
             {
               position: "absolute",
               top: props.topInset + TOP_FADE + ROW_HEIGHT,
-              bottom: heroBottomInset,
+              bottom: props.bottomInset,
               left: 0,
               right: 0,
               alignItems: "center",

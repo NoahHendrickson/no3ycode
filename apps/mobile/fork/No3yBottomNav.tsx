@@ -9,7 +9,7 @@ import Navigation03Icon from "@hugeicons/core-free-icons/Navigation03Icon";
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
 import SourceCodeIcon from "@hugeicons/core-free-icons/SourceCodeIcon";
 import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
-import { useNavigation, type NavigationState } from "@react-navigation/native";
+import { useNavigation, useNavigationState, type NavigationState } from "@react-navigation/native";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -22,7 +22,6 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import { GlassSurface } from "../src/components/ui/GlassSurface";
 import { OverlayPortal } from "../src/components/ui/OverlayPortal";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
-import { isWorkspaceOverlayRoute } from "../src/features/layout/workspace-overlay-routes";
 import { openSettings } from "../src/features/settings/settings-navigation";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
@@ -42,19 +41,18 @@ import {
   showNo3yHomeTab,
   type No3yHomeTab,
 } from "./no3yHomeTabs";
-import { no3yRoutesUnderSheets } from "./no3yDockMove";
+import { no3yDockRoutes } from "./no3yDockMove";
 import { NO3Y_GLASS_RISE_IN } from "./no3yMotion";
 import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
 import { sidebarV2StatusBucketForKind } from "./forkStatusGrouping";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
+import { No3yDockInsetContext, useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import {
   hasNo3yNavPeek,
   listNo3yAutomationRunThreads,
   resolveActiveNo3yNavItem,
   resolveNo3yThreadCardStatusKind,
   selectNo3yNavPeekItems,
-  shouldShowNo3yBottomNav,
   type No3yNavItemId,
   type No3yNavPeekEntry,
 } from "./mobileStatusGrouping";
@@ -301,7 +299,32 @@ function No3yPeekCard(props: {
   );
 }
 
-/** Whether the compact iPhone Flat Glass dock is active for this device/layout. */
+export function No3yDockPage(props: {
+  readonly route: { readonly name: string; readonly key: string };
+  readonly children: ReactNode;
+}) {
+  const enabled = useNo3yBottomNavEnabled();
+  const insets = useSafeAreaInsets();
+  const page = useNavigationState((state) =>
+    no3yDockRoutes(state.routes).some((route) => route.key === props.route.key),
+  );
+  if (!enabled || !page) return props.children;
+  const height = NO3Y_DOCK_HEIGHT + no3yDockBottom(insets.bottom);
+  // Home has its own trays. The thread feed measures the composer with its bottom inset.
+  if (props.route.name === "Home" || props.route.name === "Thread") {
+    return <No3yDockInsetContext value={height}>{props.children}</No3yDockInsetContext>;
+  }
+  return <No3yDetailPage height={height}>{props.children}</No3yDetailPage>;
+}
+
+function No3yDetailPage(props: { readonly height: number; readonly children: ReactNode }) {
+  const covered = useKeyboardState((keyboard) => keyboard.height > 0);
+  return (
+    <View style={{ flex: 1, marginBottom: covered ? 0 : props.height, overflow: "hidden" }}>
+      {props.children}
+    </View>
+  );
+}
 
 export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
   const enabled = useNo3yBottomNavEnabled();
@@ -311,20 +334,13 @@ export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
     setNo3yHomeTabsEnabled(enabled);
   }, [enabled]);
 
-  // Sheets never hide the dock: it reads the routes beneath them.
-  const visibleRoutes = no3yRoutesUnderSheets(props.state.routes.slice(0, props.state.index + 1));
-  const topRoute = visibleRoutes.at(-1);
-  const isOverlay = topRoute !== undefined && isWorkspaceOverlayRoute(topRoute.name);
-  const visible =
-    enabled && !keyboardVisible && shouldShowNo3yBottomNav({ topRoute, isOverlayRoute: isOverlay });
-
-  if (!visible) return null;
-
+  if (!enabled || keyboardVisible) return null;
+  const visibleRoutes = no3yDockRoutes(props.state.routes.slice(0, props.state.index + 1));
   return <No3yBottomNavContent visibleRoutes={visibleRoutes} />;
 }
 
 function No3yBottomNavContent(props: {
-  readonly visibleRoutes: ReturnType<typeof no3yRoutesUnderSheets>;
+  readonly visibleRoutes: ReturnType<typeof no3yDockRoutes>;
 }) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();

@@ -11,8 +11,6 @@ import { NO3Y_PAGE_COLOR } from "./no3yPageColor";
 export const NO3Y_DOCK_HEIGHT = 80;
 /** How much of the dock band sits inside the bottom safe area (the home indicator's 34pt). */
 const NO3Y_DOCK_SAFE_AREA_SINK = 34;
-/** Room above the bottom safe area that bars and lists keep so they sit 20pt above the dock. */
-export const NO3Y_BOTTOM_NAV_CLEARANCE = NO3Y_DOCK_HEIGHT - NO3Y_DOCK_SAFE_AREA_SINK + 20;
 /** The top of the soft fade behind the dock and the bottom bars. */
 export const NO3Y_BOTTOM_FADE_HEIGHT = 20;
 
@@ -33,27 +31,9 @@ export function no3yDockBottom(bottomSafeArea: number): number {
   return Math.max(bottomSafeArea - NO3Y_DOCK_SAFE_AREA_SINK, 0);
 }
 
-/**
- * The thread composer's bottom inset: over the dock on New agent, which keeps it, and 20pt
- * from the screen bottom inside a thread, which has no dock.
- */
-export function no3yComposerBottomInset(inset: number, draft: boolean): number {
-  return draft ? inset + NO3Y_BOTTOM_NAV_CLEARANCE : Math.max(inset - 20, 8);
-}
-
-/**
- * The visual bottom inset above New agent's composer for centring its collapsed prompt:
- * KeyboardStickyView slides over the dock band (`no3yComposerBottomInset(safeBottom, true)`)
- * that ThreadDetailScreen's `bottomInset` still includes while the keyboard is up.
- */
-export function no3yDraftHeroBottomInset(input: {
-  readonly bottomInset: number;
-  readonly safeBottom: number;
-  readonly keyboardVisible: boolean;
-}): number {
-  return input.keyboardVisible
-    ? Math.max(0, input.bottomInset - no3yComposerBottomInset(input.safeBottom, true))
-    : input.bottomInset;
+/** Keep the composer and questions above the dock, or clear of the indicator in a modal. */
+export function no3yComposerBottomInset(inset: number, dockHeight: number): number {
+  return dockHeight > 0 ? dockHeight + 8 : Math.max(inset - 20, 8);
 }
 
 export interface FlatGlassPalette {

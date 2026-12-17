@@ -6,7 +6,7 @@
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
-import { useRef, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
@@ -52,22 +52,11 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
   const responseDisabled = !canRespond || isResponding;
 
   const { cardCoverage, cardProgress, maxHeight } = props;
-  const barHeightRef = useRef(0);
-  const cardHeightRef = useRef(0);
   const cardHeight = useSharedValue(0);
-  const notifyCoverage = () => {
-    // The card resizes with the keyboard every frame, so easing each sample would leave the
-    // feed inset and floating controls trailing it.
-    cardCoverage.set(Math.max(0, cardHeightRef.current - barHeightRef.current));
-  };
-  const handleBarLayout = (event: LayoutChangeEvent) => {
-    barHeightRef.current = event.nativeEvent.layout.height;
-    notifyCoverage();
-  };
   const handleCardLayout = (event: LayoutChangeEvent) => {
-    cardHeightRef.current = event.nativeEvent.layout.height;
-    cardHeight.set(event.nativeEvent.layout.height);
-    notifyCoverage();
+    const height = event.nativeEvent.layout.height;
+    cardHeight.set(height);
+    cardCoverage.set(Math.max(0, height - NO3Y_CONTROL_SIZE));
   };
   const cardAnimatedStyle = useAnimatedStyle(() => {
     const progress = cardProgress.value;
@@ -90,13 +79,7 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
   const progressLabel = questionCount > 1 ? `${activeIndex + 1}/${questionCount}` : null;
 
   const bar = (
-    <View
-      onLayout={handleBarLayout}
-      pointerEvents={props.collapsed ? "auto" : "none"}
-      accessibilityElementsHidden={!props.collapsed}
-      importantForAccessibility={props.collapsed ? "auto" : "no-hide-descendants"}
-      style={{ height: NO3Y_CONTROL_SIZE, flexDirection: "row", alignItems: "center" }}
-    >
+    <View style={{ height: NO3Y_CONTROL_SIZE, flexDirection: "row", alignItems: "center" }}>
       <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
       <Pressable
         accessibilityRole="button"
@@ -244,7 +227,7 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     <Animated.View
       style={[{ position: "relative" }, Platform.OS === "android" ? androidBoundsStyle : null]}
     >
-      {bar}
+      {props.collapsed ? bar : <View style={{ height: NO3Y_CONTROL_SIZE }} />}
       <Animated.View
         pointerEvents={props.collapsed ? "none" : "box-none"}
         style={[

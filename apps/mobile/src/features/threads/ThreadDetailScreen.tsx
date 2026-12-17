@@ -4,7 +4,7 @@ import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import { no3yComposerBottomInset } from "../../../fork/flatGlassTheme";
-import { useNo3yBottomNavEnabled } from "../../../fork/no3yBottomNavEnabled";
+import { useNo3yBottomNavEnabled, useNo3yDockInset } from "../../../fork/no3yBottomNavEnabled";
 import {
   No3yStatusPillSwap,
   useNo3yPillAgents,
@@ -707,9 +707,10 @@ function ThreadDetailBody(
   const hasSidebarTabBar = useSidebarWorkspaceTabs() === "picker";
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yBottomNav = useNo3yBottomNavEnabled();
+  const dockHeight = useNo3yDockInset();
   const upstreamComposerBottomInset = useComposerBottomInset();
   const composerBottomInset = no3yBottomNav
-    ? no3yComposerBottomInset(upstreamComposerBottomInset, Boolean(props.draftMode))
+    ? no3yComposerBottomInset(upstreamComposerBottomInset, dockHeight)
     : upstreamComposerBottomInset;
   const feedStatusCoverage = no3yFeedStatusCoverage(
     FLOATING_WORKING_CONTROL_COVERAGE,
@@ -1345,15 +1346,29 @@ function ThreadDetailBody(
   // The question card reads the keyboard frame on the UI thread, in the same frame the sticky
   // view translates, so it gets the full height while the keyboard is closed and never crosses
   // the header while the keyboard moves.
-  const { height: keyboardTranslation } = useReanimatedKeyboardAnimation();
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const { height: keyboardTranslation, progress: keyboardProgress } =
+    useReanimatedKeyboardAnimation();
+  const queueHeight = useSharedValue(0);
+  const showQueueBanner = no3yBottomNav && !props.draftMode;
+  // The sticky view gives the dock space back as the keyboard covers it.
+  const panelKeyboardHeight = useDerivedValue(() =>
+    keyboardStickyEnabled ? -keyboardTranslation.value - keyboardProgress.value * dockHeight : 0,
+  );
+  /* fork:end no3y-mobile-redesign */
   const pendingUserInputMaxHeight = useDerivedValue(() =>
     derivePendingUserInputMaxHeight({
       windowHeight: screenAreaHeight,
-      keyboardHeight: keyboardStickyEnabled ? -keyboardTranslation.value : 0,
+      /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+      keyboardHeight: panelKeyboardHeight.value,
+      /* fork:end no3y-mobile-redesign */
       navigationHeaderHeight,
       // An in-flow question shares the room above it with the floating control.
       composerOverlapHeight:
         composerBottomInset +
+        /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+        (showQueueBanner ? queueHeight.value : 0) +
+        /* fork:end no3y-mobile-redesign */
         (questionInFlow && showFloatingStatus ? FLOATING_WORKING_CONTROL_COVERAGE : 0),
     }),
   );
@@ -1367,7 +1382,9 @@ function ThreadDetailBody(
   const approvalHeightStyle = useAnimatedStyle(() => ({
     maxHeight: derivePendingUserInputMaxHeight({
       windowHeight: screenAreaHeight,
-      keyboardHeight: keyboardStickyEnabled ? -keyboardTranslation.value : 0,
+      /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+      keyboardHeight: panelKeyboardHeight.value,
+      /* fork:end no3y-mobile-redesign */
       navigationHeaderHeight,
       composerOverlapHeight,
     }),
@@ -1852,7 +1869,14 @@ function ThreadDetailBody(
       {props.draftMode ? (
         props.draftMode.content(
           navigationHeaderHeight,
-          liveKeyboardHeight + estimatedOverlayHeight + 24,
+          /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+          24 +
+            (dockHeight === 0 || liveKeyboardHeight === 0
+              ? liveKeyboardHeight + estimatedOverlayHeight
+              : keyboardStickyEnabled
+                ? liveKeyboardHeight + estimatedOverlayHeight - composerKeyboardOffset
+                : Math.max(liveKeyboardHeight, estimatedOverlayHeight)),
+          /* fork:end no3y-mobile-redesign */
           draftViewportHeight,
         )
       ) : showContent ? (
@@ -2066,7 +2090,13 @@ function ThreadDetailBody(
                 {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
                 <Animated.View
                   className="w-full self-center"
-                  style={[{ maxWidth: contentMaxWidth }, no3yBottomNav ? no3yPanelsLayer : null]}
+                  style={[
+                    {
+                      maxWidth: contentMaxWidth,
+                      paddingBottom: no3yBottomNav ? questionBottomInset : 0,
+                    },
+                    no3yBottomNav ? no3yPanelsLayer : null,
+                  ]}
                 >
                   <No3yStatusPillSwap
                     pillAgents={pillAgents}
@@ -2268,15 +2298,24 @@ function ThreadDetailBody(
                         className="shrink-0 gap-3 px-4 pb-3"
                         style={
                           activeUserInputRequestId !== null
-                            ? { paddingBottom: composerBottomInset }
-                            : undefined
+                            ? /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+                              { paddingBottom: no3yBottomNav ? 0 : composerBottomInset }
+                            : /* fork:end no3y-mobile-redesign */
+                              undefined
                         }
                         onLayout={
                           Platform.OS === "ios"
                             ? (event) => userInputPanelsTop.set(event.nativeEvent.layout.y)
                             : undefined
                         }
-                        entering={FadeInDown.duration(220)}
+                        /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
+                        // UIKit can leave the question's glass clear if mounted under a fading view.
+                        entering={
+                          no3yBottomNav && activeUserInputRequestId !== null
+                            ? undefined
+                            : FadeInDown.duration(220)
+                        }
+                        /* fork:end fork-pending-user-input */
                         exiting={FadeOut.duration(140)}
                       >
                         {props.activePendingApproval ? (
@@ -2339,11 +2378,13 @@ function ThreadDetailBody(
                     ) : null}
                     {/* fork:end fork-next-steps */}
                     {/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */}
-                    {no3yBottomNav && !props.draftMode ? (
-                      <No3yQueuedRunsBanner
-                        environmentId={props.environmentId}
-                        threadId={props.selectedThread.id}
-                      />
+                    {showQueueBanner ? (
+                      <View onLayout={(event) => queueHeight.set(event.nativeEvent.layout.height)}>
+                        <No3yQueuedRunsBanner
+                          environmentId={props.environmentId}
+                          threadId={props.selectedThread.id}
+                        />
+                      </View>
                     ) : null}
                     {/* fork:end fork-queued-runs-banner */}
                   </ComposerPanels>

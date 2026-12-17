@@ -933,19 +933,6 @@ const AUTOMATIONS_ROUTES = new Set([
 /** Settings routes presented as modals, which belong to no dock item. */
 const SETTINGS_MODAL_ROUTES = new Set(["SettingsAuth", "SettingsWaitlist", "SettingsLegal"]);
 
-const IMMERSIVE_OR_MODAL_ROUTES = new Set([
-  "ThreadDevicePreview",
-  "ThreadBrowserPreview",
-  "ThreadMcpApp",
-  "ThreadInspectorFullscreen",
-  "SettingsAuth",
-  "SettingsWaitlist",
-  "SettingsLegal",
-  "ConnectOnboarding",
-  "Connections",
-  "ConnectionsNew",
-]);
-
 /**
  * Which dock item should read as active for the current stack; Settings has none. Home reads
  * its own tab (fork/no3yHomeTabs.ts), and so does a thread pushed over it.
@@ -963,20 +950,4 @@ export function resolveActiveNo3yNavItem(
   if (top.name === "Thread") return routes.at(-2)?.name === "Home" ? homeTab : "threads";
   if (top.name.startsWith("Settings") && !SETTINGS_MODAL_ROUTES.has(top.name)) return "settings";
   return null;
-}
-
-/**
- * The dock shows on primary/workspace screens. It hides inside a thread (its composer takes the
- * bottom; New agent's draft thread keeps it) and when an overlay sheet, full-screen preview,
- * or auth modal covers the viewport.
- */
-export function shouldShowNo3yBottomNav(input: {
-  readonly topRoute: RouteLike | undefined;
-  readonly isOverlayRoute: boolean;
-}): boolean {
-  if (input.isOverlayRoute) return false;
-  const top = input.topRoute;
-  if (top === undefined) return true;
-  if (IMMERSIVE_OR_MODAL_ROUTES.has(top.name)) return false;
-  return top.name !== "Thread" || isDraftThreadRoute(top);
 }

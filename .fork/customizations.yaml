@@ -9725,10 +9725,10 @@
     (fork/No3yGlass.tsx: liquid glass, or the app's blur backdrop where it is
     unavailable) at 44pt, and 40pt inside the composer card. A dock of four filled Hugeicons items (Threads, New
     agent, Chat, Automations; glass pill on the selected one, 80pt band) shows
-    on Home and Settings pages and hides inside a thread; a sheet
-    over those screens never hides it (it reads the routes beneath formSheets,
-    which cover it natively; hiding it only brought it back late, once the
-    sheet's route left the stack after its dismissal; fork/no3yDockMove.ts).
+    on all iPhone pages, including sent threads, project chat and pushed pickers.
+    The composer and question cards clear the dock. The keyboard, sheets, modals
+    and full-screen viewers cover it temporarily without moving it up. The
+    active item follows the page below native presentations (fork/no3yDockMove.ts).
     The dock's four destinations are tabs of Home (fork/No3yHomePanes.tsx,
     in place of HomeRouteScreen in WorkspaceRootScreen's Threads branch): a
     dock tap only changes Home's tab state (fork/no3yHomeTabs.ts), so it is
@@ -10233,6 +10233,7 @@
     - apps/mobile/src/components/ComposerEditor.ios.test.tsx
     - apps/mobile/src/features/settings/settings-navigation.ts
     - apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx
+    - apps/mobile/src/features/settings/components/SettingsScreen.tsx
     - apps/mobile/src/features/layout/workspace/WorkspaceRootScreen.tsx
     - apps/mobile/src/features/threads/NewTaskRouteScreen.tsx
     - apps/mobile/src/features/threads/new-task-flow-provider.tsx

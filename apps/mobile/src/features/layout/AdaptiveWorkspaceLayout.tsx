@@ -141,6 +141,7 @@ import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+import { no3yDockRoutes } from "../../../fork/no3yDockMove";
 import { readNo3yHomeTabs, showNo3yHomeTab } from "../../../fork/no3yHomeTabs";
 /* fork:end no3y-mobile-redesign */
 
@@ -591,7 +592,15 @@ function AdaptiveWorkspaceLayoutContent(
           (workspace?.isTabActive("threads") !== true ||
             routes.some((route) => route.name === "Settings")),
         check: workspaceSelectionCheck,
-        overlays,
+        /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+        // New-task and add-project pickers are pushed pages on iPhone. A dock tap exits them.
+        overlays:
+          tab === "threads" &&
+          readNo3yHomeTabs().enabled &&
+          no3yDockRoutes(overlays).length === overlays.length
+            ? []
+            : overlays,
+        /* fork:end no3y-mobile-redesign */
         seedPullRequest: withKnownPullRequestSummary,
       },
     );

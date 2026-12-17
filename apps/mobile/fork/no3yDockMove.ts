@@ -1,23 +1,14 @@
-/**
- * Which root routes the no3y dock reads — see `.fork/customizations.yaml#no3y-mobile-redesign`.
- */
+/** Native presentations cover the dock, including any pages pushed inside them. */
+let presentations: ReadonlySet<string> = new Set();
 
-// Root routes presented as a formSheet, read from the root stack's config once.
-let sheetRoutes: ReadonlySet<string> = new Set();
-
-export function registerNo3ySheetRoutes(names: Iterable<string>): void {
-  sheetRoutes = new Set(names);
+export function registerNo3yPresentations(names: Iterable<string>): void {
+  // ConnectionsNew chooses its sheet height at runtime and has no static options.
+  presentations = new Set([...names, "ConnectionsNew"]);
 }
 
-/**
- * The routes the dock reads, beneath any sheets on top. A sheet covers the dock natively, so the
- * dock never hides for one: hiding it would only flash it back in after the dismissal settles.
- */
-export function no3yRoutesUnderSheets<Route extends { readonly name: string }>(
+export function no3yDockRoutes<Route extends { readonly name: string }>(
   routes: ReadonlyArray<Route>,
-  isSheet: (name: string) => boolean = (name) => sheetRoutes.has(name),
 ): ReadonlyArray<Route> {
-  let end = routes.length;
-  while (end > 0 && isSheet(routes[end - 1]!.name)) end -= 1;
-  return routes.slice(0, end);
+  const first = routes.findIndex((route) => presentations.has(route.name));
+  return first < 0 ? routes : routes.slice(0, first);
 }
