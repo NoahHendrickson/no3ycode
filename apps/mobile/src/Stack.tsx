@@ -172,10 +172,9 @@ import { isPresentedRoute } from "./native/workspace-stack-projection";
 import { workspaceDetailRouter } from "./features/layout/workspace/workspace-detail-selection";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import { useAtomValue } from "@effect/atom-react";
-import { No3yBottomNavHost } from "../fork/No3yBottomNav";
+import { No3yBottomNavHost, No3yDockPage } from "../fork/No3yBottomNav";
 import { No3yChatLinkScreen } from "../fork/No3yHomeTabRedirect";
 import { no3yHomeTabsAtom, resolveNo3yHomeDraftFlow } from "../fork/no3yHomeTabs";
-import { registerNo3ySheetRoutes } from "../fork/no3yDockMove";
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
@@ -1005,7 +1004,13 @@ const RootStackConfig = createWorkspaceStackNavigator({
 
 function GuardedScreenLayout(props: {
   readonly children: ReactNode;
-  readonly route: { readonly name: string; readonly params?: object | undefined };
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  readonly route: {
+    readonly key: string;
+    readonly name: string;
+    readonly params?: object | undefined;
+  };
+  /* fork:end no3y-mobile-redesign */
 }) {
   return (
     <RenderErrorBoundary
@@ -1014,7 +1019,9 @@ function GuardedScreenLayout(props: {
         <ScreenRenderFallback {...fallback} routeName={props.route.name} />
       )}
     >
-      {props.children}
+      {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
+      <No3yDockPage route={props.route}>{props.children}</No3yDockPage>
+      {/* fork:end no3y-mobile-redesign */}
     </RenderErrorBoundary>
   );
 }
@@ -1044,16 +1051,6 @@ registerPresentedRoutes(
     return options && typeof options === "object" && isPresentedRoute(options) ? [name] : [];
   }),
 );
-/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-registerNo3ySheetRoutes(
-  Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
-    const options = (screen as { readonly options?: { readonly presentation?: unknown } }).options;
-    return options && typeof options === "object" && options.presentation === "formSheet"
-      ? [name]
-      : [];
-  }),
-);
-/* fork:end no3y-mobile-redesign */
 
 export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
   const { width, height } = useWindowDimensions();

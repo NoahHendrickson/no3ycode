@@ -7,7 +7,10 @@ import { AppBar } from "../../../components/ui/AppBar";
 import { ScreenContent as SettingsScreenContent } from "../../../components/ui/ScreenContent";
 import { useWorkspaceTabControls } from "../../layout/workspace/WorkspaceTabsContext";
 import { useDeviceType } from "../../../native/native-layout-metrics";
-import { useCompactWorkspaceTabs } from "../../layout/workspace/useSystemWorkspaceTabBar";
+/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+import { useNo3yDock } from "../../../../fork/no3yBottomNavEnabled";
+import { no3yDockClearance } from "../../../../fork/no3yDockMove";
+/* fork:end no3y-mobile-redesign */
 import { useSettingsPageBack } from "../useSettingsPageBack";
 import {
   ScreenScrollViewBottomInset,
@@ -28,7 +31,9 @@ export function SettingsScreen(
   const route = useRoute();
   const workspace = useWorkspaceTabControls();
   const deviceType = useDeviceType();
-  const compactTabs = useCompactWorkspaceTabs();
+  /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const dock = useNo3yDock();
+  /* fork:end no3y-mobile-redesign */
   const back = useSettingsPageBack();
   const cover = deviceType === "duo-folded";
   // Opened as a workspace tab, the Settings list has nothing to go back to.
@@ -49,7 +54,11 @@ export function SettingsScreen(
         guardBack={props.guardBack}
         hideBottomBorder
       />
-      <ScreenScrollViewBottomInset value={deviceType === "pad" || compactTabs ? 80 : 0}>
+      {/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */}
+      <ScreenScrollViewBottomInset
+        value={no3yDockClearance(dock, deviceType === "pad" ? 80 : 0, 0)}
+      >
+        {/* fork:end no3y-mobile-redesign */}
         <ScreenScrollViewSurface value={surfaceClassName}>
           <SettingsScreenContent>{props.children}</SettingsScreenContent>
         </ScreenScrollViewSurface>

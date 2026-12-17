@@ -6,9 +6,14 @@
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
-import { useRef, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -16,6 +21,7 @@ import type { PendingUserInputCardProps } from "../src/features/threads/PendingU
 import { QuestionAttachments } from "../src/features/threads/QuestionAttachments";
 import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
+import type { No3yDock } from "./no3yDockMove";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
 import { no3yInk, No3yQuestionOptions } from "./No3yQuestionOptions";
@@ -27,6 +33,29 @@ import {
 } from "./No3yQuestionParts";
 
 const CARD_RADIUS = 28;
+
+export function useNo3yQuestionClearance(input: {
+  readonly dock: No3yDock;
+  readonly keyboardStickyEnabled: boolean;
+  readonly showQueueBanner: boolean;
+  readonly composerBottomInset: number;
+}) {
+  const { dock, keyboardStickyEnabled, showQueueBanner, composerBottomInset } = input;
+  const dockHeight = dock.kind === "overlay" ? dock.height : 0;
+  const { height, progress } = useReanimatedKeyboardAnimation();
+  // The sticky view gives the dock space back as the keyboard covers it.
+  const panelKeyboardHeight = useDerivedValue(() =>
+    keyboardStickyEnabled ? -height.value - progress.value * dockHeight : 0,
+  );
+  const queueHeight = useSharedValue(0);
+  const questionOverlap = useDerivedValue(
+    () => composerBottomInset + (showQueueBanner ? queueHeight.value : 0),
+  );
+  function onQueueLayout(event: LayoutChangeEvent) {
+    queueHeight.set(event.nativeEvent.layout.height);
+  }
+  return { panelKeyboardHeight, questionOverlap, onQueueLayout };
+}
 
 /** Draws the no3y card in place of the upstream one it wraps while the redesign is on. */
 export function No3yPendingUserInputSwap(props: {
@@ -52,22 +81,11 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
   const responseDisabled = !canRespond || isResponding;
 
   const { cardCoverage, cardProgress, maxHeight } = props;
-  const barHeightRef = useRef(0);
-  const cardHeightRef = useRef(0);
   const cardHeight = useSharedValue(0);
-  const notifyCoverage = () => {
-    // The card resizes with the keyboard every frame, so easing each sample would leave the
-    // feed inset and floating controls trailing it.
-    cardCoverage.set(Math.max(0, cardHeightRef.current - barHeightRef.current));
-  };
-  const handleBarLayout = (event: LayoutChangeEvent) => {
-    barHeightRef.current = event.nativeEvent.layout.height;
-    notifyCoverage();
-  };
   const handleCardLayout = (event: LayoutChangeEvent) => {
-    cardHeightRef.current = event.nativeEvent.layout.height;
-    cardHeight.set(event.nativeEvent.layout.height);
-    notifyCoverage();
+    const height = event.nativeEvent.layout.height;
+    cardHeight.set(height);
+    cardCoverage.set(Math.max(0, height - NO3Y_CONTROL_SIZE));
   };
   const cardAnimatedStyle = useAnimatedStyle(() => {
     const progress = cardProgress.value;
@@ -85,18 +103,17 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     paddingTop: cardCoverage.value * cardProgress.value,
   }));
   const overlayHeightStyle = useAnimatedStyle(() => ({ height: maxHeight.value }));
+  // Clip the bar at the moving card edge so its Stop button never shows through the glass.
+  const barClipStyle = useAnimatedStyle(() => ({
+    height: Math.max(0, NO3Y_CONTROL_SIZE - cardHeight.value * cardProgress.value),
+    overflow: "hidden",
+  }));
 
   const muted = { fontSize: 14, color: palette.metaInk } as const;
   const progressLabel = questionCount > 1 ? `${activeIndex + 1}/${questionCount}` : null;
 
   const bar = (
-    <View
-      onLayout={handleBarLayout}
-      pointerEvents={props.collapsed ? "auto" : "none"}
-      accessibilityElementsHidden={!props.collapsed}
-      importantForAccessibility={props.collapsed ? "auto" : "no-hide-descendants"}
-      style={{ height: NO3Y_CONTROL_SIZE, flexDirection: "row", alignItems: "center" }}
-    >
+    <View style={{ height: NO3Y_CONTROL_SIZE, flexDirection: "row", alignItems: "center" }}>
       <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
       <Pressable
         accessibilityRole="button"
@@ -244,7 +261,14 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
     <Animated.View
       style={[{ position: "relative" }, Platform.OS === "android" ? androidBoundsStyle : null]}
     >
-      {bar}
+      <View
+        style={{ height: NO3Y_CONTROL_SIZE }}
+        pointerEvents={props.collapsed ? "auto" : "none"}
+        accessibilityElementsHidden={!props.collapsed}
+        importantForAccessibility={props.collapsed ? "auto" : "no-hide-descendants"}
+      >
+        <Animated.View style={barClipStyle}>{bar}</Animated.View>
+      </View>
       <Animated.View
         pointerEvents={props.collapsed ? "none" : "box-none"}
         style={[

@@ -28,6 +28,8 @@ import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNo3yDock } from "./no3yBottomNavEnabled";
+import { no3yDockClearance } from "./no3yDockMove";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import type { AppBarMenu } from "../src/components/ui/AppBar.types";
@@ -50,12 +52,7 @@ import { readEnvironmentScope } from "../src/state/session";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
 import { useThreadPr } from "../src/state/use-thread-pr";
-import {
-  flatGlassPalette,
-  NO3Y_BOTTOM_NAV_CLEARANCE,
-  NO3Y_FONT,
-  type FlatGlassPalette,
-} from "./flatGlassTheme";
+import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import {
   listNo3yAutomationRunThreads,
@@ -165,6 +162,7 @@ function TabSwitch(props: {
 
 export function No3yAutomationsScreen(props: No3yAutomationsScreenProps) {
   const insets = useSafeAreaInsets();
+  const dock = useNo3yDock();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const [tab, setTab] = useState(lastTab);
@@ -206,7 +204,7 @@ export function No3yAutomationsScreen(props: No3yAutomationsScreenProps) {
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 4,
-          paddingBottom: Math.max(insets.bottom, 18) + 18 + NO3Y_BOTTOM_NAV_CLEARANCE,
+          paddingBottom: no3yDockClearance(dock, Math.max(insets.bottom, 18) + 18, 18),
           gap: 24,
         }}
         showsVerticalScrollIndicator={false}

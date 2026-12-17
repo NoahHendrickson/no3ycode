@@ -24,7 +24,6 @@ import {
   listNo3yAutomationRunThreads,
   resolveActiveNo3yNavItem,
   selectNo3yNavPeekItems,
-  shouldShowNo3yBottomNav,
 } from "./mobileStatusGrouping";
 
 const ENV_ID = EnvironmentId.make("env-1");
@@ -471,7 +470,7 @@ describe("selectNo3yNavPeekItems", () => {
 });
 
 describe("bottom nav route resolution", () => {
-  it("maps stack routes to active nav items and hides only on overlays/immersive routes", () => {
+  it("maps stack routes to active nav items", () => {
     expect(resolveActiveNo3yNavItem([{ name: "Home" }])).toBe("threads");
     expect(
       resolveActiveNo3yNavItem(
@@ -518,14 +517,6 @@ describe("bottom nav route resolution", () => {
     expect(
       resolveActiveNo3yNavItem([{ name: "Home" }, { name: "NewTaskProject" }], "newAgent"),
     ).toBe("newAgent");
-
-    const show = (topRoute: { name: string; params?: object }, isOverlayRoute = false) =>
-      shouldShowNo3yBottomNav({ topRoute, isOverlayRoute });
-    expect(show({ name: "Home" })).toBe(true);
-    expect(show({ name: "Thread", params: { threadId: "t1" } })).toBe(false);
-    expect(show({ name: "Thread", params: { draft: { draftId: "d1" } } })).toBe(true);
-    expect(show({ name: "ThreadDevicePreview" })).toBe(false);
-    expect(show({ name: "GitOverview" }, true)).toBe(false);
   });
 });
 

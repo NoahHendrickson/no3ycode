@@ -513,7 +513,9 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const listView = readRepoFile("apps/mobile/fork/No3yThreadsListView.tsx");
     const modelPicker = readRepoFile("apps/mobile/fork/No3yModelPicker.tsx");
 
-    expect(stack).toContain('import { No3yBottomNavHost } from "../fork/No3yBottomNav";');
+    expect(stack).toContain(
+      'import { No3yBottomNavHost, No3yDockPage } from "../fork/No3yBottomNav";',
+    );
     expect(stack).toContain("<No3yBottomNavHost state={props.state} />");
     // Chat's old link opens its Home tab.
     expect(stack).toContain("screen: No3yChatLinkScreen,");
@@ -544,10 +546,11 @@ describe("fork guard: no3y-mobile-redesign", () => {
     );
     // Threads search, filter and sort live in fork/No3yThreadsFilterBar.tsx; upstream stays as is.
     expect(filters).not.toContain("fork:begin");
-    // Inside a thread there is no dock: the composer card sits low.
-    expect(threadDetail).toContain(
-      "no3yComposerBottomInset(upstreamComposerBottomInset, Boolean(props.draftMode))",
-    );
+    // Sent threads, project chat and drafts all reserve the dock in the measured composer.
+    expect(stack).toContain("<No3yDockPage route={props.route}>");
+    expect(dock).not.toContain("shouldShowNo3yBottomNav");
+    expect(threadDetail).toContain("useNo3yQuestionClearance(");
+    expect(threadDetail).toContain("no3yDraftContentBottomInset(");
     expect(threadRoute).toContain("<No3yThreadTitleStyle />");
     // The ring follows the composer's model and shows the limit that will interrupt first.
     expect(threadRoute).toContain(
@@ -633,10 +636,8 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "isNo3yHomeDraftPickerBase(threadRoute, readNo3yHomeTabs())",
     );
     // A sheet never hides the dock: it reads the routes beneath formSheets.
-    expect(dock).toContain(
-      "no3yRoutesUnderSheets(props.state.routes.slice(0, props.state.index + 1))",
-    );
-    expect(stack).toContain("registerNo3ySheetRoutes(");
+    expect(dock).toContain("no3yDockRoutes(");
+    expect(stack).toContain("registerPresentedRoutes(");
     // Never fade an ancestor of glass: a UIGlassEffect installed mid-fade never renders.
     expect(readRepoFile("apps/mobile/fork/No3yStatusPill.tsx")).not.toContain("NO3Y_FADE_IN");
     expect(readRepoFile("apps/mobile/fork/No3yBottomNav.tsx")).toContain("NO3Y_GLASS_RISE_IN");
