@@ -671,6 +671,10 @@
       "types": "./src/forkSprintFileEditor.ts",
       "default": "./src/forkSprintFileEditor.ts"
     },
+    "./fork-sprint-pull-request-list": {
+      "types": "./src/forkSprintPullRequestList.ts",
+      "default": "./src/forkSprintPullRequestList.ts"
+    },
     "./fork-sprint-pull-requests": {
       "types": "./src/forkSprintPullRequests.ts",
       "default": "./src/forkSprintPullRequests.ts"

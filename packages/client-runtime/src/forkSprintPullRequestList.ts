@@ -4,8 +4,10 @@
  * then the finished ones under the day they merged or closed.
  */
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-import type { SprintPullRequest } from "@t3tools/client-runtime/fork-sprint-pull-requests";
-import { THREAD_PULL_REQUEST_STAGE_LABELS } from "@t3tools/client-runtime/fork-thread-row-live-state";
+import * as DateTime from "effect/DateTime";
+
+import type { SprintPullRequest } from "./forkSprintPullRequests.ts";
+import { THREAD_PULL_REQUEST_STAGE_LABELS } from "./forkThreadRowLiveState.ts";
 
 export const SPRINT_PULL_REQUEST_STATUSES = [
   { key: "open", label: "Open" },
@@ -123,14 +125,14 @@ function finishedAt(row: SprintPullRequest): number {
   return Date.parse(thread.updatedAt);
 }
 
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+const localDate = (time: number) => DateTime.toDateUtc(DateTime.makeUnsafe(time));
+const startOfDay = (time: number) => localDate(time).setHours(0, 0, 0, 0);
 
 function dayLabel(time: number, now: number): string {
-  const date = new Date(time);
-  const today = new Date(now);
+  const date = localDate(time);
+  const today = localDate(now);
   // Rounded, as a day is 23 or 25 hours long where the clocks change.
-  const daysAgo = Math.round((startOfDay(today) - startOfDay(date)) / 86_400_000);
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(time)) / 86_400_000);
   if (daysAgo <= 0) return "Today";
   if (daysAgo === 1) return "Yesterday";
   if (daysAgo < 7) return date.toLocaleDateString("en-US", { weekday: "long" });
@@ -177,7 +179,7 @@ export function sprintPullRequestSections(
     .map((row) => ({ row, time: finishedAt(row) }))
     .sort((left, right) => right.time - left.time);
   for (const { row, time } of finished) {
-    const key = String(startOfDay(new Date(time)));
+    const key = String(startOfDay(time));
     const section = sections.get(key);
     if (section === undefined) sections.set(key, { label: dayLabel(time, now), rows: [row] });
     else section.rows.push(row);

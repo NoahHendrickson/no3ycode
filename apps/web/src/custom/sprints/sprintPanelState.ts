@@ -11,7 +11,7 @@ import { readThreadShell } from "~/state/entities";
 
 import { openBotThreadsChild } from "../bots/botThreadsPanelStore";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { SprintPullRequestFilter } from "./sprintPullRequestList";
+import type { SprintPullRequestFilter } from "@t3tools/client-runtime/fork-sprint-pull-request-list";
 
 export type SprintChildView = "full" | "split";
 

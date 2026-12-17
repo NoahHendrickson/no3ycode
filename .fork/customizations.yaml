@@ -9201,7 +9201,7 @@
     PR in the project's own side panel. Open ones on top, what needs fixing and then what can merge
     first; a word follows the title only for what the chip does not show (conflicts, requested
     changes). Then the rest under the day each merged or closed. Search, and a filter by status and
-    by area, the title's scopes; custom/sprints/sprintPullRequestList) and Context
+    by area, the title's scopes; client-runtime forkSprintPullRequestList) and Context
     (custom/sprints/SprintContext;
     owner, 2026-12-05: one tab in place of Goal, Library, Instructions and Memory). Context lists
     the goal (its text under it), Instructions and Memory, then the library's files; each opens
@@ -9365,6 +9365,7 @@
     - apps/web/src/custom/bots/BotThreadsChild.tsx
     - packages/client-runtime/src/forkSprintFiles.ts
     - packages/client-runtime/src/forkSprintFileEditor.ts
+    - packages/client-runtime/src/forkSprintPullRequestList.ts
     - packages/client-runtime/src/forkSprintPullRequests.ts
     - apps/web/src/custom/sprints/SprintPullRequests.tsx
     - apps/web/src/custom/sprints/SprintEmptyConversation.tsx
@@ -11231,7 +11232,9 @@
     the threads span several) and Sort by. Rows keep the standard swipes and long-press menu (a
     settled row swipes to un-settle). A tap closes the sheet and pushes the child's full thread
     screen over the host, so back returns to it. A sprint's sheet carries the Threads · PRs · Notes
-    control; PRs and Notes say they are Mac-only until their step lands. While the sheet is open it
+    control. PRs shares the Mac panel's search, filters, open priority and day sections.
+    The chip and title open the PR and the thread name opens the child. Notes remains Mac-only.
+    While the sheet is open it
     holds the host's thread family (threadFamilies.mount), so idle subagents and older settled
     threads the shell leaves out still list. The section, filter and sort rule is the Mac panel's
     own (client-runtime fork-bot-work-roster groupHostChildren / filterHostChildren, which web
@@ -11245,6 +11248,7 @@
     - apps/mobile/fork/no3yHostSheet.test.ts
     - apps/mobile/fork/No3yHostThreadRow.tsx
     - apps/mobile/fork/No3yHostThreadsSheet.tsx
+    - apps/mobile/fork/No3yHostPullRequests.tsx
     - apps/mobile/fork/useNo3yThreadHost.ts
     - apps/web/src/__fork_guards__/no3ySprintThreadsSheet.test.ts
   shadows: []

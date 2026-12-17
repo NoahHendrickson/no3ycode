@@ -39,7 +39,7 @@ import {
   sprintPullRequestSections,
   sprintPullRequestTitle,
   sprintPullRequestWaitsOn,
-} from "./sprintPullRequestList";
+} from "@t3tools/client-runtime/fork-sprint-pull-request-list";
 
 function toggled<T>(list: ReadonlyArray<T>, value: T): ReadonlyArray<T> {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];

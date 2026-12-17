@@ -10,6 +10,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { AuthFilesystemReadScope, AuthFilesystemWriteScope } from "@t3tools/contracts";
 import { useEnvironmentScope } from "../src/state/session";
 import { useThreadShell } from "../src/state/entities";
+import { sprintPullRequests } from "@t3tools/client-runtime/fork-sprint-pull-requests";
+import { No3yHostPullRequests, useHostPullRequestFilters } from "./No3yHostPullRequests";
 import { No3yModelPool } from "./No3yModelPool";
 import { useAtomValue } from "@effect/atom-react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
@@ -223,7 +225,11 @@ export function No3yHostThreadsSheet({
 
   useNo3yHostFamily(environmentId, threadId, true);
 
-  const all = groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
+  const activeSegment = kind === "sprint" ? segment : "threads";
+  const showingPrs = activeSegment === "pullRequests";
+  const all = showingPrs
+    ? []
+    : groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
   const childProjectIds = new Set(
     all.flatMap((group) => group.rows.map((row) => row.thread.projectId)),
   );
@@ -269,7 +275,9 @@ export function No3yHostThreadsSheet({
       }
     }
   });
-  const activeSegment = kind === "sprint" ? segment : "threads";
+  const prRows = showingPrs ? sprintPullRequests(threads, { environmentId, threadId }) : [];
+  const prFilters = useHostPullRequestFilters(prRows);
+  const searchLabel = showingPrs ? "Search pull requests" : "Search threads";
 
   const { swipeEnabled, swipeRowActivation, activateVisibleRows, listHandlers } =
     useNo3ySwipeRowActivation({
@@ -344,10 +352,10 @@ export function No3yHostThreadsSheet({
           <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
           <HugeIcon icon={Search01Icon} size={20} color={palette.foreground} filled />
           <TextInput
-            accessibilityLabel="Search threads"
+            accessibilityLabel={searchLabel}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search threads"
+            placeholder={searchLabel}
             placeholderTextColor={palette.faintInk}
             autoFocus
             onFocus={() => claimNo3yKeyboard("other")}
@@ -376,7 +384,7 @@ export function No3yHostThreadsSheet({
             color: palette.foreground,
           }}
         >
-          Threads
+          {showingPrs ? "Pull requests" : "Threads"}
         </Text>
       )}
       {!searching && canEditModels && activeSegment === "threads" ? (
@@ -390,14 +398,14 @@ export function No3yHostThreadsSheet({
       {searching ? (
         <No3yCircleButton
           palette={palette}
-          accessibilityLabel="Close thread search"
+          accessibilityLabel={showingPrs ? "Close pull request search" : "Close thread search"}
           icon={XIcon}
           onPress={closeSearch}
         />
       ) : (
         <No3yCircleButton
           palette={palette}
-          accessibilityLabel="Search threads"
+          accessibilityLabel={searchLabel}
           icon={Search01Icon}
           onPress={() => {
             claimNo3yKeyboard("other");
@@ -407,11 +415,12 @@ export function No3yHostThreadsSheet({
       )}
       <No3yGlassMenuButton
         palette={palette}
-        accessibilityLabel="Filter and sort threads"
+        accessibilityLabel={showingPrs ? "Filter pull requests" : "Filter and sort threads"}
+        selected={showingPrs && prFilters.selected}
         icon={ListFilterIcon}
         filled={false}
-        actions={menu.actions}
-        onPressAction={(id) => menu.handlers.get(id)?.()}
+        actions={showingPrs ? prFilters.actions : menu.actions}
+        onPressAction={showingPrs ? prFilters.onPressAction : (id) => menu.handlers.get(id)?.()}
       />
     </View>
   );
@@ -499,7 +508,7 @@ export function No3yHostThreadsSheet({
   };
 
   const emptyMessage =
-    activeSegment !== "threads"
+    activeSegment === "notes"
       ? "Not on the phone yet. Open this project on your Mac."
       : all.length > 0
         ? "No threads match."
@@ -532,12 +541,35 @@ export function No3yHostThreadsSheet({
           <SegmentedControl
             options={SEGMENTS}
             selected={activeSegment}
-            onSelect={setSegment}
+            onSelect={(next) => {
+              if (showingPrs !== (next === "pullRequests")) closeSearch();
+              setSegment(next);
+            }}
             role="tab"
           />
         </View>
       ) : null}
-      {activeSegment !== "threads" ? (
+      {showingPrs ? (
+        <No3yHostPullRequests
+          rows={prRows}
+          filter={{ query, statuses: prFilters.statuses, areas: prFilters.areas }}
+          now={nowMs}
+          palette={palette}
+          paddingBottom={Math.max(insets.bottom, 18) + 18}
+          onOpenThread={openChild}
+          emptyState={
+            <Quiet palette={palette}>
+              {prRows.length > 0
+                ? "No pull requests match."
+                : familyRead === "pending"
+                  ? "Loading pull requests…"
+                  : familyRead === "failed"
+                    ? "Could not load these threads."
+                    : "This project's threads have not opened any pull requests."}
+            </Quiet>
+          }
+        />
+      ) : activeSegment === "notes" ? (
         <View style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 18) + 18 }}>
           <Quiet palette={palette}>{emptyMessage}</Quiet>
         </View>
