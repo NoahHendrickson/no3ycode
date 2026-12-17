@@ -10233,6 +10233,7 @@
     - apps/mobile/src/components/ComposerEditor.ios.test.tsx
     - apps/mobile/src/features/settings/settings-navigation.ts
     - apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx
+    - apps/mobile/src/features/layout/workspace-overlay-routes.ts
     - apps/mobile/src/features/settings/components/SettingsScreen.tsx
     - apps/mobile/src/features/layout/workspace/WorkspaceRootScreen.tsx
     - apps/mobile/src/features/threads/NewTaskRouteScreen.tsx

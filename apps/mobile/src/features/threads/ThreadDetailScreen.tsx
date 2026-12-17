@@ -3,8 +3,8 @@ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import { no3yComposerBottomInset } from "../../../fork/flatGlassTheme";
-import { useNo3yBottomNavEnabled, useNo3yDockInset } from "../../../fork/no3yBottomNavEnabled";
+import { no3yDockClearance, no3yDraftContentBottomInset } from "../../../fork/no3yDockMove";
+import { useNo3yBottomNavEnabled, useNo3yDock } from "../../../fork/no3yBottomNavEnabled";
 import {
   No3yStatusPillSwap,
   useNo3yPillAgents,
@@ -19,7 +19,10 @@ import { NO3Y_NO_STATUS_LINES, no3yPillStatus } from "../../../fork/no3yPillStat
 import { no3yNextStepSettled, useNo3yNextStep } from "../../../fork/useNo3yNextStep";
 /* fork:end fork-composer-next-step */
 /* fork:begin fork-pending-user-input — see .fork/customizations.yaml#fork-pending-user-input */
-import { No3yPendingUserInputSwap } from "../../../fork/No3yPendingUserInputCard";
+import {
+  No3yPendingUserInputSwap,
+  useNo3yQuestionClearance,
+} from "../../../fork/No3yPendingUserInputCard";
 /* fork:end fork-pending-user-input */
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import { No3yCompactBanner } from "../../../fork/No3yCompactBanner";
@@ -162,7 +165,6 @@ import {
   KeyboardController,
   KeyboardStickyView,
   useKeyboardState,
-  useReanimatedKeyboardAnimation,
 } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
@@ -707,11 +709,12 @@ function ThreadDetailBody(
   const hasSidebarTabBar = useSidebarWorkspaceTabs() === "picker";
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const no3yBottomNav = useNo3yBottomNavEnabled();
-  const dockHeight = useNo3yDockInset();
+  const dock = useNo3yDock();
   const upstreamComposerBottomInset = useComposerBottomInset();
-  const composerBottomInset = no3yBottomNav
-    ? no3yComposerBottomInset(upstreamComposerBottomInset, dockHeight)
-    : upstreamComposerBottomInset;
+  const composerBottomInset = no3yDockClearance(
+    dock,
+    no3yBottomNav ? Math.max(upstreamComposerBottomInset - 20, 8) : upstreamComposerBottomInset,
+  );
   const feedStatusCoverage = no3yFeedStatusCoverage(
     FLOATING_WORKING_CONTROL_COVERAGE,
     no3yBottomNav,
@@ -1347,14 +1350,13 @@ function ThreadDetailBody(
   // view translates, so it gets the full height while the keyboard is closed and never crosses
   // the header while the keyboard moves.
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-  const { height: keyboardTranslation, progress: keyboardProgress } =
-    useReanimatedKeyboardAnimation();
-  const queueHeight = useSharedValue(0);
   const showQueueBanner = no3yBottomNav && !props.draftMode;
-  // The sticky view gives the dock space back as the keyboard covers it.
-  const panelKeyboardHeight = useDerivedValue(() =>
-    keyboardStickyEnabled ? -keyboardTranslation.value - keyboardProgress.value * dockHeight : 0,
-  );
+  const { panelKeyboardHeight, questionOverlap, onQueueLayout } = useNo3yQuestionClearance({
+    dock,
+    keyboardStickyEnabled,
+    showQueueBanner,
+    composerBottomInset,
+  });
   /* fork:end no3y-mobile-redesign */
   const pendingUserInputMaxHeight = useDerivedValue(() =>
     derivePendingUserInputMaxHeight({
@@ -1365,9 +1367,8 @@ function ThreadDetailBody(
       navigationHeaderHeight,
       // An in-flow question shares the room above it with the floating control.
       composerOverlapHeight:
-        composerBottomInset +
         /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-        (showQueueBanner ? queueHeight.value : 0) +
+        questionOverlap.value +
         /* fork:end no3y-mobile-redesign */
         (questionInFlow && showFloatingStatus ? FLOATING_WORKING_CONTROL_COVERAGE : 0),
     }),
@@ -1870,12 +1871,13 @@ function ThreadDetailBody(
         props.draftMode.content(
           navigationHeaderHeight,
           /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-          24 +
-            (dockHeight === 0 || liveKeyboardHeight === 0
-              ? liveKeyboardHeight + estimatedOverlayHeight
-              : keyboardStickyEnabled
-                ? liveKeyboardHeight + estimatedOverlayHeight - composerKeyboardOffset
-                : Math.max(liveKeyboardHeight, estimatedOverlayHeight)),
+          no3yDraftContentBottomInset({
+            dock,
+            keyboardHeight: liveKeyboardHeight,
+            overlayHeight: estimatedOverlayHeight,
+            stickyEnabled: keyboardStickyEnabled,
+            keyboardOffset: composerKeyboardOffset,
+          }),
           /* fork:end no3y-mobile-redesign */
           draftViewportHeight,
         )
@@ -2379,7 +2381,7 @@ function ThreadDetailBody(
                     {/* fork:end fork-next-steps */}
                     {/* fork:begin fork-queued-runs-banner — see .fork/customizations.yaml#fork-queued-runs-banner */}
                     {showQueueBanner ? (
-                      <View onLayout={(event) => queueHeight.set(event.nativeEvent.layout.height)}>
+                      <View onLayout={onQueueLayout}>
                         <No3yQueuedRunsBanner
                           environmentId={props.environmentId}
                           threadId={props.selectedThread.id}

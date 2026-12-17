@@ -8,7 +8,12 @@ import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
 import { useState, type ReactElement } from "react";
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -16,6 +21,7 @@ import type { PendingUserInputCardProps } from "../src/features/threads/PendingU
 import { QuestionAttachments } from "../src/features/threads/QuestionAttachments";
 import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
+import type { No3yDock } from "./no3yDockMove";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
 import { no3yInk, No3yQuestionOptions } from "./No3yQuestionOptions";
@@ -27,6 +33,29 @@ import {
 } from "./No3yQuestionParts";
 
 const CARD_RADIUS = 28;
+
+export function useNo3yQuestionClearance(input: {
+  readonly dock: No3yDock;
+  readonly keyboardStickyEnabled: boolean;
+  readonly showQueueBanner: boolean;
+  readonly composerBottomInset: number;
+}) {
+  const { dock, keyboardStickyEnabled, showQueueBanner, composerBottomInset } = input;
+  const dockHeight = dock.kind === "overlay" ? dock.height : 0;
+  const { height, progress } = useReanimatedKeyboardAnimation();
+  // The sticky view gives the dock space back as the keyboard covers it.
+  const panelKeyboardHeight = useDerivedValue(() =>
+    keyboardStickyEnabled ? -height.value - progress.value * dockHeight : 0,
+  );
+  const queueHeight = useSharedValue(0);
+  const questionOverlap = useDerivedValue(
+    () => composerBottomInset + (showQueueBanner ? queueHeight.value : 0),
+  );
+  function onQueueLayout(event: LayoutChangeEvent) {
+    queueHeight.set(event.nativeEvent.layout.height);
+  }
+  return { panelKeyboardHeight, questionOverlap, onQueueLayout };
+}
 
 /** Draws the no3y card in place of the upstream one it wraps while the redesign is on. */
 export function No3yPendingUserInputSwap(props: {

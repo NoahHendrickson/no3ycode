@@ -9,12 +9,13 @@ import { Platform } from "react-native";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
 import { isDuoDevice } from "../src/lib/device-type";
 import { useDeviceType } from "../src/native/native-layout-metrics";
+import type { No3yDock } from "./no3yDockMove";
 import { NO3Y_WORK_TEXT_CLASS } from "./no3yTranscriptSpacing";
 
-export const No3yDockInsetContext = createContext(0);
+export const No3yDockContext = createContext<No3yDock>({ kind: "none" });
 
-export function useNo3yDockInset() {
-  return use(No3yDockInsetContext);
+export function useNo3yDock() {
+  return use(No3yDockContext);
 }
 
 export function useNo3yBottomNavEnabled(): boolean {

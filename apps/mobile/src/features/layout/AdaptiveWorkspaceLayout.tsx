@@ -141,7 +141,7 @@ import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import { no3yDockRoutes } from "../../../fork/no3yDockMove";
+import { no3yDockTapOverlays } from "../../../fork/no3yDockMove";
 import { readNo3yHomeTabs, showNo3yHomeTab } from "../../../fork/no3yHomeTabs";
 /* fork:end no3y-mobile-redesign */
 
@@ -573,9 +573,13 @@ function AdaptiveWorkspaceLayoutContent(
   ) => {
     const state = rootStackState(navigation);
     if (!state) return;
-    const { workspace: routes, overlays } = workspaceRoutesOf(
+    /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+    const dockEnabled = readNo3yHomeTabs().enabled;
+    const { workspace: routes, overlays: allOverlays } = workspaceRoutesOf(
       state.routes.slice(0, state.index + 1),
     );
+    const overlays = dockEnabled ? no3yDockTapOverlays(tab, allOverlays) : allOverlays;
+    /* fork:end no3y-mobile-redesign */
     const next = workspaceTabNavigationState(
       { ...state, routes },
       tab,
@@ -587,20 +591,12 @@ function AdaptiveWorkspaceLayoutContent(
           Platform.OS === "ios" &&
           /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
           // Every dock item comes back through Threads, so a reopened chat would cover its tab.
-          !readNo3yHomeTabs().enabled &&
+          !dockEnabled &&
           /* fork:end no3y-mobile-redesign */
           (workspace?.isTabActive("threads") !== true ||
             routes.some((route) => route.name === "Settings")),
         check: workspaceSelectionCheck,
-        /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-        // New-task and add-project pickers are pushed pages on iPhone. A dock tap exits them.
-        overlays:
-          tab === "threads" &&
-          readNo3yHomeTabs().enabled &&
-          no3yDockRoutes(overlays).length === overlays.length
-            ? []
-            : overlays,
-        /* fork:end no3y-mobile-redesign */
+        overlays,
         seedPullRequest: withKnownPullRequestSummary,
       },
     );

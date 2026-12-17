@@ -48,6 +48,13 @@ export function registerPresentedRoutes(names: Iterable<string>) {
   presentedRoutes = new Set(names);
 }
 
+/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+export function isPresentedRootRoute(name: string) {
+  // ConnectionsNew chooses its sheet detent at runtime, outside the static options scan.
+  return presentedRoutes.has(name) || name === "ConnectionsNew";
+}
+/* fork:end no3y-mobile-redesign */
+
 /** Whether a root route is presented over the workspace (a sheet or modal). */
 export function isWorkspaceOverlayRoute(name: string) {
   return LISTED_OVERLAY_ROUTES.has(name) || presentedRoutes.has(name);

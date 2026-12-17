@@ -14,8 +14,8 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { useKeyboardState } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -41,12 +41,12 @@ import {
   showNo3yHomeTab,
   type No3yHomeTab,
 } from "./no3yHomeTabs";
-import { no3yDockRoutes } from "./no3yDockMove";
+import { no3yDockPage, no3yDockRoutes } from "./no3yDockMove";
 import { NO3Y_GLASS_RISE_IN } from "./no3yMotion";
 import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
 import { sidebarV2StatusBucketForKind } from "./forkStatusGrouping";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { No3yDockInsetContext, useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
+import { No3yDockContext, useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import {
   hasNo3yNavPeek,
   listNo3yAutomationRunThreads,
@@ -310,19 +310,31 @@ export function No3yDockPage(props: {
   );
   if (!enabled || !page) return props.children;
   const height = NO3Y_DOCK_HEIGHT + no3yDockBottom(insets.bottom);
-  // Home has its own trays. The thread feed measures the composer with its bottom inset.
-  if (props.route.name === "Home" || props.route.name === "Thread") {
-    return <No3yDockInsetContext value={height}>{props.children}</No3yDockInsetContext>;
-  }
-  return <No3yDetailPage height={height}>{props.children}</No3yDetailPage>;
+  const dock = no3yDockPage(props.route.name, height);
+  return (
+    <No3yDockContext value={dock}>
+      {dock.kind === "reserved" ? (
+        <No3yDetailPage height={height}>{props.children}</No3yDetailPage>
+      ) : (
+        props.children
+      )}
+    </No3yDockContext>
+  );
 }
 
-function No3yDetailPage(props: { readonly height: number; readonly children: ReactNode }) {
-  const covered = useKeyboardState((keyboard) => keyboard.height > 0);
+function No3yDetailPage({
+  height,
+  children,
+}: {
+  readonly height: number;
+  readonly children: ReactNode;
+}) {
+  const { height: keyboardTranslation } = useReanimatedKeyboardAnimation();
+  const clearance = useAnimatedStyle(() => ({
+    marginBottom: Math.max(0, height + keyboardTranslation.value),
+  }));
   return (
-    <View style={{ flex: 1, marginBottom: covered ? 0 : props.height, overflow: "hidden" }}>
-      {props.children}
-    </View>
+    <Animated.View style={[{ flex: 1, overflow: "hidden" }, clearance]}>{children}</Animated.View>
   );
 }
 

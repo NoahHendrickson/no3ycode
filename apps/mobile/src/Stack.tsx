@@ -175,7 +175,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { No3yBottomNavHost, No3yDockPage } from "../fork/No3yBottomNav";
 import { No3yChatLinkScreen } from "../fork/No3yHomeTabRedirect";
 import { no3yHomeTabsAtom, resolveNo3yHomeDraftFlow } from "../fork/no3yHomeTabs";
-import { registerNo3yPresentations } from "../fork/no3yDockMove";
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
@@ -1043,16 +1042,12 @@ function ScreenRenderFallback(props: RenderFailureProps & { readonly routeName: 
   return <RenderFailureView {...props} exit={exit} />;
 }
 
-/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-const presentedRoutes = Object.entries(RootStackConfig.config.screens ?? {}).flatMap(
-  ([name, screen]) => {
+registerPresentedRoutes(
+  Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
     const options = (screen as { readonly options?: unknown }).options;
     return options && typeof options === "object" && isPresentedRoute(options) ? [name] : [];
-  },
+  }),
 );
-registerPresentedRoutes(presentedRoutes);
-registerNo3yPresentations(presentedRoutes);
-/* fork:end no3y-mobile-redesign */
 
 export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
   const { width, height } = useWindowDimensions();

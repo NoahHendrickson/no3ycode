@@ -31,11 +31,6 @@ export function no3yDockBottom(bottomSafeArea: number): number {
   return Math.max(bottomSafeArea - NO3Y_DOCK_SAFE_AREA_SINK, 0);
 }
 
-/** Keep the composer and questions above the dock, or clear of the indicator in a modal. */
-export function no3yComposerBottomInset(inset: number, dockHeight: number): number {
-  return dockHeight > 0 ? dockHeight + 8 : Math.max(inset - 20, 8);
-}
-
 export interface FlatGlassPalette {
   readonly stageBackground: string;
   readonly panelTint: string;
