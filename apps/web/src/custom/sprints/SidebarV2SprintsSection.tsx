@@ -3,7 +3,15 @@
  * section header folds it (SidebarV2ListSection). Its cards are ordinary thread cards, its
  * children.
  */
-import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  pointerWithin,
+  PointerSensor,
+  type SensorProps,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
   SortableContext,
@@ -13,7 +21,8 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
@@ -28,6 +37,7 @@ import {
   MenuSeparator,
 } from "~/components/ui/menu";
 
+import { isSplitDragSurface, watchSplitPress } from "../splitThreads/splitThreadDrag";
 import { SidebarChromeButton, SidebarChromeRadioItem } from "../SidebarChromeButton";
 import {
   moveSidebarSprint,
@@ -38,7 +48,10 @@ import {
 import { ListFilterIcon, StructureFolderIcon } from "../icons/lucide-hugeicons";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
-import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
+import {
+  sidebarV2ProjectSectionCollision,
+  useSidebarV2CollapsedKeys,
+} from "../sidebarV2ProjectGrouping";
 import type {
   SidebarV2SectionMarkReadSlot,
   SidebarV2SectionTrailing,
@@ -165,6 +178,55 @@ function SprintFilterMenu(props: {
   );
 }
 
+const DRAG_DISTANCE = 6;
+
+class ProjectCardSensor {
+  static activators = [
+    {
+      eventName: "onPointerDown" as const,
+      handler: (event: ReactPointerEvent<HTMLElement>) =>
+        event.isPrimary && event.button === 0 && !event.ctrlKey && isSplitDragSurface(event),
+    },
+  ];
+  autoScrollEnabled = true;
+
+  constructor(props: SensorProps<{ onSplitChange: (splitting: boolean) => void }>) {
+    const press = props.event as PointerEvent;
+    const row = (press.target as Element).closest<HTMLElement>("[data-thread-item]");
+    const section = row?.closest("[data-fork-sprints-row]");
+    if (!row || !section) {
+      props.onCancel();
+      return;
+    }
+    const start = { x: press.clientX, y: press.clientY };
+    props.onPending(props.active, { distance: DRAG_DISTANCE }, start);
+    watchSplitPress(row, String(props.active), press, {
+      distance: DRAG_DISTANCE,
+      start: () => props.onStart(start),
+      abort() {
+        props.onAbort(props.active);
+        props.onCancel();
+      },
+      move(point) {
+        const { left, right, top, bottom } = section.getBoundingClientRect();
+        const outside =
+          press.pointerType === "mouse" &&
+          (point.x < left || point.x > right || point.y < top || point.y > bottom);
+        props.options.onSplitChange(outside);
+        if (!outside) props.onMove(point);
+        return !outside;
+      },
+      finish(point) {
+        props.options.onSplitChange(false);
+        if (!point) return props.onCancel();
+        // A quick release can beat the last pointermove commit.
+        flushSync(() => props.onMove(point));
+        props.onEnd();
+      },
+    });
+  }
+}
+
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
@@ -175,7 +237,12 @@ export function SidebarV2SprintsSection(props: {
   readonly children: ReactNode;
 }) {
   const { shownSprints, sort, reorder, renderFilter } = props.view;
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const [splitting, setSplitting] = useState(false);
+  const listSensor = useSensor(ProjectCardSensor, { onSplitChange: setSplitting });
+  const gridSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: DRAG_DISTANCE },
+  });
+  const sensors = useSensors(props.grid ? gridSensor : listSensor);
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
@@ -195,7 +262,14 @@ export function SidebarV2SprintsSection(props: {
     >
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        autoScroll={!splitting}
+        collisionDetection={(args) => {
+          if (splitting) return [];
+          // The gap below an expanded group belongs to that group, right up to the next header.
+          if (!props.grid) return sidebarV2ProjectSectionCollision(args);
+          const hit = pointerWithin(args);
+          return hit.length ? hit : closestCenter(args);
+        }}
         modifiers={
           props.grid
             ? [restrictToFirstScrollableAncestor]

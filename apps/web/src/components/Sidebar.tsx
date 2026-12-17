@@ -1810,29 +1810,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
   const hideTitleMark = props.hideProjectMark === true && !coordinatorTile;
   /* fork:end fork-coordinator-threads */
-  const tile =
+  const sprintTile =
     props.sprintList?.tile ??
     (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
-  const sprintTile =
-    tile && dragListeners ? (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              data-fork-sprint-reorder=""
-              className="flex shrink-0 cursor-grab"
-              {...dragListeners}
-            />
-          }
-        >
-          {tile}
-        </TooltipTrigger>
-        <TooltipPopup side="top">{m(msg("Drag to reorder"))}</TooltipPopup>
-      </Tooltip>
-    ) : (
-      tile
-    );
-  const canDragToSplit = !isRenaming && !props.isPinned && (sprintTile !== null || !dragListeners);
+  const canDragToSplit = !isRenaming && !props.isPinned && !dragListeners;
   const showCardStatus =
     sprintTile === null || (!props.sprintList?.childrenVisible && topStatus !== null);
   /* fork:end fork-sprint-thread-list */
@@ -2135,7 +2116,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           : undefined
       }
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-      {...(sprintTile === null ? dragListeners : undefined)}
+      {...dragListeners}
       /* fork:end fork-sprints */
       {...(fileDropHandlers ?? {})}
       /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads

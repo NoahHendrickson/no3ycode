@@ -864,6 +864,11 @@ Ship search
     // section picks its active card. The nested list also receives only checked projects.
     const section = readSibling("../custom/sprints/SidebarV2SprintsSection.tsx");
     expect(section).toContain("Show in sidebar");
+    expect(sidebar).toContain("{...dragListeners}");
+    expect(section).toContain("isSplitDragSurface(event)");
+    expect(section).toContain("watchSplitPress(");
+    expect(section).toContain("if (splitting) return [];");
+    expect(section).toContain("sidebarV2ProjectSectionCollision(args)");
     expect(sidebar).toContain("Show threads");
     expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
     expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);

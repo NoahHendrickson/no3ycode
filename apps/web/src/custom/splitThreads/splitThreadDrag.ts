@@ -442,12 +442,11 @@ function copyCard(source: HTMLElement) {
   return { carried, card, hint };
 }
 
-function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent): Drag {
+function pickUp(source: HTMLElement, threadKey: string, press: PointerEvent, home: Box): Drag {
   if (active) endDrag(active);
   finishSplitMorph();
   // The press focused the row; an Escape would make that focus visible and open its hover card.
   if (source.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-  const home = boxOf(cardOf(source));
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = { x: press.clientX, y: press.clientY };
   const drag: Drag = {
@@ -572,64 +571,111 @@ function swallowClick() {
   );
 }
 
-function watchPress(source: HTMLElement, threadKey: string, press: PointerEvent) {
+interface DragSort {
+  readonly distance: number;
+  readonly start: () => void;
+  readonly abort: () => void;
+  /** Return true while sorting owns the pointer. */
+  readonly move: (point: Drag["pointer"]) => boolean;
+  readonly finish: (dropPoint: Drag["pointer"] | null) => void;
+}
+
+export function watchSplitPress(
+  source: HTMLElement,
+  threadKey: string,
+  press: PointerEvent,
+  sort?: DragSort,
+) {
   const abort = new AbortController();
   const options = { capture: true, signal: abort.signal };
+  let home: Box | null = null;
   let drag: Drag | null = null;
-  // Holds the pointer, so nothing under it hovers and frames pass moves on, and the cursor: set
-  // on the root, either would restyle the page.
+  // Capture on a grip so nothing underneath hovers and frames pass moves on.
   const grip = document.createElement("div");
   grip.setAttribute(GRIP_ATTRIBUTE, "");
-  const release = (finish: (drag: Drag) => void) => {
+  const move = (point: Drag["pointer"]) => {
+    if (!home) return;
+    if (sort?.move(point)) {
+      if (drag) endDrag(drag);
+      drag = null;
+      return;
+    }
+    drag ??= pickUp(source, threadKey, press, home);
+    drag.pointer = point;
+  };
+  const release = (point: Drag["pointer"] | null) => {
     abort.abort();
     grip.remove();
-    if (drag === null || drag !== active) return;
+    if (!home) {
+      sort?.abort();
+      return;
+    }
     swallowClick();
-    finish(drag);
+    if (point) move(point);
+    sort?.finish(drag ? null : point);
+    if (drag && drag === active) {
+      if (point) drop(drag);
+      else flyHome(drag);
+    }
   };
+  const cancel = () => release(null);
   window.addEventListener(
     "pointermove",
     (event) => {
       if (event.pointerId !== press.pointerId) return;
       // The button came up where the page could not see it (a native menu, another window).
-      if ((event.buttons & 1) === 0) {
-        release(flyHome);
-        return;
-      }
-      if (drag === null) {
+      if ((event.buttons & 1) === 0) return cancel();
+      if (!home) {
         const travel = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY);
-        if (travel < DRAG_THRESHOLD) return;
-        drag = pickUp(source, threadKey, press);
+        if (sort ? travel <= sort.distance : travel < DRAG_THRESHOLD) return;
+        // Sorting can translate the entire group before the pointer enters a split target.
+        home = boxOf(cardOf(source));
         document.body.append(grip);
         grip.setPointerCapture(press.pointerId);
+        sort?.start();
+        // Edge scrolling can bring the sortable list back under a stationary pointer.
+        if (sort) {
+          source.closest('[data-slot="scroll-area-viewport"]')?.addEventListener(
+            "scroll",
+            () => {
+              if (drag) move(drag.pointer);
+            },
+            { signal: abort.signal },
+          );
+        }
       }
-      drag.pointer = { x: event.clientX, y: event.clientY };
+      move({ x: event.clientX, y: event.clientY });
     },
     options,
   );
   window.addEventListener(
     "pointerup",
     (event) => {
-      if (event.pointerId !== press.pointerId) return;
-      if (drag) drag.pointer = { x: event.clientX, y: event.clientY };
-      release(drop);
+      if (event.pointerId === press.pointerId) release({ x: event.clientX, y: event.clientY });
     },
     options,
   );
-  window.addEventListener("pointercancel", () => release(flyHome), options);
+  window.addEventListener("pointercancel", cancel, options);
   // Captured, so a control losing focus passes through here too.
-  window.addEventListener("blur", (event) => event.target === window && release(flyHome), options);
+  window.addEventListener("blur", (event) => event.target === window && cancel(), options);
   window.addEventListener("selectstart", (event) => event.preventDefault(), options);
   window.addEventListener("dragstart", (event) => event.preventDefault(), options);
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.key !== "Escape" || drag === null) return;
+      if (event.key !== "Escape" || home === null) return;
       event.preventDefault();
       event.stopPropagation();
-      release(flyHome);
+      cancel();
     },
     options,
+  );
+}
+
+// Portaled menus still bubble through the row. Its own controls handle their presses too.
+export function isSplitDragSurface({ currentTarget, target }: ReactPointerEvent<HTMLElement>) {
+  return (
+    target instanceof Element && currentTarget.contains(target) && !target.closest(CONTROL_SELECTOR)
   );
 }
 
@@ -639,11 +685,8 @@ export function splitThreadDragSourceProps(threadKey: string, enabled: boolean) 
     onPointerDownCapture: (event: ReactPointerEvent<HTMLElement>) => {
       // Control-click is the context menu on a Mac.
       if (!enabled || event.pointerType !== "mouse" || event.button !== 0 || event.ctrlKey) return;
-      const { target } = event;
-      // The row's menus and tooltips are portaled, but their presses still bubble here.
-      if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
-      if (target.closest(CONTROL_SELECTOR) || target.closest("[data-fork-sprint-reorder]")) return;
-      watchPress(event.currentTarget, threadKey, event.nativeEvent);
+      if (!isSplitDragSurface(event)) return;
+      watchSplitPress(event.currentTarget, threadKey, event.nativeEvent);
     },
   };
 }
