@@ -4,7 +4,7 @@
  *
  * Pins the iPhone's way into a sprint's or coordinator's threads, which an upstream sync could
  * silently drop: the thread bar gets the open thread's id, draws the host's Threads button, and
- * the root stack registers the sheet that button opens.
+ * the root stack pushes project lists and presents coordinator lists as sheets.
  */
 
 import * as NodeFS from "node:fs";
@@ -26,13 +26,30 @@ describe("no3y-sprint-threads-sheet", () => {
     expect(threadHeader).toMatch(/readonly threadId: ThreadId;/u);
   });
 
-  it("draws a host's Threads button that opens its sheet", () => {
+  it("opens the project page or coordinator sheet from the Threads button", () => {
     expect(screenHeader).toMatch(/useNo3yThreadHost\(/u);
-    expect(screenHeader).toMatch(/StackActions\.push\("No3yHostThreads", hostRef\)/u);
+    expect(screenHeader).toMatch(
+      /StackActions\.push\(\s*host.kind === "sprint" \? "No3yProjectThreads" : "No3yHostThreads",\s*hostRef/u,
+    );
     expect(screenHeader).toMatch(/<No3yThreadsButton/u);
   });
 
-  it("registers the sheet as a formSheet with 0.5 and 0.9 detents", () => {
+  it("keeps the project page on the stack when pushing a child and dismisses only the coordinator sheet", () => {
+    expect(stack).toMatch(
+      /No3yProjectThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: pageRoute\(\{ header: "none" \}\)/u,
+    );
+    expect(sheet).toContain('const page = useRoute().name === "No3yProjectThreads"');
+    expect(sheet).toContain('PROJECT_VIEWS = ["Threads", "PRs", "Notes"]');
+    expect(sheet).toMatch(
+      /<Menu\s[\s\S]*?accessibilityLabel=\{activeView\}[\s\S]*?chevron\.up\.chevron\.down/u,
+    );
+    expect(sheet).not.toContain("<SegmentedControl");
+    expect(sheet).toMatch(
+      /if \(!page\) navigation\.goBack\(\);\s*navigation\.dispatch\(StackActions\.push\("Thread", params\)\)/u,
+    );
+    expect(sheet).toMatch(
+      /accessibilityLabel="Back"\s+icon=\{ArrowLeft01Icon\}\s+onPress=\{\(\) => navigation\.goBack\(\)\}/u,
+    );
     expect(stack).toMatch(
       /No3yHostThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: no3ySheetOptions\(sheetRoute\(\{ detent: 0\.5, maxDetent: 0\.9, header: "none" \}\)\),/u,
     );

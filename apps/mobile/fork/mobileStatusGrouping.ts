@@ -960,6 +960,7 @@ export function resolveActiveNo3yNavItem(
   if (top.name === "NewTaskProject" || top.name.startsWith("NewTask") || isDraftThreadRoute(top)) {
     return "newAgent";
   }
+  if (top.name === "No3yProjectThreads") return "threads";
   if (top.name === "Thread") return routes.at(-2)?.name === "Home" ? homeTab : "threads";
   if (top.name.startsWith("Settings") && !SETTINGS_MODAL_ROUTES.has(top.name)) return "settings";
   return null;

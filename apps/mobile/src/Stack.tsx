@@ -683,7 +683,10 @@ const RootStackConfig = createWorkspaceStackNavigator({
       screen: No3yStatusSheet,
       options: no3ySheetOptions(sheetRoute({ detent: 0.5 })),
     }),
-    // A sprint's or coordinator's Threads sheet (fork/No3yHostThreadsSheet.tsx), from its thread bar.
+    No3yProjectThreads: createNativeStackScreen({
+      screen: No3yHostThreadsSheet,
+      options: pageRoute({ header: "none" }),
+    }),
     No3yHostThreads: createNativeStackScreen({
       screen: No3yHostThreadsSheet,
       options: no3ySheetOptions(sheetRoute({ detent: 0.5, maxDetent: 0.9, header: "none" })),

@@ -2,6 +2,7 @@
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
+import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
@@ -430,10 +431,13 @@ export function No3yThreadsListView(props: {
           onOpen={selectThread}
           onOpenThreads={(host) =>
             navigation.dispatch(
-              StackActions.push("No3yHostThreads", {
-                environmentId: String(host.environmentId),
-                threadId: String(host.id),
-              }),
+              StackActions.push(
+                isSprintThread(host.source) ? "No3yProjectThreads" : "No3yHostThreads",
+                {
+                  environmentId: String(host.environmentId),
+                  threadId: String(host.id),
+                },
+              ),
             )
           }
           settlementSupported={props.settlementEnvironmentIds.has(item.thread.environmentId)}

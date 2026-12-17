@@ -369,7 +369,13 @@ export function useNo3yThreadBar(
         ? null
         : {
             ...host,
-            openThreads: () => navigation.dispatch(StackActions.push("No3yHostThreads", hostRef)),
+            openThreads: () =>
+              navigation.dispatch(
+                StackActions.push(
+                  host.kind === "sprint" ? "No3yProjectThreads" : "No3yHostThreads",
+                  hostRef,
+                ),
+              ),
           },
   };
 }

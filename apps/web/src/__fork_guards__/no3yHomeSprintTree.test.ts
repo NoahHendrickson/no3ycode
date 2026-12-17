@@ -31,7 +31,7 @@ describe("no3y-home-sprint-tree", () => {
     expect(row).toContain("liftedHostStatus(props.item)");
   });
 
-  it("retains the coordinator tree, chevron and Threads sheet link", () => {
+  it("retains the coordinator tree, chevron and host-specific Threads links", () => {
     const row = read("fork/No3yHostSections.tsx");
     for (const piece of ["<TreeLine", "<BranchRow", "<TreeChevron", "pullRequestRowChip("]) {
       expect(row, piece).toContain(piece);
@@ -39,7 +39,9 @@ describe("no3y-home-sprint-tree", () => {
     expect(row).toContain('"Collapse threads"');
     const list = read("fork/No3yThreadsListView.tsx");
     expect(list).toContain("useNo3yCollapsedHostTrees()");
-    expect(list).toContain('StackActions.push("No3yHostThreads"');
+    expect(list).toContain(
+      'isSprintThread(host.source) ? "No3yProjectThreads" : "No3yHostThreads"',
+    );
   });
 
   it("keeps the turned-down hosts in device preferences", () => {
