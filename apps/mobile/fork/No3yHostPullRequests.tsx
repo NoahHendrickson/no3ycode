@@ -66,7 +66,6 @@ export function useHostPullRequestsPane(
           ? "Could not load these threads."
           : "This project's threads have not opened any pull requests.";
   return {
-    title: "Pull requests",
     searchLabel: "Search pull requests",
     closeLabel: "Close pull request search",
     filterLabel: "Filter pull requests",

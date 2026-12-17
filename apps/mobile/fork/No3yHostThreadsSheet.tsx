@@ -1,10 +1,11 @@
 import { threadModelCopy as copy } from "@t3tools/client-runtime/fork-sprint-threads";
 import { m } from "../src/i18n/messages";
 /**
- * A sprint's or coordinator's Threads sheet — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`
+ * A project's Threads page or a coordinator's sheet — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`
  * (iOS kit 35:1352): its children in the Mac panel's sections, search, a filter / sort menu and
- * the standard row swipes. A tap closes the sheet and pushes the child over the host.
+ * the standard row swipes.
  */
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { AuthFilesystemReadScope, AuthFilesystemWriteScope } from "@t3tools/contracts";
@@ -38,7 +39,8 @@ import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSw
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import { SegmentedControl } from "../src/components/ui/SegmentedControl";
+import { SymbolView } from "../src/components/ui/AppSymbol";
+import { Menu } from "../src/components/ui/Menu";
 import { SwipeableScrollGateProvider } from "../src/features/home/thread-swipe-actions";
 import { useThreadListActions } from "../src/features/home/useThreadListActions";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
@@ -52,6 +54,7 @@ import { useProjects } from "../src/state/entities";
 import { threadListEnvironmentsAtom } from "../src/state/presentation";
 import { threadFamilies } from "../src/state/threads";
 import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
+import { useNo3yTrayRestingInset } from "./No3yBottomTray";
 import { HugeIcon } from "./HugeIcon";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { No3yCircleButton } from "./No3yControls";
@@ -70,11 +73,15 @@ import { No3yThreadRow } from "./No3yThreadRow";
 import {
   useNo3yHostChildren,
   useNo3yHostFamily,
-  useNo3yHostKind,
   useNo3yHostSectionFolds,
 } from "./useNo3yThreadHost";
 
-type Segment = "threads" | "pullRequests" | "notes";
+const PROJECT_VIEWS = [
+  { id: "threads", label: "Threads" },
+  { id: "pullRequests", label: "PRs" },
+  { id: "notes", label: "Notes" },
+] as const;
+type ProjectView = (typeof PROJECT_VIEWS)[number]["id"];
 
 type HostSheetListItem =
   | {
@@ -107,12 +114,6 @@ const PROJECT_STATUS_FILTERS = [...NO3Y_HOST_STATUS_FILTERS].sort(
   (a, b) => PROJECT_GROUP_ORDER.indexOf(a.id) - PROJECT_GROUP_ORDER.indexOf(b.id),
 );
 const HOST_SHEET_DRAW_DISTANCE = 400;
-
-const SEGMENTS: ReadonlyArray<{ readonly value: Segment; readonly label: string }> = [
-  { value: "threads", label: "Threads" },
-  { value: "pullRequests", label: "PRs" },
-  { value: "notes", label: "Notes" },
-];
 
 /** The filter menu's actions, and what each one does by its id. */
 function filterMenu(
@@ -195,21 +196,52 @@ function filterMenu(
   return { actions, handlers };
 }
 
-export function No3yHostThreadsSheet({
+type HostThreadsProps = StaticScreenProps<{
+  readonly environmentId: string;
+  readonly threadId: string;
+}>;
+
+export function No3yProjectThreadsPage({ route }: HostThreadsProps) {
+  return <No3yHostThreadsList route={route} presentation="page" />;
+}
+
+export function No3yHostThreadsSheet({ route }: HostThreadsProps) {
+  return <No3yHostThreadsList route={route} presentation="sheet" />;
+}
+
+function No3yHostThreadsList({
   route,
-}: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }>) {
+  presentation,
+}: HostThreadsProps & { readonly presentation: "page" | "sheet" }) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const trayInset = useNo3yTrayRestingInset();
+  const { project, top, bottom, onBack, dismiss } =
+    presentation === "page"
+      ? {
+          project: true,
+          top: insets.top,
+          bottom: trayInset,
+          onBack: navigation.goBack,
+          dismiss: undefined,
+        }
+      : {
+          project: false,
+          top: 11,
+          bottom: Math.max(insets.bottom, 18),
+          onBack: undefined,
+          dismiss: navigation.goBack,
+        };
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const environmentId = EnvironmentId.make(route.params.environmentId);
   const threadId = ThreadId.make(route.params.threadId);
-  const kind = useNo3yHostKind({ environmentId, threadId });
   const [editingModels, setEditingModels] = useState(false);
   const canRead = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const canWrite = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
-  const host = useThreadShell(kind === "sprint" ? scopeThreadRef(environmentId, threadId) : null);
-  const canEditModels = canRead && canWrite && host?.worktreePath != null;
+  const host = useThreadShell(project ? scopeThreadRef(environmentId, threadId) : null);
+  const canEditModels =
+    canRead && canWrite && host?.archivedAt === null && host.worktreePath != null;
   const familyRead = useAtomValue(
     threadFamilies.familyAtom(environmentId, threadId),
     threadFamilyRead,
@@ -234,7 +266,7 @@ export function No3yHostThreadsSheet({
   const listRef = useRef<LegendListRef>(null);
   const sheetScrollGesture = useNativeGesture();
 
-  const [segment, setSegment] = useState<Segment>("threads");
+  const [activeView, setActiveView] = useState<ProjectView>("threads");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<No3yHostStatusFilter>("all");
@@ -244,9 +276,8 @@ export function No3yHostThreadsSheet({
 
   useNo3yHostFamily(environmentId, threadId, true);
 
-  const activeSegment = kind === "sprint" ? segment : "threads";
   const all =
-    activeSegment === "pullRequests"
+    activeView === "pullRequests"
       ? []
       : groupNo3yHostThreads(threads, { environmentId, threadId }, { now, sort });
   const childProjectIds = new Set(
@@ -266,12 +297,11 @@ export function No3yHostThreadsSheet({
     projectId: activeProjectId,
   });
   const items: HostSheetListItem[] = [];
-  const sections =
-    kind === "sprint"
-      ? [...groups].sort(
-          (a, b) => PROJECT_GROUP_ORDER.indexOf(a.key) - PROJECT_GROUP_ORDER.indexOf(b.key),
-        )
-      : groups;
+  const sections = project
+    ? [...groups].sort(
+        (a, b) => PROJECT_GROUP_ORDER.indexOf(a.key) - PROJECT_GROUP_ORDER.indexOf(b.key),
+      )
+    : groups;
   sections.forEach((group, index) => {
     const collapsed = folds.folded(group.key);
     items.push({
@@ -294,6 +324,9 @@ export function No3yHostThreadsSheet({
       }
     }
   });
+  const activeLabel =
+    PROJECT_VIEWS.find((view) => view.id === activeView)?.label ?? PROJECT_VIEWS[0].label;
+
   const { swipeEnabled, swipeRowActivation, activateVisibleRows, listHandlers } =
     useNo3ySwipeRowActivation({
       listRef,
@@ -302,9 +335,8 @@ export function No3yHostThreadsSheet({
     });
 
   const openThread = (params: ReactNavigation.RootParamList["Thread"]) => {
-    // Begin loading the target thread immediately before the sheet dismissal animates.
     startOpeningDetail({ name: "Thread", params });
-    navigation.goBack();
+    dismiss?.();
     navigation.dispatch(StackActions.push("Thread", params));
   };
   const openChild = (thread: EnvironmentThreadShell) =>
@@ -328,26 +360,25 @@ export function No3yHostThreadsSheet({
   };
 
   const prPane = useHostPullRequestsPane({
-    active: activeSegment === "pullRequests",
+    active: activeView === "pullRequests",
     environmentId,
     threadId,
     threads,
     familyRead,
     now: nowMs,
     palette,
-    paddingBottom: Math.max(insets.bottom, 18) + 18,
+    paddingBottom: bottom + 18,
     onOpenThread: openChild,
     renderEmpty: (text) => <Quiet palette={palette}>{text}</Quiet>,
   });
   const pane = prPane ?? {
-    title: "Threads",
     searchLabel: "Search threads",
     closeLabel: "Close thread search",
     filterLabel: "Filter and sort threads",
     query,
     setQuery,
     filters: {
-      project: kind === "sprint",
+      project,
       status,
       projectId: activeProjectId,
       projects: childProjects,
@@ -364,6 +395,7 @@ export function No3yHostThreadsSheet({
     setSearching(false);
   };
 
+  const titleStyle = { ...NO3Y_FONT.medium, fontSize: 20, color: palette.foreground };
   const header = (
     <View
       style={{
@@ -374,6 +406,14 @@ export function No3yHostThreadsSheet({
         gap: 8,
       }}
     >
+      {onBack ? (
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel="Back"
+          icon={ArrowLeft01Icon}
+          onPress={onBack}
+        />
+      ) : null}
       {searching ? (
         <View
           style={{
@@ -408,56 +448,90 @@ export function No3yHostThreadsSheet({
             }}
           />
         </View>
+      ) : project ? (
+        <View style={{ flex: 1, alignItems: "flex-start", paddingLeft: 4 }}>
+          <Menu
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={`Switch project view, ${activeLabel}`}
+            actions={PROJECT_VIEWS.map(({ id, label }) => ({
+              id,
+              title: label,
+              state: id === activeView ? "on" : "off",
+            }))}
+            onPressAction={({ nativeEvent }) => {
+              const view = PROJECT_VIEWS.find(({ id }) => id === nativeEvent.event);
+              if (view) setActiveView(view.id);
+            }}
+          >
+            <View
+              style={{
+                height: NO3Y_CONTROL_SIZE,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <Text numberOfLines={1} style={{ ...titleStyle, flexShrink: 1 }}>
+                {activeLabel}
+              </Text>
+              <SymbolView
+                name={{ ios: "chevron.up.chevron.down", android: "keyboard_arrow_down" }}
+                size={18}
+                tintColor={palette.foreground}
+                type="monochrome"
+              />
+            </View>
+          </Menu>
+        </View>
       ) : (
         <Text
           accessibilityRole="header"
           numberOfLines={1}
-          style={{
-            flex: 1,
-            paddingLeft: 4,
-            ...NO3Y_FONT.medium,
-            fontSize: 20,
-            color: palette.foreground,
-          }}
+          style={{ ...titleStyle, flex: 1, paddingLeft: 4 }}
         >
-          {pane.title}
+          Threads
         </Text>
       )}
-      {!searching && canEditModels && activeSegment === "threads" ? (
-        <No3yCircleButton
-          palette={palette}
-          accessibilityLabel={m(copy.models)}
-          icon={SlidersHorizontalIcon}
-          onPress={() => setEditingModels(true)}
-        />
+      {activeView !== "notes" ? (
+        <>
+          {!searching && activeView === "threads" && canEditModels ? (
+            <No3yCircleButton
+              palette={palette}
+              accessibilityLabel={m(copy.models)}
+              icon={SlidersHorizontalIcon}
+              onPress={() => setEditingModels(true)}
+            />
+          ) : null}
+          {searching ? (
+            <No3yCircleButton
+              palette={palette}
+              accessibilityLabel={pane.closeLabel}
+              icon={XIcon}
+              onPress={closeSearch}
+            />
+          ) : (
+            <No3yCircleButton
+              palette={palette}
+              accessibilityLabel={pane.searchLabel}
+              icon={Search01Icon}
+              onPress={() => {
+                claimNo3yKeyboard("other");
+                setSearching(true);
+              }}
+            />
+          )}
+          <No3yGlassMenuButton
+            palette={palette}
+            accessibilityLabel={pane.filterLabel}
+            selected={prPane?.filters.filtered}
+            icon={ListFilterIcon}
+            filled={false}
+            actions={menu.actions}
+            onPressAction={(id) => menu.handlers.get(id)?.()}
+          />
+        </>
       ) : null}
-      {searching ? (
-        <No3yCircleButton
-          palette={palette}
-          accessibilityLabel={pane.closeLabel}
-          icon={XIcon}
-          onPress={closeSearch}
-        />
-      ) : (
-        <No3yCircleButton
-          palette={palette}
-          accessibilityLabel={pane.searchLabel}
-          icon={Search01Icon}
-          onPress={() => {
-            claimNo3yKeyboard("other");
-            setSearching(true);
-          }}
-        />
-      )}
-      <No3yGlassMenuButton
-        palette={palette}
-        accessibilityLabel={pane.filterLabel}
-        selected={prPane?.filters.filtered}
-        icon={ListFilterIcon}
-        filled={false}
-        actions={menu.actions}
-        onPressAction={(id) => menu.handlers.get(id)?.()}
-      />
     </View>
   );
 
@@ -465,13 +539,11 @@ export function No3yHostThreadsSheet({
     if (item.type === "section") {
       return (
         <No3ySectionLabel
-          label={
-            (kind === "sprint" ? PROJECT_GROUP_LABELS : HOST_CHILD_GROUP_LABELS)[item.groupKey]
-          }
+          label={(project ? PROJECT_GROUP_LABELS : HOST_CHILD_GROUP_LABELS)[item.groupKey]}
           count={item.count}
           unit="thread"
           isFirst={item.isFirst}
-          inProjectSheet={kind === "sprint"}
+          inProjectSheet={project}
           collapsed={item.collapsed}
           onPress={() => folds.toggle(item.groupKey)}
         />
@@ -483,7 +555,7 @@ export function No3yHostThreadsSheet({
     return (
       <No3yThreadRow
         thread={thread}
-        variant={kind === "sprint" ? "projectChild" : "child"}
+        variant={project ? "projectChild" : "child"}
         statusKind={statusKind}
         statusSection={item.groupKey === "working" ? "working" : undefined}
         selected={false}
@@ -544,7 +616,7 @@ export function No3yHostThreadsSheet({
   };
 
   const emptyMessage =
-    activeSegment === "notes"
+    activeView === "notes"
       ? "Not on the phone yet. Open this project on your Mac."
       : all.length > 0
         ? "No threads match."
@@ -552,7 +624,7 @@ export function No3yHostThreadsSheet({
           ? "Loading threads…"
           : familyRead === "failed"
             ? "Could not load these threads."
-            : kind === "coordinator"
+            : !project
               ? "This coordinator has not delegated any work."
               : "This project has not started any threads.";
 
@@ -563,31 +635,17 @@ export function No3yHostThreadsSheet({
         cwd={host.worktreePath}
         palette={palette}
         now={nowMs}
+        bottomInset={bottom}
         onClose={() => setEditingModels(false)}
       />
     );
   return (
-    // Opaque, unlike the other no3y sheets: each row's swipe actions wait under it on the page
-    // colour, and the light sheet glass is paler than that, so rows read as bands.
+    // Match the opaque background behind each row's swipe actions.
     <View collapsable={false} style={{ flex: 1, backgroundColor: palette.stageBackground }}>
-      {/* Clear of the grabber, which sits in the sheet's top 12pt. */}
-      <View style={{ paddingTop: 11 }}>{header}</View>
-      {kind === "sprint" ? (
-        <View style={{ height: 40, paddingHorizontal: 16 }}>
-          <SegmentedControl
-            options={SEGMENTS}
-            selected={activeSegment}
-            onSelect={(next) => {
-              if (next !== activeSegment && (prPane || next === "pullRequests")) closeSearch();
-              setSegment(next);
-            }}
-            role="tab"
-          />
-        </View>
-      ) : null}
+      <View style={{ paddingTop: top }}>{header}</View>
       {prPane?.body ??
-        (activeSegment === "notes" ? (
-          <View style={{ flex: 1, paddingBottom: Math.max(insets.bottom, 18) + 18 }}>
+        (activeView === "notes" ? (
+          <View style={{ flex: 1, paddingBottom: bottom + 18 }}>
             <Quiet palette={palette}>{emptyMessage}</Quiet>
           </View>
         ) : (
@@ -611,7 +669,7 @@ export function No3yHostThreadsSheet({
                 showsVerticalScrollIndicator={false}
                 {...listHandlers}
                 scrollEventThrottle={16}
-                contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
+                contentContainerStyle={{ paddingBottom: bottom + 18 }}
               />
             </GestureDetector>
           </SwipeableScrollGateProvider>

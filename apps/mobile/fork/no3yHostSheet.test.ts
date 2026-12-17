@@ -10,6 +10,7 @@ import {
   hostSectionFolded,
   toggleHostSection,
   no3yHostKind,
+  no3yHostThreadsRoute,
   no3yHostRowActivity,
   NO3Y_HOST_STATUS_FILTERS,
 } from "./no3yHostSheet";
@@ -99,6 +100,11 @@ describe("hostSectionFolded", () => {
 });
 
 describe("no3yHostKind", () => {
+  it("routes projects to a page and coordinators to their sheet", () => {
+    expect(no3yHostThreadsRoute("sprint")).toBe("No3yProjectThreads");
+    expect(no3yHostThreadsRoute("coordinator")).toBe("No3yHostThreads");
+  });
+
   it("keeps a coordinating member under its lead and its delegates under the member", () => {
     const member = makeThread("coordinator", {}, ["bot-work:sprint", "coordinator"]);
     const threads = [member, delegated("task")];
