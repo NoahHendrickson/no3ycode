@@ -6,7 +6,6 @@ import { resolveThreadListV2SwipeActions } from "@t3tools/client-runtime/state/t
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
 import type { SidebarV2CardStatusKind, SidebarV2StatusBucket } from "./forkStatusGrouping";
-import { threadModelCopy } from "@t3tools/client-runtime/fork-sprint-threads";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -67,7 +66,7 @@ import {
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { no3yHostRowActivity } from "./no3yHostSheet";
-import { No3yHostThreadRowBody, No3yModelPickInfo } from "./No3yHostThreadRow";
+import { No3yHostThreadRowBody } from "./No3yHostThreadRow";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
@@ -771,7 +770,6 @@ export function No3yThreadRowButton(
         : statusKind === "connection"
           ? projectStatus
           : (no3yHostRowActivity(thread, statusKind) ?? projectStatus);
-  const modelReason = variant === "projectChild" ? thread.source.forkModelPick : null;
 
   const rowBody = () => {
     switch (variant) {
@@ -916,18 +914,13 @@ export function No3yThreadRowButton(
                 )}
               </View>
             </View>
-            {variant === "projectChild" ? (
-              <>
-                {list?.snoozed && list.snoozeWakeLabelText ? (
-                  <Text
-                    numberOfLines={1}
-                    style={{ ...NO3Y_FONT.regular, fontSize: 12, color: palette.faintInk }}
-                  >
-                    {list.snoozeWakeLabelText}
-                  </Text>
-                ) : null}
-                <No3yModelPickInfo reason={modelReason} palette={palette} />
-              </>
+            {variant === "projectChild" && list?.snoozed && list.snoozeWakeLabelText ? (
+              <Text
+                numberOfLines={1}
+                style={{ ...NO3Y_FONT.regular, fontSize: 12, color: palette.faintInk }}
+              >
+                {list.snoozeWakeLabelText}
+              </Text>
             ) : null}
             {trailingMarks}
           </>
@@ -953,14 +946,6 @@ export function No3yThreadRowButton(
               .join(", ")
           : thread.title
       }
-      accessibilityActions={
-        modelReason ? [{ name: "model-reason", label: resolve(threadModelCopy.why) }] : undefined
-      }
-      onAccessibilityAction={(event) => {
-        if (modelReason && event.nativeEvent.actionName === "model-reason") {
-          Dialog.alert(resolve(threadModelCopy.why), modelReason);
-        }
-      }}
       accessibilityState={{ selected }}
       onPress={props.onPress}
       style={({ pressed }) => ({

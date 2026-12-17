@@ -138,7 +138,6 @@ export const threadModelCopy = {
   cancel: msg`Cancel`,
   loading: msg`Loading…`,
   readError: msg`Could not read PLAN.md.`,
-  why: msg`Why this model?`,
 };
 
 export function hasRepeatedThreadModel(models: readonly ModelSelection[]) {

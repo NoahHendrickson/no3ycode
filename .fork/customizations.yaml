@@ -11223,7 +11223,8 @@
     first, then Ready to merge, Idle and Settled when present. The device remembers section folds
     per host and machine. Only Settled starts folded. Every project child, including Working,
     uses the normal thread row with status on the right and the provider mark and model
-    under the title, without a folder. Keep model choice explanations, pins and snooze times available.
+    under the title, without a folder. Keep pins and snooze times visible. Neither project
+    nor coordinator rows offer a model choice explanation on iPhone.
     Coordinators retain the Mac section order and detailed rows with PR chips, model, effort,
     time and an optional activity line. No row opens a thread detail stream.
     Search matches titles and branches; one glass menu holds Status, Project (when

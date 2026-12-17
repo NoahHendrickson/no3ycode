@@ -41,6 +41,8 @@ describe("no3y-sprint-threads-sheet", () => {
   it("lists rows from shells, holding the host's family while open", () => {
     expect(sheet).toContain('variant={kind === "sprint" ? "projectChild" : "child"}');
     const row = read("../../../mobile/fork/No3yThreadRow.tsx");
+    const coordinatorRow = read("../../../mobile/fork/No3yHostThreadRow.tsx");
+    expect(row + coordinatorRow).not.toMatch(/model-reason|ⓘ/u);
     expect(row).toMatch(/case "projectChild":\s*case "card":/u);
     const card = row.split('case "projectChild":')[1]?.split("{trailingMarks}")[0];
     expect(card).toMatch(
