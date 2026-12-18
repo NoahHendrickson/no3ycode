@@ -15,12 +15,14 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { GlassSurface } from "../src/components/ui/GlassSurface";
 import { OverlayPortal } from "../src/components/ui/OverlayPortal";
+import { useAtomValueWhileVisible } from "../src/features/home/home-route-visibility";
+import { useSoftKeyboardShowing } from "../src/features/keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
 import { openSettings } from "../src/features/settings/settings-navigation";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -343,13 +345,12 @@ function No3yDetailPage({
 
 export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
   const enabled = useNo3yBottomNavEnabled();
-  const keyboardVisible = useKeyboardState((keyboard) => keyboard.height > 0);
 
   useEffect(() => {
     setNo3yHomeTabsEnabled(enabled);
   }, [enabled]);
 
-  if (!enabled || keyboardVisible) return null;
+  if (!enabled) return null;
   const visibleRoutes = no3yDockRoutes(props.state.routes.slice(0, props.state.index + 1));
   return <No3yBottomNavContent visibleRoutes={visibleRoutes} />;
 }
@@ -364,15 +365,17 @@ function No3yBottomNavContent(props: {
   const palette = flatGlassPalette(themeAppearance);
   const { openWorkspaceTab, selectDetail } = useAdaptiveWorkspaceLayout();
   const homeTab = useAtomValue(no3yHomeTabsAtom).tab;
-  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const covered = useSoftKeyboardShowing();
+  const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, !covered);
   const serverConfigs = useServerConfigs();
   const [peekItem, setPeekItem] = useState<No3yNavItemId | null>(null);
+  if (covered && peekItem !== null) setPeekItem(null);
 
   const activeItem = resolveActiveNo3yNavItem(props.visibleRoutes, homeTab);
 
   const sentChatKeys = useNo3ySentChats();
 
-  const nowIso = useThreadListNow(threads);
+  const nowIso = useThreadListNow(threads, !covered);
   const threadsBadgeColor = useMemo(() => {
     let hasWorking = false;
     for (const thread of filterForkRosterVisibleThreads(threads)) {
@@ -409,6 +412,11 @@ function No3yBottomNavContent(props: {
   );
 
   const dockBottom = no3yDockBottom(insets.bottom);
+  const dockHeight = NO3Y_DOCK_HEIGHT + dockBottom;
+  const { progress } = useReanimatedKeyboardAnimation();
+  const keyboardStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: progress.value * dockHeight }],
+  }));
   const dockRowWidth = DOCK_ITEMS.length * DOCK_ITEM_WIDTH + (DOCK_ITEMS.length - 1) * DOCK_GAP;
   const dockRowStart = (window.width - dockRowWidth) / 2;
 
@@ -475,9 +483,10 @@ function No3yBottomNavContent(props: {
           }}
         />
       ) : null}
-      <View
+      <Animated.View
+        accessibilityElementsHidden={covered}
         pointerEvents="box-none"
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 60 }}
+        style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 60 }, keyboardStyle]}
       >
         {/* The fade stays inside the dock so it never dims the bars that sit 8pt above it. */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -490,7 +499,7 @@ function No3yBottomNavContent(props: {
             alignItems: "center",
             justifyContent: "center",
             gap: DOCK_GAP,
-            height: NO3Y_DOCK_HEIGHT + dockBottom,
+            height: dockHeight,
             paddingBottom: dockBottom,
           }}
         >
@@ -519,7 +528,7 @@ function No3yBottomNavContent(props: {
             />
           ))}
         </View>
-      </View>
+      </Animated.View>
     </>
   );
 }
