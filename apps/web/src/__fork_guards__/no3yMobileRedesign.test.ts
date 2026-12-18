@@ -549,6 +549,13 @@ describe("fork guard: no3y-mobile-redesign", () => {
     // Sent threads, project chat and drafts all reserve the dock in the measured composer.
     expect(stack).toContain("<No3yDockPage route={props.route}>");
     expect(dock).not.toContain("shouldShowNo3yBottomNav");
+    const dockHost = dock.slice(
+      dock.indexOf("function No3yBottomNavHost("),
+      dock.indexOf("function No3yBottomNavContent("),
+    );
+    expect(dockHost).toContain("<No3yBottomNavContent");
+    expect(dockHost).not.toMatch(/keyboard|covered/i);
+    expect(dock).toMatch(/<Animated\.View\s+[^>]*style=\{\[[^\]]*\bkeyboardStyle\b/);
     expect(threadDetail).toContain("useNo3yQuestionClearance(");
     expect(threadDetail).toContain("no3yDraftContentBottomInset(");
     expect(threadRoute).toContain("<No3yThreadTitleStyle />");

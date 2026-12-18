@@ -14,14 +14,15 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
-import { useKeyboardState, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { GlassSurface } from "../src/components/ui/GlassSurface";
 import { OverlayPortal } from "../src/components/ui/OverlayPortal";
 import { useAtomValueWhileVisible } from "../src/features/home/home-route-visibility";
+import { useSoftKeyboardShowing } from "../src/features/keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
 import { openSettings } from "../src/features/settings/settings-navigation";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -364,8 +365,7 @@ function No3yBottomNavContent(props: {
   const palette = flatGlassPalette(themeAppearance);
   const { openWorkspaceTab, selectDetail } = useAdaptiveWorkspaceLayout();
   const homeTab = useAtomValue(no3yHomeTabsAtom).tab;
-  // UIKit uncovers the dock before keyboardDidHide. Pause badge work, but keep the tabs mounted.
-  const covered = useKeyboardState((keyboard) => keyboard.height > 0);
+  const covered = useSoftKeyboardShowing();
   const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, !covered);
   const serverConfigs = useServerConfigs();
   const [peekItem, setPeekItem] = useState<No3yNavItemId | null>(null);
@@ -414,11 +414,8 @@ function No3yBottomNavContent(props: {
   const dockBottom = no3yDockBottom(insets.bottom);
   const dockHeight = NO3Y_DOCK_HEIGHT + dockBottom;
   const { progress } = useReanimatedKeyboardAnimation();
-  // Move out of the translucent keyboard's backdrop only while it covers the dock.
   const keyboardStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: interpolate(progress.value, [0.5, 1], [0, dockHeight], Extrapolation.CLAMP) },
-    ],
+    transform: [{ translateY: progress.value * dockHeight }],
   }));
   const dockRowWidth = DOCK_ITEMS.length * DOCK_ITEM_WIDTH + (DOCK_ITEMS.length - 1) * DOCK_GAP;
   const dockRowStart = (window.width - dockRowWidth) / 2;

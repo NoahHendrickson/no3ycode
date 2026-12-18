@@ -11638,7 +11638,7 @@
     variable writes. On iOS: (1) No3yBeadRing drives a pre-baked SVG sprite strip
     on React Native's native Animated driver instead of Reanimated withRepeat +
     per-frame path rebuilds; (2) the dock pauses its thread subscription and
-    badge clock under the keyboard using a boolean keyboard selector, and
+    badge clock when the keyboard opens and resumes both as dismissal starts, and
     No3yChatTab / No3yAutomationsScreen / No3yNewAgent freeze shell subscriptions
     behind useHomeRouteVisible; (3) ThreadFeed flattens AssistantMarkdownContent
     props so memo holds, ComposerSurface guards setContentSize on equality,

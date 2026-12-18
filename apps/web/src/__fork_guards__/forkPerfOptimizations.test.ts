@@ -37,7 +37,7 @@ describe("fork-perf-optimizations", () => {
     const chatTab = readRepoFile("apps/mobile/fork/No3yChatTab.tsx");
     const automations = readRepoFile("apps/mobile/fork/No3yAutomationsScreen.tsx");
     const newAgent = readRepoFile("apps/mobile/fork/No3yNewAgent.tsx");
-    expect(dock).toContain("keyboard.height > 0");
+    expect(dock).toContain("const covered = useSoftKeyboardShowing()");
     expect(dock).toContain("useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, !covered)");
     expect(dock).toContain("useThreadListNow(threads, !covered)");
     expect(chatTab).toContain("useAtomValueWhileVisible");
