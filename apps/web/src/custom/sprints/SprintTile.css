@@ -17,9 +17,8 @@
   --fork-flat-radius: var(--fork-sprint-row-radius, 16px);
 }
 
-/* The picked tile size (fork-project-tile-size). The corners of a row, and of the open project's
-   group around it (theme.custom.palettes.css), follow the tile's. A small tile
-   fits the title line, so its line goes back to a thread card's height and the 24px hover actions
+/* The picked tile size (fork-project-tile-size). A row's corner follows its tile's. A small tile fits
+   the title line, so its line goes back to a thread card's height and the 24px hover actions
    overhang it there too. Growth feeds the rows' size hints (Sidebar.tsx). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-project-tile-size="small"] {
   --fork-sprint-tile-growth: -8px;
