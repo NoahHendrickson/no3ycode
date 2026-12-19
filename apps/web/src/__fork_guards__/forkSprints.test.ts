@@ -26,7 +26,6 @@ import * as Schema from "effect/Schema";
 import { ForkCreateSprintInput, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 import { assert, describe, expect, it, vi } from "vite-plus/test";
 
-import { PROJECT_GROUP_SURFACE } from "../custom/sidebarV2RowPolicy";
 import { moveSidebarSprint } from "../custom/sprints/sidebarSprintOrder";
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import { isListedSprint } from "../custom/bots/botThreads";
@@ -268,12 +267,13 @@ Ship search
     const list = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
     expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
     expect(list).toContain("threadCardTitleClassName(");
-    expect(list).toMatch(
-      /childrenVisible\s*&&\s*props\.activeProjectKey === key\s*&&\s*PROJECT_GROUP_SURFACE/,
+    // No fill behind an open project (owner, 2026-12-19): only the lead or one child is lit.
+    const group = list.slice(
+      list.indexOf("function SprintWithThreads("),
+      list.indexOf("function SprintChildren("),
     );
-    expect(PROJECT_GROUP_SURFACE.split(" ")).toEqual(
-      expect.arrayContaining(["-m-0.5", "p-0.5", "bg-sidebar-foreground/3"]),
-    );
+    expect(group).toContain("{...itemProps}");
+    expect(group).not.toMatch(/\bbg-|surface/i);
     expect(sidebar).toMatch(/threadRowSurfaceClassName\(\{[^}]*isActive: isCurrent,/);
     expect(list).toMatch(/threadRowSurfaceClassName\(\{\s*isActive: props.active,/);
     expect(sidebar).toMatch(/sidebar-v2-sprint-thread-providers:v1",\s*true/);

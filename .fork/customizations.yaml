@@ -11979,9 +11979,8 @@
     compact setting, spacing, title and selection.
     They sit flush with the list, with a 16px provider mark on the left and status aligned with the
     project's on the right. Idle rows and expanded project headers leave no empty status slot.
-    A selected expanded project has a faint rounded fill behind the whole group. The lead or
-    current child keeps the normal active thread highlight. Keep a small gap around the highlight
-    and hover fills without moving the row contents.
+    An expanded project has no fill of its own (owner, 2026-12-19). Only the open row, the lead or
+    one child, takes the normal active thread highlight, at the width of the other sidebar rows.
     Hover and context actions share the thread controls, including Settle and Snooze and their
     reverses. Both use the same local project pins without changing the main Threads list.
     Show provider icons defaults on and is saved per device.
@@ -11991,7 +11990,6 @@
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
     - apps/web/src/custom/bots/BotThreadRowActions.tsx
     - apps/web/src/custom/sidebarV2RowPolicy.ts
-    - apps/web/src/theme.custom.inlet-menus.css
     - apps/web/src/theme.custom.palettes.css
     - apps/web/src/theme.custom.inlet.css
   shadows: []
