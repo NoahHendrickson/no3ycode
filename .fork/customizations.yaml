@@ -8487,8 +8487,8 @@
 
     A bot's conversation is the composer alone, as a chat's is (it sets the chat column's
     data-fork-chat-thread), and the stage header leaves out the No project crumb (ChatHeader). A
-    sprint's or a coordinator's title there leads with its sidebar section's icon instead
-    (BotHeaderIcon: Package04, the coordinator glyph; owner, 2026-11-28), and an empty sprint shows
+    sprint's or a coordinator's title there leads with its tile instead
+    (BotHeaderIcon), and an empty sprint shows
     its starters (SprintEmptyConversationOr). A bot keeps the name it was given from every client: the
     orchestrator never starts a title regeneration for a thread tagged `bot`.
     A bot is never put away: automatic settlement skips it
@@ -9284,8 +9284,7 @@
     thinking word, so the panel opens no stream per working row (owner, 2026-11-28). The tab
     strip has no track behind its closed tabs (Tabs track="none"); the open tab keeps the track under
     its pick (theme.custom.palettes.css; owner, 2026-11-28). The sidebar's New sprint row and Sprints section
-    label lead with Hugeicons' Package04, filled from a hand-drawn solid (handDrawnSolids; owner,
-    2026-11-28).
+    label lead with the plain folder (FolderIcon; owner, 2026-12-19).
 
     A thread opened from a sprint's transcript opens in its panel. The
     panel's header turns into a back arrow and the thread's title, and its body is the thread's
@@ -10080,7 +10079,7 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
-    Above the status sections, Sprints (Package04) and Coordinators (the coordinator glyph)
+    Above the status sections, Sprints (the plain folder) and Coordinators (the coordinator glyph)
     sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
     builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
     fork/No3yHostSections.tsx, iOS kit frame 33:560): projects have two-line previews
@@ -11011,7 +11010,7 @@
     after the Sprints in Code and after New chat in Chat, the open mode's only: listed, unarchived,
     tagged, no bot or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
     ordinary thread cards with their usual menu. Its label leads with the coordinator
-    glyph (kit icon/coordinator), as the Sprints label leads with Package04 (owner, 2026-11-28). It
+    glyph (kit icon/coordinator), as the Sprints label leads with the plain folder (owner, 2026-12-19). It
     folds per device with the other list sections
     (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
     plus, and is hidden while there are none. Settling a standalone coordinator moves it to
@@ -11219,8 +11218,8 @@
 - id: no3y-sprint-threads-sheet
   intent: >
     On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
-    page 26:145) shows its glyph before the title in the thread bar (Package04 for a sprint,
-    the coordinator glyph for a coordinator, as the Mac's BotHeaderIcon) and a Threads button before
+    page 26:145) shows its glyph before the title in the thread bar (the plain folder for a sprint,
+    the coordinator glyph for a coordinator) and a Threads button before
     usage, with an amber count of its threads in Needs input. The button pushes a project’s Threads
     page with Back and room for the dock. Coordinators keep their native formSheet
     (0.5 / 0.9 detents, grabber) listing delegated children and subagents. A project lists

@@ -109,6 +109,7 @@ describe("fork guard: phosphor-duotone-icons", () => {
       expect(lucideIconNames).toContain(name);
       expect(lucideIconByName(name)).toBeDefined();
     }
+    expect(lucideIconByName("structure-folder")).toBe(FolderIcon);
   });
 
   it("exports every lucide binding the app imports", () => {
