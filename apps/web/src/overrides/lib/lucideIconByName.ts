@@ -16,8 +16,11 @@ const ICONS_BY_PASCAL_NAME: ReadonlyMap<string, LucideIcon> = new Map(
     .map(([exportName, component]) => [exportName.slice(0, -"Icon".length), component]),
 );
 
-// Deprecated lucide names an older project icon override may have saved.
-const LEGACY_NAMES: Readonly<Record<string, string>> = { AlarmCheck: "AlarmClockCheck" };
+// Names the table no longer offers that a project icon may have saved.
+const LEGACY_NAMES: Readonly<Record<string, string>> = {
+  AlarmCheck: "AlarmClockCheck",
+  StructureFolder: "Folder",
+};
 
 function toPascalName(name: string): string {
   return name

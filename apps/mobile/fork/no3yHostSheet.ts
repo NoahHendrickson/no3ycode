@@ -33,7 +33,7 @@ import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 
 export type No3yHostKind = "sprint" | "coordinator";
 
-/** Each host kind's glyph, as the Mac's sidebar sections and BotHeaderIcon draw it. */
+/** Each host kind's glyph, as the Mac's sidebar sections draw it. */
 export const NO3Y_HOST_ICONS: Readonly<Record<No3yHostKind, HugeIconData>> = {
   sprint: Folder01Icon,
   coordinator: FORK_COORDINATOR_GLYPH,
