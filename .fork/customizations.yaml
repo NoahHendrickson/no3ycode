@@ -12025,6 +12025,31 @@
   verify:
     - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts
 
+- id: fork-project-tile-size
+  intent: >
+    Tile size in the Projects View settings menu (owner, 2026-12-19): small, medium or large for
+    every project's tile in the sidebar list and grid, saved per device in localStorage. Medium is
+    the default and draws exactly what fork-sprint-tiles and fork-sprints-grid drew before. Rows
+    and their corners grow and shrink with the tile; text and status marks keep their size, a small
+    row is as tall as a thread card, and the grid stays four across. The stage header's tile and
+    the Art size of one project's tile are separate and never follow it. Web and desktop only.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/projectTileSize.ts
+    - apps/web/src/custom/sprints/ProjectTileSizeMenuRow.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - apps/web/src/custom/sprints/SprintTile.css
+    - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintsGrid.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
+
 - id: no3y-projects-grid
   intent: >
     The iPhone Home's Projects can show as a grid of tiles, matching the Mac's fork-sprints-grid

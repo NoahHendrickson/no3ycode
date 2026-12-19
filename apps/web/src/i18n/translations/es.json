@@ -8997,6 +8997,16 @@
   "cf08e690c050c0af": "No se pudo enviar la respuesta del usuario.",
   "23461ee9ffbb6b52": "No se pudo descartar la pregunta.",
   "a78c8455ab1af621": "No se pudo enviar la decisión de aprobación.",
+  "c05eb3aac75e9a6d": "Ocultar la insignia de origen",
+  "3b272f22e4287756": "Mostrar en el encabezado",
+  "618698958b0620de": [
+    "Iniciado por un agente en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " a través de un entorno vinculado."
+  ],
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -9847,21 +9857,12 @@
   "5ccdfad88d67abce": "Ruta de navegación del hilo",
   "e250dd3ecc9f364a": ["Abrir el hilo principal: ", ["title"]],
   "8db02b98d4297404": ["Acciones del hilo ", ["title"]],
-  "c05eb3aac75e9a6d": "Ocultar la insignia de origen",
   "6776c8c65bce6d94": [
     "Nuevo hilo en ",
     {
       "i": 1,
       "v": "v"
     }
-  ],
-  "618698958b0620de": [
-    "Iniciado por un agente en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " a través de un entorno vinculado."
   ],
   "01b498bc46bc79d1": ["Vista previa de ", ["name"]],
   "8efcc803cb1c777c": "Vista previa de la imagen",
@@ -10932,7 +10933,6 @@
   "2a38ecc77815d9a8": "Los agentes esperan una y otra vez mientras el sistema libera memoria.",
   "b4d3e3d43fd03323": "Disco",
   "41301931ddd142c7": [["used"], " de ", ["total"], " usados, ", ["free"], " libres"],
-  "3b272f22e4287756": "Mostrar en el encabezado",
   "8ab1235557b08956": "Elige qué mostrar",
   "f3e7ef7251a8e6f4": "Añadido al cuadro de mensaje",
   "14f9582ca9470f21": "La tarea está en el cuadro de mensaje. Revísala y envíala.",
@@ -15826,6 +15826,8 @@
   "570cc7f3230efa0a": "Más grandes",
   "6e494a3d9c29d14a": "Más pequeñas",
   "331f996f662b518c": "Esperando revisión",
+  "b700ff2af8ed3e44": "Fusión automática activada",
+  "1a88c88ec77e576e": "En seguimiento hasta la fusión",
   "4fc09b0b8e318d50": ["Conflictos con ", ["baseBranch"]],
   "d967b0104ee266d8": "Tiene conflictos",
   "00fa39796ba143d1": "En curso",
@@ -15935,8 +15937,6 @@
     " reabierta"
   ],
   "19f2cd6eba241fe0": "Rama actualizada con la rama base",
-  "1a88c88ec77e576e": "En seguimiento hasta la fusión",
-  "b700ff2af8ed3e44": "Fusión automática activada",
   "b92f8d767141ea49": "Fusión automática desactivada",
   "93259773fdc92700": "Flujos de trabajo aprobados",
   "2d388b5fe6a02fcc": "No se pudo activar la fusión automática",
@@ -23420,6 +23420,13 @@
   "0a57952f76f65704": "Blanca",
   "35e4a9fdcd3c958b": "Original",
   "63e391db0e22ab67": "Tamaño de la imagen",
+  "e6d3dfbd1004e2a7": "Tamaño del mosaico",
+  "c37eb2e84fb7a47b": "Pequeño",
+  "90e7bcf90c53d8fd": "P",
+  "18cb01ff7fb4eff1": "Mediano",
+  "2d56317240716866": "M",
+  "119c4fda90e103cc": "Grande",
+  "66509a66cea56f25": "G",
   "7196a691b6f6f9c1": [
     "Falló una solicitud al entorno principal durante ",
     ["operation"],

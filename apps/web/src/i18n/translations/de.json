@@ -9058,6 +9058,16 @@
   "cf08e690c050c0af": "Benutzereingabe konnte nicht übermittelt werden.",
   "23461ee9ffbb6b52": "Die Frage konnte nicht geschlossen werden.",
   "a78c8455ab1af621": "Die Genehmigungsentscheidung konnte nicht übermittelt werden.",
+  "c05eb3aac75e9a6d": "Herkunftskennzeichnung ausblenden",
+  "3b272f22e4287756": "In der Kopfzeile anzeigen",
+  "618698958b0620de": [
+    "Von einem Agenten auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " über eine verknüpfte Umgebung gestartet."
+  ],
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -9923,21 +9933,12 @@
   "5ccdfad88d67abce": "Thread-Pfad",
   "e250dd3ecc9f364a": ["Übergeordneten Thread öffnen: ", ["title"]],
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
-  "c05eb3aac75e9a6d": "Herkunftskennzeichnung ausblenden",
   "6776c8c65bce6d94": [
     "Neuer Thread in ",
     {
       "i": 1,
       "v": "v"
     }
-  ],
-  "618698958b0620de": [
-    "Von einem Agenten auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " über eine verknüpfte Umgebung gestartet."
   ],
   "01b498bc46bc79d1": ["Vorschau von ", ["name"]],
   "8efcc803cb1c777c": "Bildvorschau",
@@ -11029,7 +11030,6 @@
   "2a38ecc77815d9a8": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "b4d3e3d43fd03323": "Festplatte",
   "41301931ddd142c7": [["used"], " von ", ["total"], " belegt, ", ["free"], " frei"],
-  "3b272f22e4287756": "In der Kopfzeile anzeigen",
   "8ab1235557b08956": "Wähle, was angezeigt wird",
   "f3e7ef7251a8e6f4": "Zum Eingabefeld hinzugefügt",
   "14f9582ca9470f21": "Die Aufgabe steht im Eingabefeld. Lies sie durch und sende sie dann.",
@@ -15886,6 +15886,8 @@
   "570cc7f3230efa0a": "Größte angezeigt",
   "6e494a3d9c29d14a": "Kleinste angezeigt",
   "331f996f662b518c": "Wartet auf Review",
+  "b700ff2af8ed3e44": "Auto-Merge aktiviert",
+  "1a88c88ec77e576e": "Beobachtung bis zum Merge",
   "4fc09b0b8e318d50": ["Konflikte mit ", ["baseBranch"]],
   "d967b0104ee266d8": "Hat Konflikte",
   "00fa39796ba143d1": "Läuft",
@@ -15994,8 +15996,6 @@
     ]
   ],
   "19f2cd6eba241fe0": "Branch mit dem Basis-Branch aktualisiert",
-  "1a88c88ec77e576e": "Beobachtung bis zum Merge",
-  "b700ff2af8ed3e44": "Auto-Merge aktiviert",
   "b92f8d767141ea49": "Auto-Merge deaktiviert",
   "93259773fdc92700": "Workflows genehmigt",
   "2d388b5fe6a02fcc": "Auto-Merge konnte nicht aktiviert werden",
@@ -23499,6 +23499,13 @@
   "0a57952f76f65704": "Weiß",
   "35e4a9fdcd3c958b": "Original",
   "63e391db0e22ab67": "Motivgröße",
+  "e6d3dfbd1004e2a7": "Kachelgröße",
+  "c37eb2e84fb7a47b": "Klein",
+  "90e7bcf90c53d8fd": "K",
+  "18cb01ff7fb4eff1": "Mittel",
+  "2d56317240716866": "M",
+  "119c4fda90e103cc": "Groß",
+  "66509a66cea56f25": "G",
   "7196a691b6f6f9c1": [
     "Anfrage an die primäre Umgebung während ",
     ["operation"],

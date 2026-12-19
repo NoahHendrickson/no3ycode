@@ -487,7 +487,7 @@ function FullWidthMenuSeparator() {
     checkbox: the label first, the control on the trailing edge, so they read
     as settings rather than as more rows of the scope list below them, whose
     boxes lead. Both show the current choice at rest. */
-const OPTION_ITEM = cn(SCOPE_ITEM, "justify-between gap-4");
+export const OPTION_ITEM = cn(SCOPE_ITEM, "justify-between gap-4");
 
 export function OptionCheckboxItem(props: {
   readonly checked: boolean;

@@ -9017,6 +9017,16 @@
   "cf08e690c050c0af": "Falha ao enviar a resposta.",
   "23461ee9ffbb6b52": "Falha ao dispensar a pergunta.",
   "a78c8455ab1af621": "Falha ao enviar a decisão de aprovação.",
+  "c05eb3aac75e9a6d": "Ocultar selo de origem",
+  "3b272f22e4287756": "Mostrar no cabeçalho",
+  "618698958b0620de": [
+    "Iniciada por um agente em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " por meio de um ambiente vinculado."
+  ],
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -9879,21 +9889,12 @@
   "5ccdfad88d67abce": "Trilha da thread",
   "e250dd3ecc9f364a": ["Abrir a thread principal: ", ["title"]],
   "8db02b98d4297404": ["Ações da thread ", ["title"]],
-  "c05eb3aac75e9a6d": "Ocultar selo de origem",
   "6776c8c65bce6d94": [
     "Nova thread em ",
     {
       "i": 1,
       "v": "v"
     }
-  ],
-  "618698958b0620de": [
-    "Iniciada por um agente em ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " por meio de um ambiente vinculado."
   ],
   "01b498bc46bc79d1": ["Pré-visualizar ", ["name"]],
   "8efcc803cb1c777c": "Pré-visualizar imagem",
@@ -10964,7 +10965,6 @@
   "2a38ecc77815d9a8": "Os agentes ficam esperando enquanto o sistema libera memória.",
   "b4d3e3d43fd03323": "Disco",
   "41301931ddd142c7": [["used"], " de ", ["total"], " usados, ", ["free"], " livres"],
-  "3b272f22e4287756": "Mostrar no cabeçalho",
   "8ab1235557b08956": "Escolha o que mostrar",
   "f3e7ef7251a8e6f4": "Adicionado ao editor de mensagens",
   "14f9582ca9470f21": "A tarefa está no editor de mensagens. Revise e envie.",
@@ -15859,6 +15859,8 @@
   "570cc7f3230efa0a": "Maiores",
   "6e494a3d9c29d14a": "Menores",
   "331f996f662b518c": "Aguardando revisão",
+  "b700ff2af8ed3e44": "Merge automático ativado",
+  "1a88c88ec77e576e": "Acompanhando até a mesclagem",
   "4fc09b0b8e318d50": ["Conflita com ", ["baseBranch"]],
   "d967b0104ee266d8": "Tem conflitos",
   "00fa39796ba143d1": "Em execução",
@@ -15967,8 +15969,6 @@
     ]
   ],
   "19f2cd6eba241fe0": "Branch atualizado com o branch base",
-  "1a88c88ec77e576e": "Acompanhando até a mesclagem",
-  "b700ff2af8ed3e44": "Merge automático ativado",
   "b92f8d767141ea49": "Merge automático desativado",
   "93259773fdc92700": "Workflows aprovados",
   "2d388b5fe6a02fcc": "Não foi possível ativar o merge automático",
@@ -23443,6 +23443,13 @@
   "0a57952f76f65704": "Branca",
   "35e4a9fdcd3c958b": "Original",
   "63e391db0e22ab67": "Tamanho da arte",
+  "e6d3dfbd1004e2a7": "Tamanho do bloco",
+  "c37eb2e84fb7a47b": "Pequeno",
+  "90e7bcf90c53d8fd": "P",
+  "18cb01ff7fb4eff1": "Médio",
+  "2d56317240716866": "M",
+  "119c4fda90e103cc": "Grande",
+  "66509a66cea56f25": "G",
   "7196a691b6f6f9c1": [
     "A requisição ao ambiente principal falhou durante ",
     ["operation"],
