@@ -241,11 +241,11 @@
     "reason": "Checked stage header 411:116. It has no Threads or Subagents toggle. The button itself is unchanged."
   },
   "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "d5666669698522a5",
+    "hash": "48ccfce6cd030833",
     "node": "563:9915"
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "d30f400c57adf74c",
+    "hash": "5efd188a415a767b",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
@@ -289,7 +289,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "9d96edef12e104dc",
+    "hash": "76943faf169589e0",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -302,11 +302,11 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "a99dbd57f6882083",
+    "hash": "465b70db330641da",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "36ceb8d625ae1af6",
+    "hash": "0df73901e6ca3bbf",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -358,7 +358,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "017d7ae2ebca00ca",
+    "hash": "a7a5c2d3202ae141",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -367,7 +367,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "0dd7adb0c97bd0c9",
+    "hash": "999459faaf591f57",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -380,7 +380,7 @@
     "reason": "Fork-only sidebar grid tile; not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "8cc388629c4a4ea5",
+    "hash": "1aa99354ec528e7a",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -388,11 +388,11 @@
     "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "6346a775982b7f8f",
+    "hash": "1baa307d025ae294",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "9e1a4ac3ccf70802",
+    "hash": "511d497faab99707",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -420,7 +420,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "f03d6af31af6a0ab",
+    "hash": "5f6479607d5d8ff1",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -465,7 +465,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "e211336eefdf94aa",
+    "hash": "df8d6b92212b1594",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {
