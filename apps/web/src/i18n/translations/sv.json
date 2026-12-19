@@ -23270,11 +23270,11 @@
   "63e391db0e22ab67": "Bildstorlek",
   "e6d3dfbd1004e2a7": "Rutstorlek",
   "c37eb2e84fb7a47b": "Liten",
-  "90e7bcf90c53d8fd": "L",
+  "90e7bcf90c53d8fd": "S",
   "18cb01ff7fb4eff1": "Mellan",
   "2d56317240716866": "M",
   "119c4fda90e103cc": "Stor",
-  "66509a66cea56f25": "S",
+  "66509a66cea56f25": "L",
   "7196a691b6f6f9c1": [
     "Begäran till den primära miljön misslyckades under ",
     ["operation"],

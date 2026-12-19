@@ -17,6 +17,7 @@ import { SidebarDockedMark } from "~/custom/splitThreads/SidebarDockedMark";
 import { SidebarSplitPairRow } from "~/custom/splitThreads/SidebarSplitPairRow";
 import {
   OptionCheckboxItem,
+  OptionRow,
   ScopeCheckboxItem,
   type SidebarV2ChromeProjectGroup,
   SidebarV2ProjectScopeRow,
@@ -26,6 +27,7 @@ import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2I
 import { SidebarV2ProjectGroupHeader } from "~/custom/SidebarV2ProjectGroupHeader";
 import type { SidebarV2Grouping } from "~/custom/sidebarV2ProjectGrouping";
 import { SidebarV2SectionLabel } from "~/custom/SidebarV2SectionLabel";
+import { MenuIconTab, MenuTabs } from "~/custom/Tabs";
 import { cn } from "~/lib/utils";
 
 import { POPUP_ANCHOR, Row, Stack } from "../Specimen.tsx";
@@ -223,7 +225,7 @@ export const ViewMenu: Story = {
   ),
 };
 
-/** The menu rows by themselves: a scope row's box leads; an option's trails. */
+/** The menu rows by themselves: a scope row's box leads; an option's control trails. */
 export const MenuRows: Story = {
   name: "Menu rows",
   parameters: { controls: { disable: true } },
@@ -242,6 +244,16 @@ export const MenuRows: Story = {
             <SettingsIcon className="size-4" />
           </MenuTrigger>
           <MenuPopup align="start" className="min-w-56">
+            <OptionRow label="Group by">
+              <MenuTabs aria-label="Group by" defaultValue="none">
+                <MenuIconTab value="none" aria-label="No grouping">
+                  <XIcon className="size-4" />
+                </MenuIconTab>
+                <MenuIconTab value="snoozed" aria-label="Snoozed">
+                  <AlarmClockCheckIcon className="size-4" />
+                </MenuIconTab>
+              </MenuTabs>
+            </OptionRow>
             <OptionCheckboxItem
               checked={compact}
               onCheckedChange={setCompact}

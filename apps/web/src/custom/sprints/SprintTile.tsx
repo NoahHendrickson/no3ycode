@@ -21,7 +21,6 @@ import type { CSSProperties } from "react";
 import { cn } from "~/lib/utils";
 import { projectEnvironment } from "~/state/projects";
 
-import { PROJECT_TILE_HEIGHTS, useProjectTileSize } from "./projectTileSize";
 import "./SprintTile.css";
 
 export const SPRINT_HEADER_TILE_HEIGHT = 20;
@@ -46,18 +45,17 @@ export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {
 
 export function SprintTile(props: {
   readonly sprint: TiledSprint;
-  /** Height in px. Left out on a sidebar card, whose tile takes the size picked in View settings. */
-  readonly size?: number;
+  /** Height in px. */
+  readonly size: number;
   readonly className?: string;
 }) {
   const { sprint } = props;
   const tile = useSprintTileDrawn(sprint);
-  const [tileSize] = useProjectTileSize();
   return (
     <SprintTileMark
       tile={tile}
       monogram={projectMonogram(sprint.title)}
-      size={props.size ?? PROJECT_TILE_HEIGHTS[tileSize].card}
+      size={props.size}
       {...(props.className === undefined ? {} : { className: props.className })}
     />
   );

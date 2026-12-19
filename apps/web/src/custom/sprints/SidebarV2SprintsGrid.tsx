@@ -35,7 +35,7 @@ import {
 } from "../sidebarV2CardStatus";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
-import { PROJECT_TILE_HEIGHTS, type ProjectTileSize, useProjectTileSize } from "./projectTileSize";
+import { PROJECT_TILES, type ProjectTileSize, useProjectTileSize } from "./projectTileSize";
 import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
 import { useSprintSortable } from "./sidebarSprintOrder";
 
@@ -69,9 +69,10 @@ const CELL_ROOM = 18;
 const INDICATOR_ROOM = 6;
 /** Room around the tile for its outer edge shadow, inside the masked box. */
 const EDGE = 2;
-/** Every indicator centres this far in from the tile's right edge and down from its top. */
-const INDICATOR_INSET = 0.5;
-const INDICATOR_Y = 2.5;
+/** Where an indicator centres: this far in from the tile's right edge and down from its top. A small
+    tile's mark sits closer to that corner, so the indicator moves out and cuts no more of it. */
+const INDICATOR = { x: 0.5, y: 2.5 };
+const SMALL_INDICATOR = { x: -1.5, y: 0.5 };
 /** The clear gap cut from the tile around an indicator. */
 const GAP = 2;
 
@@ -100,6 +101,7 @@ function pillWidth(text: string): number {
 function cutoutMask(
   indicator: Exclude<SprintGridTileIndicator, null>,
   tile: { readonly width: number; readonly height: number },
+  center: { readonly x: number; readonly y: number },
 ): string {
   const width = tile.width + EDGE * 2;
   const height = tile.height + EDGE * 2;
@@ -110,7 +112,7 @@ function cutoutMask(
         ? [12, 12]
         : [15, 15];
   const hole = sprintGridCutoutHole({
-    center: { x: tile.width - INDICATOR_INSET, y: INDICATOR_Y },
+    center,
     shape: { width: w, height: h },
     gap: GAP,
     edge: EDGE,
@@ -124,7 +126,7 @@ function cutoutMask(
 export function SprintGridTileView(props: {
   readonly tile: SprintTileDrawn;
   readonly title: string;
-  readonly size?: ProjectTileSize;
+  readonly size: ProjectTileSize;
   readonly indicator: SprintGridTileIndicator;
   readonly statusText: string | null;
   /** The open project. */
@@ -140,9 +142,11 @@ export function SprintGridTileView(props: {
   readonly onContextMenu: (event: ReactMouseEvent) => void;
 }) {
   const { indicator, statusText, buttonRef } = props;
-  const height = PROJECT_TILE_HEIGHTS[props.size ?? "medium"].grid;
+  const height = PROJECT_TILES[props.size].grid;
   const width = height * SPRINT_TILE_ASPECT;
-  const mask = indicator === null ? undefined : cutoutMask(indicator, { width, height });
+  const inset = props.size === "small" ? SMALL_INDICATOR : INDICATOR;
+  const center = { x: width - inset.x, y: inset.y };
+  const mask = indicator === null ? undefined : cutoutMask(indicator, { width, height }, center);
   return (
     <Tooltip>
       <TooltipTrigger
@@ -192,7 +196,7 @@ export function SprintGridTileView(props: {
             <span
               aria-hidden
               className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-              style={{ left: width - INDICATOR_INSET, top: INDICATOR_Y }}
+              style={{ left: center.x, top: center.y }}
             >
               {indicator.kind === "pill" ? (
                 <span
@@ -304,7 +308,7 @@ export function SidebarV2SprintsGrid(props: {
 }) {
   const [size] = useProjectTileSize();
   if (props.sprints.length === 0) return null;
-  const minCell = PROJECT_TILE_HEIGHTS[size].grid * SPRINT_TILE_ASPECT + INDICATOR_ROOM;
+  const minCell = PROJECT_TILES[size].grid * SPRINT_TILE_ASPECT + INDICATOR_ROOM;
   return (
     <li data-fork-sprints-grid="">
       {/* Four across: a wider sidebar widens each tile's hover and selected wash. Only large tiles in

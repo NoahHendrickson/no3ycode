@@ -487,7 +487,17 @@ function FullWidthMenuSeparator() {
     checkbox: the label first, the control on the trailing edge, so they read
     as settings rather than as more rows of the scope list below them, whose
     boxes lead. Both show the current choice at rest. */
-export const OPTION_ITEM = cn(SCOPE_ITEM, "justify-between gap-4");
+const OPTION_ITEM = cn(SCOPE_ITEM, "justify-between gap-4");
+
+/** A view option whose control is not a checkbox, such as a row of tabs. */
+export function OptionRow(props: { readonly label: string; readonly children: ReactNode }) {
+  return (
+    <div className={cn(OPTION_ITEM, "cursor-default")}>
+      <span className="min-w-0 truncate">{props.label}</span>
+      {props.children}
+    </div>
+  );
+}
 
 export function OptionCheckboxItem(props: {
   readonly checked: boolean;
@@ -852,8 +862,7 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
       {/* Above the scope list, not below it: with enough projects the
       list scrolls, and a preference that decides how the whole
       sidebar reads should not be the thing you have to scroll to. */}
-      <div className={cn(OPTION_ITEM, "cursor-default")}>
-        <span className="min-w-0 truncate">Group by</span>
+      <OptionRow label="Group by">
         <MenuTabs
           aria-label="Group threads by"
           value={props.grouping}
@@ -888,7 +897,7 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
             );
           })}
         </MenuTabs>
-      </div>
+      </OptionRow>
       <FullWidthMenuSeparator />
       {/* Set apart from the grouping: card density is independent of
       it and combines with any of the three. */}

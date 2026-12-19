@@ -12,23 +12,9 @@
   border-radius: var(--sprint-tile-radius-dark);
 }
 
-/* A sprint's row is taller around its tile, so the Flat theme's row corner grows with it. */
+/* A sprint's row is taller around its tile, so the Flat theme's row corner follows it (projectTileSize.ts). */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-sprint-row] {
-  --fork-flat-radius: var(--fork-sprint-row-radius, 16px);
-}
-
-/* The picked tile size (fork-project-tile-size). A row's corner follows its tile's. A small tile fits
-   the title line, so its line goes back to a thread card's height and the 24px hover actions
-   overhang it there too. Growth feeds the rows' size hints (Sidebar.tsx). */
-:root[data-fork="noahhendrickson-t3code"] [data-fork-project-tile-size="small"] {
-  --fork-sprint-tile-growth: -8px;
-  --fork-sprint-line-height: var(--spacing-sidebar-18);
-  --fork-sprint-row-radius: 12px;
-}
-
-:root[data-fork="noahhendrickson-t3code"] [data-fork-project-tile-size="large"] {
-  --fork-sprint-tile-growth: 8px;
-  --fork-sprint-row-radius: 18px;
+  --fork-flat-radius: var(--fork-sprint-row-radius);
 }
 
 /* Around the taller tile: a slim row keeps the favicon's 10px above and below, and on a card only

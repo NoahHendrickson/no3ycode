@@ -59,7 +59,7 @@ import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
 import { SidebarV2SectionCaret } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { SIDEBAR_V2_TRAILING_OFFSET } from "../sidebarV2TrailingColumn";
-import { PROJECT_TILE_HEIGHTS, useProjectTileSize } from "./projectTileSize";
+import { PROJECT_TILES, projectLineStyle, useProjectTileSize } from "./projectTileSize";
 import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
 import { useSprintSortable } from "./sidebarSprintOrder";
 
@@ -301,7 +301,7 @@ function SprintWithThreads(
       <SprintTileMark
         tile={tile}
         monogram={projectMonogram(sprint.title)}
-        size={PROJECT_TILE_HEIGHTS[tileSize].threads}
+        size={PROJECT_TILES[tileSize].threads.tile}
       />
     ),
     fold: (
@@ -323,6 +323,7 @@ function SprintWithThreads(
     <li
       data-fork-status-section=""
       {...itemProps}
+      style={{ ...itemProps.style, ...projectLineStyle(tileSize, "threads") }}
       className={cn(
         "min-w-0 list-none",
         dragClass,

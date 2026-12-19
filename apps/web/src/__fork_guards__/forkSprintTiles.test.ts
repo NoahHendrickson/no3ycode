@@ -14,7 +14,7 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { describe, expect, it } from "vite-plus/test";
 
-import { PROJECT_TILE_HEIGHTS } from "../custom/sprints/projectTileSize";
+import { PROJECT_TILES } from "../custom/sprints/projectTileSize";
 
 function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
@@ -43,7 +43,7 @@ describe("fork guard: fork-sprint-tiles", () => {
     const rowStart = sidebar.indexOf("const SidebarThreadRow = memo(");
     const rowEnd = sidebar.indexOf("export default function Sidebar(", rowStart);
     const row = sidebar.slice(rowStart, rowEnd);
-    expect(row).toContain("<SprintTile sprint={thread} />");
+    expect(row).toContain("<SidebarSprintTile sprint={thread} />");
     expect(row).toContain("sprintTile ??");
     expect(row).toContain("const titleLead =");
     expect(row).toContain("{titleLead}");
@@ -64,27 +64,22 @@ describe("fork guard: fork-sprint-tiles", () => {
   it("hints a sprint card's height from the tile, so offscreen sprint rows keep the scrollbar honest", () => {
     // The card's other terms: 8 + 4 + 16 + 8 around the title line, 7 + 7 on a compact card.
     expect(sidebar).toContain(
-      `[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_${SPRINT_TILE_HEIGHT + 20}px_+_var(--fork-sprint-tile-growth,0px))]`,
+      "[contain-intrinsic-size:auto_calc(var(--fork-sprint-line-height)_+_var(--spacing-sidebar-16)_+_20px)]",
     );
     expect(sidebar).toContain(
-      `[contain-intrinsic-size:auto_calc(${SPRINT_TILE_HEIGHT + 14}px_+_var(--fork-sprint-tile-growth,0px))]`,
+      "[contain-intrinsic-size:auto_calc(var(--fork-sprint-line-height)_+_14px)]",
     );
   });
 
   it("lets the Projects menu size the sidebar's tiles, with today's size as the default", () => {
     expect(customizations).toContain("- id: fork-project-tile-size");
     expect(sidebar).toContain("<ProjectTileSizeMenuRow />");
-    expect(PROJECT_TILE_HEIGHTS.medium).toEqual({
-      card: SPRINT_TILE_HEIGHT,
-      threads: 22,
+    expect(PROJECT_TILES.medium).toEqual({
+      card: { tile: SPRINT_TILE_HEIGHT, line: SPRINT_TILE_HEIGHT },
+      threads: { tile: 22, line: 24 },
+      corner: 16,
       grid: 30,
     });
-    for (const size of ["small", "large"] as const) {
-      const growth = PROJECT_TILE_HEIGHTS[size].card - PROJECT_TILE_HEIGHTS.medium.card;
-      expect(tileCss).toMatch(
-        new RegExp(`tile-size="${size}"\\] \\{\\s*--fork-sprint-tile-growth: ${growth}px;`),
-      );
-    }
   });
 
   it("keeps a sprint's stage header tight to its edges, with the title chevron always shown", () => {

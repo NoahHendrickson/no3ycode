@@ -399,7 +399,6 @@ import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection
 /* fork:end sidebar-v2-threads-fold */
 /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import { SprintTile } from "~/custom/sprints/SprintTile";
 import { ProjectTileSizeMenuRow } from "~/custom/sprints/ProjectTileSizeMenuRow";
 /* fork:end fork-sprint-tiles */
 /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
@@ -422,6 +421,7 @@ import {
 import { OptionCheckboxItem } from "~/custom/SidebarV2ChromeRows";
 /* fork:end fork-sprint-thread-list */
 import {
+  SidebarSprintTile,
   SidebarV2SprintsSection,
   useSidebarSprints,
 } from "~/custom/sprints/SidebarV2SprintsSection";
@@ -778,11 +778,10 @@ const CARD_INTRINSIC_SIZE: Record<CardShape, string> = {
   threadCard:
     "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-18)_+_var(--spacing-sidebar-16)_+_18px)]",
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
-     A sprint's title line is its tile, SPRINT_TILE_HEIGHT (26), not the 18px line, plus what
-     the picked tile size adds or takes (SprintTile.css). */
+     A sprint's title line is as tall as its tile needs, set by projectTileSize.ts. */
   sprintCard:
-    "[contain-intrinsic-size:auto_calc(var(--spacing-sidebar-16)_+_46px_+_var(--fork-sprint-tile-growth,0px))]",
-  sprintCompact: "[contain-intrinsic-size:auto_calc(40px_+_var(--fork-sprint-tile-growth,0px))]",
+    "[contain-intrinsic-size:auto_calc(var(--fork-sprint-line-height)_+_var(--spacing-sidebar-16)_+_20px)]",
+  sprintCompact: "[contain-intrinsic-size:auto_calc(var(--fork-sprint-line-height)_+_14px)]",
   /* fork:end fork-sprint-tiles */
 };
 /* fork:end sidebar-v2-card-rows */
@@ -1815,7 +1814,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end fork-coordinator-threads */
   const sprintTile =
     props.sprintList?.tile ??
-    (isSprintThread(thread.source) ? <SprintTile sprint={thread} /> : null);
+    (isSprintThread(thread.source) ? <SidebarSprintTile sprint={thread} /> : null);
   const canDragToSplit = !isRenaming && !props.isPinned && !dragListeners;
   const showCardStatus =
     sprintTile === null || (!props.sprintList?.childrenVisible && topStatus !== null);
@@ -2204,8 +2203,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             className={cn(
               "flex min-h-sidebar-18 min-w-0 items-center",
               /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
-                 A sprint's tile is taller than the line, so its card grows and keeps its padding.
-                 Only the small tile fits the line; SprintTile.css then sets its height. */
+                 A sprint's line is as tall as its tile needs, so its card grows and keeps its padding. */
               sprintTile === null ? "h-sidebar-18" : "h-(--fork-sprint-line-height)",
               /* fork:end fork-sprint-tiles */
               SIDEBAR_V2_CARD_ALIGNMENT.titleGap,

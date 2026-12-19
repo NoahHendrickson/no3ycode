@@ -39,6 +39,7 @@ const DOTS: TileProps["tile"] = {
 const noop = () => {};
 
 const BASE: TileProps = {
+  size: "medium",
   tile: STAR,
   title: "Checkout v2",
   indicator: null,
