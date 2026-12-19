@@ -65,6 +65,8 @@ export function SidebarV2SprintsGridMenuItem(props: {
 
 /** A cell's room above and below its tile, together. */
 const CELL_ROOM = 18;
+/** The least a cell is wider than its tile, so an indicator clears the next tile. */
+const INDICATOR_ROOM = 6;
 /** Room around the tile for its outer edge shadow, inside the masked box. */
 const EDGE = 2;
 /** Every indicator centres this far in from the tile's right edge and down from its top. */
@@ -226,6 +228,7 @@ export function SprintGridTileView(props: {
 
 function SprintGridTile(props: {
   readonly sprint: EnvironmentThreadShell;
+  readonly size: ProjectTileSize;
   readonly botWork: BotWork | null;
   readonly now: string;
   readonly isActive: boolean;
@@ -244,7 +247,6 @@ function SprintGridTile(props: {
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
   const tile = useSprintTileDrawn(sprint);
-  const [size] = useProjectTileSize();
   const prefetch = useThreadIntentPrefetch(threadRef);
   const { kind, topStatus, botWork } = withBotWorkAttention(
     resolveSidebarV2CardStatus(sprint, {
@@ -259,7 +261,7 @@ function SprintGridTile(props: {
       <SprintGridTileView
         tile={tile}
         title={sprint.title}
-        size={size}
+        size={props.size}
         indicator={indicator}
         statusText={botWork !== null ? botWorkStatusText(botWork) : (topStatus?.label ?? null)}
         current={props.isActive}
@@ -300,17 +302,26 @@ export function SidebarV2SprintsGrid(props: {
     source: ContextMenuSource,
   ) => void;
 }) {
+  const [size] = useProjectTileSize();
   if (props.sprints.length === 0) return null;
+  const minCell = PROJECT_TILE_HEIGHTS[size].grid * SPRINT_TILE_ASPECT + INDICATOR_ROOM;
   return (
     <li data-fork-sprints-grid="">
-      {/* Four across at any width: a wider sidebar widens each tile's hover and selected wash. */}
-      <ul className="grid list-none grid-cols-4 gap-0.5 p-0">
+      {/* Four across: a wider sidebar widens each tile's hover and selected wash. Only large tiles in
+          a narrowed sidebar wrap to three. 7px is the three gaps and a pixel against rounding. */}
+      <ul
+        className="grid list-none gap-0.5 p-0"
+        style={{
+          gridTemplateColumns: `repeat(auto-fill, minmax(max(${minCell}px, (100% - 7px) / 4), 1fr))`,
+        }}
+      >
         {props.sprints.map((sprint) => {
           const threadKey = scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
           return (
             <SprintGridTile
               key={threadKey}
               sprint={sprint}
+              size={size}
               botWork={props.botWorkByKey.get(threadKey) ?? null}
               now={props.now}
               isActive={props.activeThreadKey === threadKey}

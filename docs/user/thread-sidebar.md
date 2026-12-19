@@ -261,16 +261,6 @@ tile to see its name; on a touchscreen, use the list view to see names. Each dev
 
 <!-- fork:end fork-sprints-grid -->
 
-<!-- fork:begin fork-project-tile-size — see .fork/customizations.yaml#fork-project-tile-size -->
-
-### Project tile size
-
-On web and desktop, **Tile size** in the same menu makes every project's tile small, medium or
-large, in the list and the grid. Each device keeps its own choice. To resize the art inside one
-project's tile instead, open that project, click its tile and change **Art size**.
-
-<!-- fork:end fork-project-tile-size -->
-
 <!-- fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid -->
 
 On iPhone, touch and hold the **Projects** label on Home and choose **Show as grid**. Tiles there
@@ -278,6 +268,16 @@ keep their full colour, unlike on web and desktop. Searching
 lists projects by name again until you clear the search.
 
 <!-- fork:end no3y-projects-grid -->
+
+<!-- fork:begin fork-project-tile-size — see .fork/customizations.yaml#fork-project-tile-size -->
+
+### Project tile size
+
+On web and desktop, **Tile size** in the **Projects** settings menu makes every project's tile small, medium or
+large, in the list and the grid. Each device keeps its own choice. To resize the art inside one
+project's tile instead, open that project, click its tile and change **Art size**.
+
+<!-- fork:end fork-project-tile-size -->
 
 ## Settle, snooze, and archive
 
