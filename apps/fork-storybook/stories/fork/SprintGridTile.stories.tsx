@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 
+import { Menu, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { Button } from "~/components/ui/button";
+import { SettingsIcon } from "~/custom/icons/lucide-hugeicons";
+import { ProjectTileSizeMenuRow } from "~/custom/sprints/ProjectTileSizeMenuRow";
 import { SprintGridTileView } from "~/custom/sprints/SidebarV2SprintsGrid";
+
+import { POPUP_ANCHOR } from "../Specimen.tsx";
 
 type TileProps = ComponentProps<typeof SprintGridTileView>;
 
@@ -33,6 +39,7 @@ const DOTS: TileProps["tile"] = {
 const noop = () => {};
 
 const BASE: TileProps = {
+  size: "medium",
   tile: STAR,
   title: "Checkout v2",
   indicator: null,
@@ -94,6 +101,40 @@ export const Playground: Story = {
         <SprintGridTileView {...args} />
       </li>
     </ul>
+  ),
+};
+
+/** The picked tile size: the art grows, the corner indicators and four across stay. */
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex flex-col gap-6">
+      {(["small", "medium", "large"] as const).map((size) => (
+        <ul key={size} className="grid w-60 list-none grid-cols-4 gap-0.5 p-0">
+          {TILES.slice(0, 4).map((tile) => (
+            <li key={tile.title} className="flex min-w-0">
+              <SprintGridTileView {...tile} size={size} />
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  ),
+};
+
+/** The Projects menu row that picks the size. */
+export const SizeMenuRow: Story = {
+  name: "Size menu row",
+  render: () => (
+    <div style={POPUP_ANCHOR}>
+      <Menu defaultOpen modal={false}>
+        <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="View settings" />}>
+          <SettingsIcon className="size-4" />
+        </MenuTrigger>
+        <MenuPopup align="start" className="min-w-56">
+          <ProjectTileSizeMenuRow />
+        </MenuPopup>
+      </Menu>
+    </div>
   ),
 };
 

@@ -12005,8 +12005,8 @@
   intent: >
     The sidebar's Projects section can show its projects as a grid of tiles instead of cards
     (owner, 2026-12-10): "Show as grid" in the Projects header's View settings menu, under Compact
-    cards, saved per device in localStorage. Each project is only its 30px tile, four across at any
-    sidebar width, in cells whose hover and selected washes use the sidebar's row colours. The card's status sits at the tile's top-right corner, every indicator about the same
+    cards, saved per device in localStorage. Each project is only its tile (fork-project-tile-size
+    sets its size and how many fit across), in cells whose hover and selected washes use the sidebar's row colours. The card's status sits at the tile's top-right corner, every indicator about the same
     size and cut out of the tile: an amber count of the threads that need you (approval, input,
     a guest request, a usage limit), a red "!" for a failure, a blue dot for an unread Done, or the
     card's own mark (working, monitoring, woke). A tile with none of those is dimmed until hovered
@@ -12024,6 +12024,33 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkSprintsGrid.test.ts
+
+- id: fork-project-tile-size
+  intent: >
+    Tile size in the Projects View settings menu (owner, 2026-12-19): small, medium or large for
+    every project's tile in the sidebar list and grid, saved per device in localStorage. Medium is
+    the default and draws exactly what fork-sprint-tiles and fork-sprints-grid drew before. Rows
+    and their corners grow and shrink with the tile; text and status marks keep their size, and a
+    small row is as tall as a thread card. The grid stays four across, except that large tiles wrap to
+    three in a narrowed sidebar. The stage header's tile and the Art size of one project's tile
+    are separate and never follow it. Web and desktop only.
+  tier: 4
+  files:
+    - apps/web/src/custom/sprints/projectTileSize.ts
+    - apps/web/src/custom/sprints/ProjectTileSizeMenuRow.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - apps/web/src/custom/SidebarV2ListSection.tsx
+    - apps/web/src/custom/sprints/SprintTile.css
+    - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintsGrid.tsx
+    - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
 
 - id: no3y-projects-grid
   intent: >

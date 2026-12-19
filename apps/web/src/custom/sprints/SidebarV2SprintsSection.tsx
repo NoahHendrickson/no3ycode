@@ -56,6 +56,7 @@ import type {
   SidebarV2SectionMarkReadSlot,
   SidebarV2SectionTrailing,
 } from "../SidebarV2StatusSectionHeader";
+import { PROJECT_TILES, projectRowsStyle, useProjectTileSize } from "./projectTileSize";
 import { SprintTile } from "./SprintTile";
 
 const isKey = (key: string): key is string => key.length > 0;
@@ -227,6 +228,12 @@ class ProjectCardSensor {
   }
 }
 
+/** The tile on a project's own row, at the size picked in View settings. */
+export function SidebarSprintTile(props: { readonly sprint: EnvironmentThreadShell }) {
+  const [tileSize] = useProjectTileSize();
+  return <SprintTile sprint={props.sprint} size={PROJECT_TILES[tileSize].card.tile} />;
+}
+
 export function SidebarV2SprintsSection(props: {
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
@@ -237,6 +244,7 @@ export function SidebarV2SprintsSection(props: {
   readonly children: ReactNode;
 }) {
   const { shownSprints, sort, reorder, renderFilter } = props.view;
+  const [tileSize] = useProjectTileSize();
   const [splitting, setSplitting] = useState(false);
   const listSensor = useSensor(ProjectCardSensor, { onSplitChange: setSplitting });
   const gridSensor = useSensor(PointerSensor, {
@@ -246,6 +254,7 @@ export function SidebarV2SprintsSection(props: {
   return (
     <SidebarV2ListSection
       data-fork-sprints-row=""
+      style={projectRowsStyle(tileSize)}
       label="Projects"
       icon={FolderIcon}
       testId="sidebar-v2-sprints-section-toggle"

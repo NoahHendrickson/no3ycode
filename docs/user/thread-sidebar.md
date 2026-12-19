@@ -269,6 +269,16 @@ lists projects by name again until you clear the search.
 
 <!-- fork:end no3y-projects-grid -->
 
+<!-- fork:begin fork-project-tile-size — see .fork/customizations.yaml#fork-project-tile-size -->
+
+### Project tile size
+
+On web and desktop, **Tile size** in the **Projects** settings menu makes every project's tile small, medium or
+large, in the list and the grid. Each device keeps its own choice. To resize the art inside one
+project's tile instead, open that project, click its tile and change **Art size**.
+
+<!-- fork:end fork-project-tile-size -->
+
 ## Settle, snooze, and archive
 
 | Action      | When to use          | Effect                                                                                                                                         |

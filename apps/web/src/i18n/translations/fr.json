@@ -9043,6 +9043,16 @@
   "cf08e690c050c0af": "Échec de l’envoi de la réponse.",
   "23461ee9ffbb6b52": "Échec de l’abandon de la question.",
   "a78c8455ab1af621": "Échec de l’envoi de la décision d’approbation.",
+  "c05eb3aac75e9a6d": "Masquer le badge d’origine",
+  "3b272f22e4287756": "Afficher dans l’en-tête",
+  "618698958b0620de": [
+    "Démarré par un agent sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " via un environnement associé."
+  ],
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -9905,21 +9915,12 @@
   "5ccdfad88d67abce": "Fil d’Ariane du fil",
   "e250dd3ecc9f364a": ["Ouvrir le fil parent : ", ["title"]],
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
-  "c05eb3aac75e9a6d": "Masquer le badge d’origine",
   "6776c8c65bce6d94": [
     "Nouveau fil dans ",
     {
       "i": 1,
       "v": "v"
     }
-  ],
-  "618698958b0620de": [
-    "Démarré par un agent sur ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " via un environnement associé."
   ],
   "01b498bc46bc79d1": ["Aperçu de ", ["name"]],
   "8efcc803cb1c777c": "Aperçu de l’image",
@@ -11005,7 +11006,6 @@
   "2a38ecc77815d9a8": "Les agents attendent sans cesse que le système libère de la mémoire.",
   "b4d3e3d43fd03323": "Disque",
   "41301931ddd142c7": [["used"], " sur ", ["total"], " utilisés, ", ["free"], " libres"],
-  "3b272f22e4287756": "Afficher dans l’en-tête",
   "8ab1235557b08956": "Choisir ce qui s’affiche",
   "f3e7ef7251a8e6f4": "Ajouté à la zone de saisie",
   "14f9582ca9470f21": "La tâche est dans la zone de saisie. Relisez-la, puis envoyez.",
@@ -15900,6 +15900,8 @@
   "570cc7f3230efa0a": "Plus grandes affichées",
   "6e494a3d9c29d14a": "Plus petites affichées",
   "331f996f662b518c": "En attente de revue",
+  "b700ff2af8ed3e44": "Fusion automatique activée",
+  "1a88c88ec77e576e": "Suivi jusqu’à la fusion",
   "4fc09b0b8e318d50": ["En conflit avec ", ["baseBranch"]],
   "d967b0104ee266d8": "A des conflits",
   "00fa39796ba143d1": "En cours",
@@ -16008,8 +16010,6 @@
     ]
   ],
   "19f2cd6eba241fe0": "Branche mise à jour avec la branche de base",
-  "1a88c88ec77e576e": "Suivi jusqu’à la fusion",
-  "b700ff2af8ed3e44": "Fusion automatique activée",
   "b92f8d767141ea49": "Fusion automatique désactivée",
   "93259773fdc92700": "Workflows approuvés",
   "2d388b5fe6a02fcc": "Impossible d’activer la fusion automatique",
@@ -23538,6 +23538,13 @@
   "0a57952f76f65704": "Blanche",
   "35e4a9fdcd3c958b": "Originale",
   "63e391db0e22ab67": "Taille de l’image",
+  "e6d3dfbd1004e2a7": "Taille des tuiles",
+  "c37eb2e84fb7a47b": "Petite",
+  "90e7bcf90c53d8fd": "P",
+  "18cb01ff7fb4eff1": "Moyenne",
+  "2d56317240716866": "M",
+  "119c4fda90e103cc": "Grande",
+  "66509a66cea56f25": "G",
   "7196a691b6f6f9c1": [
     "La requête vers l’environnement principal a échoué pendant ",
     ["operation"],

@@ -35,6 +35,7 @@ import {
 } from "../sidebarV2CardStatus";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "../SidebarV2StatusIndicator";
+import { PROJECT_TILES, type ProjectTileSize, useProjectTileSize } from "./projectTileSize";
 import { useSprintTileDrawn, SprintTileMark } from "./SprintTile";
 import { useSprintSortable } from "./sidebarSprintOrder";
 
@@ -62,13 +63,16 @@ export function SidebarV2SprintsGridMenuItem(props: {
   );
 }
 
-const TILE_HEIGHT = 30;
-const TILE_WIDTH = TILE_HEIGHT * SPRINT_TILE_ASPECT;
+/** A cell's room above and below its tile, together. */
+const CELL_ROOM = 18;
+/** The least a cell is wider than its tile, so an indicator clears the next tile. */
+const INDICATOR_ROOM = 6;
 /** Room around the tile for its outer edge shadow, inside the masked box. */
 const EDGE = 2;
-/** Every indicator centres here, from the tile's top-right corner. */
-const INDICATOR_X = TILE_WIDTH - 0.5;
-const INDICATOR_Y = 2.5;
+/** Where an indicator centres: this far in from the tile's right edge and down from its top. A small
+    tile's mark sits closer to that corner, so the indicator moves out and cuts no more of it. */
+const INDICATOR = { x: 0.5, y: 2.5 };
+const SMALL_INDICATOR = { x: -1.5, y: 0.5 };
 /** The clear gap cut from the tile around an indicator. */
 const GAP = 2;
 
@@ -94,9 +98,13 @@ function pillWidth(text: string): number {
 
 /** The tile's mask: everything but a rounded hole, `GAP` wider than the indicator, under it. It
     shows whatever is behind the sidebar through the gap, Liquid Glass included. */
-function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
-  const width = TILE_WIDTH + EDGE * 2;
-  const height = TILE_HEIGHT + EDGE * 2;
+function cutoutMask(
+  indicator: Exclude<SprintGridTileIndicator, null>,
+  tile: { readonly width: number; readonly height: number },
+  center: { readonly x: number; readonly y: number },
+): string {
+  const width = tile.width + EDGE * 2;
+  const height = tile.height + EDGE * 2;
   const [w, h] =
     indicator.kind === "pill"
       ? [pillWidth(indicator.text), 13]
@@ -104,7 +112,7 @@ function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
         ? [12, 12]
         : [15, 15];
   const hole = sprintGridCutoutHole({
-    center: { x: INDICATOR_X, y: INDICATOR_Y },
+    center,
     shape: { width: w, height: h },
     gap: GAP,
     edge: EDGE,
@@ -118,6 +126,7 @@ function cutoutMask(indicator: Exclude<SprintGridTileIndicator, null>): string {
 export function SprintGridTileView(props: {
   readonly tile: SprintTileDrawn;
   readonly title: string;
+  readonly size: ProjectTileSize;
   readonly indicator: SprintGridTileIndicator;
   readonly statusText: string | null;
   /** The open project. */
@@ -133,7 +142,11 @@ export function SprintGridTileView(props: {
   readonly onContextMenu: (event: ReactMouseEvent) => void;
 }) {
   const { indicator, statusText, buttonRef } = props;
-  const mask = indicator === null ? undefined : cutoutMask(indicator);
+  const height = PROJECT_TILES[props.size].grid;
+  const width = height * SPRINT_TILE_ASPECT;
+  const inset = props.size === "small" ? SMALL_INDICATOR : INDICATOR;
+  const center = { x: width - inset.x, y: inset.y };
+  const mask = indicator === null ? undefined : cutoutMask(indicator, { width, height }, center);
   return (
     <Tooltip>
       <TooltipTrigger
@@ -146,13 +159,14 @@ export function SprintGridTileView(props: {
             aria-current={props.current ? "page" : undefined}
             aria-label={statusText === null ? props.title : `${props.title}, ${statusText}`}
             className={cn(
-              "group/sprint-tile flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "group/sprint-tile flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               props.current
                 ? "bg-sidebar-row-active"
                 : props.selected
                   ? "bg-sidebar-row-selected"
                   : "hover:bg-sidebar-row-hover",
             )}
+            style={{ height: height + CELL_ROOM }}
             onPointerEnter={props.prefetch?.onPointerEnter}
             onPointerLeave={props.prefetch?.onPointerLeave}
             onPointerDown={props.prefetch?.onPointerDown}
@@ -161,7 +175,7 @@ export function SprintGridTileView(props: {
           />
         }
       >
-        <span className="relative flex" style={{ width: TILE_WIDTH, height: TILE_HEIGHT }}>
+        <span className="relative flex" style={{ width, height }}>
           <span
             className={cn(
               "flex",
@@ -175,14 +189,14 @@ export function SprintGridTileView(props: {
             <SprintTileMark
               tile={props.tile}
               monogram={projectMonogram(props.title)}
-              size={TILE_HEIGHT}
+              size={height}
             />
           </span>
           {indicator === null ? null : (
             <span
               aria-hidden
               className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-              style={{ left: INDICATOR_X, top: INDICATOR_Y }}
+              style={{ left: center.x, top: center.y }}
             >
               {indicator.kind === "pill" ? (
                 <span
@@ -218,6 +232,7 @@ export function SprintGridTileView(props: {
 
 function SprintGridTile(props: {
   readonly sprint: EnvironmentThreadShell;
+  readonly size: ProjectTileSize;
   readonly botWork: BotWork | null;
   readonly now: string;
   readonly isActive: boolean;
@@ -250,6 +265,7 @@ function SprintGridTile(props: {
       <SprintGridTileView
         tile={tile}
         title={sprint.title}
+        size={props.size}
         indicator={indicator}
         statusText={botWork !== null ? botWorkStatusText(botWork) : (topStatus?.label ?? null)}
         current={props.isActive}
@@ -290,17 +306,27 @@ export function SidebarV2SprintsGrid(props: {
     source: ContextMenuSource,
   ) => void;
 }) {
+  const [size] = useProjectTileSize();
   if (props.sprints.length === 0) return null;
+  const minCell = PROJECT_TILES[size].grid * SPRINT_TILE_ASPECT + INDICATOR_ROOM;
   return (
     <li data-fork-sprints-grid="">
-      {/* Four across at any width: a wider sidebar widens each tile's hover and selected wash. */}
-      <ul className="grid list-none grid-cols-4 gap-0.5 p-0">
+      {/* Four across: a wider sidebar widens each tile's hover and selected wash. Only large tiles in
+          a narrowed sidebar wrap to three. 7px is the three gaps and a pixel against rounding. */}
+      <ul
+        className="grid list-none p-0"
+        style={{
+          gap: 2,
+          gridTemplateColumns: `repeat(auto-fill, minmax(max(${minCell}px, (100% - 7px) / 4), 1fr))`,
+        }}
+      >
         {props.sprints.map((sprint) => {
           const threadKey = scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id));
           return (
             <SprintGridTile
               key={threadKey}
               sprint={sprint}
+              size={size}
               botWork={props.botWorkByKey.get(threadKey) ?? null}
               now={props.now}
               isActive={props.activeThreadKey === threadKey}

@@ -4,7 +4,7 @@
  * caller's children.
  */
 import * as Schema from "effect/Schema";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 
 import { TooltipProvider } from "~/components/ui/tooltip";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -62,6 +62,7 @@ export function SidebarV2ListSection(props: {
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
   readonly children: ReactNode;
+  readonly style?: CSSProperties | undefined;
   /** The section's hook for styles and tests, e.g. `data-fork-sprints-row`. */
   readonly [dataAttribute: `data-${string}`]: string | undefined;
 }) {

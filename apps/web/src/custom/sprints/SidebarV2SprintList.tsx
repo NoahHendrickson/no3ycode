@@ -59,10 +59,10 @@ import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
 import { SidebarV2SectionCaret } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
 import { SIDEBAR_V2_TRAILING_OFFSET } from "../sidebarV2TrailingColumn";
+import { PROJECT_TILES, projectLineStyle, useProjectTileSize } from "./projectTileSize";
 import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
 import { useSprintSortable } from "./sidebarSprintOrder";
 
-const TILE_HEIGHT = 22;
 const refOf = (thread: EnvironmentThreadShell) => scopeThreadRef(thread.environmentId, thread.id);
 const isKey = (key: string): key is string => key.length > 0;
 
@@ -287,6 +287,7 @@ function SprintWithThreads(
   const gt = useGT();
   const { sprint, rows, collapsed } = props;
   const tile = useSprintTileDrawn(sprint);
+  const [tileSize] = useProjectTileSize();
   const key = scopedThreadKey(refOf(sprint));
   const { listeners, itemProps, dragClass } = useSprintSortable(key);
   const active = props.activeThreadKey;
@@ -297,7 +298,11 @@ function SprintWithThreads(
   const header = props.renderSprint(sprint, {
     dragListeners: listeners,
     tile: (
-      <SprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={TILE_HEIGHT} />
+      <SprintTileMark
+        tile={tile}
+        monogram={projectMonogram(sprint.title)}
+        size={PROJECT_TILES[tileSize].threads.tile}
+      />
     ),
     fold: (
       <SidebarV2IconButton
@@ -318,6 +323,7 @@ function SprintWithThreads(
     <li
       data-fork-status-section=""
       {...itemProps}
+      style={{ ...itemProps.style, ...projectLineStyle(tileSize, "threads") }}
       className={cn(
         "min-w-0 list-none",
         dragClass,
