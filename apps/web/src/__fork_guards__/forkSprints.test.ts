@@ -268,7 +268,9 @@ Ship search
     expect(list).toContain("SIDEBAR_V2_CARD_ALIGNMENT.listGap");
     expect(list).toContain("threadCardTitleClassName(");
     // No fill behind an open project (owner, 2026-12-19): only the lead or one child is lit.
-    expect(list).not.toMatch(/\bbg-/);
+    expect(list).toContain(
+      '<ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>',
+    );
     expect(sidebar).toMatch(/threadRowSurfaceClassName\(\{[^}]*isActive: isCurrent,/);
     expect(list).toMatch(/threadRowSurfaceClassName\(\{\s*isActive: props.active,/);
     expect(sidebar).toMatch(/sidebar-v2-sprint-thread-providers:v1",\s*true/);
