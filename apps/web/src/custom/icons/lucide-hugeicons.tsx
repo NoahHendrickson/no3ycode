@@ -661,7 +661,6 @@ export const TrendingUpIcon = icon("trending-up", Hg.TrendingUpIcon, "stroke");
 export const TicketIcon = icon("ticket", Hg.TicketIcon, "themed");
 export const SlidersHorizontalIcon = icon("sliders-horizontal", Hg.SlidersHorizontalIcon, "stroke");
 export const RocketIcon = icon("rocket", Hg.RocketIcon, "stroke");
-export const StructureFolderIcon = icon("structure-folder", Hg.StructureFolderIcon, "themed");
 export const WorkflowIcon = icon("workflow", Hg.WorkflowIcon, "stroke");
 export const CoordinatorIcon = icon("coordinator", FORK_COORDINATOR_GLYPH, "stroke");
 export const MessageSquareDashedIcon = icon(

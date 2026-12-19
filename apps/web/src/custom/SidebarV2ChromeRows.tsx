@@ -46,7 +46,6 @@ import {
   FoldersIcon,
   GitPullRequestIcon,
   NavigationArrowIcon,
-  StructureFolderIcon,
   SettingsIcon,
   ZapIcon,
 } from "./icons/lucide-hugeicons";
@@ -287,7 +286,7 @@ function ChromeNewSprintRow(props: { readonly defaultProject: NewSprintDefaultPr
   return (
     <>
       <ChromeLabeledAction
-        icon={StructureFolderIcon}
+        icon={FolderIcon}
         label="New project"
         ariaLabel="New project"
         testId="sidebar-v2-new-sprint"

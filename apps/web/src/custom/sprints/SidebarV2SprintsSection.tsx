@@ -45,7 +45,7 @@ import {
   SprintSort,
   sprintKey,
 } from "./sidebarSprintOrder";
-import { ListFilterIcon, StructureFolderIcon } from "../icons/lucide-hugeicons";
+import { FolderIcon, ListFilterIcon } from "../icons/lucide-hugeicons";
 import { OptionCheckboxItem } from "../SidebarV2ChromeRows";
 import { SidebarV2ListSection } from "../SidebarV2ListSection";
 import {
@@ -247,7 +247,7 @@ export function SidebarV2SprintsSection(props: {
     <SidebarV2ListSection
       data-fork-sprints-row=""
       label="Projects"
-      icon={StructureFolderIcon}
+      icon={FolderIcon}
       testId="sidebar-v2-sprints-section-toggle"
       collapsed={props.collapsed}
       onToggleCollapsed={props.onToggleCollapsed}
