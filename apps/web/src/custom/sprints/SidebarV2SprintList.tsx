@@ -41,7 +41,6 @@ import { sidebarThreadActions } from "../sidebarActionsBridge";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { useForkThreadModel } from "../forkThreadModel";
 import {
-  PROJECT_GROUP_SURFACE,
   PROJECT_ROW_OFFSET,
   THREAD_TITLE_TYPE,
   threadCardRecedeStatus,
@@ -98,7 +97,6 @@ interface ListProps {
     readonly onCommit: (ref: ScopedThreadRef, title: string) => void;
     readonly onCancel: () => void;
   } | null;
-  readonly activeProjectKey: string | null;
   readonly activeThreadKey: string | null;
   readonly revealRef: (row: HTMLElement | null, key: string) => (() => void) | undefined;
   readonly onOpen: (ref: ScopedThreadRef) => void;
@@ -265,7 +263,6 @@ export function SidebarV2SprintList(
         showProviderIcons={props.showProviderIcons}
         rowSize={props.rowSize}
         revealRef={props.revealRef}
-        activeProjectKey={props.activeProjectKey}
         activeThreadKey={props.activeThreadKey}
         rename={props.rename}
         onContextMenu={props.onContextMenu}
@@ -320,7 +317,6 @@ function SprintWithThreads(
   return (
     <li
       data-fork-status-section=""
-      data-fork-sprint-group=""
       {...itemProps}
       className={cn(
         "min-w-0 list-none",
@@ -328,14 +324,7 @@ function SprintWithThreads(
         childrenVisible && props.hasNextProject && "mb-3",
       )}
     >
-      <ul
-        role="presentation"
-        className={cn(
-          "flex flex-col",
-          SIDEBAR_V2_CARD_ALIGNMENT.listGap,
-          childrenVisible && props.activeProjectKey === key && PROJECT_GROUP_SURFACE,
-        )}
-      >
+      <ul role="presentation" className={cn("flex flex-col", SIDEBAR_V2_CARD_ALIGNMENT.listGap)}>
         {header}
         {childrenVisible ? (
           <SprintChildren
@@ -359,7 +348,7 @@ function SprintWithThreads(
 }
 
 function SprintChildren(
-  props: Omit<ListProps, "activeProjectKey" | "renderSprint"> & {
+  props: Omit<ListProps, "renderSprint"> & {
     readonly choose: Choose;
     readonly host: ScopedThreadRef;
     readonly rows: readonly SprintThreadRow[];

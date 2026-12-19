@@ -98,8 +98,6 @@ const THREAD_ROW_RADIUS = {
 
 export type ThreadRowShape = keyof typeof THREAD_ROW_RADIUS;
 
-export const PROJECT_GROUP_SURFACE = "-m-0.5 bg-sidebar-foreground/3 p-0.5";
-
 const THREAD_ROW_OPEN_FILL = "bg-sidebar-row-active text-sidebar-foreground";
 
 /** The open row's surface, for a split pair's row (fork-split-threads), which paints it for both

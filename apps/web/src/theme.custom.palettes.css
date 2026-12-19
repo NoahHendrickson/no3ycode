@@ -279,19 +279,6 @@
     border-radius: var(--fork-flat-radius);
   }
 
-  /* The project tile has a larger corner than its children. 3D Glass rounds both alike. */
-  & li[data-fork-sprint-group] > ul {
-    --fork-group-top-radius: calc(
-      var(--fork-thread-radius, var(--radius-2xl)) + var(--spacing) * 0.5
-    );
-    --fork-group-bottom-radius: calc(
-      var(--fork-thread-radius, var(--fork-flat-radius)) + var(--spacing) * 0.5
-    );
-    border-radius: var(--fork-group-top-radius) var(--fork-group-top-radius)
-      var(--fork-group-bottom-radius) var(--fork-group-bottom-radius);
-    corner-shape: var(--fork-thread-corner, superellipse(1.6));
-  }
-
   /* A group header's 28px buttons sit 2px inside its row, so their corners nest inside the row's. */
   &
     :is(li[data-fork-status-section-header], [data-testid="sidebar-v2-project-group-header"])
