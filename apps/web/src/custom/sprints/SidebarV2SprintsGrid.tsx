@@ -310,8 +310,9 @@ export function SidebarV2SprintsGrid(props: {
       {/* Four across: a wider sidebar widens each tile's hover and selected wash. Only large tiles in
           a narrowed sidebar wrap to three. 7px is the three gaps and a pixel against rounding. */}
       <ul
-        className="grid list-none gap-0.5 p-0"
+        className="grid list-none p-0"
         style={{
+          gap: 2,
           gridTemplateColumns: `repeat(auto-fill, minmax(max(${minCell}px, (100% - 7px) / 4), 1fr))`,
         }}
       >
