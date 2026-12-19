@@ -428,7 +428,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     // on purpose; clipping it was what squashed the hover fill into a bar.
     // A sprint's tile is taller than the line, so only other cards pin it to h-sidebar-18.
     expect(sidebarV2).toContain('"flex min-h-sidebar-18 min-w-0 items-center",');
-    expect(sidebarV2).toContain('sprintTile === null && "h-sidebar-18"');
+    expect(sidebarV2).toContain('sprintTile === null ? "h-sidebar-18" :');
     expect(sidebarV2).not.toMatch(
       /flex min-h-sidebar-18 min-w-0 items-center[^"]*overflow-hidden/u,
     );
