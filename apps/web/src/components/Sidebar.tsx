@@ -2218,7 +2218,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   {titleLead}
                   {/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */}
                   {props.sprintList && !isRenaming ? (
-                    <span className="flex min-w-0 items-center">
+                    <span className="-me-1 flex min-w-0 items-center gap-1">
                       {title}
                       {props.sprintList.fold}
                     </span>
