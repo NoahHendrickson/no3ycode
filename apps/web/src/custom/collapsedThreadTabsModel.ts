@@ -231,10 +231,10 @@ export function splitCollapsedTabsAroundPanes<TTab extends { readonly threadKey:
 
 /**
  * The tab minimum both tab shells set inline, which holds the provider mark, a five-digit PR
- * badge, the status mark and the hover actions. The gap and More width match the strip's
+ * badge, the machine and status marks and the hover actions. The gap and More width match the strip's
  * gap-1.5 and w-[72px] classes.
  */
-export const COLLAPSED_TAB_MIN_WIDTH = 132;
+export const COLLAPSED_TAB_MIN_WIDTH = 150;
 const COLLAPSED_TAB_GAP = 6;
 const COLLAPSED_TAB_MORE_WIDTH = 72;
 

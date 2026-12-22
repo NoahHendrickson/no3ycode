@@ -246,15 +246,15 @@ describe("fitCollapsedThreadTabs", () => {
     // [count, width, activeIndex, activeLength, visible, overflow]
     [3, 0, -1, 1, [0, 1, 2], []],
     // Three minimum tabs and their gaps fill the row exactly.
-    [3, 3 * 132 + 2 * 6, -1, 1, [0, 1, 2], []],
+    [3, 3 * 150 + 2 * 6, -1, 1, [0, 1, 2], []],
     // A pixel short, the last tab goes behind More.
-    [3, 3 * 132 + 2 * 6 - 1, -1, 1, [0, 1], [2]],
-    // 500px holds three 138px steps beside More.
-    [6, 500, -1, 1, [0, 1, 2], [3, 4, 5]],
-    [6, 500, 4, 1, [0, 1, 4], [2, 3, 5]],
+    [3, 3 * 150 + 2 * 6 - 1, -1, 1, [0, 1], [2]],
+    // 560px holds three 156px steps beside More.
+    [6, 560, -1, 1, [0, 1, 2], [3, 4, 5]],
+    [6, 560, 4, 1, [0, 1, 4], [2, 3, 5]],
     // A split's group keeps both its tabs on screen.
-    [6, 500, 3, 2, [0, 3, 4], [1, 2, 5]],
-    [6, 500, 1, 2, [0, 1, 2], [3, 4, 5]],
+    [6, 560, 3, 2, [0, 3, 4], [1, 2, 5]],
+    [6, 560, 1, 2, [0, 1, 2], [3, 4, 5]],
     [6, 60, 4, 1, [], [0, 1, 2, 3, 4, 5]],
   ])(
     "%i tabs in %ipx with the open one at %i (%i long)",
@@ -294,7 +294,7 @@ describe("layoutCollapsedTabRow", () => {
       overflow: row.overflow.map((e) => e.threadKey),
     };
   };
-  // 500px holds three 138px tab steps beside More; 210px holds one.
+  // 560px holds three 156px tab steps beside More; 230px holds one.
   it.each([
     [
       "leads with the draft, then the tabs",
@@ -303,7 +303,7 @@ describe("layoutCollapsedTabRow", () => {
     ],
     [
       "keeps the open thread on screen",
-      { tabs: ["a", "b", "c", "d", "e"], openKey: "e", width: 500 },
+      { tabs: ["a", "b", "c", "d", "e"], openKey: "e", width: 560 },
       { slots: ["a", "b", "e"], overflow: ["c", "d"] },
     ],
     [
@@ -313,12 +313,12 @@ describe("layoutCollapsedTabRow", () => {
     ],
     [
       "keeps both of the pair on screen when two tabs fit",
-      { tabs: ["a", "b", "c", "d", "e"], panes: ["d", "x"], width: 500 },
+      { tabs: ["a", "b", "c", "d", "e"], panes: ["d", "x"], width: 560 },
       { slots: ["a", ["d", "x"]], overflow: ["b", "c", "e"] },
     ],
     [
       "cuts the pair short only when one tab fits",
-      { tabs: ["a", "b"], panes: ["b", "x"], width: 210 },
+      { tabs: ["a", "b"], panes: ["b", "x"], width: 230 },
       { slots: [["b"]], overflow: ["a", "x"] },
     ],
     [

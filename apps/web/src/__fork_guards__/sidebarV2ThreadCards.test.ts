@@ -79,7 +79,6 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     expect(prAt).toBeGreaterThan(-1);
     expect(machineAt).toBeGreaterThan(prAt!);
     expect(statusAt).toBeGreaterThan(machineAt!);
-    expect(source.indexOf(machine, machineAt! + 1)).toBe(-1);
   });
 
   it("draws the project and model 1px under the title's type", () => {
