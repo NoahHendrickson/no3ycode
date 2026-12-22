@@ -98,7 +98,8 @@ export const folderTileAtom = Atom.family((source: FolderTileSource | null) =>
             const read = get(sprintTileFileAtom(project));
             // Another machine may take long to connect, so its project never holds the tile back.
             const loading =
-              AsyncResult.isInitial(read) &&
+              (AsyncResult.isInitial(read) || read.waiting) &&
+              Option.isNone(AsyncResult.value(read)) &&
               project.worktreePath !== null &&
               project.environmentId === source.folder.environmentId;
             return {
