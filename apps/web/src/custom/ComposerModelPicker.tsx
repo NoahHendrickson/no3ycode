@@ -19,15 +19,8 @@ import {
   getProviderOptionCurrentValue,
   getProviderOptionDescriptors,
 } from "@t3tools/shared/model";
-import { ChevronsUpDownIcon } from "./icons/lucide-hugeicons";
-import {
-  type ComponentProps,
-  Fragment,
-  type MouseEvent,
-  type ReactNode,
-  type Ref,
-  useState,
-} from "react";
+import { ChevronDownIcon, ChevronsUpDownIcon } from "./icons/lucide-hugeicons";
+import { type ComponentProps, Fragment, type ReactNode, type Ref, useRef, useState } from "react";
 
 // Through the alias: a relative import type-checks against upstream's module,
 // not the shadow that adds `traits` and `combined`.
@@ -55,6 +48,7 @@ import {
   findEffortDescriptor,
   resolveComposerModelTraits,
 } from "./composerModelTraits";
+import { rowButtonProps } from "./modelRowControl";
 import { resolvePickOptions } from "./pickOptions";
 import { TRAIT_PRESENTATION } from "./traitPresentation";
 
@@ -84,23 +78,6 @@ const EFFORT_VALUE_CLASS =
   "flex h-6 shrink-0 cursor-pointer items-center gap-0.5 rounded-sm px-1 text-base outline-none hover:bg-foreground/10";
 /** Rules a section off edge to edge, through the popup's and the menu's 4px insets. */
 const SECTION_RULE_CLASS = "-mx-2 my-1";
-
-/**
- * A button inside a model row: its press and click stay off the row (which picks on click, and on
- * release after a drag), and a mousedown never moves focus, so a press on it never reads as
- * focus leaving its open menu.
- */
-const rowButtonProps = {
-  type: "button" as const,
-  tabIndex: -1,
-  onPointerDown: (event: { stopPropagation: () => void }) => event.stopPropagation(),
-  onPointerUp: (event: { stopPropagation: () => void }) => event.stopPropagation(),
-  onMouseUp: (event: { stopPropagation: () => void }) => event.stopPropagation(),
-  onMouseDown: (event: MouseEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-  },
-};
 
 type Traits = NonNullable<ComposerModelTraits>;
 
@@ -197,17 +174,22 @@ function SelectSection(props: {
   );
 }
 
-/** The selected row's value: its effort, led by the icon of each toggle that is on. */
-function EffortValue({
+/** The selected row's value: its effort, led by the icon of each toggle that is on. A project's
+    models for new threads draw it as a dropdown, `quiet` on a row that is not ticked. */
+export function EffortValue({
   ref,
   traits,
   open,
   onToggle,
+  dropdown = false,
+  quiet = false,
 }: {
   traits: Traits;
   open: boolean;
-  onToggle: () => void;
-  ref: Ref<HTMLButtonElement>;
+  onToggle: (button: HTMLButtonElement, byKeyboard: boolean) => void;
+  ref?: Ref<HTMLButtonElement>;
+  dropdown?: boolean;
+  quiet?: boolean;
 }) {
   const togglesOn = traits.toggles.filter((toggle) => toggle.checked);
   const valueLabel = traits.effort?.level?.label ?? "Options";
@@ -223,10 +205,15 @@ function EffortValue({
       ].join(", ")}
       {...(open ? { "data-open": "" } : {})}
       // A white wash a step past the lit row's, like the pin's, while hovered or open.
-      className={cn(EFFORT_VALUE_CLASS, "text-foreground data-open:bg-foreground/10")}
+      className={cn(
+        EFFORT_VALUE_CLASS,
+        "data-open:bg-foreground/10",
+        quiet ? "text-muted-foreground" : "text-foreground",
+      )}
       onClick={(event) => {
         event.stopPropagation();
-        onToggle();
+        // A row's ArrowRight clicks it from script, which counts no presses.
+        onToggle(event.currentTarget, event.detail === 0);
       }}
     >
       {togglesOn.map((toggle) => (
@@ -236,8 +223,11 @@ function EffortValue({
           className="mr-1 size-4 text-muted-foreground"
         />
       ))}
-      <ChevronsUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
+      {dropdown ? null : (
+        <ChevronsUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
+      )}
       <span className="max-w-28 truncate">{valueLabel}</span>
+      {dropdown ? <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" /> : null}
     </button>
   );
 }
@@ -266,17 +256,22 @@ function EffortPreview(props: { label: string; onPickAndOpen: () => void }) {
  * The effort menu, laid out like the permissions menu: the levels under an "Effort" header, any
  * other select as its own section, then the toggles as checkbox rows.
  */
-function EffortMenu(props: {
+export function EffortMenu(props: {
   input: ComposerModelTraitsInput;
   traits: Traits;
   anchor: HTMLButtonElement | null;
   open: boolean;
   onClose: () => void;
   composerOwned: boolean;
+  /** Hangs below its value, rather than sit centred above it. */
+  dropdown?: boolean;
+  /** Opened from the keyboard: focus starts on the current level and ends back on the row. */
+  takesFocus?: boolean;
 }) {
   const { traits, anchor } = props;
   const { effort, selects, toggles } = traits;
   const { selectOption, setToggle } = useTraitWrites(props.input, traits);
+  const options = useRef<HTMLDivElement>(null);
   // A value click closes the menu (and writes when it changes the value); a checkbox keeps it
   // open, so the check is seen to change.
   const choose = (descriptor: SelectDescriptor, current: string | undefined, optionId: string) => {
@@ -298,14 +293,21 @@ function EffortMenu(props: {
           the composer it joins the floating layer (Glass surfaces, resting-composer focus). */}
       <MenuPopup
         anchor={anchor}
-        side="top"
-        align="center"
+        side={props.dropdown ? "bottom" : "top"}
+        align={props.dropdown ? "end" : "center"}
         sideOffset={4}
         width="content"
         data-model-picker-content="true"
+        {...(props.takesFocus
+          ? {
+              initialFocus: () =>
+                options.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? true,
+              finalFocus: () => anchor?.closest<HTMLElement>('[role^="menuitem"]') ?? true,
+            }
+          : {})}
         {...(props.composerOwned ? composerFloatingLayerProps : {})}
       >
-        <div data-fork-option-menu="" className="grid min-w-52 gap-0.5 p-1">
+        <div ref={options} data-fork-option-menu="" className="grid min-w-52 gap-0.5 p-1">
           {effort ? (
             <SelectSection
               title="Effort"

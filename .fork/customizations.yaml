@@ -9189,9 +9189,13 @@
     prose; CREW.md (new sprints) tells threads the same from their side.
 
     Its Threads panel has tabs (custom/sprints/SprintPanelTabs; the open tab per sprint in
-    sprintPanelState): Threads (the shared list, under a "New threads" row where the owner picks the
-    Thread model with the dialog's model menu, custom/sprints/SprintThreadModel; maintainer's
-    request, 2026-11-27: the goal tab is about the goal, not how threads run), Pull requests
+    sprintPanelState): Threads (the shared list; the owner picks the models for new threads from the
+    panel's header, custom/sprints/SprintThreadModel; maintainer's request, 2026-11-27: the goal
+    tab is about the goal, not how threads run. Owner, 2026-12-21: one step, not a list of pickers,
+    so ThreadModelMenu is the model picker itself with a checkbox on each row, as they picked from
+    mockups: a name swaps the only model, a box adds up to three, effort is a dropdown on every row
+    before or after ticking, and two or three are listed above the tabs in their order. Clicks show
+    at once and save in turn, useThreadModelSaves), Pull requests
     (custom/sprints/SprintPullRequests:
     every PR of the threads the Threads tab lists, one PR once however its URL is written
     (isSameChangeRequest; client-runtime forkSprintPullRequests). Owner, 2026-12-07: "we need
@@ -9353,6 +9357,10 @@
     - apps/web/src/custom/sprints/sprintProjectsFile.ts
     - apps/web/src/custom/sprints/useSprintProjectChoices.ts
     - apps/web/src/custom/sprints/SprintThreadModel.tsx
+    - apps/web/src/custom/sprints/ThreadModelMenu.tsx
+    - apps/web/src/custom/sprints/ThreadModelMenu.browser.test.tsx
+    - apps/web/src/custom/sprints/threadModelPool.ts
+    - apps/web/src/custom/sprints/useThreadModelSaves.ts
     - apps/web/src/custom/sprints/sprintModel.ts
     - apps/web/src/custom/sprints/SprintModelPicker.tsx
     - apps/web/src/custom/sprints/sprintContextFiles.ts

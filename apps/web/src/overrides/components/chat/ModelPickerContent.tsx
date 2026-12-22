@@ -13,7 +13,9 @@
  * Picking a model never closes the menu from here; the host decides, since it
  * may render more below the list. Upstream's multi-model draft (Shift-click
  * or Shift+Enter toggles a model into `selectedModels`) works the same way,
- * and its provider-cycling shortcuts step the provider tabs.
+ * and its provider-cycling shortcuts step the provider tabs. `checklist` (a
+ * project's models for new threads) leads each row with a checkbox for the
+ * same toggle.
  */
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, useGT, useLocale, useMessages } from "gt-react";
@@ -59,7 +61,7 @@ import {
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { stripProviderName } from "~/custom/modelPickerDisplayName";
-import { type RenderRowControl, RowControlSlot } from "~/custom/modelRowControl";
+import { ModelRowCheckbox, type RenderRowControl, RowControlSlot } from "~/custom/modelRowControl";
 import { orderClaudeFamilies } from "~/custom/claudeFamilyOrder";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { MenuIconTab, MenuTabs } from "~/custom/Tabs";
@@ -243,6 +245,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    * one; other rows only outside search and when they can be picked. `pick` chooses the row.
    */
   renderRowControl?: RenderRowControl;
+  /**
+   * Leads each row with a checkbox that toggles it in `selectedModels` (Space does too), in place
+   * of the check at its end, and opens on the current model's provider.
+   */
+  checklist?: boolean;
   /** The search field; a Menu has no `initialFocus`, so this content focuses it itself. */
   searchInputRef: RefObject<HTMLInputElement | null>;
 }) {
@@ -425,6 +432,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // one can be picked, else the current model's provider. Favorites that load
   // after the open join the rail rather than swapping the list.
   const [storedScope, setStoredScope] = useState<ModelPickerScope>(() =>
+    !(props.checklist && activeEntry && isProviderInstancePickerReady(activeEntry)) &&
     favoriteModels.some((model) => !getModelDisabledReason?.(model.instanceId, model.slug))
       ? "favorites"
       : props.activeInstanceId,
@@ -779,11 +787,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const isFavorite = favoritesSet.has(modelKey);
     const isSelected = selectedModelKeySet.has(modelKey);
     const isActive = modelKey === activeModelKey;
+    // The rows whose control shows at rest.
+    const holdsControl = props.checklist ? isSelected : isActive;
     // Not on other rows in search results (a pick there refocuses the search field), on rows
     // that cannot be picked, or on touch, where a control shown only on hover is a hidden target.
     const showsRowControl =
       props.renderRowControl !== undefined &&
-      (isActive || (!isSearching && !disabledReason && !coarsePointer));
+      (holdsControl || (!isSearching && !disabledReason && !coarsePointer));
     // Upstream retired its driver-keyed glyph table; the instance icon carries
     // the ACP registry art and accent the row's provider actually has.
     const providerEntry = showProvider ? entryByInstanceId.get(model.instanceId) : undefined;
@@ -802,6 +812,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
     const label = (
       <>
+        {props.checklist ? (
+          <ModelRowCheckbox
+            order={(selectedModelKeys?.indexOf(modelKey) ?? -1) + 1}
+            count={selectedModelKeys?.length ?? 0}
+            disabled={Boolean(disabledReason)}
+            onToggle={() => chooseModel(model, true)}
+          />
+        ) : null}
         {providerEntry ? (
           <span className="shrink-0 text-muted-foreground" aria-hidden>
             {renderProviderGlyph(providerEntry)}
@@ -842,9 +860,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           "has-[>*>[data-model-row-control]>[data-open]]:bg-accent",
           disabledReason && "data-disabled:pointer-events-auto",
         )}
+        {...(props.checklist ? { role: "menuitemcheckbox", "aria-checked": isSelected } : {})}
         onClick={(event) => chooseModel(model, event.shiftKey)}
         // ArrowRight opens the row's control (the effort menu), as a submenu trigger would.
         onKeyDown={(event) => {
+          if (event.key === " " && props.checklist && !isSearching) {
+            event.preventBaseUIHandler();
+            event.preventDefault();
+            chooseModel(model, true);
+            return;
+          }
           if (event.key !== "ArrowRight" || !showsRowControl) return;
           const control = event.currentTarget.querySelector<HTMLElement>(
             "[data-model-row-control] button",
@@ -870,13 +895,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           {showsRowControl && props.renderRowControl ? (
             // Hidden when the host renders nothing for this row, so the trailing gap holds.
             <span
-              className={cn("flex empty:hidden", !isActive && HOVER_REVEAL_CLASS)}
+              className={cn("flex empty:hidden", !holdsControl && HOVER_REVEAL_CLASS)}
               data-model-row-control=""
             >
               <RowControlSlot
                 render={props.renderRowControl}
                 model={model}
-                selected={isActive}
+                selected={holdsControl}
                 onPick={() => chooseModel(model)}
               />
             </span>
@@ -914,7 +939,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           >
             <PinIcon className="size-3.5" weight={isFavorite ? "fill" : "stroke"} />
           </button>
-          {isSelected ? (
+          {props.checklist ? null : isSelected ? (
             <CheckIcon className="size-4 shrink-0 text-foreground" aria-label="Selected" />
           ) : (
             // Holds the check's place at the far right, so every row's pin and effort line up.
