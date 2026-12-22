@@ -1932,6 +1932,8 @@
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"] {
   --fork-liquid-glass-sidebar: #282427;
+  /* Every edge where the native glass meets the solid stage. */
+  --fork-liquid-glass-edge: var(--fork-white-16);
 }
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
@@ -1983,7 +1985,7 @@
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   [data-slot="sidebar-container"][data-sidebar-version="v2"] {
-  border-color: var(--fork-white-16);
+  border-color: var(--fork-liquid-glass-edge);
 }
 
 /* The collapsed-sidebar tab row is the window's titlebar: the sidebar glass spans the
@@ -2004,7 +2006,7 @@
   /* Clear over the glass, so the wallpaper's colour comes through; its foot takes the docked
      sidebar's edge over glass. */
   & [data-fork-thread-tabs] {
-    box-shadow: inset 0 -1px 0 var(--fork-white-16);
+    box-shadow: inset 0 -1px 0 var(--fork-liquid-glass-edge);
     --border: var(--fork-white-12);
     --sidebar-row-hover: var(--fork-white-6);
     --contrast-sidebar-row-hover: var(--sidebar-row-hover);
@@ -2063,7 +2065,7 @@
     --muted-foreground: var(--fork-white-65);
     --contrast-muted-foreground: var(--fork-white-65);
     --fork-composer-control-ink: var(--fork-white-65);
-    border-color: var(--fork-white-16);
+    border-color: var(--fork-liquid-glass-edge);
   }
 
   & [data-fork-panel-liquid-glass] [data-fork-panel-child],
@@ -2087,6 +2089,22 @@
 
   & [data-fork-panel-liquid-glass-behind] > [data-chat-column] {
     background-color: var(--background);
+  }
+
+  /* The project chat beside an opened thread: its own border sits on its solid fill, where the
+     edge would read darker, so the line is drawn 1px over, on the thread's glass. Raised so the
+     thread's solid terminal drawer can't cover it, and the resize handle reaches over it. */
+  & [data-chat-column][data-fork-panel-liquid-glass] + [data-preview-panel-side="left"] {
+    z-index: 1;
+    border-color: transparent;
+    box-shadow: 1px 0 0 var(--fork-liquid-glass-edge);
+  }
+
+  &
+    [data-chat-column][data-fork-panel-liquid-glass]
+    + [data-preview-panel-side="left"]
+    > [role="separator"] {
+    right: -2px;
   }
 
   & [data-fork-panel-liquid-glass-behind] > [data-chat-column][data-fork-panel-liquid-glass],

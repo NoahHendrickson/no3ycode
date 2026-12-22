@@ -2405,7 +2405,9 @@
     while the conversation beside it paints the stage itself. Occluders keep the
     stage's solid fills; a thread opened in the panel stays on the glass, its
     transcript's cutoff mask ending it above the composer, and its composer's
-    prompt and cards are washes too. Sheets and the right panel stay opaque;
+    prompt and cards are washes too. Every edge of the glass takes the sidebar's one edge
+    token, drawn on the glass side: the line between a project's chat and the thread opened
+    beside it matches the sidebar's. Sheets and the right panel stay opaque;
     a popup over the glass panel is solid in the sidebar's colour
     (forkGlassPopupCutout.ts). A second docked panel (a split's other pane) waits and takes
     the glass when the first lets go. All three native layers share one bridge
