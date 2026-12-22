@@ -120,7 +120,7 @@ describe("fork local dictation", () => {
     expect(control).toMatch(
       /data-fork-composer-action="dictate"\s*disabled=\{disabled\}[\s\S]*?onClick=\{dictation\.start\}/u,
     );
-    expect(control).toMatch(/icon=\{<MicIcon weight="fill" \/>\}/u);
+    expect(control).toMatch(/icon=\{<MicIcon weight=\{micFills \? "fill" : "stroke"\} \/>\}/u);
     // The X is a ghost in send's box, mounted only while a session is live.
     expect(control).toMatch(
       /export function ForkDictationCancelButton[\s\S]*?<Button[^>]*data-fork-composer-action="dictate-cancel"/su,

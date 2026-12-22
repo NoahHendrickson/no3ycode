@@ -854,7 +854,8 @@
     "lucide-react" verbatim, so upstream can add, move, or delete icon usage
     freely and this fork inherits it. Under any fork palette the shim draws a
     filled weight in place of duotone (custom/forkActivePalette.ts
-    forkPaletteFillsIcons); upstream and imported themes keep the stroke. The
+    forkPaletteFillsIcons); upstream and imported themes keep the stroke,
+    until the owner picks an icon style (fork-icon-style). The
     free set has no filled style, so custom/icons/hugeiconsFill.ts derives one:
     each closed contour no larger one contains fills, detail wholly inside it
     is cut out through a mask, and parts reaching outside stay stroked. Each
@@ -5740,6 +5741,34 @@
     - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2Helix.test.ts
+
+- id: fork-icon-style
+  intent: >
+    Settings → Appearance → Theme → Icon style draws the app's icons Filled or
+    Outline, live and device-local (localStorage, custom/forkIconStyle.ts).
+    Until one is picked nothing changes: fork palettes fill, upstream and
+    imported themes outline. A pick wins under every theme, and Restore
+    defaults clears it. Only fills that are style follow it: the icon table's
+    themed rows, the worktree mark's wash, the dictation mic and the composer's
+    Full access shield. Fills that carry meaning stay in both styles: pinned
+    and docked marks, the model picker's pinned rows, favourite stars, Fast
+    bolts, the blocked-on-you half circle, stop and play controls, the
+    background-work layers, and the panel toggles' halves (without them the
+    right panel's toggle is the same drawing as Dock to right).
+    The store must not import anything that reaches the icon shim.
+  tier: 4
+  files:
+    - apps/web/src/custom/forkIconStyle.ts
+  shadows: []
+  watch:
+    # Fenced imports, state, the Theme row and the restore-defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
+    - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
+    # The Full access chip's shield, inside fork-composer-shell's fence.
+    - apps/web/src/components/chat/ComposerFooterControls.tsx
+  verify:
+    - apps/web/src/__fork_guards__/lucideIconShim.test.ts
+    - apps/web/src/__fork_guards__/forkLocalDictation.test.ts
 
 - id: mobile-current-checkout-branch
   intent: >

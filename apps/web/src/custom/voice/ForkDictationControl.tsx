@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useForkIconFills } from "../forkIconStyle";
 import { CheckIcon, MicIcon, XIcon } from "../icons/lucide-hugeicons";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
@@ -193,6 +194,7 @@ function DictationDoneButton(props: { dictation: ForkDictation }) {
  */
 export function ForkDictationGhostMic(props: { dictation: ForkDictation; disabled: boolean }) {
   const { dictation, disabled } = props;
+  const micFills = useForkIconFills("fill");
   const live = dictation.blocksSubmission;
   if (!dictation.isAvailable) return null;
   if (live) {
@@ -236,7 +238,7 @@ export function ForkDictationGhostMic(props: { dictation: ForkDictation; disable
             onClick={dictation.start}
           />
         }
-        icon={<MicIcon weight="fill" />}
+        icon={<MicIcon weight={micFills ? "fill" : "stroke"} />}
       />
     </div>
   );

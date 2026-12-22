@@ -22,6 +22,7 @@ import { useComposerMenuState } from "./useComposerMenuState";
 import { ComposerControlIcon } from "./ComposerControl";
 import { ComposerRuntimeModeTrigger } from "../../custom/ComposerShell";
 import { ShieldOffFilledIcon } from "../../custom/icons/ShieldOffFilledIcon";
+import { useForkIconFills } from "../../custom/forkIconStyle";
 /* fork:end fork-composer-shell */
 import {
   RuntimeModeLimitsTargetContext,
@@ -52,7 +53,9 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
     resolveRuntimeModeOption("approval-required", messages);
   const RuntimeModeIcon = runtimeModeOption.icon;
   /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
-  const ChipIcon = props.runtimeMode === "full-access" ? ShieldOffFilledIcon : RuntimeModeIcon;
+  const chipIconFills = useForkIconFills("fill");
+  const ChipIcon =
+    props.runtimeMode === "full-access" && chipIconFills ? ShieldOffFilledIcon : RuntimeModeIcon;
   /* fork:end fork-composer-shell */
   // The chip opens the same Permissions toggle used in the model picker and the overflow menu.
   const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;

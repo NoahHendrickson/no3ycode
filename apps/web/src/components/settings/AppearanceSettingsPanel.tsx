@@ -85,6 +85,15 @@ import {
   useForkWorkingMarkPick,
 } from "../../custom/forkWorkingMark";
 /* fork:end fork-working-mark */
+/* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+import {
+  FORK_ICON_STYLE_LABELS,
+  FORK_ICON_STYLES,
+  setForkIconStyle,
+  useForkIconFills,
+  useForkIconStylePick,
+} from "../../custom/forkIconStyle";
+/* fork:end fork-icon-style */
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
@@ -177,6 +186,10 @@ export function AppearanceSettingsPanel() {
   const workingMark = useForkWorkingMark();
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
   /* fork:end fork-working-mark */
+  /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+  const iconStylePick = useForkIconStylePick();
+  const iconsFill = useForkIconFills("themed");
+  /* fork:end fork-icon-style */
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const environmentStageLabel = useEnvironmentStageLabel();
@@ -375,6 +388,29 @@ export function AppearanceSettingsPanel() {
           }
         />
         {/* fork:end fork-working-mark */}
+        {/* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */}
+        <SettingsRow
+          title="Icon style"
+          description="Draws icons across the app filled or as outlines."
+          resetAction={
+            iconStylePick !== null ? (
+              <SettingResetButton
+                ariaLabel="Reset icon style to default"
+                onClick={() => setForkIconStyle(null)}
+              />
+            ) : null
+          }
+          control={
+            <ForkChoiceSelect
+              value={iconsFill ? "filled" : "outline"}
+              options={FORK_ICON_STYLES}
+              labels={FORK_ICON_STYLE_LABELS}
+              onChange={setForkIconStyle}
+              ariaLabel="Icon style"
+            />
+          }
+        />
+        {/* fork:end fork-icon-style */}
         {/* fork:begin fork-basic-theme — see .fork/customizations.yaml#fork-basic-theme */}
       </SettingsSection>
       {/* oxlint-enable t3code/no-untranslated-copy */}

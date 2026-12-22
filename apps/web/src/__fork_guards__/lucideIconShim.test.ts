@@ -18,7 +18,7 @@ import { createElement } from "react";
 import * as Hg from "@hugeicons/core-free-icons";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { forkPaletteFillsIcons } from "~/custom/forkActivePalette";
+import { forkIconFills } from "~/custom/forkIconStyle";
 import { FORK_PALETTES } from "~/custom/forkTheme";
 import { canFill, type IconSvgElement } from "~/custom/icons/hugeiconsFill";
 import { CircleCheckIcon, FolderIcon, XIcon, ZapIcon } from "~/custom/icons/lucide-hugeicons";
@@ -165,10 +165,33 @@ describe("fork guard: phosphor-duotone-icons", () => {
     expect(unfillable).toEqual([]);
   });
 
-  it("fills under every fork palette and keeps the stroke under upstream themes", () => {
-    for (const palette of FORK_PALETTES) expect(forkPaletteFillsIcons(palette)).toBe(true);
-    expect(forkPaletteFillsIcons(null)).toBe(false);
-    expect(read(SHIM_PATH)).toContain("forkPaletteFillsIcons(useActiveForkPalette())");
+  it("fills under every fork palette and keeps the stroke under upstream themes until a style is picked", () => {
+    for (const palette of FORK_PALETTES) expect(forkIconFills(null, "themed", palette)).toBe(true);
+    expect(forkIconFills(null, "themed", null)).toBe(false);
+    expect(forkIconFills(null, "fill", null)).toBe(true);
+    for (const palette of [...FORK_PALETTES, null]) {
+      for (const policy of ["themed", "fill"] as const) {
+        expect(forkIconFills("filled", policy, palette)).toBe(true);
+        expect(forkIconFills("outline", policy, palette)).toBe(false);
+      }
+    }
+    expect(read(SHIM_PATH)).toContain('useForkIconFills("themed")');
+  });
+
+  it("offers the icon style under Appearance and resets it with Restore defaults", () => {
+    const appearance = read("src/components/settings/AppearanceSettingsPanel.tsx");
+    const panels = read("src/components/settings/SettingsPanels.tsx");
+    expect(appearance).toContain('title="Icon style"');
+    expect(panels).toContain('["Icon style"]');
+    expect(panels).toContain("setForkIconStyle(null)");
+  });
+
+  it("drops every fill that is only style, and keeps the ones that mark a state", () => {
+    expect(read("src/custom/icons/WorktreeIcon.tsx")).toContain('useForkIconFills("fill")');
+    expect(read("src/components/chat/ComposerFooterControls.tsx")).toContain(
+      'props.runtimeMode === "full-access" && chipIconFills',
+    );
+    expect(read("src/custom/ThreadRowActionCell.tsx")).toContain('<PinIcon weight="fill"');
   });
 
   it("stamps lucide's class names so upstream icon assertions still pass", () => {

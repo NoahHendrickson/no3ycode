@@ -6,11 +6,13 @@
  * `from "lucide-react"` and renders Hugeicons instead: one additive file plus
  * two low-churn config edits, not a rewrite of every hot component.
  *
- * Each row names its policy: `stroke` never fills, `themed` fills under the
- * fork palettes (forkPaletteFillsIcons), `fill` always fills. The free set
+ * Each row names its policy: `stroke` never fills, `themed` follows the icon
+ * style picked in Appearance (forkIconStyle.ts; unpicked, it fills under the
+ * fork palettes), `fill` always fills. The free set
  * ships outlines only, so the fill is derived (hugeiconsFill.ts); a guard
  * checks that every `themed` and `fill` row can actually fill. A caller can pin
- * a glyph with `weight="stroke"` or `weight="fill"`.
+ * a glyph with `weight="stroke"` or `weight="fill"`; a pinned fill stays under
+ * the Outline style, so pin one only where the fill means something (pinned).
  *
  * Adding an icon: if an upstream sync introduces a lucide import this module
  * does not export, the build fails naming that icon. Add a line to the table.
@@ -29,10 +31,10 @@ import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import type { FC, ReactElement, SVGProps } from "react";
 import { createElement, useId } from "react";
 
-import { forkPaletteFillsIcons, useActiveForkPalette } from "../forkActivePalette";
+import { useForkIconFills } from "../forkIconStyle";
 import { GLYPH_STROKE, glyphDrawing, type IconSvgElement } from "./hugeiconsFill";
 
-/** `stroke` never fills, `themed` fills under the fork palettes, `fill` always fills. */
+/** `stroke` never fills, `themed` follows the icon style, `fill` always fills. */
 type FillPolicy = "stroke" | "themed" | "fill";
 
 /** A caller pins a glyph to its outline or its fill. */
@@ -180,7 +182,7 @@ function icon(
   const Wrapped: LucideIcon =
     policy === "themed"
       ? ({ weight, className, ...props }) => {
-          const themed = forkPaletteFillsIcons(useActiveForkPalette());
+          const themed = useForkIconFills("themed");
           const filled = weight ? weight === "fill" : themed;
           return (
             <HugeGlyph

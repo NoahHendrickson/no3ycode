@@ -10,7 +10,8 @@
  * Hugeicons draws on a 24 viewBox at stroke 1.5 — this is a 32 viewBox at
  * stroke 2, the same 1:16 ratio, with a 20% wash on the two outer nodes. So at `size-3` its strokes land on the
  * same 0.75px as the `GitBranchIcon` it replaces, and the duotone reads as one
- * family. Change the viewBox and the stroke has to move with it.
+ * family. Change the viewBox and the stroke has to move with it. The Outline
+ * icon style drops the wash.
  *
  * `currentColor` throughout, and the export's `#1E1E1E` backing rect and clip
  * path are dropped: the first would paint a dark square into a light-mode card,
@@ -18,7 +19,10 @@
  */
 import type { SVGProps } from "react";
 
+import { useForkIconFills } from "../forkIconStyle";
+
 export function WorktreeIcon(props: SVGProps<SVGSVGElement>) {
+  const washed = useForkIconFills("fill");
   return (
     <svg
       // Lucide's default size, as the icon shim keeps; a size class overrides it.
@@ -35,16 +39,20 @@ export function WorktreeIcon(props: SVGProps<SVGSVGElement>) {
         props.className ? `lucide lucide-worktree ${props.className}` : "lucide lucide-worktree"
       }
     >
-      <path
-        opacity="0.2"
-        d="M26 13C27.1046 13 28 12.1046 28 11C28 9.89543 27.1046 9 26 9C24.8954 9 24 9.89543 24 11C24 12.1046 24.8954 13 26 13Z"
-        fill="currentColor"
-      />
-      <path
-        opacity="0.2"
-        d="M6 13C7.10457 13 8 12.1046 8 11C8 9.89543 7.10457 9 6 9C4.89543 9 4 9.89543 4 11C4 12.1046 4.89543 13 6 13Z"
-        fill="currentColor"
-      />
+      {washed ? (
+        <>
+          <path
+            opacity="0.2"
+            d="M26 13C27.1046 13 28 12.1046 28 11C28 9.89543 27.1046 9 26 9C24.8954 9 24 9.89543 24 11C24 12.1046 24.8954 13 26 13Z"
+            fill="currentColor"
+          />
+          <path
+            opacity="0.2"
+            d="M6 13C7.10457 13 8 12.1046 8 11C8 9.89543 7.10457 9 6 9C4.89543 9 4 9.89543 4 11C4 12.1046 4.89543 13 6 13Z"
+            fill="currentColor"
+          />
+        </>
+      ) : null}
       <path
         d="M16 10L16 22"
         stroke="currentColor"
