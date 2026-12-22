@@ -301,6 +301,11 @@
     "node": null,
     "reason": "predates kit node recording"
   },
+  "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
+    "hash": "66c66d02cd4bb95f",
+    "node": null,
+    "reason": "Fork-only folder tile in the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
+  },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
     "hash": "465b70db330641da",
     "node": "4:2482"
@@ -358,7 +363,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "3d0e694e0ae622e1",
+    "hash": "99330581c1ba9716",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -367,7 +372,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "d29c32134f710527",
+    "hash": "293326d7e38ae473",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {

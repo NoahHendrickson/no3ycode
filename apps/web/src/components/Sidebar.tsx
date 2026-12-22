@@ -394,6 +394,10 @@ import {
   useSidebarModePolicy,
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
+/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+import { FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
+import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
+/* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
 /* fork:end sidebar-v2-threads-fold */
@@ -2470,7 +2474,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     [promotingDraftThreadKeys, threads],
   );
   /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-  const modePolicy = useSidebarModePolicy();
+  const modePolicy = useSidebarModePolicy(threads);
   // Read off the policy: the memoized menu handler below depends on the callee itself.
   const moveThreadToMode = modePolicy.moveThread;
   /* fork:end fork-chat-mode */
@@ -2947,7 +2951,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           })
             /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
             // Code's drafts, by the threads' own rule; an unsent chat is never a row.
-            .filter((row) => modePolicy.listsThread(row.shell)),
+            .filter((row) => modePolicy.listsDraft(row.shell)),
     /* fork:end fork-chat-mode */
     // draftSnapshotRouteKey: snapshot composer prompts on route change only while drafts exist.
     [
@@ -2957,7 +2961,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       projectDefaultModelByKey,
       serverThreadKeys,
       /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-      modePolicy.listsThread,
+      modePolicy.listsDraft,
       /* fork:end fork-chat-mode */
     ],
   );
@@ -5701,14 +5705,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeRowThreadKey,
   );
   /* fork:end fork-sprints-grid */
-  const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
+  const sprintsShown = modePolicy.projectsSection && sprintThreads.length > 0;
+  /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+  const folderTilesShown = modePolicy.folderTiles && hasFolderTiles(scopeGroups);
+  /* fork:end fork-sidebar-profiles */
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Hidden while there are none; a folded section keeps the open coordinator's card. */
   const coordinatorsSection =
     coordinatorThreads.length === 0 ? null : (
       <SidebarV2CoordinatorsSection
-        followsSection={sprintsShown}
+        followsSection={sprintsShown || folderTilesShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
         renderTrailing={renderListSectionSettings}
@@ -5856,7 +5863,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
-  const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;
+  const listFollowsSection =
+    sprintsSection !== null || coordinatorsSection !== null || folderTilesShown;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5895,8 +5903,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onNewThread={handleNewThreadClick}
               /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
               newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
+              /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+              newSprintShown={modePolicy.projectsSection}
+              /* fork:end fork-sidebar-profiles */
               /* fork:end fork-sprints */
             />
+            {/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */}
+            {folderTilesShown ? (
+              <FolderTiles
+                groups={scopeGroups}
+                threads={threads}
+                onStart={handleNewThreadInProject}
+              />
+            ) : null}
+            {/* fork:end fork-sidebar-profiles */}
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
             {sprintsSection}
             {/* fork:end fork-sprints */}

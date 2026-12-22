@@ -104,6 +104,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SidebarV2SprintList.tsx": ["SidebarV2SprintList"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
+    "sidebarProfile/FolderTiles.tsx": ["FolderTiles"],
     "coordinator/CoordinatorMemory.tsx": ["CoordinatorMemory"],
     "coordinator/CoordinatorSidebar.tsx": ["CoordinatorSidebar"],
     "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],

@@ -48,6 +48,9 @@ import { SidebarModeTabs } from "../../custom/SidebarModeTabs";
 /* fork:begin fork-separate-provider-updates — see .fork/customizations.yaml#fork-separate-provider-updates */
 import { SidebarProviderUpdatesButton } from "~/custom/SidebarProviderUpdatesButton";
 /* fork:end fork-separate-provider-updates */
+/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+import { useSidebarProfileSwitch } from "~/custom/sidebarProfile/useSidebarProfileSwitch";
+/* fork:end fork-sidebar-profiles */
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -248,6 +251,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const [hiddenEntries] = useHiddenNavigationEntries();
+  /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+  const profileSwitch = useSidebarProfileSwitch();
+  /* fork:end fork-sidebar-profiles */
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -272,7 +278,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    <SidebarMenu
+      /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles
+         The profile switch is one more icon: a full row narrows them all, as host pressure does. */
+      className="flex-row items-center @max-[14.5rem]:has-[>:nth-child(6)]:[&_[data-size=icon]]:max-w-6 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6"
+      /* fork:end fork-sidebar-profiles */
+    >
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -284,6 +295,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </SidebarMenuItem>
       ) : (
         <>
+          {/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */}
+          {profileSwitch ? (
+            <SidebarUtilityItem
+              icon={<profileSwitch.Icon />}
+              label={profileSwitch.label}
+              onClick={profileSwitch.onClick}
+            />
+          ) : null}
+          {/* fork:end fork-sidebar-profiles */}
           <SidebarUtilityItem
             icon={
               <>
