@@ -12054,20 +12054,24 @@
 
 - id: fork-sidebar-profiles
   intent: >
-    The sidebar has two profiles (owner, 2026-12-21), switched by an icon directly left of Settings
-    in the footer and saved per device in localStorage. Projects is the sidebar as it was. Threads
+    The sidebar has two profiles (owner, 2026-12-21), picked in the Sidebar view menu, an icon
+    directly left of Settings in the footer, and saved per device in localStorage. Projects is the sidebar as it was. Threads
     is a plain thread list: no Projects section, no New project row, and no thread that belongs to
     a listed project, even one that is pinned or waiting on the owner (owner's choice: "hide them
     all"). Nothing is archived, moved or closed, and an open project or thread stays open. In the
     Projects section's place are the folder tiles: one per folder, no label, a coloured icon on a
     faint tile with a plus cut into its top-right corner, pinned folders first and then by last
-    message, two rows with a More cell that opens the rest. A tile starts a new agent through the
+    message, with a More cell that opens the rest. The same menu sets the tile size (small, medium,
+    large) and how many rows show before More (one, two, three, all), medium and two by default;
+    a narrow sidebar puts fewer across. A tile starts a new agent through the
     grouped folder header's plus (handleNewThreadInProject). Chat ignores the profile and hides
-    the switch. Web and desktop only.
+    the menu. Web and desktop only.
   tier: 4
   files:
     - apps/web/src/custom/sidebarProfile/sidebarProfile.ts
-    - apps/web/src/custom/sidebarProfile/useSidebarProfileSwitch.ts
+    - apps/web/src/custom/sidebarProfile/SidebarProfileMenu.tsx
+    - apps/web/src/custom/sidebarProfile/folderTileSettings.ts
+    - apps/web/src/custom/OptionTabsRow.tsx
     - apps/web/src/custom/sidebarProfile/folderTiles.logic.ts
     - apps/web/src/custom/sidebarProfile/FolderTiles.tsx
     - apps/web/src/custom/sidebarProfile/sidebarProfile.browser.test.tsx

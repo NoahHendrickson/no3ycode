@@ -174,6 +174,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       CoordinatorHeaderTile: "SprintTileMark",
     },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
+    "sidebarProfile/SidebarProfileMenu.tsx": { SidebarProfileMenu: "SidebarProfileMenuPopup" },
     "sprints/SidebarV2SprintsSection.tsx": { SidebarSprintTile: "SprintTileMark" },
     // The header tile and its fill and size picker, whose swatches are the storied tile.
     "sprints/SprintTilePicker.tsx": {
@@ -262,6 +263,10 @@ export const DESIGN_LINT_ALLOWLIST = [
     "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
     // The frame the storied sprint thread card draws in.
     "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsCardView" },
+  }),
+  ...b5Exempt("part", "a settings row drawn only inside the storied menu", {
+    "OptionTabsRow.tsx": { OptionTabsRow: "SidebarProfileMenuPopup" },
+    "sprints/ProjectTileSizeMenuRow.tsx": { TileSizeMenuRow: "ProjectTileSizeMenuRow" },
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },

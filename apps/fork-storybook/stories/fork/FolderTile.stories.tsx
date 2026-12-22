@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ComponentProps } from "react";
+import { type ComponentProps, type CSSProperties, useState } from "react";
 
+import { Button } from "~/components/ui/button";
+import { Menu, MenuTrigger } from "~/components/ui/menu";
+import { MessagesSquareIcon } from "~/custom/icons/lucide-hugeicons";
 import { FolderTilesToggle, FolderTileView } from "~/custom/sidebarProfile/FolderTiles";
+import type { FolderTileRows, FolderTileSize } from "~/custom/sidebarProfile/folderTileSettings";
+import type { SidebarProfile } from "~/custom/sidebarProfile/sidebarProfile";
+import { SidebarProfileMenuPopup } from "~/custom/sidebarProfile/SidebarProfileMenu";
 
 type TileProps = ComponentProps<typeof FolderTileView>;
 
@@ -14,6 +20,7 @@ const noop = () => {};
 
 const BASE: TileProps = {
   name: "Checkout",
+  size: "medium",
   tile: {
     version: 1,
     kind: "glyph",
@@ -69,7 +76,60 @@ export const Row: Story = {
       {TILES.map((tile) => (
         <FolderTileView key={tile.name} {...tile} />
       ))}
-      <FolderTilesToggle expanded={false} onClick={noop} />
+      <FolderTilesToggle size="medium" expanded={false} onClick={noop} />
     </div>
   ),
+};
+
+/** Small, medium and large, each at its own number across. */
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex w-60 flex-col gap-6">
+      {(
+        [
+          ["small", "grid-cols-5"],
+          ["medium", "grid-cols-4"],
+          ["large", "grid-cols-3"],
+        ] as const
+      ).map(([size, columns]) => (
+        <div key={size} className={`grid gap-1.5 ${columns}`}>
+          {TILES.slice(0, 2).map((tile) => (
+            <FolderTileView key={tile.name} {...tile} size={size} />
+          ))}
+          <FolderTilesToggle size={size} expanded={false} onClick={noop} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const MENU_ANCHOR: CSSProperties = { paddingTop: 200, minWidth: 260 };
+
+function ProfileMenu() {
+  const [profile, setProfile] = useState<SidebarProfile>("threads");
+  const [size, setSize] = useState<FolderTileSize>("medium");
+  const [rows, setRows] = useState<FolderTileRows>("2");
+  return (
+    <div style={MENU_ANCHOR}>
+      <Menu defaultOpen modal={false}>
+        <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Sidebar view" />}>
+          <MessagesSquareIcon className="size-4" />
+        </MenuTrigger>
+        <SidebarProfileMenuPopup
+          profile={profile}
+          onProfileChange={setProfile}
+          tileSize={size}
+          onTileSizeChange={setSize}
+          tileRows={rows}
+          onTileRowsChange={setRows}
+        />
+      </Menu>
+    </div>
+  );
+}
+
+/** The footer menu that picks the view and, in Threads, how its tiles draw. */
+export const ViewMenu: Story = {
+  name: "View menu",
+  render: () => <ProfileMenu />,
 };

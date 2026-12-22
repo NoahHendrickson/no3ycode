@@ -13,6 +13,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import {
+  folderTileColumns,
   hasFolderTiles,
   orderFolderTiles,
   visibleFolderTiles,
@@ -98,17 +99,33 @@ describe("fork guard: fork-sidebar-profiles", () => {
     expect(hasFolderTiles([folder("scratch", { isScratch: true })])).toBe(false);
   });
 
-  it("holds the tiles to two rows until More opens them", () => {
+  it("holds the tiles to the rows picked until More opens them", () => {
     const folders = Array.from({ length: 9 }, (_, index) => index);
-    expect(visibleFolderTiles(folders.slice(0, 8), false)).toEqual({
+    const twoRows = { rows: "2", columns: 4, expanded: false } as const;
+    expect(visibleFolderTiles(folders.slice(0, 8), twoRows)).toEqual({
       shown: folders.slice(0, 8),
       toggle: false,
     });
-    expect(visibleFolderTiles(folders, false)).toEqual({
+    expect(visibleFolderTiles(folders, twoRows)).toEqual({
       shown: folders.slice(0, 7),
       toggle: true,
     });
-    expect(visibleFolderTiles(folders, true)).toEqual({ shown: folders, toggle: true });
+    expect(visibleFolderTiles(folders, { ...twoRows, expanded: true })).toEqual({
+      shown: folders,
+      toggle: true,
+    });
+    expect(visibleFolderTiles(folders, { ...twoRows, rows: "all" })).toEqual({
+      shown: folders,
+      toggle: false,
+    });
+  });
+
+  it("puts fewer tiles across a sidebar too narrow for them", () => {
+    expect(folderTileColumns("medium", null)).toBe(4);
+    expect(folderTileColumns("medium", 284)).toBe(4);
+    expect(folderTileColumns("medium", 192)).toBe(3);
+    expect(folderTileColumns("small", 192)).toBe(4);
+    expect(folderTileColumns("large", 40)).toBe(1);
   });
 
   it("is wired into the sidebar and sits directly left of Settings in the footer", () => {
@@ -120,7 +137,7 @@ describe("fork guard: fork-sidebar-profiles", () => {
       "listsInMode(thread) && isProjectWork?.(thread) !== true",
     );
     expect(read("../components/sidebar/SidebarChrome.tsx")).toMatch(
-      /onClick=\{profileSwitch\.onClick\}\s*\/>\s*\) : null\}\s*\{\/\* fork:end fork-sidebar-profiles \*\/\}\s*<SidebarUtilityItem\s*icon=\{\s*<>\s*<SettingsIcon \/>/u,
+      /<SidebarProfileMenu \/>\s*\{\/\* fork:end fork-sidebar-profiles \*\/\}\s*<SidebarUtilityItem\s*icon=\{\s*<>\s*<SettingsIcon \/>/u,
     );
   });
 });
