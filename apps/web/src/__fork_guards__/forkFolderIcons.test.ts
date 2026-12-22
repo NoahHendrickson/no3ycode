@@ -31,7 +31,7 @@ describe("fork guard: fork-folder-icons", () => {
   it("tells a chosen icon from an automatic one", () => {
     const chosen = folder({ faviconPath: "/icons/quickcut.svg", projectIcon: null });
     expect(hasCustomFolderIcon(chosen)).toBe(true);
-    expect(folderIconSource(chosen, "quickcut.svg")).toBe("/icons/quickcut.svg");
+    expect(folderIconSource(chosen, "/icons/quickcut.svg")).toBe("/icons/quickcut.svg");
     expect(folderIconSource(chosen, null)).toBe("/icons/quickcut.svg");
 
     const automatic = folder({ faviconPath: null, projectIcon: null });
@@ -41,11 +41,11 @@ describe("fork guard: fork-folder-icons", () => {
   });
 
   it("says when a chosen file is gone", () => {
-    const windows = folder({ faviconPath: "C:\\icons\\quickcut.svg", projectIcon: null });
-    expect(folderIconSource(windows, "quickcut.svg")).toBe("C:\\icons\\quickcut.svg");
-    expect(folderIconSource(windows, "favicon.svg")).toBe(
-      "File not found: C:\\icons\\quickcut.svg",
+    const chosen = folder({ faviconPath: "branding/favicon.svg", projectIcon: null });
+    expect(folderIconSource(chosen, "branding\\favicon.svg")).toBe("branding/favicon.svg");
+    expect(folderIconSource(chosen, "public/favicon.svg")).toBe(
+      "File not found: branding/favicon.svg",
     );
-    expect(folderIconSource(windows, "")).toBe("File not found: C:\\icons\\quickcut.svg");
+    expect(folderIconSource(chosen, "")).toBe("File not found: branding/favicon.svg");
   });
 });

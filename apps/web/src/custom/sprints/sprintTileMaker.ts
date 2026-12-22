@@ -221,6 +221,17 @@ async function tileSource(
   return faviconSource(registry, base);
 }
 
+/** The last change to each folder's tile. Every change reads the stored tile and writes it back, so
+    they take turns: a remake never undoes a pick made while it loaded the favicon. */
+const tileChanges = new Map<string, Promise<void>>();
+
+function inTurn(folder: HostFolder, change: () => Promise<void>): Promise<void> {
+  const key = `${folder.environmentId}:${folder.cwd}`;
+  const run = (tileChanges.get(key) ?? Promise.resolve()).then(change, change);
+  tileChanges.set(key, run);
+  return run;
+}
+
 /** Makes the tile from the favicon as `markKind` (the guess when undefined) and writes it in one go
     with that pick and the owner's other picks. */
 async function makeSprintTile(
@@ -243,10 +254,18 @@ async function makeSprintTile(
 /** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
     the favicon its base folder gives now. Throws when it cannot tell, leaving the stored tile as it
     is. A caller that just changed the folder's icon passes the folder as `base`. */
-export async function keepSprintTile(
+export function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
   base?: TileProject,
+): Promise<void> {
+  return inTurn(target.folder, () => remakeStaleTile(registry, target, base));
+}
+
+async function remakeStaleTile(
+  registry: AtomRegistry.AtomRegistry,
+  target: SprintTileTarget,
+  base: TileProject | undefined,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
   const source = await tileSource(registry, target, base);
@@ -286,20 +305,22 @@ export function setCoordinatorTileChoices(
   );
 }
 
-export async function setSprintTileChoices(
+export function setSprintTileChoices(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
   patch: SprintTileChoices,
 ): Promise<void> {
-  const files = quietFolderFiles(registry, target.folder);
-  // Clearing the art mode also rebuilds the stored image, this time with the automatic choice.
-  if ("markKind" in patch) {
-    return makeSprintTile(files, await tileSource(registry, target), patch);
-  }
-  return updateTileChoices(
-    files,
-    SPRINT_TILE_FILE,
-    (text) => decodeSprintTile(text) ?? MONOGRAM,
-    patch,
-  );
+  return inTurn(target.folder, async () => {
+    const files = quietFolderFiles(registry, target.folder);
+    // Clearing the art mode also rebuilds the stored image, this time with the automatic choice.
+    if ("markKind" in patch) {
+      return makeSprintTile(files, await tileSource(registry, target), patch);
+    }
+    return updateTileChoices(
+      files,
+      SPRINT_TILE_FILE,
+      (text) => decodeSprintTile(text) ?? MONOGRAM,
+      patch,
+    );
+  });
 }

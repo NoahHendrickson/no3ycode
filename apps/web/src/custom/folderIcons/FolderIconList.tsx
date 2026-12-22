@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { ITEM_ROW_CLASSNAME } from "~/components/settings/itemRows";
+import { scopeProjectSettingsGroup } from "~/components/settings/ProjectSettingsPanel.logic";
 import { SettingsSection } from "~/components/settings/settingsLayout";
 import { useSettingsScope } from "~/components/settings/SettingsScopeContext";
 import {
@@ -31,12 +32,20 @@ import { useFolderProjects } from "./folderProjects";
 const ROW_TILE_HEIGHT = 24;
 /** More projects than this end in a count, so the name keeps its room. */
 const MAX_ROW_TILES = 4;
+const MAX_NARROW_ROW_TILES = 2;
 
 export function FolderIconList(props: { readonly title: ReactNode }) {
   const { search, groups, selectScope } = useSettingsScope();
   const { environments } = useEnvironments();
   const projectsIn = useFolderProjects();
-  const folders = projectScopeMenuGroups(groups, search);
+  const folders = projectScopeMenuGroups(groups, search).map((group) =>
+    search.machine === undefined
+      ? group
+      : scopeProjectSettingsGroup(
+          group,
+          group.memberProjects.filter((member) => member.environmentId === search.machine),
+        ),
+  );
   const nameCounts = countProjectDisplayNames(folders);
   const customCount = folders.filter(hasCustomFolderIcon).length;
   return (
@@ -54,11 +63,7 @@ export function FolderIconList(props: { readonly title: ReactNode }) {
               ? [...settingsScopeProjectMachines(folder, environments), folder.workspaceRoot]
               : []),
           ]}
-          projects={projectsIn(
-            folder.memberProjects.filter(
-              (member) => search.machine === undefined || member.environmentId === search.machine,
-            ),
-          )}
+          projects={projectsIn(folder.memberProjects)}
           onOpen={() => selectScope(selectProjectAxis(search, folder.projectKey))}
         />
       ))}
@@ -78,6 +83,7 @@ function FolderIconListItem(props: {
   const source = useFolderIconSource(folder, seen);
   const detail = [...props.notes, source].join(" · ");
   const more = projects.length - MAX_ROW_TILES;
+  const moreNarrow = projects.length - MAX_NARROW_ROW_TILES;
   return (
     <button
       type="button"
@@ -122,24 +128,27 @@ function FolderIconListItem(props: {
         </SharedTooltipTrigger>
       </span>
       {projects.length === 0 ? null : (
-        <span
-          className={cn(
-            "flex shrink-0 items-center gap-1.5",
-            // On a phone-wide window several tiles would leave the name no room.
-            projects.length > 2 && "max-sm:hidden",
-          )}
-        >
-          {projects.slice(0, MAX_ROW_TILES).map((project) => (
+        <span className="flex shrink-0 items-center gap-1.5">
+          {projects.slice(0, MAX_ROW_TILES).map((project, index) => (
             <SharedTooltipTrigger
               key={project.id}
-              render={<span className="flex" />}
+              render={
+                <span className={cn("flex", index >= MAX_NARROW_ROW_TILES && "max-sm:hidden")} />
+              }
               label={project.title}
             >
               <SprintTile sprint={project} size={ROW_TILE_HEIGHT} />
             </SharedTooltipTrigger>
           ))}
           {more > 0 ? (
-            <span className="text-xs text-muted-foreground tabular-nums">+{more}</span>
+            <span className="text-xs text-muted-foreground tabular-nums max-sm:hidden">
+              +{more}
+            </span>
+          ) : null}
+          {moreNarrow > 0 ? (
+            <span className="text-xs text-muted-foreground tabular-nums sm:hidden">
+              +{moreNarrow}
+            </span>
           ) : null}
         </span>
       )}

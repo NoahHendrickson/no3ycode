@@ -639,7 +639,7 @@ function ProjectDetail({
                 <CustomIconBadge custom={hasCustomFolderIcon(group)} />
               </span>
             }
-            description={iconSource}
+            description={<span className="wrap-anywhere">{iconSource}</span>}
             /* fork:end fork-folder-icons */
             resetAction={
               group.memberProjects.some((member) => !hasDefaultProjectIcon(member)) ? (

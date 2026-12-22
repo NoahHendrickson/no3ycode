@@ -3,16 +3,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { projectFaviconResource } from "@t3tools/client-runtime/state/assets";
 import type { AssetCreateUrlResult } from "@t3tools/contracts";
-import {
-  isProjectFaviconFallbackUrl,
-  projectFaviconRevision,
-} from "@t3tools/shared/projectFavicon";
+import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { useEffect } from "react";
 
 import { hasDefaultProjectIcon } from "~/components/settings/ProjectSettingsPanel.logic";
 import { Badge } from "~/components/ui/badge";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
-import { assetEnvironment } from "~/state/assets";
+import { assetEnvironment, refreshProjectFaviconUrl } from "~/state/assets";
 
 const NOT_ASKED = Atom.make(AsyncResult.initial<AssetCreateUrlResult, never>(false)).pipe(
   Atom.withLabel("folder-icon:not-asked"),
@@ -23,8 +21,15 @@ export function hasCustomFolderIcon(folder: SidebarProjectSnapshot): boolean {
 }
 
 /** The icon file the server resolved, "" when the folder has none, null while that is unknown. It
-    is the query ProjectFavicon draws from, so it costs no request of its own. */
+    is the query ProjectFavicon draws from, so only a chosen file costs a request of its own. */
 function useServedIconFile(folder: SidebarProjectSnapshot, ask: boolean): string | null {
+  const { environmentId, workspaceRoot: cwd } = folder;
+  const chosen = folder.projectIcon == null ? (folder.faviconPath ?? null) : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the answer is kept for half an hour, and the file may have been deleted on its host since
+  useEffect(() => {
+    if (ask && chosen !== null)
+      refreshProjectFaviconUrl({ environmentId, cwd, faviconPath: chosen });
+  }, [ask, chosen, cwd, environmentId]);
   const result = useAtomValue(
     ask && folder.projectIcon == null
       ? assetEnvironment.createUrl({
@@ -33,12 +38,13 @@ function useServedIconFile(folder: SidebarProjectSnapshot, ask: boolean): string
         })
       : NOT_ASKED,
   );
-  const url = AsyncResult.getOrElse(result, () => null)?.relativeUrl;
-  if (url === undefined) return null;
-  if (isProjectFaviconFallbackUrl(url)) return "";
-  // `v<hash>-<file name>`, URL-encoded.
-  return decodeURIComponent(projectFaviconRevision(url)).replace(/^v[0-9a-f]+-/, "");
+  const asset = AsyncResult.getOrElse(result, () => null);
+  if (asset === null) return null;
+  return isProjectFaviconFallbackUrl(asset.relativeUrl) ? "" : (asset.sourcePath ?? null);
 }
+
+/** One spelling for a path the owner chose and the same path as the host reports it. */
+const samePath = (path: string) => path.replaceAll("\\", "/").replace(/^\.\//, "");
 
 /** One line on where the icon comes from. `ask` false holds the request until the row is seen. */
 export function useFolderIconSource(folder: SidebarProjectSnapshot, ask = true): string {
@@ -60,7 +66,7 @@ export function folderIconSource(folder: SidebarProjectSnapshot, served: string 
   if (icon?.kind === "emoji") return "Emoji";
   if (path === null) return "Automatic";
   // The server falls back to the automatic icon without a word when the chosen file is gone.
-  const missing = served !== null && served !== path.slice(path.search(/[^\\/]*$/));
+  const missing = served !== null && samePath(served) !== samePath(path);
   return missing ? `File not found: ${path}` : path;
 }
 
