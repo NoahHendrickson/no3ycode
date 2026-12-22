@@ -31,6 +31,7 @@ import {
   shellThreadKey,
   useForkSidebarMode,
 } from "./chatMode";
+import { useSidebarProfile } from "./sidebarProfile/sidebarProfile";
 import { forgetSentChat, readSentChats, useSentChats } from "./chatTagging";
 import { useStartNewAgentDraft } from "./useNewAgentDraft";
 
@@ -142,13 +143,15 @@ export function chatThreadMenuItem(
 /**
  * How the open mode shapes the sidebar, so Sidebar.tsx reads a field rather than deciding.
  * Chat is one flat list of chats: no projects to strip, scope, group or mark on its rows, and
- * no Working shelf. Code is the sidebar as it was, less the chats.
+ * no Working shelf. Code is the sidebar as it was, less the chats, in the device's profile
+ * (custom/sidebarProfile).
  */
 export function useSidebarModePolicy() {
   const [mode, switchMode] = useSwitchSidebarMode();
   const sentChats = useSentChats();
   const moveThreadToMode = useMoveThreadToMode();
   const chat = mode === "chat";
+  const [profile] = useSidebarProfile();
   return {
     mode,
     switchMode,
@@ -156,6 +159,10 @@ export function useSidebarModePolicy() {
     /** Off in Chat: the strip, the scope row and its filter, grouping, the rows' project marks. */
     projectControls: !chat,
     workingShelf: !chat,
+    /** What leads the list: the Projects section, or the Threads profile's folder tiles. */
+    leadSection: chat ? null : profile === "threads" ? "folders" : "projects",
+    /** The Threads profile leaves out a project's threads even when pinned. */
+    pinnedProjectWorkLists: chat || profile === "projects",
     grouping: <G extends string>(stored: G): G | "none" => (chat ? "none" : stored),
     /** The one visibility rule for the open mode, for threads and draft rows alike. */
     listsThread: (thread: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">) =>

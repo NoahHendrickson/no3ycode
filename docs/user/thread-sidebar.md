@@ -113,6 +113,22 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+<!-- fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles -->
+
+### Show threads only
+
+On web and desktop, the icon left of **Settings** at the bottom of the sidebar opens a menu with
+two views. **Projects and threads** is the default. **Threads only** lists just your threads and puts
+a tile for each folder at the top; click a tile to start an agent in that folder. Pinned folders come first, then
+the ones you used last, and the three dots show the rest. **Tile size** and **Tile rows** in the same menu set how big the tiles are
+and how many rows show at first.
+
+Projects and their threads are hidden in this view, including ones waiting for your answer. Nothing
+is archived or stopped: switch back to see them. Each device remembers its own view and tile
+settings.
+
+<!-- fork:end fork-sidebar-profiles -->
+
 <!-- fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping -->
 
 On web and desktop, drag a pinned card to change its place among the pins; the other pins slide

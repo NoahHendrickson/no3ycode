@@ -1,0 +1,135 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, type CSSProperties, useState } from "react";
+
+import { Button } from "~/components/ui/button";
+import { Menu, MenuTrigger } from "~/components/ui/menu";
+import { MessagesSquareIcon } from "~/custom/icons/lucide-hugeicons";
+import { FolderTilesToggle, FolderTileView } from "~/custom/sidebarProfile/FolderTiles";
+import type { FolderTileRows, FolderTileSize } from "~/custom/sidebarProfile/folderTileSettings";
+import type { SidebarProfile } from "~/custom/sidebarProfile/sidebarProfile";
+import { SidebarProfileMenuPopup } from "~/custom/sidebarProfile/SidebarProfileMenu";
+
+type TileProps = ComponentProps<typeof FolderTileView>;
+
+const SOURCE = { projectId: "story", revision: "1" };
+
+const svg = (body: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`)}`;
+
+const noop = () => {};
+
+const BASE: TileProps = {
+  name: "Checkout",
+  size: "medium",
+  tile: {
+    version: 1,
+    kind: "glyph",
+    color: "#2f5bff",
+    source: SOURCE,
+    image: svg(
+      `<path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/>`,
+    ),
+  },
+  onClick: noop,
+};
+
+const TILES: ReadonlyArray<TileProps> = [
+  BASE,
+  {
+    ...BASE,
+    name: "Design system",
+    tile: {
+      version: 1,
+      kind: "art",
+      color: "#e0b020",
+      source: SOURCE,
+      image: svg(
+        `<circle cx="8" cy="8" r="6" fill="#e5484d"/><circle cx="16" cy="8" r="6" fill="#30a46c"/><circle cx="12" cy="16" r="6" fill="#3e63dd"/>`,
+      ),
+    },
+  },
+  { ...BASE, name: "Release notes", tile: { kind: "monogram", color: "#6a7fd8" } },
+];
+
+const meta = {
+  title: "Fork/Folder tile",
+  component: FolderTileView,
+  parameters: { surface: "sidebar" },
+  args: BASE,
+} satisfies Meta<typeof FolderTileView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {
+  render: (args) => (
+    <div className="flex w-14">
+      <FolderTileView {...args} />
+    </div>
+  ),
+};
+
+/** A row of the Threads profile's tiles: a glyph, artwork, initials, then More. */
+export const Row: Story = {
+  render: () => (
+    <div className="grid w-60 grid-cols-4 gap-1.5">
+      {TILES.map((tile) => (
+        <FolderTileView key={tile.name} {...tile} />
+      ))}
+      <FolderTilesToggle size="medium" expanded={false} onClick={noop} />
+    </div>
+  ),
+};
+
+/** Small, medium and large, each at its own number across. */
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex w-60 flex-col gap-6">
+      {(
+        [
+          ["small", "grid-cols-5"],
+          ["medium", "grid-cols-4"],
+          ["large", "grid-cols-3"],
+        ] as const
+      ).map(([size, columns]) => (
+        <div key={size} className={`grid gap-1.5 ${columns}`}>
+          {TILES.slice(0, 2).map((tile) => (
+            <FolderTileView key={tile.name} {...tile} size={size} />
+          ))}
+          <FolderTilesToggle size={size} expanded={false} onClick={noop} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const MENU_ANCHOR: CSSProperties = { paddingTop: 200, minWidth: 260 };
+
+function ProfileMenu() {
+  const [profile, setProfile] = useState<SidebarProfile>("threads");
+  const [size, setSize] = useState<FolderTileSize>("medium");
+  const [rows, setRows] = useState<FolderTileRows>("2");
+  return (
+    <div style={MENU_ANCHOR}>
+      <Menu defaultOpen modal={false}>
+        <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Sidebar view" />}>
+          <MessagesSquareIcon className="size-4" />
+        </MenuTrigger>
+        <SidebarProfileMenuPopup
+          profile={profile}
+          onProfileChange={setProfile}
+          tileSize={size}
+          onTileSizeChange={setSize}
+          tileRows={rows}
+          onTileRowsChange={setRows}
+        />
+      </Menu>
+    </div>
+  );
+}
+
+/** The footer menu that picks the view and, in Threads, how its tiles draw. */
+export const ViewMenu: Story = {
+  name: "View menu",
+  render: () => <ProfileMenu />,
+};

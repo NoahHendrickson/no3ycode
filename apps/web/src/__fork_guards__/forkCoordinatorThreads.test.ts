@@ -172,11 +172,13 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(mascot).toContain("<CoordinatorHeaderTile thread={shell} />");
     expect(sidebar).toContain("<CoordinatorTile");
     const tile = read("../custom/coordinator/CoordinatorTile.tsx");
-    expect(tile).toContain(
+    const repositoryTile = read("../custom/sprints/repositoryTileAtom.ts");
+    expect(repositoryTile).toContain(
       "get(environmentSession.preparedConnectionValueAtom(project.environmentId))",
     );
-    expect(tile).toContain("projectFaviconResource(project.cwd, project.faviconPath)");
-    expect(tile).toContain("environmentId: project.environmentId");
+    expect(repositoryTile).toContain("projectFaviconResource(project.cwd, project.faviconPath)");
+    expect(repositoryTile).toContain("environmentId: project.environmentId");
+    expect(tile).toContain("repositoryTileAtom(");
     expect(tile).toContain("<SprintTilePicker");
     // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with
     // only its top node filled, drawn by web's CoordinatorIcon and the phone's host-kind map.

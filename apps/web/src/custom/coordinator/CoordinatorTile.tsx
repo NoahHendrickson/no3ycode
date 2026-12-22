@@ -9,8 +9,6 @@ import {
   type SprintTileChoices,
   sprintMonogramTile,
 } from "@t3tools/client-runtime/fork-sprint-tile";
-import type { ProjectFaviconTarget } from "@t3tools/client-runtime/project-favicon-cache";
-import { projectFaviconResource, resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   AuthFilesystemReadScope,
@@ -18,22 +16,21 @@ import {
   AuthOrchestrationOperateScope,
 } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
-import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useContext } from "react";
 
 import { subscribeDocumentReturn } from "~/lib/documentActivity";
-import { assetEnvironment } from "~/state/assets";
 import { useProject } from "~/state/entities";
 import { environmentPresentations } from "~/state/presentation";
 import { projectEnvironment } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
-import { environmentSession, useEnvironmentScope } from "~/state/session";
+import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { SprintTilePicker, useTileSaver } from "../sprints/SprintTilePicker";
 import { SprintTileMark } from "../sprints/SprintTile";
-import { repositoryTile, setCoordinatorTileChoices } from "../sprints/sprintTileMaker";
+import { type RepositoryTileProject, repositoryTileAtom } from "../sprints/repositoryTileAtom";
+import { setCoordinatorTileChoices } from "../sprints/sprintTileMaker";
 
 // A single tab return can fire both visibilitychange and focus.
 const documentReturn = Atom.readable<number>((get) => {
@@ -46,41 +43,12 @@ const choicesFile = Atom.family((target: Parameters<typeof projectEnvironment.re
   projectEnvironment.readFile(target).pipe(Atom.makeRefreshOnSignal(documentReturn)),
 );
 
-type TileProject = ProjectFaviconTarget & { readonly id: string };
-
-type TileSource = TileProject & {
-  readonly markKind: SprintTileChoices["markKind"];
-};
-
-// Share lookup and canvas work across coordinators using the same artwork.
-const tileAtom = Atom.family((project: TileSource | null) =>
-  Atom.make((get) => {
-    if (!project) return Effect.succeed(null);
-    const connection = get(environmentSession.preparedConnectionValueAtom(project.environmentId));
-    const result = get(
-      assetEnvironment.createUrl({
-        environmentId: project.environmentId,
-        input: { resource: projectFaviconResource(project.cwd, project.faviconPath) },
-      }),
-    );
-    // Keep the drawn tile while reconnecting, even when the new route yields the same URL.
-    if (connection._tag === "None" || result.waiting) return Effect.never;
-    if (result._tag !== "Success") return Effect.succeed(null);
-    const url = resolveAssetUrl(connection.value.httpBaseUrl, result.value.relativeUrl);
-    if (!url) return Effect.succeed(null);
-    return Effect.tryPromise({
-      try: () => repositoryTile(project.id, url, project.markKind),
-      catch: () => "unavailable" as const,
-    });
-  }).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel("coordinator-repository-tile")),
-);
-
 const coordinatorTile = Atom.family(
   ({
     project,
     file,
   }: {
-    readonly project: TileProject | null;
+    readonly project: RepositoryTileProject | null;
     readonly file: ReturnType<typeof choicesFile> | typeof SPRINT_TILE_NO_FILE;
   }) =>
     Atom.make((get) => {
@@ -90,7 +58,9 @@ const coordinatorTile = Atom.family(
       );
       const loadingChoices = file !== SPRINT_TILE_NO_FILE && stored._tag === "Initial";
       const result = get(
-        tileAtom(project && !loadingChoices ? { ...project, markKind: choices.markKind } : null),
+        repositoryTileAtom(
+          project && !loadingChoices ? { ...project, markKind: choices.markKind } : null,
+        ),
       );
       // A new art mode starts a new canvas request. Keep this coordinator's last image until it settles.
       const artwork =

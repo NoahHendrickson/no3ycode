@@ -164,6 +164,16 @@ describe("syncForkGlassPopupCutout, sidebar-only glass", () => {
     expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
   });
 
+  it("leaves a menu marked solid uncut and unstamped over the sidebar", () => {
+    using scene = stage();
+    liquidGlass();
+    const menu = scene.open(40);
+    menu.setAttribute("data-fork-solid-popup", "");
+    syncForkGlassPopupCutout("sidebar");
+    expect(menu.hasAttribute(MARK)).toBe(false);
+    expect(scene.root.style.getPropertyValue("mask-image")).toBe("");
+  });
+
   it("stamps a menu opened after Liquid Glass lands, though the cutout started before it", async () => {
     using scene = stage();
     // The palette starts the cutout; the native glass stamps its marker a round trip later.

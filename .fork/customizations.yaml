@@ -4914,7 +4914,7 @@
     their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
     fill in every theme, and popups opened from a dialog or sheet are solid on
     --popover (owner, 2026-12-07), as is the theme editor's color picker; only whole-window vibrancy keeps its
-    material for both. Under Glass (theme.custom.palettes.css) the
+    material for both. A popup marked data-fork-solid-popup is solid in every mode, that one included. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
     recipe — the vessel wash (--fork-composer-vessel-bg, 6% white under
     Glass) over the stage's floor tint — straight on the native material, because fork-glass-popup-cutout masks the page out
@@ -12095,6 +12095,45 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
+
+- id: fork-sidebar-profiles
+  intent: >
+    The sidebar has two profiles (owner, 2026-12-21), picked in the Sidebar view menu, an icon
+    directly left of Settings in the footer, and saved per device in localStorage. Projects is the sidebar as it was. Threads
+    is a plain thread list: no Projects section, no New project row, and no thread that belongs to
+    a listed project, even one that is pinned or waiting on the owner (owner's choice: "hide them
+    all"). Nothing is archived, moved or closed, and an open project or thread stays open. In the
+    Projects section's place are the folder tiles: one per folder, no label, a coloured icon on a
+    faint tile with a plus cut into its top-right corner, pinned folders first and then by last
+    message, with a More cell that opens the rest. The same menu's submenus set the tile size (small, medium,
+    large) and how many rows show before More (one, two, three, all), medium and two by default;
+    the menu and its submenus are solid, not glass (owner: "this menu shouldn't be translucent", data-fork-solid-popup); a narrow sidebar puts fewer across. A tile starts a new agent through the
+    grouped folder header's plus (handleNewThreadInProject), and clears
+    the folder filter first when it would hide that folder's draft. Chat ignores the profile and hides
+    the menu. Web and desktop only.
+  tier: 4
+  files:
+    - apps/web/src/custom/sidebarProfile/sidebarProfile.ts
+    - apps/web/src/custom/sidebarProfile/SidebarProfileMenu.tsx
+    - apps/web/src/custom/sidebarProfile/folderTileSettings.ts
+    - apps/web/src/custom/sidebarProfile/folderTiles.logic.ts
+    - apps/web/src/custom/sidebarProfile/FolderTiles.tsx
+    - apps/web/src/custom/sidebarProfile/sidebarProfile.browser.test.tsx
+    - apps/web/src/custom/sprints/repositoryTileAtom.ts
+    - apps/web/src/__fork_guards__/forkSidebarProfiles.test.ts
+    - apps/fork-storybook/stories/fork/FolderTile.stories.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/Sidebar.tsx
+    - apps/web/src/components/sidebar/SidebarChrome.tsx
+    - apps/web/src/components/sidebar/routeReveal.ts
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
+    - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - apps/web/src/custom/useChatMode.ts
+    - apps/web/src/custom/bots/botWorkRoster.ts
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/forkSidebarProfiles.test.ts
 
 - id: fork-folder-icons
   intent: >

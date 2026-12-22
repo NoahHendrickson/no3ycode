@@ -48,6 +48,9 @@ import { SidebarModeTabs } from "../../custom/SidebarModeTabs";
 /* fork:begin fork-separate-provider-updates — see .fork/customizations.yaml#fork-separate-provider-updates */
 import { SidebarProviderUpdatesButton } from "~/custom/SidebarProviderUpdatesButton";
 /* fork:end fork-separate-provider-updates */
+/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+import { SidebarProfileMenu } from "~/custom/sidebarProfile/SidebarProfileMenu";
+/* fork:end fork-sidebar-profiles */
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -272,7 +275,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    <SidebarMenu
+      /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles
+         The profile menu is one more icon: beside it the icons narrow, as under host pressure, and
+         what still cannot fit wraps. */
+      className="flex-row flex-wrap items-center @max-[14.5rem]:has-[[data-fork-sidebar-profile-menu]]:[&_[data-size=icon]]:max-w-6 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6"
+      /* fork:end fork-sidebar-profiles */
+    >
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -284,6 +293,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </SidebarMenuItem>
       ) : (
         <>
+          {/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */}
+          <SidebarProfileMenu />
+          {/* fork:end fork-sidebar-profiles */}
           <SidebarUtilityItem
             icon={
               <>

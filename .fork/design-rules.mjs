@@ -104,6 +104,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SidebarV2SprintList.tsx": ["SidebarV2SprintList"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
+    "sidebarProfile/FolderTiles.tsx": ["FolderTiles"],
     "coordinator/CoordinatorMemory.tsx": ["CoordinatorMemory"],
     "coordinator/CoordinatorSidebar.tsx": ["CoordinatorSidebar"],
     "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
@@ -176,6 +177,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       CoordinatorHeaderTile: "SprintTileMark",
     },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
+    "sidebarProfile/SidebarProfileMenu.tsx": { SidebarProfileMenu: "SidebarProfileMenuPopup" },
     "sprints/SidebarV2SprintsSection.tsx": { SidebarSprintTile: "SprintTileMark" },
     // The header tile and its fill and size picker, whose swatches are the storied tile.
     "sprints/SprintTilePicker.tsx": {
@@ -252,6 +254,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarChromeButton.tsx": {
       SidebarChromeGroup: "SidebarControls",
       SidebarChromeRadioItem: "SidebarControls",
+      SidebarChromeSubTrigger: "SidebarProfileMenuPopup",
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {

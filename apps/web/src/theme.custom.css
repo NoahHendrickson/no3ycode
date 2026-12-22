@@ -2981,7 +2981,8 @@
   backdrop-filter: var(--fork-popup-filter);
 }
 
-/* Dialogs are solid, and so are the menus opened from them or a sheet (owner, 2026-12-07):
+/* Dialogs are solid, and so are the menus opened from them or a sheet (owner, 2026-12-07), and
+   any popup marked data-fork-solid-popup (the Sidebar view menu; owner, 2026-12-21):
    upstream's 80% fill let the page read through, since no blur shows over the native glass.
    Whole-window vibrancy (theme.custom.palettes.css) still paints its own material, cut clear of
    the page. */
@@ -2999,10 +3000,18 @@
       [data-slot="sheet-viewport"]
     )
     ~ [data-base-ui-portal],
-  & .dropdown-glass[data-theme-editor-panel] {
+  & .dropdown-glass:is([data-theme-editor-panel], [data-fork-solid-popup]) {
     --glass-opacity: 100%;
     --fork-popup-fill: var(--popover);
     --fork-popup-filter: none;
+  }
+
+  /* An imported theme's --popover can be translucent; the utility's surface never is. */
+  & .dropdown-glass[data-fork-solid-popup] {
+    /* design-lint-disable-next-line C3 -- the dropdown-glass utility sets it on this same element */
+    --fork-popup-fill: var(--dropdown-glass-surface);
+    /* Whole-window Glass (theme.custom.palettes.css) paints popups from its stage tint instead. */
+    --fork-glass-stage: var(--dropdown-glass-surface);
   }
 
   /* Upstream transitions every property, which slid the popup cutout's mask

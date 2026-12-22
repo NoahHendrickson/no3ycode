@@ -225,6 +225,8 @@ export function SidebarV2ChromeActionRows(props: {
   readonly onNewThread: () => void;
   /** The project a new sprint starts in, when the open thread has one (fork-sprints). */
   readonly newSprintDefaultProject: NewSprintDefaultProject;
+  /** Off in the Threads profile, which shows no projects (fork-sidebar-profiles). */
+  readonly newSprintShown: boolean;
 }) {
   const newThreadDisabledReason = props.newThreadDisabled
     ? "Add a folder to start an agent"
@@ -248,7 +250,9 @@ export function SidebarV2ChromeActionRows(props: {
         active={props.newThreadActive}
         onClick={props.onNewThread}
       />
-      <ChromeNewSprintRow defaultProject={props.newSprintDefaultProject} />
+      {props.newSprintShown ? (
+        <ChromeNewSprintRow defaultProject={props.newSprintDefaultProject} />
+      ) : null}
       <ChromeAutomationsRow />
       <ChromePullRequestsRow />
     </SidebarChromeGroup>

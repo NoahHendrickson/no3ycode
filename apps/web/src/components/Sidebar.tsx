@@ -394,6 +394,10 @@ import {
   useSidebarModePolicy,
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
+/* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+import { FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
+import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
+/* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
 /* fork:end sidebar-v2-threads-fold */
@@ -2844,6 +2848,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           modePolicy.listsThread(candidate),
         /* fork:end fork-chat-mode */
       ),
+    /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+    pinnedProjectWorkLists: modePolicy.pinnedProjectWorkLists,
+    /* fork:end fork-sidebar-profiles */
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a route reveal widens the session project scope so the open thread's row lists
   useEffect(() => {
@@ -2998,6 +3005,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
       isSettled,
       /* fork:end fork-coordinator-threads */
+      /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+      modePolicy.pinnedProjectWorkLists,
+      /* fork:end fork-sidebar-profiles */
     );
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
        Status grouping orders its sections by return too, and draws its own
@@ -3116,6 +3126,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingShelfEnabled,
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
     modePolicy.listsThread,
+    modePolicy.pinnedProjectWorkLists,
     modePolicy.chat,
     /* fork:end fork-chat-mode */
   ]);
@@ -5701,14 +5712,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeRowThreadKey,
   );
   /* fork:end fork-sprints-grid */
-  const sprintsShown = !modePolicy.chat && sprintThreads.length > 0;
+  /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+  const leadSectionShown =
+    modePolicy.leadSection === "folders"
+      ? hasFolderTiles(scopeGroups)
+      : modePolicy.leadSection === "projects" && sprintThreads.length > 0;
+  // A folder outside the scope would start a draft the list leaves out.
+  const startInFolder = (projectKey: string) => {
+    if (!projectScopeKeys.has(projectKey)) setProjectScopeKeys(EMPTY_PROJECT_SCOPE);
+    handleNewThreadInProject(projectKey);
+  };
+  /* fork:end fork-sidebar-profiles */
   /* fork:end fork-sprints */
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
      Hidden while there are none; a folded section keeps the open coordinator's card. */
   const coordinatorsSection =
     coordinatorThreads.length === 0 ? null : (
       <SidebarV2CoordinatorsSection
-        followsSection={sprintsShown}
+        followsSection={leadSectionShown}
         collapsed={coordinatorsSectionCollapsed}
         onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
         renderTrailing={renderListSectionSettings}
@@ -5762,7 +5783,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });
   /* fork:end fork-sprint-thread-list */
-  const sprintsSection = !sprintsShown ? null : (
+  const leadSection = !leadSectionShown ? null : modePolicy.leadSection === "folders" ? (
+    /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+    <FolderTiles groups={scopeGroups} threads={threads} onStart={startInFolder} />
+  ) : (
+    /* fork:end fork-sidebar-profiles */
     <SidebarV2SprintsSection
       view={sprintView}
       grid={sprintsGrid}
@@ -5856,7 +5881,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
-  const listFollowsSection = sprintsSection !== null || coordinatorsSection !== null;
+  const listFollowsSection = leadSection !== null || coordinatorsSection !== null;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5895,10 +5920,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onNewThread={handleNewThreadClick}
               /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
               newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
+              /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+              newSprintShown={modePolicy.leadSection === "projects"}
+              /* fork:end fork-sidebar-profiles */
               /* fork:end fork-sprints */
             />
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
-            {sprintsSection}
+            {leadSection}
             {/* fork:end fork-sprints */}
             {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
             {coordinatorsSection}

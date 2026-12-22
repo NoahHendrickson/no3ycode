@@ -31,6 +31,15 @@ export function listedBotKeys(
   return keys;
 }
 
+/** True for a bot's work, pinned or not, while its bot still lists. */
+export function isListedBotWork(
+  thread: TaggedShell & { readonly environmentId: string },
+  listedBots: ReadonlySet<string>,
+): boolean {
+  const owner = botWorkOwnerRef(thread);
+  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
+}
+
 /** True for a bot's work the owner has not pinned, while its bot still lists. */
 export function isBotWorkOffSidebar(
   thread: TaggedShell & {
@@ -39,9 +48,7 @@ export function isBotWorkOffSidebar(
   },
   listedBots: ReadonlySet<string>,
 ): boolean {
-  if (thread.pinnedAt != null) return false;
-  const owner = botWorkOwnerRef(thread);
-  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
+  return thread.pinnedAt == null && isListedBotWork(thread, listedBots);
 }
 
 /** The thread with its bot, if it has one, so a one-thread roster check sees the bot too. */
