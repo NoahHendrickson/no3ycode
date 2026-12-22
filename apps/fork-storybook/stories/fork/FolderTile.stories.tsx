@@ -1,15 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ComponentProps, type CSSProperties, useState } from "react";
+import { EnvironmentId } from "@t3tools/contracts";
+import { type ComponentProps, type CSSProperties, type ReactNode, useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { Menu, MenuTrigger } from "~/components/ui/menu";
 import { MessagesSquareIcon } from "~/custom/icons/lucide-hugeicons";
 import { FolderTilesToggle, FolderTileView } from "~/custom/sidebarProfile/FolderTiles";
+import { FOLDER_TILES } from "~/custom/sidebarProfile/folderTiles.logic";
 import type { FolderTileRows, FolderTileSize } from "~/custom/sidebarProfile/folderTileSettings";
 import type { SidebarProfile } from "~/custom/sidebarProfile/sidebarProfile";
 import { SidebarProfileMenuPopup } from "~/custom/sidebarProfile/SidebarProfileMenu";
-
-type TileProps = ComponentProps<typeof FolderTileView>;
+import { SprintTileMark } from "~/custom/sprints/SprintTile";
 
 const SOURCE = { projectId: "story", revision: "1" };
 
@@ -18,44 +20,80 @@ const svg = (body: string) =>
 
 const noop = () => {};
 
-const BASE: TileProps = {
-  name: "Checkout",
-  size: "medium",
-  tile: {
-    version: 1,
-    kind: "glyph",
-    color: "#2f5bff",
-    source: SOURCE,
-    image: svg(
-      `<path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/>`,
-    ),
-  },
-  onClick: noop,
-};
+const drawn =
+  (monogram: string, tile: ComponentProps<typeof SprintTileMark>["tile"]) => (size: number) => (
+    <SprintTileMark tile={tile} monogram={monogram} size={size} />
+  );
 
-const TILES: ReadonlyArray<TileProps> = [
-  BASE,
+const checkout = drawn("CT", {
+  version: 1,
+  kind: "glyph",
+  color: "#2f5bff",
+  source: SOURCE,
+  image: svg(
+    `<path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/>`,
+  ),
+});
+
+const TILES: ReadonlyArray<{
+  readonly name: string;
+  readonly mark: (size: number) => ReactNode;
+}> = [
+  { name: "Checkout", mark: checkout },
   {
-    ...BASE,
     name: "Design system",
-    tile: {
+    mark: drawn("DS", {
       version: 1,
       kind: "art",
       color: "#e0b020",
+      fill: "#3f3f46",
       source: SOURCE,
       image: svg(
         `<circle cx="8" cy="8" r="6" fill="#e5484d"/><circle cx="16" cy="8" r="6" fill="#30a46c"/><circle cx="12" cy="16" r="6" fill="#3e63dd"/>`,
       ),
-    },
+    }),
   },
-  { ...BASE, name: "Release notes", tile: { kind: "monogram", color: "#6a7fd8" } },
+  { name: "Release notes", mark: drawn("RN", { kind: "monogram", color: "#6a7fd8" }) },
+  {
+    name: "Rockets",
+    mark: (size) => (
+      <span className="flex" style={{ width: size, height: size }}>
+        <ProjectFavicon
+          className="size-full"
+          project={{
+            environmentId: EnvironmentId.make("story"),
+            workspaceRoot: "/rockets",
+            title: "Rockets",
+            faviconPath: null,
+            projectIcon: { kind: "lucide", name: "rocket", color: "orange" },
+          }}
+        />
+      </span>
+    ),
+  },
 ];
+
+function Tile(props: { readonly tile: (typeof TILES)[number]; readonly size: FolderTileSize }) {
+  return (
+    <FolderTileView
+      name={props.tile.name}
+      size={props.size}
+      mark={props.tile.mark(FOLDER_TILES[props.size].mark)}
+      onClick={noop}
+    />
+  );
+}
 
 const meta = {
   title: "Fork/Folder tile",
   component: FolderTileView,
   parameters: { surface: "sidebar" },
-  args: BASE,
+  args: {
+    name: "Checkout",
+    size: "medium",
+    mark: checkout(FOLDER_TILES.medium.mark),
+    onClick: noop,
+  },
 } satisfies Meta<typeof FolderTileView>;
 
 export default meta;
@@ -69,12 +107,13 @@ export const Playground: Story = {
   ),
 };
 
-/** A row of the Threads profile's tiles: a glyph, artwork, initials, then More. */
+/** A row of the Threads profile's tiles: a glyph, artwork on a picked colour,
+    initials, a picked icon, then More. */
 export const Row: Story = {
   render: () => (
-    <div className="grid w-60 grid-cols-4 gap-1.5">
+    <div className="grid w-72 grid-cols-5 gap-1.5">
       {TILES.map((tile) => (
-        <FolderTileView key={tile.name} {...tile} />
+        <Tile key={tile.name} tile={tile} size="medium" />
       ))}
       <FolderTilesToggle size="medium" expanded={false} onClick={noop} />
     </div>
@@ -94,7 +133,7 @@ export const Sizes: Story = {
       ).map(([size, columns]) => (
         <div key={size} className={`grid gap-1.5 ${columns}`}>
           {TILES.slice(0, 2).map((tile) => (
-            <FolderTileView key={tile.name} {...tile} size={size} />
+            <Tile key={tile.name} tile={tile} size={size} />
           ))}
           <FolderTilesToggle size={size} expanded={false} onClick={noop} />
         </div>

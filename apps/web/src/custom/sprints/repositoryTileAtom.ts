@@ -29,9 +29,10 @@ export const repositoryTileAtom = Atom.family((project: RepositoryTileSource | n
     );
     // Keep the drawn tile while reconnecting, even when the new route yields the same URL.
     if (connection._tag === "None" || result.waiting) return Effect.never;
-    if (result._tag !== "Success") return Effect.succeed(null);
+    // A failed lookup is not a folder without a favicon: only that succeeds with null.
+    if (result._tag !== "Success") return Effect.fail("unavailable" as const);
     const url = resolveAssetUrl(connection.value.httpBaseUrl, result.value.relativeUrl);
-    if (!url) return Effect.succeed(null);
+    if (!url) return Effect.fail("unavailable" as const);
     return Effect.tryPromise({
       try: () => repositoryTile(project.id, url, project.markKind),
       catch: () => "unavailable" as const,

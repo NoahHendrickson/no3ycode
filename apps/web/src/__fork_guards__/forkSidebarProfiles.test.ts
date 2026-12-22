@@ -3,7 +3,11 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import {
+  SPRINT_TILE_VERSION,
+  type SprintFaviconTile,
+} from "@t3tools/client-runtime/fork-sprint-tile";
+import { EnvironmentId, ProjectId, type ProjectReadFileResult } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,
@@ -12,6 +16,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
+import { drawFolderTile, folderTileSource } from "../custom/sidebarProfile/folderTileDrawn";
 import {
   folderTileColumns,
   hasFolderTiles,
@@ -95,6 +100,88 @@ describe("fork guard: fork-sidebar-profiles", () => {
     ).toEqual(["kept", "newer", "older", "quiet"]);
     expect(hasFolderTiles(folders)).toBe(true);
     expect(hasFolderTiles([folder("scratch", { isScratch: true })])).toBe(false);
+  });
+
+  it("draws a customised project tile, else the folder's automatic one, else initials", () => {
+    const FAVICON: SprintFaviconTile = {
+      version: SPRINT_TILE_VERSION,
+      kind: "glyph",
+      color: "#2f5bff",
+      image: "data:image/png;base64,AAAA",
+      source: { projectId: "folder", revision: "1" },
+    };
+    const PICKED = { ...FAVICON, kind: "art", fill: "#61ba3b", markKind: "art", markScale: 0.9 };
+    const saved = (tile: object, title = "My Site") => ({
+      title,
+      file: {
+        exists: true,
+        truncated: false,
+        contents: JSON.stringify(tile),
+      } as ProjectReadFileResult,
+    });
+    type Saved = { title: string; file: ProjectReadFileResult | undefined };
+    const draw = (
+      projects: ReadonlyArray<Saved>,
+      artwork: SprintFaviconTile | null | undefined,
+      onRead: (title: string) => void = () => {},
+    ) =>
+      drawFolderTile(
+        "Dev Repo",
+        projects,
+        (project) => {
+          onRead(project.title);
+          return project.file;
+        },
+        (markKind) => artwork && { ...artwork, kind: markKind ?? artwork.kind },
+      );
+
+    expect(
+      draw([saved(FAVICON), saved(PICKED), saved({ ...PICKED, fill: "#b91c1c" })], null),
+    ).toEqual({ tile: PICKED, monogram: "MS" });
+    expect(draw([saved({ ...FAVICON, color: "#111111" })], FAVICON)?.tile).toEqual(FAVICON);
+    expect(draw([], null)).toMatchObject({ tile: { kind: "monogram" }, monogram: "DR" });
+    // Not known yet, or the machine is out of reach: the folder's own icon, never initials.
+    expect(draw([], undefined)).toBeNull();
+    const loading = { title: "Loading", file: undefined };
+    expect(draw([loading, saved(PICKED)], FAVICON)).toBeNull();
+    const read: string[] = [];
+    const drawn = draw([saved(PICKED), loading], FAVICON, (title) => read.push(title));
+    expect(drawn?.tile).toEqual(PICKED);
+    // The files after the one drawn are never asked for.
+    expect(read).toEqual(["My Site"]);
+
+    const picks = { fill: "#61ba3b", markKind: "art" };
+    const initials = saved({ version: SPRINT_TILE_VERSION, kind: "monogram", ...picks });
+    expect(draw([initials], FAVICON)?.tile).toEqual({ ...FAVICON, ...picks, kind: "art" });
+    expect(draw([initials], null)).toMatchObject({
+      tile: { kind: "monogram", fill: "#61ba3b" },
+      monogram: "MS",
+    });
+  });
+
+  it("looks at the projects on the folder's own machine first", () => {
+    const at = {
+      environmentId,
+      id: ProjectId.make("folder"),
+      workspaceRoot: "/folder",
+      displayName: "Dev Repo",
+      faviconPath: null,
+    };
+    const project = (worktreePath: string, on = environmentId) => ({
+      environmentId: on,
+      title: worktreePath,
+      worktreePath,
+    });
+    const projects = [
+      project("/remote", EnvironmentId.make("another-machine")),
+      project("/older"),
+      project("/newer"),
+    ];
+    expect(folderTileSource(at, projects).projects.map((entry) => entry.worktreePath)).toEqual([
+      "/older",
+      "/newer",
+      "/remote",
+    ]);
   });
 
   it("holds the tiles to the rows picked until More opens them", () => {
