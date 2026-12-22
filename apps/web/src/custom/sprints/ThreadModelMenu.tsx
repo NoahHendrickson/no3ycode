@@ -4,7 +4,10 @@
  * is a dropdown on its row, ticked or not. Two or three ticked models are listed above the tabs in
  * the order new threads try them.
  */
-import { threadModelCopy as copy } from "@t3tools/client-runtime/fork-sprint-threads";
+import {
+  MAX_THREAD_MODELS,
+  threadModelCopy as copy,
+} from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentId, ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
 import { type choosePoolModel, poolWindowLabel } from "@t3tools/shared/usageLimits";
 import { useGT, useMessages } from "gt-react";
@@ -43,7 +46,6 @@ import {
 import { UsageCircleMeter } from "../UsageMeter";
 import {
   swapThreadModel,
-  MAX_THREAD_MODELS,
   moveThreadModelUp,
   type ThreadModelKey,
   threadModelIndex,

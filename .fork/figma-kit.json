@@ -432,7 +432,7 @@
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {
-    "hash": "613186f963b5cac2",
+    "hash": "d2713f1451fcd807",
     "node": null,
     "reason": "The model picker's rows with checkboxes; the kit has no project panel menus yet"
   },

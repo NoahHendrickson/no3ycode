@@ -2,11 +2,10 @@
  * What a click does to a project's models for new threads, an ordered list of one to three — see
  * `.fork/customizations.yaml#fork-sprints`.
  */
+import { MAX_THREAD_MODELS } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { ModelSelection } from "@t3tools/contracts";
 
 import { scheduledTaskModelWithOptions } from "../scheduled/scheduledTaskModel.logic";
-
-export const MAX_THREAD_MODELS = 3;
 
 export type ThreadModelKey = Pick<ModelSelection, "instanceId" | "model">;
 type Pool = readonly ModelSelection[];
