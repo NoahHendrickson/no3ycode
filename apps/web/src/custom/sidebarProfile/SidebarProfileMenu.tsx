@@ -3,15 +3,22 @@
  * The footer's sidebar view menu — see `.fork/customizations.yaml#fork-sidebar-profiles`: which
  * profile the sidebar shows and, in Threads, how its folder tiles draw.
  */
-import { Menu, MenuPopup, MenuRadioGroup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import {
+  Menu,
+  MenuItemDetail,
+  MenuPopup,
+  MenuRadioGroup,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuTrigger,
+} from "~/components/ui/menu";
 import { SidebarMenuButton, SidebarMenuItem } from "~/components/ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 
 import { useForkSidebarMode } from "../chatMode";
 import { FolderIcon, MessagesSquareIcon } from "../icons/lucide-hugeicons";
-import { OptionTabsRow } from "../OptionTabsRow";
-import { SidebarChromeRadioItem } from "../SidebarChromeButton";
-import { TileSizeMenuRow } from "../sprints/ProjectTileSizeMenuRow";
+import { SidebarChromeRadioItem, SidebarChromeSubTrigger } from "../SidebarChromeButton";
 import {
   type FolderTileRows,
   type FolderTileSize,
@@ -20,12 +27,42 @@ import {
 } from "./folderTileSettings";
 import { type SidebarProfile, useSidebarProfile } from "./sidebarProfile";
 
-const ROW_OPTIONS = [
-  { value: "1", label: "One row", short: "1" },
-  { value: "2", label: "Two rows", short: "2" },
-  { value: "3", label: "Three rows", short: "3" },
-  { value: "all", label: "Every folder", short: "All" },
-] as const satisfies ReadonlyArray<{ value: FolderTileRows; label: string; short: string }>;
+const SIZE_LABELS: Record<FolderTileSize, string> = {
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+};
+const ROW_LABELS: Record<FolderTileRows, string> = { "1": "1", "2": "2", "3": "3", all: "All" };
+
+/** A setting whose row names the pick and opens the choices beside the menu. */
+function PickSubmenu<T extends string>(props: {
+  readonly label: string;
+  readonly value: T;
+  readonly labels: Record<T, string>;
+  readonly onValueChange: (value: T) => void;
+}) {
+  return (
+    <MenuSub>
+      <SidebarChromeSubTrigger>
+        <span className="flex-1">{props.label}</span>
+        <MenuItemDetail>{props.labels[props.value]}</MenuItemDetail>
+      </SidebarChromeSubTrigger>
+      <MenuSubPopup data-fork-solid-popup="">
+        <MenuRadioGroup
+          aria-label={props.label}
+          value={props.value}
+          onValueChange={(value) => props.onValueChange(value as T)}
+        >
+          {(Object.keys(props.labels) as T[]).map((value) => (
+            <SidebarChromeRadioItem key={value} value={value} className="h-8 min-h-8">
+              {props.labels[value]}
+            </SidebarChromeRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuSubPopup>
+    </MenuSub>
+  );
+}
 
 /** The menu as drawn. It stays open on a pick, so the sidebar shows each one behind it. */
 export function SidebarProfileMenuPopup(props: {
@@ -37,7 +74,7 @@ export function SidebarProfileMenuPopup(props: {
   readonly onTileRowsChange: (rows: FolderTileRows) => void;
 }) {
   return (
-    <MenuPopup side="top" align="start" className="min-w-56">
+    <MenuPopup side="top" align="start" className="min-w-56" data-fork-solid-popup="">
       <MenuRadioGroup
         aria-label="Sidebar view"
         value={props.profile}
@@ -53,17 +90,17 @@ export function SidebarProfileMenuPopup(props: {
       {props.profile === "threads" ? (
         <>
           <MenuSeparator className="-mx-1" />
-          <TileSizeMenuRow
-            size={props.tileSize}
-            onSizeChange={props.onTileSizeChange}
-            testId="sidebar-folder-tile-size"
+          <PickSubmenu
+            label="Tile size"
+            value={props.tileSize}
+            labels={SIZE_LABELS}
+            onValueChange={props.onTileSizeChange}
           />
-          <OptionTabsRow
+          <PickSubmenu
             label="Tile rows"
             value={props.tileRows}
+            labels={ROW_LABELS}
             onValueChange={props.onTileRowsChange}
-            options={ROW_OPTIONS}
-            testId="sidebar-folder-tile-rows"
           />
         </>
       ) : null}

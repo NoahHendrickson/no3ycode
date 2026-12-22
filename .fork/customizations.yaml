@@ -4908,7 +4908,7 @@
     header's menu, the Usage overlay and the Dictate tooltip are on it by
     their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
     fill in every theme, and popups opened from a dialog or sheet are solid on
-    --popover (owner, 2026-12-07), as is the theme editor's color picker; only whole-window vibrancy keeps its
+    --popover (owner, 2026-12-07), as is the theme editor's color picker, and any popup marked data-fork-solid-popup; only whole-window vibrancy keeps its
     material for both. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
     recipe — the vessel wash (--fork-composer-vessel-bg, 6% white under
@@ -12061,9 +12061,9 @@
     all"). Nothing is archived, moved or closed, and an open project or thread stays open. In the
     Projects section's place are the folder tiles: one per folder, no label, a coloured icon on a
     faint tile with a plus cut into its top-right corner, pinned folders first and then by last
-    message, with a More cell that opens the rest. The same menu sets the tile size (small, medium,
+    message, with a More cell that opens the rest. The same menu's submenus set the tile size (small, medium,
     large) and how many rows show before More (one, two, three, all), medium and two by default;
-    a narrow sidebar puts fewer across. A tile starts a new agent through the
+    the menu and its submenus are solid, not glass (owner: "this menu shouldn't be translucent", data-fork-solid-popup); a narrow sidebar puts fewer across. A tile starts a new agent through the
     grouped folder header's plus (handleNewThreadInProject). Chat ignores the profile and hides
     the menu. Web and desktop only.
   tier: 4
@@ -12071,7 +12071,6 @@
     - apps/web/src/custom/sidebarProfile/sidebarProfile.ts
     - apps/web/src/custom/sidebarProfile/SidebarProfileMenu.tsx
     - apps/web/src/custom/sidebarProfile/folderTileSettings.ts
-    - apps/web/src/custom/OptionTabsRow.tsx
     - apps/web/src/custom/sidebarProfile/folderTiles.logic.ts
     - apps/web/src/custom/sidebarProfile/FolderTiles.tsx
     - apps/web/src/custom/sidebarProfile/sidebarProfile.browser.test.tsx

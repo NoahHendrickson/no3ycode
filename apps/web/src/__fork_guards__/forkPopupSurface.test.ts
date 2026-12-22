@@ -261,7 +261,7 @@ describe("fork guard: fork-popup-surface", () => {
       )?.body;
     expect(body(`${MARKER} .dialog-glass`)).toContain("--glass-opacity: 100%;");
     const menus = body(
-      `${MARKER} ${MODAL_CHILD_PORTAL_SELECTOR}, ${MARKER} .dropdown-glass[data-theme-editor-panel]`,
+      `${MARKER} ${MODAL_CHILD_PORTAL_SELECTOR}, ${MARKER} .dropdown-glass:is([data-theme-editor-panel], [data-fork-solid-popup])`,
     );
     expect(menus).toContain("--fork-popup-fill: var(--popover);");
     expect(menus).toContain("--glass-opacity: 100%;");

@@ -38,8 +38,10 @@ describe("sidebar profile menu", () => {
       await expect.element(screen.getByText("Tile size")).not.toBeInTheDocument();
 
       await screen.getByRole("menuitemradio", { name: "Threads only" }).click();
-      await screen.getByTestId("sidebar-folder-tile-size-large").click();
-      await screen.getByTestId("sidebar-folder-tile-rows-all").click();
+      await screen.getByRole("menuitem", { name: /^Tile size/u }).click();
+      await screen.getByRole("menuitemradio", { name: "Large" }).click();
+      await screen.getByRole("menuitem", { name: /^Tile rows/u }).click();
+      await screen.getByRole("menuitemradio", { name: "All" }).click();
       await expect.element(picked).toHaveTextContent("threads large all");
     }
     await using screen = await render(<Sidebar />);

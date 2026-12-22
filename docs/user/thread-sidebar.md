@@ -120,7 +120,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 On web and desktop, the icon left of **Settings** at the bottom of the sidebar opens a menu with
 two views. **Projects and threads** is the default. **Threads only** lists just your threads and puts
 a tile for each folder at the top; click a tile to start an agent in that folder. Pinned folders come first, then
-the ones you used last, and the three dots show the rest. The same menu sets how big the tiles are
+the ones you used last, and the three dots show the rest. **Tile size** and **Tile rows** in the same menu set how big the tiles are
 and how many rows show at first.
 
 Projects and their threads are hidden in this view, including ones waiting for your answer. Nothing

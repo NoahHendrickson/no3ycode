@@ -248,6 +248,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarChromeButton.tsx": {
       SidebarChromeGroup: "SidebarControls",
       SidebarChromeRadioItem: "SidebarControls",
+      SidebarChromeSubTrigger: "SidebarProfileMenuPopup",
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {
@@ -263,10 +264,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "ForkQuestionCard.tsx": { ForkQuestionCard: "ComposerCards" },
     // The frame the storied sprint thread card draws in.
     "bots/BotThreadsPanel.tsx": { BotThreadsRowFrame: "BotThreadsCardView" },
-  }),
-  ...b5Exempt("part", "a settings row drawn only inside the storied menu", {
-    "OptionTabsRow.tsx": { OptionTabsRow: "SidebarProfileMenuPopup" },
-    "sprints/ProjectTileSizeMenuRow.tsx": { TileSizeMenuRow: "ProjectTileSizeMenuRow" },
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },

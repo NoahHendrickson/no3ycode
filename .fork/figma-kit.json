@@ -302,7 +302,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "077cd8413b9b06ca",
+    "hash": "09b8856fa5ea81e7",
     "node": null,
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },
@@ -372,7 +372,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "293326d7e38ae473",
+    "hash": "aa854418a83ad533",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -380,7 +380,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "a2018be840795a87",
+    "hash": "da08831b1dcfc5a1",
     "node": null,
     "reason": "Fork-only sidebar grid tile and its Tile size menu row; not in the Figma kit yet, and its Cinnabar text needs the Kit bridge"
   },
