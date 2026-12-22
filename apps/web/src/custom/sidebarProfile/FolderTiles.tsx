@@ -169,6 +169,11 @@ export function FolderTiles(props: {
   const folders = orderFolderTiles(props.groups, props.threads);
   const [size] = useFolderTileSize();
   const [rows] = useFolderTileRows();
+  const [appliedRows, setAppliedRows] = useState(rows);
+  if (rows !== appliedRows) {
+    setAppliedRows(rows);
+    setExpanded(false);
+  }
   const [grid, setGrid] = useState<HTMLElement | null>(null);
   const columns = useSyncExternalStore(
     (onChange) => (grid === null ? () => {} : observeResize(grid, onChange)),

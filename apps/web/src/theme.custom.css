@@ -3006,6 +3006,12 @@
     --fork-popup-filter: none;
   }
 
+  /* An imported theme's --popover can be translucent; the utility's surface never is. */
+  & .dropdown-glass[data-fork-solid-popup] {
+    /* design-lint-disable-next-line C3 -- the dropdown-glass utility sets it on this same element */
+    --fork-popup-fill: var(--dropdown-glass-surface);
+  }
+
   /* Upstream transitions every property, which slid the popup cutout's mask
      (custom/forkGlassPopupCutout.ts) across the window from its top left corner. */
   & :is([data-slot$="dialog-backdrop"], [data-slot="sheet-backdrop"]) {
