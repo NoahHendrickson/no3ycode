@@ -119,10 +119,21 @@ describe("fork guard: fork-sidebar-profiles", () => {
         contents: JSON.stringify(tile),
       } as ProjectReadFileResult,
     });
+    type Saved = { title: string; file: ProjectReadFileResult | undefined };
     const draw = (
-      projects: Parameters<typeof drawFolderTile>[1],
+      projects: ReadonlyArray<Saved>,
       artwork: SprintFaviconTile | null | undefined,
-    ) => drawFolderTile("Dev Repo", projects, () => artwork);
+      onRead: (title: string) => void = () => {},
+    ) =>
+      drawFolderTile(
+        "Dev Repo",
+        projects,
+        (project) => {
+          onRead(project.title);
+          return project.file;
+        },
+        (markKind) => artwork && { ...artwork, kind: markKind ?? artwork.kind },
+      );
 
     expect(
       draw([saved(FAVICON), saved(PICKED), saved({ ...PICKED, fill: "#b91c1c" })], null),
@@ -133,24 +144,28 @@ describe("fork guard: fork-sidebar-profiles", () => {
     expect(draw([], undefined)).toBeNull();
     const loading = { title: "Loading", file: undefined };
     expect(draw([loading, saved(PICKED)], FAVICON)).toBeNull();
-    expect(draw([saved(PICKED), loading], FAVICON)?.tile).toEqual(PICKED);
+    const read: string[] = [];
+    const drawn = draw([saved(PICKED), loading], FAVICON, (title) => read.push(title));
+    expect(drawn?.tile).toEqual(PICKED);
+    // The files after the one drawn are never asked for.
+    expect(read).toEqual(["My Site"]);
 
-    const initials = saved({ version: SPRINT_TILE_VERSION, kind: "monogram", fill: "#61ba3b" });
-    expect(draw([initials], FAVICON)?.tile).toEqual({ ...FAVICON, fill: "#61ba3b" });
+    const picks = { fill: "#61ba3b", markKind: "art" };
+    const initials = saved({ version: SPRINT_TILE_VERSION, kind: "monogram", ...picks });
+    expect(draw([initials], FAVICON)?.tile).toEqual({ ...FAVICON, ...picks, kind: "art" });
     expect(draw([initials], null)).toMatchObject({
       tile: { kind: "monogram", fill: "#61ba3b" },
       monogram: "MS",
     });
   });
 
-  it("leaves a picked icon to draw itself, and looks at the folder's own machine first", () => {
+  it("looks at the projects on the folder's own machine first", () => {
     const at = {
       environmentId,
       id: ProjectId.make("folder"),
       workspaceRoot: "/folder",
       displayName: "Dev Repo",
       faviconPath: null,
-      projectIcon: null,
     };
     const project = (worktreePath: string, on = environmentId) => ({
       environmentId: on,
@@ -162,13 +177,11 @@ describe("fork guard: fork-sidebar-profiles", () => {
       project("/older"),
       project("/newer"),
     ];
-    expect(folderTileSource(at, projects)?.projects.map((entry) => entry.worktreePath)).toEqual([
+    expect(folderTileSource(at, projects).projects.map((entry) => entry.worktreePath)).toEqual([
       "/older",
       "/newer",
       "/remote",
     ]);
-    const emoji = { kind: "emoji", emoji: "x" } as const;
-    expect(folderTileSource({ ...at, projectIcon: emoji }, projects)).toBeNull();
   });
 
   it("holds the tiles to the rows picked until More opens them", () => {

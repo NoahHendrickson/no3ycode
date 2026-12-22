@@ -6,9 +6,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   SPRINT_TILE_ASPECT,
-  SPRINT_TILE_FILE,
   sprintTileMarkShare,
-  SPRINT_TILE_NO_FILE,
   type SprintTileDrawn,
   sprintTileLook,
   sprintTileToDraw,
@@ -19,23 +17,13 @@ import { AsyncResult } from "effect/reactivity";
 import type { CSSProperties } from "react";
 
 import { cn } from "~/lib/utils";
-import { projectEnvironment } from "~/state/projects";
 
+import { sprintTileFileAtom } from "./sprintTileFile";
 import "./SprintTile.css";
 
 export const SPRINT_HEADER_TILE_HEIGHT = 20;
 
 type TiledSprint = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
-
-/** The read of a sprint's `icon.json`, which every change to the tile refreshes. */
-export function sprintTileFileAtom(sprint: Omit<TiledSprint, "title">) {
-  return sprint.worktreePath === null
-    ? SPRINT_TILE_NO_FILE
-    : projectEnvironment.readFile({
-        environmentId: sprint.environmentId,
-        input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
-      });
-}
 
 /** The sprint's tile as `icon.json` has it, else its monogram. */
 export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {

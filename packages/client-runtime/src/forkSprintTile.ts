@@ -204,9 +204,15 @@ export function sprintMonogramTile(name: string): SprintTileDrawn {
   return { kind: "monogram", color: oklabToHex(fromLch(0.62, 0.13, (hash / 360) * Math.PI * 2)) };
 }
 
-/** Stands in for the read of a sprint with no folder yet. */
+/** Stands in for the read of a sprint with no folder yet: no file, and nothing to wait for. */
 export const SPRINT_TILE_NO_FILE = Atom.make(
-  AsyncResult.initial<ProjectReadFileResult, never>(false),
+  AsyncResult.success<ProjectReadFileResult>({
+    relativePath: SPRINT_TILE_FILE,
+    contents: "",
+    byteLength: 0,
+    truncated: false,
+    exists: false,
+  }),
 ).pipe(Atom.withLabel("sprint-tile:none"));
 
 /** The tile to draw from a read of `icon.json` (null while it loads): the stored favicon tile,

@@ -3,6 +3,7 @@
 import {
   hasSprintTileChoices,
   type SprintFaviconTile,
+  type SprintTileChoices,
   sprintMonogramTile,
   type SprintTileDrawn,
   sprintTileToDraw,
@@ -16,7 +17,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
 import { type RepositoryTileProject, repositoryTileAtom } from "../sprints/repositoryTileAtom";
-import { sprintTileFileAtom } from "../sprints/SprintTile";
+import { sprintTileFileAtom } from "../sprints/sprintTileFile";
 
 type FolderProject = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
 
@@ -32,18 +33,13 @@ export interface FolderTileDrawn {
   readonly monogram: string;
 }
 
-/** Null when the owner picked an icon that is not artwork (an emoji, a symbol, letters): the tile
-    shows that icon itself. */
 export function folderTileSource(
   folder: Pick<
     SidebarProjectSnapshot,
-    "environmentId" | "id" | "workspaceRoot" | "faviconPath" | "projectIcon" | "displayName"
+    "environmentId" | "id" | "workspaceRoot" | "faviconPath" | "displayName"
   >,
   projects: ReadonlyArray<FolderProject>,
-): FolderTileSource | null {
-  if (folder.projectIcon != null) return null;
-  // The machine the folder's own icon comes from goes first, so another one's project cannot
-  // change the tile as it connects.
+): FolderTileSource {
   const here = (project: FolderProject) => project.environmentId === folder.environmentId;
   return {
     name: folder.displayName,
@@ -53,6 +49,7 @@ export function folderTileSource(
       cwd: folder.workspaceRoot,
       faviconPath: folder.faviconPath,
     },
+    // Another machine's project counts only when none on the folder's own machine is customised.
     projects: [...projects.filter(here), ...projects.filter((project) => !here(project))].map(
       ({ environmentId, title, worktreePath }) => ({ environmentId, title, worktreePath }),
     ),
@@ -60,57 +57,54 @@ export function folderTileSource(
 }
 
 /** The first tile the owner customised among the folder's projects, else the one made from the
-    folder's favicon, else its initials. A `file` still loading and artwork not yet known are
-    undefined; the tile is null while one of them could still change it. */
-export function drawFolderTile(
+    folder's favicon, else its initials. Both readers return undefined while loading, and the tile
+    is null while that could still change it. They run only when reached, since each one starts a
+    request: a project's file until one is customised, the artwork when no stored art is used. */
+export function drawFolderTile<Project extends { readonly title: string }>(
   name: string,
-  projects: ReadonlyArray<{
-    readonly title: string;
-    readonly file: ProjectReadFileResult | null | undefined;
-  }>,
-  artwork: () => SprintFaviconTile | null | undefined,
+  projects: ReadonlyArray<Project>,
+  readFile: (project: Project) => ProjectReadFileResult | null | undefined,
+  readArtwork: (markKind: SprintTileChoices["markKind"]) => SprintFaviconTile | null | undefined,
 ): FolderTileDrawn | null {
-  let picked: FolderTileDrawn | undefined;
-  for (const { title, file } of projects) {
+  let initials: FolderTileDrawn = {
+    tile: sprintMonogramTile(name),
+    monogram: projectMonogram(name),
+  };
+  for (const project of projects) {
+    const file = readFile(project);
     if (file === undefined) return null;
-    const tile = sprintTileToDraw(file, title);
+    const tile = sprintTileToDraw(file, project.title);
     if (!hasSprintTileChoices(tile)) continue;
-    picked = { tile, monogram: projectMonogram(title) };
+    const drawn = { tile, monogram: projectMonogram(project.title) };
+    if (tile.kind !== "monogram") return drawn;
+    initials = drawn;
     break;
   }
-  if (picked !== undefined && picked.tile.kind !== "monogram") return picked;
-  const made = artwork();
-  if (made === undefined) return null;
-  const initials = picked ?? { tile: sprintMonogramTile(name), monogram: projectMonogram(name) };
-  if (made === null) return initials;
-  // A project's tile can lag behind its folder's new icon: its initials go, its colour stays.
-  const { fill, markScale } = initials.tile;
-  return { ...initials, tile: { ...made, fill, markScale } };
+  // A project's tile can lag behind its folder's new icon: its initials go, its choices stay.
+  const { fill, markKind, markScale } = initials.tile;
+  const artwork = readArtwork(markKind);
+  if (artwork === undefined) return null;
+  if (artwork === null) return initials;
+  return { ...initials, tile: { ...artwork, fill, markKind, markScale } };
 }
 
-export const folderTileAtom = Atom.family((source: FolderTileSource | null) =>
+export const folderTileAtom = Atom.family((source: FolderTileSource) =>
   Atom.make((get) =>
-    source === null
-      ? null
-      : drawFolderTile(
-          source.name,
-          source.projects.map((project) => {
-            const read = get(sprintTileFileAtom(project));
-            // Another machine may take long to connect, so its project never holds the tile back.
-            const loading =
-              (AsyncResult.isInitial(read) || read.waiting) &&
-              Option.isNone(AsyncResult.value(read)) &&
-              project.worktreePath !== null &&
-              project.environmentId === source.folder.environmentId;
-            return {
-              title: project.title,
-              file: loading ? undefined : AsyncResult.getOrElse(read, () => null),
-            };
-          }),
-          () =>
-            Option.getOrUndefined(
-              AsyncResult.value(get(repositoryTileAtom({ ...source.folder, markKind: undefined }))),
-            ),
+    drawFolderTile(
+      source.name,
+      source.projects,
+      (project) => {
+        const read = get(sprintTileFileAtom(project));
+        const file = Option.getOrNull(AsyncResult.value(read));
+        // Another machine may take long to connect, so its project never holds the tile back.
+        const waited = project.environmentId === source.folder.environmentId;
+        const loading = AsyncResult.isInitial(read) || read.waiting;
+        return file === null && waited && loading ? undefined : file;
+      },
+      (markKind) =>
+        Option.getOrUndefined(
+          AsyncResult.value(get(repositoryTileAtom({ ...source.folder, markKind }))),
         ),
+    ),
   ).pipe(Atom.withLabel("fork-folder-tile")),
 );

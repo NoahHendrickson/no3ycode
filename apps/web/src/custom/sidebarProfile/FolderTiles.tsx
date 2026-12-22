@@ -12,7 +12,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { observeResize } from "~/lib/observeResize";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import { useFolderProjects } from "../folderIcons/folderProjects";
+import { folderProjects } from "../folderIcons/folderProjects";
 import { ChevronUpIcon, FolderIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SidebarChromeGroup } from "../SidebarChromeButton";
 import { sidebarV2SectionLead } from "../sidebarV2CardAlignment";
@@ -24,7 +24,7 @@ import {
   orderFolderTiles,
   visibleFolderTiles,
 } from "./folderTiles.logic";
-import { type FolderTileDrawn, folderTileAtom, folderTileSource } from "./folderTileDrawn";
+import { folderTileAtom, folderTileSource } from "./folderTileDrawn";
 import { type FolderTileSize, useFolderTileRows, useFolderTileSize } from "./folderTileSettings";
 
 /** How far the plus reaches past the tile's corner, and the clear gap cut around it. */
@@ -83,16 +83,13 @@ function FolderGridButton(props: {
   );
 }
 
-/** One folder's tile as drawn: its tile, or its bare icon when it has none. */
+/** One folder's tile as drawn, around its `mark`. */
 export function FolderTileView(props: {
   readonly name: string;
   readonly size: FolderTileSize;
-  readonly drawn: FolderTileDrawn | null;
-  readonly icon: ReactNode;
+  readonly mark: ReactNode;
   readonly onClick: () => void;
 }) {
-  const { drawn } = props;
-  const { mark } = FOLDER_TILES[props.size];
   return (
     <FolderGridButton
       label={`New agent in ${props.name}`}
@@ -100,13 +97,7 @@ export function FolderTileView(props: {
       plus
       onClick={props.onClick}
     >
-      {drawn === null ? (
-        <span className="flex" style={{ width: mark, height: mark }}>
-          {props.icon}
-        </span>
-      ) : (
-        <SprintTileMark tile={drawn.tile} monogram={drawn.monogram} size={mark} />
-      )}
+      {props.mark}
     </FolderGridButton>
   );
 }
@@ -134,6 +125,28 @@ export function FolderTilesToggle(props: {
   );
 }
 
+/** The folder's icon as Settings draws it, in no tile of its own. */
+function BareFolderIcon(props: { readonly folder: SidebarProjectSnapshot; readonly size: number }) {
+  return (
+    <span className="flex" style={{ width: props.size, height: props.size }}>
+      <ProjectFavicon project={props.folder} className="size-full" fallbackIcon={FolderIcon} />
+    </span>
+  );
+}
+
+function FolderMark(props: {
+  readonly folder: SidebarProjectSnapshot;
+  readonly projects: ReadonlyArray<EnvironmentThreadShell>;
+  readonly size: number;
+}) {
+  const drawn = useAtomValue(folderTileAtom(folderTileSource(props.folder, props.projects)));
+  return drawn === null ? (
+    <BareFolderIcon folder={props.folder} size={props.size} />
+  ) : (
+    <SprintTileMark tile={drawn.tile} monogram={drawn.monogram} size={props.size} />
+  );
+}
+
 function FolderTile(props: {
   readonly folder: SidebarProjectSnapshot;
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
@@ -141,13 +154,19 @@ function FolderTile(props: {
   readonly onStart: (projectKey: string) => void;
 }) {
   const { folder } = props;
-  const drawn = useAtomValue(folderTileAtom(folderTileSource(folder, props.projects)));
+  const { mark } = FOLDER_TILES[props.size];
   return (
     <FolderTileView
       name={folder.displayName}
       size={props.size}
-      drawn={drawn}
-      icon={<ProjectFavicon project={folder} className="size-full" fallbackIcon={FolderIcon} />}
+      mark={
+        // A picked emoji, symbol or letters is not artwork, so no tile is made from it.
+        folder.projectIcon == null ? (
+          <FolderMark folder={folder} projects={props.projects} size={mark} />
+        ) : (
+          <BareFolderIcon folder={folder} size={mark} />
+        )
+      }
       onClick={() => props.onStart(folder.projectKey)}
     />
   );
@@ -155,13 +174,13 @@ function FolderTile(props: {
 
 export function FolderTiles(props: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
-  readonly threads: Parameters<typeof orderFolderTiles>[1];
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   /** The grouped folder header's plus: starts a new agent in the folder. */
   readonly onStart: (projectKey: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const folders = orderFolderTiles(props.groups, props.threads);
-  const projectsIn = useFolderProjects();
+  const projectsIn = folderProjects(props.threads);
   const [size] = useFolderTileSize();
   const [rows] = useFolderTileRows();
   const [appliedRows, setAppliedRows] = useState(rows);

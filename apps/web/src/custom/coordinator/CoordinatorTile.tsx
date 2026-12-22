@@ -56,7 +56,7 @@ const coordinatorTile = Atom.family(
       const choices = decodeSprintTileChoices(
         AsyncResult.getOrElse(stored, () => null)?.contents ?? null,
       );
-      const loadingChoices = file !== SPRINT_TILE_NO_FILE && stored._tag === "Initial";
+      const loadingChoices = stored._tag === "Initial";
       const result = get(
         repositoryTileAtom(
           project && !loadingChoices ? { ...project, markKind: choices.markKind } : null,

@@ -12,8 +12,15 @@ import { keepSprintTile } from "../sprints/sprintTileMaker";
 
 type FolderMembers = ReadonlyArray<Pick<SidebarProjectGroupMember, "environmentId" | "id">>;
 
-export function useFolderProjects(): (members: FolderMembers) => EnvironmentThreadShell[] {
-  const projects = listSidebarSprints(useThreadShells());
+export function useFolderProjects() {
+  return folderProjects(useThreadShells());
+}
+
+/** Looks up a folder's projects among `threads`, oldest first. */
+export function folderProjects(
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+): (members: FolderMembers) => EnvironmentThreadShell[] {
+  const projects = listSidebarSprints(threads);
   return (members) => basedIn(projects, members);
 }
 

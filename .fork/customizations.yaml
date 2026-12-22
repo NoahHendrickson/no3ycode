@@ -11834,6 +11834,7 @@
     - apps/web/src/components/ChatView.tsx
     - packages/client-runtime/src/forkSprintTile.test.ts
     - apps/web/src/custom/sprints/SprintTile.tsx
+    - apps/web/src/custom/sprints/sprintTileFile.ts
     - apps/web/src/custom/sprints/SprintTile.css
     - apps/web/src/custom/sprints/sprintTileArt.ts
     - apps/web/src/custom/sprints/sprintTileArt.test.ts
