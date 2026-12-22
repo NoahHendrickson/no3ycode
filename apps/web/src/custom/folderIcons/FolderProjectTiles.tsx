@@ -1,7 +1,10 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /** A folder's settings page: the tiles of the projects based in it, each changed in place — see
  * `.fork/customizations.yaml#fork-folder-icons`. */
-import type { SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
+import {
+  hasSprintTileChoices,
+  type SprintTileDrawn,
+} from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { AuthFilesystemWriteScope } from "@t3tools/contracts";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
@@ -42,6 +45,12 @@ export function FolderProjectTiles(props: { readonly folder: SidebarProjectSnaps
 
 /** What the owner picked for a tile, or where an automatic one comes from. */
 function tilePicks(tile: SprintTileDrawn): { readonly custom: boolean; readonly text: string } {
+  if (!hasSprintTileChoices(tile)) {
+    return {
+      custom: false,
+      text: tile.kind === "monogram" ? "The project's initials" : "Made from the folder icon",
+    };
+  }
   const picks = [
     ...(tile.fill === undefined ? [] : ["own colour"]),
     ...(tile.markKind === undefined
@@ -49,11 +58,7 @@ function tilePicks(tile: SprintTileDrawn): { readonly custom: boolean; readonly 
       : [tile.markKind === "art" ? "original art" : "white art"]),
     ...(tile.markScale === undefined ? [] : [`art at ${Math.round(tile.markScale * 100)}%`]),
   ].join(", ");
-  if (picks !== "") return { custom: true, text: picks[0]!.toUpperCase() + picks.slice(1) };
-  return {
-    custom: false,
-    text: tile.kind === "monogram" ? "The project's initials" : "Made from the folder icon",
-  };
+  return { custom: true, text: picks[0]!.toUpperCase() + picks.slice(1) };
 }
 
 function FolderProjectTileSetting({ project }: { readonly project: EnvironmentThreadShell }) {

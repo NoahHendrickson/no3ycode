@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { EnvironmentId } from "@t3tools/contracts";
 import { type ComponentProps, type CSSProperties, useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { Menu, MenuTrigger } from "~/components/ui/menu";
 import { MessagesSquareIcon } from "~/custom/icons/lucide-hugeicons";
 import { FolderTilesToggle, FolderTileView } from "~/custom/sidebarProfile/FolderTiles";
@@ -21,15 +23,19 @@ const noop = () => {};
 const BASE: TileProps = {
   name: "Checkout",
   size: "medium",
-  tile: {
-    version: 1,
-    kind: "glyph",
-    color: "#2f5bff",
-    source: SOURCE,
-    image: svg(
-      `<path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/>`,
-    ),
+  drawn: {
+    monogram: "CT",
+    tile: {
+      version: 1,
+      kind: "glyph",
+      color: "#2f5bff",
+      source: SOURCE,
+      image: svg(
+        `<path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/>`,
+      ),
+    },
   },
+  icon: null,
   onClick: noop,
 };
 
@@ -38,17 +44,42 @@ const TILES: ReadonlyArray<TileProps> = [
   {
     ...BASE,
     name: "Design system",
-    tile: {
-      version: 1,
-      kind: "art",
-      color: "#e0b020",
-      source: SOURCE,
-      image: svg(
-        `<circle cx="8" cy="8" r="6" fill="#e5484d"/><circle cx="16" cy="8" r="6" fill="#30a46c"/><circle cx="12" cy="16" r="6" fill="#3e63dd"/>`,
-      ),
+    drawn: {
+      monogram: "DS",
+      tile: {
+        version: 1,
+        kind: "art",
+        color: "#e0b020",
+        fill: "#3f3f46",
+        source: SOURCE,
+        image: svg(
+          `<circle cx="8" cy="8" r="6" fill="#e5484d"/><circle cx="16" cy="8" r="6" fill="#30a46c"/><circle cx="12" cy="16" r="6" fill="#3e63dd"/>`,
+        ),
+      },
     },
   },
-  { ...BASE, name: "Release notes", tile: { kind: "monogram", color: "#6a7fd8" } },
+  {
+    ...BASE,
+    name: "Release notes",
+    drawn: { monogram: "RN", tile: { kind: "monogram", color: "#6a7fd8" } },
+  },
+  {
+    ...BASE,
+    name: "Rockets",
+    drawn: null,
+    icon: (
+      <ProjectFavicon
+        className="size-full"
+        project={{
+          environmentId: EnvironmentId.make("story"),
+          workspaceRoot: "/rockets",
+          title: "Rockets",
+          faviconPath: null,
+          projectIcon: { kind: "lucide", name: "rocket", color: "orange" },
+        }}
+      />
+    ),
+  },
 ];
 
 const meta = {
@@ -69,10 +100,11 @@ export const Playground: Story = {
   ),
 };
 
-/** A row of the Threads profile's tiles: a glyph, artwork, initials, then More. */
+/** A row of the Threads profile's tiles: a glyph, artwork on a picked colour,
+    initials, a picked icon, then More. */
 export const Row: Story = {
   render: () => (
-    <div className="grid w-60 grid-cols-4 gap-1.5">
+    <div className="grid w-72 grid-cols-5 gap-1.5">
       {TILES.map((tile) => (
         <FolderTileView key={tile.name} {...tile} />
       ))}

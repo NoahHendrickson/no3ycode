@@ -27,16 +27,19 @@ export const SPRINT_HEADER_TILE_HEIGHT = 20;
 
 type TiledSprint = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
 
+/** The read of a sprint's `icon.json`, which every change to the tile refreshes. */
+export function sprintTileFileAtom(sprint: Omit<TiledSprint, "title">) {
+  return sprint.worktreePath === null
+    ? SPRINT_TILE_NO_FILE
+    : projectEnvironment.readFile({
+        environmentId: sprint.environmentId,
+        input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
+      });
+}
+
 /** The sprint's tile as `icon.json` has it, else its monogram. */
 export function useSprintTileDrawn(sprint: TiledSprint): SprintTileDrawn {
-  const result = useAtomValue(
-    sprint.worktreePath === null
-      ? SPRINT_TILE_NO_FILE
-      : projectEnvironment.readFile({
-          environmentId: sprint.environmentId,
-          input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
-        }),
-  );
+  const result = useAtomValue(sprintTileFileAtom(sprint));
   return sprintTileToDraw(
     AsyncResult.getOrElse(result, () => null),
     sprint.title,

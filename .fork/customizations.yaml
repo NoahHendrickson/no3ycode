@@ -12104,7 +12104,12 @@
     a listed project, even one that is pinned or waiting on the owner (owner's choice: "hide them
     all"). Nothing is archived, moved or closed, and an open project or thread stays open. In the
     Projects section's place are the folder tiles: one per folder, no label, a coloured icon on a
-    faint tile with a plus cut into its top-right corner, pinned folders first and then by last
+    faint tile with a plus cut into its top-right corner. The icon is what Settings › Folders set up
+    (owner, 2026-12-22: "these tiles should use the tiles from the folder stuff we set up"): an
+    emoji, symbol or letters picked for the folder, as that page draws them; else the first
+    customised tile (colour, art or size) among the folder's projects, those on the folder's own
+    machine first and then oldest first; else the tile made from the folder's favicon. Initials
+    are only for a folder with no icon, and a change in Settings shows at once. Pinned folders come first and then by last
     message, with a More cell that opens the rest. The same menu's submenus set the tile size (small, medium,
     large) and how many rows show before More (one, two, three, all), medium and two by default;
     the menu and its submenus are solid, not glass (owner: "this menu shouldn't be translucent", data-fork-solid-popup); a narrow sidebar puts fewer across. A tile starts a new agent through the
@@ -12118,6 +12123,7 @@
     - apps/web/src/custom/sidebarProfile/folderTileSettings.ts
     - apps/web/src/custom/sidebarProfile/folderTiles.logic.ts
     - apps/web/src/custom/sidebarProfile/FolderTiles.tsx
+    - apps/web/src/custom/sidebarProfile/folderTileDrawn.ts
     - apps/web/src/custom/sidebarProfile/sidebarProfile.browser.test.tsx
     - apps/web/src/custom/sprints/repositoryTileAtom.ts
     - apps/web/src/__fork_guards__/forkSidebarProfiles.test.ts

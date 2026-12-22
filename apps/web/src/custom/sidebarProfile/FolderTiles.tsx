@@ -4,19 +4,18 @@
  * per folder, each a "new agent here" button with a plus cut into its corner.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { sprintMonogramTile, type SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
-import { projectMonogram } from "@t3tools/shared/projectMonogram";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 
+import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { observeResize } from "~/lib/observeResize";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import { ChevronUpIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
+import { useFolderProjects } from "../folderIcons/folderProjects";
+import { ChevronUpIcon, FolderIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SidebarChromeGroup } from "../SidebarChromeButton";
 import { sidebarV2SectionLead } from "../sidebarV2CardAlignment";
-import { repositoryTileAtom } from "../sprints/repositoryTileAtom";
 import { SprintTileMark } from "../sprints/SprintTile";
 import {
   FOLDER_TILE_GAP,
@@ -25,6 +24,7 @@ import {
   orderFolderTiles,
   visibleFolderTiles,
 } from "./folderTiles.logic";
+import { type FolderTileDrawn, folderTileAtom, folderTileSource } from "./folderTileDrawn";
 import { type FolderTileSize, useFolderTileRows, useFolderTileSize } from "./folderTileSettings";
 
 /** How far the plus reaches past the tile's corner, and the clear gap cut around it. */
@@ -83,13 +83,16 @@ function FolderGridButton(props: {
   );
 }
 
-/** One folder's tile as drawn. */
+/** One folder's tile as drawn: its tile, or its bare icon when it has none. */
 export function FolderTileView(props: {
   readonly name: string;
   readonly size: FolderTileSize;
-  readonly tile: SprintTileDrawn;
+  readonly drawn: FolderTileDrawn | null;
+  readonly icon: ReactNode;
   readonly onClick: () => void;
 }) {
+  const { drawn } = props;
+  const { mark } = FOLDER_TILES[props.size];
   return (
     <FolderGridButton
       label={`New agent in ${props.name}`}
@@ -97,11 +100,13 @@ export function FolderTileView(props: {
       plus
       onClick={props.onClick}
     >
-      <SprintTileMark
-        tile={props.tile}
-        monogram={projectMonogram(props.name)}
-        size={FOLDER_TILES[props.size].mark}
-      />
+      {drawn === null ? (
+        <span className="flex" style={{ width: mark, height: mark }}>
+          {props.icon}
+        </span>
+      ) : (
+        <SprintTileMark tile={drawn.tile} monogram={drawn.monogram} size={mark} />
+      )}
     </FolderGridButton>
   );
 }
@@ -131,29 +136,18 @@ export function FolderTilesToggle(props: {
 
 function FolderTile(props: {
   readonly folder: SidebarProjectSnapshot;
+  readonly projects: ReadonlyArray<EnvironmentThreadShell>;
   readonly size: FolderTileSize;
   readonly onStart: (projectKey: string) => void;
 }) {
   const { folder } = props;
-  // An icon picked in the folder's settings is not artwork: like a project's tile, it draws initials.
-  const artwork = useAtomValue(
-    repositoryTileAtom(
-      folder.projectIcon == null
-        ? {
-            environmentId: folder.environmentId,
-            id: folder.id,
-            cwd: folder.workspaceRoot,
-            faviconPath: folder.faviconPath,
-            markKind: undefined,
-          }
-        : null,
-    ),
-  );
+  const drawn = useAtomValue(folderTileAtom(folderTileSource(folder, props.projects)));
   return (
     <FolderTileView
       name={folder.displayName}
       size={props.size}
-      tile={AsyncResult.getOrElse(artwork, () => null) ?? sprintMonogramTile(folder.displayName)}
+      drawn={drawn}
+      icon={<ProjectFavicon project={folder} className="size-full" fallbackIcon={FolderIcon} />}
       onClick={() => props.onStart(folder.projectKey)}
     />
   );
@@ -167,6 +161,7 @@ export function FolderTiles(props: {
 }) {
   const [expanded, setExpanded] = useState(false);
   const folders = orderFolderTiles(props.groups, props.threads);
+  const projectsIn = useFolderProjects();
   const [size] = useFolderTileSize();
   const [rows] = useFolderTileRows();
   const [appliedRows, setAppliedRows] = useState(rows);
@@ -198,7 +193,12 @@ export function FolderTiles(props: {
       >
         {shown.map((folder) => (
           <li key={folder.projectKey} className="flex min-w-0">
-            <FolderTile folder={folder} size={size} onStart={props.onStart} />
+            <FolderTile
+              folder={folder}
+              projects={projectsIn(folder.memberProjects)}
+              size={size}
+              onStart={props.onStart}
+            />
           </li>
         ))}
         {toggle ? (

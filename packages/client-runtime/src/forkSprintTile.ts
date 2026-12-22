@@ -50,6 +50,11 @@ export const SprintTileChoices = Schema.Struct({
 });
 export type SprintTileChoices = typeof SprintTileChoices.Type;
 
+/** Whether the owner picked anything for a tile, or it is all automatic. */
+export function hasSprintTileChoices(tile: SprintTileChoices): boolean {
+  return tile.fill !== undefined || tile.markKind !== undefined || tile.markScale !== undefined;
+}
+
 /** A tile made from a favicon: `glyph` is a one-colour favicon as a white mark, `art` the
     favicon as it is. */
 const FaviconTile = Schema.Struct({
