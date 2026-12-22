@@ -10,13 +10,15 @@ import {
 } from "~/components/ui/select";
 
 export function ForkChoiceSelect<T extends string>(props: {
-  readonly value: T;
+  readonly value: T | null;
   readonly options: readonly T[];
   readonly labels: Readonly<Record<T, string>>;
   readonly onChange: (value: T) => void;
   readonly ariaLabel: string;
+  /** Shown while `value` is null: no option describes the current state. */
+  readonly emptyLabel?: string;
 }) {
-  const { value, options, labels, onChange, ariaLabel } = props;
+  const { value, options, labels, onChange, ariaLabel, emptyLabel } = props;
   return (
     <Select
       value={value}
@@ -26,7 +28,7 @@ export function ForkChoiceSelect<T extends string>(props: {
       }}
     >
       <SelectTrigger className="w-full sm:w-44" aria-label={ariaLabel}>
-        <SelectValue>{labels[value]}</SelectValue>
+        <SelectValue>{value === null ? emptyLabel : labels[value]}</SelectValue>
       </SelectTrigger>
       <SelectPopup align="end" alignItemWithTrigger={false}>
         {options.map((option) => (

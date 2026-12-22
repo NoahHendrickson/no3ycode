@@ -6,11 +6,14 @@
  * `from "lucide-react"` and renders Hugeicons instead: one additive file plus
  * two low-churn config edits, not a rewrite of every hot component.
  *
- * Each row names its policy: `stroke` never fills, `themed` fills under the
- * fork palettes (forkPaletteFillsIcons), `fill` always fills. The free set
+ * Each row names its policy: `stroke` never fills, `themed` follows the icon
+ * style picked in Appearance (forkIconStyle.ts; unpicked, it fills under the
+ * fork palettes), `styled` follows it too but fills under every theme until
+ * one is picked. The free set
  * ships outlines only, so the fill is derived (hugeiconsFill.ts); a guard
- * checks that every `themed` and `fill` row can actually fill. A caller can pin
- * a glyph with `weight="stroke"` or `weight="fill"`.
+ * checks that every `themed` and `styled` row can actually fill. A caller can pin
+ * a glyph with `weight="stroke"` or `weight="fill"`; a pinned fill stays under
+ * the Outline style, so pin one only where the fill means something (pinned).
  *
  * Adding an icon: if an upstream sync introduces a lucide import this module
  * does not export, the build fails naming that icon. Add a line to the table.
@@ -29,11 +32,8 @@ import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import type { FC, ReactElement, SVGProps } from "react";
 import { createElement, useId } from "react";
 
-import { forkPaletteFillsIcons, useActiveForkPalette } from "../forkActivePalette";
+import { type ForkIconFill, useForkIconFills } from "../forkIconStyle";
 import { GLYPH_STROKE, glyphDrawing, type IconSvgElement } from "./hugeiconsFill";
-
-/** `stroke` never fills, `themed` fills under the fork palettes, `fill` always fills. */
-type FillPolicy = "stroke" | "themed" | "fill";
 
 /** A caller pins a glyph to its outline or its fill. */
 export type IconWeight = "stroke" | "fill";
@@ -173,15 +173,15 @@ export function HugeGlyph({
 function icon(
   lucideName: string,
   data: IconSvgElement,
-  policy: FillPolicy,
+  policy: ForkIconFill,
   filledData?: IconSvgElement,
 ): LucideIcon {
   const lucideClasses = withPascalKebabClass(`lucide lucide-${lucideName}`, lucideName);
   const Wrapped: LucideIcon =
-    policy === "themed"
+    policy !== "stroke"
       ? ({ weight, className, ...props }) => {
-          const themed = forkPaletteFillsIcons(useActiveForkPalette());
-          const filled = weight ? weight === "fill" : themed;
+          const fills = useForkIconFills(policy);
+          const filled = weight ? weight === "fill" : fills;
           return (
             <HugeGlyph
               {...props}
@@ -192,7 +192,7 @@ function icon(
           );
         }
       : ({ weight, className, ...props }) => {
-          const filled = weight ? weight === "fill" : policy === "fill";
+          const filled = weight === "fill";
           return (
             <HugeGlyph
               {...props}
@@ -625,6 +625,8 @@ export const EllipsisVerticalIcon = icon("ellipsis-vertical", Hg.EllipsisVertica
 
 export const ScaleIcon = icon("scale", Hg.ScaleIcon, "themed");
 export const MicIcon = icon("mic", Hg.MicIcon, "themed");
+/** The composer's mic. Not named `*Icon`, which would list it in the project icon picker. */
+export const DictationMicGlyph = icon("mic", Hg.MicIcon, "styled");
 export const MicOffIcon = icon("mic-off", Hg.MicOffIcon, "stroke");
 export const KeyRoundIcon = icon("key-round", Hg.KeyRoundIcon, "themed");
 export const LanguagesIcon = icon("languages", Hg.LanguagesIcon, "stroke");
