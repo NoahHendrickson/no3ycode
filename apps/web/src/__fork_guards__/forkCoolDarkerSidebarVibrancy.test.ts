@@ -1021,6 +1021,19 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
           /background-color:\s*var\(--background\)/u.test(rule.body),
       ),
     ).toBe(true);
+    // The project chat's own border is on its solid fill, where the same white reads darker than
+    // the sidebar's edge does on glass.
+    const sidebarEdge = liquidGlassRules.find(
+      (rule) =>
+        /border-color:\s*var\(--fork-liquid-glass-edge\)/u.test(rule.body) &&
+        rule.selector.includes('[data-slot="sidebar-container"]'),
+    );
+    const projectChatEdge = panelGlassRules.find((rule) =>
+      rule.selector.includes('> [data-preview-panel-side="left"]'),
+    );
+    expect(sidebarEdge).toBeDefined();
+    expect(projectChatEdge?.body).toMatch(/border-color:\s*transparent/u);
+    expect(projectChatEdge?.body).toMatch(/box-shadow:\s*1px 0 0 var\(--fork-liquid-glass-edge\)/u);
     expect(desktopHandlers).toContain("setForkSidebarLiquidGlassFrame");
     expect(desktopPreload).toContain("sidebarLiquidGlass:");
   });
