@@ -108,6 +108,9 @@ import {
 /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
 import { useForkWorkingMarkPick } from "../../custom/forkWorkingMark";
 /* fork:end fork-working-mark */
+/* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+import { useForkIconStylePick } from "../../custom/forkIconStyle";
+/* fork:end fork-icon-style */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import { NoeyLessZenRow, useNoeyLessZen } from "../../custom/noeyLessZen";
 /* fork:end fork-quiet-live-turn */
@@ -618,6 +621,10 @@ export function useSettingsRestore(onRestored?: () => void) {
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
   const workingMarkChanged = workingMarkPick !== null;
   /* fork:end fork-working-mark */
+  /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+  const [iconStylePick, setIconStyle] = useForkIconStylePick();
+  const iconStyleChanged = iconStylePick !== null;
+  /* fork:end fork-icon-style */
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
   const [noeyLessZen, setNoeyLessZen] = useNoeyLessZen();
   /* fork:end fork-quiet-live-turn */
@@ -654,6 +661,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
     ...(workingMarkChanged ? ["Working indicator"] : []),
     /* fork:end fork-working-mark */
+    /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+    ...(iconStyleChanged ? ["Icon style"] : []),
+    /* fork:end fork-icon-style */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     ...(noeyLessZen ? ["NoeyLessZen"] : []),
     /* fork:end fork-quiet-live-turn */
@@ -857,6 +867,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     /* fork:begin fork-working-mark — see .fork/customizations.yaml#fork-working-mark */
     if (workingMarkChanged) setWorkingMark(null);
     /* fork:end fork-working-mark */
+    /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
+    if (iconStyleChanged) setIconStyle(null);
+    /* fork:end fork-icon-style */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     if (noeyLessZen) setNoeyLessZen(false);
     /* fork:end fork-quiet-live-turn */

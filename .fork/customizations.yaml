@@ -59,9 +59,9 @@
     Implement takes the slot settles on the spot. In a split, the pane
     without window input binds upstream's mod+shift+d only while its form
     has focus.
-    The mic is a filled-glyph ghost just left of the send slot; the send
-    slot always shows send while idle. Dictation is off
-    while a send is in flight, Implement/Refine holds the slot, the draft is
+    The mic is a ghost just left of the send slot, filled unless the Outline
+    icon style is picked (fork-icon-style); the send slot always shows send
+    while idle. Dictation is off while a send is in flight, Implement/Refine holds the slot, the draft is
     locked to a project pick, or a question has no slot for the controls (a
     choice-only question, or any question on a compact viewport, where
     Next/Submit sit in a strip below the editor). A typed-answer question is
@@ -854,12 +854,13 @@
     "lucide-react" verbatim, so upstream can add, move, or delete icon usage
     freely and this fork inherits it. Under any fork palette the shim draws a
     filled weight in place of duotone (custom/forkActivePalette.ts
-    forkPaletteFillsIcons); upstream and imported themes keep the stroke. The
+    forkPaletteFillsIcons); upstream and imported themes keep the stroke,
+    until the owner picks an icon style (fork-icon-style). The
     free set has no filled style, so custom/icons/hugeiconsFill.ts derives one:
     each closed contour no larger one contains fills, detail wholly inside it
     is cut out through a mask, and parts reaching outside stay stroked. Each
-    table row names its policy (stroke, themed, fill); a guard checks that
-    every themed and fill row can actually fill, so the table, not the
+    table row names its policy (stroke, themed, styled); a guard checks that
+    every themed and styled row can actually fill, so the table, not the
     heuristic, says which glyphs fill. The shared stroke attributes sit on the
     <svg>, so a caller's stroke props reach the glyph. The blocked-on-you
     statuses share one hand-built mark at the design's 9.75px: Progress03
@@ -3984,8 +3985,10 @@
     Glass. A started thread's compact row is 6px on every side with 2px between
     the actions and the prompt, so its one-line surface is 44px and attach and
     send sit 8px from every edge (kit Composer set 56:429, Type=Thread). The permissions chip is icon-only (the
-    mode's runtimeModeConfig icon, upstream's own; Full access draws the
-    hand-drawn ShieldOffFilledIcon), its name in the tooltip and aria-label.
+    mode's runtimeModeConfig icon, upstream's own; Full access draws
+    FullAccessShieldIcon: the hand-drawn filled shield, or upstream's under
+    the Outline icon style, fork-icon-style), its name in the tooltip and
+    aria-label.
     Typed text defaults to 16px (text-base, so it still follows the interface
     size; a separate prompt size in Settings → Typography still wins:
     appearanceFonts.ts). The prompt wrapper owns the single scrollport at every
@@ -5742,6 +5745,35 @@
     - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2Helix.test.ts
+
+- id: fork-icon-style
+  intent: >
+    Settings → Appearance → Theme → Icon style draws the app's icons Filled or
+    Outline, live and device-local (localStorage, custom/forkIconStyle.ts).
+    Until one is picked nothing changes: fork palettes fill, upstream and
+    imported themes outline, bar the three `styled` fills below, which fill
+    under every theme (so the row reads "Theme default" there). A pick wins
+    under every theme, and Restore defaults clears it. Only fills that are style follow it: the icon table's
+    themed rows, the worktree mark's wash, the dictation mic and the composer's
+    Full access shield. Fills that carry meaning stay in both styles: pinned
+    and docked marks, the model picker's pinned rows, favourite stars, Fast
+    bolts, the blocked-on-you half circle, stop and play controls, the
+    background-work layers, and the panel toggles' halves (without them the
+    right panel's toggle is the same drawing as Dock to right).
+    The store must not import anything that reaches the icon shim.
+  tier: 4
+  files:
+    - apps/web/src/custom/forkIconStyle.ts
+    # The store it shares with fork-working-mark.
+    - apps/web/src/custom/forkDevicePick.ts
+  shadows: []
+  watch:
+    # Fenced imports, state, the Theme row and the restore-defaults entry.
+    - apps/web/src/components/settings/SettingsPanels.tsx
+    - apps/web/src/components/settings/AppearanceSettingsPanel.tsx
+  verify:
+    - apps/web/src/__fork_guards__/lucideIconShim.test.ts
+    - apps/web/src/__fork_guards__/forkLocalDictation.test.ts
 
 - id: mobile-current-checkout-branch
   intent: >

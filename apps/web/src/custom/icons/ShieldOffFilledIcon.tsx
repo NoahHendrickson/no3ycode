@@ -5,6 +5,18 @@
  */
 import type { SVGProps } from "react";
 
+import { useForkIconFills } from "../forkIconStyle";
+import { ShieldOffIcon } from "./lucide-hugeicons";
+
+/** Full access's shield in the picked icon style. */
+export function FullAccessShieldIcon(props: SVGProps<SVGSVGElement>) {
+  return useForkIconFills("styled") ? (
+    <ShieldOffFilledIcon {...props} />
+  ) : (
+    <ShieldOffIcon {...props} />
+  );
+}
+
 export function ShieldOffFilledIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
