@@ -1028,9 +1028,17 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
         /border-color:\s*var\(--fork-liquid-glass-edge\)/u.test(rule.body) &&
         rule.selector.includes('[data-slot="sidebar-container"]'),
     );
-    const projectChatEdge = panelGlassRules.find((rule) =>
-      rule.selector.includes('> [data-preview-panel-side="left"]'),
+    // Only beside a thread on glass: another panel can hold the glass while the thread is solid.
+    const projectChatEdge = liquidGlassRules.find((rule) =>
+      rule.selector.includes(
+        '[data-chat-column][data-fork-panel-liquid-glass] + [data-preview-panel-side="left"]',
+      ),
     );
+    expect(
+      liquidGlassRules.some((rule) =>
+        rule.body.includes("--fork-liquid-glass-edge: var(--fork-white-16)"),
+      ),
+    ).toBe(true);
     expect(sidebarEdge).toBeDefined();
     expect(projectChatEdge?.body).toMatch(/border-color:\s*transparent/u);
     expect(projectChatEdge?.body).toMatch(/box-shadow:\s*1px 0 0 var\(--fork-liquid-glass-edge\)/u);

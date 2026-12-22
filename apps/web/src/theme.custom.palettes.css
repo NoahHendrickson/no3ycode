@@ -2093,7 +2093,7 @@
 
   /* The project chat beside an opened thread: its own border sits on its solid fill, where the
      edge would read darker, so the line is drawn 1px over, on the thread's glass. */
-  & [data-fork-panel-liquid-glass-behind] > [data-preview-panel-side="left"] {
+  & [data-chat-column][data-fork-panel-liquid-glass] + [data-preview-panel-side="left"] {
     border-color: transparent;
     box-shadow: 1px 0 0 var(--fork-liquid-glass-edge);
   }
