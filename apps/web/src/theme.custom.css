@@ -3010,6 +3010,8 @@
   & .dropdown-glass[data-fork-solid-popup] {
     /* design-lint-disable-next-line C3 -- the dropdown-glass utility sets it on this same element */
     --fork-popup-fill: var(--dropdown-glass-surface);
+    /* Whole-window Glass (theme.custom.palettes.css) paints popups from its stage tint instead. */
+    --fork-glass-stage: var(--dropdown-glass-surface);
   }
 
   /* Upstream transitions every property, which slid the popup cutout's mask

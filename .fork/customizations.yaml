@@ -4910,8 +4910,8 @@
     header's menu, the Usage overlay and the Dictate tooltip are on it by
     their slot, not a stamp. Dialogs (dialog-glass) are solid on their own
     fill in every theme, and popups opened from a dialog or sheet are solid on
-    --popover (owner, 2026-12-07), as is the theme editor's color picker, and any popup marked data-fork-solid-popup; only whole-window vibrancy keeps its
-    material for both. Under Glass (theme.custom.palettes.css) the
+    --popover (owner, 2026-12-07), as is the theme editor's color picker; only whole-window vibrancy keeps its
+    material for both. A popup marked data-fork-solid-popup is solid in every mode, that one included. Under Glass (theme.custom.palettes.css) the
     popups are off the utility clear and wear the composer control row's
     recipe — the vessel wash (--fork-composer-vessel-bg, 6% white under
     Glass) over the stage's floor tint — straight on the native material, because fork-glass-popup-cutout masks the page out
