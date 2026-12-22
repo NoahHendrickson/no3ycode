@@ -799,9 +799,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const holdsControl = props.checklist ? isSelected : isActive;
     // Not on other rows in search results (a pick there refocuses the search field), on rows
     // that cannot be picked, or on touch, where a control shown only on hover is a hidden target.
+    // A checklist sets effort before a tick, so it keeps them in search and at rest on touch.
     const showsRowControl =
       props.renderRowControl !== undefined &&
-      (holdsControl || ((!isSearching || props.checklist) && !disabledReason && !coarsePointer));
+      (holdsControl || (!disabledReason && (props.checklist || (!isSearching && !coarsePointer))));
     // Upstream retired its driver-keyed glyph table; the instance icon carries
     // the ACP registry art and accent the row's provider actually has.
     const providerEntry = showProvider ? entryByInstanceId.get(model.instanceId) : undefined;
@@ -903,7 +904,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           {showsRowControl && props.renderRowControl ? (
             // Hidden when the host renders nothing for this row, so the trailing gap holds.
             <span
-              className={cn("flex empty:hidden", !holdsControl && HOVER_REVEAL_CLASS)}
+              className={cn(
+                "flex empty:hidden",
+                !holdsControl && HOVER_REVEAL_CLASS,
+                "pointer-coarse:opacity-100",
+              )}
               data-model-row-control=""
             >
               <RowControlSlot
