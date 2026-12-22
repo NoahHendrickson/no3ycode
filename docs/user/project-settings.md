@@ -21,6 +21,14 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 ## Project icons and multi-repo projects
 
 - **Icons**: In **Settings → Projects**, set an icon, emoji, monogram, or image (applies across checkouts). Without one, T3 Code generates a two-character monogram (or single CJK character) from the project name.
+
+<!-- fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons -->
+
+- **Which folders have their own icon**: On web and desktop, open **Settings → Folders** with no folder picked. Each folder shows its icon, a **Custom** label if you chose it, and where the icon comes from. **File not found** means the image you chose was moved or deleted, so the automatic icon is showing.
+- **Project tiles**: Open a folder there to see the tiles of the projects based in it. **Change tile** sets a tile's colour and art, and the reset arrow makes it automatic again.
+
+<!-- fork:end fork-folder-icons -->
+
 - **Multiple repositories**: See [Projects with several repositories](./multi-repo-projects.md).
 
 ## Worktree settings

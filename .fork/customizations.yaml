@@ -12096,6 +12096,35 @@
   verify:
     - apps/web/src/__fork_guards__/forkSprintTiles.test.ts
 
+- id: fork-folder-icons
+  intent: >
+    Settings › Folders keeps track of folder icons (owner, 2026-12-21). With no folder picked, "Your
+    folders" lists each folder with its icon, a Custom badge when the owner chose it, where the icon
+    comes from (the file's path, the icon's name, "Emoji" since the emoji is drawn beside it, the
+    file found in the folder, or initials), and the tiles of the projects (sprints in code) based in it; a click opens the folder. It says "File
+    not found" when a chosen file is gone, since the server then falls back to the automatic icon
+    without a word. A folder's own page shows a larger preview with a Custom or Automatic badge, and
+    a Project tiles section whose Change tile opens the header's own tile picker (fork-sprint-tiles),
+    with a reset to automatic. Changing a folder's icon remakes its projects' tiles at once, keeping
+    the owner's picks. Looking at either page writes nothing. Coordinators' tiles are not listed.
+    Web and desktop only.
+  tier: 4
+  files:
+    - apps/web/src/custom/folderIcons/folderIcon.tsx
+    - apps/web/src/custom/folderIcons/folderProjects.ts
+    - apps/web/src/custom/folderIcons/FolderIconList.tsx
+    - apps/web/src/custom/folderIcons/FolderProjectTiles.tsx
+    - apps/web/src/__fork_guards__/forkFolderIcons.test.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/settings/ProjectSettingsPanel.tsx
+    - apps/web/src/components/settings/ProjectsSettings.tsx
+    - apps/web/src/custom/sprints/SprintTilePicker.tsx
+    - apps/web/src/custom/sprints/sprintTileMaker.ts
+    - docs/user/project-settings.md
+  verify:
+    - apps/web/src/__fork_guards__/forkFolderIcons.test.ts
+
 - id: no3y-projects-grid
   intent: >
     The iPhone Home's Projects can show as a grid of tiles, matching the Mac's fork-sprints-grid

@@ -31,7 +31,7 @@ import { projectEnvironment } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
 import { environmentSession, useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { SprintTilePicker } from "../sprints/SprintTilePicker";
+import { SprintTilePicker, useTileSaver } from "../sprints/SprintTilePicker";
 import { SprintTileMark } from "../sprints/SprintTile";
 import { repositoryTile, setCoordinatorTileChoices } from "../sprints/sprintTileMaker";
 
@@ -141,15 +141,16 @@ export function CoordinatorHeaderTile({ thread }: { readonly thread: Coordinator
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const phase = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
   const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
-  const save =
+  const saver = useTileSaver(
     !cwd || !canWrite || !canOperate || phase !== "connected"
       ? null
       : async (patch: SprintTileChoices) => {
           const scratch = await openScratch({ environmentId, input: {} });
           if (scratch._tag !== "Success") throw new Error("Could not open scratch storage.");
           await setCoordinatorTileChoices(registry, { environmentId, cwd }, thread.id, patch);
-        };
-  return <SprintTilePicker tile={tile} monogram={monogram} onChange={save} />;
+        },
+  );
+  return <SprintTilePicker tile={tile} monogram={monogram} saver={saver} />;
 }
 
 export function CoordinatorTile(props: {

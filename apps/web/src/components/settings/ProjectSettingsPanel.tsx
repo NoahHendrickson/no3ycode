@@ -69,6 +69,15 @@ import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";
+/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+import {
+  CustomIconBadge,
+  hasCustomFolderIcon,
+  useFolderIconSource,
+} from "~/custom/folderIcons/folderIcon";
+import { FolderProjectTiles } from "~/custom/folderIcons/FolderProjectTiles";
+import { useRemakeFolderTiles } from "~/custom/folderIcons/folderProjects";
+/* fork:end fork-folder-icons */
 
 const ProjectIconPickerDialog = lazy(() =>
   import("./ProjectIconPickerDialog").then((module) => ({
@@ -293,7 +302,10 @@ function ProjectDetail({
   });
   const projectNameEditedRef = useRef(false);
 
-  const faviconPath = group.faviconPath ?? null;
+  /* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+  const iconSource = useFolderIconSource(group);
+  const remakeFolderTiles = useRemakeFolderTiles();
+  /* fork:end fork-folder-icons */
   const projectIcon = group.projectIcon ?? null;
   const pickProjectFavicon =
     typeof window !== "undefined" &&
@@ -339,7 +351,9 @@ function ProjectDetail({
     if (savingFaviconRef.current) return;
     savingFaviconRef.current = true;
     setIsSavingFavicon(true);
-    await updateAllMembers(input, gt`Failed to update project icon`);
+    /* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+    const result = await updateAllMembers(input, gt`Failed to update project icon`);
+    /* fork:end fork-folder-icons */
     for (const member of group.memberProjects) {
       const update = typeof input === "function" ? input(member) : input;
       if (update.faviconPath === undefined || update.projectIcon) continue;
@@ -349,6 +363,14 @@ function ProjectDetail({
         faviconPath: update.faviconPath,
       });
     }
+    /* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+    // Not waited for: each tile's changes take turns, so a later icon's tile still lands last.
+    if (result._tag === "Success") {
+      void remakeFolderTiles(group.memberProjects, (member) =>
+        typeof input === "function" ? input(member) : input,
+      );
+    }
+    /* fork:end fork-folder-icons */
     savingFaviconRef.current = false;
     setIsSavingFavicon(false);
   };
@@ -610,16 +632,15 @@ function ProjectDetail({
             }
           />
           <SettingsRow
-            title={gt`Project icon`}
-            description={
-              projectIcon?.kind === "lucide"
-                ? `${projectIcon.name} · ${projectIcon.color}`
-                : projectIcon?.kind === "monogram"
-                  ? `${projectIcon.text} · ${projectIcon.color}`
-                  : projectIcon?.kind === "emoji"
-                    ? projectIcon.emoji
-                    : (faviconPath ?? gt`Automatic`)
+            /* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+            title={
+              <span className="flex items-center gap-2">
+                {gt`Project icon`}
+                <CustomIconBadge custom={hasCustomFolderIcon(group)} />
+              </span>
             }
+            description={<span className="wrap-anywhere">{iconSource}</span>}
+            /* fork:end fork-folder-icons */
             resetAction={
               group.memberProjects.some((member) => !hasDefaultProjectIcon(member)) ? (
                 <SettingResetButton
@@ -631,7 +652,9 @@ function ProjectDetail({
             }
             control={
               <div className="flex items-center gap-2">
-                <ProjectFavicon project={group} className="size-6" />
+                {/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */}
+                <ProjectFavicon project={group} className="mr-1 size-10" />
+                {/* fork:end fork-folder-icons */}
                 <Button
                   size="sm"
                   variant="outline"
@@ -704,6 +727,9 @@ function ProjectDetail({
             </>
           ) : null}
         </SettingsSection>
+        {/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */}
+        <FolderProjectTiles folder={group} />
+        {/* fork:end fork-folder-icons */}
         <ProjectDefaultsSettings category="project" />
         <ProjectActionsSettings />
         <ProjectRepositoriesSettings members={group.memberProjects} />
