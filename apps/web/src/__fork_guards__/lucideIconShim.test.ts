@@ -151,11 +151,11 @@ describe("fork guard: phosphor-duotone-icons", () => {
     expect(shim).toContain("XCircleIcon = CircleXIcon");
   });
 
-  it("fills every themed and fill row the table names, and only those", () => {
+  it("fills every themed and styled row the table names, and only those", () => {
     // The table is the source of truth for which glyphs fill: a row the derivation cannot fill
     // must say "stroke", or it would quietly draw stroked under the fork palettes.
     const rows = [
-      ...read(SHIM_PATH).matchAll(/icon\(\s*"([^"]+)",\s*Hg\.(\w+),\s*"(stroke|themed|fill)"/gu),
+      ...read(SHIM_PATH).matchAll(/icon\(\s*"([^"]+)",\s*Hg\.(\w+),\s*"(stroke|themed|styled)"/gu),
     ];
     expect(rows.length).toBeGreaterThan(250);
     const glyphs = Hg as unknown as Record<string, IconSvgElement>;
@@ -168,14 +168,14 @@ describe("fork guard: phosphor-duotone-icons", () => {
   it("fills under every fork palette and keeps the stroke under upstream themes until a style is picked", () => {
     for (const palette of FORK_PALETTES) expect(forkIconFills(null, "themed", palette)).toBe(true);
     expect(forkIconFills(null, "themed", null)).toBe(false);
-    expect(forkIconFills(null, "fill", null)).toBe(true);
+    expect(forkIconFills(null, "styled", null)).toBe(true);
     for (const palette of [...FORK_PALETTES, null]) {
-      for (const policy of ["themed", "fill"] as const) {
+      for (const policy of ["themed", "styled"] as const) {
         expect(forkIconFills("filled", policy, palette)).toBe(true);
         expect(forkIconFills("outline", policy, palette)).toBe(false);
       }
     }
-    expect(read(SHIM_PATH)).toContain('useForkIconFills("themed")');
+    expect(read(SHIM_PATH)).toContain("useForkIconFills(policy)");
   });
 
   it("offers the icon style under Appearance and resets it with Restore defaults", () => {
@@ -183,14 +183,17 @@ describe("fork guard: phosphor-duotone-icons", () => {
     const panels = read("src/components/settings/SettingsPanels.tsx");
     expect(appearance).toContain('title="Icon style"');
     expect(panels).toContain('["Icon style"]');
-    expect(panels).toContain("setForkIconStyle(null)");
+    expect(panels).toContain("setIconStyle(null)");
   });
 
   it("drops every fill that is only style, and keeps the ones that mark a state", () => {
-    expect(read("src/custom/icons/WorktreeIcon.tsx")).toContain('useForkIconFills("fill")');
+    for (const icon of ["WorktreeIcon", "ShieldOffFilledIcon"]) {
+      expect(read(`src/custom/icons/${icon}.tsx`)).toContain('useForkIconFills("styled")');
+    }
     expect(read("src/components/chat/ComposerFooterControls.tsx")).toContain(
-      'props.runtimeMode === "full-access" && chipIconFills',
+      "FullAccessShieldIcon",
     );
+    expect(read(SHIM_PATH)).toMatch(/DictationMicGlyph = icon\([^)]*"styled"\)/u);
     expect(read("src/custom/ThreadRowActionCell.tsx")).toContain('<PinIcon weight="fill"');
   });
 

@@ -5,18 +5,10 @@
  * this, so nothing here may import a module that reaches the shim.
  */
 import * as Schema from "effect/Schema";
-import { useSyncExternalStore } from "react";
-
-import {
-  getLocalStorageItem,
-  removeLocalStorageItem,
-  setLocalStorageItem,
-} from "~/hooks/useLocalStorage";
 
 import { forkPaletteFillsIcons, useActiveForkPalette } from "./forkActivePalette";
+import { createForkDevicePick } from "./forkDevicePick";
 import type { ForkPalettePreference } from "./forkTheme";
-
-const STORAGE_KEY = "t3code:fork:icon-style:v1";
 
 export const FORK_ICON_STYLES = ["filled", "outline"] as const;
 export type ForkIconStyle = (typeof FORK_ICON_STYLES)[number];
@@ -26,78 +18,39 @@ export const FORK_ICON_STYLE_LABELS: Record<ForkIconStyle, string> = {
   outline: "Outline",
 };
 
-const ForkIconStyleSchema = Schema.Literals(FORK_ICON_STYLES);
+const iconStylePick = createForkDevicePick({
+  storageKey: "t3code:fork:icon-style:v1",
+  schema: Schema.Literals(FORK_ICON_STYLES),
+});
 
-// Every themed icon on screen reads this, so storage is decoded once per change and one window
-// listener serves them all.
-const listeners = new Set<() => void>();
-let snapshot: ForkIconStyle | null | undefined;
+export const useForkIconStylePick = iconStylePick.usePick;
 
-function getSnapshot(): ForkIconStyle | null {
-  if (snapshot === undefined) {
-    try {
-      snapshot = getLocalStorageItem(STORAGE_KEY, ForkIconStyleSchema);
-    } catch {
-      snapshot = null;
-    }
-  }
-  return snapshot;
-}
-
-function notify(): void {
-  snapshot = undefined;
-  for (const listener of listeners) listener();
-}
-
-function handleStorage(event: StorageEvent): void {
-  if (event.key === STORAGE_KEY || event.key === null) notify();
-}
-
-function subscribe(listener: () => void): () => void {
-  if (listeners.size === 0) {
-    // Another tab may have changed the pick while nothing here was listening.
-    snapshot = undefined;
-    window.addEventListener("storage", handleStorage);
-  }
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", handleStorage);
-  };
-}
-
-/** null clears the pick, so each icon draws its default again. */
-export function setForkIconStyle(style: ForkIconStyle | null): void {
-  try {
-    if (style === null) removeLocalStorageItem(STORAGE_KEY);
-    else setLocalStorageItem(STORAGE_KEY, style, ForkIconStyleSchema);
-  } catch (error) {
-    console.error("[fork-icon-style] Could not store the icon style.", error);
-  }
-  // Re-read rather than trusting `style`: a failed write must not show a choice
-  // that a reload would drop.
-  notify();
-}
-
-/** The stored pick, null while none is. */
-export function useForkIconStylePick(): ForkIconStyle | null {
-  return useSyncExternalStore(subscribe, getSnapshot, () => null);
-}
-
-/** Until a style is picked, `themed` fills under the fork palettes and `fill` under every theme. */
-type UnpickedFill = "themed" | "fill";
+/**
+ * When an icon fills. `stroke` never does. The other two follow the picked style and differ only
+ * until one is picked: `themed` then fills under the fork palettes, `styled` under every theme.
+ */
+export type ForkIconFill = "stroke" | "themed" | "styled";
 
 export function forkIconFills(
   pick: ForkIconStyle | null,
-  unpicked: UnpickedFill,
+  policy: ForkIconFill,
   palette: ForkPalettePreference,
 ): boolean {
+  if (policy === "stroke") return false;
   if (pick !== null) return pick === "filled";
-  return unpicked === "fill" || forkPaletteFillsIcons(palette);
+  return policy === "styled" || forkPaletteFillsIcons(palette);
 }
 
 /** Whether an icon whose fill is only style (not a pinned or selected state) draws it. */
-export function useForkIconFills(unpicked: UnpickedFill): boolean {
-  const pick = useForkIconStylePick();
-  return forkIconFills(pick, unpicked, useActiveForkPalette());
+export function useForkIconFills(policy: ForkIconFill): boolean {
+  const [pick] = useForkIconStylePick();
+  return forkIconFills(pick, policy, useActiveForkPalette());
+}
+
+/** The style on screen, null while an unpicked theme mixes outlines with `styled` fills. */
+export function useForkIconStyle(): ForkIconStyle | null {
+  const themed = useForkIconFills("themed");
+  const styled = useForkIconFills("styled");
+  if (themed !== styled) return null;
+  return themed ? "filled" : "outline";
 }

@@ -109,7 +109,7 @@ import {
 import { useForkWorkingMarkPick } from "../../custom/forkWorkingMark";
 /* fork:end fork-working-mark */
 /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
-import { setForkIconStyle, useForkIconStylePick } from "../../custom/forkIconStyle";
+import { useForkIconStylePick } from "../../custom/forkIconStyle";
 /* fork:end fork-icon-style */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import { NoeyLessZenRow, useNoeyLessZen } from "../../custom/noeyLessZen";
@@ -622,7 +622,8 @@ export function useSettingsRestore(onRestored?: () => void) {
   const workingMarkChanged = workingMarkPick !== null;
   /* fork:end fork-working-mark */
   /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
-  const iconStyleChanged = useForkIconStylePick() !== null;
+  const [iconStylePick, setIconStyle] = useForkIconStylePick();
+  const iconStyleChanged = iconStylePick !== null;
   /* fork:end fork-icon-style */
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
   const [noeyLessZen, setNoeyLessZen] = useNoeyLessZen();
@@ -867,7 +868,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     if (workingMarkChanged) setWorkingMark(null);
     /* fork:end fork-working-mark */
     /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
-    if (iconStyleChanged) setForkIconStyle(null);
+    if (iconStyleChanged) setIconStyle(null);
     /* fork:end fork-icon-style */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     if (noeyLessZen) setNoeyLessZen(false);

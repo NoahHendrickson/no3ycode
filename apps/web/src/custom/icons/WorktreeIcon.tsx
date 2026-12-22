@@ -22,7 +22,7 @@ import type { SVGProps } from "react";
 import { useForkIconFills } from "../forkIconStyle";
 
 export function WorktreeIcon(props: SVGProps<SVGSVGElement>) {
-  const washed = useForkIconFills("fill");
+  const washed = useForkIconFills("styled");
   return (
     <svg
       // Lucide's default size, as the icon shim keeps; a size class overrides it.

@@ -89,8 +89,7 @@ import {
 import {
   FORK_ICON_STYLE_LABELS,
   FORK_ICON_STYLES,
-  setForkIconStyle,
-  useForkIconFills,
+  useForkIconStyle,
   useForkIconStylePick,
 } from "../../custom/forkIconStyle";
 /* fork:end fork-icon-style */
@@ -187,8 +186,8 @@ export function AppearanceSettingsPanel() {
   const [workingMarkPick, setWorkingMark] = useForkWorkingMarkPick();
   /* fork:end fork-working-mark */
   /* fork:begin fork-icon-style — see .fork/customizations.yaml#fork-icon-style */
-  const iconStylePick = useForkIconStylePick();
-  const iconsFill = useForkIconFills("themed");
+  const iconStyle = useForkIconStyle();
+  const [iconStylePick, setIconStyle] = useForkIconStylePick();
   /* fork:end fork-icon-style */
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -396,16 +395,17 @@ export function AppearanceSettingsPanel() {
             iconStylePick !== null ? (
               <SettingResetButton
                 ariaLabel="Reset icon style to default"
-                onClick={() => setForkIconStyle(null)}
+                onClick={() => setIconStyle(null)}
               />
             ) : null
           }
           control={
             <ForkChoiceSelect
-              value={iconsFill ? "filled" : "outline"}
+              value={iconStyle}
+              emptyLabel="Theme default"
               options={FORK_ICON_STYLES}
               labels={FORK_ICON_STYLE_LABELS}
-              onChange={setForkIconStyle}
+              onChange={setIconStyle}
               ariaLabel="Icon style"
             />
           }
