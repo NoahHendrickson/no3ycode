@@ -829,7 +829,6 @@ function ThreadTab(props: {
             <span aria-hidden className="min-w-0 flex-1 truncate text-start">
               {thread.title}
             </span>
-            <ThreadMachineLabel machine={machine} mode="icon" />
           </span>
           <span
             data-fork-tab-actions=""
@@ -878,6 +877,7 @@ function ThreadTab(props: {
             onOpenPullRequest={openPullRequest}
           />
         ) : null}
+        <ThreadMachineLabel machine={machine} mode="icon" />
         <SidebarV2StatusMark status={props.status} seed={threadKey} idle="dot" />
       </span>
     </div>

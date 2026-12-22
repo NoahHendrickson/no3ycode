@@ -384,7 +384,7 @@
     "reason": "Fork-only sidebar grid tile and its Tile size menu row; not in the Figma kit yet, and its Cinnabar text needs the Kit bridge"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "5446afbdc16dcbf2",
+    "hash": "efecb23f0bffdf69",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -424,7 +424,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "3dc03ca679e4d7ea",
+    "hash": "f12a89dda8789107",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {

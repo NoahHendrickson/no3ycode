@@ -22,7 +22,12 @@ const labelClass = {
   fit: "sr-only max-w-24 @sm/thread:not-sr-only @sm/thread:truncate",
 };
 
-type Display = { readonly mode: keyof typeof labelClass; readonly tooltip?: boolean };
+type Display = {
+  readonly mode: keyof typeof labelClass;
+  readonly tooltip?: boolean;
+  /** The name leads, so the icon holds its place beside the row's status mark. */
+  readonly iconLast?: boolean;
+};
 
 export function ThreadMachine(props: Display & { readonly environmentId: EnvironmentId }) {
   const machine = useThreadMachine(props.environmentId);
@@ -32,10 +37,14 @@ export function ThreadMachine(props: Display & { readonly environmentId: Environ
 export function ThreadMachineLabel(props: Display & { readonly machine: Machine | null }) {
   const { machine, mode } = props;
   if (!machine) return null;
+  const icon = (
+    <EnvironmentMachineIcon aria-hidden kind={machine.kind} className="size-3 shrink-0" />
+  );
   const content = (
     <>
-      <EnvironmentMachineIcon aria-hidden kind={machine.kind} className="size-3 shrink-0" />
+      {props.iconLast ? null : icon}
       <span className={labelClass[mode]}>{machine.label}</span>
+      {props.iconLast ? icon : null}
     </>
   );
   const className =
