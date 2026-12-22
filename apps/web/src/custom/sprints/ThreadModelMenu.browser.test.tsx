@@ -164,6 +164,26 @@ it("sets effort before a model is ticked, and fast mode after", async () => {
   expect(row("Terra").element().querySelector('[aria-label^="Effort"]')).toBeNull();
 });
 
+it("ticks a search result with Space, and one whose shown effort is chosen", async () => {
+  const onChange = vi.fn();
+  await using screen = await render(<Harness initial={[codex("astra")]} onChange={onChange} />);
+  await screen.getByRole("button", { name: "Models" }).click();
+  await page.getByRole("textbox", { name: "Search models" }).fill("sol");
+  await row("Sol").hover();
+  await row("Sol").getByRole("button", { name: "Effort: High" }).click();
+  await page.getByRole("menuitemradio", { name: /High/ }).click();
+  expect(onChange.mock.lastCall![0].map((model: ModelSelection) => model.model)).toEqual([
+    "astra",
+    "sol",
+  ]);
+
+  await vi.waitFor(() => expect(box("Sol").textContent).toBe("2"));
+  (row("Sol").element() as HTMLElement).focus();
+  await userEvent.keyboard(" ");
+  expect(onChange).toHaveBeenLastCalledWith([codex("astra")]);
+  await expect.element(page.getByRole("textbox", { name: "Search models" })).toHaveValue("sol");
+});
+
 it("ticks, opens effort and reorders from the keyboard", async () => {
   const onChange = vi.fn();
   await using screen = await render(<Harness initial={[codex("astra")]} onChange={onChange} />);

@@ -703,6 +703,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const redirectTypingToSearch = (event: TypedKeyEvent) => {
     if (event.target === searchInputRef.current || !isTypedCharacter(event)) return;
     if (event.key === " " && !isSearching) return;
+    // Space ticks a checklist's row, search results included.
+    if (
+      event.key === " " &&
+      props.checklist &&
+      event.target instanceof Element &&
+      event.target.closest('[role="menuitemcheckbox"]')
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     setSearchQuery((query) => query + event.key);
@@ -793,7 +801,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     // that cannot be picked, or on touch, where a control shown only on hover is a hidden target.
     const showsRowControl =
       props.renderRowControl !== undefined &&
-      (holdsControl || (!isSearching && !disabledReason && !coarsePointer));
+      (holdsControl || ((!isSearching || props.checklist) && !disabledReason && !coarsePointer));
     // Upstream retired its driver-keyed glyph table; the instance icon carries
     // the ACP registry art and accent the row's provider actually has.
     const providerEntry = showProvider ? entryByInstanceId.get(model.instanceId) : undefined;
@@ -864,7 +872,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         onClick={(event) => chooseModel(model, event.shiftKey)}
         // ArrowRight opens the row's control (the effort menu), as a submenu trigger would.
         onKeyDown={(event) => {
-          if (event.key === " " && props.checklist && !isSearching) {
+          if (event.key === " " && props.checklist) {
             event.preventBaseUIHandler();
             event.preventDefault();
             chooseModel(model, true);

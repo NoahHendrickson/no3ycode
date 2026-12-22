@@ -20,7 +20,11 @@ import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-import { type ProviderInstanceEntry, shouldShowInstanceBadge } from "~/providerInstances";
+import {
+  isProviderInstancePickerReady,
+  type ProviderInstanceEntry,
+  shouldShowInstanceBadge,
+} from "~/providerInstances";
 
 import { EffortMenu, EffortValue } from "../ComposerModelPicker";
 import { type ComposerModelTraitsInput, resolveComposerModelTraits } from "../composerModelTraits";
@@ -143,8 +147,14 @@ export function ThreadModelMenu(props: {
 
   const first = models[0]!;
   const only = several ? undefined : props.choice.entries[0];
-  // The list can't show a tick for a model its provider no longer offers.
-  const listsTicked = several || only?.usage.status === "unavailable" || !optionOf(first);
+  // The list can't show a tick for a model its provider no longer offers, or while it is not ready.
+  const firstEntry = entryOf(first.instanceId);
+  const listsTicked =
+    several ||
+    !firstEntry ||
+    !isProviderInstancePickerReady(firstEntry) ||
+    only?.usage.status === "unavailable" ||
+    !optionOf(first);
   const sharesAccount = models.some(
     (model, index) => models.findIndex((other) => other.instanceId === model.instanceId) < index,
   );
@@ -168,6 +178,7 @@ export function ThreadModelMenu(props: {
             anchor={effort.anchor}
             open={effort.open}
             takesFocus={effort.byKeyboard}
+            writesCurrent={threadModelIndex(models, effort) === -1}
             onClose={closeEffort}
             composerOwned={false}
           />

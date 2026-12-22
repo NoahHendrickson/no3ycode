@@ -267,6 +267,8 @@ export function EffortMenu(props: {
   dropdown?: boolean;
   /** Opened from the keyboard: focus starts on the current level and ends back on the row. */
   takesFocus?: boolean;
+  /** The model is not picked yet: choosing the level it already shows picks it. */
+  writesCurrent?: boolean;
 }) {
   const { traits, anchor } = props;
   const { effort, selects, toggles } = traits;
@@ -276,7 +278,7 @@ export function EffortMenu(props: {
   // open, so the check is seen to change.
   const choose = (descriptor: SelectDescriptor, current: string | undefined, optionId: string) => {
     props.onClose();
-    if (optionId !== current) selectOption(descriptor, optionId);
+    if (optionId !== current || props.writesCurrent) selectOption(descriptor, optionId);
   };
 
   return (
