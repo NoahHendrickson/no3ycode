@@ -209,11 +209,14 @@ type TileFiles = ReturnType<typeof quietFolderFiles>;
 async function tileSource(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
+  current?: TileProject,
 ): Promise<FaviconSource | null> {
-  const base = readProject({
-    environmentId: target.folder.environmentId,
-    projectId: ProjectId.make(target.baseProjectId),
-  });
+  const base =
+    current ??
+    readProject({
+      environmentId: target.folder.environmentId,
+      projectId: ProjectId.make(target.baseProjectId),
+    });
   if (base === null) throw new Error("The sprint's project has not loaded.");
   return faviconSource(registry, base);
 }
@@ -239,13 +242,14 @@ async function makeSprintTile(
 
 /** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
     the favicon its base folder gives now. Throws when it cannot tell, leaving the stored tile as it
-    is. */
+    is. A caller that just changed the folder's icon passes the folder as `base`. */
 export async function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
+  base?: TileProject,
 ): Promise<void> {
   const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, target);
+  const source = await tileSource(registry, target, base);
   const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   const current =
     stored !== null &&
