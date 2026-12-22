@@ -7,7 +7,7 @@ import { ComposerControlIcon } from "~/components/chat/ComposerControl";
 import { runtimeModeConfig } from "~/components/chat/runtimeModeConfig";
 import { ComposerRuntimeModeTrigger } from "~/custom/ComposerShell";
 import { ComposerWorkspaceFooter } from "~/custom/ComposerWorkspaceFooter";
-import { ShieldOffFilledIcon } from "~/custom/icons/ShieldOffFilledIcon";
+import { FullAccessShieldIcon } from "~/custom/icons/ShieldOffFilledIcon";
 import { ThreadContextReadout } from "~/custom/ThreadContextReadout";
 
 import { Stack } from "../Specimen.tsx";
@@ -121,7 +121,9 @@ export const PermissionsTrigger: Story = {
             modeControls={
               <ComposerRuntimeModeTrigger runtimeMode={mode} size="xs">
                 <ComposerControlIcon
-                  icon={mode === "full-access" ? ShieldOffFilledIcon : runtimeModeConfig[mode].icon}
+                  icon={
+                    mode === "full-access" ? FullAccessShieldIcon : runtimeModeConfig[mode].icon
+                  }
                   size="xs"
                 />
                 <span data-composer-control-label>{MODE_LABELS[mode]}</span>

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CheckIcon, MicIcon, XIcon } from "../icons/lucide-hugeicons";
+import { CheckIcon, DictationMicGlyph, XIcon } from "../icons/lucide-hugeicons";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
@@ -236,7 +236,7 @@ export function ForkDictationGhostMic(props: { dictation: ForkDictation; disable
             onClick={dictation.start}
           />
         }
-        icon={<MicIcon weight="fill" />}
+        icon={<DictationMicGlyph />}
       />
     </div>
   );
