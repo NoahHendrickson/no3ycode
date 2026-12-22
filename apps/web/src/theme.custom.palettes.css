@@ -2092,10 +2092,19 @@
   }
 
   /* The project chat beside an opened thread: its own border sits on its solid fill, where the
-     edge would read darker, so the line is drawn 1px over, on the thread's glass. */
+     edge would read darker, so the line is drawn 1px over, on the thread's glass. Raised so the
+     thread's solid terminal drawer can't cover it, and the resize handle reaches over it. */
   & [data-chat-column][data-fork-panel-liquid-glass] + [data-preview-panel-side="left"] {
+    z-index: 1;
     border-color: transparent;
     box-shadow: 1px 0 0 var(--fork-liquid-glass-edge);
+  }
+
+  &
+    [data-chat-column][data-fork-panel-liquid-glass]
+    + [data-preview-panel-side="left"]
+    > [role="separator"] {
+    right: -2px;
   }
 
   & [data-fork-panel-liquid-glass-behind] > [data-chat-column][data-fork-panel-liquid-glass],

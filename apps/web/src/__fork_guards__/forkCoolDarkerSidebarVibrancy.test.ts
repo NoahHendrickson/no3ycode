@@ -1022,15 +1022,9 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
       ),
     ).toBe(true);
     // The project chat's own border is on its solid fill, where the same white reads darker than
-    // the sidebar's edge does on glass.
-    const sidebarEdge = liquidGlassRules.find(
-      (rule) =>
-        /border-color:\s*var\(--fork-liquid-glass-edge\)/u.test(rule.body) &&
-        rule.selector.includes('[data-slot="sidebar-container"]'),
-    );
-    // Only beside a thread on glass: another panel can hold the glass while the thread is solid.
+    // the sidebar's edge does on glass. Only beside a thread on glass: another panel can hold it.
     const projectChatEdge = liquidGlassRules.find((rule) =>
-      rule.selector.includes(
+      rule.selector.endsWith(
         '[data-chat-column][data-fork-panel-liquid-glass] + [data-preview-panel-side="left"]',
       ),
     );
@@ -1039,7 +1033,21 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
         rule.body.includes("--fork-liquid-glass-edge: var(--fork-white-16)"),
       ),
     ).toBe(true);
-    expect(sidebarEdge).toBeDefined();
+    for (const edge of [
+      '[data-slot="sidebar-container"][data-sidebar-version="v2"]',
+      "[data-fork-thread-tabs]",
+      "[data-fork-panel-liquid-glass]",
+    ]) {
+      expect(
+        liquidGlassRules.some(
+          (rule) =>
+            rule.selector.endsWith(edge) && rule.body.includes("var(--fork-liquid-glass-edge)"),
+        ),
+        edge,
+      ).toBe(true);
+    }
+    // Above the thread, whose terminal drawer is solid and would cover it.
+    expect(projectChatEdge?.body).toMatch(/z-index:\s*1;/u);
     expect(projectChatEdge?.body).toMatch(/border-color:\s*transparent/u);
     expect(projectChatEdge?.body).toMatch(/box-shadow:\s*1px 0 0 var\(--fork-liquid-glass-edge\)/u);
     expect(desktopHandlers).toContain("setForkSidebarLiquidGlassFrame");
