@@ -32,7 +32,9 @@ const upstreamContent = readSibling("../components/chat/ModelPickerContent.tsx")
 const upstreamPicker = readSibling("../components/chat/ProviderModelPicker.tsx");
 const visibility = readSibling("../modelPickerVisibility.ts");
 const composer = readSibling("../components/chat/ChatComposer.tsx");
-const composerPicker = readSibling("../custom/ComposerModelPicker.tsx");
+const composerPicker =
+  readSibling("../custom/ComposerModelPicker.tsx") + readSibling("../custom/effortMenu.tsx");
+const rowControl = readSibling("../custom/modelRowControl.tsx");
 
 describe("fork guard: fork-model-picker", () => {
   it("keeps the content shadow API-compatible with what the picker passes", () => {
@@ -229,7 +231,7 @@ describe("fork guard: fork-model-picker", () => {
 
   it("renders models as 32px rows, pin on hover beside the effort, check at the far right", () => {
     // 32px rows with a regular label at the interface size.
-    expect(content).toContain(
+    expect(rowControl).toContain(
       'const ROW_CLASS = "py-0 text-base font-normal sm:text-base h-8 min-h-8 sm:min-h-8";',
     );
     expect(content.split("ROW_CLASS").length - 1).toBeGreaterThanOrEqual(6);
@@ -350,7 +352,7 @@ describe("fork guard: fork-model-picker", () => {
     expect(picker).toContain("{props.traits?.layer}");
     expect(composerPicker).not.toContain("SubmenuTrigger");
     expect(composerPicker).toMatch(
-      /<MenuPopup\s+anchor=\{anchor\}\s+side="top"\s+align="center"\s+sideOffset=\{4\}/u,
+      /<MenuPopup\s+anchor=\{anchor\}\s+side=\{props\.dropdown \? "bottom" : "top"\}\s+align=\{props\.dropdown \? "end" : "center"\}\s+sideOffset=\{4\}/u,
     );
     // Other rows preview the effort by the pick's own rule (thread options included).
     expect(composerPicker).toContain("resolvePickOptions({");

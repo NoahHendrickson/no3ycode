@@ -13,7 +13,9 @@
  * Picking a model never closes the menu from here; the host decides, since it
  * may render more below the list. Upstream's multi-model draft (Shift-click
  * or Shift+Enter toggles a model into `selectedModels`) works the same way,
- * and its provider-cycling shortcuts step the provider tabs.
+ * and its provider-cycling shortcuts step the provider tabs. `checklist` (a
+ * project's models for new threads) leads each row with a checkbox for the
+ * same toggle.
  */
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, useGT, useLocale, useMessages } from "gt-react";
@@ -59,7 +61,14 @@ import {
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
 import { stripProviderName } from "~/custom/modelPickerDisplayName";
-import { type RenderRowControl, RowControlSlot } from "~/custom/modelRowControl";
+import {
+  ModelRowCheckbox,
+  openRowControl,
+  type RenderRowControl,
+  ROW_CLASS,
+  ROW_LIT_WHILE_OPEN_CLASS,
+  RowControlSlot,
+} from "~/custom/modelRowControl";
 import { orderClaudeFamilies } from "~/custom/claudeFamilyOrder";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { MenuIconTab, MenuTabs } from "~/custom/Tabs";
@@ -197,10 +206,6 @@ function isTypedCharacter(event: TypedKeyEvent): boolean {
   return event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
 }
 
-/** Every row is 32px with a regular label at the interface size. */
-// oxlint-disable-next-line shadcn/no-restyle -- the picker's dense rows, which only this menu draws
-const ROW_CLASS = "py-0 text-base font-normal sm:text-base h-8 min-h-8 sm:min-h-8";
-
 /** Logos for the sub-providers a reseller (OpenCode, fx) routes through, keyed by lowercased name. */
 const SUB_PROVIDER_ICONS: Readonly<Record<string, Icon>> = {
   anthropic: AnthropicIcon,
@@ -243,6 +248,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    * one; other rows only outside search and when they can be picked. `pick` chooses the row.
    */
   renderRowControl?: RenderRowControl;
+  /**
+   * Leads each row with a checkbox that toggles it in `selectedModels` (Space does too), in place
+   * of the check at its end, and opens on the current model's provider.
+   */
+  checklist?: boolean;
   /** The search field; a Menu has no `initialFocus`, so this content focuses it itself. */
   searchInputRef: RefObject<HTMLInputElement | null>;
 }) {
@@ -425,6 +435,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // one can be picked, else the current model's provider. Favorites that load
   // after the open join the rail rather than swapping the list.
   const [storedScope, setStoredScope] = useState<ModelPickerScope>(() =>
+    !(props.checklist && activeEntry && isProviderInstancePickerReady(activeEntry)) &&
     favoriteModels.some((model) => !getModelDisabledReason?.(model.instanceId, model.slug))
       ? "favorites"
       : props.activeInstanceId,
@@ -600,8 +611,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // provider, so the menu (if the host keeps it open) shows the check on the
   // new pick. Shift (`additive`) toggles the model into a multi-model draft
   // and keeps the query, so one search can collect several models, as
-  // upstream's does.
-  const chooseModel = (model: ModelPickerItem, additive = false) => {
+  // upstream's does. So does any pick once a checklist has several ticked.
+  const chooseModel = (model: ModelPickerItem, shift = false) => {
+    const additive = shift || (props.checklist === true && (selectedModelKeys?.length ?? 0) > 1);
     const selectedSlug = handleModelSelect(model.slug, model.instanceId, additive);
     if (isSearching && !additive) {
       selectScope(model.instanceId, { showLegacy: isLegacyModel(model) });
@@ -695,6 +707,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const redirectTypingToSearch = (event: TypedKeyEvent) => {
     if (event.target === searchInputRef.current || !isTypedCharacter(event)) return;
     if (event.key === " " && !isSearching) return;
+    // Space ticks a checklist's row, search results included.
+    if (
+      event.key === " " &&
+      props.checklist &&
+      event.target instanceof Element &&
+      event.target.closest('[role="menuitemcheckbox"]')
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     setSearchQuery((query) => query + event.key);
@@ -773,17 +793,22 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         : [];
     });
 
+  // Not in search results (a pick there refocuses the search field) or on touch, where a control
+  // shown only on hover is a hidden target. A checklist sets effort before a tick, so it keeps
+  // them in both, at rest on touch.
+  const otherRowsOfferControl = props.checklist || (!isSearching && !coarsePointer);
+
   const renderModelItem = (model: ModelPickerItem, showProvider: boolean) => {
     const modelKey = providerModelKey(model.instanceId, model.slug);
     const disabledReason = getModelDisabledReason?.(model.instanceId, model.slug) ?? null;
     const isFavorite = favoritesSet.has(modelKey);
     const isSelected = selectedModelKeySet.has(modelKey);
     const isActive = modelKey === activeModelKey;
-    // Not on other rows in search results (a pick there refocuses the search field), on rows
-    // that cannot be picked, or on touch, where a control shown only on hover is a hidden target.
+    // The rows whose control shows at rest.
+    const holdsControl = props.checklist ? isSelected : isActive;
     const showsRowControl =
       props.renderRowControl !== undefined &&
-      (isActive || (!isSearching && !disabledReason && !coarsePointer));
+      (holdsControl || (otherRowsOfferControl && !disabledReason));
     // Upstream retired its driver-keyed glyph table; the instance icon carries
     // the ACP registry art and accent the row's provider actually has.
     const providerEntry = showProvider ? entryByInstanceId.get(model.instanceId) : undefined;
@@ -802,6 +827,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
     const label = (
       <>
+        {props.checklist ? (
+          <ModelRowCheckbox
+            order={(selectedModelKeys?.indexOf(modelKey) ?? -1) + 1}
+            count={selectedModelKeys?.length ?? 0}
+            disabled={Boolean(disabledReason)}
+            onToggle={() => chooseModel(model, true)}
+          />
+        ) : null}
         {providerEntry ? (
           <span className="shrink-0 text-muted-foreground" aria-hidden>
             {renderProviderGlyph(providerEntry)}
@@ -838,20 +871,19 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ROW_CLASS,
           // relative: contains the sr-only provider label inside the scrolling list.
           "group relative",
-          // oxlint-disable-next-line shadcn/no-restyle -- the row stays lit while the effort menu its control opened is open (dark palettes: theme.custom.css)
-          "has-[>*>[data-model-row-control]>[data-open]]:bg-accent",
+          ROW_LIT_WHILE_OPEN_CLASS,
           disabledReason && "data-disabled:pointer-events-auto",
         )}
+        {...(props.checklist ? { role: "menuitemcheckbox", "aria-checked": isSelected } : {})}
         onClick={(event) => chooseModel(model, event.shiftKey)}
-        // ArrowRight opens the row's control (the effort menu), as a submenu trigger would.
         onKeyDown={(event) => {
-          if (event.key !== "ArrowRight" || !showsRowControl) return;
-          const control = event.currentTarget.querySelector<HTMLElement>(
-            "[data-model-row-control] button",
-          );
-          if (!control) return;
-          event.preventDefault();
-          control.click();
+          if (event.key === " " && props.checklist) {
+            event.preventBaseUIHandler();
+            event.preventDefault();
+            chooseModel(model, true);
+            return;
+          }
+          openRowControl(event);
         }}
       >
         {disabledReason ? (
@@ -870,13 +902,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           {showsRowControl && props.renderRowControl ? (
             // Hidden when the host renders nothing for this row, so the trailing gap holds.
             <span
-              className={cn("flex empty:hidden", !isActive && HOVER_REVEAL_CLASS)}
+              className={cn(
+                "flex empty:hidden",
+                !holdsControl && HOVER_REVEAL_CLASS,
+                "pointer-coarse:opacity-100",
+              )}
               data-model-row-control=""
             >
               <RowControlSlot
                 render={props.renderRowControl}
                 model={model}
-                selected={isActive}
+                selected={holdsControl}
                 onPick={() => chooseModel(model)}
               />
             </span>
@@ -914,7 +950,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           >
             <PinIcon className="size-3.5" weight={isFavorite ? "fill" : "stroke"} />
           </button>
-          {isSelected ? (
+          {props.checklist ? null : isSelected ? (
             <CheckIcon className="size-4 shrink-0 text-foreground" aria-label="Selected" />
           ) : (
             // Holds the check's place at the far right, so every row's pin and effort line up.
