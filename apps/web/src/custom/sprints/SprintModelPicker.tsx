@@ -4,9 +4,6 @@
  */
 import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
 
-import { threadModelCopy } from "@t3tools/client-runtime/fork-sprint-threads";
-import { useMessages } from "gt-react";
-import { NO_PROVIDER_MODEL_SELECTION } from "~/providerInstances";
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "~/components/settings/settingsLayout";
 import type { ProviderInstanceEntry } from "~/providerInstances";
@@ -23,13 +20,11 @@ export function SprintModelPicker(props: {
     ProviderInstanceEntry["instanceId"],
     ReadonlyArray<ModelEsque>
   >;
-  readonly selection: ModelSelection | null;
+  readonly selection: ModelSelection;
   readonly disabled: boolean;
   readonly onChange: (selection: ModelSelection) => void;
 }) {
-  const m = useMessages();
-  const selection = props.selection ?? NO_PROVIDER_MODEL_SELECTION;
-  const { onChange } = props;
+  const { onChange, selection } = props;
   const instance = props.instanceEntries.find((entry) => entry.instanceId === selection.instanceId);
   const pickerProps = {
     environmentId: props.environmentId,
@@ -41,7 +36,6 @@ export function SprintModelPicker(props: {
     modelOptionsByInstance: props.modelOptionsByInstance,
     isComposerOwned: false,
     triggerClassName: SETTINGS_PICKER_TRIGGER_CLASSNAME,
-    ...(props.selection === null ? { triggerLabel: m(threadModelCopy.add) } : {}),
     onInstanceModelChange: (instanceId: ModelSelection["instanceId"], model: string) => {
       if (instanceId !== selection.instanceId || model !== selection.model)
         onChange({ instanceId, model });
