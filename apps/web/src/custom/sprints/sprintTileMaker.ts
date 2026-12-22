@@ -38,6 +38,8 @@ const READ_SIZE = 256;
 const STORED_SIZE = 96;
 /** At or under this size a favicon is pixel art: it scales without smoothing. */
 const PIXEL_ART_MAX = 48;
+/** A favicon that never arrives must not hold up the folder's later tile changes. */
+const FAVICON_TIMEOUT_MS = 15_000;
 
 const MONOGRAM: SprintTile = { version: SPRINT_TILE_VERSION, kind: "monogram" };
 
@@ -78,7 +80,7 @@ async function faviconSource(
 }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(FAVICON_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Favicon request failed with ${response.status}.`);
   const objectUrl = URL.createObjectURL(await response.blob());
   try {
@@ -209,13 +211,28 @@ type TileFiles = ReturnType<typeof quietFolderFiles>;
 async function tileSource(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
-): Promise<FaviconSource | null> {
-  const base = readProject({
+  base: TileProject | null = readProject({
     environmentId: target.folder.environmentId,
     projectId: ProjectId.make(target.baseProjectId),
-  });
+  }),
+): Promise<FaviconSource | null> {
   if (base === null) throw new Error("The sprint's project has not loaded.");
   return faviconSource(registry, base);
+}
+
+/** The last change to each folder's tile. Every change reads the stored tile and writes it back, so
+    they take turns: a remake never undoes a pick made while it loaded the favicon. */
+const tileChanges = new Map<string, Promise<void>>();
+
+function inTurn(folder: HostFolder, change: () => Promise<void>): Promise<void> {
+  const key = `${folder.environmentId}:${folder.cwd}`;
+  const run = (tileChanges.get(key) ?? Promise.resolve()).then(change, change);
+  tileChanges.set(key, run);
+  const settled = () => {
+    if (tileChanges.get(key) === run) tileChanges.delete(key);
+  };
+  void run.then(settled, settled);
+  return run;
 }
 
 /** Makes the tile from the favicon as `markKind` (the guess when undefined) and writes it in one go
@@ -239,22 +256,25 @@ async function makeSprintTile(
 
 /** Makes the sprint's tile again when it is missing, from an older generator, or no longer from
     the favicon its base folder gives now. Throws when it cannot tell, leaving the stored tile as it
-    is. */
-export async function keepSprintTile(
+    is. A caller that just changed the folder's icon passes the folder as `base`. */
+export function keepSprintTile(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
+  base?: TileProject,
 ): Promise<void> {
-  const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, target);
-  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
-  const current =
-    stored !== null &&
-    (source === null
-      ? stored.kind === "monogram"
-      : stored.kind !== "monogram" &&
-        stored.source.projectId === source.projectId &&
-        stored.source.revision === source.revision);
-  if (!current) await makeSprintTile(files, source, { markKind: stored?.markKind });
+  return inTurn(target.folder, async () => {
+    const files = quietFolderFiles(registry, target.folder);
+    const source = await tileSource(registry, target, base);
+    const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+    const current =
+      stored !== null &&
+      (source === null
+        ? stored.kind === "monogram"
+        : stored.kind !== "monogram" &&
+          stored.source.projectId === source.projectId &&
+          stored.source.revision === source.revision);
+    if (!current) await makeSprintTile(files, source, { markKind: stored?.markKind });
+  });
 }
 
 async function updateTileChoices(
@@ -282,20 +302,22 @@ export function setCoordinatorTileChoices(
   );
 }
 
-export async function setSprintTileChoices(
+export function setSprintTileChoices(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
   patch: SprintTileChoices,
 ): Promise<void> {
-  const files = quietFolderFiles(registry, target.folder);
-  // Clearing the art mode also rebuilds the stored image, this time with the automatic choice.
-  if ("markKind" in patch) {
-    return makeSprintTile(files, await tileSource(registry, target), patch);
-  }
-  return updateTileChoices(
-    files,
-    SPRINT_TILE_FILE,
-    (text) => decodeSprintTile(text) ?? MONOGRAM,
-    patch,
-  );
+  return inTurn(target.folder, async () => {
+    const files = quietFolderFiles(registry, target.folder);
+    // Clearing the art mode also rebuilds the stored image, this time with the automatic choice.
+    if ("markKind" in patch) {
+      return makeSprintTile(files, await tileSource(registry, target), patch);
+    }
+    return updateTileChoices(
+      files,
+      SPRINT_TILE_FILE,
+      (text) => decodeSprintTile(text) ?? MONOGRAM,
+      patch,
+    );
+  });
 }

@@ -114,6 +114,9 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SprintContext.tsx": ["SprintContext"],
     "sprints/ProjectThreadSettings.tsx": ["ProjectThreadSettings", "ProjectThreadHeaderSettings"],
     "sprints/SprintSettings.tsx": ["SprintSettings"],
+    // Settings › Folders: upstream's settings rows with the storied tile.
+    "folderIcons/FolderIconList.tsx": ["FolderIconList"],
+    "folderIcons/FolderProjectTiles.tsx": ["FolderProjectTiles"],
     "threadLaunchCards/ForkThreadLaunchCards.tsx": ["ForkThreadRowList"],
     "sprints/SprintPanelTabs.tsx": ["SprintPanelTabStrip", "SprintPanelTabContent"],
     "sprints/SprintFileEditor.tsx": ["SprintFileEditor", "SprintFileFooter", "NoSprintFileAccess"],
@@ -259,6 +262,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "scheduled/ScheduledRunsTable.tsx": { ScheduledRunRows: "TableRow" },
     "SubagentRowHoverCardPopup.tsx": { SubagentRowHoverCardPopup: "ThreadHoverCardPopup" },
     "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },
+    "folderIcons/folderIcon.tsx": { CustomIconBadge: "Badge" },
     "SidebarV2SectionMarkRead.tsx": { SidebarV2MarkReadMenuItem: "MenuItem" },
     "ComposerModelPicker.tsx": { ComposerModelPicker: "ProviderModelPicker" },
     "DraftMachineChip.tsx": { DraftMachineChip: "BranchToolbarEnvironmentSelector" },

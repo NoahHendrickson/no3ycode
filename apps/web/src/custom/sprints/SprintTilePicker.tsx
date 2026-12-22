@@ -12,7 +12,7 @@ import {
   type SprintTileChoices,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { T, useGT } from "gt-react";
-import { useContext, useState } from "react";
+import { type ReactElement, useContext, useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
@@ -48,56 +48,32 @@ const stepScale = (scale: number, by: number) => {
   return Math.min(max, Math.max(min, Math.round((scale + by * step) * 100) / 100));
 };
 
-export function SprintHeaderTile(props: {
-  readonly sprint: Pick<
-    EnvironmentThreadShell,
-    "environmentId" | "projectId" | "title" | "worktreePath"
-  >;
-}) {
-  const { sprint } = props;
+type SaveTile = (patch: SprintTileChoices) => Promise<void>;
+type TileSaver = { readonly saving: boolean; readonly save: SaveTile };
+
+/** Saves a project's tile picks, or null when it has no folder to keep them in. */
+export function useSprintTileSaver(
+  sprint: Pick<EnvironmentThreadShell, "environmentId" | "projectId" | "worktreePath">,
+): TileSaver | null {
   const registry = useContext(RegistryContext);
-  const tile = useSprintTileDrawn(sprint);
-  const monogram = projectMonogram(sprint.title);
-  const { worktreePath } = sprint;
-  const save =
+  const { environmentId, projectId, worktreePath } = sprint;
+  return useTileSaver(
     worktreePath === null
       ? null
-      : (patch: SprintTileChoices) =>
+      : (patch) =>
           setSprintTileChoices(
             registry,
-            {
-              folder: { environmentId: sprint.environmentId, cwd: worktreePath },
-              baseProjectId: sprint.projectId,
-            },
+            { folder: { environmentId, cwd: worktreePath }, baseProjectId: projectId },
             patch,
-          );
-  return <SprintTilePicker tile={tile} monogram={monogram} onChange={save} />;
+          ),
+  );
 }
 
-export function SprintTilePicker({
-  tile,
-  monogram,
-  onChange,
-}: {
-  readonly tile: SprintTileDrawn;
-  readonly monogram: string;
-  readonly onChange: ((patch: SprintTileChoices) => Promise<void>) | null;
-}) {
+/** One save at a time, with a toast when it fails. Everything that changes one tile shares it. */
+export function useTileSaver(onChange: SaveTile | null): TileSaver | null {
   const gt = useGT();
   const [saving, setSaving] = useState(false);
-  if (onChange === null) {
-    return (
-      <SprintTileMark
-        tile={tile}
-        monogram={monogram}
-        size={SPRINT_HEADER_TILE_HEIGHT}
-        className="mr-1.5"
-      />
-    );
-  }
-  const current = tile.fill ?? null;
-  const scale = tile.markScale ?? 1;
-
+  if (onChange === null) return null;
   const save = async (patch: SprintTileChoices) => {
     if (saving) return;
     setSaving(true);
@@ -112,6 +88,49 @@ export function SprintTilePicker({
     });
     setSaving(false);
   };
+  return { saving, save };
+}
+
+export function SprintHeaderTile(props: {
+  readonly sprint: Pick<
+    EnvironmentThreadShell,
+    "environmentId" | "projectId" | "title" | "worktreePath"
+  >;
+}) {
+  const { sprint } = props;
+  const tile = useSprintTileDrawn(sprint);
+  const monogram = projectMonogram(sprint.title);
+  const saver = useSprintTileSaver(sprint);
+  return <SprintTilePicker tile={tile} monogram={monogram} saver={saver} />;
+}
+
+export function SprintTilePicker({
+  tile,
+  monogram,
+  saver,
+  trigger,
+}: {
+  readonly tile: SprintTileDrawn;
+  readonly monogram: string;
+  readonly saver: TileSaver | null;
+  /** The button that opens it, in place of the header's tile. */
+  readonly trigger?: ReactElement;
+}) {
+  const gt = useGT();
+  if (saver === null) {
+    return (
+      <SprintTileMark
+        tile={tile}
+        monogram={monogram}
+        size={SPRINT_HEADER_TILE_HEIGHT}
+        className="mr-1.5"
+      />
+    );
+  }
+  const { saving, save } = saver;
+  const current = tile.fill ?? null;
+  const scale = tile.markScale ?? 1;
+
   const pick = (fill: string | null) => {
     if (fill !== current) void save({ fill: fill ?? undefined });
   };
@@ -146,14 +165,23 @@ export function SprintTilePicker({
 
   return (
     <Popover>
-      <PopoverTrigger
-        aria-label={gt`Change the tile`}
-        // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
-        className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      {trigger === undefined ? (
+        <PopoverTrigger
+          aria-label={gt`Change the tile`}
+          // oxlint-disable-next-line shadcn/no-restyle -- the tile is the trigger: an unstyled button around it, spaced from the title
+          className="mr-1.5 flex shrink-0 cursor-pointer items-center rounded-sm py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_HEADER_TILE_HEIGHT} />
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger render={trigger} />
+      )}
+      <PopoverPopup
+        side="bottom"
+        align={trigger === undefined ? "start" : "end"}
+        sideOffset={8}
+        padding="compact"
       >
-        <SprintTileMark tile={tile} monogram={monogram} size={SPRINT_HEADER_TILE_HEIGHT} />
-      </PopoverTrigger>
-      <PopoverPopup side="bottom" align="start" sideOffset={8} padding="compact">
         <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
           <T>Tile colour</T>
         </p>

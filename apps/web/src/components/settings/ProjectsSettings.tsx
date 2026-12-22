@@ -9,7 +9,9 @@ import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { useSettingsScope } from "./SettingsScopeContext";
-import { SettingsScopeNotice } from "./SettingsScopeNotice";
+/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+import { FolderIconList } from "~/custom/folderIcons/FolderIconList";
+/* fork:end fork-folder-icons */
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import {
   ALL_ENVIRONMENTS_VALUE,
@@ -75,11 +77,11 @@ export function ProjectsSettings() {
               </Button>
             </PageEmptyState>
             <ImportProjectsSection />
+            {/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */}
             {projectScopeMenuGroups(groups, value).length > 0 ? (
-              <SettingsSection title={gt`Your projects`} variant="plain">
-                <SettingsScopeNotice inline target="project" />
-              </SettingsSection>
+              <FolderIconList title={gt`Your projects`} />
             ) : null}
+            {/* fork:end fork-folder-icons */}
             <ProjectActionsSettings />
           </div>
         </SettingsPageContainer>
