@@ -87,7 +87,7 @@ function FolderIconListItem(props: {
   return (
     <button
       type="button"
-      // The icon's file is looked up on the server, so rows out of view wait.
+      // The icon and the tiles are files read from the host, so rows out of view wait.
       ref={
         seen
           ? undefined
@@ -100,6 +100,8 @@ function FolderIconListItem(props: {
       }
       className={cn(
         ITEM_ROW_CLASSNAME,
+        // oxlint-disable-next-line shadcn/no-arbitrary-values -- an off-screen row's placeholder height for content-visibility
+        "[contain-intrinsic-size:auto_4rem] [content-visibility:auto]",
         "flex w-full min-w-0 cursor-pointer items-center gap-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
       )}
       onClick={props.onOpen}
@@ -127,7 +129,7 @@ function FolderIconListItem(props: {
           {detail}
         </SharedTooltipTrigger>
       </span>
-      {projects.length === 0 ? null : (
+      {!seen || projects.length === 0 ? null : (
         <span className="flex shrink-0 items-center gap-1.5">
           {projects.slice(0, MAX_ROW_TILES).map((project, index) => (
             <SharedTooltipTrigger

@@ -38,6 +38,8 @@ const READ_SIZE = 256;
 const STORED_SIZE = 96;
 /** At or under this size a favicon is pixel art: it scales without smoothing. */
 const PIXEL_ART_MAX = 48;
+/** A favicon that never arrives must not hold up the folder's later tile changes. */
+const FAVICON_TIMEOUT_MS = 15_000;
 
 const MONOGRAM: SprintTile = { version: SPRINT_TILE_VERSION, kind: "monogram" };
 
@@ -78,7 +80,7 @@ async function faviconSource(
 }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(FAVICON_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Favicon request failed with ${response.status}.`);
   const objectUrl = URL.createObjectURL(await response.blob());
   try {
@@ -209,14 +211,11 @@ type TileFiles = ReturnType<typeof quietFolderFiles>;
 async function tileSource(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
-  current?: TileProject,
+  base: TileProject | null = readProject({
+    environmentId: target.folder.environmentId,
+    projectId: ProjectId.make(target.baseProjectId),
+  }),
 ): Promise<FaviconSource | null> {
-  const base =
-    current ??
-    readProject({
-      environmentId: target.folder.environmentId,
-      projectId: ProjectId.make(target.baseProjectId),
-    });
   if (base === null) throw new Error("The sprint's project has not loaded.");
   return faviconSource(registry, base);
 }
@@ -229,6 +228,10 @@ function inTurn(folder: HostFolder, change: () => Promise<void>): Promise<void> 
   const key = `${folder.environmentId}:${folder.cwd}`;
   const run = (tileChanges.get(key) ?? Promise.resolve()).then(change, change);
   tileChanges.set(key, run);
+  const settled = () => {
+    if (tileChanges.get(key) === run) tileChanges.delete(key);
+  };
+  void run.then(settled, settled);
   return run;
 }
 
@@ -259,25 +262,19 @@ export function keepSprintTile(
   target: SprintTileTarget,
   base?: TileProject,
 ): Promise<void> {
-  return inTurn(target.folder, () => remakeStaleTile(registry, target, base));
-}
-
-async function remakeStaleTile(
-  registry: AtomRegistry.AtomRegistry,
-  target: SprintTileTarget,
-  base: TileProject | undefined,
-): Promise<void> {
-  const files = quietFolderFiles(registry, target.folder);
-  const source = await tileSource(registry, target, base);
-  const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
-  const current =
-    stored !== null &&
-    (source === null
-      ? stored.kind === "monogram"
-      : stored.kind !== "monogram" &&
-        stored.source.projectId === source.projectId &&
-        stored.source.revision === source.revision);
-  if (!current) await makeSprintTile(files, source, { markKind: stored?.markKind });
+  return inTurn(target.folder, async () => {
+    const files = quietFolderFiles(registry, target.folder);
+    const source = await tileSource(registry, target, base);
+    const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
+    const current =
+      stored !== null &&
+      (source === null
+        ? stored.kind === "monogram"
+        : stored.kind !== "monogram" &&
+          stored.source.projectId === source.projectId &&
+          stored.source.revision === source.revision);
+    if (!current) await makeSprintTile(files, source, { markKind: stored?.markKind });
+  });
 }
 
 async function updateTileChoices(

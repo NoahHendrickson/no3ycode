@@ -49,28 +49,33 @@ const stepScale = (scale: number, by: number) => {
 };
 
 type SaveTile = (patch: SprintTileChoices) => Promise<void>;
+type TileSaver = { readonly saving: boolean; readonly save: SaveTile };
 
 /** Saves a project's tile picks, or null when it has no folder to keep them in. */
-export function useSaveSprintTile(
+export function useSprintTileSaver(
   sprint: Pick<EnvironmentThreadShell, "environmentId" | "projectId" | "worktreePath">,
-): SaveTile | null {
+): TileSaver | null {
   const registry = useContext(RegistryContext);
   const { environmentId, projectId, worktreePath } = sprint;
-  if (worktreePath === null) return null;
-  return (patch) =>
-    setSprintTileChoices(
-      registry,
-      { folder: { environmentId, cwd: worktreePath }, baseProjectId: projectId },
-      patch,
-    );
+  return useTileSaver(
+    worktreePath === null
+      ? null
+      : (patch) =>
+          setSprintTileChoices(
+            registry,
+            { folder: { environmentId, cwd: worktreePath }, baseProjectId: projectId },
+            patch,
+          ),
+  );
 }
 
-/** One save at a time, with a toast when it fails. */
-export function useTileSaving(onChange: SaveTile | null) {
+/** One save at a time, with a toast when it fails. Everything that changes one tile shares it. */
+export function useTileSaver(onChange: SaveTile | null): TileSaver | null {
   const gt = useGT();
   const [saving, setSaving] = useState(false);
+  if (onChange === null) return null;
   const save = async (patch: SprintTileChoices) => {
-    if (saving || onChange === null) return;
+    if (saving) return;
     setSaving(true);
     await onChange(patch).catch(() => {
       toastManager.add(
@@ -95,25 +100,24 @@ export function SprintHeaderTile(props: {
   const { sprint } = props;
   const tile = useSprintTileDrawn(sprint);
   const monogram = projectMonogram(sprint.title);
-  const save = useSaveSprintTile(sprint);
-  return <SprintTilePicker tile={tile} monogram={monogram} onChange={save} />;
+  const saver = useSprintTileSaver(sprint);
+  return <SprintTilePicker tile={tile} monogram={monogram} saver={saver} />;
 }
 
 export function SprintTilePicker({
   tile,
   monogram,
-  onChange,
+  saver,
   trigger,
 }: {
   readonly tile: SprintTileDrawn;
   readonly monogram: string;
-  readonly onChange: SaveTile | null;
+  readonly saver: TileSaver | null;
   /** The button that opens it, in place of the header's tile. */
   readonly trigger?: ReactElement;
 }) {
   const gt = useGT();
-  const { saving, save } = useTileSaving(onChange);
-  if (onChange === null) {
+  if (saver === null) {
     return (
       <SprintTileMark
         tile={tile}
@@ -123,6 +127,7 @@ export function SprintTilePicker({
       />
     );
   }
+  const { saving, save } = saver;
   const current = tile.fill ?? null;
   const scale = tile.markScale ?? 1;
 

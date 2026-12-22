@@ -16,7 +16,7 @@ import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { useEnvironmentScope } from "~/state/session";
 
 import { SprintTileMark, useSprintTileDrawn } from "../sprints/SprintTile";
-import { SprintTilePicker, useSaveSprintTile, useTileSaving } from "../sprints/SprintTilePicker";
+import { SprintTilePicker, useSprintTileSaver } from "../sprints/SprintTilePicker";
 import { CustomIconBadge } from "./folderIcon";
 import { useFolderProjects } from "./folderProjects";
 
@@ -60,10 +60,9 @@ function FolderProjectTileSetting({ project }: { readonly project: EnvironmentTh
   const tile = useSprintTileDrawn(project);
   const monogram = projectMonogram(project.title);
   const canWrite = useEnvironmentScope(project.environmentId, AuthFilesystemWriteScope);
-  const onChange = useSaveSprintTile(project);
-  const { saving, save } = useTileSaving(onChange);
+  const saver = useSprintTileSaver(project);
   const { custom, text } = tilePicks(tile);
-  const editable = canWrite && onChange !== null;
+  const editable = canWrite && saver !== null;
   const button = (
     <Button
       size="sm"
@@ -88,9 +87,9 @@ function FolderProjectTileSetting({ project }: { readonly project: EnvironmentTh
         custom ? (
           <SettingResetButton
             ariaLabel={`Reset the tile of ${project.title} to automatic`}
-            disabled={saving || !editable}
+            disabled={!editable || saver.saving}
             onClick={() =>
-              void save({ fill: undefined, markKind: undefined, markScale: undefined })
+              void saver?.save({ fill: undefined, markKind: undefined, markScale: undefined })
             }
           />
         ) : null
@@ -99,12 +98,7 @@ function FolderProjectTileSetting({ project }: { readonly project: EnvironmentTh
         <div className="flex items-center gap-3">
           <SprintTileMark tile={tile} monogram={monogram} size={SETTINGS_TILE_HEIGHT} />
           {editable ? (
-            <SprintTilePicker
-              tile={tile}
-              monogram={monogram}
-              onChange={onChange}
-              trigger={button}
-            />
+            <SprintTilePicker tile={tile} monogram={monogram} saver={saver} trigger={button} />
           ) : (
             button
           )}

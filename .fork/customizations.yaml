@@ -12058,8 +12058,8 @@
   intent: >
     Settings › Folders keeps track of folder icons (owner, 2026-12-21). With no folder picked, "Your
     folders" lists each folder with its icon, a Custom badge when the owner chose it, where the icon
-    comes from (the file's path, the icon's name, the file found in the folder, or initials), and
-    the tiles of the projects (sprints in code) based in it; a click opens the folder. It says "File
+    comes from (the file's path, the icon's name, "Emoji" since the emoji is drawn beside it, the
+    file found in the folder, or initials), and the tiles of the projects (sprints in code) based in it; a click opens the folder. It says "File
     not found" when a chosen file is gone, since the server then falls back to the automatic icon
     without a word. A folder's own page shows a larger preview with a Custom or Automatic badge, and
     a Project tiles section whose Change tile opens the header's own tile picker (fork-sprint-tiles),

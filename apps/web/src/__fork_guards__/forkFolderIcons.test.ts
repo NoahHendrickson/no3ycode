@@ -25,7 +25,7 @@ describe("fork guard: fork-folder-icons", () => {
     expect(readSibling("../components/settings/ProjectsSettings.tsx")).toContain("<FolderIconList");
     const panel = readSibling("../components/settings/ProjectSettingsPanel.tsx");
     expect(panel).toContain("<FolderProjectTiles folder={group} />");
-    expect(panel).toContain("await remakeFolderTiles(");
+    expect(panel).toContain("void remakeFolderTiles(");
   });
 
   it("tells a chosen icon from an automatic one", () => {
@@ -43,6 +43,10 @@ describe("fork guard: fork-folder-icons", () => {
   it("says when a chosen file is gone", () => {
     const chosen = folder({ faviconPath: "branding/favicon.svg", projectIcon: null });
     expect(folderIconSource(chosen, "branding\\favicon.svg")).toBe("branding/favicon.svg");
+    const respelled = folder({ faviconPath: "./branding//old/../favicon.svg", projectIcon: null });
+    expect(folderIconSource(respelled, "branding/favicon.svg")).toBe(
+      "./branding//old/../favicon.svg",
+    );
     expect(folderIconSource(chosen, "public/favicon.svg")).toBe(
       "File not found: branding/favicon.svg",
     );

@@ -364,9 +364,9 @@ function ProjectDetail({
       });
     }
     /* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
-    // Before another change is allowed, so an older icon's tile never lands last.
+    // Not waited for: each tile's changes take turns, so a later icon's tile still lands last.
     if (result._tag === "Success") {
-      await remakeFolderTiles(group.memberProjects, (member) =>
+      void remakeFolderTiles(group.memberProjects, (member) =>
         typeof input === "function" ? input(member) : input,
       );
     }

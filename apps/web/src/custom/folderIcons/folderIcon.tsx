@@ -43,8 +43,16 @@ function useServedIconFile(folder: SidebarProjectSnapshot, ask: boolean): string
   return isProjectFaviconFallbackUrl(asset.relativeUrl) ? "" : (asset.sourcePath ?? null);
 }
 
-/** One spelling for a path the owner chose and the same path as the host reports it. */
-const samePath = (path: string) => path.replaceAll("\\", "/").replace(/^\.\//, "");
+/** A path as the host would report it. The host does not say which file it fell back to, so a chosen
+    file counts as gone when this spelling differs from the served one. */
+function hostSpelling(path: string): string {
+  const parts: string[] = [];
+  for (const part of path.split(/[\\/]+/)) {
+    if (part === "..") parts.pop();
+    else if (part !== ".") parts.push(part);
+  }
+  return parts.join("/");
+}
 
 /** One line on where the icon comes from. `ask` false holds the request until the row is seen. */
 export function useFolderIconSource(folder: SidebarProjectSnapshot, ask = true): string {
@@ -66,7 +74,7 @@ export function folderIconSource(folder: SidebarProjectSnapshot, served: string 
   if (icon?.kind === "emoji") return "Emoji";
   if (path === null) return "Automatic";
   // The server falls back to the automatic icon without a word when the chosen file is gone.
-  const missing = served !== null && samePath(served) !== samePath(path);
+  const missing = served !== null && hostSpelling(served) !== hostSpelling(path);
   return missing ? `File not found: ${path}` : path;
 }
 
