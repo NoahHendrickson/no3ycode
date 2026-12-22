@@ -302,7 +302,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "0fa4bc960fe56d41",
+    "hash": "8fe25bd59f4c1795",
     "node": null,
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },

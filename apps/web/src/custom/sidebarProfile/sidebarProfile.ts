@@ -7,8 +7,6 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 
-import { isListedBotWork, listedBotKeys } from "../bots/botWorkRoster";
-
 export type SidebarProfile = "projects" | "threads";
 
 const SIDEBAR_PROFILE_STORAGE_KEY = "t3code:fork:sidebar-profile:v1";
@@ -21,13 +19,4 @@ export function useSidebarProfile() {
     "projects",
     SidebarProfileSchema,
   );
-}
-
-/** Whether a thread belongs to a project the sidebar would list. The Threads profile leaves out
-    every one, pinned or not; an archived project's threads list as they do in Projects. */
-export function listedProjectWork(
-  threads: Parameters<typeof listedBotKeys>[0],
-): (thread: Parameters<typeof isListedBotWork>[0]) => boolean {
-  const projects = listedBotKeys(threads);
-  return (thread) => isListedBotWork(thread, projects);
 }

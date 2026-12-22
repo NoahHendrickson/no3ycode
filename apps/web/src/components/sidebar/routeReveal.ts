@@ -125,6 +125,9 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly findThread: (key: string) => T | undefined;
+  /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
+  readonly pinnedProjectWorkLists?: boolean;
+  /* fork:end fork-sidebar-profiles */
 }): { readonly pendingKey: string | null; readonly widensScope: boolean } {
   const { reveal, routeKey, isSearching, scopedProjectKeys, delegatedUnderParent, findThread } =
     input;
@@ -139,6 +142,9 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
       withOwningBot(thread, findThread),
       keys,
       delegatedUnderParent,
+      undefined,
+      undefined,
+      input.pinnedProjectWorkLists,
     ).includes(thread);
   const widensScope =
     thread !== undefined && scopedProjectKeys !== null && !lists(scopedProjectKeys) && lists(null);

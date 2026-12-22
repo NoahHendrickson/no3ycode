@@ -12066,7 +12066,8 @@
     message, with a More cell that opens the rest. The same menu's submenus set the tile size (small, medium,
     large) and how many rows show before More (one, two, three, all), medium and two by default;
     the menu and its submenus are solid, not glass (owner: "this menu shouldn't be translucent", data-fork-solid-popup); a narrow sidebar puts fewer across. A tile starts a new agent through the
-    grouped folder header's plus (handleNewThreadInProject). Chat ignores the profile and hides
+    grouped folder header's plus (handleNewThreadInProject), and clears
+    the folder filter first when it would hide that folder's draft. Chat ignores the profile and hides
     the menu. Web and desktop only.
   tier: 4
   files:
@@ -12083,6 +12084,8 @@
   watch:
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/sidebar/SidebarChrome.tsx
+    - apps/web/src/components/sidebar/routeReveal.ts
+    - apps/web/src/custom/forkSidebarVisibleThreads.ts
     - apps/web/src/custom/SidebarV2ChromeRows.tsx
     - apps/web/src/custom/useChatMode.ts
     - apps/web/src/custom/bots/botWorkRoster.ts

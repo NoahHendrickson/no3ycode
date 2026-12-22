@@ -277,9 +277,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     // Keep room for undo and updates at the minimum sidebar width.
     <SidebarMenu
       /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles
-         The profile menu is one more icon: a full row narrows them all, as host pressure does,
-         and wraps what still cannot fit. */
-      className="flex-row flex-wrap items-center @max-[14.5rem]:has-[>:nth-child(5)]:[&_[data-size=icon]]:max-w-6 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6"
+         The profile menu is one more icon: beside it the icons narrow, as under host pressure, and
+         what still cannot fit wraps. */
+      className="flex-row flex-wrap items-center @max-[14.5rem]:has-[[data-fork-sidebar-profile-menu]]:[&_[data-size=icon]]:max-w-6 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6"
       /* fork:end fork-sidebar-profiles */
     >
       {isOnUtilityPage ? (

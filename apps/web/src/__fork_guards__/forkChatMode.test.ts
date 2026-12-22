@@ -13,12 +13,12 @@ describe("fork guard: fork-chat-mode", () => {
     const sidebar = read("../components/Sidebar.tsx");
     // One policy decides; the roster stays whole and one visibility rule applies the mode.
     expect(sidebar).toContain("const threads = useQuietThreadShells();");
-    expect(sidebar).toContain("const modePolicy = useSidebarModePolicy(threads);");
+    expect(sidebar).toContain("const modePolicy = useSidebarModePolicy();");
     expect(sidebar).toMatch(
       /delegatedUnderParent,\s*\/\* fork:begin fork-chat-mode[^*]*\*\/\s*modePolicy\.listsThread,/u,
     );
     expect(read("../custom/forkSidebarVisibleThreads.ts")).toContain("listedInMode(thread) &&");
-    expect(sidebar).toContain(".filter((row) => modePolicy.listsDraft(row.shell))");
+    expect(sidebar).toContain(".filter((row) => modePolicy.listsThread(row.shell))");
     expect(read("../custom/sidebarV2DraftRows.ts")).toContain("if (isChatDraft(draft)) continue;");
     expect(sidebar).toContain("const grouping = modePolicy.grouping(storedGrouping);");
     expect(sidebar).toContain(

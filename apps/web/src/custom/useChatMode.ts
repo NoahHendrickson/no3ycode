@@ -31,7 +31,7 @@ import {
   shellThreadKey,
   useForkSidebarMode,
 } from "./chatMode";
-import { listedProjectWork, useSidebarProfile } from "./sidebarProfile/sidebarProfile";
+import { useSidebarProfile } from "./sidebarProfile/sidebarProfile";
 import { forgetSentChat, readSentChats, useSentChats } from "./chatTagging";
 import { useStartNewAgentDraft } from "./useNewAgentDraft";
 
@@ -144,18 +144,14 @@ export function chatThreadMenuItem(
  * How the open mode shapes the sidebar, so Sidebar.tsx reads a field rather than deciding.
  * Chat is one flat list of chats: no projects to strip, scope, group or mark on its rows, and
  * no Working shelf. Code is the sidebar as it was, less the chats, in the device's profile
- * (custom/sidebarProfile): Threads lists no projects and no project's threads.
+ * (custom/sidebarProfile).
  */
-export function useSidebarModePolicy(threads: ReadonlyArray<EnvironmentThreadShell>) {
+export function useSidebarModePolicy() {
   const [mode, switchMode] = useSwitchSidebarMode();
   const sentChats = useSentChats();
   const moveThreadToMode = useMoveThreadToMode();
   const chat = mode === "chat";
   const [profile] = useSidebarProfile();
-  const threadsOnly = !chat && profile === "threads";
-  const listsInMode = (thread: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">) =>
-    isChatThread(thread, sentChats) === chat;
-  const isProjectWork = threadsOnly ? listedProjectWork(threads) : null;
   return {
     mode,
     switchMode,
@@ -163,17 +159,14 @@ export function useSidebarModePolicy(threads: ReadonlyArray<EnvironmentThreadShe
     /** Off in Chat: the strip, the scope row and its filter, grouping, the rows' project marks. */
     projectControls: !chat,
     workingShelf: !chat,
-    /** The Projects section and the New project row. */
-    projectsSection: !chat && !threadsOnly,
-    /** The Threads profile's folder tiles, in the Projects section's place. */
-    folderTiles: threadsOnly,
+    /** What leads the list: the Projects section, or the Threads profile's folder tiles. */
+    leadSection: chat ? null : profile === "threads" ? "folders" : "projects",
+    /** The Threads profile leaves out a project's threads even when pinned. */
+    pinnedProjectWorkLists: chat || profile === "projects",
     grouping: <G extends string>(stored: G): G | "none" => (chat ? "none" : stored),
-    /** The one visibility rule for the open mode and profile. */
+    /** The one visibility rule for the open mode, for threads and draft rows alike. */
     listsThread: (thread: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">) =>
-      listsInMode(thread) && isProjectWork?.(thread) !== true,
-    /** The mode's half of it, for draft rows: a draft is never a project's, and this one keeps
-        its identity while threads update. */
-    listsDraft: listsInMode,
+      isChatThread(thread, sentChats) === chat,
     moveThread: (
       thread: Pick<EnvironmentThreadShell, "environmentId" | "id">,
       id: ChatModeMoveMenuId,

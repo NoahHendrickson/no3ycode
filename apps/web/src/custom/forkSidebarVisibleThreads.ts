@@ -11,7 +11,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 
 import type { BotShell } from "./bots/botThreads";
-import { isBotWorkOffSidebar, listedBotKeys } from "./bots/botWorkRoster";
+import { isBotWorkOffSidebar, isListedBotWork, listedBotKeys } from "./bots/botWorkRoster";
 import { isScheduledRunOffSidebar, type ScheduledRunRosterFields } from "./scheduledRunsOffSidebar";
 
 export type ForkSidebarVisibleThread = VisibleThreadListThread &
@@ -21,6 +21,7 @@ export type ForkSidebarVisibleThread = VisibleThreadListThread &
  * `delegatedUnderParent` holds the tasks linked environments run for a thread
  * the sidebar lists, by thread key; they show under that thread, as subagents do.
  * `listedInMode` keeps the open sidebar mode's threads: Chat's, or Code's.
+ * `pinnedProjectWorkLists` is off in the Threads profile, which hides a bot's work even pinned.
  */
 export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread>(
   threads: readonly T[],
@@ -28,8 +29,10 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
   delegatedUnderParent: ReadonlySet<string>,
   listedInMode: (thread: T) => boolean = () => true,
   isSettled: (thread: T) => boolean = () => false,
+  pinnedProjectWorkLists = true,
 ): T[] {
   const listedBots = listedBotKeys(threads);
+  const isOffSidebar = pinnedProjectWorkLists ? isBotWorkOffSidebar : isListedBotWork;
   return filterVisibleThreadListThreads(
     threads.filter(
       (thread) =>
@@ -41,7 +44,7 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
         // Settled coordinators use the ordinary shelf and its Un-settle action.
         (!isListedCoordinator(thread) || isSettled(thread)) &&
         // While its bot lists, a bot's work lists in the bot's Threads panel unless pinned.
-        !isBotWorkOffSidebar(thread, listedBots),
+        !isOffSidebar(thread, listedBots),
     ),
     { scopedProjectKeys, delegatedUnderParent },
   );

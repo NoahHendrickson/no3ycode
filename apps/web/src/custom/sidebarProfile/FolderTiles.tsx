@@ -7,7 +7,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { sprintMonogramTile, type SprintTileDrawn } from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import { AsyncResult } from "effect/reactivity";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { observeResize } from "~/lib/observeResize";
@@ -175,9 +175,17 @@ export function FolderTiles(props: {
     setExpanded(false);
   }
   const [grid, setGrid] = useState<HTMLElement | null>(null);
+  // Kept from the observer: the list renders often, and reading the element would force layout.
+  const width = useRef<number | null>(null);
   const columns = useSyncExternalStore(
-    (onChange) => (grid === null ? () => {} : observeResize(grid, onChange)),
-    () => folderTileColumns(size, grid?.clientWidth ?? null),
+    (onChange) =>
+      grid === null
+        ? () => {}
+        : observeResize(grid, ([entry]) => {
+            width.current = entry?.contentRect.width ?? null;
+            onChange();
+          }),
+    () => folderTileColumns(size, width.current),
   );
   const { shown, toggle } = visibleFolderTiles(folders, { rows, columns, expanded });
   return (

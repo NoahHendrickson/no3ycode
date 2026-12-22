@@ -18,7 +18,6 @@ import {
   orderFolderTiles,
   visibleFolderTiles,
 } from "../custom/sidebarProfile/folderTiles.logic";
-import { listedProjectWork } from "../custom/sidebarProfile/sidebarProfile";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Thread } from "../types";
 
@@ -70,10 +69,9 @@ describe("fork guard: fork-sidebar-profiles", () => {
       thread("archived-lead", LEAD, { archivedAt: AT }),
       thread("archived-lead-work", workOf("archived-lead")),
     ];
-    const isProjectWork = listedProjectWork(threads);
     const ids = (rows: ReadonlyArray<Thread>) => rows.map((row) => row.id);
     expect(
-      ids(filterSidebarV2VisibleThreads(threads, null, new Set(), (row) => !isProjectWork(row))),
+      ids(filterSidebarV2VisibleThreads(threads, null, new Set(), undefined, undefined, false)),
     ).toEqual(["mine", "archived-lead-work"]);
     expect(ids(filterSidebarV2VisibleThreads(threads, null, new Set()))).toEqual([
       "mine",
@@ -130,11 +128,15 @@ describe("fork guard: fork-sidebar-profiles", () => {
 
   it("is wired into the sidebar and sits directly left of Settings in the footer", () => {
     const sidebar = read("../components/Sidebar.tsx");
-    expect(sidebar).toContain("newSprintShown={modePolicy.projectsSection}");
-    // The folder header's own plus, so both start a thread the same way.
-    expect(sidebar).toMatch(/<FolderTiles[^>]*onStart=\{handleNewThreadInProject\}/u);
-    expect(read("../custom/useChatMode.ts")).toContain(
-      "listsInMode(thread) && isProjectWork?.(thread) !== true",
+    expect(sidebar).toContain('newSprintShown={modePolicy.leadSection === "projects"}');
+    // The folder header's own plus, so both start a thread the same way; a folder the scope hides
+    // widens it first, or its draft would have no row.
+    expect(sidebar).toMatch(
+      /if \(!projectScopeKeys\.has\(projectKey\)\) setProjectScopeKeys\(EMPTY_PROJECT_SCOPE\);\s*handleNewThreadInProject\(projectKey\);/u,
+    );
+    expect(sidebar).toMatch(/<FolderTiles[^>]*onStart=\{startInFolder\}/u);
+    expect(sidebar).toMatch(
+      /isSettled,(?:\s*\/\*[^*]*\*\/)*\s*modePolicy\.pinnedProjectWorkLists,/u,
     );
     expect(read("../components/sidebar/SidebarChrome.tsx")).toMatch(
       /<SidebarProfileMenu \/>\s*\{\/\* fork:end fork-sidebar-profiles \*\/\}\s*<SidebarUtilityItem\s*icon=\{\s*<>\s*<SettingsIcon \/>/u,

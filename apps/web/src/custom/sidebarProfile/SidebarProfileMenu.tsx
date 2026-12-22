@@ -116,7 +116,7 @@ export function SidebarProfileMenu() {
   const [mode] = useForkSidebarMode();
   if (mode === "chat") return null;
   return (
-    <SidebarMenuItem className="shrink-0">
+    <SidebarMenuItem data-fork-sidebar-profile-menu="" className="shrink-0">
       <Menu>
         <Tooltip>
           <TooltipTrigger
