@@ -54,7 +54,11 @@ function handleStorage(event: StorageEvent): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  if (listeners.size === 0) window.addEventListener("storage", handleStorage);
+  if (listeners.size === 0) {
+    // Another tab may have changed the pick while nothing here was listening.
+    snapshot = undefined;
+    window.addEventListener("storage", handleStorage);
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
