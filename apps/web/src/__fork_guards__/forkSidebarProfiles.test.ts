@@ -131,6 +131,9 @@ describe("fork guard: fork-sidebar-profiles", () => {
     expect(draw([], null)).toMatchObject({ tile: { kind: "monogram" }, monogram: "DR" });
     // Not known yet, or the machine is out of reach: the folder's own icon, never initials.
     expect(draw([], undefined)).toBeNull();
+    const loading = { title: "Loading", file: undefined };
+    expect(draw([loading, saved(PICKED)], FAVICON)).toBeNull();
+    expect(draw([saved(PICKED), loading], FAVICON)?.tile).toEqual(PICKED);
 
     const initials = saved({ version: SPRINT_TILE_VERSION, kind: "monogram", fill: "#61ba3b" });
     expect(draw([initials], FAVICON)?.tile).toEqual({ ...FAVICON, fill: "#61ba3b" });

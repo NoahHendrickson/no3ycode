@@ -60,22 +60,24 @@ export function folderTileSource(
 }
 
 /** The first tile the owner customised among the folder's projects, else the one made from the
-    folder's favicon, else its initials. `artwork` is null for a folder with no favicon, undefined
-    until that is known, which returns null. */
+    folder's favicon, else its initials. A `file` still loading and artwork not yet known are
+    undefined; the tile is null while one of them could still change it. */
 export function drawFolderTile(
   name: string,
   projects: ReadonlyArray<{
     readonly title: string;
-    readonly file: ProjectReadFileResult | null;
+    readonly file: ProjectReadFileResult | null | undefined;
   }>,
   artwork: () => SprintFaviconTile | null | undefined,
 ): FolderTileDrawn | null {
-  const picked = projects
-    .map(({ title, file }) => ({
-      tile: sprintTileToDraw(file, title),
-      monogram: projectMonogram(title),
-    }))
-    .find(({ tile }) => hasSprintTileChoices(tile));
+  let picked: FolderTileDrawn | undefined;
+  for (const { title, file } of projects) {
+    if (file === undefined) return null;
+    const tile = sprintTileToDraw(file, title);
+    if (!hasSprintTileChoices(tile)) continue;
+    picked = { tile, monogram: projectMonogram(title) };
+    break;
+  }
   if (picked !== undefined && picked.tile.kind !== "monogram") return picked;
   const made = artwork();
   if (made === undefined) return null;
@@ -92,10 +94,18 @@ export const folderTileAtom = Atom.family((source: FolderTileSource | null) =>
       ? null
       : drawFolderTile(
           source.name,
-          source.projects.map((project) => ({
-            title: project.title,
-            file: AsyncResult.getOrElse(get(sprintTileFileAtom(project)), () => null),
-          })),
+          source.projects.map((project) => {
+            const read = get(sprintTileFileAtom(project));
+            // Another machine may take long to connect, so its project never holds the tile back.
+            const loading =
+              AsyncResult.isInitial(read) &&
+              project.worktreePath !== null &&
+              project.environmentId === source.folder.environmentId;
+            return {
+              title: project.title,
+              file: loading ? undefined : AsyncResult.getOrElse(read, () => null),
+            };
+          }),
           () =>
             Option.getOrUndefined(
               AsyncResult.value(get(repositoryTileAtom({ ...source.folder, markKind: undefined }))),
