@@ -4,7 +4,7 @@
  * checklist (a project's models for new threads) leads each row with a checkbox.
  */
 import type { ProviderInstanceId } from "@t3tools/contracts";
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { CheckboxMark } from "~/components/ui/checkbox";
 
@@ -12,6 +12,21 @@ export type RenderRowControl = (
   model: { instanceId: ProviderInstanceId; slug: string },
   state: { selected: boolean; pick: () => void },
 ) => ReactNode;
+
+/** Every row is 32px with a regular label at the interface size, denser than a plain menu item;
+ *  shared so rows a host adds above the list line up with it. */
+export const ROW_CLASS = "py-0 text-base font-normal sm:text-base h-8 min-h-8 sm:min-h-8";
+/** Keeps a row lit while the menu its control opened is open (dark palettes: theme.custom.css). */
+export const ROW_LIT_WHILE_OPEN_CLASS = "has-[>*>[data-model-row-control]>[data-open]]:bg-accent";
+
+/** ArrowRight on a row opens its control (the effort menu), as a submenu trigger would. */
+export function openRowControl(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "ArrowRight") return;
+  const control = event.currentTarget.querySelector<HTMLElement>("[data-model-row-control] button");
+  if (!control) return;
+  event.preventDefault();
+  control.click();
+}
 
 /**
  * A button inside a model row: its press and click stay off the row (which picks on click, and on

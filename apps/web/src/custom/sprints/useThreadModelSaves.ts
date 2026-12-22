@@ -22,6 +22,8 @@ export function useThreadModelSaves(input: {
 }) {
   const [pending, setPending] = useState<Models | null>(null);
   const latest = useRef(0);
+  // A write behind the shown list failed, so a later one finds PLAN.md without it.
+  const failed = useRef(false);
   const save = async (next: Models) => {
     const base = JSON.stringify(pending ?? input.stored);
     const turn = ++latest.current;
@@ -31,10 +33,13 @@ export function useThreadModelSaves(input: {
       moved = JSON.stringify(parseSprintThreadModels(current)) !== base;
       return moved ? current : withSprintThreadModel(current, next);
     });
+    if (!written) failed.current = true;
     // A later click was made on this one's list, so it settles for both.
     if (turn !== latest.current) return;
+    const reason = failed.current ? "failed" : "moved";
+    failed.current = false;
     setPending(null);
-    if (!written || moved) input.onRejected(moved ? "moved" : "failed");
+    if (!written || moved) input.onRejected(reason);
   };
   return { models: pending ?? input.stored, saving: pending !== null, save };
 }

@@ -243,7 +243,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "scheduled/ScheduledTaskModelPicker.tsx": { ScheduledTaskModelPicker: "ModelPicker" },
     "sprints/SprintModelPicker.tsx": { SprintModelPicker: "ModelPicker" },
     // The rows' effort control and its menu, and a checklist row's box (Fork/Thread models).
-    "ComposerModelPicker.tsx": { EffortValue: "ModelPicker", EffortMenu: "ModelPicker" },
+    "effortMenu.tsx": { EffortValue: "ModelPicker", EffortMenu: "ModelPicker" },
     "modelRowControl.tsx": { ModelRowCheckbox: "ThreadModelMenu" },
     // The sidebar chrome's look on a primitive, Fork/Sidebar controls.
     "SidebarChromeButton.tsx": {

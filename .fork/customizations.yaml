@@ -5601,6 +5601,8 @@
     - apps/web/src/custom/claudeFamilyOrder.ts
     - apps/web/src/custom/pickOptions.ts
     - apps/web/src/custom/modelRowControl.tsx
+    - apps/web/src/custom/effortMenu.tsx
+    - apps/web/src/custom/useRefreshModelCatalog.ts
     - apps/web/src/custom/traitPresentation.ts
     - apps/web/src/custom/claudeFamilyOrder.test.ts
     - apps/web/src/custom/modelPickerDisplayName.test.ts

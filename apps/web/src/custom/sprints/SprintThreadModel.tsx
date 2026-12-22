@@ -16,7 +16,6 @@ import {
 } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { choosePoolModel } from "@t3tools/shared/usageLimits";
-import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
@@ -39,6 +38,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { closeBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { ForkThreadProviderMark } from "../ForkThreadProviderMark";
 import { LayersIcon, PlusIcon } from "../icons/lucide-hugeicons";
+import { useRefreshModelCatalog } from "../useRefreshModelCatalog";
 import { useSprintFile } from "./SprintFileEditor";
 import { ThreadModelMenu } from "./ThreadModelMenu";
 import { useSprintModelChoices } from "./useSprintModelChoices";
@@ -86,9 +86,7 @@ function SprintThreadModelFromPlan(props: {
       ),
   });
   const models = list.models.length ? list.models : [props.sprintModel];
-  const modelCatalogRefresh =
-    useAtomValue(serverEnvironment.configValueAtom(environmentId))?.environment.capabilities
-      .modelCatalogRefresh === true;
+  const refreshModelCatalog = useRefreshModelCatalog(environmentId);
   const { instanceEntries, modelOptionsByInstance } = useSprintModelChoices(
     environmentId,
     props.projectId,
@@ -148,8 +146,7 @@ function SprintThreadModelFromPlan(props: {
           onChange={(next) => void list.save(next)}
           onOpenChange={(open) => {
             if (!open) return;
-            if (modelCatalogRefresh)
-              void refreshProviders({ environmentId, input: { modelCatalogOnly: true } });
+            refreshModelCatalog();
             if (choice.entries.some((entry) => entry.usage.status === "refresh"))
               void refreshUsageLimits(
                 environmentId,

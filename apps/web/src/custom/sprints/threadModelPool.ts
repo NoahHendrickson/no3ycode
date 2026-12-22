@@ -22,10 +22,9 @@ export function toggleThreadModel(pool: Pool, { instanceId, model }: ThreadModel
   return pool.length < MAX_THREAD_MODELS ? [...pool, { instanceId, model }] : pool;
 }
 
-/** A click on a row outside its checkbox: the only model gives way to the one clicked; with
-    several, the row is its checkbox. */
-export function chooseThreadModel(pool: Pool, { instanceId, model }: ThreadModelKey): Pool {
-  if (pool.length > 1) return toggleThreadModel(pool, { instanceId, model });
+/** A click on a row outside its checkbox, when one model is ticked: it gives way to the one
+    clicked. With several, the picker toggles instead. */
+export function swapThreadModel(pool: Pool, { instanceId, model }: ThreadModelKey): Pool {
   return threadModelIndex(pool, { instanceId, model }) === -1 ? [{ instanceId, model }] : pool;
 }
 

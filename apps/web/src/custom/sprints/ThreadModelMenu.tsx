@@ -15,26 +15,34 @@ import {
   ModelPickerContent,
   resolveModelPickerSelectedModel,
 } from "~/components/chat/ModelPickerContent";
+import { lockBackgroundScroll } from "~/components/chat/ProviderModelPicker";
 import { getDisplayModelName, type ModelEsque } from "~/components/chat/providerIconUtils";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { cn } from "~/lib/utils";
 import {
   isProviderInstancePickerReady,
   type ProviderInstanceEntry,
   shouldShowInstanceBadge,
 } from "~/providerInstances";
 
-import { EffortMenu, EffortValue } from "../ComposerModelPicker";
 import { type ComposerModelTraitsInput, resolveComposerModelTraits } from "../composerModelTraits";
+import { EffortMenu, EffortValue } from "../effortMenu";
 import { ModelPickerProviderGlyph } from "../icons/ModelPickerProviderGlyph";
 import { ArrowUpIcon, LayersIcon } from "../icons/lucide-hugeicons";
 import { stripProviderName } from "../modelPickerDisplayName";
-import { ModelRowCheckbox, rowButtonProps } from "../modelRowControl";
+import {
+  ModelRowCheckbox,
+  openRowControl,
+  ROW_CLASS,
+  ROW_LIT_WHILE_OPEN_CLASS,
+  rowButtonProps,
+} from "../modelRowControl";
 import { UsageCircleMeter } from "../UsageMeter";
 import {
-  chooseThreadModel,
+  swapThreadModel,
   MAX_THREAD_MODELS,
   moveThreadModelUp,
   type ThreadModelKey,
@@ -168,7 +176,13 @@ export function ThreadModelMenu(props: {
       }}
     >
       <MenuTrigger render={props.trigger}>{props.triggerContent}</MenuTrigger>
-      <MenuPopup align="end" className="w-96" aria-label={m(copy.models)}>
+      <MenuPopup
+        ref={lockBackgroundScroll}
+        align="end"
+        className="w-96"
+        aria-label={m(copy.models)}
+        data-model-picker-content="true"
+      >
         {/* Before the list, as ProviderModelPicker's layer: its focus guards would grow the menu. */}
         {effort && openTraits ? (
           <EffortMenu
@@ -249,7 +263,7 @@ export function ThreadModelMenu(props: {
                   : null
             }
             onInstanceModelChange={(instanceId, model) =>
-              change(chooseThreadModel(models, savedKey({ instanceId, model })))
+              change(swapThreadModel(models, savedKey({ instanceId, model })))
             }
             onToggleModel={(instanceId, model) =>
               change(toggleThreadModel(models, savedKey({ instanceId, model })))
@@ -268,7 +282,7 @@ function modelName(
   option: ModelEsque | undefined,
   entry: ProviderInstanceEntry | undefined,
   selection: ModelSelection,
-): string {
+) {
   if (!option) return selection.model;
   const name = getDisplayModelName(option);
   return entry ? stripProviderName(name, entry) : name;
@@ -295,8 +309,7 @@ function TickedModelRow(props: {
       {...(props.order > 1 ? { "aria-keyshortcuts": "Alt+ArrowUp" } : {})}
       closeOnClick={false}
       disabled={props.disabled}
-      // oxlint-disable-next-line shadcn/no-restyle -- the picker's own row metrics, so these rows line up with the list below
-      className="h-8 min-h-8 py-0 text-base font-normal has-[>*>[data-model-row-control]>[data-open]]:bg-accent sm:min-h-8 sm:text-base"
+      className={cn(ROW_CLASS, ROW_LIT_WHILE_OPEN_CLASS)}
       onClick={props.onToggle}
       onKeyDown={(event) => {
         if (event.key === "ArrowUp" && event.altKey) {
@@ -304,14 +317,9 @@ function TickedModelRow(props: {
           event.preventDefault();
           event.stopPropagation();
           props.onMoveUp();
-        } else if (event.key === "ArrowRight") {
-          const control = event.currentTarget.querySelector<HTMLElement>(
-            "[data-model-row-control] button",
-          );
-          if (!control) return;
-          event.preventDefault();
-          control.click();
+          return;
         }
+        openRowControl(event);
       }}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2">

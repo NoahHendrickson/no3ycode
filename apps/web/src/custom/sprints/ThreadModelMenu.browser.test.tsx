@@ -181,7 +181,15 @@ it("ticks a search result with Space, and one whose shown effort is chosen", asy
   (row("Sol").element() as HTMLElement).focus();
   await userEvent.keyboard(" ");
   expect(onChange).toHaveBeenLastCalledWith([codex("astra")]);
-  await expect.element(page.getByRole("textbox", { name: "Search models" })).toHaveValue("sol");
+  const search = page.getByRole("textbox", { name: "Search models" });
+  await expect.element(search).toHaveValue("sol");
+
+  // With two ticked, a click on a name adds a third and keeps the search for the next.
+  await userEvent.click(box("Sol"));
+  await search.fill("a");
+  await row("Luna").click({ position: { x: 90, y: 12 } });
+  expect(onChange.mock.lastCall![0]).toHaveLength(3);
+  await expect.element(search).toHaveValue("a");
 });
 
 it("ticks, opens effort and reorders from the keyboard", async () => {
@@ -232,6 +240,7 @@ it("saves clicks made while an earlier one is still saving, and gives way to ano
   let release = Promise.withResolvers<void>();
   let queue = Promise.resolve(true);
   let otherWriter: ModelSelection | null = null;
+  let failsNext = false;
   const onRejected = vi.fn();
   function Saves() {
     const [file, setFile] = useState(withSprintThreadModel("# Plan\n", codex("astra")));
@@ -241,6 +250,7 @@ it("saves clicks made while an earlier one is still saving, and gives way to ano
       rewrite: (change) =>
         (queue = queue.then(async () => {
           await release.promise;
+          if (failsNext) return (failsNext = false);
           if (otherWriter) disk.current = withSprintThreadModel(disk.current, otherWriter);
           disk.current = change(disk.current);
           setFile(disk.current);
@@ -274,4 +284,14 @@ it("saves clicks made while an earlier one is still saving, and gives way to ano
   await expect.element(button).toHaveTextContent("terra saved");
   expect(button.element().textContent).toBe("terra saved");
   expect(onRejected).toHaveBeenCalledExactlyOnceWith("moved");
+
+  // A failed write is not blamed on someone else by the click made on top of it.
+  otherWriter = null;
+  release = Promise.withResolvers<void>();
+  failsNext = true;
+  await button.click();
+  await button.click();
+  release.resolve();
+  await expect.element(button).toHaveTextContent("terra saved");
+  expect(onRejected).toHaveBeenLastCalledWith("failed");
 });
