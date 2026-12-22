@@ -306,7 +306,7 @@
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "ff4a0232523b3773",
+    "hash": "2d03c2e49dadbe1c",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -424,11 +424,11 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "f12a89dda8789107",
+    "hash": "1d539cf7f7e1fd3e",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
-    "hash": "eeb85d9a2a5b8a26",
+    "hash": "af5830a601a7ddc7",
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {

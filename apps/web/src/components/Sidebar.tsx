@@ -360,7 +360,11 @@ import {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+import {
+  SidebarV2ThreadCardMachineMark,
+  ThreadMachineLabel,
+  useThreadMachine,
+} from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
@@ -458,7 +462,7 @@ import { botWorkRowRef } from "~/custom/bots/botWorkRoster";
 import { openBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 /* fork:end fork-bot-work-threads */
 /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-import { SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
+import { keepsStatusColumn, SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
 import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2IconButton";
 /* fork:end sidebar-v2-row-action-hit-area */
 /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
@@ -495,7 +499,6 @@ import {
 import {
   SidebarV2CompactCardLead,
   SidebarV2ThreadCardCompactMarks,
-  SidebarV2ThreadCardMachineMark,
 } from "~/custom/SidebarV2ThreadCardCompactMarks";
 import {
   useSidebarV2CompactCards,
@@ -1849,8 +1852,10 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : SIDEBAR_V2_TRAILING_OFFSET.cardStatus;
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
   const showCardMachine = (props.compact === true || threadCard) && (machine !== null || isRemote);
-  // Empty on a project header that draws no status, so its machine keeps the rows' column.
-  const keepStatusBox = showCardStatus || showCardMachine;
+  const keepStatusBox = keepsStatusColumn({
+    hasStatus: showCardStatus,
+    hasMachine: showCardMachine,
+  });
   /* fork:end fork-thread-machine */
   const cardProjectTitleHidden =
     props.projectTitleHidden === true ||
@@ -2297,14 +2302,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   data-fork-thread-card-actions=""
                   /* fork:end fork-cool-darker-theme */
                   reveal="v2-row"
+                  collapsesGap={showCardMachine}
                   open={snoozeMenuOpen}
                   // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
                   className={cn(
                     SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-                    (showCardMachine || !showCardStatus) && PROJECT_ROW_OFFSET.collapsedActions,
-                    // Shown, the actions keep their gap from the PR number.
-                    showCardMachine && "focus-within:ms-0 group-any-hover/v2-row:ms-0",
-                    showCardMachine && snoozeMenuOpen && "ms-0",
+                    !keepStatusBox && PROJECT_ROW_OFFSET.collapsedActions,
                     isSwept && "hidden",
                   )}
                   onPin={rowActions.pin ? handlePinClick : null}

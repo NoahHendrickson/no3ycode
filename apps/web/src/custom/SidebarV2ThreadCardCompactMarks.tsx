@@ -5,13 +5,11 @@
  * Presentational only, with the PR badge and terminal glyph as slots, for the
  * same reason as `SidebarV2ThreadCardMeta`: no row state crosses the seam.
  */
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 
-import { CloudIcon } from "./icons/lucide-hugeicons";
 import { SidebarV2ProjectFolderMark } from "./SidebarV2ThreadCardMeta";
-import { ThreadMachineLabel } from "./ThreadMachine";
 
 export interface SidebarV2ThreadCardCompactMarksProps {
   /** Required slots, so a call site has to say `null` out loud — see
@@ -31,34 +29,6 @@ export function SidebarV2ThreadCardCompactMarks(props: SidebarV2ThreadCardCompac
     >
       {props.terminalSlot ?? null}
       {props.prSlot ?? null}
-    </span>
-  );
-}
-
-/**
- * Where a one-line card's thread runs, directly left of its status mark (owner, 2026-12-22), so
- * the two line up down the list with or without a PR. A laptop on every local row adds little
- * until there are several saved machines, so with one only a remote row draws its cloud.
- */
-export function SidebarV2ThreadCardMachineMark(props: {
-  readonly machine: ComponentProps<typeof ThreadMachineLabel>["machine"];
-  readonly isRemote: boolean;
-}) {
-  if (props.machine === null && !props.isRemote) return null;
-  return (
-    <span
-      data-testid="sidebar-v2-card-machine-mark"
-      data-fork-thread-card-meta=""
-      className="flex shrink-0 items-center text-sidebar-meta text-muted-foreground"
-    >
-      {props.machine ? (
-        <ThreadMachineLabel iconLast machine={props.machine} mode="fit" />
-      ) : (
-        <>
-          <span className="sr-only">Remote</span>
-          <CloudIcon aria-hidden className="size-3 shrink-0" />
-        </>
-      )}
     </span>
   );
 }

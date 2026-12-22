@@ -7940,8 +7940,8 @@
     opens that project's first tab (collapsedFilterSwitchTarget); a thread that
     had no tab, or the open draft, stays open, and a split stays open only while the picked
     project holds one of its panes. Tabs shrink from their title's width to a
-    150px minimum with the title truncated (room for the provider mark, a five-digit PR
-    badge, the machine and status marks and the hover actions); past that, the rest go behind an
+    132px minimum with the title truncated (room for the provider mark, a five-digit PR
+    badge, the status mark and the hover actions), 150px while tabs show machine icons; past that, the rest go behind an
     "N more" menu (fitCollapsedThreadTabs), and the open thread keeps a visible tab
     whenever one fits (More keeps the room below that). Each tab leads with its thread's provider mark from the model picker
     (ModelPickerProviderGlyph; the runtime instance, else the selected model's, looked up per environment as the sidebar does),
@@ -11974,6 +11974,10 @@
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/ThreadRowActionCell.tsx
+    - apps/web/src/custom/SidebarV2ThreadCardSubtitle.tsx
+    - apps/web/src/custom/sidebarV2TrailingColumn.ts
+    - apps/web/src/custom/collapsedThreadTabsModel.ts
     - apps/web/src/custom/ComposerPullRequestChip.tsx
     - apps/web/src/custom/bots/BotPullRequestMark.tsx
     - apps/web/src/custom/threadAutoMerge.ts

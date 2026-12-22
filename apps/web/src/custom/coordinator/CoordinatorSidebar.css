@@ -1,6 +1,6 @@
 :root[data-fork="noahhendrickson-t3code"]
   [data-fork-coordinator-tree]
-  div[data-fork-thread-card-meta] {
+  [data-fork-thread-card-line] {
   padding-inline-start: calc(6.5 * var(--spacing));
 }
 

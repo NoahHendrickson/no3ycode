@@ -55,8 +55,8 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     ],
     [
       "slim row",
-      sidebar,
-      "          {prBadge}",
+      sidebar.slice(sidebar.indexOf('if (variant === "slim")')),
+      "{prBadge}",
       '<ThreadMachineLabel machine={machine} mode="icon"',
       "<RelativeTimeLabel",
     ],

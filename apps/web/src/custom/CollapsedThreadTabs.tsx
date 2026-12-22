@@ -54,7 +54,12 @@ import {
   useQuietThreadShells,
   useServerConfigs,
 } from "~/state/entities";
-import { ThreadMachine, ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+import {
+  ThreadMachine,
+  ThreadMachineLabel,
+  useShowsThreadMachines,
+  useThreadMachine,
+} from "~/custom/ThreadMachine";
 import { useEnvironmentProviders } from "~/state/environments";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import {
@@ -77,7 +82,7 @@ import {
   collapsedPaneTabs,
   collapsedTabCapacity,
   collapsedThreadShelved,
-  COLLAPSED_TAB_MIN_WIDTH,
+  collapsedTabMinWidth,
   COLLAPSED_TAB_STATUSES,
   DEFAULT_COLLAPSED_TAB_STATUSES,
   layoutCollapsedTabRow,
@@ -118,7 +123,6 @@ const StoredStatuses = Schema.Array(Schema.Literals(COLLAPSED_TAB_STATUSES));
 // Shrinks from its title's width to the minimum fitCollapsedThreadTabs counts on.
 const TAB_SHELL_CLASS =
   "group/tab relative flex h-7 max-w-56 shrink items-center rounded-full text-xs font-medium";
-const TAB_SHELL_STYLE = { minWidth: COLLAPSED_TAB_MIN_WIDTH };
 const ACTIVE_TAB_CLASS = "bg-black/10 text-foreground dark:bg-white/16";
 // No group/tab: each half's hover actions answer to that half alone. Its minimum is its
 // halves' (one fitCollapsedThreadTabs slot each), so it never shrinks under them.
@@ -247,19 +251,21 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
     "chat.new",
   );
   const [navCapacity, setNavCapacity] = useState<CollapsedTabCapacity>(null);
-  // Created once so the ref never re-subscribes.
-  const [measureNav] = useState(
-    () => (node: HTMLElement | null) =>
-      node === null
-        ? undefined
-        : observeResize(node, (entries) => {
-            const capacity = collapsedTabCapacity(entries.at(-1)?.contentRect.width ?? 0);
-            // A resize frame that fits the same tabs keeps the state, so the strip skips it.
-            setNavCapacity((previous) =>
-              sameCollapsedTabCapacity(previous, capacity) ? previous : capacity,
-            );
-          }),
-  );
+  const tabMinWidth = collapsedTabMinWidth(useShowsThreadMachines());
+  // Re-subscribes, so re-measures, only when the tab minimum changes.
+  const measureNav = (node: HTMLElement | null) =>
+    node === null
+      ? undefined
+      : observeResize(node, (entries) => {
+          const capacity = collapsedTabCapacity(
+            entries.at(-1)?.contentRect.width ?? 0,
+            tabMinWidth,
+          );
+          // A resize frame that fits the same tabs keeps the state, so the strip skips it.
+          setNavCapacity((previous) =>
+            sameCollapsedTabCapacity(previous, capacity) ? previous : capacity,
+          );
+        });
 
   const { tabs, projects } = buildCollapsedThreadTabs({ ...source, projectGroups, statuses });
   // A project that drops out of the strip falls back to All without forgetting the choice.
@@ -475,6 +481,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
         <DraftTab
           key={entry.threadKey}
           segment={segment}
+          minWidth={tabMinWidth}
           draftId={entry.draftId}
           defaultModelSelection={entry.defaultModelSelection}
           project={entry.project}
@@ -494,6 +501,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
         key={tab.threadKey}
         tab={tab}
         segment={segment}
+        minWidth={tabMinWidth}
         // A split's two tabs are both selected; only the focused one holds the route.
         active={tab.threadKey === shownOpenKey || paneThreadKeys.includes(tab.threadKey)}
         routed={tab.threadKey === openThreadKey}
@@ -645,7 +653,7 @@ function CollapsedThreadTabsStrip(props: { readonly paneThreadRefs: readonly Sco
               data-fork-thread-tab=""
               data-active="true"
               className={SPLIT_TAB_CLASS}
-              style={{ minWidth: slot.entries.length * COLLAPSED_TAB_MIN_WIDTH }}
+              style={{ minWidth: slot.entries.length * tabMinWidth }}
             >
               {slot.entries.flatMap((entry, index) => [
                 ...(index === 0
@@ -721,6 +729,8 @@ function ThreadTab(props: {
   readonly tab: CollapsedThreadTab;
   /** Half of a split's tab: the pair's tab is the selected one, so this one paints no fill. */
   readonly segment: boolean;
+  /** The width fitCollapsedThreadTabs counts on. */
+  readonly minWidth: number;
   /** Selected: the route's thread, or either of a split's two. */
   readonly active: boolean;
   /** Holds the route, so the PR actions need not open it first. */
@@ -792,7 +802,7 @@ function ThreadTab(props: {
             ? ACTIVE_TAB_CLASS
             : "text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/8",
       )}
-      style={TAB_SHELL_STYLE}
+      style={{ minWidth: props.minWidth }}
       onContextMenu={(event) => {
         event.preventDefault();
         openMenu({ x: event.clientX, y: event.clientY });
@@ -895,6 +905,7 @@ function DraftTab(
     readonly providerOf: (instanceId: string) => ProviderInstanceEntry | null;
     /** Half of a split's tab, as ThreadTab's. */
     readonly segment: boolean;
+    readonly minWidth: number;
     readonly action: { readonly label: string; readonly run: () => void } | null;
   } & ({ readonly routed: true } | { readonly routed: false; readonly onOpen: () => void }),
 ) {
@@ -913,7 +924,7 @@ function DraftTab(
       data-fork-split-tab-segment={props.segment ? "" : undefined}
       data-fork-tab-has-mark={provider ? "" : undefined}
       className={cn(TAB_SHELL_CLASS, props.segment ? "text-foreground" : ACTIVE_TAB_CLASS)}
-      style={TAB_SHELL_STYLE}
+      style={{ minWidth: props.minWidth }}
     >
       {props.routed ? null : (
         <button

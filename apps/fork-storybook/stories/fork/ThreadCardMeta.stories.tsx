@@ -10,11 +10,14 @@ import { TerminalIcon } from "~/custom/icons/lucide-hugeicons";
 import {
   SidebarV2CompactCardLead,
   SidebarV2ThreadCardCompactMarks,
-  SidebarV2ThreadCardMachineMark,
 } from "~/custom/SidebarV2ThreadCardCompactMarks";
 import { SidebarV2CheckoutMark, SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 
-import { ThreadMachine, ThreadMachineLabel } from "~/custom/ThreadMachine";
+import {
+  SidebarV2ThreadCardMachineMark,
+  ThreadMachine,
+  ThreadMachineLabel,
+} from "~/custom/ThreadMachine";
 import { Row, Stack } from "../Specimen.tsx";
 
 type MetaProps = ComponentProps<typeof SidebarV2ThreadCardMeta>;
