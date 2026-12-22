@@ -29,9 +29,16 @@ const REVEAL = {
     "-my-1 focus-within:-me-1.5 focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/bot-row:-me-1.5 group-any-hover/bot-row:w-auto group-any-hover/bot-row:opacity-100",
 } as const;
 
+/** At rest the zero-width cell takes back its row's gap-1.5, and gives it out again as REVEAL does. */
+const COLLAPSED_GAP = {
+  "v2-row": "-ms-1.5 focus-within:ms-0 group-any-hover/v2-row:ms-0",
+  "bot-row": "-ms-1.5 focus-within:ms-0 group-any-hover/bot-row:ms-0",
+} as const;
+
 /** The hover actions: pin, snooze, settle, then `children`. */
 export function ThreadRowActionCell({
   reveal,
+  collapsesGap = false,
   open,
   onPin,
   snooze,
@@ -42,6 +49,8 @@ export function ThreadRowActionCell({
   ...rest
 }: Omit<ComponentProps<"span">, "children"> & {
   readonly reveal: keyof typeof REVEAL;
+  /** Marks sit on both sides of the cell, so at rest it must not double the gap between them. */
+  readonly collapsesGap?: boolean;
   /** Held out while a menu inside it is open. */
   readonly open: boolean;
   readonly onPin: ((event: ReactMouseEvent) => void) | null;
@@ -59,8 +68,10 @@ export function ThreadRowActionCell({
         // ring off the one control a keyboard user is on.
         "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity",
         REVEAL[reveal],
+        collapsesGap && COLLAPSED_GAP[reveal],
         className,
         open && "w-auto opacity-100",
+        open && collapsesGap && "ms-0",
         open && reveal === "bot-row" && "-me-1.5",
       )}
     >

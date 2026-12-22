@@ -360,7 +360,11 @@ import {
 /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+import {
+  SidebarV2ThreadCardMachineMark,
+  ThreadMachineLabel,
+  useThreadMachine,
+} from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
 import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
@@ -458,7 +462,7 @@ import { botWorkRowRef } from "~/custom/bots/botWorkRoster";
 import { openBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 /* fork:end fork-bot-work-threads */
 /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
-import { SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
+import { keepsStatusColumn, SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
 import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2IconButton";
 /* fork:end sidebar-v2-row-action-hit-area */
 /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
@@ -1846,6 +1850,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const cardStatusClassName = threadCard
     ? SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus
     : SIDEBAR_V2_TRAILING_OFFSET.cardStatus;
+  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  const showCardMachine = (props.compact === true || threadCard) && (machine !== null || isRemote);
+  const keepStatusBox = keepsStatusColumn({
+    hasStatus: showCardStatus,
+    hasMachine: showCardMachine,
+  });
+  /* fork:end fork-thread-machine */
   const cardProjectTitleHidden =
     props.projectTitleHidden === true ||
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
@@ -2000,9 +2011,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {draftIndicator}
           {title}
           {pinIndicator}
-          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
-          <ThreadMachineLabel machine={machine} mode="icon" />
-          {/* fork:end fork-thread-machine */}
           {terminalStatusIcon}
           {isRegeneratingTitle ? (
             <span role="status" className="sr-only">
@@ -2010,6 +2018,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             </span>
           ) : null}
           {prBadge}
+          {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+          <ThreadMachineLabel machine={machine} mode="icon" />
+          {/* fork:end fork-thread-machine */}
           <span
             className={cn(
               "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
@@ -2250,7 +2261,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               className={cn(
                 "flex shrink-0 items-center",
                 SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-                !showCardStatus && cardStatusClassName,
+                !keepStatusBox && cardStatusClassName,
               )}
             >
               {/* fork:end sidebar-v2-card-rows */}
@@ -2260,11 +2271,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   repo line either (sidebar-v2-thread-cards), so it draws them too. */}
               {props.compact === true || threadCard ? (
                 <SidebarV2ThreadCardCompactMarks
-                  isRemote={isRemote}
-                  /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-                  machineSlot={machineSlot}
-                  /* fork:end fork-thread-machine */
-
                   terminalSlot={terminalStatusIcon}
                   prSlot={prBadge}
                 />
@@ -2296,11 +2302,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   data-fork-thread-card-actions=""
                   /* fork:end fork-cool-darker-theme */
                   reveal="v2-row"
+                  collapsesGap={showCardMachine}
                   open={snoozeMenuOpen}
                   // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
                   className={cn(
                     SIDEBAR_V2_TRAILING_OFFSET.cardActions,
-                    !showCardStatus && PROJECT_ROW_OFFSET.collapsedActions,
+                    !keepStatusBox && PROJECT_ROW_OFFSET.collapsedActions,
                     isSwept && "hidden",
                   )}
                   onPin={rowActions.pin ? handlePinClick : null}
@@ -2340,6 +2347,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {/* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */}
               {docked ? <SidebarDockedMark /> : null}
               {/* fork:end fork-split-threads */}
+              {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
+              {showCardMachine ? (
+                <SidebarV2ThreadCardMachineMark machine={machine} isRemote={isRemote} />
+              ) : null}
+              {/* fork:end fork-thread-machine */}
               {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
                   The status box (Figma 364:17299 `Vector`, 9.75px): the
                   design's 10px wide by the rain's 14 tall, pulled 2px past
@@ -2347,7 +2359,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   marks inside keep their own sizes and centre in it.
                   pointer-events-none: a mark is never a target, and it must
                   never hit-test above the actions. */}
-              {showCardStatus ? (
+              {keepStatusBox ? (
                 <span
                   className={cn(
                     "pointer-events-none flex shrink-0 items-center justify-center overflow-hidden",
@@ -2358,11 +2370,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                     isSwept && "hidden",
                   )}
                 >
-                  <SidebarV2StatusMark
-                    status={topStatus}
-                    seed={threadKey}
-                    idle={showDiscardDraft ? "draft" : "dot"}
-                  />
+                  {showCardStatus ? (
+                    <SidebarV2StatusMark
+                      status={topStatus}
+                      seed={threadKey}
+                      idle={showDiscardDraft ? "draft" : "dot"}
+                    />
+                  ) : null}
                 </span>
               ) : null}
               {/* fork:end sidebar-v2-card-rows */}

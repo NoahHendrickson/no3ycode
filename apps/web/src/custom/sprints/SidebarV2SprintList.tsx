@@ -21,7 +21,11 @@ import { shallow } from "zustand/shallow";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "~/contextMenuSource";
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
-import { ThreadMachineLabel, useThreadMachine } from "../ThreadMachine";
+import {
+  SidebarV2ThreadCardMachineMark,
+  ThreadMachineLabel,
+  useThreadMachine,
+} from "../ThreadMachine";
 import { useThreadIntentPrefetch } from "~/components/sidebar/useThreadIntentPrefetch";
 import { useNowAfter } from "~/hooks/useDeadline";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -58,7 +62,7 @@ import { SidebarV2IconButton } from "../SidebarV2IconButton";
 import { useSidebarV2CollapsedKeys } from "../sidebarV2ProjectGrouping";
 import { SidebarV2SectionCaret } from "../SidebarV2SectionLabel";
 import { SidebarV2StatusMark } from "../SidebarV2StatusIndicator";
-import { SIDEBAR_V2_TRAILING_OFFSET } from "../sidebarV2TrailingColumn";
+import { keepsStatusColumn, SIDEBAR_V2_TRAILING_OFFSET } from "../sidebarV2TrailingColumn";
 import { PROJECT_TILES, projectLineStyle, useProjectTileSize } from "./projectTileSize";
 import { SprintTileMark, useSprintTileDrawn } from "./SprintTile";
 import { useSprintSortable } from "./sidebarSprintOrder";
@@ -496,7 +500,9 @@ function SprintChild(
           "relative z-10 flex min-w-0 flex-1 items-center",
           SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
           SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
-          props.topStatus ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd : PROJECT_ROW_OFFSET.titleEnd,
+          keepsStatusColumn({ hasStatus: props.topStatus !== null, hasMachine: machine !== null })
+            ? SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd
+            : PROJECT_ROW_OFFSET.titleEnd,
           props.compact
             ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
             : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
@@ -526,6 +532,7 @@ function SprintChild(
         ) : (
           <button
             type="button"
+            aria-description={machine?.label}
             className={cn(
               "@container/title flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
               SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
@@ -551,11 +558,6 @@ function SprintChild(
               </span>
               {meta}
             </span>
-            {machine ? (
-              <span className="inline-flex shrink-0 @max-[4rem]/title:sr-only">
-                <ThreadMachineLabel machine={machine} mode="fit" />
-              </span>
-            ) : null}
           </button>
         )}
         {pr.badge || pr.number !== undefined ? props.renderPullRequest(thread, pr) : null}
@@ -589,6 +591,7 @@ function SprintChild(
             onSnooze={(preset) => sidebarThreadActions()?.snooze(ref, preset)}
           />
         </span>
+        <SidebarV2ThreadCardMachineMark machine={machine} isRemote={false} />
         {props.topStatus ? (
           <span
             className={cn(

@@ -10,6 +10,7 @@ import {
   collapsedTabProjectForScope,
   DEFAULT_COLLAPSED_TAB_STATUSES,
   collapsedTabCapacity,
+  collapsedTabMinWidth,
   fitCollapsedThreadTabs,
   layoutCollapsedTabRow,
   splitCollapsedTabsAroundPanes,
@@ -262,13 +263,21 @@ describe("fitCollapsedThreadTabs", () => {
       expect(
         fitCollapsedThreadTabs({
           count,
-          capacity: collapsedTabCapacity(width),
+          capacity: collapsedTabCapacity(width, collapsedTabMinWidth(false)),
           activeIndex,
           activeLength,
         }),
       ).toEqual({ visible, overflow });
     },
   );
+});
+
+describe("collapsedTabCapacity", () => {
+  it("counts the machine icon's room only when tabs show machines", () => {
+    const width = 3 * 132 + 2 * 6;
+    expect(collapsedTabCapacity(width, collapsedTabMinWidth(false))?.all).toBe(3);
+    expect(collapsedTabCapacity(width, collapsedTabMinWidth(true))?.all).toBe(2);
+  });
 });
 
 describe("layoutCollapsedTabRow", () => {
@@ -285,7 +294,7 @@ describe("layoutCollapsedTabRow", () => {
       tabs: input.tabs.map(entry),
       panes: (input.panes ?? []).map(entry),
       openKey: input.openKey ?? null,
-      capacity: collapsedTabCapacity(input.width),
+      capacity: collapsedTabCapacity(input.width, collapsedTabMinWidth(false)),
     });
     return {
       slots: row.slots.map((slot) =>

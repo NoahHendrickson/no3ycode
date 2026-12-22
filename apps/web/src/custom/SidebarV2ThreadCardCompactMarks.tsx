@@ -2,9 +2,6 @@
  * The pieces a compact thread card adds to its single line — see
  * `.fork/customizations.yaml#sidebar-v2-compact-cards`.
  *
- * A laptop mark on every local row adds little until there are several
- * saved machines. Then the shared machine mark distinguishes them.
- *
  * Presentational only, with the PR badge and terminal glyph as slots, for the
  * same reason as `SidebarV2ThreadCardMeta`: no row state crosses the seam.
  */
@@ -12,20 +9,14 @@ import type { ReactNode } from "react";
 
 import { ProjectFavicon, type ProjectFaviconProject } from "~/components/ProjectFavicon";
 
-import { CloudIcon } from "./icons/lucide-hugeicons";
 import { SidebarV2ProjectFolderMark } from "./SidebarV2ThreadCardMeta";
 
 export interface SidebarV2ThreadCardCompactMarksProps {
-  readonly isRemote: boolean;
-  readonly machineSlot?: ReactNode;
   /** Required slots, so a call site has to say `null` out loud — see
       `SidebarV2ThreadCardMetaProps.terminalSlot`. */
   readonly terminalSlot: ReactNode;
   readonly prSlot: ReactNode;
 }
-
-/** Every mark is the repo line's 12px. */
-const MARK = "size-3 shrink-0";
 
 export function SidebarV2ThreadCardCompactMarks(props: SidebarV2ThreadCardCompactMarksProps) {
   return (
@@ -34,15 +25,8 @@ export function SidebarV2ThreadCardCompactMarks(props: SidebarV2ThreadCardCompac
     <span
       data-testid="sidebar-v2-card-compact-marks"
       data-fork-thread-card-meta=""
-      className="flex shrink-0 items-center gap-1.5 text-sidebar-meta text-muted-foreground"
+      className="flex shrink-0 items-center gap-1.5 text-sidebar-meta text-muted-foreground empty:hidden"
     >
-      {props.machineSlot ??
-        (props.isRemote ? (
-          <>
-            <span className="sr-only">Remote</span>
-            <CloudIcon aria-hidden className={MARK} />
-          </>
-        ) : null)}
       {props.terminalSlot ?? null}
       {props.prSlot ?? null}
     </span>

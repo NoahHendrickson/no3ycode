@@ -24,6 +24,8 @@ function readSibling(relativePath: string): string {
 
 const sidebar = readSibling("../components/Sidebar.tsx");
 const subtitle = readSibling("../custom/SidebarV2ThreadCardSubtitle.tsx");
+const sprintList = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
+const tabs = readSibling("../custom/CollapsedThreadTabs.tsx");
 const mobileRow = readSibling("../../../mobile/fork/No3yThreadRow.tsx");
 
 describe("fork guard: sidebar-v2-thread-cards", () => {
@@ -40,6 +42,43 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     expect(sidebar).toMatch(
       /props\.compact === true \|\| threadCard \? \(\s*<SidebarV2ThreadCardCompactMarks/u,
     );
+  });
+
+  // fork-thread-machine: the machine sits directly left of the status, with the PR before it.
+  it.each([
+    [
+      "card",
+      sidebar,
+      "prSlot={prBadge}",
+      "<SidebarV2ThreadCardMachineMark",
+      "idle={showDiscardDraft",
+    ],
+    [
+      "slim row",
+      sidebar.slice(sidebar.indexOf('if (variant === "slim")')),
+      "{prBadge}",
+      '<ThreadMachineLabel machine={machine} mode="icon"',
+      "<RelativeTimeLabel",
+    ],
+    [
+      "project child",
+      sprintList,
+      "props.renderPullRequest(thread, pr)",
+      "<SidebarV2ThreadCardMachineMark",
+      "<SidebarV2StatusMark",
+    ],
+    [
+      "collapsed tab",
+      tabs,
+      "onOpenPullRequest={openPullRequest}",
+      "<ThreadMachineLabel machine={machine}",
+      "<SidebarV2StatusMark status={props.status}",
+    ],
+  ])("orders a %s PR, machine, status", (_row, source, pr, machine, status) => {
+    const [prAt, machineAt, statusAt] = [pr, machine, status].map((mark) => source.indexOf(mark));
+    expect(prAt).toBeGreaterThan(-1);
+    expect(machineAt).toBeGreaterThan(prAt!);
+    expect(statusAt).toBeGreaterThan(machineAt!);
   });
 
   it("draws the project and model 1px under the title's type", () => {

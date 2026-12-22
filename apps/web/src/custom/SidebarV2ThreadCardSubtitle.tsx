@@ -11,6 +11,7 @@ export function SidebarV2ThreadCardSubtitle(props: {
     // data-fork-thread-card-meta: the repo line's palette hook, so Glass inks this line too.
     <div
       data-testid="sidebar-v2-card-line"
+      data-fork-thread-card-line=""
       data-fork-thread-card-meta=""
       className="flex h-sidebar-16 min-w-0 items-center gap-2 text-sidebar-label text-muted-foreground"
     >
