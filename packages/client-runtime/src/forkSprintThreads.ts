@@ -159,8 +159,9 @@ export function sprintThreadModelLine(selection: ModelSelection | null): string 
 
 const THREAD_MODEL_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Thread model(?:\*\*|__)?:(?:\*\*|__)?\s*(.*)$/i;
 const PACE_LINE = /^\s*[-*]?\s*(?:\*\*|__)?Pace(?:\*\*|__)?:/i;
+export const MAX_THREAD_MODELS = 3;
 const decodeModelPool = Schema.decodeUnknownOption(
-  Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
+  Schema.Array(ModelSelection).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_THREAD_MODELS)),
 );
 
 export function parseSprintThreadModels(plan: string): readonly ModelSelection[] {

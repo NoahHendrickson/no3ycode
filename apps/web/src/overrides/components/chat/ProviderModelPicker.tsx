@@ -24,14 +24,12 @@ import {
   type ProviderDriverKind,
   type ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
-import { RegistryContext } from "@effect/atom-react";
 import { T, useGT, plural, part } from "gt-react";
 import {
   type ComponentProps,
   createContext,
   memo,
   type ReactNode,
-  useContext,
   useEffect,
   useEffectEvent,
   useRef,
@@ -43,6 +41,7 @@ import { cn } from "~/lib/utils";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { useIsInletActive } from "~/custom/forkActivePalette";
 import { pickerTriggerModelName } from "~/custom/modelPickerDisplayName";
+import { useRefreshModelCatalog } from "~/custom/useRefreshModelCatalog";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
@@ -51,12 +50,10 @@ import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../provi
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
-import { serverEnvironment } from "../../state/server";
-import { useAtomCommand } from "../../state/use-atom-command";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
-function lockBackgroundScroll(popup: HTMLElement | null) {
+export function lockBackgroundScroll(popup: HTMLElement | null) {
   if (!popup) return;
   const { documentElement, body } = document;
   const previousDocumentOverscrollBehavior = documentElement.style.overscrollBehavior;
@@ -152,18 +149,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
   const isMenuOpen = props.open ?? uncontrolledIsMenuOpen;
-  const registry = useContext(RegistryContext);
-  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
-    reportFailure: false,
-  });
-  const refreshModelCatalog = useEffectEvent(() => {
-    const environmentId = props.environmentId;
-    if (environmentId === null) return;
-    // An older server drops the field and probes every provider.
-    const config = registry.get(serverEnvironment.configValueAtom(environmentId));
-    if (config?.environment.capabilities.modelCatalogRefresh !== true) return;
-    void refreshProviders({ environmentId, input: { modelCatalogOnly: true } });
-  });
+  const refreshModelCatalog = useEffectEvent(useRefreshModelCatalog(props.environmentId));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the server for newly released models on every open; a parent, a keybinding or the palette can open the picker, so no one handler sees them all
   useEffect(() => {
     if (isMenuOpen) refreshModelCatalog();
