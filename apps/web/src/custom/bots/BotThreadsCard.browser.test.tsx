@@ -122,6 +122,24 @@ it("keeps the machine, PR, model and truncated question together on the second l
   expect(line!.parentElement!.clientHeight).toBe(line!.clientHeight);
 });
 
+it("puts the PR before the machine on a compact card's one line", async () => {
+  const open = {
+    number: 438,
+    ...pullRequestLookOf({ state: "open", isDraft: false, checksState: null }),
+  };
+  await using screen = await render(
+    card({
+      layout: "compact",
+      machine: { label: "Laptop", kind: "laptop" },
+      pullRequests: [open],
+    }),
+    { router: false },
+  );
+  expect(screen.getByTestId("bot-threads-row").element().textContent).toBe(
+    "IdleRedesign the cart drawerOpen pull request438Laptop3h",
+  );
+});
+
 it("keeps the earlier card under Detailed cards: the model under the title, no tile", async () => {
   await using screen = await render(card({ layout: "detailed", statusLine: "Running vp" }), {
     router: false,

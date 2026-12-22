@@ -231,10 +231,12 @@ export function splitCollapsedTabsAroundPanes<TTab extends { readonly threadKey:
 
 /**
  * The tab minimum both tab shells set inline, which holds the provider mark, a five-digit PR
- * badge, the status mark and the hover actions. The gap and More width match the strip's
- * gap-1.5 and w-[72px] classes.
+ * badge, the status mark and the hover actions, plus the 12px machine icon and its 6px gap when
+ * tabs show one. The gap and More width match the strip's gap-1.5 and w-[72px] classes.
  */
-export const COLLAPSED_TAB_MIN_WIDTH = 132;
+export function collapsedTabMinWidth(showsMachines: boolean): number {
+  return showsMachines ? 150 : 132;
+}
 const COLLAPSED_TAB_GAP = 6;
 const COLLAPSED_TAB_MORE_WIDTH = 72;
 
@@ -244,9 +246,9 @@ const COLLAPSED_TAB_MORE_WIDTH = 72;
  */
 export type CollapsedTabCapacity = { readonly all: number; readonly withMore: number } | null;
 
-export function collapsedTabCapacity(width: number): CollapsedTabCapacity {
+export function collapsedTabCapacity(width: number, tabMinWidth: number): CollapsedTabCapacity {
   if (width <= 0) return null;
-  const step = COLLAPSED_TAB_MIN_WIDTH + COLLAPSED_TAB_GAP;
+  const step = tabMinWidth + COLLAPSED_TAB_GAP;
   return {
     all: Math.floor((width + COLLAPSED_TAB_GAP) / step),
     withMore: Math.max(0, Math.floor((width - COLLAPSED_TAB_MORE_WIDTH) / step)),

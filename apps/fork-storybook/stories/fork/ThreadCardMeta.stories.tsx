@@ -13,7 +13,11 @@ import {
 } from "~/custom/SidebarV2ThreadCardCompactMarks";
 import { SidebarV2CheckoutMark, SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 
-import { ThreadMachine, ThreadMachineLabel } from "~/custom/ThreadMachine";
+import {
+  SidebarV2ThreadCardMachineMark,
+  ThreadMachine,
+  ThreadMachineLabel,
+} from "~/custom/ThreadMachine";
 import { Row, Stack } from "../Specimen.tsx";
 
 type MetaProps = ComponentProps<typeof SidebarV2ThreadCardMeta>;
@@ -58,6 +62,7 @@ const meta = {
   subcomponents: {
     SidebarV2CheckoutMark,
     SidebarV2ThreadCardCompactMarks,
+    SidebarV2ThreadCardMachineMark,
     ThreadMachine,
     ThreadMachineLabel,
   },
@@ -148,28 +153,20 @@ export const Compact: Story = {
         <SidebarV2CompactCardLead project={null} />
       </Row>
       <Row label="Machine">
-        <SidebarV2ThreadCardCompactMarks
+        <SidebarV2ThreadCardCompactMarks terminalSlot={null} prSlot={pullRequest(452, "open")} />
+        <SidebarV2ThreadCardMachineMark
+          machine={{ kind: "desktop", label: "Dolores-2" }}
           isRemote
-          machineSlot={
-            <ThreadMachineLabel machine={{ kind: "desktop", label: "Dolores-2" }} mode="icon" />
-          }
-          terminalSlot={null}
-          prSlot={pullRequest(452, "open")}
         />
+        <SidebarV2ThreadCardMachineMark machine={null} isRemote />
         <ThreadMachineLabel machine={{ kind: "laptop", label: "MacBook" }} mode="name" />
       </Row>
       <Row label="Marks">
-        <SidebarV2ThreadCardCompactMarks isRemote={false} terminalSlot={null} prSlot={null} />
         <SidebarV2ThreadCardCompactMarks
-          isRemote
           terminalSlot={terminal}
           prSlot={pullRequest(452, "open")}
         />
-        <SidebarV2ThreadCardCompactMarks
-          isRemote={false}
-          terminalSlot={null}
-          prSlot={pullRequest(449, "merged")}
-        />
+        <SidebarV2ThreadCardCompactMarks terminalSlot={null} prSlot={pullRequest(449, "merged")} />
       </Row>
     </Stack>
   ),

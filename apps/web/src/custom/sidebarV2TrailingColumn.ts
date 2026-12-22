@@ -83,6 +83,18 @@ export const SIDEBAR_V2_TRAILING_OFFSET = {
 } as const;
 
 /**
+ * Whether a one-line row keeps its status column. A machine sits directly left of the status
+ * (fork-thread-machine), so a row with a machine and no status holds the column empty and the
+ * machines line up down the list.
+ */
+export function keepsStatusColumn(row: {
+  readonly hasStatus: boolean;
+  readonly hasMachine: boolean;
+}): boolean {
+  return row.hasStatus || row.hasMachine;
+}
+
+/**
  * The three slim-row actions — settle, un-settle, wake — are one control in
  * three branches of a ternary, differing only in label, icon and handler. They
  * were three copies of this string; the copies are how the set drifted apart

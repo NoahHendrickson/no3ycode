@@ -163,14 +163,13 @@ function CompactCard(props: BotThreadsCardViewProps) {
       {...props}
       marks={
         <>
-          <ThreadMachineLabel tooltip mode="fit" machine={props.machine ?? null} />
           {own && (
             <SidebarV2ThreadCardCompactMarks
-              isRemote={false}
               terminalSlot={null}
               prSlot={<BotPullRequestMark number={own.number} state={own.state ?? null} />}
             />
           )}
+          <ThreadMachineLabel tooltip mode="fit" machine={props.machine ?? null} />
         </>
       }
       detail={null}

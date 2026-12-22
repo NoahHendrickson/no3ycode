@@ -1510,8 +1510,9 @@
     A compact card is the full card's title line alone, with 7px vertical
     padding so its height is sidebarV2CompactCardHeight() (32) and its
     contain-intrinsic-size hint must match. Some of the repo line's facts ride
-    ahead of the trailing group as marks: a cloud for a remote thread, the
-    terminal glyph and the PR badge. The worktree/branch mark is left off (and
+    ahead of the trailing group as marks: the terminal glyph and the PR badge,
+    with the machine (a cloud for a remote thread) directly left of the status
+    (fork-thread-machine). The worktree/branch mark is left off (and
     with it the dev-server pulse), since nearly every thread carries one.
     Project, branch and model names move to the row's hover card, which every
     card already opens; that hover card names the checkout as a worktree when
@@ -7940,7 +7941,7 @@
     had no tab, or the open draft, stays open, and a split stays open only while the picked
     project holds one of its panes. Tabs shrink from their title's width to a
     132px minimum with the title truncated (room for the provider mark, a five-digit PR
-    badge, the status mark and the hover actions); past that, the rest go behind an
+    badge, the status mark and the hover actions), 150px while tabs show machine icons; past that, the rest go behind an
     "N more" menu (fitCollapsedThreadTabs), and the open thread keeps a visible tab
     whenever one fits (More keeps the room below that). Each tab leads with its thread's provider mark from the model picker
     (ModelPickerProviderGlyph; the runtime instance, else the selected model's, looked up per environment as the sidebar does),
@@ -11954,6 +11955,10 @@
     Web and desktop show the destination machine on thread rows and mentions when at least two
     environments are saved, even when one is offline. Use the saved machine icon and show the
     name where space permits except on Simple project Threads cards, which use the icon alone.
+    At a row's right end the order is PR, machine, status (owner, 2026-12-22): the machine icon
+    sits directly left of the status mark, a shown name leads the icon, and a row that draws no
+    status keeps an empty box there, so both icons line up down the list with or without a PR.
+    The pin and hover actions go between the PR and the machine. Second lines keep their own order.
     Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
     On thread rows, tabs and project PR rows, replace the plain open PR icon with a green
@@ -11969,6 +11974,10 @@
     - apps/web/src/custom/SidebarV2ThreadCardCompactMarks.tsx
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/ThreadMachine.tsx
+    - apps/web/src/custom/ThreadRowActionCell.tsx
+    - apps/web/src/custom/SidebarV2ThreadCardSubtitle.tsx
+    - apps/web/src/custom/sidebarV2TrailingColumn.ts
+    - apps/web/src/custom/collapsedThreadTabsModel.ts
     - apps/web/src/custom/ComposerPullRequestChip.tsx
     - apps/web/src/custom/bots/BotPullRequestMark.tsx
     - apps/web/src/custom/threadAutoMerge.ts
@@ -11979,6 +11988,7 @@
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
+    - apps/web/src/custom/coordinator/CoordinatorSidebar.css
     - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
     - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
@@ -12008,6 +12018,8 @@
     - apps/web/src/components/chat/MarkdownThreadLink.browser.test.tsx
     - docs/user/thread-sidebar.md
   verify:
+    - apps/web/src/__fork_guards__/sidebarV2ThreadCards.test.ts
+    - apps/web/src/custom/bots/BotThreadsCard.browser.test.tsx
     - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/web/src/components/ThreadStatusIndicators.linkedPr.browser.test.tsx
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
@@ -12022,7 +12034,8 @@
     Device-local pins keep idle rows visible. Child rows follow the Threads list's
     compact setting, spacing, title and selection.
     They sit flush with the list, with a 16px provider mark on the left and status aligned with the
-    project's on the right. Idle rows and expanded project headers leave no empty status slot.
+    project's on the right. Idle rows and expanded project headers leave no empty status slot,
+    unless they show a machine, which keeps its column (fork-thread-machine).
     An expanded project has no fill of its own (owner, 2026-12-19). Only the open row, the lead or
     one child, takes the normal active thread highlight, at the width of the other sidebar rows.
     Hover and context actions share the thread controls, including Settle and Snooze and their
