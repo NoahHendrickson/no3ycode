@@ -121,7 +121,6 @@ function MergeButton(props: {
       palette={props.palette}
       label={label}
       accessibilityLabel={props.all === true ? label : `${label} ${first.link.number}`}
-      outline={props.palette.faintInk}
       disabled={!canSend || props.holds || sent}
       onPress={send}
     />
@@ -184,7 +183,6 @@ export function No3yReadyToMergeCard(props: {
             palette={palette}
             label="Go to thread"
             accessibilityLabel={`Go to thread: ${thread.title}`}
-            outline={palette.faintInk}
             onPress={() => openThread(threadRef)}
           />
           {offers === true ? (

@@ -24,7 +24,14 @@ import type { FloatingStatusAction } from "../src/features/threads/floating-work
 import { useOpenSubagentThread } from "../src/features/threads/ThreadAgentsSheet";
 import { resolveSubagentRowPresentation } from "../src/features/threads/threadAgentsPresentation";
 import { useVisibleSecondClock } from "../src/features/threads/use-visible-second-clock";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_BUTTON_TEXT,
+  NO3Y_CHIP_HEIGHT,
+  NO3Y_FONT,
+  no3yControlFinish,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import type { No3yPillStatus } from "./no3yPillStatus";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yAgentsSheetRow, NO3Y_TRAILING_SLOT } from "./No3yAgentsSheetRow";
@@ -367,18 +374,18 @@ function ActionPill(props: {
       accessibilityLabel={action.accessibilityLabel}
       accessibilityState={{ disabled: action.disabled }}
       disabled={action.disabled}
-      hitSlop={8}
+      hitSlop={6}
       onPress={action.onPress}
       style={({ pressed }) => ({
-        minHeight: NO3Y_TRAILING_SLOT,
-        borderRadius: NO3Y_TRAILING_SLOT / 2,
+        minHeight: NO3Y_CHIP_HEIGHT,
+        borderRadius: NO3Y_CHIP_HEIGHT / 2,
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        paddingLeft: props.destructive ? 10 : 12,
-        paddingRight: 12,
-        backgroundColor: pressed ? palette.rowSelected : palette.circleFill,
-        opacity: action.disabled ? 0.45 : 1,
+        paddingHorizontal: 12,
+        backgroundColor: palette.controlSurface,
+        ...no3yControlFinish(palette, "neutral", pressed),
+        opacity: action.disabled ? 0.4 : 1,
       })}
     >
       {props.destructive ? (
@@ -386,9 +393,7 @@ function ActionPill(props: {
           style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: palette.foreground }}
         />
       ) : null}
-      <Text style={{ ...NO3Y_FONT.medium, fontSize: 13, color: palette.foreground }}>
-        {action.label}
-      </Text>
+      <Text style={{ ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}>{action.label}</Text>
     </Pressable>
   );
 }

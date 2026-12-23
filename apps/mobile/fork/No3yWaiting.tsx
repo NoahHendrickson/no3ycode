@@ -197,7 +197,6 @@ function WaitingSection(props: {
               palette={palette}
               label={action}
               accessibilityLabel={`${action}: ${threadTitle}`}
-              outline={palette.faintInk}
               onPress={open}
             />
           </View>

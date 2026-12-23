@@ -1,11 +1,15 @@
-/** The filled or hairline-outlined pill the no3y cards answer with
-    (`.fork/customizations.yaml#no3y-mobile-redesign`). */
-import { Pressable, StyleSheet } from "react-native";
+/** The pill button the no3y cards answer with, in Figma's Liquid Glass button style on the app's
+    own fills (`.fork/customizations.yaml#no3y-mobile-redesign`). */
+import { Pressable } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
-import { type FlatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
-
-const COMPACT_HEIGHT = 36;
+import {
+  type FlatGlassPalette,
+  NO3Y_BUTTON_SMALL,
+  NO3Y_BUTTON_TEXT,
+  NO3Y_CONTROL_SIZE,
+  no3yControlFinish,
+} from "./flatGlassTheme";
 
 export function No3yPillButton(props: {
   readonly palette: FlatGlassPalette;
@@ -15,11 +19,10 @@ export function No3yPillButton(props: {
   readonly disabled?: boolean;
   /** Shorter, at a shared minimum width, for a button in a card's row. */
   readonly compact?: boolean;
-  readonly outline: string;
   readonly onPress: () => void;
 }) {
   const { palette } = props;
-  const height = props.compact ? COMPACT_HEIGHT : NO3Y_CONTROL_SIZE;
+  const height = props.compact ? NO3Y_BUTTON_SMALL : NO3Y_CONTROL_SIZE;
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,16 +38,14 @@ export function No3yPillButton(props: {
         borderRadius: height / 2,
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: props.primary ? 0 : StyleSheet.hairlineWidth,
-        borderColor: props.outline,
-        backgroundColor: props.primary ? palette.primaryFill : "transparent",
-        opacity: props.disabled ? 0.4 : pressed ? 0.7 : 1,
+        backgroundColor: props.primary ? palette.primaryFill : palette.controlSurface,
+        ...no3yControlFinish(palette, props.primary ? "primary" : "neutral", pressed),
+        opacity: props.disabled ? 0.4 : 1,
       })}
     >
       <Text
         style={{
-          ...NO3Y_FONT.medium,
-          fontSize: 15,
+          ...(props.compact ? NO3Y_BUTTON_TEXT.small : NO3Y_BUTTON_TEXT.medium),
           color: props.primary ? palette.primaryInk : palette.foreground,
         }}
       >

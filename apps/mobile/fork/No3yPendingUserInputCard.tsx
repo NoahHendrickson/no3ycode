@@ -19,12 +19,17 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import type { PendingUserInputCardProps } from "../src/features/threads/PendingUserInputCard";
 import { QuestionAttachments } from "../src/features/threads/QuestionAttachments";
-import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_CONTROL_SIZE,
+  NO3Y_FONT,
+  no3yControlFinish,
+} from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import type { No3yDock } from "./no3yDockMove";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yGlassLayer } from "./No3yGlass";
-import { no3yInk, No3yQuestionOptions } from "./No3yQuestionOptions";
+import { No3yQuestionOptions } from "./No3yQuestionOptions";
 import { no3yQuestionAfterSelect } from "./no3yQuestionPaging";
 import {
   No3yDismissQuestion,
@@ -70,7 +75,6 @@ export function No3yPendingUserInputSwap(props: {
 function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const ink = no3yInk(themeAppearance);
   const questions = props.pendingUserInput.questions;
   const questionCount = questions.length;
   const [index, setIndex] = useState(0);
@@ -151,7 +155,8 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: palette.statusFailed,
-            opacity: !props.canOperateThread ? 0.45 : pressed ? 0.7 : 1,
+            ...no3yControlFinish(palette, "tinted", pressed),
+            opacity: props.canOperateThread ? 1 : 0.4,
           })}
         >
           <HugeIcon icon={StopIcon} size={16} color="#FFFFFF" filled />
@@ -245,7 +250,6 @@ function No3yPendingUserInputCard(props: PendingUserInputCardProps) {
         </ScrollView>
         <No3yQuestionFooter
           palette={palette}
-          outline={ink(0.24)}
           index={activeIndex}
           count={questionCount}
           responding={isResponding}

@@ -69,7 +69,13 @@ import { useAtomCommand } from "../src/state/use-atom-command";
 import { useRemoteConnectionStatus } from "../src/state/use-remote-environment-registry";
 import { useNo3ySentChats } from "./no3yChatTagging";
 import { setNo3yCoordinatorDraft, useNo3yCoordinatorDraft } from "./no3yCoordinatorDraft";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_BUTTON_TEXT,
+  NO3Y_CHIP_HEIGHT,
+  NO3Y_FONT,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
@@ -85,7 +91,6 @@ import {
   rankNo3yProjectTiles,
 } from "./no3yProjectTiles";
 
-const PILL_HEIGHT = 34;
 const ROW_HEIGHT = 48;
 const ROW_GAP = 8;
 const ROW_PITCH = ROW_HEIGHT + ROW_GAP;
@@ -882,9 +887,10 @@ function DraftPill(props: {
         accessibilityLabel={props.accessibilityLabel}
         accessibilityState={props.accessibilityState}
         disabled={props.disabled}
+        hitSlop={4}
         onPress={props.onPress}
         style={({ pressed }) => ({
-          height: PILL_HEIGHT,
+          height: NO3Y_CHIP_HEIGHT,
           maxWidth: "100%",
           flexShrink: 1,
           flexDirection: "row",
@@ -892,10 +898,12 @@ function DraftPill(props: {
           gap: 6,
           paddingLeft: props.leading === undefined ? 12 : 10,
           paddingRight: 12,
-          opacity: props.disabled ? 0.45 : pressed ? 0.6 : 1,
+          borderRadius: NO3Y_CHIP_HEIGHT / 2,
+          backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
+          opacity: props.disabled ? 0.4 : 1,
         })}
       >
-        <No3yGlassLayer radius={PILL_HEIGHT / 2} />
+        <No3yGlassLayer control radius={NO3Y_CHIP_HEIGHT / 2} />
         {props.leading}
         <HugeIcon
           icon={props.icon}
@@ -905,7 +913,7 @@ function DraftPill(props: {
         />
         <Text
           numberOfLines={1}
-          style={{ flexShrink: 1, ...NO3Y_FONT.medium, fontSize: 14, color: palette.foreground }}
+          style={{ flexShrink: 1, ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}
         >
           {props.label}
         </Text>

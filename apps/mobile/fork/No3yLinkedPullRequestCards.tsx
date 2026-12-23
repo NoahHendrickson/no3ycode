@@ -23,7 +23,12 @@ import {
   useLinkedPullRequestModel,
 } from "../src/features/threads/LinkedPullRequestList";
 import type { LinkedPullRequestActions } from "../src/features/threads/useLinkedPullRequestActions";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_FONT,
+  no3yControlFinish,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { no3yCardDivider, No3yGlassCard } from "./No3yGlassCard";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
@@ -216,6 +221,7 @@ function Layer(props: {
               alignItems: "center",
               gap: 4,
               backgroundColor: pill.tint ?? palette.circleFill,
+              ...no3yControlFinish(palette, "neutral"),
             }}
           >
             <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[tone]} size={14} color={pill.ink} />

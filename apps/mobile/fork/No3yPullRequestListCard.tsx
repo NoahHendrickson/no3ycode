@@ -23,7 +23,7 @@ import {
   type EnvironmentPullRequestListEntry,
 } from "../src/features/pull-requests/pullRequestList";
 import { pullRequestConflict } from "../src/features/pull-requests/pullRequestStatus";
-import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import { NO3Y_FONT, no3yControlFinish, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone } from "./no3yPullRequestTone";
@@ -118,6 +118,7 @@ export const No3yPullRequestListCard = memo(
                   alignItems: "center",
                   gap: 4,
                   backgroundColor: pill.tint ?? palette.circleFill,
+                  ...no3yControlFinish(palette, "neutral"),
                 }}
               >
                 <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[tone]} size={14} color={pill.ink} />

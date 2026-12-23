@@ -64,11 +64,11 @@ function checksColor(checks: PullRequestChecksState, palette: FlatGlassPalette):
 }
 
 /** Inset from its chip's end by the chip's end padding less the negative margin, on every side,
-    corners concentric: a 22pt row chip (8pt corners, 6pt padding) or the 32pt status pill (14pt
-    corners, 8pt padding). */
+    corners concentric: a 22pt row chip (11pt corners, 8pt padding) or the 32pt status pill (16pt
+    corners, 12pt padding). */
 const CI_PILL_GEOMETRY = {
-  row: { height: 16, borderRadius: 5, paddingHorizontal: 4, marginRight: -3 },
-  pill: { height: 24, borderRadius: 10, paddingHorizontal: 6, marginRight: -4 },
+  row: { height: 16, borderRadius: 8, paddingHorizontal: 5, marginRight: -5 },
+  pill: { height: 24, borderRadius: 12, paddingHorizontal: 8, marginRight: -8 },
 } as const;
 
 /** An open pull request's CI as the Mac's PR chip draws it: an inset pill on a dark wash with a

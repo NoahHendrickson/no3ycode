@@ -45,7 +45,6 @@ export function No3yStaleQuestionNote(props: { readonly palette: FlatGlassPalett
 /** Previous, then Next or the last question's Submit. */
 export function No3yQuestionFooter(props: {
   readonly palette: FlatGlassPalette;
-  readonly outline: string;
   readonly index: number;
   readonly count: number;
   readonly compact?: boolean;
@@ -57,7 +56,7 @@ export function No3yQuestionFooter(props: {
   /** Another button, before Next or Submit. */
   readonly children?: ReactNode;
 }) {
-  const { palette, outline, index, compact } = props;
+  const { palette, index, compact } = props;
   const footer = no3yQuestionFooter(index, props.count);
   return (
     <>
@@ -67,7 +66,6 @@ export function No3yQuestionFooter(props: {
             compact={compact}
             palette={palette}
             label="Previous"
-            outline={outline}
             onPress={() => props.onIndex(index - 1)}
           />
         ) : null}
@@ -78,7 +76,6 @@ export function No3yQuestionFooter(props: {
             compact={compact}
             palette={palette}
             label="Next"
-            outline={outline}
             onPress={() => props.onIndex(index + 1)}
           />
         ) : (
@@ -87,7 +84,6 @@ export function No3yQuestionFooter(props: {
             palette={palette}
             label={props.responding ? "Submitting…" : "Submit"}
             primary
-            outline={outline}
             disabled={!props.canSubmit}
             onPress={props.onSubmit}
           />

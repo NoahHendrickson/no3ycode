@@ -17,7 +17,13 @@ import * as Dialog from "../src/components/ui/Dialog";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { makeQueuedMessageMetadata } from "../src/lib/commandMetadata";
 import { enqueueThreadOutboxMessage } from "../src/state/thread-outbox";
-import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_BUTTON_SMALL,
+  NO3Y_BUTTON_TEXT,
+  NO3Y_CONTROL_SIZE,
+  NO3Y_FONT,
+} from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { NO3Y_PANEL_MARGIN, No3yGlassLayer } from "./No3yGlass";
 import { NO3Y_GLASS_RISE_IN, NO3Y_LAYOUT } from "./no3yMotion";
@@ -35,7 +41,6 @@ const TITLE_LINE = 18;
 const DETAIL_LINE = 15;
 const TEXT_INSET = 8;
 const BANNER_HEIGHT = TITLE_LINE + DETAIL_LINE + TEXT_INSET * 2;
-const PILL_HEIGHT = 32;
 
 /** Compacts the thread now, as the Mac's Compact does: a standalone `/compact` on its model. */
 function compactNow(thread: EnvironmentThreadShell): Promise<void> {
@@ -148,16 +153,16 @@ export function No3yCompactBanner(props: {
         disabled={compacting || !props.canCompact}
         onPress={compact}
         style={({ pressed }) => ({
-          height: PILL_HEIGHT,
+          height: NO3Y_BUTTON_SMALL,
           justifyContent: "center",
-          paddingHorizontal: 12,
-          opacity: compacting || !props.canCompact ? 0.45 : pressed ? 0.6 : 1,
+          paddingHorizontal: 16,
+          borderRadius: NO3Y_BUTTON_SMALL / 2,
+          backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
+          opacity: compacting || !props.canCompact ? 0.4 : 1,
         })}
       >
-        <No3yGlassLayer radius={PILL_HEIGHT / 2} />
-        <Text style={{ fontSize: 14, ...NO3Y_FONT.medium, color: palette.foreground }}>
-          Compact
-        </Text>
+        <No3yGlassLayer control radius={NO3Y_BUTTON_SMALL / 2} />
+        <Text style={{ ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}>Compact</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"

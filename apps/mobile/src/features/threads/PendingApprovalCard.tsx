@@ -17,6 +17,9 @@ import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
+/* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+import type { FlatGlassPalette } from "../../../fork/flatGlassTheme";
+/* fork:end no3y-sprint-transcript-rows */
 import type { PendingApproval } from "@t3tools/client-runtime/work-log/thread-feed";
 
 export interface PendingApprovalCardProps {
@@ -28,8 +31,8 @@ export interface PendingApprovalCardProps {
     decision: ProviderApprovalDecision,
   ) => Promise<unknown>;
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  /** Inside a card that is already drawn. */
-  readonly no3yBare?: boolean;
+  /** Inside a no3y card that is already drawn: that card's palette. */
+  readonly no3yBare?: FlatGlassPalette;
   /* fork:end no3y-sprint-transcript-rows */
 }
 
@@ -149,6 +152,9 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
             disabled={disabled || !props.canOperateThread}
             onPress={() => void props.onRespond(props.approval.requestId, option.decision)}
             fullWidth
+            /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+            no3yPalette={props.no3yBare}
+            /* fork:end no3y-sprint-transcript-rows */
           />
         ))}
       </View>

@@ -31,7 +31,12 @@ import { useEnvironmentServerConfig } from "../src/state/entities";
 import { orchestrationEnvironment } from "../src/state/orchestration";
 import { threadEnvironment } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import {
+  flatGlassPalette,
+  NO3Y_FONT,
+  no3yControlFinish,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { no3yCardDivider, No3yGlassCard } from "./No3yGlassCard";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
@@ -305,8 +310,9 @@ function StopGlyphButton(props: StopGlyphButtonProps) {
         borderRadius: NO3Y_TRAILING_SLOT / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed ? palette.rowSelected : palette.circleFill,
-        opacity: props.disabled ? 0.5 : 1,
+        backgroundColor: palette.controlSurface,
+        ...no3yControlFinish(palette, "neutral", pressed),
+        opacity: props.disabled ? 0.4 : 1,
       })}
     >
       <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: palette.foreground }} />

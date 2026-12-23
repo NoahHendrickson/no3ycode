@@ -166,7 +166,6 @@ export function No3yNextStepRows(props: {
                 label={label}
                 accessibilityLabel={`${label}: ${step.label}`}
                 primary={index === 0}
-                outline={palette.faintInk}
                 disabled={!canSend || picked !== undefined}
                 onPress={() => pick(index)}
               />

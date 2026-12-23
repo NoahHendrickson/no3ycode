@@ -20,7 +20,12 @@ import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
-import { NO3Y_FONT, NO3Y_STATUS_MARK_SIZE, type FlatGlassPalette } from "./flatGlassTheme";
+import {
+  NO3Y_FONT,
+  NO3Y_STATUS_MARK_SIZE,
+  no3yControlFinish,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon } from "./HugeIcon";
 import { ChecksCiPill } from "./No3yChecksMarks";
@@ -84,8 +89,8 @@ export function rowChips(
   ];
 }
 
-/** Kit Row PR chip 28:279: 22pt, 8pt corners, the PR pill's tint and ink (a draft on the control
-    surface), and an open PR's checks in an inset pill with 5pt corners. */
+/** Kit Row PR chip 28:279, as Figma's Liquid Glass badge: 22pt, the PR pill's tint and ink (a draft
+    on the control surface), the controls' lit edge, and an open PR's checks in an inset pill. */
 export function RowPullRequestChip(props: {
   readonly chip: RowChip;
   readonly palette: FlatGlassPalette;
@@ -99,10 +104,10 @@ export function RowPullRequestChip(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        paddingLeft: 6,
-        paddingRight: 6,
-        borderRadius: 8,
+        paddingHorizontal: 8,
+        borderRadius: 11,
         backgroundColor: pill.tint ?? palette.controlSurface,
+        ...no3yControlFinish(palette, "neutral"),
       }}
     >
       <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[chip.tone]} size={14} color={pill.ink} />
