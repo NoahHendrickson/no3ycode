@@ -10,7 +10,7 @@ import { StyleSheet, View } from "react-native";
 import { GlassBackdrop } from "../src/components/ui/GlassBackdrop";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
-import { flatGlassPalette } from "./flatGlassTheme";
+import { flatGlassPalette, no3yControlFinish } from "./flatGlassTheme";
 
 /** Every glass panel above the composer takes 6pt on each side, so the pills, each panel and the
     composer sit 12pt apart whichever panels show. */
@@ -19,6 +19,8 @@ export const NO3Y_PANEL_MARGIN = { marginHorizontal: 16, marginVertical: 6 } as 
 export function No3yGlassLayer(props: {
   readonly radius: number;
   readonly tint?: string | undefined;
+  /** A button or pill, not a panel: without native glass it draws the controls' lit edge. */
+  readonly control?: boolean | undefined;
   /** On iOS 26+, morphs UIGlassEffect between regular and none when provided. */
   readonly morph?: { readonly active: boolean } | undefined;
 }) {
@@ -44,22 +46,36 @@ export function No3yGlassLayer(props: {
     );
   }
   return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          borderRadius: props.radius,
-          overflow: "hidden",
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.panelBorder,
-        },
-      ]}
-    >
-      <GlassBackdrop fallbackColor={palette.panelFallback} />
-      {props.tint === undefined ? null : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: props.tint }]} />
-      )}
-    </View>
+    <>
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderRadius: props.radius,
+            overflow: "hidden",
+            borderWidth: props.control ? 0 : StyleSheet.hairlineWidth,
+            borderColor: palette.panelBorder,
+          },
+        ]}
+      >
+        <GlassBackdrop fallbackColor={palette.panelFallback} />
+        {props.tint === undefined ? null : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: props.tint }]} />
+        )}
+      </View>
+      {props.control ? (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: props.radius,
+              ...no3yControlFinish(palette, "neutral"),
+            },
+          ]}
+        />
+      ) : null}
+    </>
   );
 }

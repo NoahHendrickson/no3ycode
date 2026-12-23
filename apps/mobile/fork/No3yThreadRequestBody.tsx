@@ -50,18 +50,15 @@ function ThreadApproval(props: No3yRequestProps) {
   const { themeAppearance } = useAppearancePreferences();
   const controls = useNo3yChildApproval(props);
   if (controls === null) return null;
+  const palette = flatGlassPalette(themeAppearance);
   const card = (
     <PendingApprovalCard
-      no3yBare
+      no3yPalette={palette}
       canOperateThread={controls.canOperate}
       approval={controls.approval}
       respondingApprovalId={controls.responding ? controls.approval.requestId : null}
       onRespond={(_requestId, decision) => controls.decide(decision)}
     />
   );
-  return props.inStack === true ? (
-    card
-  ) : (
-    <No3yGlassCard palette={flatGlassPalette(themeAppearance)}>{card}</No3yGlassCard>
-  );
+  return props.inStack === true ? card : <No3yGlassCard palette={palette}>{card}</No3yGlassCard>;
 }

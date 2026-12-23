@@ -61,7 +61,14 @@ import { useChildThreadInputs, useEnvironmentServerConfig } from "../src/state/e
 import { composerPullRequests } from "../src/state/pull-requests";
 import { useEnvironmentQuery } from "../src/state/query";
 import type { ThreadPrPresentation } from "../src/state/use-thread-pr";
-import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
+import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
+import {
+  flatGlassPalette,
+  NO3Y_BUTTON_SMALL,
+  NO3Y_BUTTON_TEXT,
+  NO3Y_CHIP_HEIGHT,
+  type FlatGlassPalette,
+} from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yBeadRing } from "./No3yBeadRing";
 import { No3yGlassLayer } from "./No3yGlass";
@@ -78,8 +85,9 @@ import { forgetNo3yComposerHabit } from "./no3yComposerHabits";
 import type { No3yWaiting } from "./No3yWaiting";
 
 const NO_LINKS: ReadonlyArray<ThreadPullRequestLink> = [];
-const PILL_HEIGHT = 32;
-const PILL_RADIUS = 14;
+const PILL_HEIGHT = NO3Y_CHIP_HEIGHT;
+const PILL_RADIUS = PILL_HEIGHT / 2;
+const SCROLL_BUTTON_SIZE = NO3Y_BUTTON_SMALL;
 /** Between the pills and the composer card below them. */
 const ROW_GAP = 12;
 // The composer card starts this far below the overlay's anchor (upstream's COMPOSER_CAPSULE_INSET).
@@ -360,25 +368,26 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
           entering={NO3Y_GLASS_IN}
           layout={NO3Y_LAYOUT}
           style={{
-            width: PILL_HEIGHT,
-            height: PILL_HEIGHT,
+            width: SCROLL_BUTTON_SIZE,
+            height: SCROLL_BUTTON_SIZE,
             marginLeft: "auto",
             marginRight: CARD_SIDE_INSET + ROW_INSET,
-            boxShadow: palette.pillShadow,
-            borderRadius: PILL_HEIGHT / 2,
+            boxShadow: NATIVE_LIQUID_GLASS_SUPPORTED ? palette.pillSides : undefined,
+            borderRadius: SCROLL_BUTTON_SIZE / 2,
           }}
         >
-          <No3yGlassLayer radius={PILL_HEIGHT / 2} />
+          <No3yGlassLayer control radius={SCROLL_BUTTON_SIZE / 2} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Scroll to end"
-            hitSlop={7}
+            hitSlop={5}
             onPressIn={props.onScrollToEnd}
             style={({ pressed }) => ({
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              opacity: pressed ? 0.6 : 1,
+              borderRadius: SCROLL_BUTTON_SIZE / 2,
+              backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
             })}
           >
             <HugeIcon icon={ArrowDown01Icon} size={ICON_SIZE} color={palette.foreground} />
@@ -405,7 +414,7 @@ export function no3yPullRequestThread(
 
 const NO_PULL_REQUESTS: EnvironmentThreadShell["pullRequests"] = [];
 
-/** One pill: glass (tinted for a pull request), a 16pt icon, 12pt text. */
+/** One pill, Figma's chip: glass (tinted for a pull request), a 16pt icon, 13pt text. */
 function Pill(props: {
   readonly accessibilityLabel: string;
   readonly accessibilityHint?: string | undefined;
@@ -428,11 +437,11 @@ function Pill(props: {
       style={{
         height: PILL_HEIGHT,
         borderRadius: PILL_RADIUS,
-        boxShadow: props.palette.pillShadow,
+        boxShadow: NATIVE_LIQUID_GLASS_SUPPORTED ? props.palette.pillSides : undefined,
         ...(split ? { flexDirection: "row" as const } : {}),
       }}
     >
-      <No3yGlassLayer radius={PILL_RADIUS} tint={props.tint} />
+      <No3yGlassLayer control radius={PILL_RADIUS} tint={props.tint} />
       {props.glow === undefined ? null : (
         <View
           pointerEvents="none"
@@ -446,12 +455,14 @@ function Pill(props: {
         hitSlop={6}
         onPress={props.onPress}
         style={({ pressed }) => ({
-          ...(split ? { paddingLeft: 8, paddingRight: 4 } : { flex: 1, paddingHorizontal: 8 }),
+          ...(split ? { paddingLeft: 12, paddingRight: 4 } : { flex: 1, paddingHorizontal: 12 }),
           ...(props.maxWidth === undefined ? {} : { maxWidth: props.maxWidth }),
           flexDirection: "row",
           alignItems: "center",
-          gap: 4,
-          opacity: pressed ? 0.6 : 1,
+          gap: 6,
+          borderRadius: PILL_RADIUS,
+          ...(split ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}),
+          backgroundColor: pressed ? props.palette.controlFinish.neutral.pressedWash : undefined,
         })}
       >
         {props.children}
@@ -495,8 +506,10 @@ function NextStepPill(props: {
               alignItems: "center",
               justifyContent: "center",
               paddingLeft: 2,
-              paddingRight: 8,
-              opacity: pressed ? 0.6 : 1,
+              paddingRight: 12,
+              borderTopRightRadius: PILL_RADIUS,
+              borderBottomRightRadius: PILL_RADIUS,
+              backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
             })}
           >
             <HugeIcon icon={Cancel01Icon} size={14} color={palette.quietInk} />
@@ -518,8 +531,7 @@ function PillText(props: { readonly color: string; readonly children: ReactNode 
     <Text
       numberOfLines={1}
       style={{
-        ...NO3Y_FONT.regular,
-        fontSize: 12,
+        ...NO3Y_BUTTON_TEXT.small,
         fontVariant: ["tabular-nums"],
         color: props.color,
       }}

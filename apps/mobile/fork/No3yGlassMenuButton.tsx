@@ -115,7 +115,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
               borderRadius: NO3Y_CONTROL_SIZE / 2,
             }}
           >
-            <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
+            <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />
             {content}
           </Pressable>
         )}

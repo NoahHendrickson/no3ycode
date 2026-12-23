@@ -83,9 +83,14 @@ function PullRequestChip(props: {
       accessibilityLabel={`Pull request ${link.number}`}
       hitSlop={11}
       onPress={() => void openPullRequest(link.url)}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
-      <RowPullRequestChip chip={pullRequestRowChip(link)} palette={props.palette} />
+      {({ pressed }) => (
+        <RowPullRequestChip
+          chip={pullRequestRowChip(link)}
+          palette={props.palette}
+          pressed={pressed}
+        />
+      )}
     </Pressable>
   );
 }
@@ -121,7 +126,6 @@ function MergeButton(props: {
       palette={props.palette}
       label={label}
       accessibilityLabel={props.all === true ? label : `${label} ${first.link.number}`}
-      outline={props.palette.faintInk}
       disabled={!canSend || props.holds || sent}
       onPress={send}
     />
@@ -184,7 +188,6 @@ export function No3yReadyToMergeCard(props: {
             palette={palette}
             label="Go to thread"
             accessibilityLabel={`Go to thread: ${thread.title}`}
-            outline={palette.faintInk}
             onPress={() => openThread(threadRef)}
           />
           {offers === true ? (

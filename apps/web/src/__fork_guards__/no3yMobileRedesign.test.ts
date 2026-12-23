@@ -703,7 +703,17 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "useThreadPr(no3yPullRequestThread(props.selectedThread, no3yBottomNav))",
     );
     expect(threadDetail).toContain("pullRequest={no3yPullRequest}");
-    expect(statusPill).toContain("<No3yGlassLayer radius={PILL_HEIGHT / 2} />");
+    expect(statusPill).toContain(
+      "<No3yGlassLayer control radius={PILL_RADIUS} tint={props.tint} />",
+    );
+    // The owner's Liquid Glass control edge, on card buttons and on the approval card's Buttons.
+    expect(readRepoFile("apps/mobile/fork/No3yPillButton.tsx")).toContain("...no3yControlFinish(");
+    expect(readRepoFile("apps/mobile/src/components/ui/Button.tsx")).toContain(
+      "no3yControlFinish(no3yPalette",
+    );
+    expect(readRepoFile("apps/mobile/src/features/threads/PendingApprovalCard.tsx")).toContain(
+      "no3yPalette={props.no3yPalette}",
+    );
     // The user's bubble is a translucent wash on the no3y layout.
     expect(readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx")).toContain(
       "flatGlassPalette(themeAppearance).userBubble",

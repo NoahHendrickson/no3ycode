@@ -30,10 +30,10 @@ export function No3yCircleButton(props: {
         borderRadius: NO3Y_CONTROL_SIZE / 2,
         borderWidth: props.selected ? 1.5 : 0,
         borderColor: palette.peekRing,
-        opacity: props.disabled ? 0.45 : 1,
+        opacity: props.disabled ? 0.4 : 1,
       }}
     >
-      <No3yGlassLayer radius={NO3Y_CONTROL_SIZE / 2} />
+      <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel}
@@ -44,7 +44,8 @@ export function No3yCircleButton(props: {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          opacity: pressed ? 0.6 : 1,
+          borderRadius: NO3Y_CONTROL_SIZE / 2,
+          backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
         })}
       >
         {props.icon ? (

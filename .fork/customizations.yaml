@@ -9768,7 +9768,19 @@
     utilities, FONT_FAMILIES is System on iOS, and markdown strong/headings take
     a bold weight; Android keeps DM Sans. Controls are native glass
     (fork/No3yGlass.tsx: liquid glass, or the app's blur backdrop where it is
-    unavailable) at 44pt, and 40pt inside the composer card. A dock of four filled Hugeicons items (Threads, New
+    unavailable) at 44pt, and 40pt inside the composer card. Buttons, pills
+    and pull request chips take the shape, sizes, type and lit edge of the
+    owner's "Liquid Glass recreations" Figma (GmzMWoee5bTlx0QcvB8m0w, Actions
+    12:773) and keep the app's own colours: flatGlassTheme's controlFinish and
+    no3yControlFinish draw the rim, glows, side line and pressed wash on flat
+    fills (card buttons, send and stop, PR chips) and on the glass buttons and
+    pills where native glass is unavailable; native glass keeps the system's own rim.
+    PR chips repeat down lists, so they take the rim and side lines only.
+    On these controls pressed is a wash and disabled is 40%; panels (the
+    header bubbles, the collapsed Questions bar) and the small X buttons in
+    them keep their own looks. A card's approval
+    buttons get it through no3yPalette on upstream's Button. Light mode is
+    derived, as the Figma has only dark. A dock of four filled Hugeicons items (Threads, New
     agent, Chat, Automations; glass pill on the selected one, 80pt band) shows
     on all iPhone pages, including sent threads, project chat and pushed pickers.
     The composer and question cards clear the dock. The keyboard, sheets, modals
@@ -10239,6 +10251,7 @@
     - apps/mobile/fork/no3yAutomationRuns.test.ts
   shadows: []
   watch:
+    - apps/mobile/src/components/ui/Button.tsx
     - apps/mobile/src/features/settings/SettingsServerControlsRouteScreen.test.tsx
     - apps/mobile/src/features/settings/ThreadSettingsSections.tsx
     - apps/mobile/src/Stack.tsx

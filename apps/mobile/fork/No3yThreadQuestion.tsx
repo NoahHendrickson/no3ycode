@@ -32,7 +32,6 @@ export function No3yThreadQuestion(props: No3yRequestProps) {
   const { answering, thread, requestId } = props;
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const ink = no3yInk(themeAppearance);
   const openThread = useNo3yOpenThread();
   const screenFocused = useIsFocused();
   const body = useRef<ViewInstance>(null);
@@ -90,7 +89,6 @@ export function No3yThreadQuestion(props: No3yRequestProps) {
       <No3yQuestionFooter
         compact
         palette={palette}
-        outline={ink(0.24)}
         index={index}
         count={count}
         responding={controls.responding}
@@ -104,7 +102,6 @@ export function No3yThreadQuestion(props: No3yRequestProps) {
           palette={palette}
           label="Open thread"
           accessibilityLabel={`Open thread: ${thread.title}`}
-          outline={ink(0.24)}
           onPress={() => openThread(scopeThreadRef(thread.environmentId, thread.id))}
         />
       </No3yQuestionFooter>

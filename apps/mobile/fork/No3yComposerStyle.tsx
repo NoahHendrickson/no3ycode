@@ -20,6 +20,7 @@ import {
   NO3Y_COMPOSER_CONTROL_SIZE,
   NO3Y_CONTROL_SIZE,
   NO3Y_FONT,
+  no3yControlFinish,
 } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { useNo3yAccessLabel } from "./No3yAccess";
@@ -81,6 +82,7 @@ export function No3yComposerRoundButton(
           ? palette.faintInk
           : palette.primaryInk
         : palette.foreground;
+  const tone = variant === "danger" ? "tinted" : "primary";
   return (
     <View
       style={{
@@ -89,7 +91,7 @@ export function No3yComposerRoundButton(
         marginLeft: props.leading ? 0 : 8,
         borderRadius: NO3Y_COMPOSER_CONTROL_SIZE / 2,
         backgroundColor: background ?? undefined,
-        opacity: props.disabled && variant !== "primary" ? 0.45 : 1,
+        opacity: props.disabled && variant !== "primary" ? 0.4 : 1,
       }}
     >
       <Pressable
@@ -105,7 +107,10 @@ export function No3yComposerRoundButton(
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          opacity: pressed ? 0.6 : 1,
+          borderRadius: NO3Y_COMPOSER_CONTROL_SIZE / 2,
+          ...(background === null
+            ? { backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined }
+            : no3yControlFinish(palette, tone, pressed)),
         })}
       >
         <HugeIcon
@@ -141,11 +146,15 @@ export function No3yComposerModelButton(props: {
       style={({ pressed }) => ({
         height: NO3Y_CONTROL_SIZE,
         marginVertical: (NO3Y_COMPOSER_CONTROL_SIZE - NO3Y_CONTROL_SIZE) / 2,
-        marginLeft: 8,
+        // The pressed wash reaches 8pt past the text on both sides without moving it.
+        marginRight: -8,
+        paddingHorizontal: 8,
+        borderRadius: NO3Y_CONTROL_SIZE / 2,
+        backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
         flexDirection: "row",
         alignItems: "center",
         gap: 5,
-        opacity: props.disabled ? 0.45 : pressed ? 0.6 : 1,
+        opacity: props.disabled ? 0.4 : 1,
       })}
     >
       <Text

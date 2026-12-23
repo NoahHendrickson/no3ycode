@@ -25,7 +25,68 @@ export const NO3Y_COMPOSER_CONTROL_SIZE = 40;
 export const NO3Y_FONT = {
   regular: { fontWeight: "400" },
   medium: { fontWeight: "500" },
+  semibold: { fontWeight: "600" },
 } as const;
+
+/** Buttons with a label, by height: 36pt in a card's row, 44pt where a button stands alone. */
+export const NO3Y_BUTTON_TEXT = {
+  small: { ...NO3Y_FONT.medium, fontSize: 13, lineHeight: 16 },
+  medium: { ...NO3Y_FONT.semibold, fontSize: 16, lineHeight: 20 },
+} as const;
+export const NO3Y_BUTTON_SMALL = 36;
+/** The small pills above the composer and on New agent. */
+export const NO3Y_CHIP_HEIGHT = 32;
+
+/** How strong the edge is: on a wash, on a solid colour, on the primary button's fill, or the rim
+    alone for the pull request chips, which repeat down lists and pay a layer per shadow. */
+export type No3yControlTone = "neutral" | "tinted" | "primary" | "chip";
+
+interface ControlFinish {
+  /** The rim light, glow, side outline and shadow over the fill, as one box shadow. */
+  readonly edge: string;
+  readonly pressedWash: string;
+}
+
+/**
+ * The Liquid Glass control edge from the owner's Figma file: a rim line, a tight rim and two
+ * glows, the same from the top and the bottom, with a dark line down each side. Figma adds the
+ * light to the fill, so here it is alpha over whatever colour the control has.
+ */
+function controlEdge(edge: {
+  readonly light: string;
+  readonly rim?: number;
+  readonly tight?: number;
+  readonly glow?: number;
+  readonly wide?: number;
+  readonly side: string;
+  readonly raised?: string;
+}): string {
+  const fromBothEnds = (y: number, blur: number, spread: number, alpha?: number) =>
+    alpha === undefined
+      ? []
+      : [y, -y].map(
+          (offset) => `inset 0px ${offset}px ${blur}px ${spread}px rgba(${edge.light}, ${alpha})`,
+        );
+  return [
+    ...fromBothEnds(1.1, 1, -0.6, edge.rim),
+    ...fromBothEnds(6.5, 1, -6, edge.tight),
+    ...fromBothEnds(6, 4, -6, edge.glow),
+    ...fromBothEnds(14, 10.67, -14, edge.wide),
+    `0.5px 0px 0px 0px ${edge.side}`,
+    `-0.5px 0px 0px 0px ${edge.side}`,
+    ...(edge.raised === undefined ? [] : [edge.raised]),
+  ].join(", ");
+}
+
+/** The control's edge, and while pressed a wash over its fill (a spread wider than any control). */
+export function no3yControlFinish(
+  palette: FlatGlassPalette,
+  tone: No3yControlTone,
+  pressed = false,
+): { readonly boxShadow: string } {
+  const { edge, pressedWash } = palette.controlFinish[tone];
+  return { boxShadow: pressed ? `${edge}, inset 0px 0px 0px 1000px ${pressedWash}` : edge };
+}
 
 export function no3yDockBottom(bottomSafeArea: number): number {
   return Math.max(bottomSafeArea - NO3Y_DOCK_SAFE_AREA_SINK, 0);
@@ -37,8 +98,9 @@ export interface FlatGlassPalette {
   readonly panelFallback: string;
   readonly panelBorder: string;
   readonly hairline: string;
-  /** The rim under the small pills above the composer (fork/No3yStatusPill.tsx). */
-  readonly pillShadow: string;
+  /** The line down each side of the small glass pills (fork/No3yStatusPill.tsx). */
+  readonly pillSides: string;
+  readonly controlFinish: Readonly<Record<No3yControlTone, ControlFinish>>;
   readonly foreground: string;
   /** Every thread title, whatever its status, read state or shelf: pure white in dark. */
   readonly titleInk: string;
@@ -95,13 +157,57 @@ export interface FlatGlassPalette {
   readonly inlineCodeWash: string;
 }
 
+const RAISED = "0px 4px 16px 0px rgba(0, 0, 0, 0.1)";
+const DARK_SIDE = "rgba(0, 0, 0, 0.35)";
+const LIGHT_SIDE = "rgba(20, 22, 24, 0.12)";
+
 const DARK_FLAT_GLASS: FlatGlassPalette = {
   stageBackground: NO3Y_PAGE_COLOR,
   panelTint: "rgba(30, 30, 30, 0.72)",
   panelFallback: "rgba(24, 27, 30, 0.88)",
   panelBorder: "rgba(255, 255, 255, 0.13)",
   hairline: "rgba(255, 255, 255, 0.12)",
-  pillShadow: "0px 0px 2px 1px rgba(0, 0, 0, 0.4)",
+  pillSides: `0.5px 0px 0px 0px ${DARK_SIDE}, -0.5px 0px 0px 0px ${DARK_SIDE}`,
+  controlFinish: {
+    neutral: {
+      edge: controlEdge({
+        light: "255, 255, 255",
+        rim: 0.23,
+        tight: 0.12,
+        glow: 0.07,
+        wide: 0.075,
+        side: DARK_SIDE,
+      }),
+      pressedWash: "rgba(255, 255, 255, 0.12)",
+    },
+    chip: {
+      edge: controlEdge({ light: "255, 255, 255", rim: 0.3, side: DARK_SIDE }),
+      pressedWash: "rgba(255, 255, 255, 0.12)",
+    },
+    tinted: {
+      edge: controlEdge({
+        light: "255, 255, 255",
+        rim: 0.45,
+        tight: 0.22,
+        glow: 0.16,
+        wide: 0.1,
+        side: DARK_SIDE,
+        raised: RAISED,
+      }),
+      pressedWash: "rgba(255, 255, 255, 0.12)",
+    },
+    // White has no lighter rim, so the glow is a shade and the fill itself is the rim line.
+    primary: {
+      edge: controlEdge({
+        light: "25, 24, 23",
+        glow: 0.16,
+        wide: 0.14,
+        side: DARK_SIDE,
+        raised: RAISED,
+      }),
+      pressedWash: "rgba(25, 24, 23, 0.14)",
+    },
+  },
   foreground: "#E8E8E8",
   titleInk: "#FFFFFF",
   quietInk: "rgba(255, 255, 255, 0.65)",
@@ -154,7 +260,48 @@ const LIGHT_FLAT_GLASS: FlatGlassPalette = {
   panelFallback: "rgba(248, 249, 251, 0.92)",
   panelBorder: "rgba(20, 22, 24, 0.10)",
   hairline: "rgba(20, 22, 24, 0.10)",
-  pillShadow: "0px 0px 2px 1px rgba(0, 0, 0, 0.08)",
+  pillSides: `0.5px 0px 0px 0px ${LIGHT_SIDE}, -0.5px 0px 0px 0px ${LIGHT_SIDE}`,
+  controlFinish: {
+    neutral: {
+      edge: controlEdge({
+        light: "255, 255, 255",
+        rim: 0.9,
+        tight: 0.5,
+        glow: 0.35,
+        wide: 0.3,
+        side: LIGHT_SIDE,
+      }),
+      pressedWash: "rgba(20, 22, 24, 0.08)",
+    },
+    chip: {
+      edge: controlEdge({ light: "255, 255, 255", rim: 0.9, side: LIGHT_SIDE }),
+      pressedWash: "rgba(20, 22, 24, 0.08)",
+    },
+    tinted: {
+      edge: controlEdge({
+        light: "255, 255, 255",
+        rim: 0.5,
+        tight: 0.25,
+        glow: 0.18,
+        wide: 0.12,
+        side: LIGHT_SIDE,
+        raised: RAISED,
+      }),
+      pressedWash: "rgba(255, 255, 255, 0.16)",
+    },
+    primary: {
+      edge: controlEdge({
+        light: "255, 255, 255",
+        rim: 0.4,
+        tight: 0.18,
+        glow: 0.12,
+        wide: 0.1,
+        side: LIGHT_SIDE,
+        raised: RAISED,
+      }),
+      pressedWash: "rgba(255, 255, 255, 0.16)",
+    },
+  },
   foreground: "#141618",
   titleInk: "#141618",
   quietInk: "rgba(20, 22, 24, 0.60)",
