@@ -23,14 +23,13 @@ export function No3yPillButton(props: {
 }) {
   const { palette } = props;
   const height = props.compact ? NO3Y_BUTTON_SMALL : NO3Y_CONTROL_SIZE;
-  const slop = (NO3Y_CONTROL_SIZE - height) / 2;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
-      hitSlop={{ top: slop, bottom: slop, left: 8, right: 8 }}
+      hitSlop={(NO3Y_CONTROL_SIZE - height) / 2}
       onPress={props.onPress}
       style={({ pressed }) => ({
         height,
