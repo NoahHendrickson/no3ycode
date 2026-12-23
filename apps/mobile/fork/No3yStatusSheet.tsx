@@ -374,7 +374,7 @@ function ActionPill(props: {
       accessibilityLabel={action.accessibilityLabel}
       accessibilityState={{ disabled: action.disabled }}
       disabled={action.disabled}
-      hitSlop={6}
+      hitSlop={8}
       onPress={action.onPress}
       style={({ pressed }) => ({
         minHeight: NO3Y_CHIP_HEIGHT,
@@ -383,7 +383,7 @@ function ActionPill(props: {
         alignItems: "center",
         gap: 6,
         paddingHorizontal: 12,
-        backgroundColor: palette.controlSurface,
+        backgroundColor: palette.circleFill,
         ...no3yControlFinish(palette, "neutral", pressed),
         opacity: action.disabled ? 0.4 : 1,
       })}

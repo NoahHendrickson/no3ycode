@@ -310,7 +310,7 @@ function StopGlyphButton(props: StopGlyphButtonProps) {
         borderRadius: NO3Y_TRAILING_SLOT / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: palette.controlSurface,
+        backgroundColor: palette.circleFill,
         ...no3yControlFinish(palette, "neutral", pressed),
         opacity: props.disabled ? 0.4 : 1,
       })}

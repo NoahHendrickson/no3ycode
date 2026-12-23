@@ -146,24 +146,25 @@ export function No3yCompactBanner(props: {
           {detail}
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Compact"
-        accessibilityState={{ disabled: compacting || !props.canCompact }}
-        disabled={compacting || !props.canCompact}
-        onPress={compact}
-        style={({ pressed }) => ({
-          height: NO3Y_BUTTON_SMALL,
-          justifyContent: "center",
-          paddingHorizontal: 16,
-          borderRadius: NO3Y_BUTTON_SMALL / 2,
-          backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
-          opacity: compacting || !props.canCompact ? 0.4 : 1,
-        })}
-      >
+      <View style={{ opacity: compacting || !props.canCompact ? 0.4 : 1 }}>
         <No3yGlassLayer control radius={NO3Y_BUTTON_SMALL / 2} />
-        <Text style={{ ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}>Compact</Text>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Compact"
+          accessibilityState={{ disabled: compacting || !props.canCompact }}
+          disabled={compacting || !props.canCompact}
+          onPress={compact}
+          style={({ pressed }) => ({
+            height: NO3Y_BUTTON_SMALL,
+            justifyContent: "center",
+            paddingHorizontal: 16,
+            borderRadius: NO3Y_BUTTON_SMALL / 2,
+            backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
+          })}
+        >
+          <Text style={{ ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}>Compact</Text>
+        </Pressable>
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Keep full history"

@@ -146,11 +146,15 @@ export function No3yComposerModelButton(props: {
       style={({ pressed }) => ({
         height: NO3Y_CONTROL_SIZE,
         marginVertical: (NO3Y_COMPOSER_CONTROL_SIZE - NO3Y_CONTROL_SIZE) / 2,
-        marginLeft: 8,
+        // The pressed wash reaches 8pt past the text on both sides without moving it.
+        marginRight: -8,
+        paddingHorizontal: 8,
+        borderRadius: NO3Y_CONTROL_SIZE / 2,
+        backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
         flexDirection: "row",
         alignItems: "center",
         gap: 5,
-        opacity: props.disabled ? 0.45 : pressed ? 0.6 : 1,
+        opacity: props.disabled ? 0.4 : 1,
       })}
     >
       <Text

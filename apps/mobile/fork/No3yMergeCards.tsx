@@ -83,9 +83,14 @@ function PullRequestChip(props: {
       accessibilityLabel={`Pull request ${link.number}`}
       hitSlop={11}
       onPress={() => void openPullRequest(link.url)}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
-      <RowPullRequestChip chip={pullRequestRowChip(link)} palette={props.palette} />
+      {({ pressed }) => (
+        <RowPullRequestChip
+          chip={pullRequestRowChip(link)}
+          palette={props.palette}
+          pressed={pressed}
+        />
+      )}
     </Pressable>
   );
 }

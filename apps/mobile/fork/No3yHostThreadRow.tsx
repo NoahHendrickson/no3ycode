@@ -94,6 +94,7 @@ export function rowChips(
 export function RowPullRequestChip(props: {
   readonly chip: RowChip;
   readonly palette: FlatGlassPalette;
+  readonly pressed?: boolean;
 }) {
   const { chip, palette } = props;
   const pill = palette.prPill[chip.tone];
@@ -107,7 +108,7 @@ export function RowPullRequestChip(props: {
         paddingHorizontal: 8,
         borderRadius: 11,
         backgroundColor: pill.tint ?? palette.controlSurface,
-        ...no3yControlFinish(palette, "neutral"),
+        ...no3yControlFinish(palette, "neutral", props.pressed),
       }}
     >
       <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[chip.tone]} size={14} color={pill.ink} />

@@ -61,6 +61,7 @@ import { useChildThreadInputs, useEnvironmentServerConfig } from "../src/state/e
 import { composerPullRequests } from "../src/state/pull-requests";
 import { useEnvironmentQuery } from "../src/state/query";
 import type { ThreadPrPresentation } from "../src/state/use-thread-pr";
+import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import {
   flatGlassPalette,
   NO3Y_BUTTON_SMALL,
@@ -371,7 +372,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
             height: SCROLL_BUTTON_SIZE,
             marginLeft: "auto",
             marginRight: CARD_SIDE_INSET + ROW_INSET,
-            boxShadow: palette.pillSides,
+            boxShadow: NATIVE_LIQUID_GLASS_SUPPORTED ? palette.pillSides : undefined,
             borderRadius: SCROLL_BUTTON_SIZE / 2,
           }}
         >
@@ -436,7 +437,7 @@ function Pill(props: {
       style={{
         height: PILL_HEIGHT,
         borderRadius: PILL_RADIUS,
-        boxShadow: props.palette.pillSides,
+        boxShadow: NATIVE_LIQUID_GLASS_SUPPORTED ? props.palette.pillSides : undefined,
         ...(split ? { flexDirection: "row" as const } : {}),
       }}
     >

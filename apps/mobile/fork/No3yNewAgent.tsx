@@ -880,8 +880,9 @@ function DraftPill(props: {
     <Animated.View
       layout={NO3Y_LAYOUT}
       entering={NO3Y_GLASS_IN}
-      style={{ maxWidth: "100%", flexShrink: 1 }}
+      style={{ maxWidth: "100%", flexShrink: 1, opacity: props.disabled ? 0.4 : 1 }}
     >
+      <No3yGlassLayer control radius={NO3Y_CHIP_HEIGHT / 2} />
       <Pressable
         accessibilityRole={props.accessibilityRole ?? "button"}
         accessibilityLabel={props.accessibilityLabel}
@@ -900,10 +901,8 @@ function DraftPill(props: {
           paddingRight: 12,
           borderRadius: NO3Y_CHIP_HEIGHT / 2,
           backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
-          opacity: props.disabled ? 0.4 : 1,
         })}
       >
-        <No3yGlassLayer control radius={NO3Y_CHIP_HEIGHT / 2} />
         {props.leading}
         <HugeIcon
           icon={props.icon}

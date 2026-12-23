@@ -61,7 +61,7 @@ export function Button(props: ButtonProps) {
         disabled ? "bg-subtle-strong" : containerClassName,
         props.disabled && "opacity-50",
         /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-        no3yPalette && !disabled && "active:opacity-100",
+        no3yPalette && (props.disabled ? "opacity-40" : "active:opacity-100"),
         /* fork:end no3y-mobile-redesign */
       )}
       /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
