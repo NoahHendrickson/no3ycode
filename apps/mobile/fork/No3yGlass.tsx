@@ -46,24 +46,27 @@ export function No3yGlassLayer(props: {
     );
   }
   return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          borderRadius: props.radius,
-          overflow: "hidden",
-          borderWidth: props.control ? 0 : StyleSheet.hairlineWidth,
-          borderColor: palette.panelBorder,
-        },
-      ]}
-    >
-      <GlassBackdrop fallbackColor={palette.panelFallback} />
-      {props.tint === undefined ? null : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: props.tint }]} />
-      )}
+    <>
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderRadius: props.radius,
+            overflow: "hidden",
+            borderWidth: props.control ? 0 : StyleSheet.hairlineWidth,
+            borderColor: palette.panelBorder,
+          },
+        ]}
+      >
+        <GlassBackdrop fallbackColor={palette.panelFallback} />
+        {props.tint === undefined ? null : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: props.tint }]} />
+        )}
+      </View>
       {props.control ? (
         <View
+          pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
             {
@@ -73,6 +76,6 @@ export function No3yGlassLayer(props: {
           ]}
         />
       ) : null}
-    </View>
+    </>
   );
 }
