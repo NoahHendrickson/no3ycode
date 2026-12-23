@@ -108,7 +108,7 @@ export function RowPullRequestChip(props: {
         paddingHorizontal: 8,
         borderRadius: 11,
         backgroundColor: pill.tint ?? palette.controlSurface,
-        ...no3yControlFinish(palette, "neutral", props.pressed),
+        ...no3yControlFinish(palette, "chip", props.pressed),
       }}
     >
       <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[chip.tone]} size={14} color={pill.ink} />

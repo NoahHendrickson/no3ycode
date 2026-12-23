@@ -118,7 +118,7 @@ export const No3yPullRequestListCard = memo(
                   alignItems: "center",
                   gap: 4,
                   backgroundColor: pill.tint ?? palette.circleFill,
-                  ...no3yControlFinish(palette, "neutral"),
+                  ...no3yControlFinish(palette, "chip"),
                 }}
               >
                 <HugeIcon icon={NO3Y_PULL_REQUEST_GLYPHS[tone]} size={14} color={pill.ink} />

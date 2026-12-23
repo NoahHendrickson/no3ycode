@@ -461,6 +461,7 @@ function Pill(props: {
           alignItems: "center",
           gap: 6,
           borderRadius: PILL_RADIUS,
+          ...(split ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}),
           backgroundColor: pressed ? props.palette.controlFinish.neutral.pressedWash : undefined,
         })}
       >
@@ -506,7 +507,9 @@ function NextStepPill(props: {
               justifyContent: "center",
               paddingLeft: 2,
               paddingRight: 12,
-              opacity: pressed ? 0.6 : 1,
+              borderTopRightRadius: PILL_RADIUS,
+              borderBottomRightRadius: PILL_RADIUS,
+              backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
             })}
           >
             <HugeIcon icon={Cancel01Icon} size={14} color={palette.quietInk} />

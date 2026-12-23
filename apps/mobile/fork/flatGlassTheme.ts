@@ -37,8 +37,9 @@ export const NO3Y_BUTTON_SMALL = 36;
 /** The small pills above the composer and on New agent. */
 export const NO3Y_CHIP_HEIGHT = 32;
 
-/** What a control's fill is: a wash, a status or accent colour, or the primary button's own fill. */
-export type No3yControlTone = "neutral" | "tinted" | "primary";
+/** How strong the edge is: on a wash, on a solid colour, on the primary button's fill, or the rim
+    alone for the pull request chips, which repeat down lists and pay a layer per shadow. */
+export type No3yControlTone = "neutral" | "tinted" | "primary" | "chip";
 
 interface ControlFinish {
   /** The rim light, glow, side outline and shadow over the fill, as one box shadow. */
@@ -53,17 +54,19 @@ interface ControlFinish {
  */
 function controlEdge(edge: {
   readonly light: string;
-  readonly rim: number;
-  readonly tight: number;
-  readonly glow: number;
-  readonly wide: number;
+  readonly rim?: number;
+  readonly tight?: number;
+  readonly glow?: number;
+  readonly wide?: number;
   readonly side: string;
   readonly raised?: string;
 }): string {
-  const fromBothEnds = (y: number, blur: number, spread: number, alpha: number) =>
-    [y, -y].map(
-      (offset) => `inset 0px ${offset}px ${blur}px ${spread}px rgba(${edge.light}, ${alpha})`,
-    );
+  const fromBothEnds = (y: number, blur: number, spread: number, alpha?: number) =>
+    alpha === undefined
+      ? []
+      : [y, -y].map(
+          (offset) => `inset 0px ${offset}px ${blur}px ${spread}px rgba(${edge.light}, ${alpha})`,
+        );
   return [
     ...fromBothEnds(1.1, 1, -0.6, edge.rim),
     ...fromBothEnds(6.5, 1, -6, edge.tight),
@@ -75,14 +78,14 @@ function controlEdge(edge: {
   ].join(", ");
 }
 
-/** The control's edge, and while pressed a wash over its fill (deeper than half its height). */
+/** The control's edge, and while pressed a wash over its fill (a spread wider than any control). */
 export function no3yControlFinish(
   palette: FlatGlassPalette,
   tone: No3yControlTone,
   pressed = false,
 ): { readonly boxShadow: string } {
   const { edge, pressedWash } = palette.controlFinish[tone];
-  return { boxShadow: pressed ? `${edge}, inset 0px 0px 0px 60px ${pressedWash}` : edge };
+  return { boxShadow: pressed ? `${edge}, inset 0px 0px 0px 1000px ${pressedWash}` : edge };
 }
 
 export function no3yDockBottom(bottomSafeArea: number): number {
@@ -177,6 +180,10 @@ const DARK_FLAT_GLASS: FlatGlassPalette = {
       }),
       pressedWash: "rgba(255, 255, 255, 0.12)",
     },
+    chip: {
+      edge: controlEdge({ light: "255, 255, 255", rim: 0.3, side: DARK_SIDE }),
+      pressedWash: "rgba(255, 255, 255, 0.12)",
+    },
     tinted: {
       edge: controlEdge({
         light: "255, 255, 255",
@@ -193,8 +200,6 @@ const DARK_FLAT_GLASS: FlatGlassPalette = {
     primary: {
       edge: controlEdge({
         light: "25, 24, 23",
-        rim: 0,
-        tight: 0,
         glow: 0.16,
         wide: 0.14,
         side: DARK_SIDE,
@@ -266,6 +271,10 @@ const LIGHT_FLAT_GLASS: FlatGlassPalette = {
         wide: 0.3,
         side: LIGHT_SIDE,
       }),
+      pressedWash: "rgba(20, 22, 24, 0.08)",
+    },
+    chip: {
+      edge: controlEdge({ light: "255, 255, 255", rim: 0.9, side: LIGHT_SIDE }),
       pressedWash: "rgba(20, 22, 24, 0.08)",
     },
     tinted: {

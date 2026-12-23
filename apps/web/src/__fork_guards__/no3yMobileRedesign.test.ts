@@ -712,7 +712,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
       "no3yControlFinish(no3yPalette",
     );
     expect(readRepoFile("apps/mobile/src/features/threads/PendingApprovalCard.tsx")).toContain(
-      "no3yPalette={props.no3yBare}",
+      "no3yPalette={props.no3yPalette}",
     );
     // The user's bubble is a translucent wash on the no3y layout.
     expect(readRepoFile("apps/mobile/src/features/threads/ThreadFeed.tsx")).toContain(

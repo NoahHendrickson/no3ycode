@@ -53,7 +53,7 @@ function ThreadApproval(props: No3yRequestProps) {
   const palette = flatGlassPalette(themeAppearance);
   const card = (
     <PendingApprovalCard
-      no3yBare={palette}
+      no3yPalette={palette}
       canOperateThread={controls.canOperate}
       approval={controls.approval}
       respondingApprovalId={controls.responding ? controls.approval.requestId : null}

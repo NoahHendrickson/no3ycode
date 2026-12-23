@@ -32,7 +32,7 @@ export interface PendingApprovalCardProps {
   ) => Promise<unknown>;
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
   /** Inside a no3y card that is already drawn: that card's palette. */
-  readonly no3yBare?: FlatGlassPalette;
+  readonly no3yPalette?: FlatGlassPalette;
   /* fork:end no3y-sprint-transcript-rows */
 }
 
@@ -59,7 +59,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
     <View
       /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
       className={
-        props.no3yBare
+        props.no3yPalette
           ? "gap-2.5 p-4"
           : "gap-2.5 rounded-[20px] border border-border bg-card-alt p-4"
       }
@@ -153,7 +153,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
             onPress={() => void props.onRespond(props.approval.requestId, option.decision)}
             fullWidth
             /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-            no3yPalette={props.no3yBare}
+            no3yPalette={props.no3yPalette}
             /* fork:end no3y-sprint-transcript-rows */
           />
         ))}
