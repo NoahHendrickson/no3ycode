@@ -32,6 +32,8 @@ export interface ForkWaitingCard {
   /** What it asks, and the picks it gives. */
   readonly asks: string;
   readonly picks: ReadonlyArray<string>;
+  /** The title of the thread the lead's own steps are about. */
+  readonly about?: string | undefined;
   /** What happened to its subject, which tells the lead whether it still applies. */
   readonly facts: ReadonlyArray<string>;
   /** A question a turn is paused on, so the turn is told when it is cleared. */
@@ -135,10 +137,13 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
   ) => [
     ...pullRequestFacts(steps, subject, linked),
     ...(workedSince(subject, since) ? ["its thread has worked since"] : []),
+    ...(subject?.settledAt != null ? ["its thread is settled"] : []),
   ];
   const cards: ForkWaitingCard[] = [];
   for (const thread of family) {
     for (const offer of forkOffersOnShell(thread)) {
+      const subject =
+        thread.id === leadId ? family.find((candidate) => candidate.id === offer.about) : thread;
       cards.push(
         keyed({
           kind: "steps",
@@ -147,11 +152,8 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
           since: offer.offeredAt ?? "",
           asks: "",
           picks: offer.steps.map((step) => step.label),
-          facts: factsOf(
-            thread.id === leadId ? undefined : thread,
-            offer.offeredAt ?? "",
-            offer.steps,
-          ),
+          about: thread.id === leadId ? subject?.title : undefined,
+          facts: factsOf(subject, offer.offeredAt ?? "", offer.steps),
         }),
       );
     }

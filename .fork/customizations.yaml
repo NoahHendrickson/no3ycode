@@ -6167,9 +6167,9 @@
     conversation has an open question or approval and two or more things wait on the owner, asks
     and ready PRs, one card holds them (client-runtime forkNeedsYouCards, ForkNeedsYouCard) in the
     merge card's chrome, under the latest reply or request report holding one of them. Asks come
-    first, oldest first, each with how long it has waited and Answer or Review, which opens the
+    first, oldest first, each with how long it has waited and a caret, which opens the
     thread's own question or approval card in place under its line (the oldest opens with the
-    card); ready PRs follow with Merge PR, or Merge all when one ready card covers them. The asks'
+    card, unless a line has next steps: fork-next-steps); ready PRs follow with Merge PR, or Merge all when one ready card covers them. The asks'
     inline cards and the ready PRs' own cards give way to it; queues stay their own cards. One ask
     alone keeps its inline card. An ask counts only while it is the thread's pending request (the
     report key's request id against shell.source.pendingRuntimeRequest), so an answered or
@@ -8978,7 +8978,15 @@
     shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
     where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
     ready-to-merge or merge card for the same thread wins. The lead hears of a new offer at once, in
-    a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
+    a notice no other covers.
+    Steps about a thread that has a line in the "needs you" card open under that line, behind a
+    caret, not in a card of their own (owner, 2026-12-23: "we should have the four options being a
+    part of that two needs you thing that you can like expand or collapse"). A thread's own offer
+    is about it; a lead names the thread in the call's `about`. The card then stands at the reply
+    that offers them when that is the latest of its places, so the steps never end up further up
+    the chat than the reply, and the first line with steps stands open. While open steps offer to
+    merge the line's PR, its own Merge PR gives way to them (forkOffersMergeOf). An offer that names
+    no thread, or one with no line there, keeps its card under the reply. ProjectionStore's inline_work_output marks the call, so the server
     finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
     The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
@@ -8992,6 +9000,7 @@
   tier: 3
   files:
     - apps/mobile/fork/No3yNextSteps.tsx
+    - apps/mobile/fork/No3yReplyNextSteps.tsx
     - apps/mobile/fork/No3yPillButton.tsx
     - apps/mobile/fork/No3yWaiting.tsx
     - apps/mobile/fork/no3yTellThread.ts
@@ -9027,6 +9036,7 @@
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
+    - packages/client-runtime/src/forkTimelineCards.test.ts
 - id: fork-lead-notes
   intent: >
     A project lead can read an open owner question and send a separate note to its own

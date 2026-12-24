@@ -3,7 +3,12 @@
  * closes the ones it offered before — see `.fork/customizations.yaml#fork-next-steps`. The call is
  * the offer: the server reads it from the call's input, so nothing is stored or held open here.
  */
-import { ForkNextSteps, isListedThreadLineage, OrchestratorMcpFailure } from "@t3tools/contracts";
+import {
+  ForkNextSteps,
+  isListedThreadLineage,
+  OrchestratorMcpFailure,
+  ThreadId,
+} from "@t3tools/contracts";
 import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
 import {
   closesForkOffer,
@@ -28,6 +33,9 @@ export const ForkOfferNextStepsTool = Tool.make(FORK_OFFER_NEXT_STEPS_TOOL_NAME,
     steps: ForkNextSteps,
     close: Schema.Array(Schema.String).annotate({
       description: "Labels of open steps now answered or outdated; one closes its offer.",
+    }),
+    about: Schema.optional(ThreadId).annotate({
+      description: "Leads: id of the thread the steps are about, to show them with it.",
     }),
   }),
   success: Schema.Struct({ message: Schema.String }),

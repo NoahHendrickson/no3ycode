@@ -1,19 +1,24 @@
 /**
  * Everything in a conversation waiting on the owner at once, as one card — see
  * `.fork/customizations.yaml#fork-thread-launch-cards`. Asks come oldest first, each answered in
- * place under its line, then ready PRs.
+ * place under its line, then ready PRs. The next steps about a thread open under its line too.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type {
-  ForkNeedsYouCardLine,
-  PlacedForkNeedsYouCard,
+import {
+  type ForkNeedsYouCardLine,
+  forkNeedsYouLineKey,
+  forkNeedsYouOpenLine,
+  forkOffersMergeOf,
+  type ForkThreadOffer,
+  type PlacedForkNeedsYouCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { useQuietThreadShell } from "~/state/entities";
 import { formatRelativeTime } from "~/timestampFormat";
 
+import { ForkNextStepsCard } from "../nextSteps/ForkNextSteps";
 import { useRelativeTimeTick } from "../scheduled/useRelativeTimeTick";
 import { ForkAnswering } from "./ForkAnswering";
 import { MergeCardLine, useMergeAll } from "./ForkMergeCard";
@@ -23,14 +28,11 @@ import { recordReadyCardShown } from "./mergeRequests";
 import {
   ForkMergeCardLineView,
   ForkMergeCardView,
-  ForkNeedsYouRequestView,
+  ForkNeedsYouSectionView,
   ForkNeedsYouToggleView,
 } from "./threadCardViews";
 
 type AskLine = Extract<ForkNeedsYouCardLine, { kind: "ask" }>;
-
-// A thread that asks while its PR is ready has a line of each kind.
-const lineKey = (line: ForkNeedsYouCardLine) => `${line.kind}:${scopedThreadKey(line.threadRef)}`;
 
 export function ForkNeedsYouCard(props: {
   readonly card: PlacedForkNeedsYouCard;
@@ -38,14 +40,8 @@ export function ForkNeedsYouCard(props: {
   readonly hostRef: ScopedThreadRef | null;
 }) {
   const { card } = props;
-  const asks = card.lines.filter((line): line is AskLine => line.kind === "ask");
-  // The owner's pick (null: folded by hand); until then, or once it is answered, the oldest ask.
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
-  const oldest = asks[0] === undefined ? null : lineKey(asks[0]);
-  const open =
-    chosen === undefined || (chosen !== null && !asks.some((line) => lineKey(line) === chosen))
-      ? oldest
-      : chosen;
+  const openKey = forkNeedsYouOpenLine(card.lines, chosen);
   const nowMs = useRelativeTimeTick(60_000);
   const { linesMerge, aside } = useMergeAll(card.mergeAll);
   return (
@@ -55,27 +51,37 @@ export function ForkNeedsYouCard(props: {
       title={`${card.lines.length} need you`}
       aside={aside}
       lines={card.lines.map((line) => {
-        const key = lineKey(line);
+        const key = forkNeedsYouLineKey(line);
+        const open = openKey === key;
+        const onToggle = () => setChosen(open ? null : key);
         if (line.kind === "ready") {
           // The card holds the PR as its own ready card would, should checks run again.
           recordReadyCardShown(line.pr.url);
           return (
-            <MergeCardLine
-              key={key}
-              line={line}
-              now={false}
-              offersMerge={linesMerge}
-              hostRef={props.hostRef}
-              stacked
-            />
+            <Fragment key={key}>
+              <MergeCardLine
+                line={line}
+                now={false}
+                offersMerge={linesMerge}
+                mergeInSteps={open && forkOffersMergeOf(line)}
+                hostRef={props.hostRef}
+                stacked
+                toggle={
+                  line.offers.length === 0 ? null : (
+                    <ForkNeedsYouToggleView opens="steps" open={open} onClick={onToggle} />
+                  )
+                }
+              />
+              {open ? <LineSteps offers={line.offers} /> : null}
+            </Fragment>
           );
         }
         return (
           <AskLineItem
             key={key}
             line={line}
-            open={open === key}
-            onToggle={() => setChosen(open === key ? null : key)}
+            open={open}
+            onToggle={onToggle}
             waited={formatRelativeTime(line.since, nowMs)?.value ?? null}
             hostRef={props.hostRef}
           />
@@ -83,6 +89,20 @@ export function ForkNeedsYouCard(props: {
       })}
     />
   );
+}
+
+/** The next steps about a line's thread. */
+function LineSteps(props: { readonly offers: ReadonlyArray<ForkThreadOffer> }) {
+  return props.offers.map(({ threadRef, offer }) => (
+    <ForkNeedsYouSectionView key={offer.id} section="steps">
+      <ForkNextStepsCard
+        offer={offer}
+        threadRef={threadRef}
+        dismissible
+        className="rounded-none border-0"
+      />
+    </ForkNeedsYouSectionView>
+  ));
 }
 
 function AskLineItem(props: {
@@ -109,14 +129,14 @@ function AskLineItem(props: {
         stage=""
         note={props.waited ?? undefined}
         action={
-          <ForkNeedsYouToggleView request={request} open={props.open} onClick={props.onToggle} />
+          <ForkNeedsYouToggleView opens={request} open={props.open} onClick={props.onToggle} />
         }
         tone="now"
         onOpenThread={openThread}
         stacked
       />
       {props.open && thread !== null ? (
-        <ForkNeedsYouRequestView request={request}>
+        <ForkNeedsYouSectionView section={request}>
           <ForkAnswering>
             {request === "question" ? (
               <ThreadQuestion
@@ -129,8 +149,9 @@ function AskLineItem(props: {
               <ThreadApproval thread={thread} requestId={requestId} inStack />
             )}
           </ForkAnswering>
-        </ForkNeedsYouRequestView>
+        </ForkNeedsYouSectionView>
       ) : null}
+      {props.open ? <LineSteps offers={props.line.offers} /> : null}
     </>
   );
 }

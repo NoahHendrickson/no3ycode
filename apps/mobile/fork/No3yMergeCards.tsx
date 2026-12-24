@@ -34,7 +34,7 @@ import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-st
 import type { ProjectId, ScopedThreadRef, ThreadPullRequestLink } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -215,6 +215,10 @@ export function MergeLine(props: {
   readonly stacked?: boolean;
   /** The card lets a ready line offer its own Merge. */
   readonly offersMerge: boolean;
+  /** Its caret in the "needs you" card, when next steps open under it. */
+  readonly toggle?: ReactNode;
+  /** Those stand open and offer the merge, so the line doesn't. */
+  readonly mergeInSteps?: boolean;
   readonly palette: FlatGlassPalette;
 }) {
   const { line, palette } = props;
@@ -246,7 +250,8 @@ export function MergeLine(props: {
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          paddingHorizontal: CARD_PADDING,
+          paddingLeft: CARD_PADDING,
+          paddingRight: props.toggle == null ? CARD_PADDING : 0,
         },
         no3yCardDivider(palette, true),
       ]}
@@ -283,7 +288,7 @@ export function MergeLine(props: {
         </Text>
       </Pressable>
       {props.stacked === true ? chip : null}
-      {offers === true ? (
+      {offers === true && props.mergeInSteps !== true ? (
         <MergeButton
           requests={[forkMergeRequestOf(line)]}
           projectId={thread?.projectId ?? null}
@@ -295,6 +300,7 @@ export function MergeLine(props: {
           {forkMergeStageLabel(stage)}
         </Text>
       )}
+      {props.toggle}
     </View>
   );
 }

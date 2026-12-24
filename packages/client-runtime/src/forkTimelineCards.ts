@@ -5,7 +5,8 @@
  */
 import {
   EnvironmentId,
-  type RunId,
+  type ForkNextStepsOffer,
+  RunId,
   RuntimeRequestId,
   type ScopedThreadRef,
   ThreadId,
@@ -76,31 +77,40 @@ export interface ForkPlaceList {
     readonly key: string;
     readonly kind: "question" | "approval";
   }>;
+  /** The turn whose own next steps the list ends with. */
+  readonly offersOf?: RunId | null | undefined;
 }
 
 /** A timeline's row lists, in order, as one string (read back only by readForkPlaces): it stays
-    equal while no row moves, so the lists re-render only when one does. */
+    equal while no row moves, so the lists re-render only when one does. Empty for a timeline with no
+    threads, which has no cards. */
 export function forkPlacesKey(lists: ReadonlyArray<ForkPlaceList>): string {
+  if (!lists.some(({ rows, asks }) => rows.length + asks.length > 0)) return "";
   return lists
-    .filter(({ rows, asks }) => rows.length + asks.length > 0)
-    .flatMap(({ id, rows, asks }, list) => [
+    .filter(({ rows, asks, offersOf }) => rows.length + asks.length > 0 || offersOf != null)
+    .flatMap(({ id, rows, asks, offersOf }, list) => [
       ...rows.map((row) => [row.ref.environmentId, row.ref.threadId, list, id, row.id].join("\t")),
       ...asks.map((ask) => [ASK_PLACE, ask.threadId, list, ask.key, ask.kind].join("\t")),
+      ...(offersOf == null ? [] : [[REPLY_PLACE, offersOf, list].join("\t")]),
     ])
     .join("\n");
 }
 
-/** Marks a places-key line as a request report's place, not a thread row's. */
+/** Marks a places-key line as a request report's place, or a reply's, not a thread row's. */
 const ASK_PLACE = "ask";
+const REPLY_PLACE = "reply";
 
 /** forkMergeCardPlacesKey read back, the latest place of each: every thread's row, where its card
-    goes, and every request report's, by its thread's id (a report names no environment). */
+    goes; every request report's, by its thread's id (a report names no environment); and every
+    turn's list that ends with its next steps. */
 export function readForkPlaces(placesKey: string): {
   readonly rows: ReadonlyArray<ForkThreadRowPlace>;
   readonly asks: ReadonlyMap<string, ForkAskPlace>;
+  readonly replies: ReadonlyMap<RunId, number>;
 } {
   const rows = new Map<string, ForkThreadRowPlace>();
   const asks = new Map<string, ForkAskPlace>();
+  const replies = new Map<RunId, number>();
   for (const line of placesKey.split("\n")) {
     const fields = line.split("\t");
     if (fields[0] === ASK_PLACE) {
@@ -108,6 +118,10 @@ export function readForkPlaces(placesKey: string): {
       if (threadId === undefined || reportKey === undefined) continue;
       if (kind !== "question" && kind !== "approval") continue;
       asks.set(threadId, { list: Number(list), reportKey, kind });
+      continue;
+    }
+    if (fields[0] === REPLY_PLACE) {
+      if (fields[1] !== undefined) replies.set(RunId.make(fields[1]), Number(fields[2]));
       continue;
     }
     const [environmentId, threadId, list, listId, rowId] = fields;
@@ -118,7 +132,7 @@ export function readForkPlaces(placesKey: string): {
     rows.delete(key);
     rows.set(key, { ref, list: Number(list), listId, rowId });
   }
-  return { rows: [...rows.values()], asks };
+  return { rows: [...rows.values()], asks, replies };
 }
 
 /** A request report's place: the report (its key) and the list it counts as. */
@@ -128,7 +142,17 @@ interface ForkAskPlace {
   readonly kind: "question" | "approval";
 }
 
-export type ForkNeedsYouCardLine =
+/** Next steps, and the thread that offers them. */
+export interface ForkThreadOffer {
+  readonly threadRef: ScopedThreadRef;
+  readonly offer: ForkNextStepsOffer;
+}
+
+export type ForkNeedsYouCardLine = {
+  /** The open next steps about the line's thread, its own and its project lead's. A thread with two
+      lines has them on its ready one. */
+  readonly offers: ReadonlyArray<ForkThreadOffer>;
+} & (
   | {
       readonly kind: "ask";
       readonly threadRef: ScopedThreadRef;
@@ -136,7 +160,40 @@ export type ForkNeedsYouCardLine =
       readonly request: "question" | "approval";
       readonly since: string;
     }
-  | ({ readonly kind: "ready" } & ForkMergeCardLine);
+  | ({ readonly kind: "ready" } & ForkMergeCardLine)
+);
+
+// A thread that asks while its PR is ready has a line of each kind.
+export const forkNeedsYouLineKey = (line: ForkNeedsYouCardLine) =>
+  `${line.kind}:${scopedThreadKey(line.threadRef)}`;
+
+/** The line that stands open: the owner's pick (null: folded by hand) while it has something to open.
+    Until then the first with next steps, which the reply above is about, else the oldest ask. */
+export function forkNeedsYouOpenLine(
+  lines: ReadonlyArray<ForkNeedsYouCardLine>,
+  chosen: string | null | undefined,
+): string | null {
+  const opens = lines.filter((line) => line.kind === "ask" || line.offers.length > 0);
+  if (chosen === null || opens.some((line) => forkNeedsYouLineKey(line) === chosen)) {
+    return chosen ?? null;
+  }
+  const first = opens.find((line) => line.offers.length > 0) ?? opens[0];
+  return first === undefined ? null : forkNeedsYouLineKey(first);
+}
+
+/** Whether a line's next steps already offer to merge its PR, so its own Merge PR would repeat them. */
+export function forkOffersMergeOf(line: ForkNeedsYouCardLine): boolean {
+  if (line.kind !== "ready") return false;
+  return line.offers.some(({ offer }) =>
+    offer.steps.some(({ label, button }) => {
+      if (!/^merge\b/iu.test(label) && !/^merge\b/iu.test(button)) return false;
+      const named = Array.from(label.matchAll(/(?:#|\bPRs? |\bpull request )(\d+)/giu), (match) =>
+        Number(match[1]),
+      );
+      return named.length === 0 || named.includes(line.pr.number);
+    }),
+  );
+}
 
 /** Plain data, compared by value, as PlacedForkMergeCard is. */
 export interface PlacedForkNeedsYouCard {
@@ -144,10 +201,12 @@ export interface PlacedForkNeedsYouCard {
   readonly lines: ReadonlyArray<ForkNeedsYouCardLine>;
   /** The ready lines in merge order, when one Merge all can take them all. */
   readonly mergeAll: ReadonlyArray<ForkMergeCardLine> | null;
-  /** Where it stands: the latest of its threads' rows, or of their open requests' reports. */
+  /** Where it stands: the latest of its threads' rows, of their open requests' reports, or of the
+      replies that offer the next steps it holds. */
   readonly anchor:
     | { readonly kind: "row"; readonly listId: string; readonly rowId: string }
-    | { readonly kind: "report"; readonly reportKey: string };
+    | { readonly kind: "report"; readonly reportKey: string }
+    | { readonly kind: "reply"; readonly runId: RunId };
 }
 
 export interface ForkTimelineCards {
@@ -167,7 +226,12 @@ type PlaceableThread = ForkNeedsYouThread &
     readonly latestRunId: RunId | null;
     /** Its open request's report place, when that request is the one it waits on. */
     readonly askPlace: ForkAskPlace | null;
+    /** The open next steps about it; `list`, the place of the lead's reply that ends with them. */
+    readonly offers: ReadonlyArray<ForkThreadOffer & { readonly list: number | null }>;
   };
+
+const offersOnLine = (thread: PlaceableThread): ReadonlyArray<ForkThreadOffer> =>
+  thread.offers.map(({ threadRef, offer }) => ({ threadRef, offer }));
 
 const placedLineOf = <T extends PlaceableThread>(line: {
   readonly thread: T;
@@ -201,14 +265,21 @@ function placeHeldCards(
     else others.push(thread);
   }
   const lines = needsYou.lines.map((line): ForkNeedsYouCardLine => {
-    if (line.kind === "ask") return line;
     const thread = inStack.get(scopedThreadKey(line.threadRef));
+    // Steps go once picked or dismissed; new ones wait for the hold to end.
+    const offers = line.offers.filter(({ offer }) =>
+      thread?.offers.some((open) => open.offer.id === offer.id),
+    );
+    if (line.kind === "ask") return { ...line, offers };
     const link = thread?.pullRequests.find(({ url }) => url === line.pr.url);
-    if (thread === undefined || link === undefined) return { ...line, stage: { kind: "open" } };
+    if (thread === undefined || link === undefined) {
+      return { ...line, offers, stage: { kind: "open" } };
+    }
     const stage = forkMergeStage(link, null, thread.busy);
     const offered = stage.kind !== "ready" || thread.readyCard?.url === link.url;
     return {
       kind: "ready",
+      offers,
       ...placedLineOf({ thread, link, stage: offered ? stage : { kind: "open" } }),
     };
   });
@@ -226,6 +297,11 @@ function placeHeldCards(
   };
 }
 
+interface ForkCardPlace {
+  readonly list: number;
+  readonly anchor: PlacedForkNeedsYouCard["anchor"];
+}
+
 /** The merge cards and the "needs you" card among the loaded threads, given in place order. */
 export function placeForkTimelineCards(
   threads: ReadonlyArray<PlaceableThread>,
@@ -235,16 +311,33 @@ export function placeForkTimelineCards(
   const { mergeCards, needsYou } = forkNeedsYouCards(threads);
   const merge = placeCards(threads, mergeCards);
   if (needsYou === null) return { merge, needsYou: null };
-  // The latest place of any of its threads, an ask's report before a row on a tie.
+  const ready = new Set(
+    needsYou.lines.flatMap(({ kind, thread }) => (kind === "ready" ? [thread] : [])),
+  );
+  // The latest place of any of its threads: on a tie an ask's report, then a row, then a reply.
   const { anchor } = needsYou.lines
-    .flatMap(({ kind, thread }) => {
+    .flatMap(({ kind, thread }): ForkCardPlace[] => {
       const { listId, rowId } = thread;
-      const row = { list: thread.list, anchor: { kind: "row", listId, rowId } as const };
       const report = kind === "ask" ? thread.askPlace : null;
-      if (report === null) return [row];
-      const at = { kind: "report", reportKey: report.reportKey } as const;
-      return [{ list: report.list, anchor: at }, row];
+      return [
+        ...(report === null
+          ? []
+          : [
+              {
+                list: report.list,
+                anchor: { kind: "report", reportKey: report.reportKey } as const,
+              },
+            ]),
+        { list: thread.list, anchor: { kind: "row", listId, rowId } },
+      ];
     })
+    .concat(
+      needsYou.lines.flatMap(({ thread }) =>
+        thread.offers.flatMap(({ list, offer }): ForkCardPlace[] =>
+          list === null ? [] : [{ list, anchor: { kind: "reply", runId: offer.runId } }],
+        ),
+      ),
+    )
     .reduce((latest, place) => (place.list > latest.list ? place : latest));
   return {
     merge,
@@ -253,9 +346,12 @@ export function placeForkTimelineCards(
       anchor,
       mergeAll: needsYou.mergeAll?.lines.map(placedLineOf) ?? null,
       lines: needsYou.lines.map((line): ForkNeedsYouCardLine => {
-        if (line.kind === "ready") return { kind: "ready", ...placedLineOf(line) };
+        if (line.kind === "ready") {
+          return { kind: "ready", offers: offersOnLine(line.thread), ...placedLineOf(line) };
+        }
         return {
           kind: "ask",
+          offers: ready.has(line.thread) ? [] : offersOnLine(line.thread),
           threadRef: line.thread.ref,
           requestId: RuntimeRequestId.make(line.ask.id),
           request: line.ask.kind,
@@ -403,6 +499,22 @@ export function forkRequestPlace(
     : "settled";
 }
 
+/** What a reply ends with: the "needs you" card when it stands here, the turn's own next steps
+    unless that card holds them, or nothing. */
+export function forkReplySteps(
+  { needsYou }: Pick<ForkTimelineCards, "needsYou">,
+  runId: RunId | null | undefined,
+  offers: ReadonlyArray<ForkNextStepsOffer>,
+): PlacedForkNeedsYouCard | ForkNextStepsOffer | null {
+  if (runId == null) return null;
+  if (needsYou?.anchor.kind === "reply" && needsYou.anchor.runId === runId) return needsYou;
+  const offer = offers.find((candidate) => candidate.runId === runId);
+  const held = needsYou?.lines.some((line) =>
+    line.offers.some((nested) => nested.offer.id === offer?.id),
+  );
+  return offer === undefined || held === true ? null : offer;
+}
+
 /** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
     row, or only the next steps a merged thread offers. */
 export type ForkThreadRowItem<Row> =
@@ -511,9 +623,18 @@ export function createForkTimelineCardAtoms(
   // Keyed by value: Effect compares plain objects structurally.
   const cards = Atom.family((key: ForkTimelinePlaces & { held: ForkHeldCards | null }) => {
     const { placesKey, host, held } = key;
-    const { rows, asks } = readForkPlaces(placesKey);
+    const { rows, asks, replies } = readForkPlaces(placesKey);
     return Atom.make((get) => {
-      const leadTags = host === null ? null : forkLeadTags(get(threadShellAtom(host)));
+      const hostShell = host === null ? null : get(threadShellAtom(host));
+      const leadTags = forkLeadTags(hostShell);
+      const leadOffers =
+        host === null || hostShell === null
+          ? []
+          : forkOffersShown(get, leadTags, hostShell, held?.atMs).map((offer) => ({
+              threadRef: host,
+              offer,
+              list: replies.get(offer.runId) ?? null,
+            }));
       return placeForkTimelineCards(
         rows.flatMap((place) => {
           const shell = get(threadShellAtom(place.ref));
@@ -544,6 +665,16 @@ export function createForkTimelineCardAtoms(
               scope: `${shell.environmentId}\t${shell.projectId}`,
               latestRunId: shell.latestRun?.runId ?? null,
               askPlace: asked ? askPlace : null,
+              offers:
+                host === null
+                  ? []
+                  : [
+                      ...leadOffers.filter(({ offer }) => offer.about === shell.id),
+                      // Its latest alone, as under its row.
+                      ...forkOffersShown(get, leadTags, shell, held?.atMs)
+                        .slice(0, 1)
+                        .map((offer) => ({ threadRef: place.ref, offer, list: null })),
+                    ],
               ask: asked
                 ? {
                     id: pending.id,

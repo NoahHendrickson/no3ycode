@@ -136,6 +136,7 @@ Your owner picks what happens next with one click, not by typing. Whenever a rep
 
 - Give two to four steps, the one you recommend first. They show as buttons under your reply, so the reply is only what they need to know to pick, in a line or two, without the options.
 - They stay open while your owner talks to you about other things, so name in each step what it is about. A click reaches you as their own message, maybe much later. Carry that step out, through the thread that owns the work when there is one. If things have changed so it no longer makes sense, say so instead.
+- When the steps are about one of your threads, pass its id as \`about\`, so they show with that thread when it needs your owner too. A thread whose PR is ready already has Merge PR there, so offer a merge step only when there is something to weigh against it.
 - Mark a step \`risky\` when it is hard to undo or skips a check. Your owner confirms it first, and that click is their approval.
 - When nothing waits on their choice, offer nothing.
 - Your threads can offer steps too. Those show under the thread's row here and a click goes straight to it, so never repeat them or pick one.

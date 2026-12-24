@@ -291,7 +291,7 @@ import { useNo3yAnsweringHold } from "../../../fork/no3yAnsweringHold";
 import { No3yRequestRow } from "../../../fork/No3yThreadRequests";
 /* fork:end no3y-sprint-transcript-rows */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { No3yNextSteps } from "../../../fork/No3yNextSteps";
+import { No3yReplyNextSteps } from "../../../fork/No3yReplyNextSteps";
 /* fork:end fork-next-steps */
 /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript */
 import { no3yQuietFeed } from "../../../fork/no3yQuietTranscript";
@@ -3232,10 +3232,11 @@ function renderFeedEntry(
         {/* fork:end no3y-sprint-transcript-rows */}
         {/* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */}
         {showAssistantMeta ? (
-          <No3yNextSteps
+          <No3yReplyNextSteps
             environmentId={props.environmentId}
             threadId={props.threadId}
             runId={message.runId}
+            listId={entry.id}
           />
         ) : null}
         {/* fork:end fork-next-steps */}
@@ -4806,7 +4807,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     m,
   );
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  const no3yThreadPlaces = no3yPlacesKey(presentedFeed);
+  const no3yThreadPlaces = no3yPlacesKey(presentedFeed, props.feed, unsettledTurnId);
   /* fork:end no3y-sprint-transcript-rows */
   const pendingFoldMessageId =
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;

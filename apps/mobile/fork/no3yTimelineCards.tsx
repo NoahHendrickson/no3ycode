@@ -13,9 +13,11 @@ import {
   forkPlacesKey,
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
+import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
 import type {
   EnvironmentId,
   ForkNextStepsOffer,
+  RunId,
   ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
@@ -49,13 +51,28 @@ function no3yThreadRowRef(row: No3yThreadRow): ScopedThreadRef | null {
   return "thread" in row ? scopeThreadRef(row.thread.environmentId, row.thread.threadId) : null;
 }
 
-const placesKeyByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, string>();
+interface FeedPlaces {
+  readonly unsettledRunId: RunId | null;
+  readonly key: string;
+}
 
-/** Every launched thread's row and every question and approval in the feed, as forkPlacesKey's one
-    string. */
-export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
-  const cached = placesKeyByFeed.get(feed);
-  if (cached !== undefined) return cached;
+const placesByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, FeedPlaces>();
+
+/** Every launched thread's row, every question and approval, and every settled turn's last reply in
+    the feed, as forkPlacesKey's one string. `source` is the feed before its folds, which says
+    which reply is a turn's last. */
+export function no3yPlacesKey(
+  feed: ReadonlyArray<ThreadFeedRow>,
+  source: ReadonlyArray<ThreadFeedEntry>,
+  unsettledRunId: RunId | null,
+): string {
+  const cached = placesByFeed.get(feed);
+  if (cached?.unsettledRunId === unsettledRunId) return cached.key;
+  const lastReplies = new Map<RunId, string>();
+  for (const entry of source) {
+    if (entry.type !== "message" || entry.message.role !== "assistant") continue;
+    if (entry.message.runId) lastReplies.set(entry.message.runId, entry.message.id);
+  }
   const key = forkPlacesKey(
     feed.map((entry) => {
       const rows =
@@ -81,10 +98,19 @@ export function no3yPlacesKey(feed: ReadonlyArray<ThreadFeedRow>): string {
                 },
               ]
             : [],
+        // The rows that draw No3yReplyNextSteps.
+        offersOf:
+          entry.type === "message" &&
+          entry.message.runId &&
+          entry.message.runId !== unsettledRunId &&
+          !entry.message.streaming &&
+          lastReplies.get(entry.message.runId) === entry.message.id
+            ? entry.message.runId
+            : null,
       };
     }),
   );
-  placesKeyByFeed.set(feed, key);
+  placesByFeed.set(feed, { unsettledRunId, key });
   return key;
 }
 

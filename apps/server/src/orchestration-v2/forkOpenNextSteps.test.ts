@@ -165,6 +165,7 @@ const offeringThread = Effect.fnUntraced(function* (
     close: ReadonlyArray<string> | null = [],
     labels = [`Merge ${ordinal}`, `Leave ${ordinal}`],
     itemOrdinal = ordinal * 100,
+    about?: ThreadId,
   ) =>
     store.apply({
       ...event(ordinal * 10 + 5),
@@ -190,6 +191,7 @@ const offeringThread = Effect.fnUntraced(function* (
         input: {
           steps: labels.map((label) => ({ label, button: label.slice(0, 5) })),
           ...(close !== null && { close }),
+          ...(about !== undefined && { about }),
         },
         output: {},
       },
@@ -544,6 +546,30 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       assert.match(
         yield* clear(lead.threadId, { key: open[0]?.key ?? "", because: "It merged." }),
         /not open, nothing to clear/u,
+      );
+    }),
+  );
+
+  it.effect("judges its own next steps by the thread they are about", () =>
+    Effect.gen(function* () {
+      const { lead, work, cards } = yield* project("about");
+      yield* lead.turn(2, "running");
+      yield* lead.offer(2, [], undefined, undefined, work.threadId);
+      yield* lead.run(2, "completed");
+      const shell = yield* lead.store.getThreadShell(lead.threadId);
+      assert.deepEqual(
+        forkOffersOnShell(shell!).map(({ about }) => about),
+        [work.threadId, undefined],
+      );
+      yield* work.turn(3, "completed");
+      const own = (yield* cards).filter(({ thread }) => thread.id === lead.threadId);
+      const { title } = (yield* lead.store.getThreadShell(work.threadId))!;
+      assert.deepEqual(
+        own.map(({ about, facts }) => [about, facts]),
+        [
+          [undefined, []],
+          [title, ["its thread has worked since"]],
+        ],
       );
     }),
   );

@@ -27,8 +27,8 @@ import { useForkThreadHost } from "./forkThreadHost";
 import { readyCardsShown } from "./mergeRequests";
 import { type ForkThreadRow, forkThreadRowRef, launchThreadRef } from "./threadLaunch.logic";
 
-/** Every launched thread's row in the timeline, and every request report's, where its card is
-    drawn: a "needs you" card can stand there. */
+/** Every launched thread's row in the timeline, every request report's, where its card is drawn, and
+    every turn's last: a "needs you" card can stand there. */
 export function forkMergeCardPlacesKey(
   rows: ReadonlyArray<MessagesTimelineRow>,
   activeEnvironmentId: EnvironmentId,
@@ -56,6 +56,11 @@ export function forkMergeCardPlacesKey(
                 if (report?.requestKind == null || report.threadId === null) return [];
                 return [{ threadId: report.threadId, key: report.key, kind: report.requestKind }];
               }),
+        // The rows that draw ForkReplyNextSteps.
+        offersOf:
+          row.kind === "assistant-meta" || (row.kind === "message" && row.showAssistantMeta)
+            ? row.message.runId
+            : null,
       };
     }),
   );

@@ -32,7 +32,12 @@ function cardLine(
   now: DateTime.Utc,
   full: boolean,
 ): string {
-  const from = card.thread.id === leadId ? "yours" : quoted(card.thread.title, 60);
+  const from =
+    card.thread.id !== leadId
+      ? quoted(card.thread.title, 60)
+      : card.about === undefined
+        ? "yours"
+        : `yours about ${quoted(card.about, 60)}`;
   const kind = card.kind === "steps" ? "next steps" : "question";
   const facts = `- ${card.key}: ${[from, kind, age(card.since, now), ...card.facts].join(", ")}`;
   if (!full) return facts;
