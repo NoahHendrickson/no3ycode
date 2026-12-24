@@ -397,12 +397,12 @@
 /* Glass draws the composer's chip as the Chip in the owner's "Liquid Glass recreations" Figma
    (9:434; the iPhone's is flatGlassTheme.ts controlFinish): a full pill with the same rim line,
    tight rim and two glows from the top and the bottom, and a dark line down each side. Figma adds
-   the light to its fill, so here it is alpha over each state's own colour, the glows in its ink. */
+   the light to its fill, so here it is alpha over each state's own colour, in that state's ink. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-fork-composer-status-chip="pull-request"]:not([data-fork-pr-chip-variant="row"]) {
-  --fork-pr-chip-rim: var(--fork-white-50);
-  --fork-pr-chip-tight: var(--fork-white-25);
-  --fork-pr-chip-glow: rgb(from var(--fork-pr-chip-ink) r g b / 45%);
+  --fork-pr-chip-rim: rgb(from var(--fork-pr-chip-ink) r g b / 50%);
+  --fork-pr-chip-tight: rgb(from var(--fork-pr-chip-ink) r g b / 25%);
+  --fork-pr-chip-glow: rgb(from var(--fork-pr-chip-ink) r g b / 35%);
   --fork-pr-chip-wide: rgb(from var(--fork-pr-chip-ink) r g b / 16%);
   --fork-pr-chip-edge:
     inset 0 1.1px 1px -0.6px var(--fork-pr-chip-rim),
@@ -442,8 +442,8 @@
   /* Unknown and draft: the neutral Chip's fainter light. */
   &:not([data-pr-state="open"], [data-pr-state="merged"], [data-pr-state="closed"]) {
     --fork-pr-chip-fill: var(--fork-composer-vessel-bg);
-    --fork-pr-chip-rim: var(--fork-white-25);
-    --fork-pr-chip-tight: var(--fork-white-16);
+    --fork-pr-chip-rim: var(--fork-white-18);
+    --fork-pr-chip-tight: var(--fork-white-10);
     --fork-pr-chip-glow: var(--fork-white-7);
     --fork-pr-chip-wide: var(--fork-white-7);
   }
