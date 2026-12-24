@@ -106,7 +106,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
       its own beyond that. */
   headerMarkBox: "size-4",
   /** Header mark to label. The 20px tile overhangs its box by 2, so this
-      leaves it 6 clear of the name. */
+      leaves it 6 clear of the name; the folder glyphs, with no overhang, sit
+      the full 8 off. Shared on purpose, so every header's name starts on one x. */
   headerGap: "gap-2",
   /** The list ul's gap — the only vertical space between rows. */
   listGap: "gap-0.5",
