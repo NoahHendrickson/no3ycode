@@ -599,10 +599,14 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       const own = (yield* cards).filter(({ thread }) => thread.id === lead.threadId);
       const { title } = (yield* lead.store.getThreadShell(work.threadId))!;
       assert.deepEqual(
-        own.map(({ about, facts }) => [about, facts]),
+        own.map(({ about, facts }) => [
+          about,
+          facts.pullRequests.map(({ number }) => number),
+          facts.workedSince,
+        ]),
         [
-          [undefined, []],
-          [title, ["PR #1 open", "its thread has worked since"]],
+          [undefined, [], false],
+          [title, [1], true],
         ],
       );
     }),

@@ -25,6 +25,13 @@ function age(since: string, now: DateTime.Utc): string {
   return hours >= 48 ? `${Math.floor(hours / 24)}d old` : hours >= 1 ? `${hours}h old` : "new";
 }
 
+const factsOf = ({ facts, showOnly }: ForkWaitingCard) => [
+  ...facts.pullRequests.map((link) => `PR #${link.number} ${link.snapshot?.state}`),
+  ...(facts.workedSince ? ["its thread has worked since"] : []),
+  ...(facts.settled ? ["its thread is settled"] : []),
+  ...(showOnly === true ? ["only an answer closes it"] : []),
+];
+
 /** One line a lead judges a card by: which thread, how old, what happened since, and what it asks. */
 function cardLine(
   card: ForkWaitingCard,
@@ -39,7 +46,7 @@ function cardLine(
         ? "yours"
         : `yours about ${quoted(card.about, 60)}`;
   const kind = card.kind === "steps" ? "next steps" : "question";
-  const facts = `- ${card.key}: ${[from, kind, age(card.since, now), ...card.facts].join(", ")}`;
+  const facts = `- ${card.key}: ${[from, kind, age(card.since, now), ...factsOf(card)].join(", ")}`;
   if (!full) return facts;
   const picks = card.picks.slice(0, 4).map((pick) => quoted(pick, 60));
   return `${facts}: ${[...(card.asks === "" ? [] : [quoted(card.asks, 160)]), picks.join(" / ")].join(" ")}`;

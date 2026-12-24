@@ -19,9 +19,9 @@ export function No3yReplyNextSteps(props: {
   const threadRef = scopeThreadRef(props.environmentId, props.threadId);
   const steps = forkReplySteps(useNo3yTimelineCards(), props.runId, useNo3yOffersShown(threadRef));
   if (steps === null) return null;
-  return "kind" in steps ? (
-    <No3yNeedsYouCard listId={props.listId} card={steps} flush />
+  return steps.kind === "card" ? (
+    <No3yNeedsYouCard listId={props.listId} card={steps.card} flush />
   ) : (
-    <No3yNextStepsCard thread={threadRef} offer={steps} />
+    <No3yNextStepsCard thread={threadRef} offer={steps.offer} />
   );
 }

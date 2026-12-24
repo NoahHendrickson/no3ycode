@@ -325,8 +325,14 @@ describe("needs-you placement", () => {
     expect(cards.needsYou?.anchor).toEqual({ kind: "reply", runId: "run-o1" });
     // That reply draws the card in place of the offer; any other keeps an offer of its own.
     const other = leadOffer("o2", 5, "Something else").offer;
-    expect(forkReplySteps(cards, offer.offer.runId, [offer.offer])).toBe(cards.needsYou);
-    expect(forkReplySteps(cards, other.runId, [other, offer.offer])).toBe(other);
+    expect(forkReplySteps(cards, offer.offer.runId, [offer.offer])).toEqual({
+      kind: "card",
+      card: cards.needsYou,
+    });
+    expect(forkReplySteps(cards, other.runId, [other, offer.offer])).toEqual({
+      kind: "offer",
+      offer: other,
+    });
 
     // Steps open first; the owner's pick wins, and folding by hand sticks.
     expect(forkNeedsYouOpenLine(lines, undefined)).toBe("ready:env:b");
@@ -366,6 +372,9 @@ describe("needs-you placement", () => {
       ["ask", []],
       ["ready", []],
     ]);
-    expect(forkReplySteps(now, second.offer.runId, [second.offer])).toBe(second.offer);
+    expect(forkReplySteps(now, second.offer.runId, [second.offer])).toEqual({
+      kind: "offer",
+      offer: second.offer,
+    });
   });
 });

@@ -217,7 +217,8 @@ export function MergeLine(props: {
   readonly offersMerge: boolean;
   /** Its caret in the "needs you" card, when next steps open under it. */
   readonly toggle?: ReactNode;
-  /** Those stand open in place of its own Merge PR. */
+  /** Those stand open in place of its own Merge PR. Not `offersMerge` at false, which would put off
+      the merge check and leave the row without its button for a moment when they fold. */
   readonly stepsOpen?: boolean;
   readonly palette: FlatGlassPalette;
 }) {

@@ -4806,9 +4806,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     guestShare,
     m,
   );
-  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  const no3yThreadPlaces = no3yPlacesKey(presentedFeed, props.feed, unsettledTurnId);
-  /* fork:end no3y-sprint-transcript-rows */
   const pendingFoldMessageId =
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
   const jumpRunId =
@@ -5162,6 +5159,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     return new Set(terminalIdsByTurn.values());
   })();
+  /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
+  const no3yThreadPlaces = no3yPlacesKey(
+    presentedFeed,
+    terminalAssistantMessageIds,
+    unsettledTurnId,
+  );
+  /* fork:end no3y-sprint-transcript-rows */
   // An interrupted run unfolds; a run that is no longer latest folds back.
   const [previousLatestRun, setPreviousLatestRun] = useState(props.latestRun);
   if (previousLatestRun !== props.latestRun) {

@@ -18,7 +18,7 @@ import * as Equal from "effect/Equal";
 import { Atom } from "effect/reactivity";
 
 import { parseScopedThreadKey, scopedThreadKey, scopeThreadRef } from "./environment/scoped.ts";
-import { forkCardShown, forkLeadTags, forkOffersShown } from "./forkCardVisibility.ts";
+import type { ForkCardVisibility } from "./forkCardVisibility.ts";
 import {
   type ForkMergeCard,
   type ForkMergeCardThread,
@@ -491,15 +491,20 @@ export function forkReplySteps(
   { needsYou }: Pick<ForkTimelineCards, "needsYou">,
   runId: RunId | null | undefined,
   offers: ReadonlyArray<ForkNextStepsOffer>,
-): PlacedForkNeedsYouCard | ForkNextStepsOffer | null {
+):
+  | { readonly kind: "card"; readonly card: PlacedForkNeedsYouCard }
+  | { readonly kind: "offer"; readonly offer: ForkNextStepsOffer }
+  | null {
   if (runId == null) return null;
-  if (needsYou?.anchor.kind === "reply" && needsYou.anchor.runId === runId) return needsYou;
+  if (needsYou?.anchor.kind === "reply" && needsYou.anchor.runId === runId) {
+    return { kind: "card", card: needsYou };
+  }
   const offer = offers.find((candidate) => candidate.runId === runId);
   if (offer === undefined) return null;
   const held = needsYou?.lines.some((line) =>
     line.offers.some((nested) => nested.offer.id === offer.id),
   );
-  return held === true ? null : offer;
+  return held === true ? null : { kind: "offer", offer };
 }
 
 /** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
@@ -606,18 +611,17 @@ export interface ForkTimelinePlaces {
 export function createForkTimelineCardAtoms(
   threadShellAtom: (ref: ScopedThreadRef) => Atom.Atom<EnvironmentThreadShell | null>,
   readyCardsShown: ReadonlySet<string>,
+  { cardShownAtom, offersAtom }: ForkCardVisibility,
 ) {
   // Keyed by value: Effect compares plain objects structurally.
   const cards = Atom.family((key: ForkTimelinePlaces & { held: ForkHeldCards | null }) => {
     const { placesKey, host, held } = key;
     const { rows, asks, replies } = readForkPlaces(placesKey);
     return Atom.make((get) => {
-      const hostShell = host === null ? null : get(threadShellAtom(host));
-      const leadTags = forkLeadTags(hostShell);
       const leadOffers =
-        host === null || hostShell === null
+        host === null
           ? []
-          : forkOffersShown(get, leadTags, hostShell).map((offer) => ({
+          : get(offersAtom(host, host)).map((offer) => ({
               threadRef: host,
               offer,
               list: replies.get(offer.runId) ?? null,
@@ -635,11 +639,11 @@ export function createForkTimelineCardAtoms(
             pending !== null &&
             forkWorkReportRequestId(askPlace.reportKey, shell.id) === pending.id &&
             (askPlace.kind === "approval" ||
-              forkCardShown(
-                get,
-                leadTags,
-                { id: pending.id, since: DateTime.formatIso(pending.createdAt) },
-                held?.atMs,
+              get(
+                cardShownAtom(host, {
+                  id: pending.id,
+                  since: DateTime.formatIso(pending.createdAt),
+                }),
               ));
           return [
             {
@@ -658,7 +662,7 @@ export function createForkTimelineCardAtoms(
                   : [
                       ...leadOffers.filter(({ offer }) => offer.about === shell.id),
                       // Its latest alone, as under its row.
-                      ...forkOffersShown(get, leadTags, shell)
+                      ...get(offersAtom(host, place.ref))
                         .slice(0, 1)
                         .map((offer) => ({ threadRef: place.ref, offer, list: null })),
                     ],
@@ -685,7 +689,6 @@ export function createForkTimelineCardAtoms(
     const { threadKeys, host } = key;
     const refs = threadKeys.split("\n").flatMap((entry) => parseScopedThreadKey(entry) ?? []);
     return Atom.make((get) => {
-      const leadTags = host === null ? null : forkLeadTags(get(threadShellAtom(host)));
       return refs.flatMap((ref): ForkRowThread[] => {
         const shell = get(threadShellAtom(ref));
         if (shell === null) return [];
@@ -695,7 +698,7 @@ export function createForkTimelineCardAtoms(
           {
             key: scopedThreadKey(ref),
             merged: link === null ? null : { at: link.snapshot?.mergedAt ?? null },
-            offers: forkOffersShown(get, leadTags, shell).length > 0,
+            offers: get(offersAtom(host, ref)).length > 0,
             readyCard: shownReadyCardLink(live, readyCardsShown) !== null,
           },
         ];

@@ -26,13 +26,13 @@ const passedAtom = Atom.family((atMs: number) =>
 );
 
 /** The tags a lead's chat reads its cards by; null for any other conversation, which hides none. */
-export function forkLeadTags(host: EnvironmentThreadShell | null): ReadonlyArray<string> | null {
+function forkLeadTags(host: EnvironmentThreadShell | null): ReadonlyArray<string> | null {
   return host !== null && isForkProjectLead(host.source) ? (host.source.tags ?? []) : null;
 }
 
 /** Whether the chat still shows a question or an offer; `heldAtMs`, as it was then, for a card the
     owner is answering. */
-export function forkCardShown(
+function forkCardShown(
   get: Get,
   leadTags: ReadonlyArray<string> | null,
   card: { readonly id: string; readonly since: string | null },
@@ -44,7 +44,7 @@ export function forkCardShown(
 }
 
 /** A thread's open offers that the chat still shows, newest first. */
-export function forkOffersShown(
+function forkOffersShown(
   get: Get,
   leadTags: ReadonlyArray<string> | null,
   thread: EnvironmentThreadShell,
@@ -63,7 +63,9 @@ interface CardKey {
 
 const SHOWN_ATOM = Atom.make(true);
 
-/** One client's live answer for the chat of `host`; null for a conversation that hosts no threads. */
+/** One client's live answers for the chat of `host`; null for a conversation that hosts no threads. */
+export type ForkCardVisibility = ReturnType<typeof createForkCardVisibilityAtoms>;
+
 export function createForkCardVisibilityAtoms(threadShellAtom: ShellAtom) {
   // Keyed by value: Effect compares plain objects structurally.
   const cards = Atom.family(({ host, heldAtMs, ...card }: CardKey) =>
@@ -84,15 +86,15 @@ export function createForkCardVisibilityAtoms(threadShellAtom: ShellAtom) {
       ),
   );
   return {
-    /** Whether the chat shows the question `id`; it does while `since` is not known yet. */
-    questionShownAtom: (
+    /** Whether the chat shows the question or offer `id`; it does while `since` is not known. */
+    cardShownAtom: (
       host: ScopedThreadRef | null,
-      question: { readonly id: string; readonly since: string | null },
-      heldAtMs: number | null,
+      card: { readonly id: string; readonly since: string | null },
+      heldAtMs: number | null = null,
     ) =>
-      host === null || question.since === null
+      host === null || card.since === null
         ? SHOWN_ATOM
-        : cards({ host, heldAtMs, id: question.id, since: question.since }),
+        : cards({ host, heldAtMs, id: card.id, since: card.since }),
     /** The offers of `thread` the chat shows, newest first. */
     offersAtom: (host: ScopedThreadRef | null, thread: ScopedThreadRef) => offers({ host, thread }),
   };

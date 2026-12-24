@@ -66,13 +66,15 @@ export function forkMergeCardPlacesKey(
   );
 }
 
+/** What a project lead's chat still shows, for everything that draws its cards. */
+export const forkCardVisibility = createForkCardVisibilityAtoms(
+  environmentThreadShells.quietThreadShellAtom,
+);
+
 const { cardsAtom, rowThreadsAtom } = createForkTimelineCardAtoms(
   environmentThreadShells.quietThreadShellAtom,
   readyCardsShown,
-);
-
-const { questionShownAtom, offersAtom } = createForkCardVisibilityAtoms(
-  environmentThreadShells.quietThreadShellAtom,
+  forkCardVisibility,
 );
 
 /** The cards a timeline shows now, as a hold begins. */
@@ -86,12 +88,14 @@ export function useForkQuestionShown(id: string, since: string | null): boolean 
   const { forkAnsweringHold: hold } = use(TimelineRowCtx);
   const heldAtMs = useSyncExternalStore(hold.subscribe, () => hold.held()?.atMs ?? null);
   const host = useForkThreadHost()?.hostRef ?? null;
-  return useAtomValue(questionShownAtom(host, { id, since }, heldAtMs));
+  return useAtomValue(forkCardVisibility.cardShownAtom(host, { id, since }, heldAtMs));
 }
 
 /** The next steps `threadRef` offers that the conversation around still shows, newest first. */
 export function useForkOffersShown(threadRef: ScopedThreadRef): ReadonlyArray<ForkNextStepsOffer> {
-  return useAtomValue(offersAtom(useForkThreadHost()?.hostRef ?? null, threadRef));
+  return useAtomValue(
+    forkCardVisibility.offersAtom(useForkThreadHost()?.hostRef ?? null, threadRef),
+  );
 }
 
 /** The merge cards and the "needs you" card of the timeline around, the latter kept as it was

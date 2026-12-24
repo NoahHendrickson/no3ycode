@@ -84,7 +84,8 @@ export function MergeCardLine(props: {
   readonly stacked?: boolean;
   /** Its caret there, when next steps open under it. */
   readonly toggle?: ReactNode;
-  /** Those stand open in place of its own Merge PR. */
+  /** Those stand open in place of its own Merge PR. Not `offersMerge` at false, which would put off
+      the merge check and leave the row without its button for a moment when they fold. */
   readonly stepsOpen?: boolean;
 }) {
   const { threadRef, pr, stage } = props.line;

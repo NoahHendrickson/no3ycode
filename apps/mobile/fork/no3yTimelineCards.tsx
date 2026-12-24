@@ -13,7 +13,6 @@ import {
   forkPlacesKey,
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
 import type {
   EnvironmentId,
   ForkNextStepsOffer,
@@ -37,13 +36,15 @@ import type { No3yThreadRow } from "./no3yThreadRows";
 /** PRs whose ready-to-merge card has shown, so a remounted row (or a card) keeps it. */
 export const readyCardsShown = new Set<string>();
 
+/** What a project lead's chat still shows, for everything that draws its cards. */
+export const no3yCardVisibility = createForkCardVisibilityAtoms(
+  environmentThreadShells.quietThreadShellAtom,
+);
+
 const { cardsAtom, rowThreadsAtom } = createForkTimelineCardAtoms(
   environmentThreadShells.quietThreadShellAtom,
   readyCardsShown,
-);
-
-const { questionShownAtom, offersAtom } = createForkCardVisibilityAtoms(
-  environmentThreadShells.quietThreadShellAtom,
+  no3yCardVisibility,
 );
 
 /** The thread a row stands for; null for a report whose thread is unknown. */
@@ -59,20 +60,15 @@ interface FeedPlaces {
 const placesByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, FeedPlaces>();
 
 /** Every launched thread's row, every question and approval, and every settled turn's last reply in
-    the feed, as forkPlacesKey's one string. `source` is the feed before its folds, which says
-    which reply is a turn's last. */
+    the feed, as forkPlacesKey's one string. `lastReplyIds` are the turns' last replies, which the
+    feed works out before its folds. */
 export function no3yPlacesKey(
   feed: ReadonlyArray<ThreadFeedRow>,
-  source: ReadonlyArray<ThreadFeedEntry>,
+  lastReplyIds: ReadonlySet<string>,
   unsettledRunId: RunId | null,
 ): string {
   const cached = placesByFeed.get(feed);
   if (cached?.unsettledRunId === unsettledRunId) return cached.key;
-  const lastReplies = new Map<RunId, string>();
-  for (const entry of source) {
-    if (entry.type !== "message" || entry.message.role !== "assistant") continue;
-    if (entry.message.runId) lastReplies.set(entry.message.runId, entry.message.id);
-  }
   const key = forkPlacesKey(
     feed.map((entry) => {
       const rows =
@@ -104,7 +100,7 @@ export function no3yPlacesKey(
           entry.message.runId &&
           entry.message.runId !== unsettledRunId &&
           !entry.message.streaming &&
-          lastReplies.get(entry.message.runId) === entry.message.id
+          lastReplyIds.has(entry.message.id)
             ? entry.message.runId
             : null,
       };
@@ -193,12 +189,14 @@ export function useNo3yTimelineCards() {
     a day, though not while the owner answers one. */
 export function useNo3yQuestionShown(id: string, since: string | null): boolean {
   const heldAtMs = use(HeldCardsContext)?.atMs ?? null;
-  return useAtomValue(questionShownAtom(hostRefOf(use(FeedHostContext)), { id, since }, heldAtMs));
+  return useAtomValue(
+    no3yCardVisibility.cardShownAtom(hostRefOf(use(FeedHostContext)), { id, since }, heldAtMs),
+  );
 }
 
 /** The next steps `threadRef` offers that the feed still shows, newest first. */
 export function useNo3yOffersShown(threadRef: ScopedThreadRef): ReadonlyArray<ForkNextStepsOffer> {
-  return useAtomValue(offersAtom(hostRefOf(use(FeedHostContext)), threadRef));
+  return useAtomValue(no3yCardVisibility.offersAtom(hostRefOf(use(FeedHostContext)), threadRef));
 }
 
 /** What a card in the feed row `rowId` needs to be answered: the host, and its hold. */

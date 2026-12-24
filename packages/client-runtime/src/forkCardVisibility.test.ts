@@ -77,10 +77,14 @@ function chat(threads: Readonly<Record<string, Partial<OrchestrationV2ThreadShel
   };
   registry.mount(shells);
   for (const [id, fields] of Object.entries({ lead: {}, ...threads })) set(id, fields);
-  const waiting = createForkWaitingAtom({
-    quietThreadShellAtom: shellAtom,
-    quietThreadShellsAtom: Atom.make((get) => [...get(shells).values()]),
-  });
+  const cards = createForkCardVisibilityAtoms(shellAtom);
+  const waiting = createForkWaitingAtom(
+    {
+      quietThreadShellAtom: shellAtom,
+      quietThreadShellsAtom: Atom.make((get) => [...get(shells).values()]),
+    },
+    cards,
+  );
   /** What an open chat reads, kept live as its components would. */
   const live = <A>(atom: Atom.Atom<A>) => {
     registry.mount(atom);
@@ -93,8 +97,8 @@ function chat(threads: Readonly<Record<string, Partial<OrchestrationV2ThreadShel
     shellAtom,
     waiting: () => items().items.map(({ id }) => id),
     waitingIn: (id: string) => live(waiting(refOf(id)))().items.map((item) => item.id),
-    cards: createForkCardVisibilityAtoms(shellAtom),
-    timeline: createForkTimelineCardAtoms(shellAtom, new Set()),
+    cards,
+    timeline: createForkTimelineCardAtoms(shellAtom, new Set(), cards),
   };
 }
 
@@ -204,8 +208,8 @@ describe("a project lead's chat", () => {
       vi.advanceTimersByTime(23 * HOUR);
       const hold = { needsYou: stack().needsYou, atMs: START + 23 * HOUR };
       const question = { id: "question", since: new Date(START).toISOString() };
-      const held = project.live(project.cards.questionShownAtom(lead, question, hold.atMs));
-      const free = project.live(project.cards.questionShownAtom(lead, question, null));
+      const held = project.live(project.cards.cardShownAtom(lead, question, hold.atMs));
+      const free = project.live(project.cards.cardShownAtom(lead, question, null));
       const heldStack = project.live(project.timeline.cardsAtom(places, hold));
       const steps = () =>
         heldStack().needsYou?.lines.flatMap(({ offers }) => offers.map((held) => held.offer.id));

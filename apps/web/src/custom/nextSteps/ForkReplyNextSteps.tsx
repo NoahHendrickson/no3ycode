@@ -23,11 +23,16 @@ function ReplySteps(props: { readonly threadRef: ScopedThreadRef; readonly runId
   const { threadRef } = props;
   const steps = forkReplySteps(useForkTimelineCards(), props.runId, useForkOffersShown(threadRef));
   if (steps === null) return null;
-  return "kind" in steps ? (
+  return steps.kind === "card" ? (
     <div className={UNDER_REPLY}>
-      <ForkNeedsYouCard card={steps} hostRef={threadRef} />
+      <ForkNeedsYouCard card={steps.card} hostRef={threadRef} />
     </div>
   ) : (
-    <ForkNextStepsCard offer={steps} threadRef={threadRef} dismissible className={UNDER_REPLY} />
+    <ForkNextStepsCard
+      offer={steps.offer}
+      threadRef={threadRef}
+      dismissible
+      className={UNDER_REPLY}
+    />
   );
 }

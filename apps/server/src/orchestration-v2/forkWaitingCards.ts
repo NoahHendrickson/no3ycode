@@ -19,6 +19,14 @@ import * as Effect from "effect/Effect";
 import { forkBotWorkOwnerId } from "./forkBotWork.ts";
 import type { ProjectionStoreV2 } from "./ProjectionStore.ts";
 
+interface ForkCardFacts {
+  /** The pull requests it is about. */
+  readonly pullRequests: ReadonlyArray<ThreadPullRequestLink>;
+  /** Its thread has started a turn since. */
+  readonly workedSince: boolean;
+  readonly settled: boolean;
+}
+
 export interface ForkWaitingCard {
   /** Short, for the lead to name it by. */
   readonly key: string;
@@ -35,7 +43,7 @@ export interface ForkWaitingCard {
   /** The title of the thread the lead's own steps are about. */
   readonly about?: string | undefined;
   /** What happened to its subject, which tells the lead whether it still applies. */
-  readonly facts: ReadonlyArray<string>;
+  readonly facts: ForkCardFacts;
   /** A question a turn is paused on, so the turn is told when it is cleared. */
   readonly waitingTurn?: boolean;
   /** A question the lead can bring back but not clear (canWithdrawQuestion). */
@@ -78,14 +86,14 @@ export function withdrawnQuestionText(because: string): string {
 
 const NAMED_PULL_REQUESTS = /(?:#|\bPRs? |\bpull request )(\d+)/giu;
 
-/** The state of the pull requests a card is about: those its steps name, wherever in the project
+/** The pull requests a card is about: those its steps name, wherever in the project
     they are linked, and its thread's own latest two, not ones it linked for reference or their
     stacks. A number two repositories share says nothing. */
-function pullRequestFacts(
+function pullRequestsAbout(
   steps: ForkNextStepsOffer["steps"],
   subject: OrchestrationV2ThreadShell | undefined,
   linked: ReadonlyArray<ThreadPullRequestLink>,
-): ReadonlyArray<string> {
+): ReadonlyArray<ThreadPullRequestLink> {
   const about = new Map(
     readable(subject)
       .filter(
@@ -102,7 +110,7 @@ function pullRequestFacts(
     );
     if (named.size === 1) for (const [url, link] of named) about.set(url, link);
   }
-  return [...about.values()].map((link) => `PR #${link.number} ${link.snapshot?.state}`);
+  return [...about.values()];
 }
 
 const readable = (thread: OrchestrationV2ThreadShell | undefined) =>
@@ -141,11 +149,11 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
     subject: OrchestrationV2ThreadShell | undefined,
     since: string,
     steps: ForkNextStepsOffer["steps"] = [],
-  ) => [
-    ...pullRequestFacts(steps, subject, linked),
-    ...(workedSince(subject, since) ? ["its thread has worked since"] : []),
-    ...(subject?.settledAt != null ? ["its thread is settled"] : []),
-  ];
+  ): ForkCardFacts => ({
+    pullRequests: pullRequestsAbout(steps, subject, linked),
+    workedSince: workedSince(subject, since),
+    settled: subject?.settledAt != null,
+  });
   const cards: ForkWaitingCard[] = [];
   for (const thread of family) {
     for (const offer of forkOffersOnShell(thread)) {
@@ -172,7 +180,6 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
       { runtimeRequestStatuses: ["pending"] },
     );
     for (const request of runtimeRequests.filter(({ kind }) => kind === "user_input")) {
-      const showOnly = !canWithdrawQuestion(request);
       const { item } = yield* projections.getRuntimeResponseContext(thread.id, request.id);
       const questions = item?.type === "user_input_request" ? item.questions : [];
       cards.push(
@@ -183,11 +190,8 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
           since: DateTime.formatIso(request.createdAt),
           asks: questions.map((question) => question.question).join(" "),
           picks: questions.flatMap((question) => question.options.map((option) => option.label)),
-          facts: [
-            ...factsOf(thread, DateTime.formatIso(request.createdAt)),
-            ...(showOnly ? ["only an answer closes it"] : []),
-          ],
-          showOnly,
+          facts: factsOf(thread, DateTime.formatIso(request.createdAt)),
+          showOnly: !canWithdrawQuestion(request),
           waitingTurn: request.responseCapability.type === "live",
         }),
       );
