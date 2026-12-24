@@ -467,11 +467,13 @@ describe("launch rows", () => {
     const done = rows({ entries: [...turn, reply("done", "run-2")], status: "completed" });
     expect(done.at(-1)).toBe("message b c");
     expect(done.filter((row) => row.includes("b c"))).toHaveLength(1);
-    // Stopped before a reply: after the opened steps, not among them.
-    const stopped = rows({ status: "interrupted" });
-    expect(stopped).toContain("work");
-    expect(stopped.at(-1)).toBe("fork-thread-launch b c");
-    expect(stopped.filter((row) => row.startsWith("fork-thread-launch"))).toHaveLength(1);
+    // Stopped before a reply: after the opened steps, which stay the one group they were.
+    expect(rows({ status: "interrupted" })).toEqual([
+      earlier,
+      "turn-fold",
+      "work-toggle",
+      "fork-thread-launch b c",
+    ]);
     // What it said before more steps was no reply, whether or not those steps show.
     const stop = {
       id: "stop",
@@ -487,6 +489,10 @@ describe("launch rows", () => {
       const cut = rows({ entries: [...said, blank, stop], status: "interrupted", ...shown });
       expect(cut.at(-1)).toBe("fork-thread-launch b c");
     }
+    // Until it settles, that turn keeps them under the line; a reply past the stop takes them.
+    expect(rows({ entries: [...said, stop], turnEnded: true }).slice(-2)).toEqual(live);
+    const answered = [...turn, stop, reply("done", "run-2")];
+    expect(rows({ entries: answered, status: "completed" })).toContain("message b c");
     // Nor does the closed fold of the work after a steer drop below them.
     const steer = reply("steer", "run-2") as Extract<TimelineEntry, { kind: "message" }>;
     const steered = rows({

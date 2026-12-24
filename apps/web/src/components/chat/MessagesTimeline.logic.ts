@@ -117,6 +117,7 @@ import {
   splitLiveLaunches,
   type ForkThreadRow,
   forkThreadRowListsEqual,
+  launchesAfterSteps,
   liveLaunchRunId,
   placeRowsAtRunEnds,
   placeThreadRowsUnderReplies,
@@ -2192,14 +2193,17 @@ export function deriveMessagesTimelineRows(
      can carry them; a turn that ended without one keeps them there until it settles. */
   const forkHost = input.forkHost ?? null;
   const forkHosted = forkHost !== null;
+  // From every entry: steps the user hides still count as work.
+  const forkStoppedAtWork = runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries));
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
-    forkRowEntries,
+    launchesAfterSteps(forkRowEntries),
     liveLaunchRunId(
       input.isWorking
         ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
         : null,
       input.latestRun?.turnEnded === true,
       forkRowEntries,
+      forkStoppedAtWork,
     ),
   );
   const forkLaunched = forkLaunchedThreads(forkRowEntries, forkHosted);
@@ -3240,8 +3244,7 @@ export function deriveMessagesTimelineRows(
       forkLaunched,
       forkQuietWakes.quietRunIds,
       unsettledRunId,
-      // From every entry: steps the user hides still count as work.
-      runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries)),
+      forkStoppedAtWork,
     ),
     forkHost,
     timelineEntries,

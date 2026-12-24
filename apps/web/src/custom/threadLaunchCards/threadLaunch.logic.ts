@@ -54,16 +54,41 @@ export function forkLaunchedThreadIds(
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
 
+/** Puts each launch after the steps of its run that follow it directly. Its row moves away from
+    them (placeThreadRowsUnderReplies, placeRowsAtRunEnds), so they stay the one group they were
+    while the turn ran. */
+export function launchesAfterSteps(
+  entries: ReadonlyArray<TimelineEntry>,
+): ReadonlyArray<TimelineEntry> {
+  const ordered: TimelineEntry[] = [];
+  let launches: TimelineEntry[] = [];
+  let runId: RunId | null = null;
+  for (const entry of entries) {
+    const launch = entry.kind === "fork-thread-launch" && entry.runId !== null;
+    if ((!launch && entry.kind !== "work") || timelineEntryRunId(entry) !== runId) {
+      ordered.push(...launches);
+      launches = [];
+      runId = timelineEntryRunId(entry);
+    }
+    (launch ? launches : ordered).push(entry);
+  }
+  return [...ordered, ...launches];
+}
+
 /** The run whose launches wait under the working line: the one at work, and one whose turn ended
     without a reply until it settles. */
 export function liveLaunchRunId(
   unsettledRunId: RunId | null,
   turnEnded: boolean,
   entries: ReadonlyArray<TimelineEntry>,
+  stoppedAtWork: ReadonlySet<RunId>,
 ): RunId | null {
+  if (!turnEnded || unsettledRunId === null || stoppedAtWork.has(unsettledRunId)) {
+    return unsettledRunId;
+  }
   const replied = (entry: TimelineEntry) =>
     entry.kind === "message" && timelineEntryRunId(entry) === unsettledRunId;
-  return turnEnded && entries.some(replied) ? null : unsettledRunId;
+  return entries.some(replied) ? null : unsettledRunId;
 }
 
 /** Takes the live run's launches out of its steps, which then stay one group, as one row for
@@ -297,8 +322,11 @@ export function runsStoppedAtWork(entries: ReadonlyArray<TimelineEntry>): Readon
     }
     const runId = timelineEntryRunId(entry);
     if (runId === null) continue;
-    if (entry.kind === "message") atWork.delete(runId);
-    else atWork.add(runId);
+    if (entry.kind === "message") {
+      atWork.delete(runId);
+      // A provider can answer past a stop request.
+      stopped.delete(runId);
+    } else atWork.add(runId);
   }
   return stopped;
 }
