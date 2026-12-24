@@ -38,7 +38,7 @@ import {
   useForkThreadHost,
 } from "./forkThreadHost";
 import { ForkMergeCard } from "./ForkMergeCard";
-import { useForkTimelineCards, useForkRowThreads } from "./forkMergeCards";
+import { useForkOffersShown, useForkRowThreads, useForkTimelineCards } from "./forkMergeCards";
 import { ForkNeedsYouCard } from "./ForkNeedsYouCard";
 import { ForkThreadReadyToMerge, linkedPullRequestLine } from "./ForkThreadReadyToMerge";
 import { ForkThreadRequestCard } from "./ForkThreadRequestCard";
@@ -321,7 +321,7 @@ function LaunchedThreadRow(props: {
     props.fallbackTitle,
     props.hostRef,
   );
-  const offer = thread?.source.forkNextSteps;
+  const [offer] = useForkOffersShown(props.threadRef);
   const ready = readyCardLink(live, readyCardsShown);
   if (ready !== null && thread !== null) {
     return (
@@ -410,8 +410,8 @@ function ThreadOfferOrRow(props: {
 }) {
   const { threadRef, kind, place } = props;
   const hostRef = use(TimelineRowCtx).threadRef;
-  const { thread, chips, view } = useForkThreadRowModel(threadRef, null, hostRef);
-  const offer = thread?.source.forkNextSteps;
+  const { chips, view } = useForkThreadRowModel(threadRef, null, hostRef);
+  const [offer] = useForkOffersShown(threadRef);
   if (offer === undefined && props.without === "nothing") return null;
   const row = (
     <ForkThreadHookRowView
@@ -516,6 +516,7 @@ export function ForkWorkReportRow(props: {
           kind={request}
           requestId={requestId}
           settled={answered}
+          hidden={launchedHere ? null : threadRow}
         />
       ) : (
         answered

@@ -23,6 +23,7 @@ import { formatDayAwareTimestamp } from "~/timestampFormat";
 import { useOpenThreadBeside } from "../threadLaunchCards/ForkThreadLaunchCards";
 import { ThreadApproval, ThreadQuestion } from "../threadLaunchCards/ForkThreadRequestCard";
 import { type ForkThreadHost, ForkThreadHostContext } from "../threadLaunchCards/forkThreadHost";
+import { forkCardVisibility } from "../threadLaunchCards/forkMergeCards";
 import { ForkNextStepsCard, useDismissOffer } from "./ForkNextSteps";
 import {
   FORK_WAITING_STEPS_CLASS,
@@ -31,7 +32,7 @@ import {
   ForkWaitingSectionView,
 } from "./ForkWaitingView";
 
-const waitingAtom = createForkWaitingAtom(environmentThreadShells);
+const waitingAtom = createForkWaitingAtom(environmentThreadShells, forkCardVisibility);
 
 /** Where an item comes from: its thread, or the time its own conversation offered it. */
 function useWaitingTitle(item: ForkWaitingItem): string {
