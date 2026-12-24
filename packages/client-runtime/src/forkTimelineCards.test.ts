@@ -339,6 +339,13 @@ describe("needs-you placement", () => {
     expect(forkNeedsYouOpenLine(lines, "ask:env:a")).toBe("ask:env:a");
     expect(forkNeedsYouOpenLine(lines, "ask:env:answered")).toBe("ready:env:b");
     expect(forkNeedsYouOpenLine(lines, null)).toBeNull();
+    // A thread's own steps start folded, beside its Merge PR.
+    const own = lines.map((line) => ({
+      ...line,
+      offers: line.offers.map((held) => ({ ...held, threadRef: line.threadRef })),
+    }));
+    expect(forkNeedsYouOpenLine(own, undefined)).toBe("ask:env:a");
+    expect(forkNeedsYouOpenLine(own.slice(1), undefined)).toBeNull();
 
     // A later row, or a reply that is not loaded, leaves the card where it was; the offer is in it
     // either way, so its own reply draws none.

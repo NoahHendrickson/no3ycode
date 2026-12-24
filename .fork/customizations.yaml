@@ -8984,8 +8984,9 @@
     part of that two needs you thing that you can like expand or collapse"). A thread's own offer
     is about it; a lead names the thread in the call's `about`. The card then stands at the reply
     that offers them when that is the latest of its places, so the steps never end up further up
-    the chat than the reply, and the first line with steps stands open. While they are open the
-    line's own Merge PR gives way to them. An offer that names no thread, or one with no line
+    the chat than the reply, and the first line with the lead's steps stands open. While steps are
+    open the line's own Merge PR gives way to them, so a thread's own steps, which may offer no
+    merge, start folded. An offer that names no thread, or one with no line
     there, keeps its card under the reply. ProjectionStore's inline_work_output marks the call, so
     the server finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.

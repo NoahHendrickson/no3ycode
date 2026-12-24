@@ -168,7 +168,8 @@ export const forkNeedsYouLineKey = (line: ForkNeedsYouCardLine) =>
   `${line.kind}:${scopedThreadKey(line.threadRef)}`;
 
 /** The line that stands open: the owner's pick (null: folded by hand) while it has something to open.
-    Until then the first with next steps, which the reply above is about, else the oldest ask. */
+    Until then the first with its lead's next steps, which the reply above is about, else the oldest
+    ask, else none: only a lead is told to put the merge its open steps hide among them. */
 export function forkNeedsYouOpenLine(
   lines: ReadonlyArray<ForkNeedsYouCardLine>,
   chosen: string | null | undefined,
@@ -177,7 +178,12 @@ export function forkNeedsYouOpenLine(
   if (chosen === null || opens.some((line) => forkNeedsYouLineKey(line) === chosen)) {
     return chosen ?? null;
   }
-  const first = opens.find((line) => line.offers.length > 0) ?? opens[0];
+  const first =
+    opens.find((line) =>
+      line.offers.some(
+        ({ threadRef }) => scopedThreadKey(threadRef) !== scopedThreadKey(line.threadRef),
+      ),
+    ) ?? opens.find((line) => line.kind === "ask");
   return first === undefined ? null : forkNeedsYouLineKey(first);
 }
 

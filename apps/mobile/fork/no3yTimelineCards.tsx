@@ -94,12 +94,13 @@ export function no3yPlacesKey(
                 },
               ]
             : [],
-        // The rows that draw No3yReplyNextSteps.
+        // The rows that draw No3yReplyNextSteps: an empty reply draws nothing.
         offersOf:
           entry.type === "message" &&
           entry.message.runId &&
           entry.message.runId !== unsettledRunId &&
           !entry.message.streaming &&
+          (entry.message.text.trim() !== "" || (entry.message.attachments?.length ?? 0) > 0) &&
           lastReplyIds.has(entry.message.id)
             ? entry.message.runId
             : null,
