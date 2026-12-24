@@ -213,6 +213,13 @@ describe("fork guard: fork-sidebar-profiles", () => {
     expect(folderTileColumns("large", 40)).toBe(1);
   });
 
+  it("heads each folder's group with the folder's tile", () => {
+    const sidebar = read("../components/Sidebar.tsx");
+    expect(sidebar).toMatch(
+      /headerFolder && hasFolderTile\(headerFolder\) \? \(\s*<FolderMark\s+folder=\{headerFolder\}/u,
+    );
+  });
+
   it("is wired into the sidebar and sits directly left of Settings in the footer", () => {
     const sidebar = read("../components/Sidebar.tsx");
     expect(sidebar).toContain('newSprintShown={modePolicy.leadSection === "projects"}');

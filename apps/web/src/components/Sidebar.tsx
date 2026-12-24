@@ -370,7 +370,11 @@ import { SidebarV2ThreadCardMeta } from "~/custom/SidebarV2ThreadCardMeta";
 /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
 import { SidebarV2ThreadCardSubtitle } from "~/custom/SidebarV2ThreadCardSubtitle";
 /* fork:end sidebar-v2-thread-cards */
-import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "~/custom/sidebarV2CardAlignment";
+import {
+  SIDEBAR_V2_CARD_ALIGNMENT,
+  SIDEBAR_V2_CARD_ALIGNMENT_PX,
+  sidebarV2SectionLead,
+} from "~/custom/sidebarV2CardAlignment";
 import { triggerModelName } from "~/custom/modelPickerDisplayName";
 import {
   PROJECT_ROW_OFFSET,
@@ -399,8 +403,9 @@ import {
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-import { FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
-import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
+import { folderProjects } from "~/custom/folderIcons/folderProjects";
+import { FolderMark, FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
+import { hasFolderTile, hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
 /* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
@@ -3415,6 +3420,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     () => listSections.flatMap((section) => section.threads),
     [listSections],
   );
+  const headerProjectsIn = folderProjects(groupByProject ? threads : []);
   /* fork:end sidebar-v2-project-grouping */
   // The Working shelf (beta) collapses the same way, with the same route
   // exception: sending a message folds the open thread into the shelf, and
@@ -6314,6 +6320,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // closure, and the key the plus starts a thread from must be
                         // the one this header was drawn for.
                         const header = section.header;
+                        const headerFolder =
+                          header &&
+                          projectGroups.find((group) => group.projectKey === header.projectKey);
                         // The group gap belongs to the open section above: a
                         // header after a closed (or empty) one sits close.
                         // `threads` here is the painted list, so a collapsed
@@ -6338,6 +6347,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 <SidebarV2ProjectGroupHeader
                                   key={`project-group-header:${header.projectKey}`}
                                   label={header.displayName}
+                                  tile={
+                                    headerFolder && hasFolderTile(headerFolder) ? (
+                                      <FolderMark
+                                        folder={headerFolder}
+                                        projects={headerProjectsIn(headerFolder.memberProjects)}
+                                        size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerTile}
+                                      />
+                                    ) : null
+                                  }
                                   projectKey={header.projectKey}
                                   reorderable={
                                     projectReorderEnabled &&

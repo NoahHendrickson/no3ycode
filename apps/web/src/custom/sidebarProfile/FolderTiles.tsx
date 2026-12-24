@@ -134,7 +134,7 @@ function BareFolderIcon(props: { readonly folder: SidebarProjectSnapshot; readon
   );
 }
 
-function FolderMark(props: {
+function AutomaticFolderMark(props: {
   readonly folder: SidebarProjectSnapshot;
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
   readonly size: number;
@@ -144,6 +144,21 @@ function FolderMark(props: {
     <BareFolderIcon folder={props.folder} size={props.size} />
   ) : (
     <SprintTileMark tile={drawn.tile} monogram={drawn.monogram} size={props.size} />
+  );
+}
+
+/** The folder's tile, `size` px tall, here and on its header in the grouped list. */
+export function FolderMark(props: {
+  readonly folder: SidebarProjectSnapshot;
+  /** The folder's own, as `folderProjects` lists them. */
+  readonly projects: ReadonlyArray<EnvironmentThreadShell>;
+  readonly size: number;
+}) {
+  // A picked emoji, symbol or letters is not artwork, so no tile is made from it.
+  return props.folder.projectIcon == null ? (
+    <AutomaticFolderMark {...props} />
+  ) : (
+    <BareFolderIcon folder={props.folder} size={props.size} />
   );
 }
 
@@ -159,14 +174,7 @@ function FolderTile(props: {
     <FolderTileView
       name={folder.displayName}
       size={props.size}
-      mark={
-        // A picked emoji, symbol or letters is not artwork, so no tile is made from it.
-        folder.projectIcon == null ? (
-          <FolderMark folder={folder} projects={props.projects} size={mark} />
-        ) : (
-          <BareFolderIcon folder={folder} size={mark} />
-        )
-      }
+      mark={<FolderMark folder={folder} projects={props.projects} size={mark} />}
       onClick={() => props.onStart(folder.projectKey)}
     />
   );
