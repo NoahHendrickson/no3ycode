@@ -1,38 +1,20 @@
 /**
- * A coordinator's Threads sheet row — see `.fork/customizations.yaml#no3y-sprint-threads-sheet` (iOS kit
- * Child row 29:309): the status mark, title and time; its pull request chips and the model with
- * its effort; then, where the mark's arm turns, its background work or thinking word.
- * No3yThreadRow's `child` variant draws it inside its swipes and menu.
+ * A thread's pull request chips (iOS kit Row PR chip 28:279) — see
+ * `.fork/customizations.yaml#no3y-sprint-threads-sheet`.
  */
-import {
-  botThreadRowChipsShown,
-  botThreadRowPullRequests,
-} from "@t3tools/client-runtime/fork-bot-digest-links";
-import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
+import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
 import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { PullRequestChecksState, ThreadPullRequestSnapshot } from "@t3tools/contracts";
-import { formatModelSlugName } from "@t3tools/shared/model";
-import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 
-import { SymbolView } from "../src/components/ui/AppSymbol";
 import { AppText as Text } from "../src/components/ui/AppText";
-import { useEnvironmentServerConfig } from "../src/state/entities";
 import type { ThreadPrPresentation } from "../src/state/thread-pr-presentation";
-import {
-  NO3Y_FONT,
-  NO3Y_STATUS_MARK_SIZE,
-  no3yControlFinish,
-  type FlatGlassPalette,
-} from "./flatGlassTheme";
-import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
+import { NO3Y_FONT, no3yControlFinish, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import { ChecksCiPill } from "./No3yChecksMarks";
-import { no3yHostRowActivity } from "./no3yHostSheet";
 import { NO3Y_PULL_REQUEST_GLYPHS } from "./No3yPullRequestMark";
 import { no3yPullRequestTone, type No3yPullRequestTone } from "./no3yPullRequestTone";
-import { No3yStatusMark } from "./No3yStatusMark";
 
 export interface RowChip {
   readonly key: string;
@@ -118,153 +100,6 @@ export function RowPullRequestChip(props: {
       {chip.checks === null ? null : (
         <ChecksCiPill checks={chip.checks} ink={pill.ink} palette={palette} size="row" />
       )}
-    </View>
-  );
-}
-
-/** "Opus 5.5" in meta ink and its effort in faint ink, as the kit draws the model. */
-function useModelWords(thread: EnvironmentThreadShell) {
-  const config = useEnvironmentServerConfig(thread.environmentId);
-  const provider = config?.providers.find(
-    (candidate) =>
-      candidate.instanceId ===
-      (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),
-  );
-  return {
-    label: formatModelSlugName(thread.modelSelection.model).replace(/^Claude /, ""),
-    effort: forkThreadEffort(thread.modelSelection, provider),
-  };
-}
-
-const COLUMN_GAP = 8;
-const LINE_GAP = 6;
-const ACTIVITY_LINE_HEIGHT = 16;
-const ARM_STROKE = 1.25;
-/** The arm runs this far into the text column; the activity text starts 8pt past its end. */
-const ARM_OVERHANG = 2;
-const ARM_TEXT_INSET = ARM_OVERHANG + 8;
-
-/** The arm that drops from the mark past the second line and turns into the third, as web's
-    sprint thread card draws it (BotThreadsRowFrame): centred on the mark, turning 3/8 of the
-    third line above its end. That line grows with the system text size, so the turn does too. */
-function Arm(props: { readonly color: string; readonly fontScale: number }) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        marginTop: LINE_GAP,
-        marginBottom: ACTIVITY_LINE_HEIGHT * props.fontScale * 0.375,
-        marginLeft: (NO3Y_STATUS_MARK_SIZE - ARM_STROKE) / 2,
-        marginRight: -(COLUMN_GAP + ARM_OVERHANG),
-        borderLeftWidth: ARM_STROKE,
-        borderBottomWidth: ARM_STROKE,
-        borderBottomLeftRadius: 6,
-        borderColor: props.color,
-      }}
-    />
-  );
-}
-
-const meta = { ...NO3Y_FONT.regular, fontSize: 14, lineHeight: 16 } as const;
-
-export function No3yHostThreadRowBody(props: {
-  readonly thread: EnvironmentThreadShell;
-  readonly statusKind: SidebarV2CardStatusKind | null;
-  /** Its last activity, or when a snoozed thread wakes. */
-  readonly timeLabel: string;
-  readonly pinned: boolean;
-  /** The summary the home row reads, for a pull request known only by its branch. */
-  readonly pr: ThreadPrPresentation | null;
-  readonly palette: FlatGlassPalette;
-  readonly providerMark: ReactNode;
-}) {
-  const { thread, palette } = props;
-  const { shown, hidden } = botThreadRowChipsShown(rowChips(thread, props.pr));
-  const model = useModelWords(thread);
-  const activity = no3yHostRowActivity(thread, props.statusKind);
-  const { fontScale } = useWindowDimensions();
-  // The mark's column stretches to the row's height and the mark sits at its top, on the title's
-  // line however many lines follow; the arm fills the rest.
-  return (
-    <View style={{ flex: 1, flexDirection: "row", gap: COLUMN_GAP }}>
-      <View style={{ width: NO3Y_STATUS_MARK_SIZE }}>
-        <No3yStatusMark kind={props.statusKind} palette={palette} />
-        {activity === null ? null : <Arm color={palette.metaInk} fontScale={fontScale} />}
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: LINE_GAP }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              flex: 1,
-              ...NO3Y_FONT.regular,
-              fontSize: 16,
-              lineHeight: 20,
-              color: palette.titleInk,
-            }}
-          >
-            {thread.title}
-          </Text>
-          <Text
-            style={{
-              ...NO3Y_FONT.regular,
-              fontSize: 12,
-              lineHeight: 16,
-              fontVariant: ["tabular-nums"],
-              color: palette.faintInk,
-            }}
-          >
-            {props.timeLabel}
-          </Text>
-          {props.pinned ? (
-            <SymbolView name="pin" size={10} tintColor={palette.faintInk} type="monochrome" />
-          ) : null}
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, overflow: "hidden" }}>
-          {shown.map((chip) => (
-            <RowPullRequestChip key={chip.key} chip={chip} palette={palette} />
-          ))}
-          {hidden > 0 ? (
-            <Text
-              accessibilityLabel={`${hidden} more merged`}
-              style={{ ...meta, fontSize: 12, color: palette.faintInk }}
-            >
-              {`+${hidden}`}
-            </Text>
-          ) : null}
-          <View
-            style={{
-              flexShrink: 1,
-              minWidth: 0,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 4,
-            }}
-          >
-            {props.providerMark}
-            <Text numberOfLines={1} style={{ flexShrink: 1, ...meta, color: palette.metaInk }}>
-              {model.label}
-              {model.effort === null ? null : (
-                <Text style={{ color: palette.faintInk }}>{` ${model.effort}`}</Text>
-              )}
-            </Text>
-          </View>
-        </View>
-        {activity === null ? null : (
-          <Text
-            numberOfLines={1}
-            style={{
-              paddingLeft: ARM_TEXT_INSET,
-              ...NO3Y_FONT.regular,
-              fontSize: 13,
-              lineHeight: ACTIVITY_LINE_HEIGHT,
-              color: palette.quietInk,
-            }}
-          >
-            {activity}
-          </Text>
-        )}
-      </View>
     </View>
   );
 }

@@ -683,10 +683,6 @@
       "types": "./src/forkThreadLaunches.ts",
       "default": "./src/forkThreadLaunches.ts"
     },
-    "./fork-coordinator-threads": {
-      "types": "./src/forkCoordinatorThreads.ts",
-      "default": "./src/forkCoordinatorThreads.ts"
-    },
     "./fork-thread-runs-revision": {
       "types": "./src/forkThreadRunsRevision.ts",
       "default": "./src/forkThreadRunsRevision.ts"

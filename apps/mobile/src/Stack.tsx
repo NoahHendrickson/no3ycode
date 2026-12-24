@@ -178,7 +178,7 @@ import { no3yHomeTabsAtom, resolveNo3yHomeDraftFlow } from "../fork/no3yHomeTabs
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
-import { No3yHostThreadsSheet, No3yProjectThreadsPage } from "../fork/No3yHostThreadsSheet";
+import { No3yProjectThreadsPage } from "../fork/No3yHostThreadsSheet";
 import { No3yStatusSheet } from "../fork/No3yStatusSheet";
 import { No3yPromptStashSheet } from "../fork/No3yPromptStashSheet";
 /* fork:end no3y-mobile-redesign */
@@ -685,10 +685,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
     No3yProjectThreads: createNativeStackScreen({
       screen: No3yProjectThreadsPage,
       options: pageRoute({ header: "none" }),
-    }),
-    No3yHostThreads: createNativeStackScreen({
-      screen: No3yHostThreadsSheet,
-      options: no3ySheetOptions(sheetRoute({ detent: 0.5, maxDetent: 0.9, header: "none" })),
     }),
     /* fork:end no3y-mobile-redesign */
     PullRequest: createNativeStackScreen({

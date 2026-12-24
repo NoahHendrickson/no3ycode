@@ -315,7 +315,7 @@ vi.mock("../../fork/No3ySentBubbleRise", () => ({
 vi.mock("../../fork/No3yThreadHookRow", () => ({ No3yThreadRowList: () => null }));
 vi.mock("../../fork/No3yThreadRequests", () => ({ No3yRequestRow: () => null }));
 vi.mock("../../fork/useNo3yThreadHost", () => ({
-  useNo3yHostKind: () => null,
+  useIsNo3yThreadHost: () => false,
   useNo3yHostFamily: () => {},
 }));
 /* fork:end no3y-sprint-transcript-rows */

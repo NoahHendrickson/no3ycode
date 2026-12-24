@@ -1,6 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
- * A sprint's or coordinator's thread card's time slot — see `.fork/customizations.yaml#fork-sprints`.
+ * A sprint's thread card's time slot — see `.fork/customizations.yaml#fork-sprints`.
  * Hovered, the time gives way to the sidebar row's own actions: its rules (threadRowActions), its
  * cell (ThreadRowActionCell) and its handlers (sidebarActionsBridge).
  */

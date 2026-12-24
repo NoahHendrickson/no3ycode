@@ -5,7 +5,7 @@
  * Device-local (localStorage) like the grouping switches beside it: a density
  * choice is about the screen in front of you, and a contracts field would put
  * a fork-shaped key in a schema upstream owns. The thread list and the Projects
- * and Coordinators sections each keep their own.
+ * section each keep their own.
  */
 import * as Schema from "effect/Schema";
 
@@ -15,7 +15,7 @@ const SIDEBAR_V2_COMPACT_CARDS_STORAGE_KEY = "t3code:fork:sidebar-v2-compact-car
 const SIDEBAR_V2_LIST_SECTION_COMPACT_CARDS_STORAGE_KEY =
   "t3code:fork:sidebar-v2-list-section-compact-cards:v1";
 
-// The sections once shared the thread list's switch, so they start from its value. Written on the
+// The section once shared the thread list's switch, so it starts from its value. Written on the
 // first load even when unset, or a later thread-only change would be copied on the next one.
 export function seedListSectionCompactCards(): void {
   try {
@@ -41,7 +41,7 @@ export function useSidebarV2CompactCards(): [boolean, (value: boolean) => void] 
   return useLocalStorage(SIDEBAR_V2_COMPACT_CARDS_STORAGE_KEY, false, Schema.Boolean);
 }
 
-/** The Projects and Coordinators sections' own switch. */
+/** The Projects section's own switch. */
 export function useSidebarV2ListSectionCompactCards(): [boolean, (value: boolean) => void] {
   return useLocalStorage(SIDEBAR_V2_LIST_SECTION_COMPACT_CARDS_STORAGE_KEY, false, Schema.Boolean);
 }

@@ -10,12 +10,7 @@ import {
   isListedThreadLineage,
 } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import {
-  forkWorkOwnerRef,
-  isForkBotThread,
-  isForkCoordinatorThread,
-  isForkProjectLead,
-} from "@t3tools/shared/forkBotTags";
+import { forkWorkOwnerRef, isForkBotThread, isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { readProject, readThreadShell, readThreadShells } from "~/state/entities";
@@ -68,7 +63,6 @@ export function useProjectMembership() {
         },
       ];
     }
-    if (isForkCoordinatorThread(thread.source)) return [];
     const children = targets(thread).map(({ lead, remote, owner }) => ({
       id: `project:${JSON.stringify(owner)}` as const,
       label: lead.title,

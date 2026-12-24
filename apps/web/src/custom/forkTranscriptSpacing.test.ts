@@ -41,7 +41,7 @@ describe("forkSpaceTranscript gaps", () => {
 });
 
 describe("forkSpaceTranscript request cards", () => {
-  const host = { delegatedQuestionOf: () => null } as unknown as ForkThreadHost;
+  const host = {} as ForkThreadHost;
   const report = (request?: "question", continuesWorkLog = true) => {
     const source = {
       kind: "system",

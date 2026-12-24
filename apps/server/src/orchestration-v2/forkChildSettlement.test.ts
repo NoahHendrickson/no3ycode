@@ -20,10 +20,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
-import {
-  FORK_COORDINATOR_TAG,
-  FORK_DELEGATED_TASK_THREAD_PREFIX,
-} from "@t3tools/shared/forkBotTags";
+import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
 import * as GitManager from "../git/GitManager.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
@@ -156,16 +153,16 @@ const sweep = Effect.fn("forkChildSettlement.sweep")(function* (
 });
 
 it.effect.each([
-  ["on", 2, [`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-stale`, "native-child"]],
-  ["off", null, ["native-child"]],
+  ["on", 2],
+  ["off", null],
 ] as const)(
-  "a coordinator's delegate in its checkout settles like a sidebar thread (settings %s)",
-  ([, autoSettleAfterDays, expected]) =>
+  "a thread that was a coordinator settles its helpers in its checkout with it (settings %s)",
+  ([, autoSettleAfterDays]) =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse(NOW));
       const store = yield* ProjectionStore.ProjectionStoreV2;
       const stale = DateTime.makeUnsafe(Date.parse(NOW) - 3 * DAY_MS);
-      const parent = { ...appThread("coordinator", "settled"), tags: [FORK_COORDINATOR_TAG] };
+      const parent = { ...appThread("old-coordinator", "settled"), tags: ["coordinator"] };
       const child = (id: string, endedAt: DateTime.Utc, overrides = {}) => ({
         ...appThread(id, null),
         createdAt: endedAt,
@@ -180,13 +177,9 @@ it.effect.each([
       const children = [
         child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-fresh`, DateTime.makeUnsafe(NOW)),
         child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-stale`, stale),
-        child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}opted-out`, stale, {
-          autoSettleDisabledAt: DateTime.makeUnsafe(NOW),
-        }),
         child(`${FORK_DELEGATED_TASK_THREAD_PREFIX}own-checkout`, DateTime.makeUnsafe(NOW), {
           worktreePath: "/worktrees/own",
         }),
-        // A native subagent keeps upstream's rule: it settles with its parent.
         child("native-child", DateTime.makeUnsafe(NOW)),
       ];
       for (const thread of [parent, ...children]) {
@@ -226,11 +219,14 @@ it.effect.each([
       }
 
       const commands = yield* sweep(autoSettleAfterDays);
+      // One in a checkout of its own settles by itself, as any thread's does.
       expect(commands.map((command) => command.threadId).toSorted()).toEqual(
-        [...expected].toSorted(),
+        [
+          "native-child",
+          `${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-fresh`,
+          `${FORK_DELEGATED_TASK_THREAD_PREFIX}shared-stale`,
+        ].toSorted(),
       );
-      const delegate = commands.find((command) => command.threadId !== "native-child");
-      if (delegate !== undefined) expect(delegate.settledAt).toEqual(stale);
     }).pipe(Effect.provide(projectionStoreSql)),
 );
 

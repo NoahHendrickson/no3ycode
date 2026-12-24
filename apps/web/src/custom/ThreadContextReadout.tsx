@@ -52,8 +52,8 @@ export function resolveThreadContextBranch(input: {
 export type ThreadContextReadoutVariant = "project-and-branch" | "branch";
 
 /**
- * A thread in the main column names its project and branch. An embedded one (opened in a sprint's,
- * coordinator's or workflow's panel) names only its branch, since its host shows the project; a
+ * A thread in the main column names its project and branch. An embedded one (opened in a sprint's
+ * or workflow's panel) names only its branch, since its host shows the project; a
  * side chat works in its parent's checkout, so it names nothing, as upstream hides its strip there.
  */
 export function threadContextReadoutVariant(input: {

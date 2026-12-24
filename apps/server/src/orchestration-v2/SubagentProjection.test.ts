@@ -1,6 +1,3 @@
-/* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
-import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
-/* fork:end fork-own-checkout-child-settlement */
 import { assert, it } from "@effect/vitest";
 import {
   type ModelSelection,
@@ -18,18 +15,13 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import * as Effect from "effect/Effect";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as Layer from "effect/Layer";
 
 import {
-  makeSubagentChildThread,
   delegatedTaskProgress,
   subagentResultForRun,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
 } from "@t3tools/provider-core/server/subagentProjection";
-import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
 const parentThreadId = ThreadId.make("thread:subagent-snoozed-parent");
@@ -37,11 +29,6 @@ const parentProviderInstanceId = ProviderInstanceId.make("codex");
 const parentModelSelection = {
   instanceId: parentProviderInstanceId,
   model: "gpt-5.4",
-} satisfies ModelSelection;
-const childProviderInstanceId = ProviderInstanceId.make("claude");
-const childModelSelection = {
-  instanceId: childProviderInstanceId,
-  model: "claude-opus-4-1",
 } satisfies ModelSelection;
 const parentCreatedAt = DateTime.makeUnsafe("2026-07-24T09:00:00.000Z");
 const snoozedAt = DateTime.makeUnsafe("2026-07-24T09:05:00.000Z");
@@ -81,90 +68,6 @@ function makeParentThread(): OrchestrationV2AppThread {
   };
 }
 
-/* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
-it.effect("only a coordinator's delegate in its checkout stops settling with its parent", () =>
-  Effect.gen(function* () {
-    const store = yield* ProjectionStore.ProjectionStoreV2;
-    // Pinned parents never settle, so a child is a candidate only if it does not wait for one.
-    const parent = (
-      id: string,
-      tags: ReadonlyArray<string>,
-      lineage: Partial<OrchestrationV2AppThread["lineage"]> = {},
-    ): OrchestrationV2AppThread => ({
-      ...makeParentThread(),
-      id: ThreadId.make(id),
-      tags: [...tags],
-      lineage: { ...makeParentThread().lineage, rootThreadId: ThreadId.make(id), ...lineage },
-      snoozedUntil: null,
-      snoozedAt: null,
-      pinnedAt: parentCreatedAt,
-    });
-    const child = (parentThread: OrchestrationV2AppThread, id: string) => ({
-      ...makeSubagentChildThread({
-        parentThread,
-        childThreadId: ThreadId.make(id),
-        parentNodeId: NodeId.make("node:subagent-parent"),
-        activeProviderThreadId: null,
-        providerInstanceId: childProviderInstanceId,
-        modelSelection: childModelSelection,
-        title: id,
-        now: childCreatedAt,
-        createdBy: "agent",
-        creationSource: "mcp",
-      }),
-      tags: [],
-    });
-    const delegate = (parentThread: OrchestrationV2AppThread) =>
-      child(parentThread, `${FORK_DELEGATED_TASK_THREAD_PREFIX}${parentThread.id}`);
-    const coordinator = parent("coordinator", ["coordinator"]);
-    const plain = parent("plain", []);
-    const nested = parent("nested", ["coordinator"], {
-      parentThreadId: plain.id,
-      rootThreadId: plain.id,
-      relationshipToParent: "subagent",
-    });
-    const member = parent("bot-work", ["coordinator", "bot-work:sprint"]);
-    const threads = [
-      coordinator,
-      plain,
-      nested,
-      parent("side-chat", ["coordinator"], { sideChat: true }),
-      parent("bot", ["coordinator", "bot"]),
-      member,
-    ];
-    for (const thread of [
-      ...threads,
-      ...threads.map(delegate),
-      child(coordinator, "thread:native-child"),
-    ]) {
-      yield* store.apply({
-        id: EventId.make(`event:${thread.id}`),
-        type: "thread.created",
-        threadId: thread.id,
-        occurredAt: thread.createdAt,
-        payload: thread,
-      });
-    }
-    assert.deepEqual(
-      (yield* store.getSettlementCandidates()).map((candidate) => [
-        candidate.id,
-        candidate.settlesWithParent,
-      ]),
-      [
-        [delegate(member).id, false],
-        [delegate(coordinator).id, false],
-      ],
-    );
-  }).pipe(
-    Effect.provide(
-      ProjectionStore.layer.pipe(
-        Layer.provide(NodeCrypto.layerDigest),
-        Layer.provideMerge(SqlitePersistence.layerMemory),
-      ),
-    ),
-  ),
-);
-/* fork:end fork-own-checkout-child-settlement */
 function taskFixture() {
   const projection = ProjectionStore.emptyProjection({
     type: "thread.created",
@@ -361,32 +264,6 @@ it("waits for nested work and retains the report across monitor acknowledgements
     ],
   });
   assert.equal(afterMonitorEnded.resultRun?.id, ended.id);
-  // A PR watch wake is work the task waits for, even when its outcome is "updated".
-  const pullRequestWake = delegatedTaskProgress({
-    ...projection,
-    runs: [run, report, { ...monitor, status: "running", completedAt: null }],
-    messages: [
-      {
-        ...artifacts.message,
-        runId: monitor.id,
-        notification: {
-          source: {
-            kind: "monitor",
-            pullRequest: {
-              host: "github.com",
-              repository: "acme/app",
-              number: 7,
-              watchStartedAt: "2026-07-24T10:00:00.000Z",
-              headSha: null,
-            },
-          },
-          outcome: "updated",
-          summary: "#7: new comment",
-        },
-      },
-    ],
-  });
-  assert.equal(pullRequestWake.state, "working");
 });
 
 it("keeps the report when a run queued behind it ends without assistant text", () => {

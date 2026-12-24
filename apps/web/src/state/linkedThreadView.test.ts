@@ -42,9 +42,7 @@ vi.mock("./use-atom-command", () => ({
     });
   },
 }));
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-vi.mock("./environments", () => ({ readEnvironment: () => null }));
-/* fork:end fork-coordinator-threads */
+vi.mock("./environments", () => ({}));
 vi.mock("./query", () => ({}));
 vi.mock("../lib/sideChatPane", () => ({}));
 

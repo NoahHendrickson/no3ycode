@@ -1,6 +1,6 @@
 /**
  * The body of a panel that opens its threads in place, and the thread opened there — see
- * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`. The thread's own chat,
+ * `.fork/customizations.yaml#fork-sprints`. The thread's own chat,
  * embedded as a side chat is, so the owner keeps the main column; its panel actions reach the owner's.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -94,7 +94,7 @@ export function BotThreadsChildConversation(props: {
   );
 }
 
-/** A panel that opens its threads in place (a sprint's, a coordinator's): the header (the opened
+/** A panel that opens its threads in place (a sprint's): the header (the opened
     thread's heading or `title`), then the search bar over the list, `content` in its place, or on the
     owner's own page the opened thread. On a thread's page that thread holds the main column, so it
     never opens here. */

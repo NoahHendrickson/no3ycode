@@ -1,6 +1,6 @@
 /**
- * Home's Sprints and Coordinators rows — see `.fork/customizations.yaml#fork-sprints` and
- * `#no3y-home-sprint-tree`. Each host's children (client-runtime threadParentOf), from shells
+ * Home's Projects rows — see `.fork/customizations.yaml#fork-sprints` and
+ * `#no3y-home-sprint-tree`. Each project's children (client-runtime threadParentOf), from shells
  * only: their counts, and the previews under its title.
  */
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
@@ -16,9 +16,9 @@ import {
   type SidebarV2StatusBucket,
 } from "./forkStatusGrouping";
 
-export type No3yHostSectionKey = "sprints" | "coordinators";
+export type No3yHostSectionKey = "sprints";
 
-/** The buckets a host row counts, in the order it shows them: needs you, working, completed. */
+/** The buckets a project counts its children in: needs you, working, completed. */
 export const NO3Y_HOST_COUNT_BUCKETS = ["input", "working", "done"] as const;
 type HostCountBucket = (typeof NO3Y_HOST_COUNT_BUCKETS)[number];
 
@@ -26,14 +26,13 @@ export type No3yHostChildCounts = Readonly<Record<HostCountBucket, number>>;
 
 export const NO3Y_NO_HOST_CHILDREN: No3yHostChildCounts = { input: 0, working: 0, done: 0 };
 
-/** A child the host row's arm points to. */
+/** A child listed under a project's row. */
 export interface No3yHostBranch {
   readonly thread: EnvironmentThreadShell;
   readonly statusKind: SidebarV2CardStatusKind | null;
 }
 
-/** The children a host row hangs under its arm, and how many of its counted children it leaves
-    out. No branches means nothing live, so the row draws no arm. */
+/** The children listed under a project's row, and how many of its counted children it leaves out. */
 export interface No3yHostTree {
   readonly branches: ReadonlyArray<No3yHostBranch>;
   readonly more: number;
@@ -85,26 +84,24 @@ export function liftedHostStatus(
 }
 
 const PROJECT_PREVIEW_LIMIT = 3;
-const BRANCH_LIMIT = 2;
 
 const isCountedBucket = (bucket: SidebarV2StatusBucket): bucket is HostCountBucket =>
   (NO3Y_HOST_COUNT_BUCKETS as ReadonlyArray<string>).includes(bucket);
 
-/** What a child's branch says first: it needs you, then its PR fails or is ready, then it works.
-    Null keeps it off the arm. */
-function branchRank(child: EnvironmentThreadShell, bucket: HostCountBucket): number | null {
+/** What a child says first: it needs you, then its PR fails or is ready, then it works. */
+function branchRank(child: EnvironmentThreadShell, bucket: HostCountBucket): number {
   if (bucket === "input") return 0;
   const stage = threadPullRequestStage(resolveThreadOwnedCurrentPullRequestLink(child)?.snapshot);
   if (stage === "checks-failing" || stage === "ready") return 1;
-  return bucket === "working" ? 2 : null;
+  return bucket === "working" ? 2 : 3;
 }
 
-/** Each host's counted children (keyed by scopedThreadKey) by status bucket, and the ones its arm
-    points to, newest first within a rank. Settled and snoozed children are put away, so they count
+/** Each project's counted children (keyed by scopedThreadKey) by status bucket, and the ones its
+    row lists, newest first within a rank. Settled and snoozed children are put away, so they count
     nowhere. */
 export function no3yHostChildren(
   threads: ReadonlyArray<EnvironmentThreadShell>,
-  hostSections: ReadonlyMap<string, No3yHostSectionKey>,
+  hostKeys: ReadonlySet<string>,
   options: {
     readonly now: string;
     readonly kindOf: (thread: EnvironmentThreadShell) => SidebarV2CardStatusKind | null;
@@ -117,20 +114,19 @@ export function no3yHostChildren(
       ranked: Array<No3yHostBranch & { readonly rank: number }>;
     }
   >();
-  if (hostSections.size === 0) return new Map();
+  if (hostKeys.size === 0) return new Map();
   for (const thread of threads) {
     if (thread.archivedAt !== null || thread.settledOverride === "settled") continue;
     const parent = threadParentOf(thread);
     if (parent === null) continue;
     const key = scopedThreadKey(parent.environmentId, parent.threadId);
-    if (!hostSections.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
+    if (!hostKeys.has(key) || effectiveSnoozed(thread, { now: options.now })) continue;
     const statusKind = options.kindOf(thread);
     const bucket = sidebarV2StatusBucketForKind(statusKind);
     if (!isCountedBucket(bucket)) continue;
     const entry = found.get(key) ?? { counts: { ...NO3Y_NO_HOST_CHILDREN }, ranked: [] };
     entry.counts[bucket] += 1;
-    const rank = branchRank(thread, bucket) ?? (hostSections.get(key) === "sprints" ? 3 : null);
-    if (rank !== null) entry.ranked.push({ thread, statusKind, rank });
+    entry.ranked.push({ thread, statusKind, rank: branchRank(thread, bucket) });
     found.set(key, entry);
   }
   const children = new Map<string, No3yHostChildren>();
@@ -140,15 +136,12 @@ export function no3yHostChildren(
         left.rank - right.rank || right.thread.updatedAt.localeCompare(left.thread.updatedAt),
     );
     const branches = ranked
-      .slice(0, hostSections.get(key) === "sprints" ? PROJECT_PREVIEW_LIMIT : BRANCH_LIMIT)
+      .slice(0, PROJECT_PREVIEW_LIMIT)
       .map(({ thread, statusKind }) => ({ thread, statusKind }));
     const counted = counts.input + counts.working + counts.done;
     children.set(key, {
       counts,
-      tree:
-        branches.length === 0
-          ? NO3Y_EMPTY_HOST_TREE
-          : { branches, more: counted - branches.length },
+      tree: { branches, more: counted - branches.length },
     });
   }
   return children;

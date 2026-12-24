@@ -140,20 +140,11 @@ vi.mock("./useSettings", () => ({
       timestampFormat: "12-hour",
     }),
 }));
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-// The fixture thread has no source; the coordinator switch has its own guard test.
-vi.mock("@t3tools/client-runtime/fork-coordinator-threads", () => ({
-  coordinatorMenuItems: () => [],
-}));
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
 vi.mock("../custom/bots/useProjectMembership", () => ({
   useProjectMembership: () => ({ items: () => [], pick: () => false }),
 }));
 /* fork:end fork-linked-work */
-vi.mock("../custom/coordinator/useSetCoordinator", () => ({
-  useCoordinatorMenuPick: () => () => false,
-}));
-/* fork:end fork-coordinator-threads */
 vi.mock("./useThreadActions", () => ({
   canTurnThreadIntoProject: () => false,
   useThreadActions: () =>

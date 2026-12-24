@@ -75,9 +75,10 @@ describe("fork guard: fork-sidebar-profiles", () => {
       thread("archived-lead-work", workOf("archived-lead")),
     ];
     const ids = (rows: ReadonlyArray<Thread>) => rows.map((row) => row.id);
-    expect(
-      ids(filterSidebarV2VisibleThreads(threads, null, new Set(), undefined, undefined, false)),
-    ).toEqual(["mine", "archived-lead-work"]);
+    expect(ids(filterSidebarV2VisibleThreads(threads, null, new Set(), undefined, false))).toEqual([
+      "mine",
+      "archived-lead-work",
+    ]);
     expect(ids(filterSidebarV2VisibleThreads(threads, null, new Set()))).toEqual([
       "mine",
       "lead-pinned",
@@ -228,7 +229,7 @@ describe("fork guard: fork-sidebar-profiles", () => {
     );
     expect(sidebar).toMatch(/<FolderTiles[^>]*onStart=\{startInFolder\}/u);
     expect(sidebar).toMatch(
-      /isSettled,(?:\s*\/\*[^*]*\*\/)*\s*modePolicy\.pinnedProjectWorkLists,/u,
+      /modePolicy\.listsThread,(?:\s*\/\*[^*]*\*\/)*\s*modePolicy\.pinnedProjectWorkLists,/u,
     );
     expect(read("../components/sidebar/SidebarChrome.tsx")).toMatch(
       /<SidebarProfileMenu \/>\s*\{\/\* fork:end fork-sidebar-profiles \*\/\}\s*<SidebarUtilityItem\s*icon=\{\s*<>\s*<SettingsIcon \/>/u,

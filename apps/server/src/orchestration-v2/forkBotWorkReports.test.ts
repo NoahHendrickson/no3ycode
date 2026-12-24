@@ -344,7 +344,7 @@ it.effect(
       // The 00:12 case: the owner's turn waits out its grace while the thread's PR-watch wakes
       // settle and report, so by then a newer turn already speaks for the thread.
       const ui = ThreadId.make("thread:ui");
-      yield* create(ui, "Coordinator UI", `bot-work:${sprintId}`);
+      yield* create(ui, "Composer UI", `bot-work:${sprintId}`);
       yield* send(ui, "ui-owner", "user");
       yield* send(ui, "ui-watch", "agent");
       yield* settle(yield* runFor(ui, "ui-owner"), "completed");

@@ -20,10 +20,6 @@ import { connectPairing, reachesEnvironment } from "../connection/onboarding";
 import { openLinkedThreadRead } from "../lib/sideChatPane";
 import type { LinkedThreadSurface } from "../linkedThreadSurface";
 import { buildThreadRouteParams } from "../threadRoutes";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useIsCoordinatorThread } from "../custom/coordinator/useIsCoordinatorThread";
-import { readEnvironment } from "./environments";
-/* fork:end fork-coordinator-threads */
 import { useEnvironment } from "./environments";
 import { peerLinkEnvironment, useLinkedEnvironments } from "./peerLinks";
 import { useEnvironmentQuery } from "./query";
@@ -52,13 +48,10 @@ export function useLinkedThreadOpener(
   const viaEnvironmentId = panelRef.environmentId;
   const own = useEnvironment(thread?.environmentId ?? null);
   const connected = own?.connection.phase === "connected";
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = useIsCoordinatorThread(thread === undefined ? null : panelRef);
   const links = useLinkedEnvironments(
-    thread === undefined || (connected && !coordinator) ? null : viaEnvironmentId,
+    thread === undefined || connected ? null : viaEnvironmentId,
     thread?.environmentId,
   );
-  /* fork:end fork-coordinator-threads */
   if (thread === undefined) return null;
   const resolved = resolveLinkedThreadOpen({
     environmentId: thread.environmentId,
@@ -66,17 +59,11 @@ export function useLinkedThreadOpener(
     own: own === null ? undefined : { connected },
     linked: links.has(thread.environmentId),
   });
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  // A saved connection normally opens full screen. The link can also show a helper beside its coordinator.
-  const beside = coordinator && links.has(thread.environmentId);
-  const mode = resolved === "direct" && !beside ? "direct" : "linked";
-  /* fork:end fork-coordinator-threads */
+  const mode = resolved === "direct" ? "direct" : "linked";
   return {
     mode,
     open: (intent) => {
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      if (mode === "linked" && !(beside && resolved === "direct" && intent === "main")) {
-        /* fork:end fork-coordinator-threads */
+      if (mode === "linked") {
         openLinkedThreadRead({
           panelRef,
           target: {
@@ -243,8 +230,7 @@ export function useConnectLinkedEnvironment(
       (panelRef === null ||
         selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, panelRef)?.id ===
           surface.id);
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    const pairing: Parameters<typeof connectLinkedEnvironment>[0] = {
+    const outcome = await connectLinkedEnvironment({
       label: surface.label,
       requestPairing: async () => {
         // Without it the linking environment refuses; the user can still pair by hand.
@@ -267,13 +253,7 @@ export function useConnectLinkedEnvironment(
         });
         return result._tag === "Success";
       },
-    };
-    const outcome = await (
-      readEnvironment(surface.environmentId)?.connection.phase === "connected"
-        ? Promise.resolve({ type: "connected" } as const)
-        : connectLinkedEnvironment(pairing)
-    ).finally(stopWatchingTab);
-    /* fork:end fork-coordinator-threads */
+    }).finally(stopWatchingTab);
     if (outcome.type === "unreachable") {
       setState({ phase: "unreachable", label: outcome.label });
       return outcome;

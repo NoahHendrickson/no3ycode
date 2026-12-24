@@ -1,6 +1,6 @@
 /**
- * A sprint's or coordinator's threads on the phone — see
- * `.fork/customizations.yaml#no3y-sprint-threads-sheet`: which thread is a host, its children in
+ * A project's threads on the phone — see
+ * `.fork/customizations.yaml#no3y-sprint-threads-sheet`: which thread is one, its children in
  * the Mac panel's sections (client-runtime groupHostChildren, with mobile's status marks), the
  * header badge, and the row's third line. Shell data only: no row reads a detail.
  */
@@ -20,45 +20,20 @@ import {
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
-import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import { resolveThreadListV2Status } from "../src/features/threads/threadListV2";
-import type { HugeIconData } from "./HugeIcon";
 import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 
-export type No3yHostKind = "sprint" | "coordinator";
-
-/** Each host kind's glyph, as the Mac's sidebar sections draw it. */
-export const NO3Y_HOST_ICONS: Readonly<Record<No3yHostKind, HugeIconData>> = {
-  sprint: Folder01Icon,
-  coordinator: FORK_COORDINATOR_GLYPH,
-};
-
-export function no3yHostThreadsRoute(kind: No3yHostKind) {
-  return kind === "sprint" ? "No3yProjectThreads" : "No3yHostThreads";
-}
-
-/** A thread whose conversation owns a Threads list: a sprint, or a coordinator. */
-export function no3yHostKind(
-  shell: Pick<EnvironmentThreadShell, "lineage" | "archivedAt"> & {
-    readonly source: Pick<EnvironmentThreadShell["source"], "tags" | "delegatedFrom">;
+/** A thread whose conversation owns a Threads list: a project's, unless it is archived. */
+export function isNo3yThreadHost(
+  shell: Pick<EnvironmentThreadShell, "archivedAt"> & {
+    readonly source: Pick<EnvironmentThreadShell["source"], "tags">;
   },
-): No3yHostKind | null {
-  // An archived host is put away, as the Mac's panel treats it (isListedSprint).
-  if (shell.archivedAt !== null) return null;
-  if (isSprintThread(shell.source)) return "sprint";
-  return isForkCoordinatorThread({
-    tags: shell.source.tags,
-    delegatedFrom: shell.source.delegatedFrom,
-    lineage: shell.lineage,
-  })
-    ? "coordinator"
-    : null;
+): boolean {
+  return shell.archivedAt === null && isSprintThread(shell.source);
 }
 
 export interface No3yHostThreadRow {

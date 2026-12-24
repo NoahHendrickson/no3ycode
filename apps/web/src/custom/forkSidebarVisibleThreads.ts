@@ -3,7 +3,6 @@
  * out of client-runtime, which mobile-nitro compiles). Exclusions run first so upstream's
  * moved-copy rule sees the final roster: only a listed continuation hides its source.
  */
-import { isListedCoordinator } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import {
   filterVisibleThreadListThreads,
@@ -28,7 +27,6 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
   scopedProjectKeys: ReadonlySet<string> | null,
   delegatedUnderParent: ReadonlySet<string>,
   listedInMode: (thread: T) => boolean = () => true,
-  isSettled: (thread: T) => boolean = () => false,
   pinnedProjectWorkLists = true,
 ): T[] {
   const listedBots = listedBotKeys(threads);
@@ -41,8 +39,6 @@ export function filterSidebarV2VisibleThreads<T extends ForkSidebarVisibleThread
         !isScheduledRunOffSidebar(thread) &&
         // A sprint lists in its own section, never among the threads.
         !isSprintThread(thread.source) &&
-        // Settled coordinators use the ordinary shelf and its Un-settle action.
-        (!isListedCoordinator(thread) || isSettled(thread)) &&
         // While its bot lists, a bot's work lists in the bot's Threads panel unless pinned.
         !isOffSidebar(thread, listedBots),
     ),

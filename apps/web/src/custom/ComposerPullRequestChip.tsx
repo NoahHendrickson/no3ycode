@@ -198,7 +198,7 @@ export function pullRequestLookOf(
   };
 }
 
-/** A pull request as a thread row shows it: bot panels (fork-sprints, fork-coordinator-threads)
+/** A pull request as a thread row shows it: bot panels (fork-sprints)
     and inline transcript thread rows (fork-thread-launch-cards). */
 export type PullRequestRowChipProps = Omit<
   ComponentProps<typeof ComposerControl>,

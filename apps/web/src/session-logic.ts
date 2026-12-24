@@ -621,7 +621,7 @@ export interface TimelineEntriesInput {
   readonly plans?: ReadonlyArray<OrchestrationV2PlanArtifact>;
   readonly resolve?: MessageResolver;
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  /** A sprint or coordinator: a launch call is its own entry only once it started a thread. */
+  /** A sprint: a launch call is its own entry only once it started a thread. */
   readonly forkLaunchesOnlyStarted?: boolean;
   /* fork:end fork-thread-launch-cards */
 }

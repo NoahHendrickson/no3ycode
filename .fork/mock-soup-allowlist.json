@@ -15,7 +15,6 @@
   "apps/web/src/custom/ProviderModelPickerInletLabelHold.browser.test.tsx",
   "apps/web/src/custom/ProviderModelPickerLegacyFavorites.browser.test.tsx",
   "apps/web/src/custom/SidebarV2WokeCard.browser.test.tsx",
-  "apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx",
   "apps/web/src/custom/embeddedPrList.browser.test.tsx",
   "apps/web/src/custom/forkTheme.test.ts",
   "apps/web/src/custom/sprints/SprintContext.browser.test.tsx",

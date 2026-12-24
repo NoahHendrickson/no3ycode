@@ -50,7 +50,7 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /** On a branch, in a worktree, and outside git, where only the project shows. A thread opened in a
-    sprint's, coordinator's or workflow's panel shows only its branch, on a branch and in a worktree.
+    sprint's or workflow's panel shows only its branch, on a branch and in a worktree.
     Once more than one machine is linked, the machine the thread runs on leads the row. */
 export const Readouts: Story = {
   parameters: { controls: { disable: true } },

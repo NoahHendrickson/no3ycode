@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#fork-subagent-spawn-card`.
  *
  * Every subagent, alone or in a batch, renders here in place of upstream's
- * lifecycle row and `V2SubagentGroup`. Outside coordinators a batch keeps its list-tree lead line
+ * lifecycle row and `V2SubagentGroup`. A batch keeps its list-tree lead line
  * ("Kicked off N subagents", the status summary and the batch's elapsed span)
  * above one line per member. A line reads "Started <title> with <model> <effort> · 1m 41s ›",
  * led by the provider's mark with the status mark in its corner, and opens the subagent's thread;
@@ -27,7 +27,6 @@ import { type ComponentProps, memo, type ReactNode, use, useId } from "react";
 
 import { AgentElapsed } from "~/components/chat/AgentElapsed";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
-import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "~/hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "~/state/linkedThreadView";
 import {
@@ -42,7 +41,6 @@ import { useQuietThreadShell } from "~/state/entities";
 import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { environmentThreadDetails } from "~/state/threads";
 
-import { useIsCoordinatorThread } from "./coordinator/useIsCoordinatorThread";
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
 import {
   forkSubagentMembers,
@@ -351,19 +349,11 @@ function SubagentBatchLead(props: {
   readonly environmentId: EnvironmentId;
 }) {
   const { id, members, environmentId } = props;
-  const coordinator = useIsCoordinatorThread(use(TimelineRowCtx).threadRef);
   const liveAgents = useAtomValue(
     environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, members[0]!.threadId)),
     (thread) => thread?.projection.subagents,
   );
   const tree = resolveForkSubagentTree(members, liveAgents);
-  if (coordinator) {
-    return (
-      <span id={id} className="sr-only">
-        {tree.lead}
-      </span>
-    );
-  }
   return (
     <span className="flex w-full min-w-0 items-start gap-2 pb-1">
       <span aria-hidden className="flex size-4 shrink-0 items-center py-px">

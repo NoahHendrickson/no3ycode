@@ -18,7 +18,7 @@ import {
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { useNo3yToggleProgress } from "./no3yMotion";
 
-/** A home section's folding label: an optional 14pt glyph (Sprints, Coordinators), its name and
+/** A home section's folding label: an optional 14pt glyph (Projects), its name and
     the chevron. */
 export function No3ySectionLabel(props: {
   readonly label: string;

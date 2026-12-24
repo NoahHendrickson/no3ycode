@@ -7,7 +7,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 
-import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
@@ -48,9 +48,6 @@ import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { cn } from "../../lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { CoordinatorMemory } from "~/custom/coordinator/CoordinatorMemory";
-/* fork:end fork-coordinator-threads */
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -62,9 +59,6 @@ interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
   "anchor" | "handle"
 > {
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  coordinator?: boolean;
-  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
   hiddenOrigin?: { origin: string; row: ReactNode } | undefined;
   /* fork:end fork-thread-origin-dismiss */
@@ -351,14 +345,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               {/* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */}
               {props.hiddenOrigin?.row}
               {/* fork:end fork-thread-origin-dismiss */}
-              {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-              {props.coordinator && (
-                <CoordinatorMemory
-                  key={scopedThreadKey(activeThreadRef)}
-                  threadRef={activeThreadRef}
-                />
-              )}
-              {/* fork:end fork-coordinator-threads */}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
               <div className="p-2 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">

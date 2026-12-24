@@ -443,20 +443,9 @@ import {
 /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
 import { useRefreshSprintRules } from "~/custom/sprints/useRefreshSprintRules";
 /* fork:end fork-sprint-rules-refresh */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import {
-  coordinatorMenuItems,
-  listSidebarCoordinators,
-} from "@t3tools/client-runtime/fork-coordinator-threads";
-import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
-import { CoordinatorTile } from "~/custom/coordinator/CoordinatorTile";
-import { CoordinatorSidebar } from "~/custom/coordinator/CoordinatorSidebar";
-import { SidebarV2CoordinatorsSection } from "~/custom/coordinator/SidebarV2CoordinatorsSection";
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
 import { useProjectMembership } from "~/custom/bots/useProjectMembership";
 /* fork:end fork-linked-work */
-import { useCoordinatorMenuPick } from "~/custom/coordinator/useSetCoordinator";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
 import { type BotWork, botWorkByBot, withBotWorkAttention } from "~/custom/bots/botWork";
 import { botWorkRowRef } from "~/custom/bots/botWorkRoster";
@@ -1149,7 +1138,7 @@ type SidebarThreadRowProps = {
   inStatusSection?: boolean;
   /* fork:end sidebar-v2-status-grouping */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
-  // A Projects or Coordinators row, which keeps the full card; the thread list's
+  // A Projects row, which keeps the full card; the thread list's
   // cards are the title over the project and model.
   inListSection?: boolean;
   /* fork:end sidebar-v2-thread-cards */
@@ -1826,12 +1815,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles
      A sprint leads its title with its own tile; its repo line keeps the folder favicon. */
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinatorTile = isForkCoordinatorThread(thread.source) ? (
-    <CoordinatorTile thread={thread} size={16} className={variant === "card" ? "-ms-0.5" : ""} />
-  ) : null;
-  const hideTitleMark = props.hideProjectMark === true && !coordinatorTile;
-  /* fork:end fork-coordinator-threads */
   const sprintTile =
     props.sprintList?.tile ??
     (isSprintThread(thread.source) ? <SidebarSprintTile sprint={thread} /> : null);
@@ -1841,8 +1824,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end fork-sprint-thread-list */
   /* fork:end fork-sprint-tiles */
   /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards
-     The card's shape, resolved once. Projects and Coordinators rows (inListSection) keep the full
-     card; sprints are listed only there (listSidebarSprints), so a thread card has no tile. */
+     The card's shape, resolved once. Projects rows (inListSection) keep the full card; sprints are listed only there (listSidebarSprints), so a thread card has no tile. */
   const threadCard = props.inListSection !== true;
   const cardShape: CardShape = threadCard
     ? props.compact === true
@@ -1880,18 +1862,17 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const cardModelName = triggerModelName(modelLabel, providerEntry, { iconShown: false });
   /* fork:end sidebar-v2-thread-cards */
   /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
-     What leads a Projects or Coordinators card's title: a sprint's tile, else on a compact card
+     What leads a Projects card's title: a sprint's tile, else on a compact card
      the project favicon (a compact card has no repo line; under a project header the header
      names it). Thread cards lead with the title alone (sidebar-v2-thread-cards). Chat mode
-     (fork-chat-mode) keeps only coordinator tiles, as on the slim rows. */
+     (fork-chat-mode) leads with the title alone, as on the slim rows. */
   const titleLead =
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-    hideTitleMark ||
+    props.hideProjectMark === true ||
     /* fork:end fork-chat-mode */
     threadCard
       ? null
       : (sprintTile ??
-        coordinatorTile ??
         (props.compact === true && props.projectTitleHidden !== true ? (
           <SidebarV2CompactCardLead
             project={props.project}
@@ -1988,7 +1969,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {/* fork:end fork-sidebar-row-hover-card */}
           {accessibleTitle}
           {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */}
-          {hideTitleMark ? null : (
+          {props.hideProjectMark === true ? null : (
             /* fork:end fork-chat-mode */
             <span
               className={cn(
@@ -2000,7 +1981,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {
                 /* fork:begin fork-sprint-tiles — see .fork/customizations.yaml#fork-sprint-tiles */
                 sprintTile ??
-                  coordinatorTile ??
                   /* fork:end fork-sprint-tiles */
                   (props.project ? (
                     <ProjectFavicon
@@ -2203,9 +2183,6 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               from custom/sidebarV2CardAlignment. List pad 8 + px-12 puts the
               prompt on the 20px edge the project header's folder mark shares. */}
         <div
-          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-          data-fork-coordinator-card={coordinatorTile ? "" : undefined}
-          /* fork:end fork-coordinator-threads */
           className={cn(
             "relative z-10 flex flex-col",
             /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
@@ -2510,10 +2487,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const botWorkByKey = botWorkByBot(threads);
   // Picking a bot whose work needs you opens its Threads panel, so that work is in view.
   const openBotWorkOnPick = useStableCallback((threadRef: ScopedThreadRef) => {
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    const shell = readThreadShell(threadRef);
-    if (shell && isForkCoordinatorThread(shell.source)) return;
-    /* fork:end fork-coordinator-threads */
     if (botWorkByKey.get(scopedThreadKey(threadRef))?.attention != null)
       openBotThreadsPanel(threadRef);
   });
@@ -2531,28 +2504,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:begin fork-sprint-rules-refresh — see .fork/customizations.yaml#fork-sprint-rules-refresh */
   useRefreshSprintRules(sprintThreads, projectByKey);
   /* fork:end fork-sprint-rules-refresh */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     Unsettled coordinators list in their own section in the open mode. */
-  const pickCoordinatorMenuItem = useCoordinatorMenuPick();
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   const membership = useProjectMembership();
   /* fork:end fork-linked-work */
-  const isSettled = (thread: EnvironmentThreadShell) =>
-    thread.settledOverride === "settled" &&
-    serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement === true;
-  const coordinatorThreads = listSidebarCoordinators(threads, isSettled).filter(
-    modePolicy.listsThread,
-  );
-  const remoteChildren = coordinatorThreads.length
-    ? threads.filter(
-        (child) =>
-          child.delegatedFrom != null &&
-          child.delegatedFrom.environmentId !== child.environmentId &&
-          child.archivedAt === null,
-      )
-    : [];
-  const coordinatorsSectionCollapsed = isListSectionCollapsed("coordinators");
-  /* fork:end fork-coordinator-threads */
   const router = useRouter();
   /* fork:begin fork-collapsed-thread-tabs — see .fork/customizations.yaml#fork-collapsed-thread-tabs */
   // Read from the stable mobile context, so a sidebar toggle does not re-render this list.
@@ -3029,9 +2983,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
       modePolicy.listsThread,
       /* fork:end fork-chat-mode */
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      isSettled,
-      /* fork:end fork-coordinator-threads */
       /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
       modePolicy.pinnedProjectWorkLists,
       /* fork:end fork-sidebar-profiles */
@@ -3054,14 +3005,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const snoozed: EnvironmentThreadShell[] = [];
     const settled: EnvironmentThreadShell[] = [];
     for (const thread of visible) {
+      // Threads on servers without the settlement capability (old server,
+      // or descriptor not loaded yet) never classify as settled: the user
+      // could neither un-settle nor pin them, so auto-settling them would
+      // strand rows in a tail with no working affordances.
+      const supportsSettlement =
+        serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement === true;
       const supportsSnooze =
         serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSnooze === true;
       // Snooze outranks settlement and pinning until the thread wakes.
       const section = resolveThreadListSection({
         snoozed: supportsSnooze && effectiveSnoozed(thread, { now: preciseNow }),
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        settled: isSettled(thread),
-        /* fork:end fork-coordinator-threads */
+        settled: supportsSettlement && thread.settledOverride === "settled",
         pinned: thread.pinnedAt != null,
       });
       (section === "snoozed"
@@ -3128,15 +3083,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             scopedProjectKeys,
             delegatedUnderParent,
             undefined,
-            isSettled,
           ),
       /* fork:end fork-chat-mode */
     };
   }, [
     delegatedUnderParent,
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    isSettled,
-    /* fork:end fork-coordinator-threads */
     /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
     draftRows,
     /* fork:end sidebar-v2-draft-rows */
@@ -3931,12 +3882,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Send-and-next stops at the end of the list (new thread) instead of wrapping to the top.
   const planNextThreadStable = useStableCallback((threadRef: ScopedThreadRef) => {
     const threadKey = scopedThreadKey(threadRef);
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-       Projects and coordinators have no row in this list, so no next thread: send and stay. */
+    /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
+       Projects have no row in this list, so no next thread: send and stay. */
     if (!orderedThreadKeysRef.current.includes(routeRowThreadKeyRef.current ?? threadKey)) {
       return () => {};
     }
-    /* fork:end fork-coordinator-threads */
+    /* fork:end fork-sprints */
     return planForwardNavigation(threadKey, undefined, false) ?? (() => {});
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's list order in the module-level advanceToNextThread registry
@@ -4874,18 +4825,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   : item,
               ),
               /* fork:end fork-sprint-thread-list */
-              /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
               /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
               ...membership.items(
                 thread,
                 readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope),
               ),
               /* fork:end fork-linked-work */
-              ...coordinatorMenuItems(
-                thread.source,
-                readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
-              ),
-              /* fork:end fork-coordinator-threads */
               /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
               chatThreadMenuItem(
                 thread,
@@ -4905,14 +4850,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         /* fork:end fork-sprint-thread-list */
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
         /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
         if (membership.pick(clicked.value, thread)) return;
         /* fork:end fork-linked-work */
-        if (pickCoordinatorMenuItem(clicked.value, thread, () => checkThreadOperations([thread]))) {
-          return;
-        }
-        /* fork:end fork-coordinator-threads */
         /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
         if (isChatModeMoveMenuId(clicked.value)) {
           if (checkThreadOperations([thread])) moveThreadToMode(thread, clicked.value);
@@ -5491,7 +5431,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       readonly sprintList?: SprintListDetails | undefined;
       /* fork:end fork-sprint-thread-list */
       /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-         Under the Sprints or Coordinators header, which reveals its settings like a status header. */
+         Under the Sprints header, which reveals its settings like a status header. */
       readonly inListSection?: boolean;
       /* fork:end fork-sprints */
     } = {},
@@ -5691,8 +5631,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
-     Projects and Coordinators share Compact cards. Projects also have their own view settings. */
-  const listSectionSettings = (extraItems?: ReactNode) =>
+     The Projects section's own Compact cards and view settings. */
+  const listSectionSettings = (extraItems: ReactNode) =>
     modePolicy.chat
       ? undefined
       : (onMenuOpenChange: (open: boolean) => void) => (
@@ -5704,7 +5644,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {extraItems}
           </SidebarV2CardSettingsMenu>
         );
-  const renderListSectionSettings = listSectionSettings();
   /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
   const renderSprintsSectionSettings = listSectionSettings(
     <>
@@ -5752,46 +5691,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   /* fork:end fork-sidebar-profiles */
   /* fork:end fork-sprints */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     Hidden while there are none; a folded section keeps the open coordinator's card. */
-  const coordinatorsSection =
-    coordinatorThreads.length === 0 ? null : (
-      <SidebarV2CoordinatorsSection
-        followsSection={leadSectionShown}
-        collapsed={coordinatorsSectionCollapsed}
-        onToggleCollapsed={() => toggleListSectionCollapsed("coordinators")}
-        renderTrailing={renderListSectionSettings}
-        /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
-        renderMarkRead={(engaged) => (
-          <SidebarV2HostsMarkRead
-            hosts={coordinatorThreads}
-            threads={threads}
-            now={snoozeNow}
-            engaged={engaged}
-          />
-        )}
-        /* fork:end sidebar-section-mark-read */
-      >
-        {visibleSectionThreads(
-          coordinatorThreads,
-          coordinatorsSectionCollapsed,
-          routeRowThreadKey,
-        ).map((thread) => (
-          <CoordinatorSidebar
-            key={scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))}
-            thread={thread}
-            selected={
-              routeThreadKey === scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))
-            }
-            remoteChildren={remoteChildren}
-            onOpen={navigateToThread}
-          >
-            {renderOneThreadRow(thread, "active", { inListSection: true })}
-          </CoordinatorSidebar>
-        ))}
-      </SidebarV2CoordinatorsSection>
-    );
-  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      Hidden while there are none; the New sprint row starts one. */
   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
@@ -5909,7 +5808,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
-  const listFollowsSection = leadSection !== null || coordinatorsSection !== null;
+  const listFollowsSection = leadSection !== null;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5927,12 +5826,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         {/* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode
             Chat's only row is New chat: no search, projects, scope or grouping. */}
         {modePolicy.chat ? (
-          <>
-            <SidebarV2ChatActionRows />
-            {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-            {coordinatorsSection}
-            {/* fork:end fork-coordinator-threads */}
-          </>
+          <SidebarV2ChatActionRows />
         ) : (
           <>
             {/* fork:end fork-chat-mode */}
@@ -5956,9 +5850,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
             {leadSection}
             {/* fork:end fork-sprints */}
-            {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-            {coordinatorsSection}
-            {/* fork:end fork-coordinator-threads */}
             {!hasGroupingHeaders ? (
               <SidebarV2ProjectScopeRow
                 followsSection={listFollowsSection}

@@ -17,7 +17,7 @@ import {
   deriveThreadFeedPresentation,
   type ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import { createNo3yThreadRowPlacer, NO3Y_WORK_GROUP } from "./no3yThreadRows";
+import { createNo3yThreadRowPlacer, no3yWorkGroup } from "./no3yThreadRows";
 
 const hostId = ThreadId.make("sprint");
 const environmentId = EnvironmentId.make("env-1");
@@ -137,13 +137,12 @@ function placed(items: ReadonlyArray<OrchestrationV2TurnItem>, live: string | nu
       {
         toolCallVisibility: "showAll",
         revealedMessageId: null,
-        workGroup: NO3Y_WORK_GROUP.sprint,
+        workGroup: no3yWorkGroup,
       },
     ),
     feed,
     latestRun,
     environmentId,
-    "sprint",
   );
   return rows.map((row) => {
     const threadRows =
@@ -273,16 +272,14 @@ describe("placeNo3yThreadRows", () => {
   it("returns the presentation untouched with no launches or reports", () => {
     const feed = feedOf([prompt("run-1", 1), reply("run-1", 2)]);
     const presented = deriveThreadFeedPresentation(feed, null, new Set());
-    expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId, "sprint")).toBe(
-      presented,
-    );
+    expect(createNo3yThreadRowPlacer()(presented, feed, null, environmentId)).toBe(presented);
   });
 
   it("reuses the placed row array across repeated calls with identical inputs", () => {
     const feed = feedOf([prompt("run-1", 1), launch("run-1", 2, "child-a"), reply("run-1", 3)]);
     const presented = deriveThreadFeedPresentation(feed, null, new Set());
     const place = createNo3yThreadRowPlacer();
-    const first = place(presented, feed, null, environmentId, "sprint");
-    expect(place(presented, feed, null, environmentId, "sprint")).toBe(first);
+    const first = place(presented, feed, null, environmentId);
+    expect(place(presented, feed, null, environmentId)).toBe(first);
   });
 });

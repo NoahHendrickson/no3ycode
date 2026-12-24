@@ -105,10 +105,7 @@ import {
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-import type {
-  ForkQuietWakeMode,
-  ForkQuietWakes,
-} from "@t3tools/client-runtime/fork-quiet-transcript";
+import type { ForkQuietWakes } from "@t3tools/client-runtime/fork-quiet-transcript";
 import { quietWakesOf } from "~/custom/bots/quietBotWakes";
 /* fork:end fork-bots */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
@@ -123,7 +120,6 @@ import {
   placeThreadRowsUnderReplies,
   runsStoppedAtWork,
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
-import type { ForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
 import {
@@ -1986,7 +1982,6 @@ function timelineRowEntries(
     | "pendingApprovalRequestIds"
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
     | "forkQuietWakes"
-    | "forkHost"
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     | "forkLiveReplyHold"
@@ -2061,7 +2056,7 @@ function forkQuietWakesOf(
     MessagesTimelineRowsInput,
     | "timelineEntries"
     | "forkQuietWakes"
-    | "forkHost"
+    | "forkHosted"
     | "latestRun"
     | "runningRunId"
     | "revealedMessageId"
@@ -2071,7 +2066,7 @@ function forkQuietWakesOf(
     unsettledRunId: deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
     failedRunIds: () => failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
     revealedMessageId: input.revealedMessageId,
-    keepRequestReports: input.forkHost != null,
+    keepRequestReports: input.forkHosted === true,
   });
 }
 /* fork:end fork-bots */
@@ -2159,12 +2154,11 @@ export function deriveMessagesTimelineRows(
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
-    /** Whose quiet wakes stay out of the shown rows, a bot's or a coordinator's (null: none);
-        each mode's policy is in client-runtime forkQuietTranscript. */
-    forkQuietWakes?: ForkQuietWakeMode | null;
-    /** The sprint or coordinator hosting the timeline: it keeps a question or approval report,
-        where it answers its threads inline, after the wake's reply. */
-    forkHost?: Pick<ForkThreadHost, "delegatedQuestionOf"> | null;
+    /** Whether quiet wakes stay out of the shown rows, by client-runtime forkQuietTranscript. */
+    forkQuietWakes?: boolean;
+    /** Whether a sprint hosts the timeline: it keeps a question or approval report, where it
+        answers its threads inline, after the wake's reply. */
+    forkHosted?: boolean;
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
     /** Outside Zen, a running turn's replies stay out of the rows until it ends, as Zen's do; the
@@ -2191,8 +2185,7 @@ export function deriveMessagesTimelineRows(
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A running turn's launches leave its steps for one row under the working line, until its reply
      can carry them; a turn that ended without one keeps them there until it settles. */
-  const forkHost = input.forkHost ?? null;
-  const forkHosted = forkHost !== null;
+  const forkHosted = input.forkHosted === true;
   // From every entry: steps the user hides still count as work.
   const forkStoppedAtWork = runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries));
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
@@ -3246,7 +3239,7 @@ export function deriveMessagesTimelineRows(
       unsettledRunId,
       forkStoppedAtWork,
     ),
-    forkHost,
+    forkHosted,
     timelineEntries,
   );
   if (forkLiveLaunches !== null) result.push(forkLiveLaunches);

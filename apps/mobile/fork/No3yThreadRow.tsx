@@ -66,7 +66,6 @@ import {
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { no3yHostRowActivity } from "./no3yHostSheet";
-import { No3yHostThreadRowBody } from "./No3yHostThreadRow";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import { hasNo3yProviderMark, No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
@@ -206,9 +205,9 @@ function OneLineTitle(props: {
 
 interface ThreadRowContent {
   readonly thread: EnvironmentThreadShell;
-  /** `chat`: the Chat tab's one-line card, the provider mark before the title. Both
-      Threads sheet variants use a card's swipes, or a slim row's once settled. */
-  readonly variant: "card" | "slim" | "chat" | "child" | "projectChild";
+  /** `chat`: the Chat tab's one-line card, the provider mark before the title.
+      `projectChild`: a project's child, with a card's swipes, or a slim row's once settled. */
+  readonly variant: "card" | "slim" | "chat" | "projectChild";
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
   readonly selected: boolean;
@@ -321,8 +320,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
   const actionVariant =
-    variant === "slim" ||
-    ((variant === "child" || variant === "projectChild") && thread.settledOverride === "settled")
+    variant === "slim" || (variant === "projectChild" && thread.settledOverride === "settled")
       ? "slim"
       : "card";
   const swipeActions = resolveThreadListV2SwipeActions({
@@ -802,22 +800,6 @@ export function No3yThreadRowButton(
             <OneLineTitle title={thread.title} fontSize={16} color={palette.titleInk} />
             {trailingMarks}
           </>
-        );
-      case "child":
-        return (
-          <No3yHostThreadRowBody
-            thread={thread}
-            statusKind={statusKind}
-            timeLabel={
-              props.snoozed && props.snoozeWakeLabelText !== undefined
-                ? props.snoozeWakeLabelText
-                : props.timeLabel
-            }
-            pinned={props.pinned}
-            pr={props.pr}
-            palette={palette}
-            providerMark={providerMark}
-          />
         );
       case "projectChild":
       case "card": {

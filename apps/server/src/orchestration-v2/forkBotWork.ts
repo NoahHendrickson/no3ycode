@@ -17,7 +17,6 @@ import {
 import {
   FORK_BOT_CREW_FILE,
   FORK_BOT_WORK_TAG_PREFIX,
-  isForkCoordinatorThread,
   isForkProjectLead,
   forkBotWorkOwner,
   forkBotWorkTag,
@@ -59,7 +58,7 @@ export function forkApplyMembership(
     ? current.environmentId === owner.environmentId && current.threadId === owner.threadId
     : command.local === true && legacy === owner.threadId;
   if (attached) {
-    if (current || legacy !== null || isForkCoordinatorThread(thread)) return thread;
+    if (current || legacy !== null) return thread;
     return {
       ...thread,
       forkWorkOwner: {

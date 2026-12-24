@@ -61,7 +61,7 @@
  * gap out from under them would have been a side effect rather than a
  * decision. Change `listGap` and every margin above has to be re-derived.
  *
- * Section headers (status sections, Sprints, Coordinators, the Threads row)
+ * Section headers (status sections, Sprints, the Threads row)
  * sit one pitch apart, whether the header is in the list or above it:
  *
  * - status header, above:  `listGap` 2 + `statusHeaderLead` 8     = 10
@@ -119,7 +119,7 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   headerTrail: "mb-0",
   /** What a status section header adds above itself, on top of `listGap`, to reach 10. */
   statusHeaderLead: "mt-2",
-  /** A section header outside the list ul (Sprints, Coordinators, the Threads row), or the
+  /** A section header outside the list ul (Sprints, the Threads row), or the
       list itself, after another section: the same 10 as a status header, with no gap to add to. */
   sectionLead: "mt-2.5",
   /** The first section under the action rows, or the list when nothing is above it. */

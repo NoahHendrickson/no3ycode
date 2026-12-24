@@ -3,12 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
 import { FolderPlusIcon } from "lucide-react";
 
-import {
-  ArrowUpDownIcon,
-  CoordinatorIcon,
-  FolderIcon,
-  SettingsIcon,
-} from "~/custom/icons/lucide-hugeicons";
+import { ArrowUpDownIcon, FolderIcon, SettingsIcon } from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
 import { SidebarV2CardSettingsMenu } from "~/custom/SidebarV2ChromeRows";
@@ -100,30 +95,22 @@ export const States: Story = {
   ),
 };
 
-/** The Projects and Coordinators sections take the same header, led by their icon, with only the
-    Compact cards gear: grouping and the folder add, sort and scope never touch their cards. Hovered. */
+/** The Projects section takes the same header, led by its icon, with only the Compact cards gear:
+    grouping and the folder add, sort and scope never touch its cards. Hovered. */
 export const ListSections: Story = {
   render: (args) => (
-    <Stack gap={1}>
-      {[
-        { label: "Projects", testId: "sprints", icon: FolderIcon },
-        { label: "Coordinators", testId: "coordinators", icon: CoordinatorIcon },
-      ].map((section) => (
-        <Header
-          key={section.label}
-          {...args}
-          section={section}
-          hover
-          renderTrailing={(onMenuOpenChange) => (
-            <SidebarV2CardSettingsMenu
-              compactCards={false}
-              onCompactCardsChange={() => {}}
-              onMenuOpenChange={onMenuOpenChange}
-            />
-          )}
+    <Header
+      {...args}
+      section={{ label: "Projects", testId: "sprints", icon: FolderIcon }}
+      hover
+      renderTrailing={(onMenuOpenChange) => (
+        <SidebarV2CardSettingsMenu
+          compactCards={false}
+          onCompactCardsChange={() => {}}
+          onMenuOpenChange={onMenuOpenChange}
         />
-      ))}
-    </Stack>
+      )}
+    />
   ),
 };
 

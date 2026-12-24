@@ -282,10 +282,9 @@ import {
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 /* fork:end no3y-mobile-redesign */
 /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-import { useNo3yHostFamily, useNo3yHostKind } from "../../../fork/useNo3yThreadHost";
+import { useIsNo3yThreadHost, useNo3yHostFamily } from "../../../fork/useNo3yThreadHost";
 import { No3yThreadRowList } from "../../../fork/No3yThreadHookRow";
-import type { No3yHostKind } from "../../../fork/no3yHostSheet";
-import { createNo3yThreadRowPlacer, NO3Y_WORK_GROUP } from "../../../fork/no3yThreadRows";
+import { createNo3yThreadRowPlacer, no3yWorkGroup } from "../../../fork/no3yThreadRows";
 import { no3yPlacesKey, No3yThreadPlaces, useNo3yFeedHost } from "../../../fork/no3yTimelineCards";
 import { useNo3yAnsweringHold } from "../../../fork/no3yAnsweringHold";
 import { No3yRequestRow } from "../../../fork/No3yThreadRequests";
@@ -3641,7 +3640,7 @@ function useThreadFeedPresentation(
   expandedWorkGroups: Record<string, boolean>,
   revealedMessageId: MessageId | null,
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  no3yHost: No3yHostKind | null,
+  no3yHost: boolean,
   /* fork:end no3y-sprint-transcript-rows */
 ) {
   const [feedCache] = useState(createThreadFeedCache);
@@ -3679,7 +3678,7 @@ function useThreadFeedPresentation(
         revealedMessageId,
         windowsHost,
         // A host's launches and reports draw as thread rows (no3y-sprint-transcript-rows).
-        ...(no3yHost ? { workGroup: NO3Y_WORK_GROUP[no3yHost] } : {}),
+        ...(no3yHost ? { workGroup: no3yWorkGroup } : {}),
       },
       messages,
       locale,
@@ -4728,9 +4727,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   }
   const [appendPendingTurn] = useState(createPendingTurnAppender);
   /* fork:begin fork-quiet-transcript — see .fork/customizations.yaml#fork-quiet-transcript
-     A sprint or coordinator leaves out its quiet wakes and automatic compactions, as on the Mac;
+     A sprint leaves out its quiet wakes and automatic compactions, as on the Mac;
      keyed on what the rules read, so a new latestRun object alone recomputes nothing. */
-  const threadHost = useNo3yHostKind({
+  const threadHost = useIsNo3yThreadHost({
     environmentId: props.environmentId,
     threadId: props.threadId,
   });
@@ -4741,14 +4740,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const no3yFailedRunId = props.latestRun?.status === "failed" ? props.latestRun.runId : null;
   const no3yQuiet = useMemo(
     () =>
-      threadHost === null
-        ? null
-        : no3yQuietFeed(
+      threadHost
+        ? no3yQuietFeed(
             sourceFeed,
-            threadHost,
             { unsettledRunId: no3yUnsettledRunId, failedRunId: no3yFailedRunId },
             revealedMessageId,
-          ),
+          )
+        : null,
     [sourceFeed, threadHost, no3yUnsettledRunId, no3yFailedRunId, revealedMessageId],
   );
   const no3yHostFeed = no3yQuiet?.feed ?? sourceFeed;
@@ -4780,9 +4778,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     : pendingTurnFeed;
   /* fork:end no3y-mobile-redesign */
   /* fork:begin no3y-sprint-transcript-rows — see .fork/customizations.yaml#no3y-sprint-transcript-rows */
-  // A sprint's or coordinator's launches and work reports draw as its threads' rows.
+  // A sprint's launches and work reports draw as its threads' rows.
   // Held under another screen too: without its older threads a card would come apart and back.
-  useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null);
+  useNo3yHostFamily(props.environmentId, props.threadId, threadHost);
   const [placeThreadRows] = useState(createNo3yThreadRowPlacer);
   const no3yFeedHost = useNo3yFeedHost(
     threadHost,
@@ -4792,16 +4790,15 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     props.contentInsetEndAdjustment,
   );
   const presentedFeed = appendGuestPendingMessages(
-    threadHost === null
-      ? no3yPresentedFeed
-      : placeThreadRows(
+    threadHost
+      ? placeThreadRows(
           no3yPresentedFeed,
           no3yHostFeed,
           props.latestRun,
           props.environmentId,
-          threadHost,
           no3yQuiet?.quietRunIds,
-        ),
+        )
+      : no3yPresentedFeed,
     /* fork:end no3y-sprint-transcript-rows */
     guestShare,
     m,

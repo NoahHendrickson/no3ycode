@@ -29,8 +29,8 @@ const report = (id: string, thread: string, requestKind: "question" | null = nul
     report: { key: thread, threadId: ThreadId.make(thread), requestKind },
   }) satisfies ForkQuietWakeRead;
 const work = (id: string) => ({ kind: "other", runId: run(id) }) satisfies ForkQuietWakeRead;
-const shown = (entries: ForkQuietWakeRead[], mode: "bot" | "coordinator" = "bot") => {
-  const { hidden } = forkQuietWakes(entries, same, mode, options);
+const shown = (entries: ForkQuietWakeRead[]) => {
+  const { hidden } = forkQuietWakes(entries, same, options);
   return entries.filter((entry) => !hidden.has(entry));
 };
 
@@ -63,31 +63,15 @@ describe("forkQuietWakes", () => {
       reply("unfinished", FORK_BOT_QUIET_REPLY, false),
       reply("news", "The build is green"),
     ];
-    expect(forkQuietWakes(entries, same, "bot", options).quietRunIds).toEqual(
-      new Set([run("quiet")]),
-    );
+    expect(forkQuietWakes(entries, same, options).quietRunIds).toEqual(new Set([run("quiet")]));
   });
 
   it("keeps a revealed reply's run", () => {
     const entries = [reply("quiet")];
     expect(
-      forkQuietWakes(entries, same, "bot", { ...options, revealedMessageId: "reply-quiet" })
-        .quietRunIds.size,
+      forkQuietWakes(entries, same, { ...options, revealedMessageId: "reply-quiet" }).quietRunIds
+        .size,
     ).toBe(0);
-  });
-
-  it("hides a coordinator's run only when a request report or a child's notice started it", () => {
-    const entries: ForkQuietWakeRead[] = [
-      report("plain", "a"),
-      reply("plain"),
-      report("request", "b", "question"),
-      reply("request"),
-      { kind: "delegated-completion", runId: run("child") },
-      reply("child"),
-    ];
-    expect(forkQuietWakes(entries, same, "coordinator", options).quietRunIds).toEqual(
-      new Set([run("request"), run("child")]),
-    );
   });
 
   it("drops a sprint's run from the report that woke it, keeping each thread's last report", () => {
@@ -109,11 +93,6 @@ describe("forkQuietWakes", () => {
       launch,
       launchReply,
     ]);
-  });
-
-  it("keeps a coordinator's delegated question, which carries the owner's card", () => {
-    const question: ForkQuietWakeRead = { kind: "delegated-question", runId: run("wake") };
-    expect(shown([question, reply("wake")], "coordinator")).toEqual([question]);
   });
 });
 

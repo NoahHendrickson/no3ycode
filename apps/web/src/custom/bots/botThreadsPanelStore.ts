@@ -67,7 +67,7 @@ interface PanelTarget {
 }
 
 /** Where both panels don't fit, the one opened last gets the stage. */
-export function showBotThreadsPanel({ botRef, threadRef, trigger }: PanelTarget): void {
+function showBotThreadsPanel({ botRef, threadRef, trigger }: PanelTarget): void {
   restoreMaximizedRightPanel(threadRef);
   setOpen(scopedThreadKey(botRef), true);
   if (!stageHoldsBothPanels(trigger)) useRightPanelStore.getState().close(threadRef);
@@ -158,7 +158,7 @@ export function clearBotThreadsFilters(botKey: string): void {
   updateBotThreadsView(botKey, { groups: NO_GROUPS, projectIds: NO_PROJECTS });
 }
 
-/** The thread a panel shows in place of its list (a sprint's, a coordinator's), until the owner
+/** The thread a panel shows in place of its list (a sprint's), until the owner
     goes back. By the owner's scoped thread key, for the session. */
 const useBotThreadsChildStore = create<{
   readonly byBotKey: Readonly<Record<string, ScopedThreadRef | null>>;

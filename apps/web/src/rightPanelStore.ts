@@ -105,7 +105,7 @@ export type RightPanelSurface =
     }
   | { id: "subagents"; kind: "subagents" }
   /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list
-     Remember the thread when opened from an embedded child (side chat, sprint/coordinator child);
+     Remember the thread when opened from an embedded child (side chat, sprint child);
      absent for the panel's own thread, keeping id "pull-requests" unchanged. */
   | {
       id: "pull-requests" | `pull-requests:${string}`;

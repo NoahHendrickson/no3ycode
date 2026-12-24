@@ -1,5 +1,5 @@
 /**
- * Which Home sprint and coordinator rows have their thread tree turned down — see
+ * Which Home sprint rows have their thread tree turned down — see
  * `.fork/customizations.yaml#no3y-home-sprint-tree`. Per host, remembered on the device in mobile
  * preferences, as the Snoozed and Settled shelves are.
  */

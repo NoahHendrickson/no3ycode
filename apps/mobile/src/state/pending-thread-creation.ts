@@ -13,9 +13,6 @@ import { deriveThreadTitleFromPrompt } from "../lib/projectThreadStartTurn";
 import { scopedThreadKey } from "../lib/scopedEntities";
 import { appAtomRegistry } from "./atom-registry";
 import type { QueuedThreadMessage } from "./thread-outbox-model";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { no3yCreationMessageId } from "../../fork/no3yCoordinatorDelivery";
-/* fork:end fork-coordinator-threads */
 
 export type PendingThreadCreationOutcome =
   | { readonly kind: "delivered"; readonly message: QueuedThreadMessage }
@@ -86,9 +83,7 @@ export function resolvePendingThreadCreation(input: {
     detail !== null &&
     latestRun !== undefined &&
     !isPendingThreadCreationVisible({
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      creationMessageId: no3yCreationMessageId(creation.message),
-      /* fork:end fork-coordinator-threads */
+      creationMessageId: creation.message.messageId,
       loadedMessageIds: detail.messages.map((message) => message.id),
     })
   ) {

@@ -27,10 +27,6 @@ describe("fork guard: fork-panel-trimmed-children", () => {
     expect(read("../components/chat/ThreadTimeline.tsx")).toContain(
       "<ForkThreadHostProvider host={forkThreadHost}>",
     );
-    // An embedded coordinator also needs its family to answer questions inline.
-    expect(read("../components/ChatView.tsx")).toContain(
-      "useIsCoordinatorThread(activeThreadRef) ? activeThreadRef : null;",
-    );
   });
 
   it("brings a bot's launched threads into its family read", () => {

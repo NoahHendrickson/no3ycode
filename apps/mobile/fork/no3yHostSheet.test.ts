@@ -9,8 +9,7 @@ import {
   groupNo3yHostThreads,
   hostSectionFolded,
   toggleHostSection,
-  no3yHostKind,
-  no3yHostThreadsRoute,
+  isNo3yThreadHost,
   no3yHostRowActivity,
   NO3Y_HOST_STATUS_FILTERS,
 } from "./no3yHostSheet";
@@ -21,7 +20,7 @@ const PROJECT_A = ProjectId.make("project-a");
 const PROJECT_B = ProjectId.make("project-b");
 const NOW = "2026-11-29T12:00:00.000Z";
 const SPRINT = { environmentId: ENV_ID, threadId: ThreadId.make("sprint") };
-const COORDINATOR = { environmentId: ENV_ID, threadId: ThreadId.make("coordinator") };
+const OTHER_SPRINT = { environmentId: ENV_ID, threadId: ThreadId.make("other-sprint") };
 
 function makeThread(
   id: string,
@@ -49,8 +48,8 @@ const sprintWork = (id: string, overrides: Partial<EnvironmentThreadShell> = {})
 const delegated = (id: string, overrides: Partial<EnvironmentThreadShell> = {}) =>
   makeThread(id, {
     lineage: {
-      rootThreadId: ThreadId.make("coordinator"),
-      parentThreadId: ThreadId.make("coordinator"),
+      rootThreadId: SPRINT.threadId,
+      parentThreadId: SPRINT.threadId,
       relationshipToParent: "subagent",
     },
     ...overrides,
@@ -92,38 +91,27 @@ describe("hostSectionFolded", () => {
     const restored = toggleHostSection(saved, SPRINT, "settled");
     expect(hostSectionFolded(restored, SPRINT, "idle")).toBe(true);
     expect(hostSectionFolded(restored, SPRINT, "settled")).toBe(false);
-    expect(hostSectionFolded(restored, COORDINATOR, "idle")).toBe(false);
+    expect(hostSectionFolded(restored, OTHER_SPRINT, "idle")).toBe(false);
     expect(hostSectionFolded(restored, { ...SPRINT, environmentId: OTHER_ENV }, "idle")).toBe(
       false,
     );
   });
 });
 
-describe("no3yHostKind", () => {
-  it("routes projects to a page and coordinators to their sheet", () => {
-    expect(no3yHostThreadsRoute("sprint")).toBe("No3yProjectThreads");
-    expect(no3yHostThreadsRoute("coordinator")).toBe("No3yHostThreads");
+describe("isNo3yThreadHost", () => {
+  it("is a project's thread, unless it is archived", () => {
+    const archived = { archivedAt: "2026-11-29T11:00:00.000Z" };
+    expect(isNo3yThreadHost(makeThread("s", {}, ["sprint", "bot"]))).toBe(true);
+    expect(isNo3yThreadHost(makeThread("s", archived, ["sprint", "bot"]))).toBe(false);
+    expect(isNo3yThreadHost(makeThread("p", {}, ["bot"]))).toBe(false);
+    expect(isNo3yThreadHost(makeThread("t"))).toBe(false);
   });
 
-  it("keeps a coordinating member under its lead and its delegates under the member", () => {
-    const member = makeThread("coordinator", {}, ["bot-work:sprint", "coordinator"]);
-    const threads = [member, delegated("task")];
-    expect(no3yHostKind(member)).toBe("coordinator");
-    expect(groupKeys(threads)).toEqual([["idle", ["coordinator"]]]);
-    expect(groupKeys(threads, COORDINATOR)).toEqual([["idle", ["task"]]]);
-  });
-
-  it("reads a sprint, a coordinator, and nothing for a `bot`-only or a plain thread", () => {
-    expect(no3yHostKind(makeThread("s", {}, ["sprint", "bot"]))).toBe("sprint");
-    expect(no3yHostKind(makeThread("c", {}, ["coordinator"]))).toBe("coordinator");
-    expect(no3yHostKind(makeThread("p", {}, ["bot"]))).toBeNull();
-    expect(no3yHostKind(makeThread("t"))).toBeNull();
-    expect(
-      no3yHostKind(makeThread("c", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["coordinator"])),
-    ).toBeNull();
-    expect(
-      no3yHostKind(makeThread("s", { archivedAt: "2026-11-29T11:00:00.000Z" }, ["sprint", "bot"])),
-    ).toBeNull();
+  it("reads a thread that was a coordinator as an ordinary one, in a project or not", () => {
+    const member = makeThread("old", {}, ["bot-work:sprint", "coordinator"]);
+    expect(isNo3yThreadHost(makeThread("old", {}, ["coordinator"]))).toBe(false);
+    expect(isNo3yThreadHost(member)).toBe(false);
+    expect(groupKeys([member])).toEqual([["idle", ["old"]]]);
   });
 });
 
@@ -213,10 +201,10 @@ describe("groupNo3yHostThreads", () => {
     expect(groupKeys([own, otherBot, archived, elsewhere, plain])).toEqual([["idle", ["own"]]]);
   });
 
-  it("lists a coordinator's live and idle delegated children", () => {
+  it("lists the host's live and idle delegated children", () => {
     const live = delegated("live", running);
     const idle = delegated("idle");
-    expect(groupKeys([idle, live], COORDINATOR)).toEqual([
+    expect(groupKeys([idle, live])).toEqual([
       ["working", ["live"]],
       ["idle", ["idle"]],
     ]);

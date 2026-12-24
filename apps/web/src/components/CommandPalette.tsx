@@ -1,6 +1,3 @@
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { openSubagentsPanel } from "~/custom/coordinator/subagentsPanel";
-/* fork:end fork-coordinator-threads */
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -1862,9 +1859,7 @@ function OpenCommandPaletteDialog(props: {
       disabled: !hasSubagents,
       icon: <BotIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        openSubagentsPanel(threadRef);
-        /* fork:end fork-coordinator-threads */
+        useRightPanelStore.getState().open(threadRef, "subagents");
       },
     });
   }

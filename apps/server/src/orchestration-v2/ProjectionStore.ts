@@ -181,10 +181,7 @@ import {
 } from "./forkOpenNextSteps.ts";
 /* fork:end fork-next-steps */
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
-import {
-  FORK_COORDINATOR_TAG,
-  FORK_DELEGATED_TASK_THREAD_PREFIX,
-} from "@t3tools/shared/forkBotTags";
+import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
 /* fork:begin fork-panel-trimmed-children — see .fork/customizations.yaml#fork-panel-trimmed-children */
 import { forkBotWorkTag } from "@t3tools/shared/forkBotTags";
@@ -311,7 +308,7 @@ export type ProjectionSettlementCandidate = Pick<
     /** Latest user or MCP agent message; automatic server and provider wakes are excluded. */
     readonly latestResumingMessageAt: DateTime.Utc | null;
     /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
-    /** A subagent sharing its parent's work (not a coordinator's delegate): it waits for the parent and settles with it. */
+    /** A subagent sharing its parent's work (not a delegate in its own checkout): it waits for the parent and settles with it. */
     readonly settlesWithParent: boolean;
     /* fork:end fork-own-checkout-child-settlement */
   };
@@ -11664,32 +11661,15 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement
        A subagent settles with its parent unless it is a delegate in its own checkout
-       (isForkOwnCheckoutDelegate) or a coordinator's delegate (isForkCoordinatorThread parent). */
-    const parentIsCoordinator = sql`(
-      EXISTS (
-        SELECT 1 FROM json_each(parent.payload_json, '$.tags') tag
-        WHERE tag.value = ${FORK_COORDINATOR_TAG}
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM json_each(parent.payload_json, '$.tags') tag
-        WHERE tag.value = ${FORK_BOT_THREAD_TAG}
-      )
-      AND json_extract(parent.payload_json, '$.delegatedFrom') IS NULL
-      AND json_extract(parent.payload_json, '$.lineage.relationshipToParent') IS NOT 'subagent'
-      AND json_extract(parent.payload_json, '$.lineage.sideChat') IS NOT 1
-      AND json_extract(parent.payload_json, '$.lineage.workflowStep') IS NOT 1
-    )`;
+       (isForkOwnCheckoutDelegate). */
     const settlesWithParent = sql`(
       json_extract(t.payload_json, '$.lineage.relationshipToParent') IS 'subagent'
       AND (
         parent.thread_id IS NULL
         OR substr(t.thread_id, 1, ${FORK_DELEGATED_TASK_THREAD_PREFIX.length})
           IS NOT ${FORK_DELEGATED_TASK_THREAD_PREFIX}
-        OR (
-          json_extract(parent.payload_json, '$.worktreePath')
-            IS json_extract(t.payload_json, '$.worktreePath')
-          AND NOT ${parentIsCoordinator}
-        )
+        OR json_extract(parent.payload_json, '$.worktreePath')
+          IS json_extract(t.payload_json, '$.worktreePath')
       )
     )`;
     /* fork:end fork-own-checkout-child-settlement */

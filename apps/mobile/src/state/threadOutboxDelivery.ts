@@ -25,10 +25,6 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
 } from "@t3tools/contracts";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
-import { no3yCoordinatorResumes, no3yFirstSend } from "../../fork/no3yCoordinatorDelivery";
-/* fork:end fork-coordinator-threads */
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -585,9 +581,6 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
       rollback = null;
       if (queuedMessage.creation) {
         clearThreadComposerError(threadKey, queuedMessage.messageId);
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        if (queuedMessage.coordinator === true) setNo3yCoordinatorDraft(draftKey, true);
-        /* fork:end fork-coordinator-threads */
         recordPendingThreadCreationOutcome({
           kind: "failed",
           message: queuedMessage,
@@ -818,10 +811,6 @@ export function createThreadOutboxDelivery(): {
     MessageId,
     { readonly revision: number; readonly workspace: QueuedThreadCreation }
   >();
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  // Each queued message's revision when delivery first saw it, to tell an edit made since.
-  const firstSeenRevisions = new Map<MessageId, number>();
-  /* fork:end fork-coordinator-threads */
   // Targets the shell may have left out hold their thread family until they leave the queue, so
   // the row stays readable through dispatch.
   const familyMounts = new Map<MessageId, () => void>();
@@ -1092,10 +1081,6 @@ export function createThreadOutboxDelivery(): {
     queuedMessage: QueuedThreadMessage,
     creation: QueuedThreadCreation,
     projectCwd: string,
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    // The task's thread, when the pass that decided to send found it: a coordinator's rules made it.
-    existingThread: EnvironmentThreadShell | undefined,
-    /* fork:end fork-coordinator-threads */
   ) {
     const hasAccess = () =>
       readEnvironmentScope(queuedMessage.environmentId, AuthOrchestrationOperateScope);
@@ -1181,13 +1166,7 @@ export function createThreadOutboxDelivery(): {
     const launched = launchedCreations.get(persistedMessage.messageId);
     if (launched?.revision === deliveryRevision) {
       workspace = launched.workspace;
-    } else if (
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-         A thread that exists has its workspace: only the step that creates it takes one. */
-      existingThread === undefined &&
-      /* fork:end fork-coordinator-threads */
-      creation.pullRequestReference
-    ) {
+    } else if (creation.pullRequestReference) {
       const checkout = yield* deliveryCommand(gitEnvironment.preparePullRequestThread, {
         environmentId: queuedMessage.environmentId,
         input: { cwd: projectCwd, reference: creation.pullRequestReference, mode: "worktree" },
@@ -1234,9 +1213,7 @@ export function createThreadOutboxDelivery(): {
       };
     }
     launchedCreations.set(persistedMessage.messageId, { revision: deliveryRevision, workspace });
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    const launch = {
-      /* fork:end fork-coordinator-threads */
+    const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
       environmentId: queuedMessage.environmentId,
       input: buildProjectThreadStartTurnInput({
         projectId: creation.projectId,
@@ -1271,45 +1248,14 @@ export function createThreadOutboxDelivery(): {
           ? {}
           : { worktreeRepositories: workspace.repositories }),
       }),
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    };
-    // A coordinator's rules and tag go first (fork/no3yCoordinatorDelivery). Once the rules have
-    // created the thread, a rejected step hands the task to that thread, never to a new draft.
-    const resumes = queuedMessage.coordinator === true && existingThread !== undefined;
-    const { prelude, send } = no3yFirstSend(queuedMessage, launch, resumes);
-    let threadCreated = resumes;
-    const handBack = (reason: string) =>
-      threadCreated
-        ? Effect.sync(() =>
-            setThreadComposerError(
-              scopedThreadKey(queuedMessage.environmentId, queuedMessage.threadId),
-              reason,
-              queuedMessage.messageId,
-            ),
-          ).pipe(Effect.andThen(recoverEditedCreationAfterDelivery(persistedMessage)))
-        : restoreQueuedMessage(persistedMessage, reason);
-    for (const step of prelude) {
-      if (!hasAccess()) return;
-      const result: AtomCommandResult<unknown, unknown> = yield* step._tag === "tag"
-        ? deliveryCommand(threadEnvironment.setTag, step.command)
-        : deliveryCommand(threadEnvironment.startTurn, step.command);
-      if (AsyncResult.isFailure(result) && !hasAccess()) return;
-      const stepFailure = reportCommandFailure(queuedMessage, result, "start-turn");
-      if (stepFailure?.action === "retry") return yield* retryDelivery;
-      if (stepFailure?.action === "restore") return yield* handBack(stepFailure.message);
-      threadCreated = true;
-    }
-    const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, send);
-    /* fork:end fork-coordinator-threads */
+    });
     if (AsyncResult.isFailure(deliveryResult) && !hasAccess()) return;
     const failure = reportCommandFailure(queuedMessage, deliveryResult, "start-turn");
     if (failure?.action === "retry") {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      return yield* handBack(failure.message);
-      /* fork:end fork-coordinator-threads */
+      return yield* restoreQueuedMessage(persistedMessage, failure.message);
     }
     recordPendingThreadCreationOutcome({ kind: "delivered", message: persistedMessage });
     const outcome = yield* completeQueuedMessageDelivery(
@@ -1423,19 +1369,9 @@ export function createThreadOutboxDelivery(): {
         );
       }
     }
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-       Upstream: `resendLaunch` is the recorded launch alone. A coordinator whose rules made its
-       thread resumes too (fork/no3yCoordinatorDelivery), judged on the thread as each pass finds it. */
-    const resendsLaunch = (found: EnvironmentThreadShell | undefined): boolean =>
+    const resendLaunch =
       creation !== undefined &&
-      (launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId) ||
-        (found !== undefined &&
-          no3yCoordinatorResumes(nextQueuedMessage, found, {
-            launchRecorded: launchedCreations.has(messageId),
-            edited: firstSeenRevisions.get(messageId) !== threadOutboxRevision(messageId),
-          })));
-    const resendLaunch = resendsLaunch(thread);
-    /* fork:end fork-coordinator-threads */
+      launchedCreations.get(messageId)?.revision === threadOutboxRevision(messageId);
     const deliveryAction = resolveThreadOutboxDeliveryAction({
       isCreation: creation !== undefined,
       // A resend goes through the same gates as the first launch.
@@ -1528,10 +1464,7 @@ export function createThreadOutboxDelivery(): {
         );
         const liveDeliveryAction = resolveThreadOutboxDeliveryAction({
           isCreation: creation !== undefined,
-          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-             Upstream: `!resendLaunch`. */
-          threadExists: liveThread !== undefined && !resendsLaunch(liveThread),
-          /* fork:end fork-coordinator-threads */
+          threadExists: liveThread !== undefined && !resendLaunch,
           shellStatus,
           environmentConnected: environment?.connectionState === "connected",
         });
@@ -1554,18 +1487,7 @@ export function createThreadOutboxDelivery(): {
       }
       if (creation !== undefined) {
         return yield* creationProjectCwd !== null
-          ? sendQueuedCreation(
-              nextQueuedMessage,
-              creation,
-              creationProjectCwd,
-              /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-                 Read with the check above, no yield between, so both act on one fact. */
-              findThread(
-                appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
-                nextQueuedMessage,
-              ),
-              /* fork:end fork-coordinator-threads */
-            )
+          ? sendQueuedCreation(nextQueuedMessage, creation, creationProjectCwd)
           : removeQueuedMessage("[thread-outbox] dropped pending task for a missing project");
       }
       return yield* thread !== undefined
@@ -1660,16 +1582,6 @@ export function createThreadOutboxDelivery(): {
     for (const messageId of launchedCreations.keys()) {
       if (!queuedMessageIds.has(messageId)) launchedCreations.delete(messageId);
     }
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    for (const messageId of firstSeenRevisions.keys()) {
-      if (!queuedMessageIds.has(messageId)) firstSeenRevisions.delete(messageId);
-    }
-    for (const messageId of queuedMessageIds) {
-      if (!firstSeenRevisions.has(messageId)) {
-        firstSeenRevisions.set(messageId, threadOutboxRevision(messageId));
-      }
-    }
-    /* fork:end fork-coordinator-threads */
     for (const [messageId, release] of familyMounts) {
       if (!queuedMessageIds.has(messageId)) {
         release();

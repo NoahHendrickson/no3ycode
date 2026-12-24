@@ -1,7 +1,7 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /**
  * A thread row's hover actions and its pinned glyph, as the sidebar's card draws them and a
- * sprint's or coordinator's thread card draws them too — see
+ * sprint's thread card draws them too — see
  * `.fork/customizations.yaml#sidebar-v2-row-action-hit-area` and `#fork-sprints`.
  */
 import type {

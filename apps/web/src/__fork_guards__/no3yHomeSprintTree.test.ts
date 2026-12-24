@@ -2,7 +2,7 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#no3y-home-sprint-tree`.
  *
- * Projects have flat thread previews. Coordinators retain their tree and PR summary.
+ * Projects have flat thread previews.
  */
 
 import * as NodeFS from "node:fs";
@@ -16,31 +16,27 @@ const read = (path: string) =>
   );
 
 describe("no3y-home-sprint-tree", () => {
-  it("builds project previews and coordinator branches from child shells", () => {
+  it("builds project previews from child shells", () => {
     const grouping = read("fork/mobileStatusGrouping.ts");
     expect(grouping).toContain("no3yHostChildren(");
-    expect(grouping).toContain("sprintPullRequests(input.threads");
-    expect(read("fork/no3yHostThreads.ts")).toContain("const BRANCH_LIMIT = 2;");
+    expect(read("fork/no3yHostThreads.ts")).toContain(".slice(0, PROJECT_PREVIEW_LIMIT)");
   });
 
   it("uses the project child row for previews while retaining the project status", () => {
     const row = read("fork/No3yHostSections.tsx");
     expect(row).toMatch(
-      /<No3yThreadRowButton\s+variant="projectChild"\s+thread=\{branch.thread\}/u,
+      /<No3yThreadRowButton\s+key=\{key\}\s+variant="projectChild"\s+thread=\{branch.thread\}/u,
     );
     expect(row).toContain("liftedHostStatus(props.item)");
   });
 
-  it("retains the coordinator tree, chevron and host-specific Threads links", () => {
+  it("folds a project's previews and links to its Threads page", () => {
     const row = read("fork/No3yHostSections.tsx");
-    for (const piece of ["<TreeLine", "<BranchRow", "<TreeChevron", "pullRequestRowChip("]) {
-      expect(row, piece).toContain(piece);
-    }
+    expect(row).toContain("<TreeChevron");
     expect(row).toContain('"Collapse threads"');
     const list = read("fork/No3yThreadsListView.tsx");
     expect(list).toContain("useNo3yCollapsedHostTrees()");
-    expect(list).toContain("no3yHostKind(host)");
-    expect(list).toContain("StackActions.push(no3yHostThreadsRoute(");
+    expect(list).toContain('StackActions.push("No3yProjectThreads"');
   });
 
   it("keeps the turned-down hosts in device preferences", () => {

@@ -4,6 +4,7 @@
  * half-height usage sheet; the ring shows what is left of the limit that interrupts first.
  */
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
 import GitPullRequestIcon from "@hugeicons/core-free-icons/GitPullRequestIcon";
 import MessagesSquareIcon from "@hugeicons/core-free-icons/MessagesSquareIcon";
@@ -45,10 +46,8 @@ import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
-import { useNo3yCoordinatorMenuItem } from "./no3yCoordinator";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
-import { NO3Y_HOST_ICONS, no3yHostThreadsRoute, type No3yHostKind } from "./no3yHostSheet";
 import { useNo3yThreadHost } from "./useNo3yThreadHost";
 
 /** Opens the half-height usage sheet (fork/No3yUsageSheet.tsx), a thread's provider first. */
@@ -288,10 +287,9 @@ export interface No3yThreadBar {
   /** That limit's window, "5h" or "7d", for its accessibility label. */
   readonly windowLabel: string | null;
   readonly openUsage: () => void;
-  /** A sprint or coordinator (fork no3y-sprint-threads-sheet): its glyph before the title, and
+  /** A project (fork no3y-sprint-threads-sheet): its glyph before the title, and
       the Threads button with how many of its threads need the owner. Null for other threads. */
   readonly host: {
-    readonly kind: No3yHostKind;
     readonly needsYou: number;
     readonly openThreads: () => void;
   } | null;
@@ -321,7 +319,6 @@ export function useNo3yThreadBar(
   const openUsageSheet = useOpenUsage();
   const navigation = useNavigation();
   const host = useNo3yThreadHost(enabled ? input : undefined);
-  const coordinatorItem = useNo3yCoordinatorMenuItem(enabled ? input : undefined);
   if (!enabled || input === undefined) return undefined;
   const hostRef = { environmentId: String(input.environmentId), threadId: String(input.threadId) };
   const info = [
@@ -356,7 +353,6 @@ export function useNo3yThreadBar(
       ...(input.openFiles
         ? [{ id: "files", title: "Files", icon: "folder", onPress: input.openFiles }]
         : []),
-      ...(coordinatorItem === null ? [] : [coordinatorItem]),
     ],
   };
   return {
@@ -370,7 +366,7 @@ export function useNo3yThreadBar(
         : {
             ...host,
             openThreads: () =>
-              navigation.dispatch(StackActions.push(no3yHostThreadsRoute(host.kind), hostRef)),
+              navigation.dispatch(StackActions.push("No3yProjectThreads", hostRef)),
           },
   };
 }
@@ -512,7 +508,7 @@ export function No3yThreadHeader(props: {
             >
               <No3yGlassLayer radius={BUBBLE / 2} />
               {host === null ? null : (
-                <HugeIcon icon={NO3Y_HOST_ICONS[host.kind]} size={18} color={palette.foreground} />
+                <HugeIcon icon={Folder01Icon} size={18} color={palette.foreground} />
               )}
               <Text
                 accessibilityRole="header"

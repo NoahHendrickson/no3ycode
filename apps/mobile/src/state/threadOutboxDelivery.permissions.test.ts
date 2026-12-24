@@ -7,11 +7,6 @@ import {
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
-import { COORDINATOR_START_BEFORE_TASK_MESSAGE } from "@t3tools/client-runtime/fork-coordinator-threads";
-import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
-import { no3yCoordinatorResumes } from "../../fork/no3yCoordinatorDelivery";
-import { isNo3yCoordinatorDraft, setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
-import { restoredNewTaskDraftKey } from "./new-task-draft-key";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
 import { AsyncResult, type Atom } from "effect/reactivity";
@@ -28,7 +23,6 @@ const state = vi.hoisted(() => ({
     readonly dispose: () => void;
   } | null,
   start: vi.fn(),
-  tag: vi.fn(),
   metadata: vi.fn(),
   runtime: vi.fn(),
   interaction: vi.fn(),
@@ -114,7 +108,6 @@ vi.mock("./threads", async () => {
   return {
     threadEnvironment: {
       startTurn: state.command(Effect, state.start),
-      setTag: state.command(Effect, state.tag),
       updateMetadata: state.command(Effect, state.metadata),
       setRuntimeMode: state.command(Effect, state.runtime),
       setInteractionMode: state.command(Effect, state.interaction),
@@ -189,7 +182,6 @@ vi.mock("./use-composer-drafts", async () => {
 
 import { usePendingTaskListActions } from "../features/home/usePendingTaskListActions";
 import { appAtomRegistry } from "./atom-registry";
-import * as composerDrafts from "./use-composer-drafts";
 import { buildPendingNewTasks } from "./pending-new-tasks-model";
 import { pendingThreadCreationOutcomesAtom } from "./pending-thread-creation";
 import { environmentSession } from "./session";
@@ -282,7 +274,6 @@ beforeEach(() => {
   appAtomRegistry.set(pendingThreadCreationOutcomesAtom, {});
   for (const command of [
     state.start,
-    state.tag,
     state.metadata,
     state.runtime,
     state.interaction,
@@ -588,240 +579,6 @@ describe("compaction before a queued send", () => {
       expect.objectContaining({ commandId: "command", dispatchMode: "queue" }),
     ]);
     expect(remaining()).toEqual([]);
-  });
-});
-
-describe("coordinator first send", () => {
-  const queuedCoordinator = () =>
-    message({
-      threadId: ThreadId.make("new-thread"),
-      text: "Fix the flaky test",
-      modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
-      coordinator: true,
-      creation: {
-        projectId: ProjectId.make("project"),
-        projectCwd: "/repo",
-        workspaceMode: "local",
-        branch: null,
-        worktreePath: null,
-      },
-    });
-  // Command ids in the order delivery ran the turn starts and the tag.
-  const order: string[] = [];
-  beforeEach(() => {
-    order.length = 0;
-    state.start.mockImplementation(async ({ input }) => {
-      order.push(input.commandId);
-      return AsyncResult.success({});
-    });
-    state.tag.mockImplementation(async ({ input }) => {
-      order.push(input.commandId);
-      return AsyncResult.success({});
-    });
-  });
-
-  it("creates the thread with the rules, tags it, then queues the task behind them", async () => {
-    setOperateGrant("secondary", true);
-    await state.manager.enqueue(queuedCoordinator());
-    await runDrain();
-
-    expect(order).toEqual(["command:coordinator-rules", "command:coordinator-tag", "command"]);
-    const [rules, task] = state.start.mock.calls.map(([call]) => call.input);
-    expect(rules).toMatchObject({
-      threadId: "new-thread",
-      message: {
-        messageId: "message:coordinator-rules",
-        text: COORDINATOR_START_BEFORE_TASK_MESSAGE,
-        attachments: [],
-      },
-      // Just before the task, so the rules always list first.
-      createdAt: "2026-09-04T23:59:59.999Z",
-    });
-    expect(rules.bootstrap.createThread.title).toBe("Fix the flaky test");
-    expect(rules.titleSeed).toBeUndefined();
-    expect(task).toMatchObject({
-      threadId: "new-thread",
-      message: { messageId: "message", text: "Fix the flaky test" },
-      titleSeed: "Fix the flaky test",
-      dispatchMode: "queue",
-      createdAt: "2026-09-05T00:00:00.000Z",
-    });
-    expect(task.bootstrap).toBeUndefined();
-    expect(state.tag).toHaveBeenCalledWith({
-      environmentId: "secondary",
-      input: {
-        commandId: "command:coordinator-tag",
-        threadId: "new-thread",
-        tag: FORK_COORDINATOR_TAG,
-        tagged: true,
-      },
-    });
-    expect(remaining()).toEqual([]);
-  });
-
-  it("holds the task when the tag fails, then resends each step under its own command id", async () => {
-    setOperateGrant("secondary", true);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    state.cleanups.push(() => vi.useRealTimers());
-    const queued = queuedCoordinator();
-    await state.manager.enqueue(queued);
-    state.tag.mockImplementationOnce(async ({ input }) => {
-      order.push(input.commandId);
-      return AsyncResult.failure(Cause.fail(new Error("Socket is not connected")));
-    });
-    await runDrain();
-    expect(order).toEqual(["command:coordinator-rules", "command:coordinator-tag"]);
-    expect(remaining()).toEqual([queued]);
-
-    const settled = Promise.withResolvers<void>();
-    const release = appAtomRegistry.subscribe(dispatchingQueuedMessageIdsAtom, (ids) => {
-      if (Object.keys(ids).length === 0) settled.resolve();
-    });
-    vi.advanceTimersByTime(threadOutboxRetryDelayMs(1));
-    await settled.promise.finally(release);
-    // The server replays the rules it already took by their command id.
-    expect(order).toEqual([
-      "command:coordinator-rules",
-      "command:coordinator-tag",
-      "command:coordinator-rules",
-      "command:coordinator-tag",
-      "command",
-    ]);
-    expect(remaining()).toEqual([]);
-  });
-
-  it("hands a task rejected before its thread exists back to a draft with the switch on", async () => {
-    setOperateGrant("secondary", true);
-    state.cleanups.push(() => setNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"), false));
-    vi.mocked(composerDrafts.waitForComposerDraftsLoaded).mockResolvedValueOnce(undefined);
-    await state.manager.enqueue(queuedCoordinator());
-    state.start.mockImplementationOnce(async ({ input }) => {
-      order.push(input.commandId);
-      return AsyncResult.failure(Cause.fail(new Error("Project not found")));
-    });
-    await runDrain();
-    expect(order).toEqual(["command:coordinator-rules"]);
-    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
-      restoredNewTaskDraftKey("message"),
-      expect.objectContaining({ text: "Fix the flaky test" }),
-    );
-    expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(true);
-    expect(remaining()).toEqual([]);
-  });
-
-  it("hands a task rejected after the rules created its thread to that thread", async () => {
-    setOperateGrant("secondary", true);
-    await state.manager.enqueue(queuedCoordinator());
-    state.tag.mockImplementationOnce(async ({ input }) => {
-      order.push(input.commandId);
-      return AsyncResult.failure(Cause.fail(new Error("Thread not found")));
-    });
-    await runDrain();
-    expect(order).toEqual(["command:coordinator-rules", "command:coordinator-tag"]);
-    // Never a new draft, whose send would make a second thread with the rules again.
-    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
-      "secondary:new-thread",
-      expect.objectContaining({ text: "Fix the flaky test" }),
-    );
-    expect(isNo3yCoordinatorDraft(restoredNewTaskDraftKey("message"))).toBe(false);
-    expect(remaining()).toEqual([]);
-  });
-
-  // A fresh delivery service has no launch record, as after the app was killed and relaunched.
-  const madeThread = (tags: ReadonlyArray<string>) =>
-    appAtomRegistry.set(state.threadShells, [
-      state.thread,
-      { ...state.thread, id: "new-thread", source: { tags } },
-    ]);
-
-  it("resumes a coordinator whose rules made its thread before a restart with the tag, then the edited task", async () => {
-    setOperateGrant("secondary", true);
-    madeThread([]);
-    const queued = queuedCoordinator();
-    const withPullRequest = {
-      ...queued,
-      creation: {
-        ...queued.creation!,
-        pullRequestReference: "https://github.com/acme/repo/pull/1",
-      },
-    };
-    await state.manager.enqueue(withPullRequest);
-    await state.manager.update({ ...withPullRequest, text: "Fix the flaky test, then the lint" });
-    await runDrain();
-    expect(order).toEqual(["command:coordinator-tag", "command"]);
-    // Only the rules take the workspace, so the PR is not checked out again.
-    expect(state.checkout).not.toHaveBeenCalled();
-    expect(state.start.mock.calls[0]?.[0].input).toMatchObject({
-      message: { messageId: "message", text: "Fix the flaky test, then the lint" },
-      dispatchMode: "queue",
-    });
-    expect(composerDrafts.mergeComposerDraftContent).not.toHaveBeenCalledWith(
-      "secondary:new-thread",
-      expect.anything(),
-    );
-    expect(remaining()).toEqual([]);
-  });
-
-  it("resends an unedited task once the thread carries the tag, the tag again with it", async () => {
-    setOperateGrant("secondary", true);
-    madeThread([FORK_COORDINATOR_TAG]);
-    await state.manager.enqueue(queuedCoordinator());
-    await runDrain();
-    expect(order).toEqual(["command:coordinator-tag", "command"]);
-    expect(remaining()).toEqual([]);
-  });
-
-  it("hands back a task edited after the restart once the thread carries the tag", async () => {
-    // Delivery sees the entry before the environment can send, then the owner edits it: the task
-    // may have landed before the restart, and the server would answer the edit with the old turn.
-    madeThread([FORK_COORDINATOR_TAG]);
-    await state.manager.enqueue(queuedCoordinator());
-    startDelivery();
-    await state.manager.update({
-      ...queuedCoordinator(),
-      text: "Fix the flaky test, then the lint",
-    });
-    setOperateGrant("secondary", true);
-    await runDrain();
-    expect(order).toEqual([]);
-    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
-      "secondary:new-thread",
-      expect.objectContaining({ text: "Fix the flaky test, then the lint" }),
-    );
-    expect(remaining()).toEqual([]);
-  });
-
-  it("still hands an ordinary new task whose thread exists back to that thread", async () => {
-    setOperateGrant("secondary", true);
-    madeThread([]);
-    const { coordinator: _coordinator, ...ordinary } = queuedCoordinator();
-    await state.manager.enqueue(ordinary);
-    await runDrain();
-    expect(order).toEqual([]);
-    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
-      "secondary:new-thread",
-      expect.objectContaining({ text: "Fix the flaky test" }),
-    );
-    expect(remaining()).toEqual([]);
-  });
-
-  it("resumes until the thread carries the tag, then only an unedited send a restart cut off", () => {
-    const tagged = { source: { tags: [FORK_COORDINATOR_TAG] } };
-    const untagged = { source: { tags: [] } };
-    const queued = queuedCoordinator();
-    const restarted = { launchRecorded: false, edited: false };
-    for (const launchRecorded of [false, true]) {
-      for (const edited of [false, true]) {
-        expect(no3yCoordinatorResumes(queued, untagged, { launchRecorded, edited })).toBe(true);
-      }
-    }
-    expect(no3yCoordinatorResumes(queued, tagged, restarted)).toBe(true);
-    expect(no3yCoordinatorResumes(queued, tagged, { ...restarted, edited: true })).toBe(false);
-    expect(no3yCoordinatorResumes(queued, tagged, { launchRecorded: true, edited: true })).toBe(
-      false,
-    );
-    const { coordinator: _coordinator, ...ordinary } = queued;
-    expect(no3yCoordinatorResumes(ordinary, untagged, restarted)).toBe(false);
   });
 });
 

@@ -9,7 +9,6 @@ import {
   linkedThreadIds,
 } from "@t3tools/client-runtime/fork-thread-launches";
 import {
-  forkDelegatedQuestionOf,
   forkWorkReportOf,
   forkWorkReportRequestId,
   forkWorkReportThreadId,
@@ -35,7 +34,6 @@ import {
   type ThreadFeedLatestRun,
   threadFeedRunIsUnsettled,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import type { No3yHostKind } from "./no3yHostSheet";
 import { cacheLast } from "./no3yPerfCache";
 
 /** A thread's hooked row: the thread to show, or a report's words when its thread is unknown. */
@@ -112,37 +110,29 @@ function startedLaunch(activity: ThreadFeedActivity) {
   return launch?.threadId == null ? null : { ...launch, threadId: launch.threadId };
 }
 
-function workReport(activity: ThreadFeedActivity, host: No3yHostKind) {
+function workReport(activity: ThreadFeedActivity) {
   const item = activity.projectedItem.item;
-  if (item.type !== "notification") return null;
-  // A coordinator's delegated child reports its question through its own notice.
-  const delegated = host === "coordinator" ? forkDelegatedQuestionOf(item) : null;
-  if (delegated !== null) return delegated;
-  return notificationChildThreadId(item.source) === undefined
+  return item.type === "notification" && notificationChildThreadId(item.source) === undefined
     ? forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source })
     : null;
 }
 
 type WorkGroup = Extract<ThreadFeedEntry, { readonly type: "activity-group" }>;
 
-const workGroupsByHost = {
-  sprint: new WeakMap<WorkGroup, WorkGroup | null>(),
-  coordinator: new WeakMap<WorkGroup, WorkGroup | null>(),
-};
+const workGroups = new WeakMap<WorkGroup, WorkGroup | null>();
 
 /**
  * A host's work group without its started launches and its reports, which draw as their threads'
  * rows and so are no step of the turn's work. One holding the turn's unloaded work stays: it is
- * the only way to load the rest.
+ * the only way to load the rest. The feed display's `workGroup`.
  */
-function no3yWorkGroup(group: WorkGroup, host: No3yHostKind): WorkGroup | null {
-  const workGroups = workGroupsByHost[host];
+export function no3yWorkGroup(group: WorkGroup): WorkGroup | null {
   const cached = workGroups.get(group);
   if (cached !== undefined) return cached;
   const activities = group.activities.filter(
     (activity) =>
       activity.projectedItem.item.deferredWork !== undefined ||
-      (startedLaunch(activity) === null && workReport(activity, host) === null),
+      (startedLaunch(activity) === null && workReport(activity) === null),
   );
   const shown =
     activities.length === 0
@@ -154,18 +144,8 @@ function no3yWorkGroup(group: WorkGroup, host: No3yHostKind): WorkGroup | null {
   return shown;
 }
 
-/** no3yWorkGroup for each host, as the feed display's `workGroup`. */
-export const NO3Y_WORK_GROUP = {
-  sprint: (group: WorkGroup) => no3yWorkGroup(group, "sprint"),
-  coordinator: (group: WorkGroup) => no3yWorkGroup(group, "coordinator"),
-} as const;
-
 /** The started launches and the reports in the feed, in feed order. */
-function readFeed(
-  feed: ReadonlyArray<ThreadFeedEntry>,
-  environmentId: EnvironmentId,
-  host: No3yHostKind,
-) {
+function readFeed(feed: ReadonlyArray<ThreadFeedEntry>, environmentId: EnvironmentId) {
   const launches: Array<Read & { readonly threadId: ThreadId }> = [];
   const reports: ReadReport[] = [];
   const launched = new Set<ThreadId>();
@@ -173,7 +153,7 @@ function readFeed(
     if (entry.type !== "activity-group") continue;
     for (const activity of entry.activities) {
       const item = activity.projectedItem.item;
-      const report = workReport(activity, host);
+      const report = workReport(activity);
       const launch = startedLaunch(activity);
       if (launch !== null) {
         const { threadId } = launch;
@@ -325,10 +305,9 @@ export function createNo3yThreadRowPlacer() {
       feed: ReadonlyArray<ThreadFeedEntry>,
       liveRunId: RunId | null,
       environmentId: EnvironmentId,
-      host: No3yHostKind,
       quietRunIds: ReadonlySet<RunId>,
     ): ReadonlyArray<PresentedRow | No3yHostFeedEntry> => {
-      const { launches, reports, launched } = readFeed(feed, environmentId, host);
+      const { launches, reports, launched } = readFeed(feed, environmentId);
       if (launches.length === 0 && reports.length === 0) return presented;
 
       const replyByRun = new Map<RunId, { readonly index: number; readonly settled: boolean }>();
@@ -514,12 +493,11 @@ export function createNo3yThreadRowPlacer() {
     feed: ReadonlyArray<ThreadFeedEntry>,
     latestRun: ThreadFeedLatestRun | null,
     environmentId: EnvironmentId,
-    host: No3yHostKind,
     quietRunIds: ReadonlySet<RunId> = NO_RUNS,
   ): ReadonlyArray<PresentedRow | No3yHostFeedEntry> => {
     // A turn whose provider turn ended has replied, so its launches show while its run settles.
     const liveRunId =
       threadFeedRunIsUnsettled(latestRun) && latestRun.turnEnded !== true ? latestRun.runId : null;
-    return place(presented, feed, liveRunId, environmentId, host, quietRunIds);
+    return place(presented, feed, liveRunId, environmentId, quietRunIds);
   };
 }

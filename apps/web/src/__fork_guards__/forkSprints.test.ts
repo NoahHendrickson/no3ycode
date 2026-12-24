@@ -12,11 +12,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
-import {
-  FORK_BOT_THREAD_TAG,
-  FORK_BOT_WORK_TAG_PREFIX,
-  FORK_COORDINATOR_TAG,
-} from "@t3tools/shared/forkBotTags";
+import { FORK_BOT_THREAD_TAG, FORK_BOT_WORK_TAG_PREFIX } from "@t3tools/shared/forkBotTags";
 import {
   parseSprintThreadModels,
   withSprintThreadModel,
@@ -30,7 +26,6 @@ import { moveSidebarSprint } from "../custom/sprints/sidebarSprintOrder";
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
 import { isListedSprint } from "../custom/bots/botThreads";
 import { botThreadsPanelBotId } from "../custom/bots/botWork";
-import { listSidebarCoordinators } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { SPRINT_CONTEXT_DIRECTORY } from "@t3tools/client-runtime/fork-sprint-files";
 import {
   SPRINT_PROJECTS_FILE,
@@ -144,11 +139,12 @@ describe("fork guard: fork-sprints", () => {
   it("only converts idle regular threads and keeps reviewed files free of default crew rules", () => {
     const regular = tagged("regular", []).source;
     expect(canDraftSprint(regular)).toBe(true);
+    // The `coordinator` tag of a removed feature: such a thread is a regular one.
+    expect(canDraftSprint(tagged("old-lead", ["coordinator"]).source)).toBe(true);
     for (const blocked of [
       sprint.source,
       sprintWork.source,
       sprintSubagent.source,
-      tagged("coordinator", [FORK_COORDINATOR_TAG]).source,
       { ...regular, status: "running" as const },
       {
         ...regular,
@@ -396,15 +392,59 @@ Ship search
 
   it("keeps a sprint and its work off the thread list, in its Threads panel", () => {
     const mine = makeThreadFixture({ id: "mine" as Thread["id"] });
-    // A coordinator has its own section too, and is never a sprint.
-    const coordinator = tagged("coordinator", [FORK_COORDINATOR_TAG]);
-    const threads = [mine, sprint, sprintWork, coordinator];
+    const threads = [mine, sprint, sprintWork];
     const visible = filterSidebarV2VisibleThreads(threads, null, new Set());
     expect(visible.map((thread) => thread.id)).toEqual(["mine"]);
     expect(listSidebarSprints(threads).map((thread) => thread.id)).toEqual(["sprint"]);
-    expect(listSidebarCoordinators(threads).map((thread) => thread.id)).toEqual(["coordinator"]);
     expect(botThreadsPanelBotId(sprintWork, sprint)).toBe("sprint");
     expect(botThreadsPanelBotId(sprint, null)).toBe("sprint");
+  });
+
+  it("lists a thread still tagged `coordinator`, and what it launched, as ordinary threads", () => {
+    const lead = tagged("old-lead", ["coordinator"]);
+    const launched = makeThreadFixture({ id: "launched" as Thread["id"] });
+    const threads = [lead, launched];
+    const ids = (rows: ReadonlyArray<Thread>) => rows.map((thread) => thread.id);
+    expect(ids(filterSidebarV2VisibleThreads(threads, null, new Set()))).toEqual([
+      "old-lead",
+      "launched",
+    ]);
+    expect(listSidebarSprints(threads)).toEqual([]);
+    expect(botThreadsPanelBotId(lead, null)).toBeNull();
+  });
+
+  it("opens member settings from the row and both chats, and creates from the Threads tab", () => {
+    expect(readSibling("../components/chat/ChatHeader.tsx")).toMatch(
+      /fork:begin fork-project-thread-settings[^\n]*\n\s*\{isServerThread \? <ProjectThreadHeaderSettings threadRef=\{activeThreadRef\} \/>/u,
+    );
+    expect(readSibling("../custom/bots/BotThreadRowActions.tsx")).toContain(
+      "<ProjectThreadSettings thread={thread} row />",
+    );
+    expect(readSibling("../custom/bots/BotThreadsChild.tsx")).toContain(
+      "<ProjectThreadSettings thread={child} />",
+    );
+    const settings = readSibling("../custom/sprints/ProjectThreadSettings.tsx");
+    expect(settings).toContain("<SlidersHorizontalIcon");
+    expect(settings).toContain("<ProjectThreadSettings thread={thread} inChat />");
+    expect(readSibling("../custom/sprints/SprintPanel.tsx")).toContain(
+      "controls={<SprintThreadModel",
+    );
+    const actions = readSibling("../custom/sprints/SprintThreadModel.tsx");
+    expect(actions).toContain("<NewProjectThread");
+    expect(actions).toContain("<PlusIcon");
+    expect(actions).toContain("threadEnvironment.setProjectMembership");
+  });
+
+  it("shows a member beside its project without the project's own panel", () => {
+    expect(readSibling("../custom/sprints/useSprintThreadSplit.tsx")).toContain(
+      "threadParentOf(thread)",
+    );
+    const chat = readSibling("../components/ChatView.tsx");
+    expect(chat).toContain(
+      "const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;",
+    );
+    expect(chat).toContain("botThreadsThreadRef: hideSprintPanel ? null : activeThreadRef");
+    expect(chat).toContain("!hideSprintPanel && forkBotThreadsBot !== null");
   });
 
   it("seeds a reactive sprint whose goal reads back from PLAN.md", () => {
@@ -891,7 +931,6 @@ Ship search
     expect(sidebar).toMatch(/visibleSprints = visibleSectionThreads\(\s*shownSprints,/u);
     expect(sidebar).toMatch(/<SidebarV2SprintList\s+sprints=\{shownSprints\}/u);
     expect(sidebar).toContain("<SidebarV2CardSettingsMenu");
-    expect([...sidebar.matchAll(/renderTrailing=\{renderListSectionSettings\}/gu)]).toHaveLength(1);
     expect(sidebar).toContain("renderTrailing={renderSprintsSectionSettings}");
     expect(sidebar).not.toContain("<NewSprintDialog");
     const rows = readSibling("../custom/SidebarV2ChromeRows.tsx");

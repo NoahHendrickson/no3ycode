@@ -28,9 +28,8 @@ import {
 import type { TimelineEntry } from "~/session-logic";
 
 import { readTimelineEntry } from "../bots/quietBotWakes";
-import { forkReportOfWorkEntry, forkWorkReportOfWorkEntry } from "../forkWorkReports";
+import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
 import { isForkGroupDetail, isForkLiveRow } from "../forkWorkingRowLast";
-import type { ForkThreadHost } from "./forkThreadHost";
 
 const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
 
@@ -454,14 +453,14 @@ export function placeThreadRowsUnderReplies(
     reads first. The live activity row and its open details stay below them. */
 export function placeRowsAtRunEnds(
   rows: MessagesTimelineRow[],
-  host: Pick<ForkThreadHost, "delegatedQuestionOf"> | null,
+  hosted: boolean,
   timelineEntries: ReadonlyArray<TimelineEntry>,
 ): MessagesTimelineRow[] {
   const isCard = (row: MessagesTimelineRow) =>
-    host !== null &&
+    hosted &&
     row.kind === "work" &&
     row.groupedEntries[0] !== undefined &&
-    forkReportOfWorkEntry(row.groupedEntries[0], host)?.requestKind != null;
+    forkWorkReportOfWorkEntry(row.groupedEntries[0])?.requestKind != null;
   const moved = new Set(
     rows.filter(
       (row) => (row.kind === "fork-thread-launch" || isCard(row)) && rowRunId(row) != null,

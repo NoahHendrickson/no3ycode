@@ -93,14 +93,13 @@ export function useNo3yRequestAskedAt(
   );
 }
 
-/** Notes an answer in the sprint's ANSWERS.md, as the Mac does; a coordinator keeps no record. */
+/** Notes an answer in the sprint's ANSWERS.md, as the Mac does. */
 function noteAnswer(
   host: No3yFeedHost,
   thread: EnvironmentThreadShell,
   requestId: RuntimeRequestId,
   answers: ReadonlyArray<ForkRequestAnswer>,
 ) {
-  if (host.kind !== "sprint") return;
   const cwd = appAtomRegistry.get(
     environmentThreadShells.threadShellAtom(scopeThreadRef(host.environmentId, host.threadId)),
   )?.worktreePath;
@@ -142,17 +141,16 @@ export function useNo3yGivenAnswers(
       ),
       (shell) => shell?.worktreePath ?? null,
     ) ?? null;
-  const logCwd = host.kind === "sprint" ? cwd : null;
   const log = useAtomValue(
-    logCwd === null
+    cwd === null
       ? NO_LOG
       : projectEnvironment.readFile({
           environmentId: host.environmentId,
-          input: { cwd: logCwd, relativePath: SPRINT_ANSWERS_FILE, allowMissing: true },
+          input: { cwd, relativePath: SPRINT_ANSWERS_FILE, allowMissing: true },
         }),
   );
   const file = AsyncResult.getOrElse(log, () => null);
-  const loaded = logCwd === null || file !== null || AsyncResult.isFailure(log);
+  const loaded = cwd === null || file !== null || AsyncResult.isFailure(log);
   const logged =
     file === null || file.exists === false
       ? null

@@ -488,10 +488,6 @@
       "types": "./src/forkBotTags.ts",
       "import": "./src/forkBotTags.ts"
     },
-    "./forkCoordinatorGlyph": {
-      "types": "./src/forkCoordinatorGlyph.ts",
-      "import": "./src/forkCoordinatorGlyph.ts"
-    },
     "./forkNo3yMark": {
       "types": "./src/forkNo3yMark.ts",
       "import": "./src/forkNo3yMark.ts"

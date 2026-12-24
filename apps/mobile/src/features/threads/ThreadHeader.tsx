@@ -59,7 +59,7 @@ export function ThreadHeader(props: {
   readonly onOpenFilesInspector: () => void;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   /** The no3y iPhone bar: a usage button, a ⋯ menu holding the subtitle and the bar's items, and
-      a sprint's or coordinator's Threads button. */
+      a sprint's Threads button. */
   readonly no3yThread?: {
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;

@@ -143,7 +143,6 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
       keys,
       delegatedUnderParent,
       undefined,
-      undefined,
       input.pinnedProjectWorkLists,
     ).includes(thread);
   const widensScope =

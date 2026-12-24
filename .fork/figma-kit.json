@@ -236,16 +236,12 @@
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "3d3a5aefbc4f065d",
+    "hash": "58a00ab0f5c28f04",
     "node": null,
-    "reason": "Checked stage header 411:116. It has no Threads or Subagents toggle. The button itself is unchanged."
-  },
-  "apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx": {
-    "hash": "f993d604532ff454",
-    "node": "563:9915"
+    "reason": "Checked stage header 411:116. It has no Threads toggle."
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "66f9cf3106619bfc",
+    "hash": "bea12cbd91b75c4e",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
@@ -262,7 +258,7 @@
     "node": "242:1016"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "d198921f839dec06",
+    "hash": "d2e406bc7ebb7231",
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
@@ -270,7 +266,7 @@
     "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "327b023f4aafe9f2",
+    "hash": "73fc109e1b6cb9d4",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -288,7 +284,7 @@
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "23da88aca6bb7475",
+    "hash": "15e11fba7f805452",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
@@ -301,16 +297,16 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "b01c7412e407fadb",
+    "hash": "4d17d8fd1b57f8d6",
     "node": null,
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "313c249876488ed8",
+    "hash": "6a3f1e4b9d819cde",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "7703e80e69a2b508",
+    "hash": "104b4a36ef3438a8",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -362,7 +358,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "13de91739df7b193",
+    "hash": "414d096a0a9b6a74",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -371,7 +367,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "6df122603f82378b",
+    "hash": "fed8b1d40cca25c9",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -379,12 +375,12 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "e51ebfda7f2273c7",
+    "hash": "17809466c59570bb",
     "node": null,
     "reason": "Fork-only sidebar grid tile and its Tile size menu row; not in the Figma kit yet, and its Cinnabar text needs the Kit bridge"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "efecb23f0bffdf69",
+    "hash": "f93a6a4b77ba3871",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
@@ -392,11 +388,11 @@
     "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "099e4e93d34b23c9",
+    "hash": "d2ccc4debda1c622",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "2cdb34b728dfe03c",
+    "hash": "cefdb51918723ff2",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
@@ -404,9 +400,9 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "1fc62b54b45ba279",
+    "hash": "f079a882448f5feb",
     "node": null,
-    "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no compact two-line coordinator list item or matching sidebar icon."
+    "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no one-line start row."
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
     "hash": "46de98003813e1b9",
@@ -424,7 +420,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "5d1d4ff52ebda18e",
+    "hash": "c2fab1bdd2f0dbef",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -432,7 +428,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "5ab8104ed8218bfd",
+    "hash": "4dfcd04efc77050f",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {
@@ -445,7 +441,7 @@
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "94430ea3179d30c8",
+    "hash": "9c60056f9e705452",
     "node": null,
     "reason": "The kit has no Threads search, filter or sort controls."
   },
@@ -474,7 +470,7 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "917abfad30f0f994",
+    "hash": "c92d6bbdccf0fde2",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {

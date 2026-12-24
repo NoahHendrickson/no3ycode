@@ -2,8 +2,8 @@
 /**
  * Fork sidebar Liquid Glass — see `.fork/customizations.yaml#fork-cool-darker-sidebar-vibrancy`.
  * Mounts AppKit's sidebar glass (`native/sidebar-glass/sidebar_glass.m`) under the docked sidebar
- * and behind Flat Glass new-agent draft cards. A docked stage panel (the sprint and
- * coordinator Threads panel) takes a second sidebar glass at its own frame on macOS 27+.
+ * and behind Flat Glass new-agent draft cards. A docked stage panel (a sprint's
+ * Threads panel) takes a second sidebar glass at its own frame on macOS 27+.
  */
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";

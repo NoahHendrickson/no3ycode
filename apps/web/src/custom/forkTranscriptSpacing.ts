@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
-import { forkReportOfWorkEntry } from "./forkWorkReports";
+import { forkWorkReportOfWorkEntry } from "./forkWorkReports";
 import type { ForkThreadHost } from "./threadLaunchCards/forkThreadHost";
 
 const FORK_TRANSCRIPT_GAP = 24;
@@ -53,7 +53,7 @@ function boxOf(row: MessagesTimelineRow, host: ForkThreadHost | null): Box {
       if (!row.isExpandedToolGroup) {
         // A notification is always alone in its row. A thread's report draws no padding of its own.
         const entry = row.groupedEntries[0];
-        const report = entry === undefined ? null : forkReportOfWorkEntry(entry, host);
+        const report = entry === undefined ? null : forkWorkReportOfWorkEntry(entry);
         return report === null
           ? { spacing: "work", top: 2, bottom: block + 2 }
           : {

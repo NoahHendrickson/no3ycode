@@ -721,7 +721,7 @@ it.live("a thread whose subagents were stopped moves with their task and their w
         branch: "sub/bisect",
         worktreePath: own,
       });
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+      /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
       const [task] = (yield* until(a.orchestrator, threadId, (projection) =>
         ["cancelled", "interrupted"].includes(projection.subagents[0]?.status ?? ""),
       )).subagents;
@@ -734,7 +734,7 @@ it.live("a thread whose subagents were stopped moves with their task and their w
       });
       yield* Queue.offer(releases, undefined);
       const [stopped] = (yield* idle(a.orchestrator, threadId)).subagents;
-      /* fork:end fork-coordinator-threads */
+      /* fork:end fork-own-checkout-child-settlement */
       // The newest result alone exceeds one report chunk. Older reports exhaust both budgets.
       const newest = "結果".repeat(3900) + " NEWEST_RESULT";
       yield* a.sink.write({
