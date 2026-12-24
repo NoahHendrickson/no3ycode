@@ -5681,47 +5681,41 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-sidebar-chrome */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
      The Projects section's own Compact cards and view settings. */
-  const listSectionSettings = (extraItems: ReactNode) =>
-    modePolicy.chat
-      ? undefined
-      : (onMenuOpenChange: (open: boolean) => void) => (
-          <SidebarV2CardSettingsMenu
-            compactCards={listSectionCompactCards}
-            onCompactCardsChange={setListSectionCompactCards}
-            onMenuOpenChange={onMenuOpenChange}
-          >
-            {extraItems}
-          </SidebarV2CardSettingsMenu>
-        );
   /* fork:begin fork-sprints-grid — see .fork/customizations.yaml#fork-sprints-grid */
-  const renderSprintsSectionSettings = listSectionSettings(
-    <>
-      <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />
-      {/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */}
-      {!sprintsGrid && (
-        <OptionCheckboxItem
-          checked={showSprintThreads}
-          onCheckedChange={setShowSprintThreads}
-          testId="sidebar-v2-sprint-threads-toggle"
+  const renderSprintsSectionSettings = modePolicy.chat
+    ? undefined
+    : (onMenuOpenChange: (open: boolean) => void) => (
+        <SidebarV2CardSettingsMenu
+          compactCards={listSectionCompactCards}
+          onCompactCardsChange={setListSectionCompactCards}
+          onMenuOpenChange={onMenuOpenChange}
         >
-          {gt({ context: "sidebar view setting" })`Show threads`}
-        </OptionCheckboxItem>
-      )}
-      {!sprintsGrid && showSprintThreads && (
-        <OptionCheckboxItem
-          checked={showSprintThreadProviders}
-          onCheckedChange={setShowSprintThreadProviders}
-          testId="sidebar-v2-sprint-thread-providers-toggle"
-        >
-          {gt({ context: "sidebar view setting" })`Show provider icons`}
-        </OptionCheckboxItem>
-      )}
-      {/* fork:end fork-sprint-thread-list */}
-      {/* fork:begin fork-project-tile-size — see .fork/customizations.yaml#fork-project-tile-size */}
-      <ProjectTileSizeMenuRow />
-      {/* fork:end fork-project-tile-size */}
-    </>,
-  );
+          <SidebarV2SprintsGridMenuItem checked={sprintsGrid} onCheckedChange={setSprintsGrid} />
+          {/* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */}
+          {!sprintsGrid && (
+            <OptionCheckboxItem
+              checked={showSprintThreads}
+              onCheckedChange={setShowSprintThreads}
+              testId="sidebar-v2-sprint-threads-toggle"
+            >
+              {gt({ context: "sidebar view setting" })`Show threads`}
+            </OptionCheckboxItem>
+          )}
+          {!sprintsGrid && showSprintThreads && (
+            <OptionCheckboxItem
+              checked={showSprintThreadProviders}
+              onCheckedChange={setShowSprintThreadProviders}
+              testId="sidebar-v2-sprint-thread-providers-toggle"
+            >
+              {gt({ context: "sidebar view setting" })`Show provider icons`}
+            </OptionCheckboxItem>
+          )}
+          {/* fork:end fork-sprint-thread-list */}
+          {/* fork:begin fork-project-tile-size — see .fork/customizations.yaml#fork-project-tile-size */}
+          <ProjectTileSizeMenuRow />
+          {/* fork:end fork-project-tile-size */}
+        </SidebarV2CardSettingsMenu>
+      );
   const visibleSprints = visibleSectionThreads(
     shownSprints,
     sprintsSectionCollapsed,

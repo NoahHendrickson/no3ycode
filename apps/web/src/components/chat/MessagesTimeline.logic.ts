@@ -115,7 +115,7 @@ import {
 /* fork:end fork-turn-fold-summary */
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
 import type { ForkQuietWakes } from "@t3tools/client-runtime/fork-quiet-transcript";
-import { quietWakesOf } from "~/custom/bots/quietBotWakes";
+import { NO_QUIET_WAKES, quietWakesOf } from "~/custom/bots/quietBotWakes";
 /* fork:end fork-bots */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import {
@@ -2124,9 +2124,10 @@ function forkQuietWakesOf(
     | "revealedMessageId"
   >,
 ): ForkQuietWakes<TimelineEntry> {
-  return quietWakesOf(input.timelineEntries, input.forkQuietWakes, {
+  if (input.forkQuietWakes !== true) return NO_QUIET_WAKES;
+  return quietWakesOf(input.timelineEntries, {
     unsettledRunId: deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
-    failedRunIds: () => failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
+    failedRunIds: failedTimelineRunIds(input.timelineEntries, input.latestRun ?? null),
     revealedMessageId: input.revealedMessageId,
     keepRequestReports: input.forkHosted === true,
   });

@@ -5,7 +5,7 @@
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
-import { memo, type ComponentProps } from "react";
+import { memo } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -23,7 +23,7 @@ import { useAppearancePreferences } from "../src/features/settings/appearance/Ap
 import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-match";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { No3yHostListItem } from "./mobileStatusGrouping";
-import { liftedHostStatus, type LiftedStatus, type No3yHostSectionKey } from "./no3yHostThreads";
+import { liftedHostStatus, type LiftedStatus } from "./no3yHostThreads";
 import { useNo3yToggleProgress } from "./no3yMotion";
 import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3ySprintTile } from "./No3ySprintTile";
@@ -69,11 +69,14 @@ function TreeChevron(props: {
 }
 
 /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-/** The Projects label: a long press offers Show as grid; the menu guards the tap, so opening it
+/** The Projects header: a long press offers Show as grid; the menu guards the tap, so opening it
     never also folds the section. */
-function ProjectsSectionLabel(
-  props: Omit<ComponentProps<typeof No3ySectionLabel>, "onTouchStart">,
-) {
+export const No3yProjectsSectionHeader = memo(function No3yProjectsSectionHeader(props: {
+  readonly count: number;
+  readonly isFirst: boolean;
+  readonly collapsed: boolean;
+  readonly onToggle: () => void;
+}) {
   const grid = useNo3yProjectsGrid();
   return (
     <Menu
@@ -90,33 +93,19 @@ function ProjectsSectionLabel(
         if (nativeEvent.event === "grid") grid.toggle();
       }}
     >
-      <No3ySectionLabel {...props} />
+      <No3ySectionLabel
+        label="Projects"
+        icon={Folder01Icon}
+        count={props.count}
+        unit="project"
+        isFirst={props.isFirst}
+        collapsed={props.collapsed}
+        onPress={props.onToggle}
+      />
     </Menu>
-  );
-}
-/* fork:end no3y-projects-grid */
-
-export const No3yHostSectionHeader = memo(function No3yHostSectionHeader(props: {
-  readonly section: No3yHostSectionKey;
-  readonly count: number;
-  readonly isFirst: boolean;
-  readonly collapsed: boolean;
-  readonly onToggle: (section: No3yHostSectionKey) => void;
-}) {
-  return (
-    <ProjectsSectionLabel
-      label="Projects"
-      icon={Folder01Icon}
-      count={props.count}
-      unit="project"
-      isFirst={props.isFirst}
-      collapsed={props.collapsed}
-      onPress={() => props.onToggle(props.section)}
-    />
   );
 });
 
-/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
 /** A project's long-press actions, on its row and its grid tile. */
 export const NO3Y_HOST_MENU_ACTIONS = [
   { id: "rename", title: "Rename", image: "square.and.pencil" },

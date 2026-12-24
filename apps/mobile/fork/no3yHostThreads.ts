@@ -16,8 +16,6 @@ import {
   type SidebarV2StatusBucket,
 } from "./forkStatusGrouping";
 
-export type No3yHostSectionKey = "sprints";
-
 /** The buckets a project counts its children in: needs you, working, completed. */
 export const NO3Y_HOST_COUNT_BUCKETS = ["input", "working", "done"] as const;
 type HostCountBucket = (typeof NO3Y_HOST_COUNT_BUCKETS)[number];

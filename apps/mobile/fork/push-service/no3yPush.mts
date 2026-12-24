@@ -12,6 +12,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   isListedThreadLineage,
   OrchestrationV2ShellStreamItem,
+  type OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
 import {
   projectThreadAwarenessV2,
@@ -289,11 +290,10 @@ export interface AlertRun {
 }
 
 /** The bounded snapshot's turn items as they arrive, with only the fields read here. */
-interface TurnItemSummary {
-  readonly type: string;
-  readonly runId?: string | null;
-  readonly scheduledTaskId?: string | undefined;
-}
+type WireTurnItem = typeof OrchestrationV2TurnItem.Encoded;
+type TurnItemSummary =
+  | Pick<Extract<WireTurnItem, { type: "user_message" }>, "type" | "runId" | "scheduledTaskId">
+  | Pick<Exclude<WireTurnItem, { type: "user_message" }>, "type" | "runId">;
 
 interface TranscriptWindow {
   readonly hasMoreHistory: boolean;

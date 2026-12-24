@@ -159,14 +159,14 @@ describe("quiet bot wakes", () => {
 
   const none = {
     unsettledRunId: null,
-    failedRunIds: () => new Set<RunId>(),
+    failedRunIds: new Set<RunId>(),
     revealedMessageId: null,
   };
   const quietRuns = (entries: ReadonlyArray<TimelineEntry>) =>
-    quietWakesOf(entries, true, { ...none, keepRequestReports: false }).quietRunIds;
+    quietWakesOf(entries, { ...none, keepRequestReports: false }).quietRunIds;
   /** The entries a quiet wake leaves, as the timeline shows them. */
   const hide = (entries: ReadonlyArray<TimelineEntry>, keepRequestReports = false) => {
-    const { hidden } = quietWakesOf(entries, true, { ...none, keepRequestReports });
+    const { hidden } = quietWakesOf(entries, { ...none, keepRequestReports });
     return entries.filter((entry) => !hidden.has(entry));
   };
   const item = (runId: string, minute: number, fields: Record<string, unknown>): TimelineEntry => ({

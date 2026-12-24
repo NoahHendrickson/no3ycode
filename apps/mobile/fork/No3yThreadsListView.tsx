@@ -75,7 +75,7 @@ import {
 } from "./mobileStatusGrouping";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
-import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
+import { No3yHostRow, No3yProjectsSectionHeader } from "./No3yHostSections";
 /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
 import { No3yProjectsGridRow } from "./No3yProjectsGrid";
 import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
@@ -366,12 +366,11 @@ export function No3yThreadsListView(props: {
     }
     if (item.type === "no3y-host-header") {
       return (
-        <No3yHostSectionHeader
-          section={item.section}
+        <No3yProjectsSectionHeader
           count={item.count}
           isFirst={item.isFirst}
           collapsed={item.collapsed}
-          onToggle={toggleSection}
+          onToggle={() => toggleSection("sprints")}
         />
       );
     }

@@ -100,6 +100,7 @@ function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial
   return build(threads, options).items.map((item) => {
     switch (item.type) {
       case "no3y-host-header":
+        return "# projects";
       case "no3y-section-header":
         return `# ${item.section}`;
       case "no3y-host":
@@ -125,7 +126,7 @@ describe("Projects section", () => {
 
   it("lists a sprint in its section above the status groups, and nowhere else", () => {
     expect(layout([petal, sprint, plain])).toEqual([
-      "# sprints",
+      "# projects",
       "host sprint",
       "# idle",
       // A thread tagged `bot` alone (a Petal from before) is an ordinary thread, as on web.
@@ -163,15 +164,15 @@ describe("Projects section", () => {
   it("orders projects oldest first, and folds the section", () => {
     const newer = thread("newer", ["bot", "sprint"], { createdAt: "2026-11-29T11:00:00.000Z" });
     const archived = thread("archived", ["bot", "sprint"], { archivedAt: NOW });
-    expect(layout([newer, archived, sprint])).toEqual(["# sprints", "host sprint", "host newer"]);
+    expect(layout([newer, archived, sprint])).toEqual(["# projects", "host sprint", "host newer"]);
     expect(layout([newer, sprint], { collapsedSections: new Set(["sprints"]) })).toEqual([
-      "# sprints",
+      "# projects",
     ]);
   });
 
   it("searches projects as it searches threads: folded accents, and the jump to a message", () => {
     const cafe = thread("cafe", ["bot", "sprint"], { title: "Café rollout" });
-    expect(layout([cafe, plain], { searchQuery: "cafe" })).toEqual(["# sprints", "host cafe"]);
+    expect(layout([cafe, plain], { searchQuery: "cafe" })).toEqual(["# projects", "host cafe"]);
     const matchKey = threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id });
     const found = build([sprint, plain], {
       searchQuery: "in a message",
@@ -182,13 +183,13 @@ describe("Projects section", () => {
     // A folded section stays folded while searching, so its chevron still works.
     expect(
       layout([cafe], { searchQuery: "cafe", collapsedSections: new Set(["sprints"]) }),
-    ).toEqual(["# sprints"]);
+    ).toEqual(["# projects"]);
   });
 
   it("follows the environment, project, chat and automation filters", () => {
     const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
     expect(layout([sprint, elsewhere], { environmentId: OTHER_ENV })).toEqual([
-      "# sprints",
+      "# projects",
       "host elsewhere",
     ]);
     expect(
@@ -211,7 +212,7 @@ describe("Projects section", () => {
   it("follows the status filter by each project's own status, as Pinned does", () => {
     const asking = thread("asking", ["bot", "sprint"], needsYou);
     expect(layout([sprint, asking], { statusFilter: "input" })).toEqual([
-      "# sprints",
+      "# projects",
       "host asking",
       // The asking project is not also listed under Needs input.
     ]);

@@ -33,7 +33,6 @@ import {
   NO3Y_NO_HOST_CHILDREN,
   no3yHostChildren,
   type No3yHostChildCounts,
-  type No3yHostSectionKey,
   type No3yHostTree,
 } from "./no3yHostThreads";
 import {
@@ -157,7 +156,6 @@ export interface No3yThreadListItem {
 export interface No3yHostSectionHeaderItem {
   readonly type: "no3y-host-header";
   readonly key: string;
-  readonly section: No3yHostSectionKey;
   readonly count: number;
   readonly collapsed: boolean;
   readonly isFirst: boolean;
@@ -184,7 +182,7 @@ export const NO3Y_PROJECTS_GRID_COLUMNS = 4;
 /* fork:end no3y-projects-grid */
 
 /** The sections the home folds: the status sections, Pinned, and Projects. */
-export type No3yListSectionKey = SidebarV2StatusSectionKey | No3yHostSectionKey;
+export type No3yListSectionKey = SidebarV2StatusSectionKey | "sprints";
 
 export type No3yStatusGroupedListItem =
   | No3yStatusSectionHeaderItem
@@ -381,7 +379,6 @@ export function buildNo3yStatusGroupedList(input: {
     items.push({
       type: "no3y-host-header",
       key: "no3y-host-section:sprints",
-      section: "sprints",
       count: listed.length,
       collapsed,
       isFirst: items.length === 0,
