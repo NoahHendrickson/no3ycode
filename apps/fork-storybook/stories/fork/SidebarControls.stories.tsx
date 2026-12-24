@@ -27,12 +27,22 @@ import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2I
 import { SidebarV2ProjectGroupHeader } from "~/custom/SidebarV2ProjectGroupHeader";
 import type { SidebarV2Grouping } from "~/custom/sidebarV2ProjectGrouping";
 import { SidebarV2SectionLabel } from "~/custom/SidebarV2SectionLabel";
+import { SIDEBAR_V2_CARD_ALIGNMENT_PX } from "~/custom/sidebarV2CardAlignment";
+import { SprintTileMark } from "~/custom/sprints/SprintTile";
 import { MenuIconTab, MenuTabs } from "~/custom/Tabs";
 import { cn } from "~/lib/utils";
 
 import { POPUP_ANCHOR, Row, Stack } from "../Specimen.tsx";
 
 const environmentId = EnvironmentId.make("story");
+
+const headerTile = (monogram: string, color: string) => (
+  <SprintTileMark
+    tile={{ kind: "monogram", color }}
+    monogram={monogram}
+    size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox}
+  />
+);
 
 const PROJECTS: ReadonlyArray<SidebarV2ChromeProjectGroup> = [
   ["no3ycode", "violet"],
@@ -299,6 +309,7 @@ export const ProjectHeaders: Story = {
         <SidebarV2ProjectGroupHeader
           {...header}
           label="no3ycode"
+          tile={headerTile("NC", "#6a7fd8")}
           isFirst
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed(!collapsed)}
@@ -307,6 +318,7 @@ export const ProjectHeaders: Story = {
           {...header}
           projectKey="marketing-site"
           label="marketing-site"
+          tile={headerTile("MS", "#30a46c")}
           isFirst={false}
           collapsed
         />
@@ -324,6 +336,7 @@ export const ProjectHeaders: Story = {
           {...header}
           projectKey="dither-studio"
           label="dither-studio"
+          tile={headerTile("DS", "#e0b020")}
           isFirst={false}
           collapsed={false}
           renderTrailingListControls={(onMenuOpenChange) => (

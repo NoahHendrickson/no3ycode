@@ -36,12 +36,12 @@ type FolderGroup = Pick<
 >;
 
 /** A folder has a tile; the No folder workspace does not, since New agent starts there. */
-const hasTile = (group: Pick<SidebarProjectSnapshot, "isScratch">) => !group.isScratch;
+export const hasFolderTile = (group: Pick<SidebarProjectSnapshot, "isScratch">) => !group.isScratch;
 
 export function hasFolderTiles(
   groups: ReadonlyArray<Pick<SidebarProjectSnapshot, "isScratch">>,
 ): boolean {
-  return groups.some(hasTile);
+  return groups.some(hasFolderTile);
 }
 
 /** The folders with a tile, in the folder picker's order: pinned first, then by the last message
@@ -50,7 +50,7 @@ export function orderFolderTiles<G extends FolderGroup>(
   groups: ReadonlyArray<G>,
   threads: Parameters<typeof rankRecentProjectEntries>[1],
 ): G[] {
-  const entries = groups.filter(hasTile).map((group) => ({ group }));
+  const entries = groups.filter(hasFolderTile).map((group) => ({ group }));
   const recent = rankRecentProjectEntries(entries, threads, entries.length);
   return orderDraftProjectEntries(
     entries,
