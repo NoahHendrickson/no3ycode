@@ -399,7 +399,8 @@ import {
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-import { FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
+import { folderProjects } from "~/custom/folderIcons/folderProjects";
+import { folderHeaderTile, FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
 import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
 /* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
@@ -3282,7 +3283,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const statusOpenThreadKey = statusGrouped ? routeRowThreadKey : null;
   /* fork:end sidebar-v2-status-grouping */
   const activeSections = useMemo((): ReadonlyArray<
-    SidebarV2ListSection<EnvironmentThreadShell>
+    SidebarV2ListSection<EnvironmentThreadShell, SidebarProjectSnapshot>
   > => {
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
        Status grouping comes out of the same sequence, so the render and the
@@ -3427,6 +3428,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     () => listSections.flatMap((section) => section.threads),
     [listSections],
   );
+  const headerProjectsIn = folderProjects(threads);
   /* fork:end sidebar-v2-project-grouping */
   // The Working shelf (beta) collapses the same way, with the same route
   // exception: sending a message folds the open thread into the shelf, and
@@ -6326,6 +6328,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // closure, and the key the plus starts a thread from must be
                         // the one this header was drawn for.
                         const header = section.header;
+                        const headerGroup = header?.group ?? null;
                         // The group gap belongs to the open section above: a
                         // header after a closed (or empty) one sits close.
                         // `threads` here is the painted list, so a collapsed
@@ -6350,6 +6353,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 <SidebarV2ProjectGroupHeader
                                   key={`project-group-header:${header.projectKey}`}
                                   label={header.displayName}
+                                  tile={folderHeaderTile(headerGroup, headerProjectsIn)}
                                   projectKey={header.projectKey}
                                   reorderable={
                                     projectReorderEnabled &&
@@ -6376,15 +6380,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   // Same door as the filter menu's per-project
                                   // overflow: the project settings page.
                                   onProjectSettings={
-                                    header.projectKey === UNGROUPED_PROJECT_KEY
+                                    headerGroup === null
                                       ? undefined
-                                      : () => {
-                                          const group = projectGroups.find(
-                                            (candidate) =>
-                                              candidate.projectKey === header.projectKey,
-                                          );
-                                          if (group) openProjectSettings(group);
-                                        }
+                                      : () => openProjectSettings(headerGroup)
                                   }
                                   // Settle every active thread in the section —
                                   // the multi-select "Settle (N)" path, addressed
