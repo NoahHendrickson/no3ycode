@@ -649,6 +649,10 @@ export interface ProviderAdapterOpenSessionInput {
   readonly promptSuggestions?: Effect.Effect<boolean>;
   /** Labs flag, read live: compact a thread's context beside the turn, where the provider can. */
   readonly backgroundCompaction?: Effect.Effect<boolean>;
+  /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+  /** `backgroundCompaction` for one thread, where a session serves many. */
+  readonly backgroundCompactionFor?: (threadId: ThreadId | null) => Effect.Effect<boolean>;
+  /* fork:end fork-lead-compaction */
   readonly resumeFromSession?: OrchestrationV2ProviderSession;
   readonly initialNativeThreadId?: string;
   readonly initialProviderItemIdentityVersion?: 2;

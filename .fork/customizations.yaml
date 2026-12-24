@@ -12488,3 +12488,29 @@
   verify:
     - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts
+- id: fork-lead-compaction
+  intent: >
+    Project leads on Claude and Codex always compact in the background; every other thread follows
+    Settings → Labs → Background compaction. compactsInBackground (forkLeadCompaction) decides, and
+    each server reader of the Labs setting asks it with its thread. One Codex session serves many
+    threads, so CodexAdapter asks per thread through backgroundCompactionFor. Claude's copy of the
+    session runs with T3CODE_COMPACTION_COPY set, so a lead's hooks (custom/sprints/sprintSeedFiles)
+    do not record the copy's reads as shown to the lead. If upstream adds a reader of
+    backgroundCompactionEnabled in apps/server, route it through compactsInBackground too.
+  tier: 3
+  files:
+    - apps/server/src/orchestration-v2/forkLeadCompaction.ts
+  shadows: []
+  watch:
+    - apps/server/src/orchestration-v2/BackgroundCompactionService.ts
+    - apps/server/src/orchestration-v2/ProviderSessionManager.ts
+    - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
+    - apps/server/src/orchestration-v2/RunExecutionService.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+    - apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
+    - packages/provider-core/src/server/ProviderAdapter.ts
+    - apps/web/src/custom/sprints/sprintSeedFiles.ts
+  verify:
+    - apps/server/src/orchestration-v2/BackgroundCompaction.test.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
+    - apps/web/src/__fork_guards__/forkSprints.test.ts

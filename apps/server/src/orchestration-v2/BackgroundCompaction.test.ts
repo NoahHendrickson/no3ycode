@@ -38,6 +38,9 @@ import {
   type PreparedBackgroundCompaction,
 } from "./BackgroundCompaction.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { readCompactsInBackground } from "./forkLeadCompaction.ts";
+/* fork:end fork-lead-compaction */
 import { ProjectionStoreV2 } from "./ProjectionStore.ts";
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
 
@@ -629,3 +632,28 @@ describe("BackgroundCompactionService", () => {
     }).pipe(Effect.provide(BackgroundCompactionService.layer), Effect.scoped),
   );
 });
+
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+it.effect("compacts project leads on Claude and Codex with Labs off, and nobody else", () =>
+  Effect.gen(function* () {
+    const listed = { relationshipToParent: null };
+    const threads: Record<string, unknown> = {
+      lead: { tags: ["bot", "sprint"], lineage: listed },
+      member: { tags: ["bot"], lineage: listed },
+      delegate: { tags: ["bot", "sprint"], lineage: { relationshipToParent: "subagent" } },
+    };
+    const compacts = (labs: boolean, id: string | null, driver: string) =>
+      readCompactsInBackground(Effect.succeed({ backgroundCompactionEnabled: labs }), (threadId) =>
+        Effect.succeed((threads[threadId] ?? null) as never),
+      )(id === null ? null : ThreadId.make(id), ProviderDriverKind.make(driver));
+    expect(yield* compacts(false, "lead", "claudeAgent")).toBe(true);
+    expect(yield* compacts(false, "lead", "codex")).toBe(true);
+    expect(yield* compacts(false, "lead", "opencode")).toBe(false);
+    expect(yield* compacts(false, "member", "claudeAgent")).toBe(false);
+    expect(yield* compacts(false, "delegate", "codex")).toBe(false);
+    expect(yield* compacts(false, "missing", "codex")).toBe(false);
+    expect(yield* compacts(false, null, "codex")).toBe(false);
+    expect(yield* compacts(true, "member", "opencode")).toBe(true);
+  }),
+);
+/* fork:end fork-lead-compaction */

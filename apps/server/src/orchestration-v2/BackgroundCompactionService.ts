@@ -31,6 +31,9 @@ import {
 import type { OrchestratorV2Shape } from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { readCompactsInBackground } from "./forkLeadCompaction.ts";
+/* fork:end fork-lead-compaction */
 
 type Owner = Pick<
   ProviderAdapter.ProviderAdapterSessionRuntime,
@@ -207,15 +210,15 @@ export const make = Effect.gen(function* () {
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
   const compactions = yield* BackgroundCompactions;
   const settings = yield* ServerSettings.ServerSettingsService;
-  const enabled = settings.getSettings.pipe(
-    Effect.map((current) => current.backgroundCompactionEnabled),
-    Effect.orElseSucceed(() => false),
-  );
+  /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+  const enabled = readCompactsInBackground(settings.getSettings, projections.findThread);
+  /* fork:end fork-lead-compaction */
 
   const prepare = Effect.fn("BackgroundCompactionService.prepare")(
     function* (input: {
       readonly start: BackgroundCompactionStart;
       readonly threadId: ThreadId;
+      readonly driver: OrchestrationV2DomainEvent["driver"];
       readonly runId: RunId | undefined;
       readonly runAttemptId: RunAttemptId;
       readonly providerThreadId: ProviderThreadId;
@@ -226,7 +229,7 @@ export const make = Effect.gen(function* () {
     }) {
       // The reservation exists now, so turning the flag off from here on drops it; an earlier
       // turn-off found nothing to drop.
-      if (!(yield* enabled)) return;
+      if (!(yield* enabled(input.threadId, input.driver))) return;
       const runId =
         input.runId ??
         (yield* projections.getThreadRecords(input.threadId, ["attempts"], {
@@ -480,7 +483,7 @@ export const make = Effect.gen(function* () {
         event.payload.tokenUsage === undefined ||
         unsupported.has(event.payload.providerThreadId) ||
         (yield* compactions.has(event.payload.providerThreadId)) ||
-        !(yield* enabled)
+        !(yield* enabled(event.threadId, event.driver))
       )
         return;
       const usage = event.payload.tokenUsage;
@@ -520,6 +523,7 @@ export const make = Effect.gen(function* () {
         prepare({
           start,
           threadId: event.threadId,
+          driver: event.driver,
           runId: event.runId,
           runAttemptId: event.payload.runAttemptId,
           providerThreadId: event.payload.providerThreadId,

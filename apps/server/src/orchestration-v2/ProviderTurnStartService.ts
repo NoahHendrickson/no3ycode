@@ -140,6 +140,9 @@ import { ManagedProjectFolders } from "../project/ManagedProjectFolders.ts";
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 /* fork:end fork-next-steps */
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { compactsInBackground } from "./forkLeadCompaction.ts";
+/* fork:end fork-lead-compaction */
 
 export class ProviderTurnStartError extends Schema.TaggedError<ProviderTurnStartError>()(
   "ProviderTurnStartError",
@@ -872,7 +875,7 @@ export const layer: Layer.Layer<
       readonly providerThread: OrchestrationV2ProviderThread;
       readonly projection: Pick<
         OrchestrationV2ThreadProjection,
-        "runs" | "attempts" | "providerTurns" | "turnItems" | "contextHandoffs"
+        "thread" | "runs" | "attempts" | "providerTurns" | "turnItems" | "contextHandoffs"
       >;
       readonly driver: OrchestrationV2ProviderThread["driver"];
     }) {
@@ -883,7 +886,11 @@ export const layer: Layer.Layer<
         providerThreadId: providerThread.id,
       };
       const enabled = serverSettings.getSettings.pipe(
-        Effect.map((settings) => settings.backgroundCompactionEnabled),
+        /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+        Effect.map((settings) =>
+          compactsInBackground(settings, input.projection.thread, input.driver),
+        ),
+        /* fork:end fork-lead-compaction */
         Effect.orElseSucceed(() => false),
       );
       // A delivery still pending on the source is settled by a turn on the source; moving now

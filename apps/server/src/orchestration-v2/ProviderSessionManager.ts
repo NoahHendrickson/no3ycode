@@ -101,6 +101,9 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { readCompactsInBackground } from "./forkLeadCompaction.ts";
+/* fork:end fork-lead-compaction */
 
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 // A runtime that cannot restore its session comes back as a summary of the thread, so it stays longer.
@@ -614,12 +617,11 @@ export const layerWithOptions = (
             Effect.orElseSucceed(() => false),
           );
       // Labs flag, read live: Codex picks it up when a thread loads, the others at once.
-      const backgroundCompactionEnabled = Option.isNone(serverSettings)
-        ? Effect.succeed(false)
-        : serverSettings.value.getSettings.pipe(
-            Effect.map((settings) => settings.backgroundCompactionEnabled),
-            Effect.orElseSucceed(() => false),
-          );
+      /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+      const compactsInBackground = Option.isNone(serverSettings)
+        ? () => Effect.succeed(false)
+        : readCompactsInBackground(serverSettings.value.getSettings, projectionStore.findThread);
+      /* fork:end fork-lead-compaction */
       // Read per turn, so the feedback instruction follows the setting without a restart.
       const agentFeedbackMode = Option.isNone(serverSettings)
         ? Effect.succeed("off" as const)
@@ -4084,7 +4086,11 @@ export const layerWithOptions = (
                     initialTurnAllowsPromptSuggestions:
                       input.initialTurnAllowsPromptSuggestions === true,
                     promptSuggestions: promptSuggestionsEnabled,
-                    backgroundCompaction: backgroundCompactionEnabled,
+                    /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+                    backgroundCompaction: compactsInBackground(input.threadId, adapter.driver),
+                    backgroundCompactionFor: (threadId) =>
+                      compactsInBackground(threadId, adapter.driver),
+                    /* fork:end fork-lead-compaction */
                     ...(input.resumeFromSession === undefined
                       ? {}
                       : { resumeFromSession: input.resumeFromSession }),

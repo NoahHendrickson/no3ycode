@@ -3795,6 +3795,9 @@ describe("ClaudeAdapter attachments, native fork & background compaction", () =>
           precomputeCompactionEnabled: false,
         });
         assert.isTrue(compactionQuery?.untracked);
+        // fork-lead-compaction: only the copy is marked for a lead's hooks.
+        assert.equal(compactionQuery?.options.env?.T3CODE_COMPACTION_COPY, "1");
+        assert.notProperty(mainQuery?.options.env ?? {}, "T3CODE_COMPACTION_COPY");
         assert.isFunction(mainQuery?.options.onUserDialog);
         for (const key of [
           "sessionId",

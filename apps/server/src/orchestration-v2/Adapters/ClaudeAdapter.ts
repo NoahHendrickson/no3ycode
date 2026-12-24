@@ -18120,6 +18120,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   : { effort: live.selection.effort as NonNullable<ClaudeQueryOptions["effort"]> }),
                 promptSuggestions: false,
                 resume: copyNativeThreadId,
+                /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+                // A lead's hooks record what it was shown; the copy's must not count for it.
+                env: { ...(shared.env ?? hostEnvironment), T3CODE_COMPACTION_COPY: "1" },
+                /* fork:end fork-lead-compaction */
               },
             }),
             (opened) => opened.close.pipe(Effect.ignore),
