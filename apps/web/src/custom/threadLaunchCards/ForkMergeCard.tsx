@@ -82,6 +82,11 @@ export function MergeCardLine(props: {
   readonly hostRef: ScopedThreadRef | null;
   /** In the "needs you" card (ForkMergeCardLineView's `stacked`). */
   readonly stacked?: boolean;
+  /** Its caret there, when next steps open under it. */
+  readonly toggle?: ReactNode;
+  /** Those stand open in place of its own Merge PR. Not `offersMerge` at false, which would put off
+      the merge check and leave the row without its button for a moment when they fold. */
+  readonly stepsOpen?: boolean;
 }) {
   const { threadRef, pr, stage } = props.line;
   const thread = useQuietThreadShell(threadRef);
@@ -114,7 +119,7 @@ export function MergeCardLine(props: {
       title={thread?.title ?? `#${pr.number}`}
       stage={forkMergeStageLabel(stage)}
       action={
-        offersMerge ? (
+        offersMerge && props.stepsOpen !== true ? (
           <ForkMergeRequestChip
             request={forkMergeRequestOf(props.line)}
             projectId={projectId}
@@ -125,6 +130,7 @@ export function MergeCardLine(props: {
       tone={forkMergeLineTone(stage, props.now)}
       onOpenThread={openThread}
       stacked={props.stacked}
+      toggle={props.toggle}
     />
   );
 }

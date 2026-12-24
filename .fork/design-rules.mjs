@@ -221,9 +221,9 @@ export const DESIGN_LINT_ALLOWLIST = [
     // Send the step and place the card: under the agent's reply, or under a thread's row.
     "nextSteps/ForkNextSteps.tsx": {
       ForkNextStepsCard: "ForkNextStepsCardView",
-      ForkReplyNextSteps: "ForkNextStepsCardView",
       ForkThreadNextSteps: "ForkNextStepsCardView",
     },
+    "nextSteps/ForkReplyNextSteps.tsx": { ForkReplyNextSteps: "ForkNextStepsCardView" },
     "threadLaunchCards/ForkThreadRequestCard.tsx": {
       ForkThreadRequestCard: "ForkThreadQuestionCardView",
       ForkAnsweredRequestCard: "ForkAnsweredRequestCardView",

@@ -477,7 +477,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   offer_next_steps: tool(["Update", "Updating", "Updated", "next steps"], "next-steps"),
   /* fork:end fork-next-steps */
   /* fork:begin fork-lead-clears-cards — see .fork/customizations.yaml#fork-lead-clears-cards */
-  clear_waiting_cards: tool(["Clear", "Clearing", "Cleared", "outdated cards"], "next-steps"),
+  clear_waiting_cards: tool(["Update", "Updating", "Updated", "waiting cards"], "next-steps"),
   /* fork:end fork-lead-clears-cards */
 };
 
