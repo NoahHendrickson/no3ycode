@@ -109,15 +109,18 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
     expect(render).toContain("onToggleCollapsed=");
   });
 
-  it("collapses from the row with a hover chevron, leaving the plus alone", () => {
+  it("collapses from the row with an always-drawn caret, leaving the plus alone", () => {
     const header = readSibling("../custom/SidebarV2ProjectGroupHeader.tsx");
     expect(header).toContain('data-testid="sidebar-v2-project-group-collapse"');
     expect(header).toContain("aria-expanded={!props.collapsed}");
-    // Expanded rest → open folder; collapsed rest → closed (Figma 151:6742);
-    // hover either way → chevron.
+    // Expanded → open folder; collapsed → closed (Figma 151:6742). The fold
+    // caret is the Projects rows' filled one, after the name and never hidden.
     expect(header).toContain("FolderOpenIcon");
     expect(header).toContain("FolderClosedIcon");
-    expect(header).toContain("ChevronDownIcon");
+    expect(header).not.toContain("ChevronDownIcon");
+    expect(header).toMatch(
+      /\{label\}\s*<\/span>\s*<SidebarV2SectionCaret\s+collapsed=\{props\.collapsed\}/u,
+    );
     // Hover group is on the flex-1 label wrapper, with collapse a behind-layer
     // inside it; the hover fill is the whole row's, trailing actions included.
     expect(header).toContain(
@@ -130,8 +133,8 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
     // The header slot sizes its buttons to 28px squares, and headerPlus pulls the group out of
     // the row's padding to 2px inside the list edge the trailing derivation measures from.
     expect(header.split(/<SidebarV2IconButton\s+box="header"/u).length - 1).toBe(2);
-    expect(header).toContain("group-hover/collapse:invisible");
-    expect(header).toContain("group-hover/collapse:visible");
+    expect(header).not.toContain("group-hover/collapse:invisible");
+    expect(header).not.toContain("group-hover/collapse:visible");
     expect(header).toContain("New thread in ${label}");
     expect(header).toContain("event.stopPropagation()");
     // Persistence and the route-thread keep live in the grouping module so a
