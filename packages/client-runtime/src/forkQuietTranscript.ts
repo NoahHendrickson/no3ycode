@@ -96,8 +96,9 @@ export function forkQuietReadOfItem(item: OrchestrationV2TurnItem): ForkQuietWak
     default:
       return { kind: "other", runId };
   }
-  // A delegated child's other notices are its own rows, never reports.
-  if (notificationChildThreadId(item.source) !== undefined) return { kind: "other", runId };
+  // A delegated child's notices are its own rows, never reports.
+  if (item.source.kind === "delegated_task" || notificationChildThreadId(item.source) !== undefined)
+    return { kind: "other", runId };
   const report = forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source });
   return report === null ? { kind: "other", runId } : { kind: "work-report", runId, report };
 }
