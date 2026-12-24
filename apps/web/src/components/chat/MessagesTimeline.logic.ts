@@ -3240,7 +3240,7 @@ export function deriveMessagesTimelineRows(
       forkLaunched,
       forkQuietWakes.quietRunIds,
       deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
-      timelineEntries,
+      input.timelineEntries,
     ),
     forkHost,
     timelineEntries,

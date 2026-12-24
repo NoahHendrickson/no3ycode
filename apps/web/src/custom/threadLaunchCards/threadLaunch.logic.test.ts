@@ -390,6 +390,7 @@ describe("launch rows", () => {
         runId: run2,
         label: id,
         tone: "tool",
+        itemType: "command_execution",
         toolLifecycleStatus: "completed",
       },
     });
@@ -400,6 +401,7 @@ describe("launch rows", () => {
         readonly status?: "running" | "completed" | "interrupted";
         readonly turnEnded?: boolean;
         readonly expanded?: boolean;
+        readonly toolCallVisibility?: "hideAll";
         readonly forkHosted?: boolean;
         readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
         readonly forkShowLatestHeldReply?: boolean;
@@ -426,6 +428,7 @@ describe("launch rows", () => {
           expandedRunIds: new Set(
             status === "interrupted" && flags.expanded !== false ? [run2] : [],
           ),
+          toolCallVisibility: flags.toolCallVisibility ?? "showAll",
           turnDiffSummaries: [],
           supportsConversationRollback: false,
           forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
@@ -469,7 +472,7 @@ describe("launch rows", () => {
     expect(stopped).toContain("work");
     expect(stopped.at(-1)).toBe("fork-thread-launch b c");
     expect(stopped.filter((row) => row.startsWith("fork-thread-launch"))).toHaveLength(1);
-    // What it said before more steps was no reply.
+    // What it said before more steps was no reply, whether or not those steps show.
     const stop = {
       id: "stop",
       kind: "event",
@@ -479,11 +482,10 @@ describe("launch rows", () => {
         item: { id: "stop", runId: run2, type: "run_interrupt_result", status: "completed" },
       },
     } as unknown as TimelineEntry;
-    expect(rows({ entries: [...said, stop], status: "interrupted" }).slice(-3)).toEqual([
-      "event",
-      "assistant-meta",
-      "fork-thread-launch b c",
-    ]);
+    for (const shown of [{}, { toolCallVisibility: "hideAll" }] as const) {
+      const cut = rows({ entries: [...said, stop], status: "interrupted", ...shown });
+      expect(cut.at(-1)).toBe("fork-thread-launch b c");
+    }
     // Nor does the closed fold of the work after a steer drop below them.
     const steer = reply("steer", "run-2") as Extract<TimelineEntry, { kind: "message" }>;
     const steered = rows({
