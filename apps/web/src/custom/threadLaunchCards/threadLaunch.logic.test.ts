@@ -482,8 +482,9 @@ describe("launch rows", () => {
         item: { id: "stop", runId: run2, type: "run_interrupt_result", status: "completed" },
       },
     } as unknown as TimelineEntry;
+    const blank = reply("blank", "run-2", "");
     for (const shown of [{}, { toolCallVisibility: "hideAll" }] as const) {
-      const cut = rows({ entries: [...said, stop], status: "interrupted", ...shown });
+      const cut = rows({ entries: [...said, blank, stop], status: "interrupted", ...shown });
       expect(cut.at(-1)).toBe("fork-thread-launch b c");
     }
     // Nor does the closed fold of the work after a steer drop below them.
