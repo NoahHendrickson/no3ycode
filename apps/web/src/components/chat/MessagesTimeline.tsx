@@ -863,8 +863,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           : /* fork:end fork-coordinator-threads */ null,
     /* fork:end fork-bots */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-       A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake, and shows
-       the threads a turn started with its reply. */
+       A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake. */
     forkHost: forkThreadHost,
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
