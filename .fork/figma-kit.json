@@ -424,7 +424,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "590ea5c32c07cec0",
+    "hash": "5d1d4ff52ebda18e",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {

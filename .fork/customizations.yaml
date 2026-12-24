@@ -11973,8 +11973,8 @@
     sits directly left of the status mark, a shown name leads the icon, and a row that draws no
     status keeps an empty box there, so both icons line up down the list with or without a PR.
     A project's own sidebar row shows a machine only while its threads are running, and only while
-    collapsed, since their rows show it once open (owner, 2026-12-23). It is the running threads'
-    machine, the project's own when they span several.
+    collapsed, since their rows show it once open (owner, 2026-12-23). When they
+    run on several machines it is the project's own if one runs there, else one of theirs.
     The pin and hover actions go between the PR and the machine. Second lines keep their own order.
     Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
@@ -12053,7 +12053,7 @@
     They sit flush with the list, with a 16px provider mark on the left and status aligned with the
     project's on the right. Idle rows and expanded project headers leave no empty status slot,
     unless they show a machine, which keeps its column (fork-thread-machine).
-    A project's fold arrow shows only while its row is hovered or has keyboard focus, and always
+    A project's fold arrow shows only while its row is hovered or holds keyboard focus, and always
     on a device that cannot hover (owner, 2026-12-23). Its room is kept, so the name never moves.
     An expanded project has no fill of its own (owner, 2026-12-19). Only the open row, the lead or
     one child, takes the normal active thread highlight, at the width of the other sidebar rows.

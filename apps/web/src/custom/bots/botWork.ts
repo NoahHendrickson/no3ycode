@@ -136,7 +136,7 @@ export function botWorkByBot(
       const key = `${bot.environmentId}:${bot.threadId}`;
       const previous = byBot.get(key);
       const known = previous?.machine ?? null;
-      const runsForBot = bot === parent;
+      const runsForBot = !isBotThread(thread.source);
       const machine =
         runsForBot && (known === null || thread.environmentId === bot.environmentId)
           ? thread.environmentId

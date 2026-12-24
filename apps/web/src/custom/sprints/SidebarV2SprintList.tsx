@@ -310,7 +310,7 @@ function SprintWithThreads(
     ),
     fold: (
       // Hidden, not unmounted, so the name holds still and the arrow stays in the tab order.
-      <span className="flex shrink-0 opacity-0 group-focus-visible/v2-row:opacity-100 group-any-hover/v2-row:opacity-100 has-focus-visible:opacity-100 [@media(any-hover:none)]:opacity-100">
+      <span className="flex shrink-0 opacity-0 group-focus-visible/v2-row:opacity-100 group-any-hover/v2-row:opacity-100 group-has-focus-visible/v2-row:opacity-100 [@media(any-hover:none)]:opacity-100">
         <SidebarV2IconButton
           aria-expanded={!collapsed}
           aria-label={gt`Threads in ${{ name: sprint.title }}`}

@@ -289,7 +289,7 @@ Ship search
     const fold = list.slice(list.indexOf("fold: ("), list.indexOf("<SidebarV2SectionCaret"));
     for (const reveal of [
       "opacity-0",
-      "has-focus-visible:opacity-100",
+      "group-has-focus-visible/v2-row:opacity-100",
       "group-focus-visible/v2-row:opacity-100",
       "group-any-hover/v2-row:opacity-100",
       "[@media(any-hover:none)]:opacity-100",

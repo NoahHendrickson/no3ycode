@@ -1455,8 +1455,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     : props.sprintList?.childrenVisible
       ? null
       : (props.botWork?.machine ?? null);
-  const rowMachine = useThreadMachine(machineEnvironmentId ?? thread.environmentId);
-  const machine = machineEnvironmentId === null ? null : rowMachine;
+  const machine = useThreadMachine(machineEnvironmentId);
   const machineIsRemote =
     machineEnvironmentId !== null && machineEnvironmentId !== props.currentEnvironmentId;
   const machineSlot =
