@@ -32,7 +32,7 @@ import type { OrchestratorV2Shape } from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
-import { readCompactsInBackground } from "./forkLeadCompaction.ts";
+import { trackCompactsInBackground } from "./forkLeadCompaction.ts";
 /* fork:end fork-lead-compaction */
 
 type Owner = Pick<
@@ -211,13 +211,7 @@ export const make = Effect.gen(function* () {
   const compactions = yield* BackgroundCompactions;
   const settings = yield* ServerSettings.ServerSettingsService;
   /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
-  const enabled = readCompactsInBackground(settings.getSettings, projections.findThread);
-  const enabledWithoutLabs = readCompactsInBackground(
-    Effect.succeed({ backgroundCompactionEnabled: false }),
-    projections.findThread,
-  );
-  /** Provider threads whose copy outlives Labs being turned off. */
-  const keptWithoutLabs = new Set<ProviderThreadId>();
+  const policy = trackCompactsInBackground(settings.getSettings, projections.findThread);
   /* fork:end fork-lead-compaction */
 
   const prepare = Effect.fn("BackgroundCompactionService.prepare")(
@@ -235,7 +229,7 @@ export const make = Effect.gen(function* () {
     }) {
       // The reservation exists now, so turning the flag off from here on drops it; an earlier
       // turn-off found nothing to drop.
-      if (!(yield* enabled(input.threadId, input.driver))) return;
+      if (!(yield* policy.enabled(input.threadId, input.driver))) return;
       const runId =
         input.runId ??
         (yield* projections.getThreadRecords(input.threadId, ["attempts"], {
@@ -438,6 +432,9 @@ export const make = Effect.gen(function* () {
       }
     });
     const onEvent = Effect.fnUntraced(function* (event: OrchestrationV2DomainEvent) {
+      /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+      policy.observe(event);
+      /* fork:end fork-lead-compaction */
       // Streamed message deltas arrive here; only a compaction item can invalidate an entry.
       if (event.type === "turn-item.updated" && event.payload.type !== "compaction") return;
       yield* drop((source) => invalidatesBackgroundCompaction(source, event), event.type, event);
@@ -489,7 +486,7 @@ export const make = Effect.gen(function* () {
         event.payload.tokenUsage === undefined ||
         unsupported.has(event.payload.providerThreadId) ||
         (yield* compactions.has(event.payload.providerThreadId)) ||
-        !(yield* enabled(event.threadId, event.driver))
+        !(yield* policy.enabled(event.threadId, event.driver))
       )
         return;
       const usage = event.payload.tokenUsage;
@@ -521,11 +518,6 @@ export const make = Effect.gen(function* () {
       // A prepare still unwinding owns that thread until it ends; a reservation now would have
       // no fiber to remove it, since the run below skips while one is registered.
       if (yield* FiberMap.has(preparing, event.payload.providerThreadId)) return;
-      /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
-      if (yield* enabledWithoutLabs(event.threadId, event.driver))
-        keptWithoutLabs.add(start.providerThreadId);
-      else keptWithoutLabs.delete(start.providerThreadId);
-      /* fork:end fork-lead-compaction */
       if (!(yield* compactions.reserve(start))) return;
       skipped.delete(start.providerThreadId);
       yield* FiberMap.run(
@@ -553,9 +545,7 @@ export const make = Effect.gen(function* () {
         Stream.changes,
         Stream.filter((on) => !on),
         /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
-        Stream.runForEach(() =>
-          drop((source) => !keptWithoutLabs.has(source.providerThreadId), "turned off"),
-        ),
+        Stream.runForEach(() => drop((source) => !policy.keeps(source.appThreadId), "turned off")),
         /* fork:end fork-lead-compaction */
       ),
     );

@@ -12507,8 +12507,10 @@
     - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
     - apps/server/src/orchestration-v2/RunExecutionService.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts
+    - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
     - apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts
     - packages/provider-core/src/server/ProviderAdapter.ts
+    - packages/shared/src/forkBotTags.ts
     - apps/web/src/custom/sprints/sprintSeedFiles.ts
   verify:
     - apps/server/src/orchestration-v2/BackgroundCompaction.test.ts

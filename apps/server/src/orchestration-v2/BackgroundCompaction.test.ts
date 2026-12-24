@@ -39,7 +39,7 @@ import {
 } from "./BackgroundCompaction.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
 /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
-import { readCompactsInBackground } from "./forkLeadCompaction.ts";
+import { readCompactsInBackground, trackCompactsInBackground } from "./forkLeadCompaction.ts";
 /* fork:end fork-lead-compaction */
 import { ProjectionStoreV2 } from "./ProjectionStore.ts";
 import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
@@ -654,6 +654,21 @@ it.effect("compacts project leads on Claude and Codex with Labs off, and nobody 
     expect(yield* compacts(false, "missing", "codex")).toBe(false);
     expect(yield* compacts(false, null, "codex")).toBe(false);
     expect(yield* compacts(true, "member", "opencode")).toBe(true);
+  }),
+);
+
+it.effect("reads a thread once and follows its tags from then on", () =>
+  Effect.gen(function* () {
+    let reads = 0;
+    const lead = { tags: ["bot", "sprint"], lineage: {} };
+    const policy = trackCompactsInBackground(
+      Effect.succeed({ backgroundCompactionEnabled: false }),
+      () => Effect.sync(() => (reads++, lead as never)),
+    );
+    const enabled = policy.enabled(threadId, ProviderDriverKind.make("claudeAgent"));
+    expect([yield* enabled, yield* enabled, reads]).toEqual([true, true, 1]);
+    policy.observe(event("thread.tags-updated", { ...lead, tags: ["bot"] }));
+    expect([yield* enabled, policy.keeps(threadId), reads]).toEqual([false, false, 1]);
   }),
 );
 

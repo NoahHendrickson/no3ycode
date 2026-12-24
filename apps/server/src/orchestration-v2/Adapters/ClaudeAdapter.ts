@@ -1,5 +1,8 @@
 import * as Layer from "effect/Layer";
 import * as DocumentText from "../../provider/DocumentText.ts";
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { FORK_COMPACTION_COPY_ENV } from "@t3tools/shared/forkBotTags";
+/* fork:end fork-lead-compaction */
 import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
@@ -18122,7 +18125,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 resume: copyNativeThreadId,
                 /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
                 // A lead's hooks record what it was shown; the copy's must not count for it.
-                env: { ...(shared.env ?? hostEnvironment), T3CODE_COMPACTION_COPY: "1" },
+                env: { ...(shared.env ?? hostEnvironment), [FORK_COMPACTION_COPY_ENV]: "1" },
                 /* fork:end fork-lead-compaction */
               },
             }),
