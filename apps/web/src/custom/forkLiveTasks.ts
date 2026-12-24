@@ -2,7 +2,7 @@
  * Live checklist — see `.fork/customizations.yaml#fork-live-task-list`.
  * The current turn's latest task list, which the status line draws as a checklist above itself.
  */
-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
 import { createContext } from "react";
 import { timelineEntryStartsResponse } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineEntry } from "~/session-logic";

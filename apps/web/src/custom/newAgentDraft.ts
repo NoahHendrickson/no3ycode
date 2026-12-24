@@ -29,7 +29,8 @@
  * change, because the store keeps one logical mapping per draft.
  */
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, type ScopedProjectRef } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 
 import type { DraftSessionState } from "../composerDraftStore";
 

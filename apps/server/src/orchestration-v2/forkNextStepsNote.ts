@@ -1,5 +1,6 @@
 /** What a thread's agent is told of its open next steps — see `.fork/customizations.yaml#fork-next-steps`. */
-import type { ForkNextStepsOffer, MessageId, ThreadId } from "@t3tools/contracts";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 

@@ -2,20 +2,21 @@
 // Fork test — see `.fork/customizations.yaml#fork-cards-hide-after-a-day`.
 import {
   EnvironmentId,
-  type OrchestrationV2ThreadShell,
   RunId,
   RuntimeRequestId,
-  type ScopedThreadRef,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   FORK_CARD_SHOWN_FOR_MS,
   forkCardKey,
   forkCardShownAgain,
 } from "@t3tools/shared/forkCardExpiry";
 import * as DateTime from "effect/DateTime";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { scopeThreadRef } from "./environment/scoped.ts";

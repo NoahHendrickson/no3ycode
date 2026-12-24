@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ForkNextSteps } from "@t3tools/contracts";
+import type { ForkNextSteps } from "@t3tools/contracts/orchestrationV2";
 import { type ComponentProps, useState } from "react";
 
 import { ForkNextStepsCardView } from "~/custom/nextSteps/ForkNextStepsCardView";

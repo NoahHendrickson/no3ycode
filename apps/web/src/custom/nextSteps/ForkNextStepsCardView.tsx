@@ -8,7 +8,7 @@ import {
   forkConfirmLabel,
   forkPickedLabel,
 } from "@t3tools/client-runtime/fork-next-steps";
-import type { ForkNextStepsOffer } from "@t3tools/contracts";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";

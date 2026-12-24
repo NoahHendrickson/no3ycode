@@ -8,7 +8,9 @@ import {
   MAX_THREAD_MODELS,
   threadModelCopy as copy,
 } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { EnvironmentId, ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { type choosePoolModel, poolWindowLabel } from "@t3tools/shared/usageLimits";
 import { useGT, useMessages } from "gt-react";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
@@ -118,7 +120,7 @@ export function ThreadModelMenu(props: {
       onPromptEdit: () => {},
       onModelOptionsChange: (options) => change(withThreadModelOptions(models, key, options)),
     };
-    const traits = resolveComposerModelTraits(input);
+    const traits = resolveComposerModelTraits(input, m);
     return traits && !traits.modelIsUnavailable ? { input, traits } : null;
   };
   const openTraits = effort && !disabled ? traitsOf(effort) : null;

@@ -257,7 +257,13 @@ function backgroundSection(
           }
           title={item.label}
           titleLines={0}
-          meta={item.kind === "monitor" ? "Monitor" : "Process"}
+          meta={
+            item.needsUserAction
+              ? "Waiting on you"
+              : item.kind === "monitor"
+                ? "Monitor"
+                : "Process"
+          }
           onPress={leaveThen(background.onOpenDetails)}
           chevron
         />

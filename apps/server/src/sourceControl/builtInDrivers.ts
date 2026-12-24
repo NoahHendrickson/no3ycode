@@ -1,13 +1,9 @@
-import type { SourceControlProviderKind } from "@t3tools/contracts";
+import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import type {
   SourceControlDriver,
   SourceControlDriverInstance,
 } from "@t3tools/source-control-core/server/driver";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-/* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
-import * as GitHubRest from "@t3tools/source-control-github/server/GitHubRest";
-/* fork:end fork-github-pr-automation */
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -18,6 +14,9 @@ import * as Scope from "effect/Scope";
 
 import * as ServerSourceControlHost from "./ServerSourceControlHost.ts";
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
+/* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
+import * as GitHubRest from "@t3tools/source-control-github/server/GitHubRest";
+/* fork:end fork-github-pr-automation */
 
 /** Every host's driver, built on first use. Everything that reads a host reads it here. */
 export class SourceControlDrivers extends Context.Service<
@@ -46,7 +45,7 @@ export function fromInstances(
   };
 }
 
-type DriverImport = () => Promise<{ readonly driver: SourceControlDriver }>;
+type DriverImport = () => Promise<{ readonly driver: Pick<SourceControlDriver, "make"> }>;
 
 // Each driver is a large module graph, and most servers only ever talk to one host.
 const DRIVERS: Readonly<Record<string, DriverImport>> = {
@@ -60,14 +59,15 @@ const DRIVERS: Readonly<Record<string, DriverImport>> = {
   "azure-devops": () => import("@t3tools/source-control-azure-devops/server/driver"),
 };
 
-/** Drivers offered only while their feature flag is on. */
-const FLAGGED_DRIVERS: Readonly<Record<string, "tanstackSource">> = {
-  "tanstack-source": "tanstackSource",
-};
+/** @public */
+export const DriverLoaders = Context.Reference<Readonly<Record<string, DriverImport>>>(
+  "t3/sourceControl/builtInDrivers/DriverLoaders",
+  { defaultValue: () => DRIVERS },
+);
 
 /** @public */
 export const make = Effect.gen(function* () {
-  const flags = yield* FeatureFlags.FeatureFlags;
+  const driverLoaders = yield* DriverLoaders;
   const serverScope = yield* Effect.scope;
   const loaded = new Map<SourceControlProviderKind, SourceControlDriverInstance>();
 
@@ -97,11 +97,8 @@ export const make = Effect.gen(function* () {
 
   const drivers = new Map(
     sourceControlDefinitions.definitions.flatMap(({ kind }) => {
-      const load = DRIVERS[kind];
-      const flag = FLAGGED_DRIVERS[kind];
-      return load === undefined || (flag !== undefined && !flags[flag])
-        ? []
-        : [[kind, { kind, load }] as const];
+      const load = driverLoaders[kind];
+      return load === undefined ? [] : [[kind, { kind, load }] as const];
     }),
   );
   const kinds = [...drivers.keys()];

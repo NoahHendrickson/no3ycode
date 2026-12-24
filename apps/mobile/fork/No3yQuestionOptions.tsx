@@ -11,7 +11,7 @@ import {
 } from "@t3tools/client-runtime/state/pending-user-input";
 import type { ThreadUserInputQuestion } from "@t3tools/client-runtime/state/thread-requests";
 import { markdownProseDirection } from "@t3tools/shared/textDirection";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -25,7 +25,9 @@ import {
 import { resolveMarkdownLinkPresentation } from "../src/lib/markdownLinks";
 import { SelectableMarkdownText } from "../src/native/SelectableMarkdownText";
 import { useOpenPullRequest } from "../src/native/useOpenPullRequest";
+import { appAtomRegistry } from "../src/state/atom-registry";
 import { useLiveThreadLinkLabels } from "../src/state/entities";
+import { serverEnvironment } from "../src/state/server";
 import { type FlatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 
@@ -49,7 +51,11 @@ function QuestionMarkdown(props: {
       void openPullRequest(href);
       return;
     }
-    const path = resolveFileLinkPath(props.workspaceRoot, link.path);
+    const path = resolveFileLinkPath(
+      props.workspaceRoot,
+      link.path,
+      appAtomRegistry.get(serverEnvironment.configValueAtom(props.environmentId))?.homeDirectory,
+    );
     if (path === null) return;
     navigation.navigate("ThreadFile", {
       environmentId: String(props.environmentId),

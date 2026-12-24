@@ -10,7 +10,7 @@ import {
   type SprintPullRequest,
   sprintPullRequests,
 } from "@t3tools/client-runtime/fork-sprint-pull-requests";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";

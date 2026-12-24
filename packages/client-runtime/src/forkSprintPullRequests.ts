@@ -3,7 +3,7 @@
  * of the threads the sprint started (the ones its Threads tab lists), what needs the owner first.
  * Shared by the Mac (custom/sprints/SprintPullRequests) and iOS.
  */
-import type { ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 
 import { threadWatchesUntilMerge } from "./forkOwnedPullRequests.ts";

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { PULL_REQUEST_STATE_PRESENTATION } from "~/components/pullRequest/pullRequestIcons";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "~/components/ui/preview-card";
-import { m } from "~/i18n/messages";
 
 const OpenState = PULL_REQUEST_STATE_PRESENTATION.open;
 const SIDES = ["top", "bottom", "left", "right"] as const;
@@ -35,7 +34,7 @@ function PullRequestCard() {
           <span aria-hidden>·</span>
           <span className="inline-flex shrink-0 items-center gap-1">
             <OpenState.Icon aria-hidden className={`size-3 ${OpenState.toneClassName}`} />
-            {m(OpenState.label)}
+            Open
           </span>
         </div>
         <p className="mt-1 text-sm font-medium leading-snug text-foreground text-pretty">

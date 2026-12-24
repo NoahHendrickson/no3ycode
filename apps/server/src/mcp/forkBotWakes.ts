@@ -3,7 +3,8 @@
  * `.fork/customizations.yaml#fork-bots`. Every wake is a full model turn on the owner's plan; the
  * owner can lift the limit for a task under Automations, which never goes through `schedule_task`.
  */
-import type { ScheduledTaskUpsertSchedule, ThreadId } from "@t3tools/contracts";
+import type { ScheduledTaskUpsertSchedule } from "@t3tools/contracts/scheduledTask";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";
 

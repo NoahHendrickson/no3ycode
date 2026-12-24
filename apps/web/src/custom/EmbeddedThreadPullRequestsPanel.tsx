@@ -1,10 +1,10 @@
 import { visibleThreadPullRequests } from "@t3tools/client-runtime/thread-pull-requests";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  ProjectId,
-  ScopedThreadRef,
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPullRequest";
 import { T } from "gt-react";
 import type { ReactNode } from "react";
 

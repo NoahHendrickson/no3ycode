@@ -1,7 +1,8 @@
 /** Mobile copy of web's roster visibility predicates — guarded for parity in `no3yMobileRedesign.test.ts`. */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import { EnvironmentId, ThreadId, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { forkWorkOwnerRef, isForkSprintThread } from "@t3tools/shared/forkBotTags";
 
 /** Optional so roster callers that never carry a shell still type-check. */

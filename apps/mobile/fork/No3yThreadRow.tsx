@@ -1,4 +1,3 @@
-import { resolveThreadListV2SwipeActions } from "@t3tools/client-runtime/state/thread-list";
 /**
  * Flat Glass thread card, slim shelf row, and pending draft row — matching the
  * Mac sidebar's `sidebar-v2-card-rows` & Flat Glass visual vocabulary while
@@ -13,7 +12,8 @@ import type {
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { AuthOrchestrationOperateScope, type EnvironmentMachineKind } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { useMessages } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
@@ -48,16 +48,17 @@ import { useAppearancePreferences } from "../src/features/settings/appearance/Ap
 import { CustomSnoozeSheet } from "../src/features/threads/CustomSnoozeSheet";
 import { QueuedMessageIcon } from "../src/features/threads/queued-message-icon";
 import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";
-import { threadRowStatusLabel } from "../src/features/threads/thread-list-v2-items";
+import { threadRowStatusLabel } from "../src/features/threads/thread-list-items";
 import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-match";
 import { buildThreadTitleRegenerationMenuItems } from "../src/features/threads/thread-title-regeneration-menu";
 import {
-  layoutThreadListV2RowMenuActions,
-  resolveThreadListV2Status,
-  resolveThreadListV2SnoozeGateExpiryMs,
-  resolveThreadListV2SnoozeMenuSelection,
-  resolveThreadListV2SnoozePresets,
-} from "../src/features/threads/threadListV2";
+  layoutThreadListRowMenuActions,
+  resolveThreadListStatus,
+  resolveThreadListSnoozeGateExpiryMs,
+  resolveThreadListSnoozeMenuSelection,
+  resolveThreadListSnoozePresets,
+  resolveThreadListSwipeActions,
+} from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
 import {
   canTurnThreadIntoProject,
@@ -315,7 +316,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
   }, [props.wokeAt, thread.environmentId, thread.id, visitThread]);
 
   const snoozeGateExpiryMs = props.snoozeSupported
-    ? resolveThreadListV2SnoozeGateExpiryMs(thread, { now: thread.latestUserMessageAt ?? "" })
+    ? resolveThreadListSnoozeGateExpiryMs(thread, { now: thread.latestUserMessageAt ?? "" })
     : null;
   const snoozeGateNowMs = useNowAfter(snoozeGateExpiryMs === null ? null : snoozeGateExpiryMs + 1);
   const snoozeGateNow = new Date(snoozeGateNowMs).toISOString();
@@ -323,14 +324,14 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
     variant === "slim" || (variant === "projectChild" && thread.settledOverride === "settled")
       ? "slim"
       : "card";
-  const swipeActions = resolveThreadListV2SwipeActions({
+  const swipeActions = resolveThreadListSwipeActions({
     variant: actionVariant,
     settlementSupported: props.settlementSupported,
     snoozeSupported: props.snoozeSupported,
     snoozable: canSnooze(thread, { now: snoozeGateNow }),
     snoozed,
   });
-  const snoozePresets = resolveThreadListV2SnoozePresets({
+  const snoozePresets = resolveThreadListSnoozePresets({
     secondary: swipeActions.secondary,
     now: props.snoozePresetMinute || snoozeGateNow,
     presets: props.snoozePresets,
@@ -427,7 +428,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
         ]
       : [];
     if (snoozed) {
-      return layoutThreadListV2RowMenuActions({
+      return layoutThreadListRowMenuActions({
         direct: [...direct, SNOOZED_MENU_ACTIONS[0]!],
         secondary: [
           ...titleItems,
@@ -438,20 +439,20 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
       });
     }
     if (!props.settlementSupported) {
-      return layoutThreadListV2RowMenuActions({
+      return layoutThreadListRowMenuActions({
         direct: [...direct, LEGACY_MENU_ACTIONS[0]!],
         organize: [...reorder, ...pin],
         secondary: [...titleItems, LEGACY_MENU_ACTIONS[1]!],
       });
     }
     if (actionVariant === "slim") {
-      return layoutThreadListV2RowMenuActions({
+      return layoutThreadListRowMenuActions({
         direct: [...direct, SLIM_MENU_ACTIONS[0]!],
         organize: pin,
         secondary: [...titleItems, ...autoSettle, LEGACY_MENU_ACTIONS[0]!, SLIM_MENU_ACTIONS[1]!],
       });
     }
-    return layoutThreadListV2RowMenuActions({
+    return layoutThreadListRowMenuActions({
       direct: [
         ...direct,
         CARD_MENU_ACTIONS[0]!,
@@ -513,7 +514,7 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
       } else if (event === "delete") onDeleteThread(thread);
       else if (event === "snooze:custom") setCustomSnoozeOpen(true);
       else {
-        const selection = resolveThreadListV2SnoozeMenuSelection({
+        const selection = resolveThreadListSnoozeMenuSelection({
           event,
           displayedPresets: snoozePresets,
           now: new Date(),
@@ -747,7 +748,7 @@ export function No3yThreadRowButton(
   const resolve = useMessages();
   const connectionLabel =
     variant === "projectChild" && statusKind === "connection"
-      ? threadRowStatusLabel(resolveThreadListV2Status(thread), {
+      ? threadRowStatusLabel(resolveThreadListStatus(thread), {
           goalActive: false,
           unread: false,
         })?.label

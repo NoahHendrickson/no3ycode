@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { environmentThreadDetails } from "~/state/threads";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { RightPanelFileProps } from "~/components/chat/RightPanelSurfaceContent";
 import { fileSurfaceKey, useRightPanelStore } from "~/rightPanelStore";
 import { useProject, useQuietThreadShell } from "~/state/entities";

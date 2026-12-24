@@ -2,7 +2,7 @@
  * A thread's run revision — see `.fork/customizations.yaml#fork-sprints`. A sprint's folder reads
  * are keyed by it, so a read never lands before the runs that wrote the files.
  */
-import type { OrchestrationV2Run } from "@t3tools/contracts";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 
 /** A run that has finished: it writes nothing more. */
 const SETTLED_RUN_STATUSES: ReadonlySet<string> = new Set([

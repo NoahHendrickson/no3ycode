@@ -10,8 +10,9 @@ import {
   subagentCardDetail,
 } from "@t3tools/client-runtime/state/subagent-display";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, OrchestrationV2Subagent } from "@t3tools/contracts";
-import { T, useGT, Var } from "gt-react-native";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import { T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 import { useState, type ReactElement } from "react";
 import { Pressable, View } from "react-native";
 
@@ -72,6 +73,8 @@ export function No3yAgentsSheetRowSwap(props: RowProps & { readonly children: Re
 export function No3yAgentsSheetRow(props: RowProps) {
   const { subagent } = props;
   const gt = useGT();
+  const messages = useMessages();
+  const locale = useLocale();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const reach = useLinkedThreadReach(props.environmentId, [subagent]);
@@ -110,7 +113,12 @@ export function No3yAgentsSheetRow(props: RowProps) {
   // Live progress and failures; a finished agent's reply belongs in its thread, unless it has none.
   const detail =
     presentation.live || failed || target === null ? subagentCardDetail(presentation.detail) : null;
-  const elapsed = subagentCardElapsed([subagent], useVisibleSecondClock(presentation.live));
+  const elapsed = subagentCardElapsed(
+    [subagent],
+    useVisibleSecondClock(presentation.live),
+    messages,
+    locale,
+  );
   const driver =
     provider?.driver ?? (subagent.remoteChild === undefined ? subagent.driver : undefined);
   const stop = useNo3yAgentStop(props.environmentId, subagent, presentation.title);

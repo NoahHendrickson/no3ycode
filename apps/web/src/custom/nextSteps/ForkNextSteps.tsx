@@ -11,11 +11,9 @@ import {
   forkPickedStepsAtom,
   sendForkNextStep,
 } from "@t3tools/client-runtime/fork-next-steps";
-import {
-  AuthOrchestrationOperateScope,
-  type ForkNextStepsOffer,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ReactNode } from "react";
 
 import { toastManager } from "~/components/ui/toast";

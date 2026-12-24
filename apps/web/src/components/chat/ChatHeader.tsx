@@ -1,11 +1,9 @@
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { contextMenuSourceOf } from "~/contextMenuSource";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
@@ -15,7 +13,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
+import { scratchProjectDefaultLabel } from "@t3tools/client-runtime/state/scratch-project-title";
 import { ChevronDownIcon } from "lucide-react";
 import {
   memo,
@@ -48,6 +47,8 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
+import { GuestShareIndicator } from "./GuestShareControls";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 /* fork:begin fork-scheduled-runs-off-sidebar — see .fork/customizations.yaml#fork-scheduled-runs-off-sidebar */
 import { AutomationRunBackButton } from "~/custom/scheduled/AutomationRunBackButton";
 /* fork:end fork-scheduled-runs-off-sidebar */
@@ -61,8 +62,6 @@ import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:begin fork-project-thread-settings — see .fork/customizations.yaml#fork-project-thread-settings */
 import { ProjectThreadHeaderSettings } from "~/custom/sprints/ProjectThreadSettings";
 /* fork:end fork-project-thread-settings */
-import { GuestShareIndicator } from "./GuestShareControls";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
@@ -76,11 +75,14 @@ interface ChatHeaderProps {
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
   hideProjectBreadcrumb?: boolean;
   /* fork:end fork-sprint-thread-split */
-
-  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+  /* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header */
   parentThreadLink: { threadId: ThreadId; environmentId: EnvironmentId; title: string } | null;
-  onOpenThread: (threadId: ThreadId, environmentId: EnvironmentId) => void;
-  /* fork:end fork-linked-work */
+  /* fork:end fork-stage-header */
+  /** Where the thread came from: its parent, the thread it was forked from or that launched it. */
+  originTitle: string | null;
+  /** How it came from there, for the link's tooltip and accessible name. */
+  originDescription: string | null;
+  onOpenOrigin: () => void;
   rightPanelOpen: boolean;
   /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
   onNewThreadInProject?: (() => void) | undefined;
@@ -108,8 +110,12 @@ export const ChatHeader = memo(function ChatHeader({
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
   hideProjectBreadcrumb,
   /* fork:end fork-sprint-thread-split */
+  /* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header */
   parentThreadLink,
-  onOpenThread: openRelatedThread,
+  /* fork:end fork-stage-header */
+  originTitle,
+  originDescription,
+  onOpenOrigin,
   /* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns
      It only chose the room held for window-pinned controls (below). */
   rightPanelOpen: _rightPanelOpen,
@@ -119,18 +125,12 @@ export const ChatHeader = memo(function ChatHeader({
   onFindInThread,
 }: ChatHeaderProps) {
   const gt = useGT();
-  /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-  const onOpenThread = () => {
-    if (parentThreadLink)
-      openRelatedThread(parentThreadLink.threadId, parentThreadLink.environmentId);
-  };
-  /* fork:end fork-linked-work */
+  const m = useMessages();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const activeProjectName = activeProject
-    ? activeProject.isScratch
-      ? gt`No project`
-      : resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
+    ? (scratchProjectDefaultLabel(activeProject, m) ??
+      resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings))
     : undefined;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const interfaceFont = useClientSettings((settings) => settings.fontFamilySans);
@@ -172,7 +172,7 @@ export const ChatHeader = memo(function ChatHeader({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the breadcrumb list DOM via ResizeObserver, a frame and font loads to collapse the parent title
   useEffect(() => {
     const list = breadcrumbContainerRef.current?.querySelector("ol");
-    if (!list || !parentThreadLink) return;
+    if (!list || originTitle === null) return;
     const measure = () => {
       const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
       const width = Array.from(list.children).reduce(
@@ -205,7 +205,7 @@ export const ChatHeader = memo(function ChatHeader({
     // Title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures.
     activeProjectName,
     activeThreadTitle,
-    parentThreadLink,
+    originTitle,
     interfaceFont,
     isRenamingTitle,
   ]);
@@ -249,7 +249,7 @@ export const ChatHeader = memo(function ChatHeader({
         toastManager.add({
           type: "error",
           title: gt`Failed to rename thread`,
-          description: error instanceof Error ? error.message : gt`An error occurred.`,
+          description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
         });
       }
     });
@@ -333,7 +333,7 @@ export const ChatHeader = memo(function ChatHeader({
       {/* fork:end fork-scheduled-runs-off-sidebar */}
       {/* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header
           Inlet hides the parent crumb, so the way back is a button beside the title. */}
-      <StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenThread} />
+      <StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenOrigin} />
       {/* fork:end fork-stage-header */}
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
@@ -383,25 +383,26 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        {parentThreadLink ? (
+        {originTitle !== null ? (
           <>
             <WorkspaceBreadcrumbItem>
               <SharedTooltipTrigger
                 render={
                   <button
                     type="button"
-                    aria-label={gt`Open parent thread: ${{ title: parentThreadLink.title }}`}
-                    onClick={onOpenThread}
+                    aria-label={originDescription ?? originTitle}
+                    onClick={onOpenOrigin}
                     className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   />
                 }
-                label={parentThreadLink.title}
+                label={originDescription ?? originTitle}
               >
                 <WorkspaceBreadcrumbText
                   aria-hidden
+                  dir={textDirection(originTitle)}
                   className={cn("font-normal", collapseParentTitle && "w-0")}
                 >
-                  {parentThreadLink.title}
+                  {originTitle}
                 </WorkspaceBreadcrumbText>
                 {collapseParentTitle ? (
                   <span aria-hidden data-parent-breadcrumb-ellipsis>

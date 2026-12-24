@@ -12,7 +12,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { SPRINT_TILE_HEIGHT } from "@t3tools/client-runtime/fork-sprint-tile";
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import type { ThreadListProvider } from "../src/state/thread-list-environments";
 import type { ThreadRowProviderInstance } from "../src/features/threads/thread-provider-instance";

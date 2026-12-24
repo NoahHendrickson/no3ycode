@@ -6,12 +6,14 @@
  */
 import {
   type EnvironmentId,
-  type ForkWorkRequestKind,
-  type OrchestrationV2NotificationSource,
   RuntimeRequestId,
-  type ScopedThreadRef,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  ForkWorkRequestKind,
+  OrchestrationV2NotificationSource,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { FORK_BOT_WORK_REPORT_PREFIXES } from "@t3tools/shared/forkBotTags";
 
 // The server's work-report message ids: the prefix, then the reporting thread's id and the run or

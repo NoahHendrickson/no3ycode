@@ -1,4 +1,5 @@
-import { EnvironmentId, type PullRequestChecksState } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 
 import {
   prStatusIndicator,

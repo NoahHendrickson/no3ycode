@@ -80,6 +80,7 @@ export function No3yThreadQuestion(props: No3yRequestProps) {
           value={controls.draft?.customAnswer ?? ""}
           disabled={!controls.canAnswer}
           last={footer.primary === "submit"}
+          hasOptions={question.options.length > 0}
           answering={answering}
           card={body}
           onChangeText={controls.type}
@@ -118,6 +119,7 @@ function TypedAnswer(props: {
   readonly value: string;
   readonly disabled: boolean;
   readonly last: boolean;
+  readonly hasOptions: boolean;
   readonly answering: No3yAnswering;
   readonly card: { readonly current: ViewInstance | null };
   readonly onChangeText: (text: string) => void;
@@ -163,7 +165,7 @@ function TypedAnswer(props: {
       accessibilityLabel="Your own answer"
       defaultValue={initialText}
       editable={!props.disabled}
-      placeholder="Or type your own answer"
+      placeholder={props.hasOptions ? "Or type your own answer" : "Type your answer"}
       returnKeyType={props.last ? "send" : "next"}
       onChangeText={(text) => {
         nativeText.current = text;

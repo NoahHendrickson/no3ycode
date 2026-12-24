@@ -7,11 +7,8 @@ import {
   resolveThreadCurrentPullRequestLink,
   resolveThreadPullRequestBadge,
 } from "@t3tools/client-runtime/thread-pull-requests";
-import type {
-  PullRequestChecks,
-  PullRequestChecksState,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import type { PullRequestChecks, PullRequestChecksState } from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import {
   resolveThreadPrBadgeAction,

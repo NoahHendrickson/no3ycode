@@ -2,7 +2,8 @@
  * The New sprint dialog's model and effort menu — see `.fork/customizations.yaml#fork-sprints`.
  * The composer's combined menu, controlled like the scheduled-task editor's.
  */
-import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "~/components/settings/settingsLayout";

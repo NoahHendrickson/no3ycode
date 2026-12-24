@@ -1,18 +1,14 @@
 import * as session from "../state/session";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { useState } from "react";
@@ -27,7 +23,7 @@ import {
   readEnvironmentServerConfigLoaded,
   useProjects,
   useQuietThreadShells,
-  useServerConfigs,
+  useServerConfigEnvironmentIds,
 } from "../state/entities";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
@@ -172,22 +168,15 @@ describe("sidebar settle sweep", () => {
     const settle = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue(threads);
-    vi.mocked(useServerConfigs).mockReturnValue(
-      new Map([
-        [
-          activeProject.environmentId,
-          {
-            environment: { capabilities: { threadSettlement: true, threadSnooze: true } },
-          } as unknown as EnvironmentServerConfig,
-        ],
-      ]),
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
+      new Set([activeProject.environmentId]),
     );
     vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
     vi.mocked(useOrchestrationCommand).mockReturnValue(settle);
     stack.defer(() => {
       vi.mocked(useProjects).mockReset();
       vi.mocked(useQuietThreadShells).mockReset();
-      vi.mocked(useServerConfigs).mockReset();
+      vi.mocked(useServerConfigEnvironmentIds).mockReset();
       vi.mocked(readEnvironmentServerConfigLoaded).mockReset();
       vi.mocked(useOrchestrationCommand).mockReset();
     });
@@ -312,20 +301,8 @@ describe("sidebar settled pagination", () => {
     );
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue(threads);
-    vi.mocked(useServerConfigs).mockReturnValue(
-      new Map([
-        [
-          activeProject.environmentId,
-          {
-            scratchWorkspaceRoot: null,
-            shellThreadFamilies: false,
-            // fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
-            // The fork files a thread as settled only on a server that can settle it.
-            environment: { capabilities: { threadSettlement: true, threadSnooze: true } },
-            // fork:end sidebar-v2-status-grouping
-          } as unknown as EnvironmentServerConfig,
-        ],
-      ]),
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
+      new Set([activeProject.environmentId]),
     );
     await using screen = await render(
       <SidebarProvider>
@@ -382,20 +359,8 @@ describe("sidebar settled pagination", () => {
     );
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue(threads);
-    vi.mocked(useServerConfigs).mockReturnValue(
-      new Map([
-        [
-          activeProject.environmentId,
-          {
-            scratchWorkspaceRoot: null,
-            shellThreadFamilies: false,
-            // fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
-            // The fork files a thread as settled only on a server that can settle it.
-            environment: { capabilities: { threadSettlement: true, threadSnooze: true } },
-            // fork:end sidebar-v2-status-grouping
-          } as unknown as EnvironmentServerConfig,
-        ],
-      ]),
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
+      new Set([activeProject.environmentId]),
     );
     await using screen = await render(
       <SidebarProvider>
@@ -422,7 +387,86 @@ describe("sidebar settled pagination", () => {
   });
 });
 
+describe("sidebar settled placement", () => {
+  // regression: #57384 a settled thread showed in Active while its environment's config was missing
+  it("keeps a settled thread in Settled while its environment's config has not loaded", async () => {
+    const activeProject = project("active");
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      makeThreadFixture({
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+        id: ThreadId.make("settled-thread"),
+        title: "Settled thread",
+        settledOverride: "settled",
+        settledAt: "2026-01-01T00:00:00.000Z",
+      }),
+    ]);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(new Set());
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    // fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+    const shelf = () =>
+      screen.container.querySelector<HTMLElement>(
+        '[data-testid="sidebar-v2-status-section-toggle"][data-status="settled"]',
+      );
+    await expect.poll(shelf).not.toBeNull();
+    if (shelf()!.getAttribute("aria-expanded") === "false") await act(() => shelf()!.click());
+    await expect.poll(() => screen.container.querySelectorAll("[data-thread-item]").length).toBe(1);
+    expect(
+      screen.container.querySelectorAll('[data-testid="sidebar-v2-status-section-toggle"]').length,
+    ).toBe(1);
+    // fork:end sidebar-v2-status-grouping
+  });
+});
+
 // fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
 // Upstream's "sidebar thread card layout" cases measure rows arranged by sidebarRowLayout;
 // the fork's cards keep a fixed two-line layout that ignores it.
 // fork:end sidebar-v2-card-rows
+
+describe("sidebar thread project name", () => {
+  // regression: #57096 a thread in a repository's subfolder project showed the repository's name
+  it("names a subfolder project, not its repository group, on the thread row", async () => {
+    const repositoryIdentity = {
+      canonicalKey: "github.com/example-org/demo-repo",
+      locator: {
+        source: "git-remote" as const,
+        remoteName: "origin",
+        remoteUrl: "https://github.com/example-org/demo-repo.git",
+      },
+      provider: SourceControlProviderKind.make("github"),
+      owner: "example-org",
+      name: "demo-repo",
+      displayName: "example-org/demo-repo",
+      rootPath: "/projects/demo-repo",
+    };
+    const root = {
+      ...project("demo-repo"),
+      workspaceRoot: "/projects/demo-repo",
+      repositoryIdentity,
+    };
+    const storefront = {
+      ...project("storefront"),
+      workspaceRoot: "/projects/demo-repo/apps/storefront",
+      repositoryIdentity,
+    };
+    vi.mocked(useProjects).mockReturnValue([root, storefront]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(storefront.id, 0)]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Thread 0").first()).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Thread 0, storefront" }))
+      .toBeInTheDocument();
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { mFallback } from "gt-react-native";
+import { mSource } from "gt-react-native";
 import { no3yPillStatus, type No3yPillStatusInput } from "./no3yPillStatus";
 
 const action = { label: "Stop", accessibilityLabel: "Stop", disabled: false, onPress: () => {} };
@@ -10,7 +10,7 @@ const idle: No3yPillStatusInput = {
   lastConnection: "initial",
   environmentLabel: "Dolores-2",
   onReconnect: action.onPress,
-  resolve: mFallback,
+  resolve: mSource,
   connectionState: "connected",
   open: true,
   compacting: false,

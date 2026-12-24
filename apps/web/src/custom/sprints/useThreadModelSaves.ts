@@ -7,7 +7,7 @@ import {
   parseSprintThreadModels,
   withSprintThreadModel,
 } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { useRef, useState } from "react";
 
 type Models = readonly ModelSelection[];

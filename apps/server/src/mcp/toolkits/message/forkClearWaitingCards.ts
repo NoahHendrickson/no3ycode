@@ -4,18 +4,16 @@
  * `.fork/customizations.yaml#fork-lead-clears-cards`. It can only name a card its project has open
  * (readForkWaitingCards), so never an approval or another project's.
  */
-import {
-  OrchestratorMcpFailure,
-  RuntimeRequestId,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { RuntimeRequestId, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
 import { FORK_ALL_CARDS, forkCardShownAgain } from "@t3tools/shared/forkCardExpiry";
 import { forkOfferDismissal } from "@t3tools/shared/forkNextSteps";
 import * as DateTime from "effect/DateTime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
 
 import {
   type ForkWaitingCard,

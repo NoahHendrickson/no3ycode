@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type CSSProperties,
   type RefObject,
+  type CSSProperties,
 } from "react";
 
 import { cn } from "~/lib/utils";
@@ -202,6 +202,7 @@ function TooltipPath({ children }: { children: string }) {
 function TooltipPopup({
   className,
   align = "center",
+  collisionAvoidance,
   sideOffset = 4,
   side = "top",
   variant = "default",
@@ -214,6 +215,7 @@ function TooltipPopup({
   ...props
 }: TooltipPrimitive.Popup.Props & {
   align?: TooltipPrimitive.Positioner.Props["align"];
+  collisionAvoidance?: TooltipPrimitive.Positioner.Props["collisionAvoidance"];
   side?: TooltipPrimitive.Positioner.Props["side"];
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
   variant?: TooltipVariant;
@@ -240,6 +242,7 @@ function TooltipPopup({
     <TooltipPrimitive.Portal container={usePortalContainer()}>
       <TooltipPositioner
         align={align}
+        collisionAvoidance={collisionAvoidance}
         anchor={anchor}
         side={side}
         sideOffset={
@@ -272,7 +275,10 @@ function TooltipPopup({
         >
           {/* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */}
           <div
-            className="min-w-0 px-(--fork-tooltip-padding-inline,calc(var(--spacing)*2)) py-(--fork-tooltip-padding-block,var(--spacing))"
+            className={cn(
+              "min-w-0 px-(--fork-tooltip-padding-inline,calc(var(--spacing)*2)) py-(--fork-tooltip-padding-block,var(--spacing))",
+              !props.dir && variant !== "code" && "[unicode-bidi:plaintext]",
+            )}
             data-slot="tooltip-viewport"
           >
             {/* fork:end fork-design-primitives */}

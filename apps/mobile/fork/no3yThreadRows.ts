@@ -20,7 +20,12 @@ import {
   type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { notificationChildThreadId } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId, RunId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  RunId,
+  RuntimeRequestId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import * as Equal from "effect/Equal";
 
 import type {

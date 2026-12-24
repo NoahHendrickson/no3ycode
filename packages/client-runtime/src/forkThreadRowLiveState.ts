@@ -3,12 +3,12 @@
  * see `.fork/customizations.yaml#fork-thread-launch-cards`. Shared by the Mac (launch rows, the
  * sprint Threads panels) and iOS.
  */
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
 import type {
-  OrchestrationV2PendingBackgroundTask,
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
-  VcsStatusResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPullRequest";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import { backgroundWork } from "./forkBackgroundWork.ts";

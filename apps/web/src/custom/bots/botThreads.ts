@@ -2,7 +2,7 @@
  * Bots — see `.fork/customizations.yaml#fork-bots`. A bot is a thread tagged `bot`; the clients
  * make one kind, a sprint (`fork-sprints`), which runs in its own folder.
  */
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 

@@ -5,9 +5,11 @@
  * Base UI Menu with a rail of provider tabs, so these drive menu items instead of
  * upstream's provider buttons and listbox options.
  */
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { RegistryContext, useAtomSet, useAtomValue } from "@effect/atom-react";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { getTranslationsSnapshot, GTProvider } from "gt-react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

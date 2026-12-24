@@ -3,19 +3,16 @@
  * `.fork/customizations.yaml#fork-thread-launch-cards`. Each card stands under the latest reply or
  * request report holding one of its threads, whose rows give way to it. Shared by web and iOS.
  */
-import {
-  EnvironmentId,
-  type ForkNextStepsOffer,
-  RunId,
-  RuntimeRequestId,
-  type ScopedThreadRef,
-  ThreadId,
-  type ThreadPullRequestKey,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { EnvironmentId, RunId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type {
+  ThreadPullRequestKey,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { parseScopedThreadKey, scopedThreadKey, scopeThreadRef } from "./environment/scoped.ts";
 import type { ForkCardVisibility } from "./forkCardVisibility.ts";

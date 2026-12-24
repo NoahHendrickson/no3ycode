@@ -5,18 +5,12 @@ import {
   parseAssistantCitationHref,
 } from "@t3tools/shared/assistantCitations";
 import { Image } from "react-native";
-/* fork:begin fork-file-link-ink — see .fork/customizations.yaml#fork-file-link-ink */
-import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
-/* fork:end fork-file-link-ink */
 import type { LinkPillContent, MarkdownStyle } from "react-native-enriched-markdown";
-import type { ComposerContextRecord } from "@t3tools/contracts";
+import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
 import type { MessageResolver } from "../i18n/messages";
 import { contextChipAccent, contextChipPresentation } from "../lib/composerChipPresentation";
 import { CONTEXT_CHIP_ICON_SOURCES } from "../lib/contextChipIcons.generated";
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
-/* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
-import { useFontFamilies } from "../lib/fontFamilies";
-/* fork:end no3y-mobile-interface-font */
 import { contextChipIconSource } from "../lib/contextChipIconSource";
 import { markdownFileIconSource } from "../lib/markdownFileIcons";
 import { markdownLinkIcon } from "../lib/markdownLinkIcons";
@@ -34,6 +28,12 @@ import {
   enrichedThreadLinkPresentation,
 } from "../lib/enrichedLinkPresentation";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+/* fork:begin fork-file-link-ink — see .fork/customizations.yaml#fork-file-link-ink */
+import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+/* fork:end fork-file-link-ink */
+/* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
+import { useFontFamilies } from "../lib/fontFamilies";
+/* fork:end no3y-mobile-interface-font */
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import type { No3yChipSizes } from "../../fork/no3yChipHeight";
 /* fork:end no3y-mobile-redesign */
@@ -80,7 +80,10 @@ export function withChipIcon(
 
 function presentation(
   url: string,
-  props: Pick<SelectableMarkdownTextProps, "linkCustomization" | "skills" | "models" | "textStyle">,
+  props: Pick<
+    SelectableMarkdownTextProps,
+    "linkCustomization" | "skills" | "models" | "textStyle" | "localFileLinks"
+  >,
 ): MarkdownLinkCustomization | undefined {
   const custom = props.linkCustomization?.(url);
   if (custom) return custom;
@@ -113,7 +116,7 @@ function presentation(
     };
   }
   const link = resolveMarkdownLinkPresentation(url);
-  if (link.kind === "file")
+  if (link.kind === "file" && props.localFileLinks !== false)
     return {
       label: link.label,
       icon: markdownFileIconSource(link.icon),
@@ -140,7 +143,14 @@ export function useEnrichedLinkVariants(
   chipSizes?: No3yChipSizes,
   /* fork:end no3y-mobile-redesign */
 ) {
-  const { linkCustomization, skills, models, textStyle, fileEmbedLabel } = props;
+  const {
+    linkCustomization,
+    skills,
+    models,
+    textStyle,
+    fileEmbedLabel,
+    localFileLinks = true,
+  } = props;
   const theme = useUniwindTheme();
   /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
   const fontFamilies = useFontFamilies(useAppearancePreferences().fontFamilies);
@@ -150,20 +160,32 @@ export function useEnrichedLinkVariants(
     for (const url of urls) {
       if (byUrl.has(url)) continue;
       const label = fileHrefs.has(url) ? fileEmbedLabel?.(url, false) : null;
+      const link = label ? resolveMarkdownLinkPresentation(url) : null;
       const value = label
         ? {
             label,
             color: textStyle.fileTextColor,
-            icon: markdownFileIconSource(resolveMarkdownFileIcon(label)),
+            icon: markdownFileIconSource(
+              link?.kind === "file" ? link.icon : resolveMarkdownFileIcon(label),
+            ),
             /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
             fileReference: true as const,
             /* fork:end no3y-mobile-redesign */
           }
-        : presentation(url, { linkCustomization, skills, models, textStyle });
+        : presentation(url, { linkCustomization, skills, models, textStyle, localFileLinks });
       if (value) byUrl.set(url, value);
     }
     return byUrl;
-  }, [urls, linkCustomization, skills, models, textStyle, fileHrefs, fileEmbedLabel]);
+  }, [
+    urls,
+    linkCustomization,
+    skills,
+    models,
+    textStyle,
+    fileHrefs,
+    fileEmbedLabel,
+    localFileLinks,
+  ]);
   const chipForegrounds = useMemo(
     () =>
       new Map(

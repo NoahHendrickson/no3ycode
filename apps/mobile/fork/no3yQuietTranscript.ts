@@ -13,7 +13,7 @@ import {
   forkQuietReadOfMessage,
   forkQuietWakes,
 } from "@t3tools/client-runtime/fork-quiet-transcript";
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 
 import {
   failedFeedRunIds,

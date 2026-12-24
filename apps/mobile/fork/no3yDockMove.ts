@@ -12,11 +12,6 @@ export function no3yDockRoutes<T extends Route>(routes: readonly T[]): readonly 
   return first < 0 ? routes : routes.slice(0, first);
 }
 
-/** Dock destinations all open through Threads. Leave pushed pickers, but keep native sheets. */
-export function no3yDockTapOverlays<T extends Route>(tab: string, overlays: readonly T[]) {
-  return tab === "threads" && !overlays.some(isPresentation) ? [] : overlays;
-}
-
 export type No3yDock =
   | { readonly kind: "none" }
   | { readonly kind: "reserved" }

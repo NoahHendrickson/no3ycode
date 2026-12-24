@@ -11,13 +11,10 @@ import {
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
-import {
-  isLiveSubagentShell,
-  type EnvironmentId,
-  type ProviderDriverKind,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { isLiveSubagentShell } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   hasThreadLinks,
   parseThreadLinkHref,
@@ -25,7 +22,8 @@ import {
 } from "@t3tools/shared/threadLinks";
 import { Link } from "@tanstack/react-router";
 import * as Equal from "effect/Equal";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { useGT } from "gt-react";
 import { createContext, use, useEffect, type CSSProperties, type ReactNode } from "react";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
@@ -36,8 +34,10 @@ import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { ThreadHoverCardPopup } from "~/components/ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
+import { useClientSettings } from "~/hooks/useSettings";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useProject } from "~/state/entities";
+import { useProjectIconFallbacks } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
 import { environmentShell } from "~/state/shell";
 import { environmentThreadShells, threadFamilies } from "~/state/threads";
@@ -305,6 +305,10 @@ export function ForkSubagentLinkChip(props: {
   }, [staleKey, familyRef]);
   const projectId = link?.shell.projectId ?? null;
   const project = useProject(projectId ? scopeProjectRef(environmentId, projectId) : null);
+  const iconFallbacks = useProjectIconFallbacks(
+    project,
+    useClientSettings(selectProjectGroupingSettings),
+  );
   const instanceId = link
     ? (link.shell.runtime?.providerInstanceId ?? link.shell.modelSelection.instanceId)
     : null;
@@ -351,10 +355,11 @@ export function ForkSubagentLinkChip(props: {
       />
       <ThreadHoverCardPopup side="top">
         <ThreadChipHoverCard
+          threadRef={props.threadRef}
           title={title}
           machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
           project={project}
-          shell={link.shell}
+          iconFallbacks={iconFallbacks}
           unreadable={false}
         />
       </ThreadHoverCardPopup>

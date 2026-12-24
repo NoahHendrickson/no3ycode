@@ -13,7 +13,7 @@ const mark = figma.selectedInstance.getEnum("Property 1", {
   Antigravity: { fork: false, driver: "antigravity" },
 }) ?? { fork: true, driver: "codex" };
 const driver = `ProviderDriverKind.make("${mark.driver}")`;
-const CONTRACTS = 'import { ProviderDriverKind } from "@t3tools/contracts";';
+const CONTRACTS = 'import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";';
 
 export default {
   example: mark.fork

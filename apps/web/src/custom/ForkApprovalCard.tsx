@@ -8,8 +8,9 @@ import {
   fullAccessOverrideExplanation,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useMessages } from "gt-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { ApprovalText } from "~/components/chat/ApprovalText";
 import { ComposerPendingApprovalActions } from "~/components/chat/ComposerPendingApprovalActions";
@@ -32,13 +33,14 @@ export type ForkApprovalResponder = ComponentProps<
 >["onRespondToApproval"];
 
 export interface ForkApprovalCardProps {
+  readonly environmentId: EnvironmentId;
   readonly approval: PendingApproval;
   readonly pendingCount: number;
   readonly disabled: boolean;
   readonly isResponding: boolean;
   readonly onRespondToApproval: ForkApprovalResponder;
   /** Who asks, under the question, where nothing around the card says so. */
-  readonly source?: string | undefined;
+  readonly source?: ReactNode;
   /** Why the last decision did not go through. */
   readonly error?: string | null | undefined;
 }
@@ -50,7 +52,7 @@ export function ForkApprovalCard(props: ForkApprovalCardProps) {
   const canRespond = approval.responseCapability === "live";
   // An app asks in its own words; everything else names something that will run or be touched.
   const prose = approval.requestKind === "mcp-elicitation";
-  const named = [source, prose ? undefined : approval.appName].filter(Boolean).join(" · ");
+  const app = prose ? undefined : approval.appName;
   return (
     <ForkQuestionCard
       question={
@@ -62,7 +64,13 @@ export function ForkApprovalCard(props: ForkApprovalCardProps) {
                 ? `Allow ${approval.appName}?`
                 : ask.question}
           </p>
-          {named ? <p className="text-xs text-muted-foreground">{named}</p> : null}
+          {source || app ? (
+            <p className="text-xs text-muted-foreground">
+              {source}
+              {source && app ? " · " : null}
+              {app}
+            </p>
+          ) : null}
         </>
       }
       aside={
@@ -113,6 +121,7 @@ export function ForkApprovalCard(props: ForkApprovalCardProps) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span data-fork-approval-actions className="flex flex-wrap items-center gap-2">
             <ComposerPendingApprovalActions
+              environmentId={props.environmentId}
               requestId={approval.requestId}
               disabled={props.disabled}
               isResponding={props.isResponding}

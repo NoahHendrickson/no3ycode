@@ -1,8 +1,6 @@
-import {
-  type EnvironmentId,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderDriverKind,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { PackageIcon } from "./icons/lucide-hugeicons";
 import { useRef, useState } from "react";

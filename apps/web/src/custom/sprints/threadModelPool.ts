@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#fork-sprints`.
  */
 import { MAX_THREAD_MODELS } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 import { scheduledTaskModelWithOptions } from "../scheduled/scheduledTaskModel.logic";
 

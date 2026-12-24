@@ -33,7 +33,7 @@ describe("fork guard: fork-trail-summary", () => {
       "[&>[data-row-timestamp]]:order-last [&>[data-row-timestamp]]:ms-auto",
     );
     // Upstream's flex-1 label parks the chevron at the row's far end.
-    expect(workLog).toContain('className="flex min-w-0 flex-initial items-baseline gap-1.5"');
+    expect(workLog).toContain('"flex min-w-0 flex-initial items-baseline gap-1.5"');
     expect(workLog).toContain('"min-w-0 text-secondary-label",');
     expect(workLog).not.toContain('"min-w-0 flex-1 text-secondary-label"');
     expect(readSibling("../components/chat/TimelineRowParts.tsx")).toContain("data-row-timestamp");

@@ -5,9 +5,10 @@
  * built from its frame, list, search and controls.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PanelAnimationDurationMs } from "@t3tools/contracts/settings";
 import { useNavigate } from "@tanstack/react-router";
+import { useMessages } from "gt-react";
 import { type ComponentProps, type MouseEvent, type ReactNode, useSyncExternalStore } from "react";
 
 import { PreviewPanelShell } from "~/components/preview/PreviewPanelShell";
@@ -26,7 +27,7 @@ import { cn } from "~/lib/utils";
 import { usePanelPresence } from "~/panelAnimations";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { buildThreadRouteParams } from "~/threadRoutes";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { useUiStateStore } from "~/uiStateStore";
 
 import { trackForkPanelLiquidGlass } from "../forkPanelLiquidGlass";
@@ -392,12 +393,14 @@ export function useBotThreadsRow(
   const { thread, card } = row;
   const navigate = useNavigate();
   const nowMinute = useNowMinute();
+  const messages = useMessages();
   // The row's own pull request, then its other merged ones.
   const pullRequests = useBotThreadRowChips(thread, thread.environmentId);
-  const time = formatRelativeTimeLabel(
+  const time = formatCompactRelativeTime(
     thread.latestUserMessageAt ?? thread.updatedAt,
+    messages,
     Date.parse(`${nowMinute}:00.000Z`),
-  ).replace(/ ago$/, "");
+  );
   const ref = scopeThreadRef(thread.environmentId, thread.id);
   return {
     status: card.topStatus,

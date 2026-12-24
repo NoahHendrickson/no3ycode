@@ -40,6 +40,11 @@ describe("no3y automation tile status", () => {
       line: "Running now",
       mark: "working",
     });
+    // A run that started reports success while its turn waits or works in the thread.
+    expect(no3yAutomationTileStatus({ ...task, lastRunQueued: true }, now).line).toBe("Queued");
+    expect(no3yAutomationTileStatus({ ...task, lastRunInProgress: true }, now).mark).toBe(
+      "working",
+    );
     expect(no3yAutomationTileStatus({ ...task, enabled: false }, now).line).toBe("Paused");
     expect(no3yAutomationTileStatus({ ...task, lastRunStatus: "failed" }, now)).toEqual({
       line: "Last run failed",

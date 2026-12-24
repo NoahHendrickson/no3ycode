@@ -1,17 +1,13 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import {
-  ProjectId,
-  EventId,
-  ProviderInstanceId,
-  MessageId,
-  RunId,
-  type OrchestrationV2Run,
-  ThreadId,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2Command,
-  type OrchestrationProjectShell,
-} from "@t3tools/contracts";
+import { ProjectId, EventId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type {
+  OrchestrationV2Run,
+  OrchestrationV2AppThread,
+  OrchestrationV2Command,
+} from "@t3tools/contracts/orchestrationV2";
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -19,7 +15,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import { FORK_DELEGATED_TASK_THREAD_PREFIX } from "@t3tools/shared/forkBotTags";
 import * as GitManager from "../git/GitManager.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -130,6 +126,7 @@ const sweep = Effect.fn("forkChildSettlement.sweep")(function* (
     Layer.mock(PullRequestService.PullRequestService)({
       subscribeMerges: Effect.succeed(Stream.never),
       subscribeRefreshes: Stream.never,
+      pollsChecks: () => false,
     }),
     Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)({
       resolve: () => Effect.succeed(null),

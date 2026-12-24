@@ -1,4 +1,4 @@
-import type { GitHubPrAutomation } from "@t3tools/contracts";
+import type { GitHubPrAutomation } from "@t3tools/contracts/githubPrAutomation";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 import type { WebhookRequest } from "./webhookTemplate.ts";

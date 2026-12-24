@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, ProviderDriverKind, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
@@ -294,6 +295,7 @@ export const States: Story = {
       <Row label="Approval">
         <RequestCard kind="approval" title="Bump the web dependencies" waiting>
           <ForkThreadApprovalCardView
+            environmentId={environmentId}
             approval={APPROVAL}
             pendingCount={1}
             disabled={false}

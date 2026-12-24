@@ -2,9 +2,9 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import { useLayoutEffect, useState } from "react";
 
 import { Button } from "~/components/ui/button";

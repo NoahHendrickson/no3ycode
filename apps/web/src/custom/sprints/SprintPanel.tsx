@@ -4,7 +4,7 @@
  * place (bots/BotThreadsChild). List rows use the same child route as the Projects sidebar.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { SideChatParentPanel } from "~/lib/sideChatPane";
 
 import {

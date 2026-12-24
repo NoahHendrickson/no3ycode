@@ -5,7 +5,7 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { use } from "react";
 import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { MessagesSquareIcon } from "../icons/lucide-hugeicons";
 
 import { Toggle } from "~/components/ui/toggle";
@@ -37,11 +37,12 @@ export function BotThreadsPanelToggleView(props: {
   /** The pressed element: the store measures the stage beside it for room for both panels. */
   readonly onToggle: (trigger: Element | null) => void;
 }) {
+  const label = "Toggle threads panel";
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="flex shrink-0" data-fork-panel-toggle />}>
         <Toggle
-          aria-label="Toggle threads panel"
+          aria-label={label}
           className="shrink-0 [-webkit-app-region:no-drag]"
           data-fork-bot-threads-toggle=""
           onPressedChange={(_pressed, details) =>
@@ -55,7 +56,7 @@ export function BotThreadsPanelToggleView(props: {
           <MessagesSquareIcon className="size-4" weight="stroke" />
         </Toggle>
       </TooltipTrigger>
-      <TooltipPopup side="bottom">Toggle threads panel</TooltipPopup>
+      <TooltipPopup side="bottom">{label}</TooltipPopup>
     </Tooltip>
   );
 }

@@ -47,8 +47,8 @@ describe("fork guard: fork-own-checkout-child-settlement", () => {
 
   it("does not let the parent's link of a delegate's pull request block its merge", () => {
     expect(sweep).toContain("linkedByAnotherThread(threadPullRequestKeyOf(");
-    expect(sweep).toContain("ownedByAnotherThread(remembered, group)");
-    expect(sweep).toContain("ownedByAnotherThread(fresh, group)");
+    expect(sweep).toContain("branchSettlementResult(remembered, linkedElsewhere(group))");
+    expect(sweep).toContain("branchSettlementResult(fresh, linkedElsewhere(group))");
   });
 
   it("never removes a delegate's worktree on its parent's settlement", () => {

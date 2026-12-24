@@ -4,16 +4,14 @@
  * launches carries the tag `bot-work:<bot thread id>`, and a thread launched by one of those (or by
  * a bot's subagent) inherits it, so clients keep the bot's work off the sidebar and in its panel.
  */
+import { CommandId, type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
-  CommandId,
-  type ScopedThreadRef,
-  type EnvironmentId,
   type OrchestrationV2Command,
   isListedThreadLineage,
   type OrchestrationV2AppThread,
   type OrchestrationV2ThreadShell,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import {
   FORK_BOT_CREW_FILE,
   FORK_BOT_WORK_TAG_PREFIX,

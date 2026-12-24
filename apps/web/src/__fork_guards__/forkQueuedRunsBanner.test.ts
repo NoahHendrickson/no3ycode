@@ -54,8 +54,8 @@ describe("fork-queued-runs-banner", () => {
   });
 
   it("renders queued text with upstream's parts: citation chips (#45876) and direction", () => {
-    expect(queuedRunsControl).toContain("export function queuedMessageParts(text: string)");
-    expect(banner).toContain("queuedMessageParts(props.text)");
+    expect(queuedRunsControl).toContain("export function queuedMessageParts(");
+    expect(banner).toContain("queuedMessageParts(props.text, props.environmentId)");
     expect(banner).toContain("dir={direction}");
     expect(banner).not.toContain("assistantCitationsToPlainText(");
   });
@@ -82,7 +82,7 @@ describe("fork-queued-runs-banner", () => {
 
   it("keeps the client reorder command that upstream removed", () => {
     expect(commands).toContain('type: "queued-run.reorder"');
-    expect(threadCommands).toContain("reorderQueuedRun: createEnvironmentCommand(runtime, {");
+    expect(threadCommands).toContain('threadCommand("reorder-queued-run", reorderQueuedRun)');
   });
 });
 

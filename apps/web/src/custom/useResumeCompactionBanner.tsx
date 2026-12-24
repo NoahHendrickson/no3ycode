@@ -2,7 +2,8 @@ import { ChevronsDownUpIcon } from "./icons/lucide-hugeicons";
 import { useSyncExternalStore, type RefObject } from "react";
 
 import type { ComposerBannerStackItem } from "~/components/chat/ComposerBannerStack";
-import { shouldOfferResumeCompaction } from "@t3tools/client-runtime/state/context-window";
+import { resumeCompactionAvailableAtMs } from "@t3tools/client-runtime/state/context-window";
+import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { Button } from "~/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { formatContextWindowTokens } from "~/lib/contextWindow";
@@ -40,12 +41,10 @@ export function useResumeCompactionBanner(input: {
   readonly provider: string | null | undefined;
   /** Claude's prompt-cache lifetime for this thread; the offer appears once it lapses. */
   readonly promptCacheTtlMs?: number | undefined;
-  readonly nowMinute: string;
   readonly compactDisabledReason: string | null;
   readonly composerRef: RefObject<{ readonly compactContext: () => void } | null>;
 }): ComposerBannerStackItem | null {
-  const { threadId, contextWindow, dismissed, hidden, provider, promptCacheTtlMs, nowMinute } =
-    input;
+  const { threadId, contextWindow, dismissed, hidden, provider, promptCacheTtlMs } = input;
   const { compactDisabledReason, composerRef } = input;
   const key = threadId && contextWindow ? `${threadId}:${contextWindow.updatedAt}` : null;
   const keyDismissed = useSyncExternalStore(
@@ -53,20 +52,18 @@ export function useResumeCompactionBanner(input: {
     () => key !== null && dismissedKeys.has(key),
   );
 
-  if (
-    key === null ||
-    contextWindow === null ||
-    keyDismissed ||
-    dismissed ||
-    hidden ||
-    !shouldOfferResumeCompaction({
-      provider,
-      usedTokens: contextWindow.usedTokens,
-      updatedAt: contextWindow.updatedAt,
-      promptCacheTtlMs,
-      now: `${nowMinute}:00.000Z`,
-    })
-  ) {
+  const deadlineMs =
+    contextWindow === null || dismissed || hidden
+      ? null
+      : resumeCompactionAvailableAtMs({
+          provider,
+          usedTokens: contextWindow.usedTokens,
+          updatedAt: contextWindow.updatedAt,
+          promptCacheTtlMs,
+        });
+  const available = useDeadlinePassed(deadlineMs);
+
+  if (key === null || contextWindow === null || keyDismissed || !available) {
     return null;
   }
 

@@ -1,11 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  type ModelSelection,
-  ProviderInstanceId,
-  type ProviderOptionDescriptor,
-  type ServerProviderModel,
-  type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import { choosePoolModel } from "@t3tools/shared/usageLimits";
 import { useState } from "react";
 import { screen, userEvent, within } from "storybook/test";

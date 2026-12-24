@@ -27,7 +27,7 @@ describe("fork-thread-state-cards", () => {
     // The timeline footer keeps the handoff row and ThreadNow but not the status line.
     const footerStart = chatView.indexOf("const timelineFooter =");
     const footer = chatView.slice(footerStart, chatView.indexOf("<ThreadNow", footerStart) + 400);
-    expect(footer).toContain("<HandoffRow");
+    expect(footer).toContain("{pendingHandoff}");
     expect(footer).not.toContain("{threadStatusLine}");
     expect(footer).not.toContain("threadStatusLine === null");
   });

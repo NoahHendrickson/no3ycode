@@ -245,7 +245,7 @@ describe("fork guard: fork-composer-shell", () => {
     // stamp, and theme.custom.css moves the overlay to the centre line off it
     // (fork-new-agent-draft), so the layout mode has a single owner.
     expect(chatView).toContain(
-      'className="pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"',
+      '"pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",',
     );
     expect(chatView).toContain("data-draft-hero={isDraftHeroState || undefined}");
     expect(chatView).not.toMatch(/isDraftHeroState\s*\?\s*"pointer-events-none absolute/u);
@@ -749,7 +749,7 @@ describe("fork guard: fork-composer-shell", () => {
     // Refine submit into the cluster as a direct child, and a `> button`
     // rule would squash it and steal its hover.
     expect(chatComposer).toContain('data-fork-composer-action="attach"');
-    expect(chatComposer).toContain("aria-label={gt`Attach files or a folder`}");
+    expect(chatComposer).toContain("? gt`Attach files or a folder`");
     // Attach leads the control row's left slot, ahead of the mic and the
     // mode controls (Full access); send trails the prompt alone.
     expect(chatComposer).toMatch(/const composerAttachAction = showComposerAttachAction \? \(/u);

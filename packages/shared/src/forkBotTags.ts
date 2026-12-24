@@ -5,13 +5,13 @@
  */
 import {
   type ForkWorkOwner,
-  type ScopedThreadRef,
-  ThreadId,
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2Run,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 /** The tag that makes a thread a bot. */
 export const FORK_BOT_THREAD_TAG = "bot";
@@ -23,6 +23,8 @@ export const FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX = "next-steps-dismissed:";
 export const FORK_CARD_SHOWN_TAG_PREFIX = "card-shown:";
 /** A bot's work carries `bot-work:<bot thread id>`. */
 export const FORK_BOT_WORK_TAG_PREFIX = "bot-work:";
+/** Set for the session copy a background compaction runs on, so a lead's hooks can tell it apart. */
+export const FORK_COMPACTION_COPY_ENV = "T3CODE_COMPACTION_COPY";
 /** The rules file in a bot's folder that every thread it launches carries. */
 export const FORK_BOT_CREW_FILE = "CREW.md";
 

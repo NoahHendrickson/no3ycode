@@ -12,8 +12,9 @@ import {
   type ForkWaitingItem,
   forkWaitingLabel,
 } from "@t3tools/client-runtime/fork-waiting";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";

@@ -3,12 +3,16 @@
  * thread's own question (the override's ComposerPendingUserInputPanel) and an approval
  * (ForkApprovalCard) fill its slots, so its markup and the theme hooks it carries exist once.
  */
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode, type Ref } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
 import { cn } from "~/lib/utils";
 
-export function ForkQuestionCard(props: {
+export function ForkQuestionCard({
+  ref,
+  ...props
+}: {
+  readonly ref?: Ref<HTMLDivElement>;
   readonly dir?: ComponentProps<"div">["dir"];
   /** The question box's contents; a long one scrolls in place and unbroken words wrap. */
   readonly question: ReactNode;
@@ -27,9 +31,11 @@ export function ForkQuestionCard(props: {
   /** Drawn last inside the card. */
   readonly footer?: ReactNode;
 }) {
+  const questionId = useId();
   const hasOptions = props.options !== undefined && props.options !== null;
   return (
     <div
+      ref={ref}
       data-fork-pending-user-input="true"
       data-pending-user-input-options={props.optionKeyCount || undefined}
       dir={props.dir}
@@ -37,7 +43,11 @@ export function ForkQuestionCard(props: {
     >
       {/* The question is the card's header, ruled off from its options. */}
       <div data-fork-pending-user-input-question className="flex items-start gap-4 px-4 py-3">
-        <div className="flex max-h-40 min-w-0 flex-1 flex-col gap-1 overflow-y-auto text-sm wrap-anywhere">
+        <div
+          id={questionId}
+          data-fork-question-scroll
+          className="flex max-h-40 min-w-0 flex-1 flex-col gap-1 overflow-y-auto text-sm wrap-anywhere"
+        >
           {props.question}
         </div>
         {props.aside}
@@ -49,7 +59,11 @@ export function ForkQuestionCard(props: {
             {props.hint === undefined ? null : (
               <p className="px-2 pb-1 text-xs text-muted-foreground">{props.hint}</p>
             )}
-            <div className="flex flex-col gap-1" role={props.multiSelect ? "group" : "radiogroup"}>
+            <div
+              className="flex flex-col gap-1"
+              role={props.multiSelect ? "group" : "radiogroup"}
+              aria-labelledby={questionId}
+            >
               {props.options}
             </div>
           </div>

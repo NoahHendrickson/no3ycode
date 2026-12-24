@@ -1,7 +1,7 @@
 /** A thread's bot, for its Threads panel — see
     `.fork/customizations.yaml#fork-bot-work-threads`. */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useQuietThreadShell } from "~/state/entities";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { ScheduledTask, githubPrRunContext } from "@t3tools/contracts";
+import { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { githubPrRunContext } from "@t3tools/contracts/githubPrAutomation";
 import {
   automationScheduleFromDraft,
   automationTaskToDraft,
@@ -57,6 +58,10 @@ describe("fork guard: GitHub PR automation", () => {
     expect(
       automationScheduleFromDraft({ ...draft, githubPrOpened: false, scheduleMode: "interval" }),
     ).toEqual({ type: "interval", everyMs: 900000 });
+    // Settings the save cannot inherit are sent whole, blanks included.
+    expect(automationScheduleFromDraft({ ...draft, githubPrOpened: false }, true)).toMatchObject({
+      filters: [],
+    });
   });
   it("retains the triggering repository, PR and commit independently of the current thread title", () => {
     const commit = "a".repeat(40);

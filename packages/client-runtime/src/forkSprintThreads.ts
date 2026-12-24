@@ -4,7 +4,9 @@
  * `bot`, so the server links, briefs and reports its work) that also carries
  * `sprint`, belongs to a real project, and only acts when its owner or its own work speaks to it.
  */
-import { type EnvironmentId, ModelSelection, type ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isForkSprintThread } from "@t3tools/shared/forkBotTags";
 import { msg } from "gt-i18n";
 import * as Option from "effect/Option";

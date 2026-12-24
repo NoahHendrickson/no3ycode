@@ -1,5 +1,5 @@
 import { threadModelCopy as copy } from "@t3tools/client-runtime/fork-sprint-threads";
-import { m } from "../src/i18n/messages";
+import { useMessages } from "gt-react-native";
 /**
  * A project's Threads page — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`
  * (iOS kit 35:1352): its children in the Mac panel's sections, search, a filter / sort menu and
@@ -8,7 +8,7 @@ import { m } from "../src/i18n/messages";
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalIcon";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { AuthFilesystemReadScope, AuthFilesystemWriteScope } from "@t3tools/contracts";
+import { AuthFilesystemReadScope, AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
 import { useEnvironmentScope } from "../src/state/session";
 import { useThreadShell } from "../src/state/entities";
 import type { sprintPullRequestFilters } from "@t3tools/client-runtime/fork-sprint-pull-request-list";
@@ -31,7 +31,7 @@ import {
 import { effectiveSnoozed, snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
 import { threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
@@ -48,7 +48,7 @@ import { useAppearancePreferences } from "../src/features/settings/appearance/Ap
 import { useThreadRowProviderInstanceResolver } from "../src/features/threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
-import { relativeTime } from "../src/lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { uuidv4 } from "../src/lib/uuid";
 import { useProjects } from "../src/state/entities";
 import { threadListEnvironmentsAtom } from "../src/state/presentation";
@@ -198,6 +198,7 @@ function filterMenu(
 export function No3yProjectThreadsPage({
   route,
 }: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }>) {
+  const m = useMessages();
   const navigation = useNavigation();
   const { top } = useSafeAreaInsets();
   const bottom = useNo3yTrayRestingInset();
@@ -525,7 +526,11 @@ export function No3yProjectThreadsPage({
         hasQueuedMessages={false}
         snoozePresetMinute={now}
         // The time the "Last activity" sort orders by (shared HostChildSort).
-        timeLabel={relativeTime(thread.latestUserMessageAt ?? thread.updatedAt, nowMs)}
+        timeLabel={formatCompactRelativeTime(
+          thread.latestUserMessageAt ?? thread.updatedAt,
+          m,
+          nowMs,
+        )}
         project={null}
         providerInstance={resolveProviderInstance(thread)}
         providers={providersByEnvironmentId.get(thread.environmentId)}

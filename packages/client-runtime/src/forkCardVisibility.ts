@@ -3,12 +3,13 @@
  * `.fork/customizations.yaml#fork-cards-hide-after-a-day`. Every place that chat draws one asks
  * here; the thread that asked never does, so there it stays. Shared by the Mac and iOS.
  */
-import type { ForkNextStepsOffer, ScopedThreadRef } from "@t3tools/contracts";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import { forkCardHidesAt } from "@t3tools/shared/forkCardExpiry";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import * as Equal from "effect/Equal";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { deadlineStore } from "./clock.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";

@@ -1,21 +1,18 @@
-import type {
-  EnvironmentId,
-  OrchestrationProjectShell,
-  OrchestrationV2ShellSnapshot,
-  ProjectId,
-  ScopedProjectRef,
-  ServerConfig,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
-/* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
-import { mFallback, msg } from "gt-i18n";
-/* fork:end fork-english-vocabulary */
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+import type { OrchestrationV2ShellSnapshot } from "@t3tools/contracts/orchestrationV2";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentProject } from "./models.ts";
 import { scopeProject } from "./models.ts";
 import { isScratchProject } from "./projects.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import { arrayElementsEqual, parseProjectKey, projectKey, projectRefsEqual } from "./entities.ts";
+/* fork:begin fork-english-vocabulary — see .fork/customizations.yaml#fork-english-vocabulary */
+import { mSource, msg } from "gt-i18n";
+/* fork:end fork-english-vocabulary */
 
 const EMPTY_PROJECTS: ReadonlyArray<OrchestrationProjectShell> = Object.freeze([]);
 const EMPTY_PROJECT_INDEX: ReadonlyMap<ProjectId, OrchestrationProjectShell> = new Map();
@@ -91,7 +88,7 @@ export function createEnvironmentProjectAtoms(input: {
               // The server stores a new scratch project's name, "No project", as data the message
               // rewrite never sees; while it is unchanged, show the app's label for it instead.
               ...(scratch && source.title === "No project"
-                ? { title: mFallback(msg("No project")) }
+                ? { title: mSource(msg("No project")) }
                 : {}),
               /* fork:end fork-english-vocabulary */
             };

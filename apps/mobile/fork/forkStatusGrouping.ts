@@ -5,7 +5,7 @@ import {
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 /** Every status a sidebar thread can report before folding into card marks. */
 export type SidebarThreadBaseStatus =
@@ -14,6 +14,7 @@ export type SidebarThreadBaseStatus =
   | "offline"
   | "approval"
   | "input"
+  | "action"
   | "request"
   | "preparing"
   | "working"
@@ -28,6 +29,7 @@ export type SidebarV2CardStatusKind =
   | "waiting"
   | "approval"
   | "input"
+  | "action"
   | "request"
   | "limited"
   | "failed"
@@ -127,6 +129,7 @@ export function sidebarV2StatusBucketForKind(
   switch (kind) {
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "failed":
     case "limited":

@@ -129,9 +129,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/components/PreviewCard.stories.tsx": {
-    "hash": "71d6afa198729440",
+    "hash": "438588a1110a35e2",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/components/QrCode.stories.tsx": {
     "hash": "ae7a722ddc0ab4c0",
@@ -227,112 +227,113 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/AutomationsChrome.stories.tsx": {
-    "hash": "d5f6b118444c0fed",
+    "hash": "f10fcdc7c528e008",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": {
-    "hash": "16393a9ae6c98e82",
+    "hash": "75b45596a8e31226",
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
-    "hash": "58a00ab0f5c28f04",
+    "hash": "64a021369ce62469",
     "node": null,
     "reason": "Checked stage header 411:116. It has no Threads toggle."
   },
   "apps/fork-storybook/stories/fork/ComposerCardParts.stories.tsx": {
-    "hash": "bea12cbd91b75c4e",
+    "hash": "6a2d4890cd6ce1fc",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/ComposerCards.stories.tsx": {
-    "hash": "1feaeda198e826a3",
+    "hash": "4498c033e0750546",
     "node": "321:781"
   },
   "apps/fork-storybook/stories/fork/ComposerNextStepPill.stories.tsx": {
-    "hash": "e867fdbc9b006d16",
+    "hash": "ac108edcb3b57c4b",
     "node": null,
     "reason": "kit search (2026-11-29) finds no next-step pill component; #623 only changed which PR its auto-merge read uses, nothing visual"
   },
   "apps/fork-storybook/stories/fork/ComposerPermissions.stories.tsx": {
-    "hash": "4b8259c6d00cebe7",
+    "hash": "f237997485eb6b76",
     "node": "242:1016"
   },
   "apps/fork-storybook/stories/fork/ComposerPullRequestChip.stories.tsx": {
-    "hash": "d2e406bc7ebb7231",
+    "hash": "de72582906961c8d",
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
-    "hash": "054c5da1217356a2",
+    "hash": "5a9425b8de0e74c0",
     "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "73fc109e1b6cb9d4",
+    "hash": "7919fadbaac94a71",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
-    "hash": "f6cb46b2f1faabf5",
+    "hash": "d3d4f761a55f35c4",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/DesignPanelControls.stories.tsx": {
-    "hash": "3041101f8f1c6b38",
+    "hash": "45f804ba7d6c5c06",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/Dictation.stories.tsx": {
     "hash": "1707a6c18c4d2044",
     "node": "414:1247"
   },
   "apps/fork-storybook/stories/fork/DraftProjectMenu.stories.tsx": {
-    "hash": "15e11fba7f805452",
+    "hash": "c3e1969ebc659e1d",
     "node": "469:7126"
   },
   "apps/fork-storybook/stories/fork/DraftProjectPill.stories.tsx": {
-    "hash": "aaea917ff3778e89",
+    "hash": "9b219a6a7ef145e4",
     "node": "225:834"
   },
   "apps/fork-storybook/stories/fork/EnvironmentLabel.stories.tsx": {
-    "hash": "020e961363209468",
+    "hash": "8874cff1af3732aa",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "4d17d8fd1b57f8d6",
+    "hash": "245a68cd4d625c46",
     "node": null,
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "6a3f1e4b9d819cde",
-    "node": "4:2482"
+    "hash": "61384ceadc8e2282",
+    "node": null,
+    "reason": "Checked 4:2482 (2026-12-23): it draws the provider marks without the account initials that upstream sync #6 added beside them. The marks are unchanged."
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "104b4a36ef3438a8",
+    "hash": "b4425da857a7e80e",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
-    "hash": "5a0abdda715569fc",
+    "hash": "23d7b19c3c93dc2f",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/LiveTaskList.stories.tsx": {
-    "hash": "1f62ba585da9a9ab",
+    "hash": "1c0a0d8e56002a26",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "f9a8e4f5a305af13",
+    "hash": "65f4c331fa6cf659",
     "node": null,
     "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07), and next steps that fold under a line (2026-12-23); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "2b96e70c972a0217",
+    "hash": "55097cf65801cf48",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
-    "hash": "e64f0c9708addaaf",
+    "hash": "89bdd41ed6bb4ebb",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/MusicStrip.stories.tsx": {
     "hash": "e00b18203fee0a1b",
@@ -340,12 +341,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/NextSteps.stories.tsx": {
-    "hash": "4e83d4a300ea3553",
+    "hash": "f968a0f7f8ed02d9",
     "node": null,
     "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "4a325bdf1f40bdb2",
+    "hash": "3c3783e80c6aab86",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -353,21 +354,21 @@
     "node": "416:102"
   },
   "apps/fork-storybook/stories/fork/SidebarAutomationsHoverCard.stories.tsx": {
-    "hash": "5c8344ce89371182",
+    "hash": "59bce398bbd19c84",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "414d096a0a9b6a74",
+    "hash": "b1a125029c30ea5d",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
-    "hash": "657c5efdd84848d9",
+    "hash": "4ef52cb7be3ef519",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "fed8b1d40cca25c9",
+    "hash": "369a79af16bbc11e",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
@@ -375,37 +376,37 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/SprintGridTile.stories.tsx": {
-    "hash": "17809466c59570bb",
+    "hash": "218fef19e4fde980",
     "node": null,
     "reason": "Fork-only sidebar grid tile and its Tile size menu row; not in the Figma kit yet, and its Cinnabar text needs the Kit bridge"
   },
   "apps/fork-storybook/stories/fork/SprintThreadCard.stories.tsx": {
-    "hash": "f93a6a4b77ba3871",
+    "hash": "dd556722d9220734",
     "node": "563:9140"
   },
   "apps/fork-storybook/stories/fork/SprintTile.stories.tsx": {
-    "hash": "cc06126affe4e260",
+    "hash": "c82cc15d69d1a7dd",
     "node": "673:15"
   },
   "apps/fork-storybook/stories/fork/StageHeaderControls.stories.tsx": {
-    "hash": "d2ccc4debda1c622",
+    "hash": "6eda3148bc13971b",
     "node": "411:116"
   },
   "apps/fork-storybook/stories/fork/StarterCard.stories.tsx": {
-    "hash": "cefdb51918723ff2",
+    "hash": "ef31de96a6f481d6",
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "497067d13370b1c3",
+    "hash": "071822d9854855cd",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "f079a882448f5feb",
+    "hash": "b5d28ce499d1c47f",
     "node": null,
     "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no one-line start row."
   },
   "apps/fork-storybook/stories/fork/SubagentLink.stories.tsx": {
-    "hash": "46de98003813e1b9",
+    "hash": "119ebbf84f2977e1",
     "node": null,
     "reason": "The kit's 327:732 covers status and provider capsules. It does not draw the underlined thread mention with its destination machine."
   },
@@ -420,7 +421,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "c2fab1bdd2f0dbef",
+    "hash": "97867e06b782c099",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -428,27 +429,27 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "4dfcd04efc77050f",
+    "hash": "7edbfd316ccdca66",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {
-    "hash": "d2713f1451fcd807",
+    "hash": "b1fac8f0796d10b1",
     "node": null,
     "reason": "The model picker's rows with checkboxes; the kit has no project panel menus yet"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "00ece092fb46e81f",
+    "hash": "0c52aa506dea553e",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {
-    "hash": "9c60056f9e705452",
+    "hash": "093bf26c334e70c2",
     "node": null,
     "reason": "The kit has no Threads search, filter or sort controls."
   },
   "apps/fork-storybook/stories/fork/TurnDiffStat.stories.tsx": {
-    "hash": "05943b15c4146aa3",
+    "hash": "cdb9a2e0cb92adb6",
     "node": null,
-    "reason": "predates kit node recording"
+    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/TurnFoldLabel.stories.tsx": {
     "hash": "8092b5588364c40c",
@@ -470,8 +471,9 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/foundations/Icons.stories.tsx": {
-    "hash": "c92d6bbdccf0fde2",
-    "node": "4:2482"
+    "hash": "49701632e4c83716",
+    "node": null,
+    "reason": "Checked 4:2482 (2026-12-23): it draws the icons the kit had before upstream sync #6, not the 28 that sync added. The older ones are unchanged."
   },
   "apps/fork-storybook/stories/foundations/Typography.stories.tsx": {
     "hash": "244714c7cef1bba2",

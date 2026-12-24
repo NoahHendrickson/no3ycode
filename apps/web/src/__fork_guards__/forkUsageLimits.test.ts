@@ -11,13 +11,11 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-  type ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { composerRingWindow } from "../custom/ComposerUsageLimitsReadout";
@@ -121,6 +119,8 @@ describe("fork guard: fork-usage-limits-surface", () => {
         },
       ],
     ]);
-    expect(actionableLimitNotices(presentations)).toEqual(["Claude Max: Could not read limits."]);
+    expect(actionableLimitNotices(presentations, mSource)).toEqual([
+      "Claude Max: Could not read limits.",
+    ]);
   });
 });

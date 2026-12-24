@@ -3,7 +3,8 @@
  * the picked checkout's git status — see
  * `.fork/customizations.yaml#fork-draft-project-quick-picks`.
  */
-import type { EnvironmentId, PullRequestListEntry, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestListEntry } from "@t3tools/contracts/pullRequest";
 
 export type LaunchpadSuggestionKind =
   | "conflicts"

@@ -4,12 +4,9 @@
  * the tool's result (compactDynamicToolOutput), so the title comes from the call's input. Shared
  * by the Mac (threadLaunchCards, which places the rows in its timeline) and iOS.
  */
-import type {
-  EnvironmentId,
-  OrchestrationV2TurnItemStatus,
-  PullRequestMergeMethod,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItemStatus } from "@t3tools/contracts/orchestrationV2";
+import type { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import { hasThreadLinks, replaceThreadLinks } from "@t3tools/shared/threadLinks";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";

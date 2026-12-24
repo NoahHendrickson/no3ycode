@@ -1,4 +1,4 @@
-import type { PullRequestChecksState } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { resolvePullRequestState } from "~/components/pullRequest/pullRequestPresentation";

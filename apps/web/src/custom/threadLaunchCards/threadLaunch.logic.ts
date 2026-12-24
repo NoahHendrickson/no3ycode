@@ -19,7 +19,8 @@ import {
   type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, RunId, type ScopedThreadRef, type ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import {
   type MessagesTimelineRow,
@@ -29,7 +30,7 @@ import type { TimelineEntry } from "~/session-logic";
 
 import { readTimelineEntry } from "../bots/quietBotWakes";
 import { forkWorkReportOfWorkEntry } from "../forkWorkReports";
-import { isForkGroupDetail, isForkLiveRow } from "../forkWorkingRowLast";
+import { isForkLiveRow, trailsForkLiveRow } from "../forkWorkingRowLast";
 
 const launchedIdsByEntries = new WeakMap<ReadonlyArray<TimelineEntry>, ReadonlySet<ThreadId>>();
 
@@ -262,7 +263,7 @@ function lastRowOfRuns(
   let runId: RunId | null | undefined;
   let inLiveGroup = false;
   rows.forEach((row, index) => {
-    inLiveGroup = isForkLiveRow(row) || (inLiveGroup && isForkGroupDetail(row));
+    inLiveGroup = isForkLiveRow(row) || (inLiveGroup && trailsForkLiveRow(row));
     // Viewed images follow the tool group that opened them.
     if (row.kind === "proposed-plan") runId = row.proposedPlan.runId;
     else if (row.kind !== "viewed-images") runId = rowRunId(row) ?? outputRuns.get(row.id);

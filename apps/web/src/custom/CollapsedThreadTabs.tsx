@@ -72,7 +72,9 @@ import { settleAndAdvance } from "~/settleAndAdvance";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useUiStateStore } from "~/uiStateStore";
 import { useThreadSelectionStore } from "~/threadSelectionStore";
-import type { EnvironmentId, ModelSelection, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import {
   ALL_PROJECTS,
@@ -161,7 +163,6 @@ export function CollapsedThreadTabs(props: {
 function useTabSource() {
   const threads = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
-  const serverConfigs = useServerConfigs();
   const localLastVisitedAtById = useUiStateStore((store) => store.threadLastVisitedAtById);
   const routeTarget = useShownThreadRouteTarget().shownTarget;
   return {
@@ -171,13 +172,6 @@ function useTabSource() {
     now: preciseNow(useNowMinute(), useSnoozeWakeClock(threads)),
     openThreadKey: routeTarget?.kind === "server" ? scopedThreadKey(routeTarget.threadRef) : null,
     holds: completedHolds,
-    supports: (environmentId: EnvironmentId) => {
-      const capabilities = serverConfigs.get(environmentId)?.environment.capabilities;
-      return {
-        settlement: capabilities?.threadSettlement === true,
-        snooze: capabilities?.threadSnooze === true,
-      };
-    },
   };
 }
 

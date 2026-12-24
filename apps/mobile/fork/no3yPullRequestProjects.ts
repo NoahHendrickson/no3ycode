@@ -12,10 +12,10 @@ import {
 } from "@t3tools/client-runtime/pull-request-list";
 import {
   PULL_REQUEST_LIST_PROJECT_LIMIT,
-  type EnvironmentId,
   type PullRequestListEntry,
   type PullRequestListResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 
 export const PullRequestListControls = Schema.Struct({

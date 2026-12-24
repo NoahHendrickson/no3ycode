@@ -4,7 +4,10 @@
  * launched carries `bot-work:<bot id>` (the server's orchestration-v2/forkBotWork). Shared by the
  * Mac (custom/bots/botWorkRoster) and iOS.
  */
-import { isListedThreadLineage, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  type OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
 import { forkWorkOwnerRef } from "@t3tools/shared/forkBotTags";
 
 import { threadRowLiveState, threadRowTurnOf } from "./forkThreadRowLiveState.ts";
@@ -66,7 +69,7 @@ export const HOST_CHILD_GROUP_LABELS: Record<HostChildGroupKey, string> = {
 
 /** Blocked on the owner now, which a settled thread can become again. */
 function asksOwner(kind: string | null): boolean {
-  return kind === "approval" || kind === "input" || kind === "request";
+  return kind === "approval" || kind === "input" || kind === "request" || kind === "action";
 }
 
 /** A child's section by its status: a settled thread is put away, a settled failure too, unless it

@@ -8,7 +8,7 @@ import PenLineIcon from "@hugeicons/core-free-icons/PenLineIcon";
 import ShieldCheckIcon from "@hugeicons/core-free-icons/ShieldCheckIcon";
 import ShieldOffIcon from "@hugeicons/core-free-icons/ShieldOffIcon";
 import SquareLock02Icon from "@hugeicons/core-free-icons/SquareLock02Icon";
-import type { RuntimeMode } from "@t3tools/contracts";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { useMessages } from "gt-react-native";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";

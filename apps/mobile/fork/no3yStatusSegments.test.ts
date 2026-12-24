@@ -11,6 +11,7 @@ const idle: No3yStatusPillInput = {
   status: null,
   pullRequest: false,
   backgroundKinds: [],
+  userActionKinds: [],
   subagents: null,
   childInputCount: 0,
   extension: false,

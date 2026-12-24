@@ -8,7 +8,10 @@ import {
 } from "./forkOwnedPullRequests.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { threadPullRequestKeysEqual, visibleThreadPullRequests } from "./threadPullRequests.ts";
-import type { ThreadLinkedPullRequest, ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import type {
+  ThreadLinkedPullRequest,
+  ThreadPullRequestSnapshot,
+} from "@t3tools/contracts/threadPullRequest";
 import { threadPullRequestUpdatedAtMs } from "@t3tools/shared/threadPullRequests";
 
 export interface BotPullRequest {

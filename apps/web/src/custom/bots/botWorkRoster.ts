@@ -5,7 +5,8 @@
  *
  * No runtime imports from the sidebar here: Sidebar.logic depends on this module.
  */
-import type { OrchestrationV2ThreadShell, ThreadId, EnvironmentId } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { botWorkOwnerRef } from "@t3tools/client-runtime/fork-bot-work-roster";
 
 import { isListedSprint } from "./botThreads";

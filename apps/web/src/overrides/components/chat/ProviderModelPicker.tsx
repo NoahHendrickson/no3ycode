@@ -17,13 +17,10 @@
  * instead of letting the composer's controls layout size it; the fork keeps
  * the max width on the composer's trigger too, where upstream lifts it.
  */
-import {
-  ANTIGRAVITY_DEFAULT_MODEL,
-  type ProviderInstanceId,
-  type EnvironmentId,
-  type ProviderDriverKind,
-  type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+import { ANTIGRAVITY_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { T, useGT, plural, part } from "gt-react";
 import {
   type ComponentProps,
@@ -37,6 +34,7 @@ import {
 } from "react";
 import { Badge } from "../ui/badge";
 import { Menu, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { useIsInletActive } from "~/custom/forkActivePalette";
@@ -46,7 +44,11 @@ import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPick
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ModelEsque, getDisplayModelName } from "./providerIconUtils";
-import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
+import {
+  resolveProviderInstanceInitials,
+  shouldShowInstanceBadge,
+  type ProviderInstanceEntry,
+} from "../../providerInstances";
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -55,11 +57,13 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 export function lockBackgroundScroll(popup: HTMLElement | null) {
   if (!popup) return;
-  const { documentElement, body } = document;
+  const ownerDocument = popup.ownerDocument;
+  const ownerWindow = ownerDocument.defaultView ?? window;
+  const { documentElement, body } = ownerDocument;
   const previousDocumentOverscrollBehavior = documentElement.style.overscrollBehavior;
   const previousBodyOverflow = body.style.overflow;
   const previousBodyPaddingRight = body.style.paddingRight;
-  const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
+  const scrollbarWidth = ownerWindow.innerWidth - documentElement.clientWidth;
 
   documentElement.style.overscrollBehavior = "contain";
   body.style.overflow = "hidden";
@@ -68,7 +72,7 @@ export function lockBackgroundScroll(popup: HTMLElement | null) {
   }
 
   const shouldAllowOverlayScroll = (target: EventTarget | null) => {
-    return target instanceof Element && target.closest("[data-model-picker-content]");
+    return isElementOfAnyWindow(target) && target.closest("[data-model-picker-content]");
   };
   const preventBackgroundWheel = (event: WheelEvent) => {
     if (shouldAllowOverlayScroll(event.target)) {
@@ -83,15 +87,18 @@ export function lockBackgroundScroll(popup: HTMLElement | null) {
     event.preventDefault();
   };
 
-  document.addEventListener("wheel", preventBackgroundWheel, { capture: true, passive: false });
-  document.addEventListener("touchmove", preventBackgroundTouchMove, {
+  ownerDocument.addEventListener("wheel", preventBackgroundWheel, {
+    capture: true,
+    passive: false,
+  });
+  ownerDocument.addEventListener("touchmove", preventBackgroundTouchMove, {
     capture: true,
     passive: false,
   });
 
   return () => {
-    document.removeEventListener("wheel", preventBackgroundWheel, { capture: true });
-    document.removeEventListener("touchmove", preventBackgroundTouchMove, { capture: true });
+    ownerDocument.removeEventListener("wheel", preventBackgroundWheel, { capture: true });
+    ownerDocument.removeEventListener("touchmove", preventBackgroundTouchMove, { capture: true });
     documentElement.style.overscrollBehavior = previousDocumentOverscrollBehavior;
     body.style.overflow = previousBodyOverflow;
     body.style.paddingRight = previousBodyPaddingRight;
@@ -185,6 +192,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     : triggerTitle;
   const showInstanceBadge =
     activeEntry !== null && shouldShowInstanceBadge(activeEntry, props.instanceEntries);
+  const instanceBadgeText =
+    activeEntry !== null && showInstanceBadge
+      ? resolveProviderInstanceInitials(activeEntry, props.instanceEntries)
+      : undefined;
 
   const floatingLayerProps = props.isComposerOwned ? composerFloatingLayerProps : {};
 
@@ -335,13 +346,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 <ModelPickerProviderGlyph
                   entry={activeEntry}
                   showBadge={showInstanceBadge}
+                  badgeText={instanceBadgeText}
                   className="size-4"
                   iconClassName={cn("size-4", props.activeProviderIconClassName)}
                   indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
-                  badgeClassName={cn(
-                    "-right-0.5 -bottom-0.5 h-3 min-w-3 px-0.5 text-5xs",
-                    size === "xs" && "shadow-none",
-                  )}
                 />
               ) : null}
             </>
@@ -395,6 +403,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           sits mid-screen), so a short space scrolls the menu instead. */}
       <MenuPopup
         {...floatingLayerProps}
+        aria-label={gt`Choose model`}
         ref={lockBackgroundScroll}
         align={props.isComposerOwned ? "end" : "start"}
         {...(props.isComposerOwned

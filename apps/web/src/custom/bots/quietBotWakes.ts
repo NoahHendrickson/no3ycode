@@ -10,7 +10,7 @@ import {
   forkQuietReadOfMessage,
   forkQuietWakes,
 } from "@t3tools/client-runtime/fork-quiet-transcript";
-import type { MessageId, RunId } from "@t3tools/contracts";
+import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 
 import type { TimelineEntry } from "~/session-logic";
 
@@ -22,6 +22,7 @@ function entryOwningRunId(entry: TimelineEntry): RunId | null {
     case "proposed-plan":
       return entry.proposedPlan.runId;
     case "html-render":
+    case "home-widget":
     case "mcp-app":
     case "sent-message":
     case "fork-thread-launch":

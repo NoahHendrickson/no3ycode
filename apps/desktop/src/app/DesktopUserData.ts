@@ -34,11 +34,15 @@ export class DesktopUserDataInitializationError extends Schema.TaggedError<Deskt
 export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPath")(
   function* (input: {
     readonly appDataDirectory: string;
+    readonly userDataDirectoryOverride?: string | undefined;
     readonly isDevelopment: boolean;
     readonly platform: NodeJS.Platform;
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    if (input.isDevelopment && input.userDataDirectoryOverride !== undefined) {
+      return path.resolve(input.userDataDirectoryOverride);
+    }
     // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
     // Without this a fork build would open upstream's "t3code-v2" profile; the fork steps its own
     // "t3code-fork" to "t3code-fork-v2". The legacy slot "T3 Code (Fork)" is a sentinel that never

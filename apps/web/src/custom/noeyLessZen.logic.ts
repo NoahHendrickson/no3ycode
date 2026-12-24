@@ -3,7 +3,7 @@
  * NoeyLessZen's "chunks" hold lets a reply show once it closes a chunk of steps, so a long turn
  * reads as chunks of steps with what the agent said between them.
  */
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 
 import { type TimelineEntry, workLogEntryIsToolLike } from "~/session-logic";
 

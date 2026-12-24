@@ -23,7 +23,7 @@ export function useThreadOrigin(threadKey: string, origin: string | null, floati
     const row = (
       <div
         data-thread-details-block="origin"
-        className="border-border/65 p-2 group-has-[[data-thread-details-unit]_[data-thread-details-block]:not(:empty)]/details-items:border-t"
+        className="border-border/65 p-2 group-has-[[data-thread-details-unit]_[data-thread-details-block]>*]/details-items:border-t"
       >
         <ThreadDetailsControl multiline onClick={() => setDismissed(null)}>
           <span className="min-w-0 whitespace-normal wrap-anywhere">

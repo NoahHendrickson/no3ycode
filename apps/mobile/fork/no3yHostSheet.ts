@@ -19,11 +19,11 @@ import {
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { forkThinkingWord } from "@t3tools/shared/forkThinkingWords";
 import { isPullRequestWatchTask } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
-import { resolveThreadListV2Status } from "../src/features/threads/threadListV2";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-list";
 import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { resolveNo3yThreadCardStatusKind } from "./mobileStatusGrouping";
 
@@ -88,7 +88,7 @@ export function groupNo3yHostThreads(
   return groupHostChildren(threads, host, {
     sort: options.sort,
     classify: (thread) => {
-      const status = resolveThreadListV2Status(thread);
+      const status = resolveThreadListStatus(thread);
       const statusKind = resolveNo3yThreadCardStatusKind(thread, { now: options.now, status });
       return {
         row: { thread, statusKind },

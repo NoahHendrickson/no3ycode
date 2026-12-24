@@ -9,7 +9,7 @@ import {
 } from "./forkStatusGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../src/state/olderSettledShelf";
@@ -17,10 +17,10 @@ import type { PendingNewTask } from "../src/state/use-pending-new-tasks";
 import { computeThreadMoveAvailability } from "../src/features/threads/threadOrder";
 import type { PendingThreadOrder } from "../src/features/threads/threadOrder";
 import {
-  getThreadListV2OrderedSection,
+  getThreadListOrderedSection,
   threadListInboxReturns,
-  threadListV2LayoutTime,
-} from "../src/features/threads/threadListV2";
+  threadListLayoutTime,
+} from "@t3tools/client-runtime/state/thread-list";
 import {
   buildNo3yStatusGroupedList,
   type No3yStatusFilter,
@@ -122,7 +122,7 @@ export function useNo3yStatusGroupedList(input: {
 
   const layoutTime = useMemo(
     () =>
-      threadListV2LayoutTime({
+      threadListLayoutTime({
         threads: input.threads,
         now: input.now,
         searchQuery: input.searchQuery,
@@ -145,13 +145,11 @@ export function useNo3yStatusGroupedList(input: {
       section: "pinned",
       pendingOrder: input.pendingOrder,
       reorderableEnvironmentIds: input.pinReorderEnvironmentIds,
-      ordered: getThreadListV2OrderedSection({
+      ordered: getThreadListOrderedSection({
         threads: input.threads,
         section: "pinned",
         pendingOrder: input.pendingOrder,
         now: layoutTime,
-        settlementEnvironmentIds: input.settlementEnvironmentIds,
-        snoozeEnvironmentIds: input.snoozeEnvironmentIds,
         queuedThreadKeys: input.queuedThreadKeys,
       }),
     });
@@ -161,8 +159,6 @@ export function useNo3yStatusGroupedList(input: {
     input.pendingOrder,
     input.pinReorderEnvironmentIds,
     layoutTime,
-    input.settlementEnvironmentIds,
-    input.snoozeEnvironmentIds,
     input.queuedThreadKeys,
   ]);
 

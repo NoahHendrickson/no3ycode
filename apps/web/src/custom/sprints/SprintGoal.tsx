@@ -4,7 +4,7 @@
  * that line, so the sprint's own changes to the rest of the plan stay, and tells the sprint on its
  * next message.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 

@@ -3,7 +3,8 @@
  * (the Mac's panel and conversation rows, custom/forkThreadModel.logic) and
  * `#no3y-sprint-threads-sheet` (iOS). Shared so both read effort the same way.
  */
-import type { ModelSelection, ServerProvider } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { getProviderOptionCurrentLabel, resolveSelectableModel } from "@t3tools/shared/model";
 
 import { isReasoningSelect } from "./modelTraits.ts";

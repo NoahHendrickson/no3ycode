@@ -1,4 +1,5 @@
-import type { ScheduledTask, ScheduledTaskUpsertSchedule, ProjectId } from "@t3tools/contracts";
+import type { ScheduledTask, ScheduledTaskUpsertSchedule } from "@t3tools/contracts/scheduledTask";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   scheduleFromDraft,
   taskToDraft,
@@ -25,6 +26,7 @@ export function automationTaskToDraft(task: ScheduledTask): AutomationDraft {
 
 export function automationScheduleFromDraft(
   draft: AutomationDraft,
+  sendWebhookSettings = false,
 ): ScheduledTaskUpsertSchedule | null {
   if (draft.githubPrOpened)
     return {
@@ -35,7 +37,7 @@ export function automationScheduleFromDraft(
         })),
       },
     };
-  const schedule = scheduleFromDraft(draft);
+  const schedule = scheduleFromDraft(draft, undefined, sendWebhookSettings);
   return schedule?.type === "webhook" ? { ...schedule, github: null } : schedule;
 }
 

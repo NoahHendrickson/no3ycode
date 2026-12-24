@@ -4,7 +4,7 @@
  * embedded as a side chat is, so the owner keeps the main column; its panel actions reach the owner's.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { type ReactNode, useEffect } from "react";
 

@@ -7,7 +7,8 @@ import {
   SPRINT_TILE_VERSION,
   type SprintFaviconTile,
 } from "@t3tools/client-runtime/fork-sprint-tile";
-import { EnvironmentId, ProjectId, type ProjectReadFileResult } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectReadFileResult } from "@t3tools/contracts/project";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,

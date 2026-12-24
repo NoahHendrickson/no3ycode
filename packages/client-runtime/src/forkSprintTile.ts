@@ -3,9 +3,10 @@
  * client makes it from the sprint's base folder's favicon and writes it to `icon.json` in the sprint's
  * folder; every client draws the tile's fill and edge live for its theme from the colour in it.
  */
-import type { ProjectReadFileResult } from "@t3tools/contracts";
+import type { ProjectReadFileResult } from "@t3tools/contracts/project";
 import * as Schema from "effect/Schema";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 /** The tile's file, in the sprint's folder. */
 export const SPRINT_TILE_FILE = "icon.json";

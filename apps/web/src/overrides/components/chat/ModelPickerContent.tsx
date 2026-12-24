@@ -19,13 +19,10 @@
  */
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, useGT, useLocale, useMessages } from "gt-react";
-import {
-  ANTIGRAVITY_DEFAULT_MODEL,
-  type ProviderInstanceId,
-  type EnvironmentId,
-  type ProviderDriverKind,
-  type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+import { ANTIGRAVITY_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import type { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { resolveSelectableModel } from "@t3tools/shared/model";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -75,6 +72,7 @@ import { MenuIconTab, MenuTabs } from "~/custom/Tabs";
 import {
   isProviderInstancePickerReady,
   isProviderInstancePickerVisible,
+  resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
@@ -965,6 +963,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     <ModelPickerProviderGlyph
       entry={entry}
       showBadge={shouldShowInstanceBadge(entry, instanceEntries)}
+      badgeText={resolveProviderInstanceInitials(entry, instanceEntries)}
     />
   );
 

@@ -1,11 +1,6 @@
 /** Fork-owned test fixture — see `.fork/customizations.yaml#fork-thread-launch-cards`. */
-import {
-  type ForkWorkRequestKind,
-  RunId,
-  RuntimeRequestId,
-  ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+import type { ForkWorkRequestKind } from "@t3tools/contracts/orchestrationV2";
+import { RunId, RuntimeRequestId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 
 import type { TimelineEntry } from "~/session-logic";

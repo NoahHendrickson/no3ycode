@@ -1,7 +1,7 @@
 /** Fork guard — see `.fork/customizations.yaml#fork-details-card-closed`. */
 
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import { selectThreadPanelOpen, useRightPanelStore } from "../rightPanelStore";

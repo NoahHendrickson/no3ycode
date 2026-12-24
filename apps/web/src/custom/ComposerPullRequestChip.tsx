@@ -1,11 +1,10 @@
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
-  ProjectId,
-  PullRequestChecksState,
-  ScopedThreadRef,
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPullRequest";
 import type { ComponentProps, MouseEvent } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
@@ -28,6 +27,7 @@ import { cn } from "~/lib/utils";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
 import { useRightPanelStore } from "~/rightPanelStore";
+import { useBranchPullRequestLinkedElsewhere } from "~/state/threads";
 import { vcsEnvironment } from "~/state/vcs";
 
 import { BanIcon, GitMergeIcon } from "./icons/lucide-hugeicons";
@@ -66,10 +66,17 @@ export function ComposerPullRequestChip(props: {
           input: { cwd: props.cwd },
         }),
   );
-  const branchPr = resolveDisplayedThreadPr({
+  const detectedBranchPr = resolveDisplayedThreadPr({
     threadBranch: props.branch,
     gitStatus: status.data,
+    pullRequests: thread?.pullRequests,
   });
+  const linkedElsewhere = useBranchPullRequestLinkedElsewhere(
+    threadRef.environmentId,
+    thread,
+    detectedBranchPr,
+  );
+  const branchPr = linkedElsewhere ? null : detectedBranchPr;
   const pr = useThreadDisplayedPullRequest(
     threadRef.environmentId,
     thread,

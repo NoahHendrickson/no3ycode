@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 
 import { BotPanelSearchBar, BotThreadsSearchBar } from "~/custom/bots/BotThreadsPanel";

@@ -11,6 +11,7 @@ import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import Queue01Icon from "@hugeicons/core-free-icons/Queue01Icon";
 import PencilEdit02Icon from "@hugeicons/core-free-icons/PencilEdit02Icon";
 import { useAtomValue } from "@effect/atom-react";
+import { composerModelMentionsToPlainText } from "@t3tools/client-runtime/composer-model-mentions";
 import {
   makeQueuedRunsAtom,
   queuedRunEditBlockedReason,
@@ -23,8 +24,8 @@ import {
   forkQueueCanSend,
   forkQueuedRunCanSend,
 } from "@t3tools/client-runtime/fork-queued-run-send";
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -41,7 +42,13 @@ import {
 import { useMissingWorkspace } from "../src/features/threads/useThreadWorkspace";
 import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { useQuietThreadShell } from "../src/state/entities";
-import { beginQueuedRunEdit, useQueuedRunEdit } from "../src/state/queued-run-edit";
+import { useModelMentions } from "../src/state/model-mentions";
+import {
+  beginQueuedRunEdit,
+  isQueuedRunEditSaving,
+  useQueuedRunEdit,
+  useQueuedRunEditSaving,
+} from "../src/state/queued-run-edit";
 import { environmentThreadDetails, threadEnvironment } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
@@ -71,6 +78,7 @@ export function No3yQueuedRunsBanner(props: {
   const workspaceMissing = useMissingWorkspace(useQuietThreadShell(target)) !== null;
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
   const editing = useQueuedRunEdit(threadKey);
+  const isSavingEdit = useQueuedRunEditSaving(threadKey);
   const pendingRequests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(target));
   const editBlockedReason = queuedRunEditBlockedReason({
     openQuestionCount: pendingRequests?.userInputs.length ?? 0,
@@ -92,6 +100,10 @@ export function No3yQueuedRunsBanner(props: {
     readonly base: ReadonlyArray<RunId>;
   } | null>(null);
   const serverRuns = workflow?.queuedRuns ?? [];
+  const mentionedModels = useModelMentions(
+    props.environmentId,
+    serverRuns.map(({ text }) => text).join("\n"),
+  );
   const serverIds = serverRuns.map(({ run }) => run.id);
   const shownRuns = no3yQueueShownRuns(serverRuns, ({ run }) => run.id, dropped);
   if (dropped !== null && shownRuns === null) setDropped(null);
@@ -111,7 +123,7 @@ export function No3yQueuedRunsBanner(props: {
     if (entry === undefined) return;
     if (action === "steer" && !runCanSend(entry)) return;
     if (action === "edit") {
-      if (editBlockedReason !== null) return;
+      if (editBlockedReason !== null || isSavingEdit || isQueuedRunEditSaving(threadKey)) return;
       void Haptics.selectionAsync();
       beginQueuedRunEdit(
         threadKey,
@@ -272,12 +284,16 @@ export function No3yQueuedRunsBanner(props: {
                 canSendNow: false,
                 editBlocked: editBlockedReason !== null,
                 isEditing: editing?.runId === run.id,
+                isSavingEdit,
                 isGuestMessage: context?.guest !== undefined,
                 text,
               });
               const sender = no3yQueuedSender(message);
               const title =
-                controls.displayText || (attachments.length > 0 ? "Attachments" : "Queued message");
+                composerModelMentionsToPlainText(
+                  controls.displayText,
+                  (source) => mentionedModels.find((model) => model.source === source)?.label,
+                ) || (attachments.length > 0 ? "Attachments" : "Queued message");
               return (
                 <QueuedRow
                   key={run.id}

@@ -1,15 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  DEFAULT_RUNTIME_MODE,
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
-  type ModelSelection,
-  ProjectId,
-  ProviderInstanceId,
-  type T3ProjectFile,
-  ThreadId,
-  type ThreadEnvMode,
-} from "@t3tools/contracts";
+import { DEFAULT_RUNTIME_MODE } from "@t3tools/contracts/providerPolicy";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { T3ProjectFile } from "@t3tools/contracts/t3ProjectFile";
+import type { ThreadEnvMode } from "@t3tools/contracts/environment";
 
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {

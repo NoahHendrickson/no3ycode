@@ -1,11 +1,7 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import {
-  DEFAULT_CLIENT_SETTINGS,
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -124,6 +120,7 @@ vi.mock("../state/entities", async (original) => ({
   useQuietThreadShell: (ref: { environmentId: EnvironmentId; threadId: ThreadId } | null) =>
     ref ? (threadsByKey.get(scopedThreadKey(ref)) ?? null) : null,
   useServerConfigs: () => serverConfigs,
+  useServerConfigEnvironmentIds: () => new Set([environmentId]),
 }));
 
 vi.mock("../state/shell", async (original) => ({

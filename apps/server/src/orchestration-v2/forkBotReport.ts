@@ -3,11 +3,11 @@
  * Shells carry no message bodies; a bot-tagged one carries the head of the final reply of its
  * latest settled run that found something, so clients read unread state off the server alone.
  */
-import {
-  MessageId,
-  type OrchestrationV2LatestVisibleMessageSummary,
-  type OrchestrationV2RunStatus,
-} from "@t3tools/contracts";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2LatestVisibleMessageSummary,
+  OrchestrationV2RunStatus,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

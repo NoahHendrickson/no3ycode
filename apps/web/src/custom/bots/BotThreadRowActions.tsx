@@ -7,7 +7,8 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { type MouseEvent, useState } from "react";
 
@@ -52,9 +53,8 @@ export function BotThreadRowTrailing(props: {
   const snoozeSupported = capabilities?.threadSnooze === true;
   const isPinned = thread.pinnedAt != null;
   const section = resolveThreadListSection({
-    snoozed:
-      snoozeSupported && effectiveSnoozed(thread, { now: new Date(wakeClockMs).toISOString() }),
-    settled: settlementSupported && thread.settledOverride === "settled",
+    snoozed: effectiveSnoozed(thread, { now: new Date(wakeClockMs).toISOString() }),
+    settled: thread.settledOverride === "settled",
     pinned: isPinned,
   });
   return (

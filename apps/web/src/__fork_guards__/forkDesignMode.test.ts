@@ -16,7 +16,7 @@ import {
   PREVIEW_VIEWPORT_MAX_AREA,
   PREVIEW_VIEWPORT_MAX_DIMENSION,
   PREVIEW_VIEWPORT_MIN_DIMENSION,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/preview";
 import { build } from "esbuild";
 import * as NodeBuffer from "node:buffer";
 import * as NodeChildProcess from "node:child_process";
@@ -1061,10 +1061,7 @@ describe("fork guard: design mode", () => {
     const sharedPackageJson = JSON.parse(
       NodeFS.readFileSync(NodePath.join(webRoot, "../../packages/shared/package.json"), "utf8"),
     ) as { exports?: Record<string, unknown> };
-    expect(sharedPackageJson.exports?.["./forkDesignProps"]).toEqual({
-      types: "./src/forkDesignProps.ts",
-      import: "./src/forkDesignProps.ts",
-    });
+    expect(sharedPackageJson.exports?.["./forkDesignProps"]).toBe("./src/forkDesignProps.ts");
 
     // The props policy has exactly ONE implementation. Both trust boundaries still call
     // it independently — that is the point — but neither may re-declare the rules.

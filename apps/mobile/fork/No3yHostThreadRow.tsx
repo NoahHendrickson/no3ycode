@@ -5,7 +5,8 @@
 import { botThreadRowPullRequests } from "@t3tools/client-runtime/fork-bot-digest-links";
 import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { PullRequestChecksState, ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
 import { View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";

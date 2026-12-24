@@ -13,14 +13,11 @@ import {
   type MergeRequest,
   sendForkMerges,
 } from "@t3tools/client-runtime/fork-merge-requests";
-import type {
-  EnvironmentId,
-  ProjectId,
-  PullRequestMergeMethod,
-  ScopedThreadRef,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import * as Atom from "effect/reactivity/Atom";
 
 import { usePullRequestDefaultMergeMethodResolver } from "~/components/pullRequest/usePullRequestActions";
 import { toastManager } from "~/components/ui/toast";

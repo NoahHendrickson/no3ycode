@@ -2,17 +2,23 @@ import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "..
 import { popOutThread } from "../threadPopoutActions";
 import { readEnvironmentSupportsAutoSettleOptOut } from "../state/entities";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { msg, T, useGT, useMessages, plural, part } from "gt-react";
-import { m } from "../i18n/messages";
+import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
-import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  EnvironmentMachineKind,
+  ScopedProjectRef,
+  ScopedThreadRef,
+} from "@t3tools/contracts/environment";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import { ThreadHoverCard } from "./ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "./ThreadStatusIndicators";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { formatModelSlugName } from "@t3tools/shared/model";
@@ -54,6 +60,7 @@ import {
   sortWorkingThreadsBySend,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import {
+  createMemoizedSettledThreadSorter,
   resolveOlderSettledScopes,
   resolveThreadListSection,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
@@ -68,7 +75,6 @@ import {
   /* fork:end sidebar-v2-project-grouping */
   resolveSettledThreadTimestamp,
   sortActiveThreadsByOrderKey,
-  sortSettledThreads,
 } from "@t3tools/client-runtime/state/thread-sort";
 import {
   threadRuntimeCanArchive,
@@ -80,13 +86,6 @@ import {
   scopeThreadRef,
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentMachineKind,
-  type ContextMenuSource,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 
@@ -183,10 +182,9 @@ import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import { useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
 /* fork:end fork-sidebar-row-hover-card */
 import {
-  buildProjectGroups,
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   /* fork:end sidebar-v2-project-grouping */
-  memberIconFallbacks,
+  isSubfolderOfRepositoryGroup,
   pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -208,7 +206,7 @@ import {
 } from "../threadSelectionStore";
 import {
   canTurnThreadIntoProject,
-  useAcknowledgeThreadWoke,
+  useMarkThreadVisited,
   useThreadActions,
 } from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
@@ -249,12 +247,12 @@ import {
      a sync must not restore either import to make a conflict go away. */
   /* fork:end fork-new-agent-draft */
 } from "../lib/chatThreadActions";
+import { readNewThreadProjectRef } from "../lib/newThreadProject";
 /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 /* fork:end fork-sidebar-chrome */
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import { useNowMinute } from "../hooks/useNowMinute";
 import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
@@ -267,11 +265,11 @@ import {
   useDelegatedUnderParent,
   useProjects,
   useQuietThreadShells,
-  useServerConfigs,
+  useServerConfigEnvironmentIds,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { environmentProjects } from "../state/projects";
+import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
 import { useEnvironmentQuery } from "../state/query";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -291,7 +289,6 @@ import {
   buildThreadRouteParams,
   resolveActiveThreadRouteRef,
 } from "../threadRoutes";
-import { formatRelativeTimeLabel } from "../timestampFormat";
 import type { SidebarThreadSummary } from "../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
@@ -342,16 +339,12 @@ import {
   type TerminalStatusIndicator,
   useLinkedThreadPullRequest,
 } from "./ThreadStatusIndicators";
-import {
-  pickSnoozePreset,
-  resolveSnoozePresets,
-  snoozeWakeLabel,
-  type SnoozePreset,
-} from "./Sidebar.snooze";
+import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
 import { ProjectFavicon, type ProjectFaviconProject } from "./ProjectFavicon";
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { ProviderInstanceIcon } from "./chat/ProviderInstanceIcon";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+import { RelativeTimeLabel, SnoozeWakeLabel } from "./sidebar/SidebarThreadRow";
 import {
   resolveSidebarRouteReveal,
   type SidebarRouteReveal,
@@ -481,6 +474,7 @@ import {
   splitSidebarV2DraftsSection,
   createSidebarV2CompletedHoldTracker,
   useSidebarV2CollapsedStatusSections,
+  useSidebarV2HoldMinute,
   type SidebarV2ListSection,
   type SidebarV2StatusBucket,
 } from "~/custom/sidebarV2StatusGrouping";
@@ -542,6 +536,7 @@ import {
 import { useSnoozeGateNow } from "~/custom/useSnoozeGateNow";
 /* fork:end fork-sprints */
 import { onNavigationBlocked } from "../lib/navigationBlockers";
+import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import {
@@ -549,6 +544,9 @@ import {
   usePromotingDraftThreadKeys,
   useThreadHasUnsentDraft,
 } from "../composerDraftStore";
+import { useComposerHandleContext } from "../composerHandleContext";
+import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
+import { textDirection } from "../textDirection";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
 import { SidebarSplitPairRow } from "~/custom/splitThreads/SidebarSplitPairRow";
@@ -650,6 +648,7 @@ const EMPTY_PROJECT_SCOPE: ReadonlySet<string> = new Set();
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
 const inboxReturns = createInboxReturnTracker();
+const sortSettled = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
 /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
 // Status grouping: which threads just came to rest and linger in Completed.
 // Module scope for the same reason as inboxReturns.
@@ -671,11 +670,11 @@ const EMPTY_LAST_VISITED_AT_BY_ID: Readonly<Record<string, string>> = {};
 function useSidebarLookups() {
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
-  const serverConfigs = useServerConfigs();
+  const serverConfigs = useServerConfigEnvironmentIds();
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups();
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const projectIconFallbacksByKey = useAtomValue(projectIconFallbacksByKeyAtom(groupingSettings));
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
@@ -684,30 +683,20 @@ function useSidebarLookups() {
   );
   const projectDisplayNameByKey = new Map(
     projectGroups.flatMap((group) =>
-      group.memberProjectRefs.map(
-        (project) => [`${project.environmentId}:${project.projectId}`, group.displayName] as const,
-      ),
+      group.memberProjectRefs.map((ref) => {
+        const key = `${ref.environmentId}:${ref.projectId}` as const;
+        const project = projectByKey.get(key);
+        return [
+          key,
+          project && isSubfolderOfRepositoryGroup(group.projectKey, project)
+            ? project.title
+            : group.displayName,
+        ] as const;
+      }),
     ),
   );
-  // Built from projects alone, not the sidebar's groups, which are rebuilt on every thread update
-  // and would hand every row new arrays.
-  const projectIconFallbacksByKey = new Map(
-    buildProjectGroups({
-      projects,
-      settings: groupingSettings,
-      preferredEnvironmentId: primaryEnvironmentId,
-      groupScratchProjects: true,
-    }).flatMap((group) => {
-      const members = group.members.map((member) => member.project);
-      return members.flatMap((member) => {
-        const fallbacks = memberIconFallbacks(members, group.representative, member);
-        return fallbacks.length > 0
-          ? [[`${member.environmentId}:${member.id}`, fallbacks] as const]
-          : [];
-      });
-    }),
-  );
   return {
+    environments,
     projects,
     serverConfigs,
     projectGroups,
@@ -733,6 +722,7 @@ function canOperateThreads(
 function checkThreadOperations(
   threads: ReadonlyArray<Pick<SidebarThreadSummary, "environmentId">>,
   triage = false,
+  m: M,
 ): boolean {
   if (canOperateThreads(threads, triage)) return true;
   toastManager.add({
@@ -741,22 +731,6 @@ function checkThreadOperations(
     description: m(msg("This connection cannot change one or more selected threads.")),
   });
   return false;
-}
-
-function compactSidebarTimeLabel(label: string): string {
-  if (label === "just now") return "now";
-  return label.endsWith(" ago") ? label.slice(0, -4) : label;
-}
-
-// Subscribes to the minute tick itself, so only the label re-renders each
-// minute. The minute is passed as the clock so it is the formatter's input.
-function RelativeTimeLabel(props: { timestamp: string | null }) {
-  const nowMinute = useNowMinute();
-  return props.timestamp === null
-    ? null
-    : compactSidebarTimeLabel(
-        formatRelativeTimeLabel(props.timestamp, Date.parse(`${nowMinute}:00.000Z`)),
-      );
 }
 
 function threadTimeTimestamp(thread: SidebarThreadSummary): string {
@@ -852,7 +826,8 @@ function SidebarThreadTooltip({
     <ThreadHoverCard
       title={thread.title}
       footer={
-        supportsMultiplePullRequests && thread.pullRequests.length > 0 ? (
+        supportsMultiplePullRequests &&
+        thread.pullRequests.some((link) => link.source !== "stack-dismissed") ? (
           <div className="border-t border-border/60 pt-2 pl-0.5 text-xs text-muted-foreground">
             <ThreadPullRequestsMiniList
               environmentId={thread.environmentId}
@@ -872,7 +847,12 @@ function SidebarThreadTooltip({
               className="size-3 shrink-0"
             />
           ) : null}
-          <div className="min-w-0 truncate text-foreground/75">{projectDisplayName}</div>
+          <div
+            className="min-w-0 truncate text-foreground/75"
+            dir={textDirection(projectDisplayName)}
+          >
+            {projectDisplayName}
+          </div>
         </div>
       ) : null}
       {environmentLabel ? (
@@ -881,7 +861,12 @@ function SidebarThreadTooltip({
             kind={environmentMachine}
             className="size-3 shrink-0 stroke-muted-foreground"
           />
-          <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+          <div
+            className="min-w-0 truncate text-foreground/75"
+            dir={textDirection(environmentLabel)}
+          >
+            {environmentLabel}
+          </div>
         </div>
       ) : null}
       {/* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards
@@ -1086,7 +1071,7 @@ type SidebarThreadRowProps = {
   sortable?: SortableThreadRowBag | undefined;
   // The action this row will take when the sweep is released.
   sweepAction: SidebarSweepAction | null;
-  snoozeWakeLabelText: string | null;
+  snoozedUntil: string | null;
   wokeAt: string | null;
   /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
   /** What a bot card's work says on it (custom/bots/botWork). */
@@ -1714,6 +1699,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         autoFocus
         value={renamingTitle}
         aria-label="Thread title"
+        dir="auto"
         onChange={(event) => onRenameTitleChange(event.target.value)}
         onFocus={(event) => event.currentTarget.select()}
         onKeyDown={handleRenameKeyDown}
@@ -1728,6 +1714,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     ) : (
       <span
         aria-hidden
+        dir={textDirection(thread.title)}
         className={cn(
           "min-w-0 flex-1 transition-opacity motion-reduce:transition-none",
           // Card titles own size+leading in threadCardTitleClassName
@@ -1748,7 +1735,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                 // does not have to be re-derived if that predicate ever moves.
                 shouldRecede
                   ? "text-secondary-label/70"
-                  : props.isActive || isWoke || status === "input"
+                  : props.isActive || isWoke || status === "input" || status === "action"
                     ? "text-foreground"
                     : isUnread
                       ? "text-muted-foreground"
@@ -1949,6 +1936,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           /* fork:end fork-thread-machine */
 
           aria-current={accessibility.current}
+          data-sidebar-row={threadKey}
           data-testid="sidebar-row-slim"
           /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
              The theme's hook for both row shapes, so no rule keys on test ids. */
@@ -2023,14 +2011,16 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             <span
               className={cn(
                 "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                !isWoke && "group-any-hover/v2-row:opacity-0",
+                !isWoke &&
+                  (rowActions.wake || rowActions.unsettle || rowActions.settle) &&
+                  "group-any-hover/v2-row:opacity-0",
               )}
             >
-              {variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
+              {variantAction === "unsnooze" && props.snoozedUntil !== null ? (
                 // Snoozed rows show when they come BACK, not when they were
                 // last touched — the return ticket is the row's whole story.
                 <span className="text-xs text-info-foreground tabular-nums">
-                  {props.snoozeWakeLabelText}
+                  <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                 </span>
               ) : isWoke ? (
                 // A wake can land straight in the settled tail (e.g. PR
@@ -2151,6 +2141,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         aria-description={machine?.label}
         /* fork:end fork-thread-machine */
         aria-current={accessibility.current}
+        data-sidebar-row={threadKey}
         data-testid="sidebar-row-card"
         /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
            The theme's hook for both row shapes, so no rule keys on test ids. */
@@ -2577,6 +2568,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     unsnoozeThread,
     pinThread,
     confirmAndUnpinThread,
+    requestThreadsUnpinConfirmation,
     setThreadAutoSettle,
     turnThreadIntoProject,
     reorderPinnedThread,
@@ -2596,7 +2588,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         stackedThreadToast({
           type: "error",
           title: gt`Failed to copy path`,
-          description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+          description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
         }),
       );
     },
@@ -2612,7 +2604,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         stackedThreadToast({
           type: "error",
           title: gt`Failed to copy branch`,
-          description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+          description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
         }),
       );
     },
@@ -2623,12 +2615,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         stackedThreadToast({
           type: "error",
           title: gt`Failed to copy thread ID`,
-          description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+          description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
         }),
       );
     },
   });
   const newThreadContext = useHandleNewThread();
+  const composerRef = useComposerHandleContext();
   /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
   const listScrollGutterRef = useScrollGutterWidth();
   /* fork:end fork-sidebar-chrome */
@@ -2640,7 +2633,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((s) => s.rangeSelectTo);
-  const acknowledgeWoke = useAcknowledgeThreadWoke();
+  const acknowledgeWoke = useMarkThreadVisited();
   // A Settings or Usage modal keeps the thread behind it current.
   const routeTarget = useShownThreadRouteTarget().shownTarget;
   // Read matches, not location, so this agrees with the params routeTarget reads.
@@ -2711,7 +2704,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectGroupsRef = useRef(projectGroups);
   projectGroupsRef.current = projectGroups;
 
-  const nowMinute = useNowMinute();
+  /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+  const holdMinute = useSidebarV2HoldMinute(statusGrouped);
+  /* fork:end sidebar-v2-status-grouping */
   // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
   // The Working shelf's exit grace expires on the tracker's own timer.
@@ -2972,6 +2967,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Working thread's exit grace ends.
     void snoozeWakeClock;
     void inboxReturnsVersion;
+    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+    void holdMinute;
+    /* fork:end sidebar-v2-status-grouping */
     // oxlint-disable-next-line react/purity -- second-precise snooze clock; snoozeWakeClock re-runs this memo at each wake
     const preciseNow = new Date().toISOString();
     // Subagent child threads live in the parent's Agents surface, not the
@@ -3005,18 +3003,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const snoozed: EnvironmentThreadShell[] = [];
     const settled: EnvironmentThreadShell[] = [];
     for (const thread of visible) {
-      // Threads on servers without the settlement capability (old server,
-      // or descriptor not loaded yet) never classify as settled: the user
-      // could neither un-settle nor pin them, so auto-settling them would
-      // strand rows in a tail with no working affordances.
-      const supportsSettlement =
-        serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement === true;
-      const supportsSnooze =
-        serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSnooze === true;
       // Snooze outranks settlement and pinning until the thread wakes.
       const section = resolveThreadListSection({
-        snoozed: supportsSnooze && effectiveSnoozed(thread, { now: preciseNow }),
-        settled: supportsSettlement && thread.settledOverride === "settled",
+        snoozed: effectiveSnoozed(thread, { now: preciseNow }),
+        settled: thread.settledOverride === "settled",
         pinned: thread.pinnedAt != null,
       });
       (section === "snoozed"
@@ -3055,8 +3045,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           .filter(
             (thread) =>
               connectedEnvironmentIds.includes(thread.environmentId) &&
-              serverConfigs.get(thread.environmentId)?.environment.capabilities.threadPinReorder ===
-                true,
+              serverConfigs.has(thread.environmentId),
           )
           .map((thread) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
       ),
@@ -3072,7 +3061,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         (left, right) =>
           (Date.parse(left.snoozedUntil ?? "") || 0) - (Date.parse(right.snoozedUntil ?? "") || 0),
       ),
-      settledThreads: sortSettledThreads(settled),
+      settledThreads: sortSettled(settled),
       snoozeNow: preciseNow,
       /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode
          Every mode's: the server's older-settled counts hold chats and Code threads alike. */
@@ -3091,7 +3080,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
     draftRows,
     /* fork:end sidebar-v2-draft-rows */
-    nowMinute,
     scopedProjectKeys,
     serverConfigs,
     connectedEnvironmentIds,
@@ -3099,6 +3087,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozeWakeClock,
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
     statusGrouped,
+    holdMinute,
     /* fork:end sidebar-v2-status-grouping */
     listedThreads,
     workingShelfEnabled,
@@ -3589,13 +3578,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const handleThreadFileDrop = useCallback(
     async (threadRef: ScopedThreadRef, files: File[]) => {
+      /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
+      const draftId = draftIdByThreadKeyRef.current.get(scopedThreadKey(threadRef));
+      const target = draftId ?? threadRef;
+      const location =
+        draftId === undefined
+          ? ({
+              to: "/$environmentId/$threadId",
+              params: buildThreadRouteParams(threadRef),
+            } as const)
+          : ({
+              to: "/draft/$draftId",
+              params: buildDraftThreadRouteParams(draftId),
+            } as const);
+      /* fork:end sidebar-v2-draft-rows */
       const landedBefore =
-        router.buildLocation({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(threadRef),
-        }).pathname === router.state.location.pathname;
+        router.buildLocation(location).pathname === router.state.location.pathname;
       if (landedBefore) {
-        queuePendingFileDrop({ threadRef, files });
+        queuePendingFileDrop({ target, files });
         return;
       }
 
@@ -3607,7 +3607,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       let queuedId: string | null = null;
       const unsubscribeCommit = router.history.subscribe(({ location }) => {
         if (location.state.sidebarFileDropId !== navigationId) return;
-        if (queuedId === null) queuedId = queuePendingFileDrop({ threadRef, files });
+        if (queuedId === null) queuedId = queuePendingFileDrop({ target, files });
         settled.resolve();
       });
       const unsubscribeBlocked = onNavigationBlocked(router.history, (state) => {
@@ -3673,13 +3673,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stackedThreadToast({
               type: "error",
               title: gt`Failed to rename thread`,
-              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
         }
       })();
     },
-    [gt, updateThreadMetadata],
+    [gt, messages, updateThreadMetadata],
   );
 
   /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
@@ -3704,14 +3704,40 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         rangeSelectTo(threadKey, orderedThreadKeysRef.current, openThreadKey);
         return;
       }
-      // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
-      if (isTrailingDoubleClick(event.detail) && routeThreadKey === threadKey) {
-        return;
+      if (routeThreadKey === threadKey) {
+        // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
+        if (isTrailingDoubleClick(event.detail)) return;
+        if (event.detail === 1 && !isMobile && !window.matchMedia("(pointer: coarse)").matches) {
+          const { terminalOpen } = selectThreadTerminalUiState(
+            useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
+            threadRef,
+          );
+          if (!terminalOpen) composerRef?.current?.focusAtEnd();
+        }
       }
       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
       openBotWorkOnPick(threadRef);
       /* fork:end fork-bot-work-threads */
       navigateToThread(threadRef);
+      if (routeThreadKey !== threadKey) return;
+      const doc = event.currentTarget.ownerDocument;
+      restoreFocusOnThreadReenter(threadRef, doc);
+      if (renamingThreadKey === threadKey) return;
+      // The click may move focus to the composer, so F2 still renames the row as the next key.
+      const disarm = () => {
+        doc.removeEventListener("keydown", onNextKey, true);
+        doc.removeEventListener("pointerdown", disarm, true);
+      };
+      const onNextKey = (keyEvent: KeyboardEvent) => {
+        disarm();
+        const thread = threadByKeyRef.current.get(threadKey);
+        if (keyEvent.key !== "F2" || keyEvent.defaultPrevented || !thread) return;
+        keyEvent.preventDefault();
+        keyEvent.stopPropagation();
+        startThreadRename(threadRef, thread.title);
+      };
+      doc.addEventListener("keydown", onNextKey, true);
+      doc.addEventListener("pointerdown", disarm, true);
     },
   );
 
@@ -3769,7 +3795,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         });
         if (nextRef) navigateToThread(nextRef);
         else if (shell)
-          void handleNewThreadRef.current(scopeProjectRef(shell.environmentId, shell.projectId));
+          void handleNewThreadRef.current(
+            readNewThreadProjectRef(scopeProjectRef(shell.environmentId, shell.projectId)),
+          );
         else void router.navigate({ to: "/" });
       };
     },
@@ -3848,7 +3876,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Failed to settle thread`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
             }
@@ -3874,7 +3902,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       })();
     },
-    [departRouteThread, stayOnRouteThread, gt, planForwardNavigation, settleThread],
+    [departRouteThread, stayOnRouteThread, gt, messages, planForwardNavigation, settleThread],
   );
   // The thread.settle shortcut parks the open thread through this same path.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
@@ -3918,13 +3946,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stackedThreadToast({
               type: "error",
               title: gt`Failed to un-settle thread`,
-              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
         }
       })();
     },
-    [gt, unsettleThread],
+    [gt, messages, unsettleThread],
   );
   const attemptUnsnooze = useCallback(
     (threadRef: ScopedThreadRef) => {
@@ -3936,13 +3964,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stackedThreadToast({
               type: "error",
               title: gt`Failed to wake thread`,
-              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
         }
       })();
     },
-    [gt, unsnoozeThread],
+    [gt, messages, unsnoozeThread],
   );
   const threadListRef = useRef<HTMLUListElement | null>(null);
   const pointerOutsideThreadList = (point: { x: number; y: number }) => {
@@ -4135,34 +4163,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stackedThreadToast({
               type: "error",
               title: gt`Failed to pin thread`,
-              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
         }
       })();
     },
-    [gt, pinThread],
+    [gt, messages, pinThread],
   );
   const attemptUnpin = useCallback(
-    (threadRef: ScopedThreadRef) => {
+    (
+      threadRef: ScopedThreadRef,
+      confirmation?: ReturnType<typeof requestThreadsUnpinConfirmation>,
+    ) => {
       void (async () => {
         /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
         if (draftIdByThreadKeyRef.current.has(scopedThreadKey(threadRef))) return;
         /* fork:end sidebar-v2-draft-rows */
-        const result = await confirmAndUnpinThread(threadRef);
+        const result = await confirmAndUnpinThread(threadRef, confirmation);
         if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
           const error = squashAtomCommandFailure(result);
           toastManager.add(
             stackedThreadToast({
               type: "error",
               title: gt`Failed to unpin thread`,
-              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
         }
       })();
     },
-    [gt, confirmAndUnpinThread],
+    [gt, messages, confirmAndUnpinThread],
   );
 
   const handlePinnedDragEnd = useCallback(
@@ -4198,6 +4229,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             const thread = threadByKey.get(key);
             return thread ? [thread] : [];
           }),
+          undefined,
+          messages,
         )
       )
         return;
@@ -4232,7 +4265,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               stackedThreadToast({
                 type: "error",
                 title: gt`Failed to reorder pinned threads`,
-                description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
               }),
             );
             return;
@@ -4240,7 +4273,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       })();
     },
-    [gt, orderedPinnedThreads, reorderPinnedThread, reorderablePinnedKeys],
+    [gt, messages, orderedPinnedThreads, reorderPinnedThread, reorderablePinnedKeys],
   );
   // One snooze per thread at a time — same double-dispatch guard as settle.
   const snoozingThreadKeysRef = useRef(new Set<string>());
@@ -4323,14 +4356,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             stackedThreadToast({
               type: "error",
               title: gt`Failed to snooze thread`,
-              description: thrownErrorMessage(outcome.error, m) ?? gt`An error occurred.`,
+              description: thrownErrorMessage(outcome.error, messages) ?? gt`An error occurred.`,
             }),
           );
           return;
         }
       })();
     },
-    [gt, performSnooze],
+    [gt, messages, performSnooze],
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's snooze handler in the module-level snoozeAndAdvance registry
   useEffect(() => registerSnoozeAndAdvance(attemptSnooze), [attemptSnooze]);
@@ -4377,23 +4410,30 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const regeneratableTitleThreads = titleRegenerationThreads.filter(
         (thread) => thread.titleRegeneration == null,
       );
-      const titleRegenerationMenuItem = buildBulkTitleRegenerationContextMenuItem({
-        supportedCount: titleRegenerationThreads.length,
-        actionableCount: regeneratableTitleThreads.length,
-      });
+      const titleRegenerationMenuItem = buildBulkTitleRegenerationContextMenuItem(
+        {
+          supportedCount: titleRegenerationThreads.length,
+          actionableCount: regeneratableTitleThreads.length,
+        },
+        messages,
+      );
       // Unpin (k) counts only the pinned rows in pin-capable environments —
       // on a mixed selection the unpinned rows are untouched, and the item
       // is omitted entirely when nothing selected is pinned.
       const pinnedSelectedThreads = selectedThreads.filter(
         (thread) => serverConfigs.has(thread.environmentId) && thread.pinnedAt != null,
       );
-      const unpinMenuItem = buildBulkUnpinContextMenuItem({
-        pinnedCount: pinnedSelectedThreads.length,
-      });
+      const unpinMenuItem = buildBulkUnpinContextMenuItem(
+        {
+          pinnedCount: pinnedSelectedThreads.length,
+        },
+        messages,
+      );
       // Same rule as the single-thread menu: only a settled, completed run can be marked unread.
       const markUnreadThreads = selectedThreads.filter(
         (thread) =>
-          canMarkLatestRunUnread(thread.latestRun) && threadRuntimeCanArchive(thread.runtime),
+          canMarkLatestRunUnread(thread.latestRun, thread.source) &&
+          threadRuntimeCanArchive(thread.runtime),
       );
       // Presets sync across environments, so the first selected thread's stand for all.
       const menuOpenedAt = new Date();
@@ -4401,6 +4441,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         menuOpenedAt,
         timestampFormat,
         selectedThreads[0]!.environmentId,
+        messages,
       );
       const clicked = await settlePromise(() =>
         api.contextMenu.show(
@@ -4482,7 +4523,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (clicked.value === "settle" && actionTargets.length === 0) return;
       if (
         clicked.value !== "mark-unread" &&
-        !checkThreadOperations(actionTargets, isThreadTriageAction(clicked.value))
+        !checkThreadOperations(actionTargets, isThreadTriageAction(clicked.value), messages)
       )
         return;
       if (clicked.value?.startsWith("snooze:")) {
@@ -4494,6 +4535,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 clicked.value.slice("snooze:".length),
                 timestampFormat,
                 selectedThreads[0]!.environmentId,
+                messages,
               );
         if (preset) {
           // Post-snooze navigation must skip threads snoozing in this same
@@ -4529,7 +4571,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         },
                       )}`
                     : gt`Failed to snooze threads`,
-                description: thrownErrorMessage(firstError, m) ?? gt`An error occurred.`,
+                description: thrownErrorMessage(firstError, messages) ?? gt`An error occurred.`,
               }),
             );
           }
@@ -4537,9 +4579,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (clicked.value === "unpin") {
+        const confirmation =
+          pinnedSelectedThreads.length > 1
+            ? requestThreadsUnpinConfirmation(pinnedSelectedThreads.length)
+            : undefined;
         // Each unpin reports its own failure, like the single-row action.
         for (const thread of pinnedSelectedThreads) {
-          attemptUnpin(scopeThreadRef(thread.environmentId, thread.id));
+          attemptUnpin(scopeThreadRef(thread.environmentId, thread.id), confirmation);
         }
         clearSelection();
         return;
@@ -4555,6 +4601,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               }),
             ),
           ),
+          messages,
         );
         if (toast) toastManager.add(toast);
         return;
@@ -4600,6 +4647,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             const thread = threadByKeyRef.current.get(threadKey);
             return thread ? [thread] : [];
           }),
+          undefined,
+          messages,
         )
       )
         return;
@@ -4619,7 +4668,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           stackedThreadToast({
             type: "error",
             title: gt`Failed to delete threads`,
-            description: thrownErrorMessage(firstError, m) ?? gt`An error occurred.`,
+            description: thrownErrorMessage(firstError, messages) ?? gt`An error occurred.`,
           }),
         );
       }
@@ -4632,6 +4681,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
     [
       gt,
+      messages,
       attemptUnpin,
       clearSelection,
       confirmThreadDelete,
@@ -4640,6 +4690,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       performSnooze,
       regenerateThreadTitle,
       removeFromSelection,
+      requestThreadsUnpinConfirmation,
       serverConfigs,
       settleThreads,
       timestampFormat,
@@ -4678,11 +4729,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             projectByKey.get(`${session.environmentId}:${session.projectId}`)?.workspaceRoot;
           const clicked = await settlePromise(() =>
             api.contextMenu.show(
-              buildDraftActionMenuItems({
-                hasPath: Boolean(workspacePath),
-                hasBranch: Boolean(session.branch),
-                hasProject: projectGroup != null,
-              }),
+              buildDraftActionMenuItems(
+                {
+                  hasPath: Boolean(workspacePath),
+                  hasBranch: Boolean(session.branch),
+                  hasProject: projectGroup != null,
+                },
+                messages,
+              ),
               position,
               source,
             ),
@@ -4744,6 +4798,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           new Date(),
           timestampFormat,
           thread.environmentId,
+          messages,
         );
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const threadProjectGroup =
@@ -4757,65 +4812,68 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             [
-              ...buildThreadActionMenuItems({
-                canOperate: readEnvironmentScope(
-                  threadRef.environmentId,
-                  AuthOrchestrationOperateScope,
-                ),
-                canTriage: threadTriagePermitted(threadRef.environmentId),
-                branch: thread.branch ?? null,
-                /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+              ...buildThreadActionMenuItems(
+                {
+                  canOperate: readEnvironmentScope(
+                    threadRef.environmentId,
+                    AuthOrchestrationOperateScope,
+                  ),
+                  canTriage: threadTriagePermitted(threadRef.environmentId),
+                  branch: thread.branch ?? null,
+                  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
                  The scope is a set here; the menu item reads "already scoped"
                  as the set holding exactly this project. */
-                // An archived project is not a filter choice.
-                projectFilter:
-                  /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
-                  modePolicy.projectControls &&
-                  /* fork:end fork-chat-mode */
-                  threadProjectGroup &&
-                  !threadProjectGroup.archived
-                    ? {
-                        label: threadProjectGroup.displayName,
-                        isActive:
-                          projectScopeKeys.size === 1 &&
-                          projectScopeKeys.has(threadProjectGroup.projectKey),
-                      }
-                    : null,
-                /* fork:end fork-sidebar-chrome */
-                isPinned,
-                isSettled,
-                autoSettleEnabled: thread.autoSettleDisabledAt == null,
-                isSnoozed,
-                canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
-                isRegeneratingTitle,
-                isRunning: !threadRuntimeCanArchive(thread.runtime),
-                hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
-                canShareWithGuest: appAtomRegistry.get(
-                  canShareWithGuestAtom(threadRef.environmentId),
-                ),
-                canMoveWorkspace: canMoveThreadWorkspace(thread),
-                canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
-                isPoppedOut: wasPoppedOut,
-                canContinueElsewhere:
-                  threadCanStartHandoff(thread.handoff) &&
-                  readCanMoveThreads(threadRef.environmentId),
-                canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-                supports: {
-                  /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-                  settlement,
-                  /* fork:end fork-sprint-thread-list */
-                  autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(
-                    threadRef.environmentId,
+                  // An archived project is not a filter choice.
+                  projectFilter:
+                    /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
+                    modePolicy.projectControls &&
+                    /* fork:end fork-chat-mode */
+                    threadProjectGroup &&
+                    !threadProjectGroup.archived
+                      ? {
+                          label: threadProjectGroup.displayName,
+                          isActive:
+                            projectScopeKeys.size === 1 &&
+                            projectScopeKeys.has(threadProjectGroup.projectKey),
+                        }
+                      : null,
+                  /* fork:end fork-sidebar-chrome */
+                  isPinned,
+                  isSettled,
+                  autoSettleEnabled: thread.autoSettleDisabledAt == null,
+                  isSnoozed,
+                  canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
+                  isRegeneratingTitle,
+                  isRunning: !threadRuntimeCanArchive(thread.runtime),
+                  hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+                  canShareWithGuest: appAtomRegistry.get(
+                    canShareWithGuestAtom(threadRef.environmentId),
                   ),
+                  canMoveWorkspace: canMoveThreadWorkspace(thread),
+                  canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
+                  isPoppedOut: wasPoppedOut,
+                  canContinueElsewhere:
+                    threadCanStartHandoff(thread.handoff) &&
+                    readCanMoveThreads(threadRef.environmentId),
+                  canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+                  supports: {
+                    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+                    settlement,
+                    /* fork:end fork-sprint-thread-list */
+                    autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(
+                      threadRef.environmentId,
+                    ),
+                    /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
+                    snooze,
+                    pinning: !!child || configLoaded,
+                    /* fork:end fork-sprint-thread-list */
+                    titleRegeneration: configLoaded,
+                  },
+                  snoozePresets,
                   /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-                  snooze,
-                  pinning: !!child || configLoaded,
-                  /* fork:end fork-sprint-thread-list */
-                  titleRegeneration: configLoaded,
                 },
-                snoozePresets,
-                /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
-              }).map((item) =>
+                messages,
+              ).map((item) =>
                 child && (item.id === "pin" || item.id === "unpin")
                   ? {
                       ...item,
@@ -4840,6 +4898,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ],
             position,
             source,
+            { minWidth: 176 },
           ),
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
@@ -4855,13 +4914,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         /* fork:end fork-linked-work */
         /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
         if (isChatModeMoveMenuId(clicked.value)) {
-          if (checkThreadOperations([thread])) moveThreadToMode(thread, clicked.value);
+          if (checkThreadOperations([thread], undefined, messages)) {
+            moveThreadToMode(thread, clicked.value);
+          }
           return;
         }
         /* fork:end fork-chat-mode */
         if (
           threadActionRequiresOperate(clicked.value) &&
-          !checkThreadOperations([thread], isThreadTriageAction(clicked.value))
+          !checkThreadOperations([thread], isThreadTriageAction(clicked.value), messages)
         )
           return;
         if (clicked.value?.startsWith("snooze:")) {
@@ -4873,6 +4934,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   clicked.value.slice("snooze:".length),
                   timestampFormat,
                   thread.environmentId,
+                  messages,
                 );
           /* fork:begin fork-sprint-thread-list — see .fork/customizations.yaml#fork-sprint-thread-list */
           if (preset) attemptSnooze(threadRef, preset, { stayOnThread });
@@ -4882,7 +4944,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         switch (clicked.value) {
           case "popout":
             if (wasPoppedOut) closeThreadPopout(threadRef);
-            else popOutThread(threadRef);
+            else popOutThread(threadRef, messages);
             return;
           case "filter-by-project":
             // This item is the only scope control here, so picking the
@@ -4924,7 +4986,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Could not create thread`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
             }
@@ -4961,7 +5023,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Could not turn thread into a project`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
             }
@@ -4979,7 +5041,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Failed to update auto-settle`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
             }
@@ -5001,12 +5063,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "regenerate-title": {
             if (isRegeneratingTitle) return;
-            const toast = titleRegenerationToast([
-              await regenerateThreadTitle({
-                environmentId: threadRef.environmentId,
-                input: { threadId: threadRef.threadId },
-              }),
-            ]);
+            const toast = titleRegenerationToast(
+              [
+                await regenerateThreadTitle({
+                  environmentId: threadRef.environmentId,
+                  input: { threadId: threadRef.threadId },
+                }),
+              ],
+              messages,
+            );
             if (toast) toastManager.add(toast);
             return;
           }
@@ -5033,7 +5098,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "copy-thread":
             void copyThreadReference(
-              threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), m),
+              threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), messages),
             );
             return;
           case "copy-thread-id":
@@ -5060,7 +5125,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   title: didArchive
                     ? gt`Thread archived, but navigation failed`
                     : gt`Failed to archive thread`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
               return;
@@ -5087,7 +5152,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 stackedThreadToast({
                   type: "error",
                   title: gt`Failed to delete thread`,
-                  description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
                 }),
               );
               return;
@@ -5306,12 +5371,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         if (draftIdByThreadKey.has(threadKey)) continue;
         if (thread.settledOverride === "settled") continue;
         if (!readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope)) continue;
-        if (
-          serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement !==
-          true
-        ) {
-          continue;
-        }
+        if (!serverConfigs.has(thread.environmentId)) continue;
         keys.push(threadKey);
       }
       byProjectKey.set(section.header.projectKey, keys);
@@ -5357,7 +5417,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (!entry) return;
       if (isMobile) setOpenMobile(false);
       void newThreadContext.handleNewThread(
-        scopeProjectRef(entry.targetProject.environmentId, entry.targetProject.id),
+        readNewThreadProjectRef(
+          scopeProjectRef(entry.targetProject.environmentId, entry.targetProject.id),
+        ),
       );
     },
     [isMobile, newThreadContext, projectGroups, setOpenMobile],
@@ -5471,14 +5533,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
           draftCaps.canSettle &&
           /* fork:end sidebar-v2-draft-rows */
-          serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSettlement ===
-            true
+          serverConfigs.has(thread.environmentId)
         }
         snoozeSupported={
           /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
           draftCaps.canSnooze &&
           /* fork:end sidebar-v2-draft-rows */
-          serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSnooze === true
+          serverConfigs.has(thread.environmentId)
         }
         isPinned={thread.pinnedAt != null}
         /* fork:begin sidebar-v2-compact-cards — see .fork/customizations.yaml#sidebar-v2-compact-cards */
@@ -5508,22 +5569,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
           draftCaps.canPin &&
           /* fork:end sidebar-v2-draft-rows */
-          serverConfigs.get(thread.environmentId)?.environment.capabilities.threadPinning === true
+          serverConfigs.has(thread.environmentId)
         }
         onPin={attemptPin}
         onUnpin={attemptUnpin}
         /* fork:end sidebar-v2-row-action-hit-area */
-        snoozeWakeLabelText={
-          section === "snoozed" && thread.snoozedUntil != null
-            ? snoozeWakeLabel(
-                thread.snoozedUntil,
-                {
-                  now: new Date().toISOString(),
-                },
-                messages,
-              )
-            : null
-        }
+        snoozedUntil={section === "snoozed" ? (thread.snoozedUntil ?? null) : null}
         // All sections: a woken thread can classify straight
         // into the settled tail (PR merged while snoozed), and
         // the wake signal must survive the trip. Still-snoozed
@@ -5590,9 +5641,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         onSnooze={attemptSnooze}
         onUnsnooze={attemptUnsnooze}
         onAcknowledgeWoke={acknowledgeWoke}
-        /* fork:begin sidebar-v2-draft-rows — see .fork/customizations.yaml#sidebar-v2-draft-rows */
-        onFileDropThreads={draftCaps.canReceiveFileDrop ? handleThreadFileDrop : undefined}
-        /* fork:end sidebar-v2-draft-rows */
+        onFileDropThreads={handleThreadFileDrop}
       />
     );
   };

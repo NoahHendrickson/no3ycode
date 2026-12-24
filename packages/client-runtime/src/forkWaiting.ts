@@ -6,12 +6,12 @@ import {
   type ForkNextStepsOffer,
   isListedThreadLineage,
   type OrchestrationV2Run,
-  type RuntimeRequestId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import * as DateTime from "effect/DateTime";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Equal from "effect/Equal";
 
 import { scopeThreadRef } from "./environment/scoped.ts";

@@ -7,9 +7,8 @@ import {
   idleCompactionOf,
   isCompactionCommandMessage,
   type OrchestrationV2TurnItem,
-  type RunId,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
 import { isForkBotQuietReply } from "@t3tools/shared/forkBotTags";
 

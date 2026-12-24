@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -138,10 +138,7 @@ export const PanelButtons: Story = {
         <StagePanelCloseButton label="Close diff" onClose={noop} />
       </Row>
       <Row label="Back (Inlet)">
-        <StageHeaderBackButton
-          parent={{ threadId: ThreadId.make("thread-parent"), title: "Plan the release" }}
-          onOpen={noop}
-        />
+        <StageHeaderBackButton parent={{ title: "Plan the release" }} onOpen={noop} />
       </Row>
     </Stack>
   ),

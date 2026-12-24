@@ -363,6 +363,7 @@ export function flatGlassStatusColor(
       return palette.statusDone;
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "limited":
     case "woke":

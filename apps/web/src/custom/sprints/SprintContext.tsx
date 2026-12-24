@@ -5,9 +5,11 @@
  * back. Removing a library file is a request to the sprint; the server has no delete call.
  */
 import { useAtomValue } from "@effect/atom-react";
-import type { ProjectListEntriesResult, ScopedThreadRef } from "@t3tools/contracts";
+import type { ProjectListEntriesResult } from "@t3tools/contracts/project";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { FORK_BOT_CREW_FILE } from "@t3tools/shared/forkBotTags";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { type ReactElement, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";

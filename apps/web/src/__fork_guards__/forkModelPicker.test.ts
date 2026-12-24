@@ -328,11 +328,11 @@ describe("fork guard: fork-model-picker", () => {
     // the view unconditionally turns this red.
     const tiptap = readSibling("../components/ComposerPromptEditorTiptap.tsx");
     expect(tiptap).toContain(
-      "const isFocused = Boolean(rootElement && document.activeElement === rootElement);",
+      "const isFocused = rootElement.ownerDocument.activeElement === rootElement;",
     );
     // Nothing between that read and the effect's dependency list may focus
     // the view; focusAt (the explicit, caller-driven focus) sits after it.
-    const effectStart = tiptap.indexOf("const isFocused = Boolean(rootElement");
+    const effectStart = tiptap.indexOf("const isFocused = rootElement.ownerDocument");
     const effectEnd = tiptap.indexOf("}, [", effectStart);
     expect(effectStart).toBeGreaterThan(0);
     expect(effectEnd).toBeGreaterThan(effectStart);

@@ -4,6 +4,8 @@
   "apps/desktop/src/fork/ForkLiquidGlass.test.ts",
   "apps/desktop/src/fork/ForkSidebarVibrancy.test.ts",
   "apps/mobile/fork/identity.test.ts",
+  "apps/server/src/orchestration-v2/forkAutomationAttribution.testkit.ts",
+  "apps/server/src/orchestration-v2/forkBotWorkReports.testkit.ts",
   "apps/server/src/orchestration-v2/forkChildSettlement.test.ts",
   "apps/server/src/orchestration-v2/forkFinalizationRescan.test.ts",
   "apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts",

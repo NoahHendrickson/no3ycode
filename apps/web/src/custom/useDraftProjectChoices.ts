@@ -11,7 +11,7 @@ import {
   pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import type { ProjectFaviconProject } from "~/components/ProjectFavicon";
@@ -26,6 +26,7 @@ import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useClientSettings } from "~/hooks/useSettings";
+import { readNewThreadProject } from "~/lib/newThreadProject";
 import {
   buildSidebarProjectPickerEntries,
   buildSidebarProjectSnapshots,
@@ -236,7 +237,13 @@ export function useDraftProjectChoices(props: {
     if (!entry) return;
     if (pill) rememberDraftProjectPick(draftId, pill);
     // A failed pick leaves the draft on its previous project, so say so.
-    void assignDraftProject(draftId, entry, options).catch((error: unknown) =>
+    // As upstream: a folder on several machines opens on one with a ready provider. Checkout work
+    // names its machine.
+    const target =
+      options?.envMode === "local"
+        ? entry
+        : { group: entry.group, targetProject: readNewThreadProject(entry.targetProject) };
+    void assignDraftProject(draftId, target, options).catch((error: unknown) =>
       reportAssignFailure(entry.group.displayName, error),
     );
   };

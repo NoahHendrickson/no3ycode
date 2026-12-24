@@ -3,11 +3,20 @@
    before any persisted store loads. */
 import "./custom/sideChat/surface";
 /* fork:end fork-side-chat */
+import "./i18n/initializeI18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
 import "@fontsource-variable/inter";
 import "./index.css";
+
+import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
+import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+import { isElectron } from "./env";
+import { startAppServices } from "./appInit";
+import { AppRoot } from "./AppRoot";
+import { whenLocaleReady } from "./i18n/runtime";
+import { chunkLoadState } from "./lib/chunkReloadGuard";
 /* fork:begin fork-marker — see .fork/customizations.yaml#fork-marker */
 import "./theme.custom.css";
 import "./theme.custom.split-threads.css";
@@ -50,14 +59,6 @@ import { installTouchLongPressContextMenu } from "./custom/touchLongPressContext
 /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
 import { installInletMenuMorph } from "./custom/inletMenuMorph";
 /* fork:end fork-inlet-theme */
-
-import { trackKeyboardLayout } from "./keyboardLayout";
-import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
-import { isElectron } from "./env";
-import { startAppServices } from "./appInit";
-import { AppRoot } from "./AppRoot";
-import { whenLocaleReady } from "./i18n/runtime";
-import { chunkLoadState } from "./lib/chunkReloadGuard";
 
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);

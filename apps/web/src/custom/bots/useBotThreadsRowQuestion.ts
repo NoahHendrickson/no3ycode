@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#fork-bot-work-threads`. Only those rows read their thread's detail,
  * as the conversation's inline question cards do (childRequestControls).
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
 
 import { derivePendingUserInputs } from "~/session-logic";

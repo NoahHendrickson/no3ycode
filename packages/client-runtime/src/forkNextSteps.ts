@@ -4,7 +4,8 @@
  * `.fork/customizations.yaml#fork-next-steps`. A thread's shell carries its open offers.
  */
 import { forkOfferDismissal } from "@t3tools/shared/forkNextSteps";
-import { Atom, type AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 /** A risky step's button after its first click, e.g. "Confirm merge"; an acronym keeps its case. */
 export function forkConfirmLabel(button: string): string {

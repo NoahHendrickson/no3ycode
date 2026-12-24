@@ -4,7 +4,7 @@
  * tab strip both close it through `closeSplitDraft`, so the ordering rule lives once.
  */
 import type { useNavigate } from "@tanstack/react-router";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import {
   composerDraftHasUserContent,
