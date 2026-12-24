@@ -212,6 +212,12 @@ export const make = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService;
   /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
   const enabled = readCompactsInBackground(settings.getSettings, projections.findThread);
+  const enabledWithoutLabs = readCompactsInBackground(
+    Effect.succeed({ backgroundCompactionEnabled: false }),
+    projections.findThread,
+  );
+  /** Provider threads whose copy outlives Labs being turned off. */
+  const keptWithoutLabs = new Set<ProviderThreadId>();
   /* fork:end fork-lead-compaction */
 
   const prepare = Effect.fn("BackgroundCompactionService.prepare")(
@@ -515,6 +521,11 @@ export const make = Effect.gen(function* () {
       // A prepare still unwinding owns that thread until it ends; a reservation now would have
       // no fiber to remove it, since the run below skips while one is registered.
       if (yield* FiberMap.has(preparing, event.payload.providerThreadId)) return;
+      /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+      if (yield* enabledWithoutLabs(event.threadId, event.driver))
+        keptWithoutLabs.add(start.providerThreadId);
+      else keptWithoutLabs.delete(start.providerThreadId);
+      /* fork:end fork-lead-compaction */
       if (!(yield* compactions.reserve(start))) return;
       skipped.delete(start.providerThreadId);
       yield* FiberMap.run(
@@ -541,7 +552,11 @@ export const make = Effect.gen(function* () {
         Stream.map((current) => current.backgroundCompactionEnabled),
         Stream.changes,
         Stream.filter((on) => !on),
-        Stream.runForEach(() => drop(() => true, "turned off")),
+        /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+        Stream.runForEach(() =>
+          drop((source) => !keptWithoutLabs.has(source.providerThreadId), "turned off"),
+        ),
+        /* fork:end fork-lead-compaction */
       ),
     );
   });

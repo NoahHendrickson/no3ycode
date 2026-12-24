@@ -656,4 +656,44 @@ it.effect("compacts project leads on Claude and Codex with Labs off, and nobody 
     expect(yield* compacts(true, "member", "opencode")).toBe(true);
   }),
 );
+
+it.effect("keeps a lead's copy when Labs is turned off", () =>
+  Effect.gen(function* () {
+    const compactions = yield* BackgroundCompactionService.BackgroundCompactions;
+    const saved = yield* Queue.unbounded<{ backgroundCompactionEnabled: boolean }>();
+    const service = yield* BackgroundCompactionService.make.pipe(
+      Effect.provideService(ProjectionStoreV2, {
+        findThread: (id: ThreadId) =>
+          Effect.succeed({ tags: id === "lead" ? ["bot", "sprint"] : [], lineage: {} }),
+        getRun: () => Effect.never,
+      } as never),
+      Effect.provideService(ProviderSessionManagerV2, {} as never),
+      Effect.provideService(ServerSettingsService, {
+        streamChanges: Stream.fromQueue(saved),
+        getSettings: Effect.succeed({ backgroundCompactionEnabled: true }),
+      } as never),
+    );
+    const turn = { status: "running", tokenUsage: usage(60_000, 1) };
+    const running = (id: string) =>
+      ({
+        ...event(
+          "provider-turn.updated",
+          { ...turn, id, providerThreadId: id, runAttemptId: id },
+          ThreadId.make(id),
+        ),
+        driver: "claudeAgent",
+        runId: id,
+      }) as OrchestrationV2DomainEvent;
+    const reserved = yield* Deferred.make<void>();
+    yield* service.start(
+      Stream.make(running("lead"), running("member")).pipe(
+        Stream.onEnd(Deferred.succeed(reserved, undefined)),
+      ),
+    );
+    yield* Deferred.await(reserved);
+    yield* Queue.offer(saved, { backgroundCompactionEnabled: false });
+    expect(yield* compactions.settled(ProviderThreadId.make("member"))).toBe(true);
+    expect(yield* compactions.has(ProviderThreadId.make("lead"))).toBe(true);
+  }).pipe(Effect.provide(BackgroundCompactionService.layer), Effect.scoped),
+);
 /* fork:end fork-lead-compaction */
