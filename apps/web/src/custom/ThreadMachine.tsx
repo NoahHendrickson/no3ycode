@@ -16,15 +16,18 @@ export function useShowsThreadMachines(): boolean {
   return useAtomValue(environmentSummaries.identitiesAtom, (saved) => saved.length >= 2);
 }
 
-/** Drawn per row and per link, so each selects its own machine: other machines' changes don't re-render. */
-export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: string | null) {
+/**
+ * Null for a row that names no machine. Drawn per row and per link, so each selects its own
+ * machine: other machines' changes don't re-render.
+ */
+export function useThreadMachine(environmentId: EnvironmentId | null, linkedLabel?: string | null) {
   const shows = useShowsThreadMachines();
   const savedLabel = useAtomValue(
     environmentSummaries.identitiesAtom,
     (saved) => saved.find((entry) => entry.environmentId === environmentId)?.label,
   );
   const kind = useEnvironmentMachine(environmentId);
-  if (!shows) return null;
+  if (!shows || environmentId === null) return null;
   const label = savedLabel ?? linkedLabel;
   return label ? { label, kind } : null;
 }

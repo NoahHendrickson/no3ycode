@@ -255,13 +255,13 @@ describe("fork guard: fork-bot-work-threads", () => {
       ]),
     ).toBe(false);
 
-    const runs = { attention: null, working: true };
+    const runs = { attention: null, working: true, machine: null };
     expect(withBotWorkAttention(card(waits), runs)).toMatchObject({
       status: "working",
       topStatus: { mark: "working" },
       botWork: null,
     });
-    const asks = { attention: { status: "approval", count: 1 }, working: true } as const;
+    const asks = { ...runs, attention: { status: "approval", count: 1 } } as const;
     expect(withBotWorkAttention(card(waits), asks).status).toBe("approval");
     // An unread report or a wake is news: running work does not cover it.
     const unread = { ...card(bot("mail")), isUnread: true, kind: "done" } as const;

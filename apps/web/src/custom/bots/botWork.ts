@@ -4,6 +4,7 @@
  * grouped for its Threads panel, and what of it needs the owner, for its sidebar card.
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import {
@@ -86,10 +87,12 @@ function failureUnread(thread: EnvironmentThreadShell): boolean {
 
 /** What a bot's work says on its card. `attention`: its unpinned launched threads that need
     the owner (a pinned one shows on its own card). `working`: the bot's own turn, or anything in
-    its Threads panel, pinned or not, is running. */
+    its Threads panel, pinned or not, is running. `machine`: where its running threads are, its
+    own machine first; null while only its own turn runs. */
 export interface BotWork {
   readonly attention: BotWorkAttention | null;
   readonly working: boolean;
+  readonly machine: EnvironmentId | null;
 }
 
 /** Running now, waiting on a thread included and a guest's message ignored: the window
@@ -106,8 +109,14 @@ function isRunning(thread: EnvironmentThreadShell): boolean {
   }
 }
 
-/** The usual card, shared so a memoized bot row keeps its props from one pass to the next. */
-const BOT_WORKING: BotWork = { attention: null, working: true };
+/** The usual cards, one per machine, shared so a memoized bot row keeps its props from one pass
+    to the next. */
+const BOT_WORKING = new Map<EnvironmentId | null, BotWork>();
+function botWorking(machine: EnvironmentId | null): BotWork {
+  const shared = BOT_WORKING.get(machine) ?? { attention: null, working: true, machine };
+  BOT_WORKING.set(machine, shared);
+  return shared;
+}
 
 /** Per bot (`environmentId:threadId`), its work in one pass. Archived threads are put away, and
     so are settled ones unless they ask for the owner again; a failure counts until the owner has
@@ -127,8 +136,17 @@ export function botWorkByBot(
     if (bot !== null && isRunning(thread)) {
       const key = `${bot.environmentId}:${bot.threadId}`;
       const previous = byBot.get(key);
-      if (previous === undefined) byBot.set(key, BOT_WORKING);
-      else if (!previous.working) byBot.set(key, { ...previous, working: true });
+      const known = previous?.machine ?? null;
+      const runsForBot = !isBotThread(thread.source);
+      const machine =
+        runsForBot && (known === null || thread.environmentId === bot.environmentId)
+          ? thread.environmentId
+          : known;
+      if (previous === undefined || previous.attention === null)
+        byBot.set(key, botWorking(machine));
+      else if (!previous.working || previous.machine !== machine) {
+        byBot.set(key, { ...previous, working: true, machine });
+      }
     }
     // A subagent inherits its parent's bot tag, but the panel files it under that parent.
     if (parent?.kind !== "bot" || thread.pinnedAt !== null) continue;
@@ -143,6 +161,7 @@ export function botWorkByBot(
     const attention = previous?.attention ?? null;
     byBot.set(key, {
       working: previous?.working ?? false,
+      machine: previous?.machine ?? null,
       attention: {
         status:
           attention === null || ATTENTION_RANK[status] < ATTENTION_RANK[attention.status]
