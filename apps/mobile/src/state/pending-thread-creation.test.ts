@@ -97,6 +97,21 @@ describe("resolvePendingThreadCreation", () => {
     ).toBeNull();
   });
 
+  it("settles a creation an older app started as a coordinator and never finished sending", () => {
+    // fork-removed-coordinators: only the rules message reached the server.
+    expect(
+      resolvePendingThreadCreation({
+        threadKey,
+        pending: null,
+        previous: pending,
+        detail: {
+          messages: [{ id: `${creation.messageId}:coordinator-rules` }],
+          runs: [{ status: "completed" }],
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("preserves rejected task recovery", () => {
     const failed: PendingThreadCreation = {
       message: creation,

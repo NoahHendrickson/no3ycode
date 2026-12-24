@@ -120,6 +120,11 @@ function isPendingThreadCreationVisible(input: {
   readonly creationMessageId: string;
   readonly loadedMessageIds: ReadonlyArray<string> | null;
 }): boolean {
+  /* fork:begin fork-removed-coordinators — see .fork/customizations.yaml#fork-removed-coordinators */
+  // An older app could make the thread with this rules message and never deliver the task.
+  if (input.loadedMessageIds?.includes(`${input.creationMessageId}:coordinator-rules`))
+    return false;
+  /* fork:end fork-removed-coordinators */
   return !input.loadedMessageIds?.includes(input.creationMessageId);
 }
 

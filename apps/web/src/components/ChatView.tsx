@@ -1524,9 +1524,6 @@ export default function ChatView(props: ChatViewProps) {
      the pane floats, or the right panel holds the one sheet slot. A bot and each of its threads
      show the bot's panel. */
   const forkBotThreadsBot = useBotThreadsPanelBot(embedded ? null : activeThreadRef);
-  /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-  const forkBotThreadsIsSprint = useIsSprintThread(forkBotThreadsBot);
-  /* fork:end fork-sprints */
   const forkBotThreadsShown = useBotThreadsPanelShown(
     forkBotThreadsBot,
     rightPanelMaximized || splitPane.floating || (prefersPlanSidebarSheet && rightPanelOpen),
@@ -4563,7 +4560,7 @@ export default function ChatView(props: ChatViewProps) {
     workspaceLayoutElement,
     rightPanelMaximized,
   );
-  const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;
+  const hideSprintPanel = sprintSplit !== null;
   /* fork:end fork-sprint-thread-split */
   /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
   // Upstream's column handlers below own attaching; this window-level guard
@@ -5758,19 +5755,17 @@ export default function ChatView(props: ChatViewProps) {
         /* fork:end fork-sprint-thread-split */
         /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
            A sprint and each of its threads show the sprint's panel. */
-        forkBotThreadsIsSprint ? (
-          <SprintPanel
-            botRef={forkBotThreadsBot}
-            threadRef={activeThreadRef}
-            workspaceLayoutElement={workspaceLayoutElement}
-            sheet={prefersPlanSidebarSheet}
-            open={forkBotThreadsShown}
-            rightPanelInline={inlineRightPanelOwnsTitleBar}
-            animationsActive={panelAnimationsActive && !rightPanelMaximized}
-            animationDurationMs={panelAnimationDurationMs}
-            parentPanel={sideChatParentPanel}
-          />
-        ) : null
+        <SprintPanel
+          botRef={forkBotThreadsBot}
+          threadRef={activeThreadRef}
+          workspaceLayoutElement={workspaceLayoutElement}
+          sheet={prefersPlanSidebarSheet}
+          open={forkBotThreadsShown}
+          rightPanelInline={inlineRightPanelOwnsTitleBar}
+          animationsActive={panelAnimationsActive && !rightPanelMaximized}
+          animationDurationMs={panelAnimationDurationMs}
+          parentPanel={sideChatParentPanel}
+        />
       ) : /* fork:end fork-sprints */
       null}
       {/* fork:end fork-bot-work-threads */}

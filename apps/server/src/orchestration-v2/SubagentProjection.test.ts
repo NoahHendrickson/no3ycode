@@ -283,6 +283,31 @@ it("waits for nested work and retains the report across monitor acknowledgements
     }).state,
     "result_available",
   );
+  // fork-delegated-children-watch-prs: a PR watch wake is work the task waits for, even queued.
+  const pullRequestWake = delegatedTaskProgress({
+    ...projection,
+    runs: [run, report, queuedUpdate],
+    messages: [
+      {
+        ...update,
+        notification: {
+          source: {
+            kind: "monitor",
+            pullRequest: {
+              host: "github.com",
+              repository: "acme/app",
+              number: 7,
+              watchStartedAt: "2026-07-24T10:00:00.000Z",
+              headSha: null,
+            },
+          },
+          outcome: "updated",
+          summary: "#7: new comment",
+        },
+      },
+    ],
+  });
+  assert.equal(pullRequestWake.state, "working");
   const ended = { ...report, id: RunId.make("monitor-ended"), ordinal: 4 };
   const afterMonitorEnded = delegatedTaskProgress({
     ...projection,

@@ -12248,3 +12248,20 @@
     - apps/server/src/orchestration-v2/BackgroundCompaction.test.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
+- id: fork-removed-coordinators
+  intent: >
+    Coordinator threads were removed on 2026-12-24 (owner's request). Old ones are ordinary
+    threads: nothing reads their `coordinator` tag. Two leftovers of the old feature stay handled.
+    A linked tab saved beside a coordinator can show a machine this client is connected to, so
+    Connect to interact opens that thread there instead of pairing again. And an iPhone updated
+    between a coordinator's rules message and its task settles that thread's "preparing" on the
+    rules message, since the task goes back to a draft.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/state/linkedThreadView.ts
+    - apps/mobile/src/state/pending-thread-creation.ts
+  verify:
+    - apps/web/src/state/linkedThreadView.test.ts
+    - apps/mobile/src/state/pending-thread-creation.test.ts

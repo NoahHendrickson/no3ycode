@@ -269,7 +269,9 @@ export function useConnectLinkedEnvironment(
       (panelRef === null ||
         selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, panelRef)?.id ===
           surface.id);
-    const outcome = await connectLinkedEnvironment({
+    /* fork:begin fork-removed-coordinators — see .fork/customizations.yaml#fork-removed-coordinators */
+    // A tab saved beside an old coordinator can show a machine this client is connected to.
+    const pairing: Parameters<typeof connectLinkedEnvironment>[0] = {
       label: surface.label,
       requestPairing: async () => {
         // Without it the linking environment refuses; the user can still pair by hand.
@@ -292,7 +294,13 @@ export function useConnectLinkedEnvironment(
         });
         return result._tag === "Success";
       },
-    }).finally(stopWatchingTab);
+    };
+    const outcome = await (
+      readEnvironment(surface.environmentId)?.connection.phase === "connected"
+        ? Promise.resolve({ type: "connected" } as const)
+        : connectLinkedEnvironment(pairing)
+    ).finally(stopWatchingTab);
+    /* fork:end fork-removed-coordinators */
     if (outcome.type === "unreachable") {
       setState({ phase: "unreachable", label: outcome.label });
       return outcome;

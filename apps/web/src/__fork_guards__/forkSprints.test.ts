@@ -444,9 +444,7 @@ Ship search
       "threadParentOf(thread)",
     );
     const chat = readSibling("../components/ChatView.tsx");
-    expect(chat).toContain(
-      "const hideSprintPanel = sprintSplit !== null && forkBotThreadsIsSprint;",
-    );
+    expect(chat).toContain("const hideSprintPanel = sprintSplit !== null;");
     expect(chat).toContain("botThreadsThreadRef: hideSprintPanel ? null : activeThreadRef");
     expect(chat).toContain("!hideSprintPanel && forkBotThreadsBot !== null");
   });
