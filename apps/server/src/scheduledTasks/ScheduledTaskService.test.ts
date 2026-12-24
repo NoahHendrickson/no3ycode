@@ -1349,9 +1349,16 @@ it.effect("a bound run follows its thread when promotion moves it mid-send", () 
         })
         .pipe(Effect.forkChild);
       yield* Deferred.await(saving);
-      yield* service.upsert({ ...input, sendMode: "queue" });
+      /* fork:begin fork-github-pr-automation — see .fork/customizations.yaml#fork-github-pr-automation */
+      // The fork saves tasks one at a time, so the later save waits for the paused one.
+      const queueSave = yield* service
+        .upsert({ ...input, sendMode: "queue" })
+        .pipe(Effect.forkChild);
       yield* Deferred.succeed(resumeSave, undefined);
-      assert.equal((yield* Fiber.join(staleSave)).task.sendMode, "queue");
+      yield* Fiber.join(staleSave);
+      yield* Fiber.join(queueSave);
+      assert.equal((yield* service.list()).tasks[0]?.sendMode, "queue");
+      /* fork:end fork-github-pr-automation */
     }).pipe(Effect.provide(layer));
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );

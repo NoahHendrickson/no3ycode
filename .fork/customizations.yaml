@@ -231,6 +231,8 @@
     - apps/server/src/testUtils/managedServiceEnv.setup.ts
     - apps/server/src/vcs/GitVcsDriver.test.ts
     - apps/server/src/vcs/GitVcsDriverCore.test.ts
+    - apps/server/src/cli/install.test.ts
+    - apps/web/src/components/files/FilePreviewPanel.browser.test.tsx
     - apps/server/src/provider/Drivers/AntigravityDriver.test.ts
     - apps/server/src/provider/Drivers/AntigravityRuntimeHealth.test.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
@@ -6679,6 +6681,7 @@
     managed hooks.
   tier: 4
   files:
+    - apps/server/src/scheduledTasks/ScheduledTaskService.test.ts
     - packages/contracts/src/githubPrAutomation.ts
     - apps/server/src/scheduledTasks/GitHubPrAutomation.ts
     - apps/server/src/scheduledTasks/GitHubPrAutomation.test.ts

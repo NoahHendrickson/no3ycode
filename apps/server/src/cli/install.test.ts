@@ -227,7 +227,13 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       assert.isUndefined(viaJunctionCased.shadowedBy);
       const shadowedWin = yield* windowsOnPath(`${otherWinBin};${binJunction}`);
       assert.isFalse(shadowedWin.onPath);
-      assert.equal(shadowedWin.shadowedBy, path.join(otherWinBin, "t3.exe"));
+      /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+      // A case-insensitive disk finds t3.exe under PATHEXT's own casing, t3.EXE.
+      assert.equal(
+        shadowedWin.shadowedBy?.toLowerCase(),
+        path.join(otherWinBin, "t3.exe").toLowerCase(),
+      );
+      /* fork:end fork-commit-checks */
       // A higher-precedence t3.exe in binDir (direct or junctioned) still shadows t3.cmd.
       const directBinDir = path.join(root, "bin");
       const sameDirExe = path.join(directBinDir, "t3.exe");
@@ -235,7 +241,12 @@ it.layer(NodeServices.layer)("t3 install", (it) => {
       for (const candidateDir of [binJunction, directBinDir]) {
         const shadowedSameDir = yield* windowsOnPath(`${candidateDir};${otherWinBin}`);
         assert.isFalse(shadowedSameDir.onPath);
-        assert.equal(shadowedSameDir.shadowedBy, path.join(candidateDir, "t3.exe"));
+        /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+        assert.equal(
+          shadowedSameDir.shadowedBy?.toLowerCase(),
+          path.join(candidateDir, "t3.exe").toLowerCase(),
+        );
+        /* fork:end fork-commit-checks */
         const cmdFirst = yield* provide(
           installCli().pipe(Effect.provideService(HostProcess.Platform, "win32")),
           { PATH: `${candidateDir};${otherWinBin}`, PATHEXT: ".CMD;.EXE" },
