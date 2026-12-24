@@ -174,7 +174,7 @@ export interface Preferences {
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
   readonly collapsedProjectGroups?: readonly string[];
   /* fork:begin no3y-home-sprint-tree — see .fork/customizations.yaml#no3y-home-sprint-tree */
-  /** The sprints and coordinators (scoped thread keys) whose Home row hides its thread tree. */
+  /** The sprints (scoped thread keys) whose Home row hides its thread tree. */
   readonly no3yCollapsedHostTrees?: readonly string[];
   /* fork:end no3y-home-sprint-tree */
   /* fork:begin no3y-sprint-threads-sheet — see .fork/customizations.yaml#no3y-sprint-threads-sheet */

@@ -4,7 +4,6 @@
  * it shows, so rewind targets, which read every entry, still count the hidden runs.
  */
 import {
-  type ForkQuietWakeMode,
   type ForkQuietWakeRead,
   type ForkQuietWakes,
   forkQuietReadOfItem,
@@ -68,27 +67,27 @@ export function readTimelineEntry(
   return { kind: "other", runId: entryOwningRunId(entry) };
 }
 
-const NO_WAKES: ForkQuietWakes<TimelineEntry> = { quietRunIds: new Set(), hidden: new Set() };
+/** For a timeline that hides none. */
+export const NO_QUIET_WAKES: ForkQuietWakes<TimelineEntry> = {
+  quietRunIds: new Set(),
+  hidden: new Set(),
+};
 
-/** The quiet wakes a timeline hides, by its host's mode (none without one). Failed runs are read
-    only when a mode applies; paged-in history without attempts counts only the unsettled run as
-    unfinished. */
+/** The quiet wakes a timeline hides. Paged-in history without attempts counts only the unsettled
+    run as unfinished. */
 export function quietWakesOf(
   entries: ReadonlyArray<TimelineEntry>,
-  mode: ForkQuietWakeMode | null | undefined,
   input: {
     readonly unsettledRunId: RunId | null;
-    readonly failedRunIds: () => ReadonlySet<RunId>;
+    readonly failedRunIds: ReadonlySet<RunId>;
     readonly revealedMessageId: MessageId | null | undefined;
     readonly keepRequestReports: boolean;
   },
 ): ForkQuietWakes<TimelineEntry> {
-  if (mode == null) return NO_WAKES;
-  const failed = input.failedRunIds();
   const finished = (entry: TimelineEntry) => {
     const runId = entryOwningRunId(entry);
-    if (runId === null || failed.has(runId)) return false;
+    if (runId === null || input.failedRunIds.has(runId)) return false;
     return entry.attempt ? entry.attempt.status === "completed" : runId !== input.unsettledRunId;
   };
-  return forkQuietWakes(entries, (entry) => readTimelineEntry(entry, finished), mode, input);
+  return forkQuietWakes(entries, (entry) => readTimelineEntry(entry, finished), input);
 }

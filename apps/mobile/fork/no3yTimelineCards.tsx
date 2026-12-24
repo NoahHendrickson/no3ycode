@@ -25,7 +25,6 @@ import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
 import type { No3yAnswering, No3yAnsweringHold } from "./no3yAnsweringHold";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
-import type { No3yHostKind } from "./no3yHostSheet";
 import { No3yListReadyContext } from "./no3yListReadyContext";
 import type { No3yThreadRow } from "./no3yThreadRows";
 
@@ -107,7 +106,6 @@ export function no3yPlacesKey(
 
 /** The host whose feed this is, for the cards answered in it. */
 export interface No3yFeedHost {
-  readonly kind: No3yHostKind;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly hold: No3yAnsweringHold;
@@ -119,13 +117,13 @@ export interface No3yFeedHost {
     there, made React Compiler rebuild the list's props each render, and the list then lost the
     keyboard's inset. */
 export function useNo3yFeedHost(
-  kind: No3yHostKind | null,
+  isHost: boolean,
   environmentId: EnvironmentId,
   threadId: ThreadId,
   hold: No3yAnsweringHold,
   composerInset: SharedValue<number>,
 ): No3yFeedHost | null {
-  return kind === null ? null : { kind, environmentId, threadId, hold, composerInset };
+  return isHost ? { environmentId, threadId, hold, composerInset } : null;
 }
 
 const PlacesKeyContext = createContext("");
@@ -134,7 +132,7 @@ const FeedHostContext = createContext<No3yFeedHost | null>(null);
 
 export function useNo3yProjectChildRows() {
   const host = use(FeedHostContext);
-  return useNo3yBottomNavEnabled() && host?.kind === "sprint";
+  return useNo3yBottomNavEnabled() && host !== null;
 }
 
 /** Pauses PR polling for every row in a host's feed once, without making each row subscribe to focus. */

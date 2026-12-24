@@ -1,5 +1,5 @@
 /**
- * The status line under a sprint or coordinator panel row (`.fork/customizations.yaml#fork-sprints`):
+ * The status line under a sprint panel row (`.fork/customizations.yaml#fork-sprints`):
  * what the thread's own working line says, read from the turn items it already streams.
  */
 import { commandProgramName } from "@t3tools/client-runtime/work-log/command-label";

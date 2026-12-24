@@ -1,7 +1,7 @@
 /**
  * A sprint's Threads panel — see `.fork/customizations.yaml#fork-sprints`. The shared frame,
- * list, search and controls (bots/BotThreadsPanel) in the body it shares with a coordinator's
- * (bots/BotThreadsChild). List rows use the same child route as the Projects sidebar.
+ * list, search and controls (bots/BotThreadsPanel) in the body that opens a thread in
+ * place (bots/BotThreadsChild). List rows use the same child route as the Projects sidebar.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";

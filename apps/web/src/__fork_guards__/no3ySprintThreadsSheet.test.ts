@@ -2,9 +2,9 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#no3y-sprint-threads-sheet`.
  *
- * Pins the iPhone's way into a sprint's or coordinator's threads, which an upstream sync could
- * silently drop: the thread bar gets the open thread's id, draws the host's Threads button, and
- * the root stack pushes project lists and presents coordinator lists as sheets.
+ * Pins the iPhone's way into a sprint's threads, which an upstream sync could silently drop: the
+ * thread bar gets the open thread's id, draws the host's Threads button, and the root stack
+ * pushes the project's list.
  */
 
 import * as NodeFS from "node:fs";
@@ -26,36 +26,26 @@ describe("no3y-sprint-threads-sheet", () => {
     expect(threadHeader).toMatch(/readonly threadId: ThreadId;/u);
   });
 
-  it("opens the project page or coordinator sheet from the Threads button", () => {
+  it("opens the project page from the Threads button", () => {
     expect(screenHeader).toMatch(/useNo3yThreadHost\(/u);
-    expect(screenHeader).toMatch(
-      /StackActions\.push\(\s*no3yHostThreadsRoute\(host\.kind\),\s*hostRef/u,
-    );
+    expect(screenHeader).toContain('StackActions.push("No3yProjectThreads", hostRef)');
     expect(screenHeader).toMatch(/<No3yThreadsButton/u);
   });
 
-  it("keeps the project page on the stack when pushing a child and dismisses only the coordinator sheet", () => {
+  it("keeps the project page on the stack when pushing a child", () => {
     expect(stack).toMatch(
       /No3yProjectThreads: createNativeStackScreen\(\{\s*screen: No3yProjectThreadsPage,\s*options: pageRoute\(\{ header: "none" \}\)/u,
     );
-    expect(sheet).toContain('presentation="page"');
-    expect(sheet).toContain('presentation="sheet"');
     expect(sheet).toMatch(/<Menu\s[\s\S]*?chevron\.up\.chevron\.down/u);
     expect(sheet).not.toContain("<SegmentedControl");
-    expect(sheet).toMatch(
-      /dismiss\?\.\(\);\s*navigation\.dispatch\(StackActions\.push\("Thread",/u,
-    );
+    expect(sheet).toContain('navigation.dispatch(StackActions.push("Thread",');
     expect(sheet).toContain('accessibilityLabel="Back"');
-    expect(stack).toMatch(
-      /No3yHostThreads: createNativeStackScreen\(\{\s*screen: No3yHostThreadsSheet,\s*options: no3ySheetOptions\(sheetRoute\(\{ detent: 0\.5, maxDetent: 0\.9, header: "none" \}\)\),/u,
-    );
   });
 
   it("lists rows from shells, holding the host's family while open", () => {
-    expect(sheet).toContain('variant={project ? "projectChild" : "child"}');
+    expect(sheet).toContain('variant="projectChild"');
     const row = read("../../../mobile/fork/No3yThreadRow.tsx");
-    const coordinatorRow = read("../../../mobile/fork/No3yHostThreadRow.tsx");
-    expect(row + coordinatorRow).not.toMatch(/model-reason|ⓘ/u);
+    expect(row).not.toMatch(/model-reason|ⓘ/u);
     expect(row).toMatch(/case "projectChild":\s*case "card":/u);
     const card = row.split('case "projectChild":')[1]?.split("{trailingMarks}")[0];
     expect(card).toMatch(

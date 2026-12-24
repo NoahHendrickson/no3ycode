@@ -76,7 +76,7 @@ function rowsFor(timelineEntries: ReadonlyArray<TimelineEntry>, extra = {}) {
     turnDiffSummaries: [checkpoint("a", 1), checkpoint("wake-1", 2), checkpoint("b", 3)],
     supportsConversationRollback: true,
     threadStartCheckpointAvailable: true,
-    forkQuietWakes: "bot" as const,
+    forkQuietWakes: true,
     ...extra,
   });
 }
@@ -101,7 +101,7 @@ describe("quiet bot wakes", () => {
     );
     expect(rewindB?.kind === "message" ? rewindB.revertTurnCount : null).toBe(2);
     // Off (not a bot, or find open): every run shows.
-    expect(messageTexts(rowsFor(entries, { forkQuietWakes: null }))).toHaveLength(6);
+    expect(messageTexts(rowsFor(entries, { forkQuietWakes: false }))).toHaveLength(6);
   });
 
   it("keeps a wake that is still running, failed, started a thread, or that the owner typed into", () => {
@@ -124,7 +124,7 @@ describe("quiet bot wakes", () => {
       launch("started"),
       reply("wake-1", 5, FORK_BOT_QUIET_REPLY),
     ];
-    expect(quietRuns(launched, "bot").size).toBe(0);
+    expect(quietRuns(launched).size).toBe(0);
     expect(rowsFor(launched).some((row) => row.kind === "message" && row.forkThreadRows)).toBe(
       true,
     );
@@ -133,7 +133,7 @@ describe("quiet bot wakes", () => {
       launch("failed"),
       reply("wake-1", 5, FORK_BOT_QUIET_REPLY),
     ];
-    expect(quietRuns(notStarted, "bot")).toEqual(new Set(["wake-1"]));
+    expect(quietRuns(notStarted)).toEqual(new Set(["wake-1"]));
 
     const running = [wake("wake-1", 3), reply("wake-1", 4, "Nothing to report.", "running")];
     expect(messageTexts(rowsFor(running, { runningRunId: "wake-1" }))).toHaveLength(2);
@@ -159,18 +159,14 @@ describe("quiet bot wakes", () => {
 
   const none = {
     unsettledRunId: null,
-    failedRunIds: () => new Set<RunId>(),
+    failedRunIds: new Set<RunId>(),
     revealedMessageId: null,
   };
-  const quietRuns = (entries: ReadonlyArray<TimelineEntry>, mode: "bot" | "coordinator") =>
-    quietWakesOf(entries, mode, { ...none, keepRequestReports: false }).quietRunIds;
+  const quietRuns = (entries: ReadonlyArray<TimelineEntry>) =>
+    quietWakesOf(entries, { ...none, keepRequestReports: false }).quietRunIds;
   /** The entries a quiet wake leaves, as the timeline shows them. */
-  const hide = (
-    entries: ReadonlyArray<TimelineEntry>,
-    mode: "bot" | "coordinator",
-    keepRequestReports = false,
-  ) => {
-    const { hidden } = quietWakesOf(entries, mode, { ...none, keepRequestReports });
+  const hide = (entries: ReadonlyArray<TimelineEntry>, keepRequestReports = false) => {
+    const { hidden } = quietWakesOf(entries, { ...none, keepRequestReports });
     return entries.filter((entry) => !hidden.has(entry));
   };
   const item = (runId: string, minute: number, fields: Record<string, unknown>): TimelineEntry => ({
@@ -184,7 +180,7 @@ describe("quiet bot wakes", () => {
     const quietWake = [wake("wake-1", 3), reply("wake-1", 6, "Nothing to report.")];
     for (const type of ["user_input_request", "approval_request"]) {
       const entries = [...quietWake, item("wake-1", 4, { type, status: "completed" })];
-      expect(quietRuns(entries, "bot").size).toBe(0);
+      expect(quietRuns(entries).size).toBe(0);
     }
     const errored = [
       ...quietWake,
@@ -195,7 +191,7 @@ describe("quiet bot wakes", () => {
       }),
     ];
     expect(messageTexts(rowsFor(errored))).toEqual(
-      messageTexts(rowsFor(errored, { forkQuietWakes: null })),
+      messageTexts(rowsFor(errored, { forkQuietWakes: false })),
     );
     expect(messageTexts(rowsFor(errored))).toContain("Nothing to report.");
   });
@@ -207,7 +203,7 @@ describe("quiet bot wakes", () => {
         workReportEntry("work-1", "wake-1", request),
         reply("wake-1", 4, "Nothing to report."),
       ];
-      return hide(entries, "bot", inline).map((entry) => entry.kind);
+      return hide(entries, inline).map((entry) => entry.kind);
     };
     expect(kept("question")).toEqual(["work"]);
     expect(kept("approval")).toEqual(["work"]);
@@ -230,7 +226,7 @@ describe("quiet bot wakes", () => {
       reply(runId, minute + 1, text),
     ];
     const shown = (entries: ReadonlyArray<TimelineEntry>) =>
-      hide(entries, "bot", true).map((entry) => entry.id);
+      hide(entries, true).map((entry) => entry.id);
     const first = wakeOn("thread-a", "wake-1", 2);
     const second = wakeOn("thread-a", "wake-2", 4);
     // Its reads ("Worked for") go, and only the thread's latest report stays, as its row.
@@ -260,83 +256,6 @@ describe("quiet bot wakes", () => {
     expect(shown(both)).toEqual([both[0]!.id, both[1]!.id]);
   });
 
-  it("drops a coordinator's quiet reply to its child's question, keeping the question card", () => {
-    // The server's notice of a delegated child's question, which renders the card inline.
-    const parent = "coordinator-1";
-    const notice: TimelineEntry = {
-      id: `turn-item:message:${encodeURIComponent(`message:delegated-task-question:${parent}:request-1`)}`,
-      kind: "work",
-      createdAt: at(3),
-      entry: {
-        id: "notice",
-        createdAt: at(3),
-        runId: "wake-1" as RunId,
-        label: "question",
-        tone: "info",
-        itemType: "notification",
-        projectedItem: {
-          item: {
-            type: "notification",
-            id: `turn-item:message:${encodeURIComponent(`message:delegated-task-question:${parent}:request-1`)}`,
-            threadId: parent,
-            source: { kind: "delegated_task", taskIds: ["task-1"], childThreadId: "child-1" },
-          },
-        } as never,
-      },
-    };
-    // As the server writes it: the notice (no message entry of its own), the coordinator's read
-    // of the question, then its reply.
-    const { projectedItem: _notice, ...noticeEntry } = notice.entry;
-    const read: TimelineEntry = {
-      ...notice,
-      id: "read",
-      entry: { ...noticeEntry, id: "read", itemType: "dynamic_tool" },
-    };
-    const run = (text: string) => [notice, read, reply("wake-1", 4, text)];
-    const quiet = run("Nothing to report.");
-    expect(hide(quiet, "coordinator", true)).toEqual([notice]);
-    // A sprint keeps only its own request reports: a delegated notice after its wake's prompt
-    // goes with the quiet wake, as before.
-    const sprintWake = [wake("wake-1", 1), notice, read, reply("wake-1", 4, "Nothing to report.")];
-    expect(hide(sprintWake, "bot", true)).toEqual([]);
-    // A reply that says something real stays, card and all.
-    const answered = run("Red");
-    expect(quietRuns(answered, "coordinator").size).toBe(0);
-    // A coordinator's quiet run that no child's question started is not a wake to hide.
-    const other = [wake("wake-2", 5), reply("wake-2", 6, "Nothing to report.")];
-    expect(quietRuns(other, "coordinator").size).toBe(0);
-
-    // The child's "finished" notice wakes it again; when that only repeats the card's answer the
-    // whole run goes, notice included. A real reply keeps the run and its notice.
-    const finished: TimelineEntry = {
-      ...notice,
-      id: "turn-item:message:finished",
-      entry: {
-        ...notice.entry,
-        id: "finished",
-        runId: "wake-3" as RunId,
-        projectedItem: {
-          item: {
-            type: "notification",
-            id: "turn-item:message:finished",
-            threadId: parent,
-            outcome: "completed",
-            source: { kind: "delegated_task", taskIds: ["task-1"], childThreadId: "child-1" },
-          },
-        } as never,
-      },
-    };
-    const completion = (text: string) => [finished, reply("wake-3", 8, text)];
-    const quietCompletion = completion("Nothing to report.");
-    const coordinatorShown = (entries: ReadonlyArray<TimelineEntry>) =>
-      hide(entries, "coordinator", true);
-    expect(coordinatorShown(quietCompletion)).toEqual([]);
-    const news = completion("Failed");
-    expect(coordinatorShown(news)).toEqual(news);
-    // Not for a sprint: its quiet completion wake ends where its reply starts, as before.
-    expect(hide(quietCompletion, "bot", true)).toEqual([finished]);
-  });
-
   it("drops a quiet wake from its prompt on, keeping a resumed subagent card in the earlier turn", () => {
     const card = item("wake-1", 2, { type: "subagent", status: "completed" });
     const entries = [
@@ -345,7 +264,7 @@ describe("quiet bot wakes", () => {
       wake("wake-1", 3),
       reply("wake-1", 4, "Nothing to report."),
     ];
-    expect([...quietRuns(entries, "bot")]).toEqual(["wake-1"]);
-    expect(hide(entries, "bot")).toEqual([entries[0], card]);
+    expect([...quietRuns(entries)]).toEqual(["wake-1"]);
+    expect(hide(entries)).toEqual([entries[0], card]);
   });
 });

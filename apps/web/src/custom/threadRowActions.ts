@@ -1,6 +1,6 @@
 /**
- * Which actions a thread row offers — the sidebar row's rules, shared with a sprint's and a
- * coordinator's thread cards so the two cannot drift (`.fork/customizations.yaml#fork-sprints`).
+ * Which actions a thread row offers — the sidebar row's rules, shared with a sprint's
+ * thread cards so the two cannot drift (`.fork/customizations.yaml#fork-sprints`).
  */
 import type { SidebarSection } from "~/components/Sidebar.logic";
 

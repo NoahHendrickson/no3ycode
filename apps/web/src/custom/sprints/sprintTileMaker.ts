@@ -8,9 +8,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
-  coordinatorTilePath,
   decodeSprintTile,
-  decodeSprintTileChoices,
   SPRINT_TILE_FILE,
   SPRINT_TILE_VERSION,
   type SprintFaviconTileKind,
@@ -185,7 +183,7 @@ async function tileFromFavicon(
   };
 }
 
-/** Coordinators use the current folder artwork with their own art choice. */
+/** A folder's favicon as a tile, for the sidebar's folder tiles (`fork-sidebar-profiles`). */
 export async function repositoryTile(
   projectId: string,
   url: string,
@@ -278,31 +276,6 @@ export function keepSprintTile(
   });
 }
 
-async function updateTileChoices(
-  files: TileFiles,
-  path: string,
-  decode: (text: string | null) => SprintTileChoices,
-  patch: SprintTileChoices,
-) {
-  const stored = decode(await files.read(path));
-  await files.write(path, JSON.stringify({ ...stored, ...patch }));
-  await files.read(path);
-}
-
-export function setCoordinatorTileChoices(
-  registry: AtomRegistry.AtomRegistry,
-  folder: HostFolder,
-  threadId: string,
-  patch: SprintTileChoices,
-) {
-  return updateTileChoices(
-    quietFolderFiles(registry, folder),
-    coordinatorTilePath(threadId),
-    decodeSprintTileChoices,
-    patch,
-  );
-}
-
 export function setSprintTileChoices(
   registry: AtomRegistry.AtomRegistry,
   target: SprintTileTarget,
@@ -314,11 +287,8 @@ export function setSprintTileChoices(
     if ("markKind" in patch) {
       return makeSprintTile(files, await tileSource(registry, target), patch);
     }
-    return updateTileChoices(
-      files,
-      SPRINT_TILE_FILE,
-      (text) => decodeSprintTile(text) ?? MONOGRAM,
-      patch,
-    );
+    const stored = decodeSprintTile(await files.read(SPRINT_TILE_FILE)) ?? MONOGRAM;
+    await files.write(SPRINT_TILE_FILE, JSON.stringify({ ...stored, ...patch }));
+    await files.read(SPRINT_TILE_FILE);
   });
 }

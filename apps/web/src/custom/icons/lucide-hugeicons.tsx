@@ -28,7 +28,6 @@
  * Hugeicons swap).
  */
 import * as Hg from "@hugeicons/core-free-icons";
-import { FORK_COORDINATOR_GLYPH } from "@t3tools/shared/forkCoordinatorGlyph";
 import type { FC, ReactElement, SVGProps } from "react";
 import { createElement, useId } from "react";
 
@@ -695,7 +694,6 @@ export const TicketIcon = icon("ticket", Hg.TicketIcon, "themed");
 export const SlidersHorizontalIcon = icon("sliders-horizontal", Hg.SlidersHorizontalIcon, "stroke");
 export const RocketIcon = icon("rocket", Hg.RocketIcon, "stroke");
 export const WorkflowIcon = icon("workflow", Hg.WorkflowIcon, "stroke");
-export const CoordinatorIcon = icon("coordinator", FORK_COORDINATOR_GLYPH, "stroke");
 export const MessageSquareDashedIcon = icon(
   "message-square-dashed",
   Hg.MessageSquareDashedIcon,

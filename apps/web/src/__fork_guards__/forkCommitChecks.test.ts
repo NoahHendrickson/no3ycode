@@ -16,11 +16,11 @@ const staged = (...files: Array<string>) =>
 
 describe("fork guard: lint at commit and push", () => {
   it("runs the fork lints a staged change can fail", () => {
-    expect(staged("apps/web/src/custom/CheckboxPill.tsx")).toEqual([
+    expect(staged("apps/web/src/custom/SidebarV2ListSection.tsx")).toEqual([
       "node .fork/lint-owned.mjs --quiet",
       "node .fork/design-lint.mjs --check",
     ]);
-    expect(staged("apps/web/src/custom/CheckboxPill.css")).toEqual([
+    expect(staged("apps/web/src/custom/ComposerShell.css")).toEqual([
       "node .fork/design-lint.mjs --check",
     ]);
     expect(staged("apps/server/src/index.ts")).toEqual(["node .fork/lint-owned.mjs --quiet"]);

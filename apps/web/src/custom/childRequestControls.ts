@@ -1,6 +1,6 @@
 /**
  * A thread's open question or approval, answered from outside it — see
- * `#fork-thread-launch-cards`: a sprint's or a coordinator's inline cards. Only the card on show
+ * `#fork-thread-launch-cards`: a sprint's inline cards. Only the card on show
  * subscribes to its thread's detail; upstream's createChildThreadApprovalsAtom would subscribe to
  * every waiting one.
  */

@@ -573,7 +573,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
   });
 
   it("puts every section header one pitch under the section before it", () => {
-    // Sprints, Coordinators and the Threads row sit outside the list ul, so they
+    // Sprints and the Threads row sit outside the list ul, so they
     // spend the status header's whole 10 as a margin; the list does too when one
     // of them is above it. Only the first section under the action rows keeps 24.
     const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
@@ -597,10 +597,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
       "sidebarV2SectionLead(props.followsSection)",
     );
     // Read off the rendered sections, so spacing cannot drift from what paints.
-    expect(sidebarV2).toContain("followsSection={leadSectionShown}");
-    expect(sidebarV2).toContain(
-      "const listFollowsSection = leadSection !== null || coordinatorsSection !== null;",
-    );
+    expect(sidebarV2).toContain("const listFollowsSection = leadSection !== null;");
     expect(sidebarV2).toContain("followsSection={listFollowsSection}");
     // Status grouping only: project headers keep their own lead.
     expect(sidebarV2).toContain("sidebarV2SectionLead(listFollowsSection && statusGrouped)");

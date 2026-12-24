@@ -9,8 +9,8 @@
  *
  * The pinned block takes the same header while status grouping is on, and the
  * settled tail takes it in every grouping, so every group in the list reads the
- * same way; `section` is "pinned" or "settled" there. The Sprints and Coordinators
- * sections (`SidebarV2ListSection`) take it too, `section` naming their own label.
+ * same way; `section` is "pinned" or "settled" there. The Sprints
+ * section (`SidebarV2ListSection`) takes it too, `section` naming its own label.
  */
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";

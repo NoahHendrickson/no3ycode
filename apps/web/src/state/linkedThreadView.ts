@@ -28,9 +28,6 @@ import { readEnvironment, useEnvironmentConnected, useEnvironmentLabel } from ".
 import { peerLinkEnvironment, useLinkedEnvironments } from "./peerLinks";
 import { useEnvironmentQuery } from "./query";
 import { useAtomCommand } from "./use-atom-command";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useIsCoordinatorThread } from "../custom/coordinator/useIsCoordinatorThread";
-/* fork:end fork-coordinator-threads */
 
 /**
  * Whether this client opens a thread on `environmentId` directly, or read-only through
@@ -76,26 +73,12 @@ export function useLinkedThreadOpener(
   const navigate = useNavigate();
   const viaEnvironmentId = panelRef.environmentId;
   const ownLabel = useEnvironmentLabel(thread?.environmentId ?? null);
-  const resolved = useLinkedThreadOpen(viaEnvironmentId, thread?.environmentId ?? null);
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = useIsCoordinatorThread(thread === undefined ? null : panelRef);
-  const coordinatorLinks = useLinkedEnvironments(
-    coordinator ? viaEnvironmentId : null,
-    thread?.environmentId,
-  );
-  /* fork:end fork-coordinator-threads */
+  const mode = useLinkedThreadOpen(viaEnvironmentId, thread?.environmentId ?? null);
   if (thread === undefined) return null;
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  // A saved connection normally opens full screen. The link can also show a helper beside its coordinator.
-  const beside = coordinator && coordinatorLinks.has(thread.environmentId);
-  const mode = beside ? "linked" : resolved;
-  /* fork:end fork-coordinator-threads */
   return {
     mode,
     open: (intent) => {
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      if (mode === "linked" && !(beside && resolved === "direct" && intent === "main")) {
-        /* fork:end fork-coordinator-threads */
+      if (mode === "linked") {
         openLinkedThreadRead({
           panelRef,
           target: {
@@ -286,7 +269,8 @@ export function useConnectLinkedEnvironment(
       (panelRef === null ||
         selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, panelRef)?.id ===
           surface.id);
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+    /* fork:begin fork-removed-coordinators — see .fork/customizations.yaml#fork-removed-coordinators */
+    // A tab saved beside an old coordinator can show a machine this client is connected to.
     const pairing: Parameters<typeof connectLinkedEnvironment>[0] = {
       label: surface.label,
       requestPairing: async () => {
@@ -316,7 +300,7 @@ export function useConnectLinkedEnvironment(
         ? Promise.resolve({ type: "connected" } as const)
         : connectLinkedEnvironment(pairing)
     ).finally(stopWatchingTab);
-    /* fork:end fork-coordinator-threads */
+    /* fork:end fork-removed-coordinators */
     if (outcome.type === "unreachable") {
       setState({ phase: "unreachable", label: outcome.label });
       return outcome;

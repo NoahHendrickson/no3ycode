@@ -4,7 +4,6 @@
  * folder; every client draws the tile's fill and edge live for its theme from the colour in it.
  */
 import type { ProjectReadFileResult } from "@t3tools/contracts/project";
-import { coordinatorFolderPath } from "@t3tools/shared/forkBotTags";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -84,18 +83,6 @@ export type SprintFaviconTile = typeof FaviconTile.Type;
 export type SprintTileDrawn =
   | SprintFaviconTile
   | ({ readonly kind: "monogram"; readonly color: string } & SprintTileChoices);
-
-/** A coordinator stores only choices here. Its artwork comes from the current repository. */
-export function coordinatorTilePath(threadId: string) {
-  return `${coordinatorFolderPath(threadId)}/${SPRINT_TILE_FILE}`;
-}
-
-const decodeChoices = Schema.decodeUnknownOption(Schema.fromJsonString(SprintTileChoices));
-
-export function decodeSprintTileChoices(text: string | null): SprintTileChoices {
-  const stored = text === null ? null : decodeChoices(text);
-  return stored?._tag === "Some" ? stored.value : {};
-}
 
 const decodeTile = Schema.decodeUnknownOption(Schema.fromJsonString(SprintTile));
 

@@ -217,7 +217,6 @@
     "./forkNextSteps": "./src/forkNextSteps.ts",
     "./forkCardExpiry": "./src/forkCardExpiry.ts",
     "./forkBotTags": "./src/forkBotTags.ts",
-    "./forkCoordinatorGlyph": "./src/forkCoordinatorGlyph.ts",
     "./forkNo3yMark": "./src/forkNo3yMark.ts",
     "./forkNo3yToolLeaf": "./src/forkNo3yToolLeaf.ts",
     "./forkDesignProps": "./src/forkDesignProps.ts",

@@ -18,13 +18,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { GlassContainer } from "expo-glass-effect";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import {
-  Pressable,
-  View,
-  type AccessibilityState,
-  type LayoutChangeEvent,
-  type ViewStyle,
-} from "react-native";
+import { Pressable, View, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
@@ -69,7 +63,6 @@ import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
 import { useRemoteConnectionStatus } from "../src/state/use-remote-environment-registry";
 import { useNo3ySentChats } from "./no3yChatTagging";
-import { setNo3yCoordinatorDraft, useNo3yCoordinatorDraft } from "./no3yCoordinatorDraft";
 import {
   flatGlassPalette,
   NO3Y_BUTTON_TEXT,
@@ -78,11 +71,9 @@ import {
   type FlatGlassPalette,
 } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { No3yCheckboxMark } from "./No3yCheckboxMark";
 import type { No3yDraftSurface } from "./No3yDraftSurface";
 import { No3yBottomFade } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
-import { NO3Y_HOST_ICONS } from "./no3yHostSheet";
 import { NO3Y_GLASS_IN, NO3Y_LAYOUT, useNo3yToggleProgress } from "./no3yMotion";
 import { No3yNewAgentHeader } from "./No3yScreenHeader";
 import {
@@ -872,11 +863,6 @@ function DraftPill(props: {
   readonly disabled: boolean;
   readonly palette: FlatGlassPalette;
   readonly onPress: () => void;
-  /** Drawn before the icon, such as a switch's checkbox; the pill's left inset narrows for it. */
-  readonly leading?: ReactNode;
-  readonly accessibilityRole?: "button" | "checkbox";
-  readonly accessibilityState?: AccessibilityState;
-  readonly iconFilled?: boolean;
 }) {
   const { palette } = props;
   return (
@@ -887,9 +873,8 @@ function DraftPill(props: {
     >
       <No3yGlassLayer control radius={NO3Y_CHIP_HEIGHT / 2} />
       <Pressable
-        accessibilityRole={props.accessibilityRole ?? "button"}
+        accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={props.accessibilityState}
         disabled={props.disabled}
         hitSlop={4}
         onPress={props.onPress}
@@ -900,19 +885,12 @@ function DraftPill(props: {
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
-          paddingLeft: props.leading === undefined ? 12 : 10,
-          paddingRight: 12,
+          paddingHorizontal: 12,
           borderRadius: NO3Y_CHIP_HEIGHT / 2,
           backgroundColor: pressed ? palette.controlFinish.neutral.pressedWash : undefined,
         })}
       >
-        {props.leading}
-        <HugeIcon
-          icon={props.icon}
-          size={16}
-          color={palette.foreground}
-          filled={props.iconFilled ?? true}
-        />
+        <HugeIcon icon={props.icon} size={16} color={palette.foreground} filled />
         <Text
           numberOfLines={1}
           style={{ flexShrink: 1, ...NO3Y_BUTTON_TEXT.small, color: palette.foreground }}
@@ -924,22 +902,19 @@ function DraftPill(props: {
   );
 }
 
-/** The worktree, base branch and (with 2+ machines) machine pills, then the Coordinator switch
-    (fork-coordinator-threads); gone once the thread starts. */
+/** The worktree, base branch and (with 2+ machines) machine pills; gone once the thread starts. */
 function DraftPills(props: { readonly requirePick: boolean }) {
   const flow = useNewTaskFlow();
   const navigation = useNavigation();
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const coordinator = useNo3yCoordinatorDraft(flow.draftKey);
   // Nothing to set up for until a project is picked.
   if (flow.selectedProject === null || (props.requirePick && flow.selectedProjectKey === null)) {
     return null;
   }
   const showWorkspace = flow.canChooseWorkspace && flow.isGitRepo;
   const showMachine = flow.environments.length > 1;
-  const draftKey = flow.draftKey;
-  if (!showWorkspace && !showMachine && draftKey === null) return null;
+  if (!showWorkspace && !showMachine) return null;
 
   const availableCurrentBranchName =
     flow.availableBranches.find((branch) => branch.current)?.name ??
@@ -1015,20 +990,6 @@ function DraftPills(props: { readonly requirePick: boolean }) {
           onPress={() => open("NewTaskEnvironment")}
         />
       ) : null}
-      {draftKey === null ? null : (
-        <DraftPill
-          icon={NO3Y_HOST_ICONS.coordinator}
-          label="Coordinator"
-          accessibilityLabel="Coordinator"
-          leading={<No3yCheckboxMark checked={coordinator} palette={palette} />}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: coordinator, disabled: locked }}
-          iconFilled={false}
-          disabled={locked}
-          palette={palette}
-          onPress={() => setNo3yCoordinatorDraft(draftKey, !coordinator)}
-        />
-      )}
     </View>
   );
 }

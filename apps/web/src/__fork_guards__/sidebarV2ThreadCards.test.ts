@@ -4,7 +4,7 @@
  *
  * The Threads list's cards: the title (with the PR, terminal and cloud marks
  * trailing it), then the project and model, the status mark centred on the
- * card. Projects and Coordinators rows keep the full card. iOS cards follow.
+ * card. Projects rows keep the full card. iOS cards follow.
  */
 
 import * as NodeFS from "node:fs";
@@ -29,7 +29,7 @@ const tabs = readSibling("../custom/CollapsedThreadTabs.tsx");
 const mobileRow = readSibling("../../../mobile/fork/No3yThreadRow.tsx");
 
 describe("fork guard: sidebar-v2-thread-cards", () => {
-  it("draws the thread card only outside the Projects and Coordinators sections", () => {
+  it("draws the thread card only outside the Projects section", () => {
     expect(sidebar).toContain("inListSection={options.inListSection === true}");
     expect(sidebar).toContain("CARD_INTRINSIC_SIZE[cardShape]");
     // The subtitle replaces the repo line on thread cards; list-section rows keep the meta.

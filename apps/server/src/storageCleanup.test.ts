@@ -3106,11 +3106,6 @@ describe("storage cleanup reports and local file policies", () => {
           const leftover = `${scratchRoot}/leftover`;
           yield* fixture.fs.makeDirectory(leftover);
           yield* fixture.fs.utimes(leftover, 1, 1);
-          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-          const notes = `${scratchRoot}/coordinators`;
-          yield* fixture.fs.makeDirectory(notes);
-          yield* fixture.fs.utimes(notes, 1, 1);
-          /* fork:end fork-coordinator-threads */
           fixture.setProjectRoots([scratchRoot]);
           fixture.setStoredWorktreePaths([]);
           if (policy !== undefined) fixture.setPolicy(policy);

@@ -204,7 +204,7 @@ describe("fork guard: fork-bots", () => {
     );
   });
 
-  it("gives a sprint its starters and a sprint or coordinator its header icon", () => {
+  it("gives a sprint its starters and its header icon", () => {
     expect(timeline).toContain("<SprintEmptyConversationOr");
     expect(chatHeader).toContain("<BotHeaderIcon threadRef={activeThreadRef} />");
     expect(chatHeader).toContain("{activeProject && !isBotThread && !hideProjectBreadcrumb ? (");

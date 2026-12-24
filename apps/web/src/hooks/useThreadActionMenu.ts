@@ -65,13 +65,9 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { coordinatorMenuItems } from "@t3tools/client-runtime/fork-coordinator-threads";
 /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
 import { useProjectMembership } from "~/custom/bots/useProjectMembership";
 /* fork:end fork-linked-work */
-import { useCoordinatorMenuPick } from "../custom/coordinator/useSetCoordinator";
-/* fork:end fork-coordinator-threads */
 
 function failureToast(title: string, error: unknown, m: M) {
   toastManager.add(
@@ -116,12 +112,9 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const pickCoordinatorMenuItem = useCoordinatorMenuPick();
   /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
   const membership = useProjectMembership();
   /* fork:end fork-linked-work */
-  /* fork:end fork-coordinator-threads */
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -467,25 +460,20 @@ export function useThreadActionMenu(input: {
         );
         return;
       }
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      const canOperate = () =>
-        readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
+      /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
       const items = [
         ...menu.items,
-        /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-        ...membership.items(thread, canOperate()),
-        /* fork:end fork-linked-work */
-        ...coordinatorMenuItems(thread.source, canOperate()),
+        ...membership.items(
+          thread,
+          readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
+        ),
       ];
-      /* fork:end fork-coordinator-threads */
+      /* fork:end fork-linked-work */
       const clicked = await settlePromise(() => api.contextMenu.show(items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
       /* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
       if (membership.pick(clicked.value, thread)) return;
       /* fork:end fork-linked-work */
-      if (pickCoordinatorMenuItem(clicked.value, thread, canOperate)) return;
-      /* fork:end fork-coordinator-threads */
       await menu.run(clicked.value);
     })();
   };

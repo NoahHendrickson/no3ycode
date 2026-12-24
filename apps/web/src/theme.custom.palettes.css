@@ -224,7 +224,6 @@
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
-      [data-fork-coordinator-tree],
       li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
@@ -267,7 +266,6 @@
     :is(
       [data-fork-thread-row],
       [data-fork-chrome-row],
-      [data-fork-coordinator-tree],
       li[data-fork-split-pair] > ul,
       [data-testid="sidebar-v2-project-group-collapse"],
       [data-testid="sidebar-v2-project-group-header"],
@@ -867,7 +865,7 @@
   [data-fork-thread-row][aria-current="page"],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
-  li:is([data-fork-coordinator-group], [data-fork-split-pair])[data-active],
+  li[data-fork-split-pair][data-active],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
   [data-fork-chrome-row][data-active="true"],
@@ -881,7 +879,7 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-sidebar-version="v2"]
   [data-fork-thread-row][aria-current="page"][data-popup-open]:not(
-    li:is([data-fork-coordinator-group], [data-fork-split-pair])[data-active] *
+    li[data-fork-split-pair][data-active] *
   ),
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   [data-fork-row-hover-card] {
@@ -2026,7 +2024,7 @@
   }
 }
 
-/* A docked sprint or coordinator Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
+/* A docked sprint Threads panel on the sidebar's glass (forkPanelLiquidGlass.ts
    stamps it once the native glass is behind it). Its surfaces clear and its lifts take the
    stage ladder's steps as white washes, and its muted inks (icons, labels, times) are white at
    65%, stated flat as the sidebar's are; its edge takes the docked sidebar's. Occluders keep the
@@ -2190,14 +2188,9 @@
       [data-fork-composer-action="dictate"],
       [data-chat-provider-model-picker-traits],
       [data-fork-composer-status-chip="stash"],
-      [data-fork-coordinator-toggle],
       [data-fork-composer-control-row] :is(button, [data-slot="button"], [data-fork-context-chip])
     ) {
     color: var(--fork-white);
-  }
-
-  & [data-fork-coordinator-toggle] {
-    --fork-coordinator-toggle-off-ink: var(--fork-white-65);
   }
 
   & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {

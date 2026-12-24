@@ -1,6 +1,6 @@
 /**
  * A thread row's pull request chips — see `.fork/customizations.yaml#fork-sprints`: its own pull
- * request, then its other merged ones, for sprint and coordinator rows on web and iOS.
+ * request, then its other merged ones, for sprint rows on web and iOS.
  */
 import {
   resolveThreadOwnedCurrentPullRequestLink,

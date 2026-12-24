@@ -90,7 +90,6 @@ export function sprintThreadHost(sprintRef: ScopedThreadRef): ForkThreadHost {
   if (known !== undefined) return known;
   const host: ForkThreadHost = {
     hostRef: sprintRef,
-    delegatedQuestionOf: () => null,
     openThread: (ref) => openInSprintPanel(sprintRef, ref),
     onAnswered: (thread, requestId, answers) => {
       const folder = sprintFolderOf(readThreadShell(sprintRef));

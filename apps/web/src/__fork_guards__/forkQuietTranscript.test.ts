@@ -2,7 +2,7 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#fork-quiet-transcript`.
  *
- * Pins that a sprint's or coordinator's iPhone transcript folds and places the quieted feed, which
+ * Pins that a sprint's iPhone transcript folds and places the quieted feed, which
  * an upstream sync of the feed could silently drop, and that web still reads its quiet rules from
  * the shared client-runtime module rather than a copy of its own.
  */
@@ -20,7 +20,7 @@ const quietCompactions = read("../custom/forkQuietCompaction.logic.ts");
 
 describe("fork-quiet-transcript", () => {
   it("folds and places a host's quieted feed on the iPhone", () => {
-    expect(feed).toMatch(/no3yQuietFeed\(\s*sourceFeed,\s*threadHost,/u);
+    expect(feed).toMatch(/threadHost\s*\?\s*no3yQuietFeed\(\s*sourceFeed,\s*\{/u);
     expect(feed).toMatch(/useThreadFeedPresentation\(\s*no3yFeedProps,/u);
     expect(feed).toMatch(/no3yHostFeed,[\s\S]{0,120}no3yQuiet\?\.quietRunIds,/u);
   });

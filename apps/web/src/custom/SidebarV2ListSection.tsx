@@ -1,7 +1,6 @@
 /**
- * A sidebar list section of thread cards — the Sprints row (`fork-sprints`) and the Coordinators
- * row (`fork-coordinator-threads`): a status section header that folds it, and its cards, the
- * caller's children.
+ * A sidebar list section of thread cards — the Sprints row (`fork-sprints`): a status section
+ * header that folds it, and its cards, the caller's children.
  */
 import * as Schema from "effect/Schema";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
@@ -18,15 +17,15 @@ import {
   type SidebarV2SectionTrailing,
 } from "./SidebarV2StatusSectionHeader";
 
-type ListSectionKey = "sprints" | "coordinators" | "threads";
+type ListSectionKey = "sprints" | "threads";
 
 const COLLAPSED_SECTIONS_STORAGE_KEY = "t3code:fork:sidebar-v2-collapsed-list-sections:v1";
-// "bots" stays readable: devices that folded the removed Petals section saved it, and a value
-// that fails to decode would unfold every section.
+// "bots" and "coordinators" stay readable: devices that folded those removed sections saved them,
+// and a value that fails to decode would unfold every section.
 const CollapsedSections = Schema.Array(
   Schema.Literals(["bots", "sprints", "coordinators", "threads"]),
 );
-const NONE_COLLAPSED: ReadonlyArray<ListSectionKey | "bots"> = [];
+const NONE_COLLAPSED: typeof CollapsedSections.Type = [];
 
 /** Which list sections are folded, per device like the other collapse stores. */
 export function useSidebarV2CollapsedListSections(): readonly [

@@ -133,7 +133,7 @@ export const threadModelCopy = {
   unavailable: msg`Unavailable`,
   unknown: msg`Usage unknown`,
   shared: msg`Shared account`,
-  ask: msg`If usage is still low or unknown at launch, the coordinator will ask you.`,
+  ask: msg`If usage is still low or unknown at launch, the lead will ask you.`,
   add: msg`Add model`,
   duplicate: msg`This model is already in the list.`,
   save: msg`Save models`,

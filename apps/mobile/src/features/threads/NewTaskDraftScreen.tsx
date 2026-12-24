@@ -111,12 +111,6 @@ import {
   no3yProjectPickBlockReason,
 } from "../../../fork/no3yInPlaceProject";
 /* fork:end no3y-mobile-redesign */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import {
-  isNo3yCoordinatorDraft,
-  setNo3yCoordinatorDraft,
-} from "../../../fork/no3yCoordinatorDraft";
-/* fork:end fork-coordinator-threads */
 
 // Below this (keyboard up on iPad, phone landscape) the hero cannot fit above the composer,
 // so the project and environment pickers move into the composer controls instead.
@@ -741,13 +735,9 @@ export function NewTaskDraftScreen(props: {
     if (!message) {
       return null;
     }
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    const coordinator = isNo3yCoordinatorDraft(draftKey);
-    const task = coordinator ? { ...message, coordinator } : message;
-    /* fork:end fork-coordinator-threads */
     // Persist locally before clearing or leaving the draft; server setup runs on the thread.
     flow.setSubmitting(true);
-    const queued = await settlePromise(() => enqueueThreadOutboxMessage(task));
+    const queued = await settlePromise(() => enqueueThreadOutboxMessage(message));
     flow.setSubmitting(false);
     if (AsyncResult.isFailure(queued)) {
       const error = squashAtomCommandFailure(queued);
@@ -758,9 +748,6 @@ export function NewTaskDraftScreen(props: {
       return null;
     }
     promptInputRef.current?.blur();
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    setNo3yCoordinatorDraft(draftKey, false);
-    /* fork:end fork-coordinator-threads */
     /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
     // Chat pushes the sent chat over itself and takes a fresh draft instead.
     if (no3ySurface?.onSubmitted)

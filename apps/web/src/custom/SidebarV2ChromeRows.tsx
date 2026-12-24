@@ -593,7 +593,7 @@ interface SidebarV2ProjectScopeRowProps<
   /** Folds the whole list under this row — see `fork-bots`. Omitted where the row cannot fold. */
   readonly collapsed?: boolean;
   readonly onToggleCollapsed?: () => void;
-  /** Under Sprints or Coordinators: the status sections' pitch instead of the 24px. */
+  /** Under Sprints: the status sections' pitch instead of the 24px. */
   readonly followsSection: boolean;
 }
 
@@ -779,7 +779,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
   );
 }
 
-/** The Sprints and Coordinators headers' gear: Compact cards alone, the one view setting that
+/** The Sprints header's gear: Compact cards alone, the one view setting that
     changes their cards. Grouping and the project scope never touch them (owner, 2026-12-01). */
 export function SidebarV2CardSettingsMenu(props: {
   readonly compactCards: boolean;

@@ -97,27 +97,17 @@ describe("resolvePendingThreadCreation", () => {
     ).toBeNull();
   });
 
-  it("settles a coordinator's creation on its rules, which its task may never follow", () => {
-    // fork-coordinator-threads: a task handed back to the thread never reaches the server.
-    const coordinator: PendingThreadCreation = {
-      message: { ...creation, coordinator: true },
-      outcome: null,
-    };
-    const rules = { id: `${creation.messageId}:coordinator-rules` };
+  it("settles a creation an older app started as a coordinator and never finished sending", () => {
+    // fork-removed-coordinators: only the rules message reached the server.
     expect(
       resolvePendingThreadCreation({
         threadKey,
         pending: null,
-        previous: coordinator,
-        detail: { messages: [], runs: [{ status: "running" }] },
-      }),
-    ).toBe(coordinator);
-    expect(
-      resolvePendingThreadCreation({
-        threadKey,
-        pending: null,
-        previous: coordinator,
-        detail: { messages: [rules], runs: [{ status: "completed" }] },
+        previous: pending,
+        detail: {
+          messages: [{ id: `${creation.messageId}:coordinator-rules` }],
+          runs: [{ status: "completed" }],
+        },
       }),
     ).toBeNull();
   });

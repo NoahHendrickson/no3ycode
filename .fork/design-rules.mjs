@@ -91,7 +91,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       "BotThreadsList",
     ],
     "sprints/SprintPanel.tsx": ["SprintPanel"],
-    "coordinator/CoordinatorPanel.tsx": ["CoordinatorPanel"],
     "sprints/ProjectChatPanel.tsx": ["ProjectChatPanel"],
     "sprints/SprintConversionDialog.tsx": ["SprintConversionDialog"],
     "sprints/NewSprintDialog.tsx": ["NewSprintDialog"],
@@ -105,9 +104,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
     "sidebarProfile/FolderTiles.tsx": ["FolderTiles"],
-    "coordinator/CoordinatorMemory.tsx": ["CoordinatorMemory"],
-    "coordinator/CoordinatorSidebar.tsx": ["CoordinatorSidebar"],
-    "coordinator/SidebarV2CoordinatorsSection.tsx": ["SidebarV2CoordinatorsSection"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
     "sprints/SprintGoal.tsx": ["SprintGoal"],
     "sprints/SprintThreadModel.tsx": ["SprintThreadModel"],
@@ -172,10 +168,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       SidebarV2SectionMarkRead: "SidebarV2MarkReadButton",
     },
     "bots/BotThreadRowActions.tsx": { BotThreadRowTrailing: "BotThreadRowTrailingView" },
-    "coordinator/CoordinatorTile.tsx": {
-      CoordinatorTile: "SprintTileMark",
-      CoordinatorHeaderTile: "SprintTileMark",
-    },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
     "sidebarProfile/SidebarProfileMenu.tsx": { SidebarProfileMenu: "SidebarProfileMenuPopup" },
     "sprints/SidebarV2SprintsSection.tsx": { SidebarSprintTile: "SprintTileMark" },
@@ -189,7 +181,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkSubagentNotice: "ForkSubagentStartLineView",
     },
     "ForkSubagentLinkChip.tsx": { ForkSubagentLinkChip: "SubagentLinkMark" },
-    // The Sprints and Coordinators section icons.
+    // A sprint's icon, by its title in the stage header.
     "bots/BotHeaderIcon.tsx": { BotHeaderIcon: "Icons" },
     // A sprint's starters, else upstream's line.
     "sprints/SprintEmptyConversation.tsx": { SprintEmptyConversationOr: "StarterCard" },
@@ -240,7 +232,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       ForkLinkPullRequestChip: "PullRequestChipControl",
     },
     "bots/BotThreadsPanel.tsx": { BotThreadsCloseButton: "StagePanelCloseButton" },
-    "coordinator/CoordinatorDraftToggle.tsx": { CoordinatorDraftToggle: "CheckboxPill" },
     // Picks the fork's provider mark or upstream's ProviderInstanceIcon.
     "ForkThreadProviderMark.tsx": { ForkThreadProviderMark: "ForkProviderMark" },
     "ComposerPullRequestChip.tsx": { ThreadPullRequestChip: "PullRequestChipControl" },

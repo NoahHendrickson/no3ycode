@@ -14,11 +14,7 @@ import type {
   OrchestrationV2NotificationSource,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import {
-  FORK_BOT_WORK_REPORT_PREFIXES,
-  FORK_DELEGATED_QUESTION_MESSAGE_PREFIX,
-  FORK_DELEGATED_TASK_THREAD_PREFIX,
-} from "@t3tools/shared/forkBotTags";
+import { FORK_BOT_WORK_REPORT_PREFIXES } from "@t3tools/shared/forkBotTags";
 
 // The server's work-report message ids: the prefix, then the reporting thread's id and the run or
 // request it reports on. A notification's turn item id is `turn-item:message:` and that message
@@ -118,44 +114,4 @@ export function forkWorkReportOf(notice: {
   const key = forkWorkReportKey(notice.id);
   if (key === null) return null;
   return { key, threadId: null, requestKind: forkWorkReportRequestKind(notice.summary) };
-}
-
-/** A thread `parentId` started with T3's delegate_task, as its direct child: no provider's native
-    subagent, nested delegate or side chat. */
-export function isForkDelegatedTaskChildOf(
-  child: {
-    readonly id: string;
-    readonly lineage: {
-      readonly parentThreadId: string | null;
-      readonly relationshipToParent: string | null;
-      readonly sideChat?: boolean | undefined;
-    };
-  },
-  parentId: string,
-): boolean {
-  return (
-    child.id.startsWith(FORK_DELEGATED_TASK_THREAD_PREFIX) &&
-    child.lineage.parentThreadId === parentId &&
-    child.lineage.relationshipToParent === "subagent" &&
-    child.lineage.sideChat !== true
-  );
-}
-
-/** A delegated child's question notice, which wakes its parent, read as the child's question
-    report (fork-coordinator-threads); null for every other notice. */
-export function forkDelegatedQuestionOf(notice: {
-  readonly id: string;
-  readonly threadId: string;
-  readonly source: OrchestrationV2NotificationSource;
-}): ForkWorkReport | null {
-  if (notice.source.kind !== "delegated_task" || notice.source.childThreadId === undefined) {
-    return null;
-  }
-  const messageId = notificationMessageId(notice.id);
-  const prefix = `${FORK_DELEGATED_QUESTION_MESSAGE_PREFIX}${notice.threadId}:`;
-  if (messageId === null || !messageId.startsWith(prefix)) return null;
-  const requestId = messageId.slice(prefix.length);
-  if (requestId === "") return null;
-  const { childThreadId } = notice.source;
-  return { key: `${childThreadId}:${requestId}`, threadId: childThreadId, requestKind: "question" };
 }

@@ -1,5 +1,5 @@
 /**
- * What a sprint's or coordinator's transcript leaves out, on the Mac and the iPhone alike — see
+ * What a sprint's transcript leaves out, on the Mac and the iPhone alike — see
  * `.fork/customizations.yaml#fork-quiet-transcript`. Turn items and messages are read here; each
  * client only says which of its entries holds which.
  */
@@ -15,14 +15,10 @@ import { isForkBotQuietReply } from "@t3tools/shared/forkBotTags";
 import { forkThreadLaunchFromToolItem } from "./forkThreadLaunches.ts";
 import {
   type ForkWorkReport,
-  forkDelegatedQuestionOf,
   forkWorkReportOf,
   forkWorkReportThreadId,
 } from "./forkWorkReports.ts";
 import { notificationChildThreadId } from "./state/threadExecution.ts";
-
-/** Whose quiet wakes a transcript hides: a bot's (a sprint) or a coordinator's. */
-export type ForkQuietWakeMode = "bot" | "coordinator";
 
 /** One transcript entry, as the quiet wake rules read it. */
 export type ForkQuietWakeRead =
@@ -53,8 +49,6 @@ export type ForkQuietWakeRead =
       readonly runId: RunId | null;
       readonly report: ForkWorkReport;
     }
-  | { readonly kind: "delegated-question"; readonly runId: RunId | null }
-  | { readonly kind: "delegated-completion"; readonly runId: RunId | null }
   | { readonly kind: "other"; readonly runId: RunId | null };
 
 /** A conversation message as the quiet wake rules read it. */
@@ -102,45 +96,12 @@ export function forkQuietReadOfItem(item: OrchestrationV2TurnItem): ForkQuietWak
     default:
       return { kind: "other", runId };
   }
-  if (forkDelegatedQuestionOf(item) !== null) return { kind: "delegated-question", runId };
-  if (item.source.kind === "delegated_task" && item.outcome === "completed") {
-    return { kind: "delegated-completion", runId };
-  }
-  // A delegated child's other notices are its own rows, never reports.
-  if (notificationChildThreadId(item.source) !== undefined) return { kind: "other", runId };
+  // A delegated child's notices are its own rows, never reports.
+  if (item.source.kind === "delegated_task" || notificationChildThreadId(item.source) !== undefined)
+    return { kind: "other", runId };
   const report = forkWorkReportOf({ id: item.id, summary: item.summary, source: item.source });
   return report === null ? { kind: "other", runId } : { kind: "work-report", runId, report };
 }
-
-interface QuietWakePolicy {
-  /** Only a run a thread's request report or a delegated child's notice started can hide. */
-  readonly reportedRunsOnly: boolean;
-  /** A delegated child's notice, which is no message entry, starts its run, so the reads before
-      the quiet reply ("Worked for") go too. */
-  readonly noticeStartsRun: boolean;
-  /** A delegated child's question notice survives its hidden run: it draws the owner's card. */
-  readonly keepsDelegatedQuestions: boolean;
-  /** A thread's work report, which is no message entry, starts the run it wakes, so the reads
-      before the quiet reply go too. */
-  readonly reportStartsRun: boolean;
-}
-
-const QUIET_WAKE_POLICIES: Readonly<Record<ForkQuietWakeMode, QuietWakePolicy>> = {
-  // Any quiet run, from its first message or the work report that woke it.
-  bot: {
-    reportedRunsOnly: false,
-    noticeStartsRun: false,
-    keepsDelegatedQuestions: false,
-    reportStartsRun: true,
-  },
-  // Only a child's question or completion wake (or a request report) ends on the quiet reply.
-  coordinator: {
-    reportedRunsOnly: true,
-    noticeStartsRun: true,
-    keepsDelegatedQuestions: true,
-    reportStartsRun: false,
-  },
-};
 
 const isRequestReport = (read: ForkQuietWakeRead) =>
   read.kind === "work-report" && read.report.requestKind !== null;
@@ -196,23 +157,20 @@ export interface ForkQuietWakes<Entry> {
 const NO_WAKES: ForkQuietWakes<never> = { quietRunIds: new Set(), hidden: new Set() };
 
 /** The quiet wakes and the entries they leave out: each quiet run from its start (its first
-    message, or the report or notice that woke it, by the mode), but for each unlaunched thread's
-    last finished report, a request report with `keepRequestReports` (a host answers inline) and a
-    coordinator's delegated question, each of which draws a row or card. */
+    message, or the work report that woke it), but for each unlaunched thread's last finished report
+    and a request report with `keepRequestReports` (a host answers inline), each of which draws a
+    row or card. */
 export function forkQuietWakes<Entry>(
   entries: ReadonlyArray<Entry>,
   read: (entry: Entry) => ForkQuietWakeRead,
-  mode: ForkQuietWakeMode,
   options: {
     readonly revealedMessageId: string | null | undefined;
     readonly keepRequestReports: boolean;
   },
 ): ForkQuietWakes<Entry> {
-  const policy = QUIET_WAKE_POLICIES[mode];
   const reads = entries.map(read);
   const finalReply = new Map<RunId, Extract<ForkQuietWakeRead, { kind: "reply" }>>();
   const shown = new Set<RunId>();
-  const reported = new Set<RunId>();
   for (const fact of reads) {
     const { runId } = fact;
     if (runId === null) continue;
@@ -222,13 +180,6 @@ export function forkQuietWakes<Entry>(
       case "started-launch":
         shown.add(runId);
         break;
-      case "work-report":
-      case "delegated-question":
-      case "delegated-completion":
-        if (policy.reportedRunsOnly && (fact.kind !== "work-report" || isRequestReport(fact))) {
-          reported.add(runId);
-        }
-        break;
       case "prompt":
         if (fact.messageId === options.revealedMessageId || fact.owner) shown.add(runId);
         break;
@@ -236,13 +187,14 @@ export function forkQuietWakes<Entry>(
         if (fact.messageId === options.revealedMessageId) shown.add(runId);
         finalReply.set(runId, fact);
         break;
+      case "work-report":
       case "other":
         break;
     }
   }
   const quietRunIds = new Set<RunId>();
   for (const [runId, reply] of finalReply) {
-    if (shown.has(runId) || (policy.reportedRunsOnly && !reported.has(runId))) continue;
+    if (shown.has(runId)) continue;
     if (reply.finished && isForkBotQuietReply(reply.text)) quietRunIds.add(runId);
   }
   if (quietRunIds.size === 0) return NO_WAKES;
@@ -259,20 +211,11 @@ export function forkQuietWakes<Entry>(
     const { runId } = fact;
     if (runId === null || !quietRunIds.has(runId)) return;
     if (!started.has(runId)) {
-      const starts =
-        fact.kind === "reply" ||
-        fact.kind === "prompt" ||
-        (policy.reportStartsRun && fact.kind === "work-report") ||
-        (policy.noticeStartsRun &&
-          (fact.kind === "delegated-question" || fact.kind === "delegated-completion"));
-      if (!starts) return;
+      if (fact.kind !== "reply" && fact.kind !== "prompt" && fact.kind !== "work-report") return;
       started.add(runId);
     }
     const entry = entries[index]!;
-    const kept =
-      keptReports.has(entry) ||
-      (options.keepRequestReports && isRequestReport(fact)) ||
-      (policy.keepsDelegatedQuestions && fact.kind === "delegated-question");
+    const kept = keptReports.has(entry) || (options.keepRequestReports && isRequestReport(fact));
     if (!kept) hidden.add(entry);
   });
   return { quietRunIds, hidden };

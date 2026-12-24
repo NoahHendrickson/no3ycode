@@ -78,34 +78,6 @@ export function isForkProjectLead(thread: {
   return isForkSprintThread(thread.tags) && isListedThreadLineage(thread.lineage);
 }
 
-/** The tag that makes a thread a coordinator — see `.fork/customizations.yaml#fork-coordinator-threads`.
-    Here, beside the bot tags, so the server words its notices to one by the same spelling. */
-export const FORK_COORDINATOR_TAG = "coordinator";
-export const FORK_COORDINATOR_RULE =
-  "Favor using subagents in parallel. Use your judgment on routine next steps and bring the results back here.";
-
-/** Membership and coordination are independent. Only a listed conversation can host delegates. */
-export function canForkCoordinate(
-  thread: Pick<OrchestrationV2ThreadShell, "tags" | "lineage" | "delegatedFrom" | "forkWorkOwner">,
-): boolean {
-  return (
-    !isForkBotThread(thread.tags) &&
-    thread.delegatedFrom == null &&
-    isListedThreadLineage(thread.lineage)
-  );
-}
-
-export const COORDINATOR_MEMORY_DIRECTORY = "coordinators";
-
-/** Relative to the owning environment's scratch root, never the checkout. */
-export function coordinatorFolderPath(threadId: string): string {
-  return `${COORDINATOR_MEMORY_DIRECTORY}/thread-${encodeURIComponent(threadId)}`;
-}
-
-export function coordinatorMemoryPath(threadId: string): string {
-  return `${coordinatorFolderPath(threadId)}/MEMORY.md`;
-}
-
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
 export function sprintRevision(
   thread: Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath" | "modelSelection">,
@@ -125,15 +97,23 @@ export function sprintRevision(
 }
 
 export function canForkStartSprint(
-  thread: Parameters<typeof canForkCoordinate>[0] &
-    Pick<
-      OrchestrationV2ThreadShell,
-      "archivedAt" | "deletedAt" | "handoff" | "scheduledTaskId" | "workflowRun"
-    >,
+  thread: Pick<
+    OrchestrationV2ThreadShell,
+    | "tags"
+    | "lineage"
+    | "delegatedFrom"
+    | "forkWorkOwner"
+    | "archivedAt"
+    | "deletedAt"
+    | "handoff"
+    | "scheduledTaskId"
+    | "workflowRun"
+  >,
 ) {
   return (
-    canForkCoordinate(thread) &&
-    !thread.tags?.includes(FORK_COORDINATOR_TAG) &&
+    !isForkBotThread(thread.tags) &&
+    thread.delegatedFrom == null &&
+    isListedThreadLineage(thread.lineage) &&
     !thread.tags?.includes(FORK_SPRINT_TAG) &&
     !thread.forkWorkOwner &&
     forkBotWorkOwner(thread.tags) === null &&
@@ -145,20 +125,15 @@ export function canForkStartSprint(
   );
 }
 /* fork:end fork-thread-to-sprint */
-export function isForkCoordinatorThread(thread: Parameters<typeof canForkCoordinate>[0]): boolean {
-  return thread.tags?.includes(FORK_COORDINATOR_TAG) === true && canForkCoordinate(thread);
-}
 
-/** The tags a subagent inherits from its parent: every one but a bot's identity and the
-    coordinator switch, so a bot's subagent is never another bot, nor a coordinator's another
-    coordinator, and what its own chat dismissed or brought back. */
+/** The tags a subagent inherits from its parent: every one but a bot's identity, so
+    a bot's subagent is never another bot, and what its own chat dismissed or brought back. */
 export function forkSubagentTags(
   tags: ReadonlyArray<string> | undefined,
 ): ReadonlyArray<string> | undefined {
   return tags?.filter(
     (tag) =>
       tag !== FORK_BOT_THREAD_TAG &&
-      tag !== FORK_COORDINATOR_TAG &&
       !tag.startsWith(FORK_BOT_MASCOT_TAG_PREFIX) &&
       !tag.startsWith(FORK_NEXT_STEPS_DISMISSED_TAG_PREFIX) &&
       !tag.startsWith(FORK_CARD_SHOWN_TAG_PREFIX),
@@ -180,9 +155,6 @@ export const FORK_BOT_WORK_REPORT_PREFIXES: ReadonlyArray<string> = [
   FORK_BOT_WORK_SEEN_NOTE_PREFIX,
 ];
 
-/** The message id prefix of the server's notice of a delegated child's question
-    (DelegatedTaskQuestionReactor): then the parent's thread id, a colon, the child's request id. */
-export const FORK_DELEGATED_QUESTION_MESSAGE_PREFIX = "message:delegated-task-question:";
 /** The thread id prefix of a delegate_task child (provider-core IdAllocator delegatedTaskThread). */
 export const FORK_DELEGATED_TASK_THREAD_PREFIX = "thread:delegated-task:";
 

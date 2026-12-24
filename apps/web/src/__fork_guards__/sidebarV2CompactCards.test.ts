@@ -34,7 +34,7 @@ describe("fork guard: sidebar-v2-compact-cards", () => {
     expect(chromeRows).not.toMatch(/variant="switch"[\s\S]{0,120}checked=\{props\.compactCards\}/u);
     expect(sidebar).toContain("compactCards={compactCards}");
     // Slim shelf rows are already one line; they only take the pill.
-    // The Projects and Coordinators sections keep their own switch, apart from the thread list's.
+    // The Projects section keeps its own switch, apart from the thread list's.
     expect(sidebar).toContain(
       "compact={options.inListSection === true ? listSectionCompactCards : compactCards}",
     );

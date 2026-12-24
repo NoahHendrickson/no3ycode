@@ -13,7 +13,7 @@ import * as ForkBotWorkReports from "./forkBotWorkReports.ts";
 
 import { layerTest, harness, restartHarness } from "./forkBotWorkReports.testkit.ts";
 
-it.effect("removes a coordinating member without taking away its role", () =>
+it.effect("removes and adds back a member that was a coordinator, leaving its old tag alone", () =>
   Effect.gen(function* () {
     const { orchestrator, child } = yield* restartHarness();
     for (const scoped of [false, true]) {
@@ -41,7 +41,7 @@ it.effect("removes a coordinating member without taking away its role", () =>
         threadId: workId,
         tag: "coordinator",
         tagged: true,
-        commandId: CommandId.make(`coordinate:${workId}`),
+        commandId: CommandId.make(`old-tag:${workId}`),
       });
       yield* orchestrator.dispatch({
         ...membership,
@@ -52,14 +52,14 @@ it.effect("removes a coordinating member without taking away its role", () =>
       const shell = yield* orchestrator.getThreadShell(workId);
       assert.deepEqual(shell?.tags, ["coordinator"]);
       assert.isUndefined(shell?.forkWorkOwner);
-      const reattach = yield* Effect.result(
-        orchestrator.dispatch({
-          ...membership,
-          attached: true,
-          commandId: CommandId.make(`reattach:${workId}`),
-        }),
-      );
-      assert.equal(reattach._tag, "Failure");
+      yield* orchestrator.dispatch({
+        ...membership,
+        attached: true,
+        commandId: CommandId.make(`reattach:${workId}`),
+      });
+      const reattached = yield* orchestrator.getThreadShell(workId);
+      assert.isTrue(reattached?.tags?.includes("coordinator"));
+      assert.equal(reattached?.forkWorkOwner?.threadId, sprintId);
     }
   }).pipe(Effect.provide(ForkBotWorkReports.layer.pipe(Layer.provideMerge(layerTest)))),
 );

@@ -8652,9 +8652,9 @@
   "5d3d54dd9f853f57": "Usuń model",
   "59c9f68eb5bf5b18": "Nieznane zużycie",
   "a4f5270a1aed6e97": "Wspólne konto",
-  "c400524338f4c619": "Jeśli przy starcie wszystkie pozostałe limity są niskie lub nieznane, koordynator zapyta o wybór.",
   "e67fe0f46b00a2a3": "Dodaj model",
   "265eeac0433c6e4b": "Ten model jest już na liście.",
   "718637e54ae569ec": "Zapisz modele",
-  "a831a37769cb8325": "Nie udało się odczytać PLAN.md."
+  "a831a37769cb8325": "Nie udało się odczytać PLAN.md.",
+  "3afe6c3e3bde6c5d": "Jeśli przy starcie wszystkie pozostałe limity są niskie lub nieznane, lider projektu zapyta o wybór."
 }

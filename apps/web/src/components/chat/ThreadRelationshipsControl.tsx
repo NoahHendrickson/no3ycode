@@ -59,7 +59,7 @@ import {
   UnplugIcon,
 } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { memo, useRef, useState, type ComponentProps, type ReactNode, use } from "react";
+import { memo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { MessageResolver } from "~/i18n/messages";
 
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
@@ -122,14 +122,6 @@ import {
   THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { closeBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
-import {
-  closeSubagentsLabel,
-  openSubagentsPanel,
-  CoordinatorPanelVisible,
-} from "~/custom/coordinator/subagentsPanel";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
 import { SubagentRowHoverCardPopup } from "~/custom/SubagentRowHoverCardPopup";
 /* fork:end fork-inlet-theme */
@@ -583,22 +575,12 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
   const parentProjection = useQuietThreadProjection(parentRef)?.projection;
   const navigate = useNavigate();
   const view = useOwnerWindow();
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const dedicatedOpen = use(CoordinatorPanelVisible);
-  const coordinator = dedicatedOpen !== null;
-  /* fork:end fork-coordinator-threads */
-  const storeOpen = useRightPanelStore((state) => {
+  const subagentsOpen = useRightPanelStore((state) => {
     const stored = selectThreadRightPanelState(state.byThreadKey, rightPanelHostRef(ref));
     const panel = view !== window ? withoutConversationSurfaces(stored) : stored;
     return panel.isOpen && panel.activeSurfaceId === "subagents";
   });
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const subagentsOpen = dedicatedOpen ?? storeOpen;
-  /* fork:end fork-coordinator-threads */
   const toggleSubagents = () => {
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    if (coordinator) return dedicatedOpen ? closeBotThreadsPanel(ref) : openSubagentsPanel(ref);
-    /* fork:end fork-coordinator-threads */
     const panels = useRightPanelStore.getState();
     if (subagentsOpen) {
       panels.setMaximized(rightPanelHostRef(ref), false);
@@ -1229,13 +1211,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
   // Previous rows include archived children, which the Subagents panel leaves out.
   const hasSubagents =
     subagentsOpen || active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const panelLabel = subagentsOpen
-    ? coordinator
-      ? closeSubagentsLabel(gt)
-      : gt`Close right panel`
-    : gt`Open subagents in panel`;
-  /* fork:end fork-coordinator-threads */
+  const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
 
   return (
     <TooltipProvider>

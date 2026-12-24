@@ -1,5 +1,5 @@
 /**
- * Choosing a project or coordinator tile's fill, how it shows its favicon, and the mark's size — see `.fork/customizations.yaml#fork-sprint-tiles`.
+ * Choosing a project tile's fill, how it shows its favicon, and the mark's size — see `.fork/customizations.yaml#fork-sprint-tiles`.
  * The tile in the stage header opens it. Each swatch shows the current tile in that fill;
  * Automatic goes back to the colour made from its favicon.
  */
@@ -70,7 +70,7 @@ export function useSprintTileSaver(
 }
 
 /** One save at a time, with a toast when it fails. Everything that changes one tile shares it. */
-export function useTileSaver(onChange: SaveTile | null): TileSaver | null {
+function useTileSaver(onChange: SaveTile | null): TileSaver | null {
   const gt = useGT();
   const [saving, setSaving] = useState(false);
   if (onChange === null) return null;

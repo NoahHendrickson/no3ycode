@@ -13,7 +13,7 @@ import {
 /** Turn items with only the fields these readers use. */
 const items = (...list: ReadonlyArray<object>) => list as unknown as OrchestrationV2TurnItem[];
 
-// The live case: a Claude child's AskUserQuestion, answered "Red" on the coordinator's card.
+// The live case: a Claude child's AskUserQuestion, answered "Red" on the parent's card.
 const requestId = "runtime-request:child-toolu";
 const answered = {
   type: "user_input_request",

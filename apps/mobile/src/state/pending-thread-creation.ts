@@ -14,9 +14,6 @@ import type { QueuedThreadMessage } from "./thread-outbox-model";
 /* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 /* fork:end no3y-media-attachment-no-chip */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { no3yCreationMessageId } from "../../fork/no3yCoordinatorDelivery";
-/* fork:end fork-coordinator-threads */
 
 export type PendingThreadCreationOutcome =
   | { readonly kind: "delivered"; readonly message: QueuedThreadMessage }
@@ -87,9 +84,7 @@ export function resolvePendingThreadCreation(input: {
     detail !== null &&
     latestRun !== undefined &&
     !isPendingThreadCreationVisible({
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      creationMessageId: no3yCreationMessageId(creation.message),
-      /* fork:end fork-coordinator-threads */
+      creationMessageId: creation.message.messageId,
       loadedMessageIds: detail.messages.map((message) => message.id),
     })
   ) {
@@ -125,6 +120,11 @@ function isPendingThreadCreationVisible(input: {
   readonly creationMessageId: string;
   readonly loadedMessageIds: ReadonlyArray<string> | null;
 }): boolean {
+  /* fork:begin fork-removed-coordinators — see .fork/customizations.yaml#fork-removed-coordinators */
+  // An older app could make the thread with this rules message and never deliver the task.
+  if (input.loadedMessageIds?.includes(`${input.creationMessageId}:coordinator-rules`))
+    return false;
+  /* fork:end fork-removed-coordinators */
   return !input.loadedMessageIds?.includes(input.creationMessageId);
 }
 

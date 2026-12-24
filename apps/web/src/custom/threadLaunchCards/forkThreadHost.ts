@@ -11,20 +11,10 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
-import type {
-  ForkWorkReport,
-  forkDelegatedQuestionOf,
-} from "@t3tools/client-runtime/fork-work-reports";
 
 export interface ForkThreadHost {
   /** The hosting conversation's thread. */
   readonly hostRef: ScopedThreadRef;
-  /** A delegate_task child's question notice as the card the host answers it on (a coordinator's
-      forkDelegatedQuestionOf, fork-coordinator-threads); null leaves the plain notice, as a
-      sprint's does. */
-  readonly delegatedQuestionOf: (
-    notice: Parameters<typeof forkDelegatedQuestionOf>[0],
-  ) => ForkWorkReport | null;
   /** Opens a thread named in the conversation in the host's own place; false leaves it to the
       caller, as for the host itself. */
   readonly openThread: (ref: ScopedThreadRef) => boolean;

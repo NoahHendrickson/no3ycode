@@ -1172,7 +1172,7 @@
     must not name a machine the port is not on.
 
     Only cards that draw the repo line carry the mark, and so the pulse: the
-    full cards of Projects and Coordinators rows. Compact cards and the
+    full cards of Projects rows. Compact cards and the
     Threads list's cards (sidebar-v2-thread-cards, owner 2026-12-05) draw no
     branch or worktree mark, so they never pulse.
 
@@ -1526,7 +1526,7 @@
     card already opens; that hover card names the checkout as a worktree when
     it is one.
 
-    On Projects and Coordinators rows the project favicon leads a compact card's
+    On Projects rows the project favicon leads a compact card's
     title (SidebarV2CompactCardLead), since there is no repo line to name the
     project; Threads list cards lead with the title alone
     (sidebar-v2-thread-cards). It draws at 16px directly
@@ -1566,7 +1566,7 @@
     and touch has no hover card). Like a compact card, it draws no branch or
     worktree mark, and so no dev-server pulse.
 
-    Projects and Coordinators rows (inListSection) are not thread cards: they
+    Projects rows (inListSection) are not thread cards: they
     keep the full card (tile, repo line, status at the title line's end)
     exactly as sidebar-v2-card-rows and fork-sprint-tiles draw it. Sprints are
     listed only there, so a thread card never carries a sprint tile. The row
@@ -2095,7 +2095,7 @@
     the edges tinted by the icons in the card. Every thread card in the
     sidebar list then rounds to match, open or not, as does an open split
     pair; slim shelf rows (data-fork-thread-shape="shelf") keep the row
-    corner. Projects and Coordinators rows, tabs and chips are never
+    corner. Projects rows, tabs and chips are never
     affected, and neither are Basic or Inlet.
 
   tier: 2
@@ -3389,8 +3389,8 @@
 - id: fork-sidebar-visible-threads
   intent: >
     One roster rule for every sidebar list: custom/forkSidebarVisibleThreads.ts
-    (filterSidebarV2VisibleThreads) drops automation runs, sprints,
-    coordinators and listed bots' work, keeps the open mode's threads, then
+    (filterSidebarV2VisibleThreads) drops automation runs, sprints
+    and listed bots' work, keeps the open mode's threads, then
     hands the rest to upstream's filterVisibleThreadListThreads. The fork
     exclusions run first so upstream's moved-copy rule only hides a source
     whose continuation is still listed. Upstream moved its filter into
@@ -3412,7 +3412,6 @@
     - apps/web/src/__fork_guards__/forkScheduledRunsOffSidebar.test.ts
     - apps/web/src/__fork_guards__/forkBots.test.ts
     - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-    - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
 
 - id: fork-automation-runs-in-sidebar
@@ -6030,7 +6029,7 @@
     thread being spun up in that tool list"): splitLiveLaunches takes them out of the entries, so
     the steps stay one group, and forkLiveStatusRows keeps the row (`live`) below the line it moves
     to the end. Both slide together as steps land (forkTimelineRowMotion counts the row as live).
-    A host (a sprint or a coordinator) shows only launches that started (owner, 2026-11-29: "I don't like how we show that you tried to start a
+    A host (a sprint) shows only launches that started (owner, 2026-11-29: "I don't like how we show that you tried to start a
     thread before the actual response comes through"): ThreadTimeline sets forkLaunchesOnlyStarted on
     the entries input, so session-logic leaves a call still running or failed as the tool step it is
     (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
@@ -6080,7 +6079,7 @@
     Once settled the host draws the card (AnsweredRequest): a sprint keeps it with the question and
     the answer read back from ANSWERS.md, else, once that file has loaded without it, from the
     thread's own record (client-runtime forkChildRequests: a question's answered item, an approval's
-    decision), as a coordinator reads it. With no answer it draws the thread's row only when no
+    decision). With no answer it draws the thread's row only when no
     launch row here draws the thread (ForkLaunchedThreadIdsContext, set by ThreadTimeline from
     forkLaunchedThreadIds; owner's report, 2026-11-29: answered in the child, the row drew twice).
     A sprint replies quietly to a question or approval report, and quietBotWakes then drops the turn
@@ -6292,10 +6291,8 @@
     words; the task and live progress live in the thread, not the line. It is
     spaced as a tool row (fork-transcript-spacing's boxOf), so reply text sits
     24px from it. One fenced branch in TimelineV2EventRow takes every subagent
-    item; a lone line selects only its own agent. Coordinator transcripts show
-    only the individual lines and keep the batch name for screen readers.
-    Other threads keep the batch heading, status counts and elapsed time
-    above those lines. The composer's background-work
+    item; a lone line selects only its own agent. A batch
+    keeps its heading, status counts and elapsed time above those lines. The composer's background-work
     list draws the same identity as a tile over two lines (ForkSubagentIdentity,
     in ComposerBackgroundWork.tsx). Every subagent mark picks its logo through
     ForkProviderMarkOr (the model picker's marks, else the avatar or icon).
@@ -7111,7 +7108,7 @@
     held reply after the last shown one still splits the steps unshown, as without the setting; the
     turn still folds whole when it ends. Zen shows no reply until the turn ends, so the row is off
     there and says why.
-    A sprint or coordinator (forkHost) compacts often, and the owner doesn't want to see it
+    A sprint (forkHosted) compacts often, and the owner doesn't want to see it
     (2026-11-29): custom/forkQuietCompaction.logic adds its compaction items and idle `/compact`
     prompts to forkUnshownEntryIds, except an explicit `/compact` (one with no idle reason, whoever
     sent it), a compaction an answered "compact before continuing?" asked for, and any that
@@ -8552,7 +8549,7 @@
 
     A bot's conversation is the composer alone, as a chat's is (it sets the chat column's
     data-fork-chat-thread), and the stage header leaves out the No project crumb (ChatHeader). A
-    sprint's or a coordinator's title there leads with its tile instead
+    sprint's title there leads with its tile instead
     (BotHeaderIcon), and an empty sprint shows
     its starters (SprintEmptyConversationOr). A bot keeps the name it was given from every client: the
     orchestrator never starts a title regeneration for a thread tagged `bot`.
@@ -9359,8 +9356,7 @@
     (Tabs size="lg"), their corners the search field's --control-radius. On a sprint's own page the chat
     starts at 380px and Threads fills the remaining space. Elsewhere the sprint's Threads panel starts at 380px.
     The panel is custom/sprints/SprintPanel (its header, tabs, child view and rows) over the
-    shared frame, list, search and controls (bots/BotThreadsPanel, which a coordinator's panel
-    shares); ChatView picks one once. Its Threads list draws each thread as a title line over one
+    shared frame, list, search and controls (bots/BotThreadsPanel). Its Threads list draws each thread as a title line over one
     muted line (bots/BotThreadsCard). Simple cards keep the status mark, title and time on top.
     The second line shows the machine icon with a name on hover when multiple machines are saved,
     the plain PR mark and number when present, then the model and a single truncated helper
@@ -9406,8 +9402,8 @@
 
     A thread opened from a sprint's transcript opens in its panel. The
     panel's header turns into a back arrow and the thread's title, and its body is the thread's
-    own chat, composer included, embedded as a side chat is (custom/bots/BotThreadsChild, shared
-    with fork-coordinator-threads, with ChatView's sideChatParentPanel, which ChatView hands
+    own chat, composer included, embedded as a side chat is (custom/bots/BotThreadsChild,
+    with ChatView's sideChatParentPanel, which ChatView hands
     SprintPanel; the open thread is botThreadsPanelStore's openBotThreadsChild). openInSprintPanel
     (sprintPanelState) does it through the host the sprint gives its
     timeline (custom/sprints/sprintThreadHost, fork-thread-launch-cards forkThreadHost), for a
@@ -9606,14 +9602,16 @@
     When the thread list renders ungrouped (no status or project headers), the
     standalone Threads row's label folds the whole thread list under it, with an
     always-visible filled chevron (custom/SidebarV2SectionLabel, shared with
-    the Sprints and Coordinators rows and status section headers). When grouped by status or
+    the Sprints row and status section headers). When grouped by status or
     project, the standalone Threads row is hidden and each grouping header
     exposes its own collapse toggle plus hover-revealed thread controls. Per
     device; Chat never folds. The collapse state shares one store with the
-    Sprints and Coordinators sections (custom/SidebarV2ListSection
+    Sprints section (custom/SidebarV2ListSection
     useSidebarV2CollapsedListSections).
   tier: 4
   files:
+    - apps/web/src/custom/SidebarV2ListSection.tsx
+    - apps/web/src/custom/sidebarV2SectionThreads.ts
     - apps/web/src/custom/SidebarV2SectionLabel.tsx
   shadows: []
   watch:
@@ -10215,20 +10213,14 @@
     status sections and roster visibility in
     apps/mobile/fork/forkStatusGrouping.ts and forkRosterVisibility.ts
     (parity-guarded against web without modifying web or client-runtime).
-    Above the status sections, Sprints (the plain folder) and Coordinators (the coordinator glyph)
-    sections list the Mac's sprints and coordinators oldest first, placed by the grouped list
-    builder (fork/mobileStatusGrouping.ts, counts in fork/no3yHostThreads.ts, rows in
-    fork/No3yHostSections.tsx, iOS kit frame 33:560): projects have two-line previews
-    (#no3y-home-sprint-tree). Coordinator rows keep a trailing status and a meta line with a PR
-    and needs-you, working and completed counts (zeros left out; children by client-runtime
-    threadParentOf, from shells only, so a coordinator's idle delegated children that shells
-    omit go uncounted). Active coordinators leave the status groups;
-    a snoozed or settled coordinator stays on its shelf so it can be woken or un-settled. Hosts
+    Above the status sections, a Sprints section (the plain folder) lists the Mac's sprints
+    oldest first, placed by the grouped list builder (fork/mobileStatusGrouping.ts, previews in
+    fork/no3yHostThreads.ts, rows in fork/No3yHostSections.tsx, iOS kit frame 33:560), with
+    two-line previews (#no3y-home-sprint-tree). They
     pass the same scope, chat and automation filters and the same ranked search as threads (a
     message match jumps to it), and follow a status filter by their own status, as Pinned does.
     Owner answers 2026-11-29: no swipe on these rows; a long press
-    offers Rename and Archive. Coordinators also offer Settle on long press when supported
-    (owner, 2026-12-16). Project rows keep their existing menu.
+    offers Rename and Archive.
   tier: 4
   files:
     - apps/mobile/fork/useNo3yStagedModel.ts
@@ -10965,9 +10957,8 @@
     normal thread rows follow, with a title, a trailing status and the provider and model
     on line two, without a folder. No connectors, counts or PR chips on project rows. Preview threads needing
     attention first, then failing or ready PRs, working threads and unread results, newest first
-    within each rank. Coordinators retain their favicon, PR and counts, with up to two branches
-    on the connecting line and no ordinary completed previews.
-    "+N more" opens the project Threads page or coordinator sheet. The caret and long-press
+    within each rank.
+    "+N more" opens the project Threads page. The caret and long-press
     menu fold each host using no3yCollapsedHostTrees in device preferences. Hide previews
     during preference loading and when showing a search excerpt.
   tier: 4
@@ -11114,264 +11105,22 @@
     - apps/desktop/scripts/dev-electron.mjs
   verify:
     - apps/web/src/__fork_guards__/forkDevElectronNoStartupRelaunch.test.ts
-- id: fork-coordinator-threads
-  intent: >
-    The owner switches an ordinary thread to coordinating (maintainer's request, 2026-11-27).
-    The primary way in is starting one: the new-thread draft's "Coordinator" toggle, a use of the
-    generic custom/CheckboxPill (the contrast components/ui Checkbox, then an optional icon and
-    the label; the whole pill toggles it, the checkbox is the one focusable control; the pill
-    owns structure and type, its caller the surface, over a neutral default), right after attach
-    (+) in the prompt row's leading slot (ChatComposer's ComposerPromptRow leadingAction), with no
-    surface of its own (custom/ComposerShell.css): a plain checkbox, then CoordinatorIcon
-    (custom/icons/lucide-hugeicons: the kit's workflow-square-10 with its top node filled, Figma
-    558:7712) and the label, in the composer chips' type and strong (on Flat Glass, white) text, muted
-    while off (data-fork-coordinator-on)
-    (owner, 2026-11-29; it was a pill above the card's top-right corner wearing the card's surface)
-    (custom/coordinator/CoordinatorDraftToggle, held per draft and thread id in
-    custom/coordinator/coordinatorDraft, never on existing threads, reset by sending or a new
-    draft). The switch is a local flag, so only a send in flight disables it: a draft with no
-    project yet has no operate scope, and the send checks permission. Its first send
-    (useComposerSend's turn start, wrapped by useCoordinatorDraftStart) is
-    two turns: the standing rules create the thread with the draft's bootstrap, the thread is
-    tagged, and the owner's own message queues right behind as its own visible message, so the
-    first turn that works on it already coordinates. The rules then ask for a one-word reply
-    (COORDINATOR_START_BEFORE_TASK_MESSAGE), sit a millisecond earlier so they always list first
-    (the server orders messages by createdAt, then id), and carry no title seed, so the thread keeps the title
-    seeded from the owner's message (no generated title on that first send). The other ways in
-    are `/coordinate` in the composer (a built-in slash command: on a draft it turns the toggle
-    on, on a thread the menu would offer "Make coordinator" it switches coordinating on; hidden
-    elsewhere and once coordinating) and the thread menu in the sidebar or the chat header
-    ("Make coordinator", and "Stop coordinating" to switch back). The sidebar lists coordinators
-    in their own Coordinators section (maintainer, 2026-11-27; custom/coordinator/
-    SidebarV2CoordinatorsSection on the frame it shares with Sprints, custom/SidebarV2ListSection),
-    after the Sprints in Code and after New chat in Chat, the open mode's only: listed, unarchived,
-    tagged, no bot or sprint (client-runtime forkCoordinatorThreads listSidebarCoordinators), oldest first, as
-    ordinary thread cards with their usual menu. Its label leads with the coordinator
-    glyph (kit icon/coordinator), as the Sprints label leads with the plain folder (owner, 2026-12-19). It
-    folds per device with the other list sections
-    (custom/SidebarV2ListSection's fold store), keeps the open coordinator's card while folded, has no
-    plus, and is hidden while there are none. Settling a standalone coordinator moves it to
-    Settled without changing its role or sending settle actions to its helpers. Un-settle returns it to
-    Coordinators. "Stop coordinating" returns it to the ordinary thread groups.
-    A coordinator keeps the normal conversation, checkout, inline subagent rows and composer.
-    It favors parallel subagents, uses judgment for routine steps and returns results in the same
-    conversation. The switch keeps its tag and the same entry points. The owner message
-    carries the preference (forkCoordinatorThreads). A provider prompt refreshes it for existing
-    coordinators, including ones with the older delegation rules, without changing recorded messages.
-    On hosts with scratch storage, it points to an optional per-thread MEMORY.md outside the repo.
-    Only full-access coordinators are asked to save lasting preferences and decisions. Other modes
-    can use existing notes without requesting access. Scratch cleanup skips the shared notes
-    directory when identifying orphan checkouts. The owner can edit or clear the
-    file in Thread details using the same editor as projects. Stopping disconnects the note.
-    Web and desktop use the starting folder's project tile artwork in the sidebar and header,
-    reading the original favicon from its machine again on reconnect. The header opens the project
-    tile picker. Store only the colour, art mode and size choices in the coordinator's own icon.json
-    beside its memory on that machine. Without artwork use the folder monogram. The sidebar adds only active
-    helpers and open requests below the 20 by 16 px sidebar tile. Their provider marks and titles
-    align with the tile and coordinator title without arms. Both titles use regular weight. The
-    coordinator uses full foreground (white on dark) and helper titles use 75% opacity. The open
-    coordinator and its active helpers share one fill, with an independent button for each helper.
-    Background coordinators use shell data. Only the open conversation reads the full roster.
-    The normal side view can show a linked helper even when the client
-    also has its own connection to that machine. A coordinator's header
-    toggle opens a dedicated resizable Subagents panel with Active and Previous groups. Other
-    thread types keep their tab. The model and machine sit under the title. Bare provider icons
-    have a transparent corner cutout for status here and in the sidebar. Active sidebar rows
-    nest with equal insets and concentric corners inside the shared selection.
-    The timeline host keeps question cards in the main conversation. A delegated
-    child's question notice (the server's DelegatedTaskQuestionReactor message,
-    `message:delegated-task-question:<parent>:<request>`, source delegated_task; read by
-    forkWorkReports forkDelegatedQuestionOf) renders, under any host, as the shared question card
-    while that request is open, so the owner answers the child in place, and as the child's row
-    once answered as the answered card (the question, a check and the answer), read from the
-    child's own record (client-runtime forkChildRequests; only an answered card subscribes to
-    its child, through a memoized atom), else the child's row unless a launch row draws it; the
-    coordinator keeps no ANSWERS.md (sprint-only). The server's notice of a child's question
-    tells a parent to ask the user when the task does not settle it; for a coordinator parent
-    it says instead that the owner answers on the card and never to ask or restate it, then to
-    reply exactly the quiet reply (FORK_BOT_QUIET_REPLY) unless it answered it; the timeline hides
-    that quiet run as a bot's quiet wake (MessagesTimeline forkQuietWakes "coordinator", whose
-    policy is in client-runtime forkQuietTranscript: only a run a child's question or completion notice, or
-    a request report, started hides, from that notice on), keeping the notice that draws the card
-    (DelegatedTaskQuestionReactor, fenced; the tag is @t3tools/shared/forkBotTags
-    FORK_COORDINATOR_TAG, one spelling for server and web; live test 2026-11-27: a Codex
-    coordinator re-asked a Claude child's AskUserQuestion as its own question). Only a
-    coordinator's host draws delegated questions as cards and keeps them in quiet wakes
-    (forkThreadHost delegatedQuestionOf); a sprint's delegated notices behave as on custom. The
-    notice and delegated child id prefixes are @t3tools/shared/forkBotTags
-    FORK_DELEGATED_QUESTION_MESSAGE_PREFIX and FORK_DELEGATED_TASK_THREAD_PREFIX, which a server
-    test pins to the ids the server makes.
-    A quiet question wake drops from its notice on, so its reads ("Worked for") go too, and so
-    does a child's "finished" wake when the coordinator replies the quiet reply (the server's
-    completion notice requests it when the child only did what the card answered,
-    Orchestrator delegatedCompletionWakeDetail, fenced). A card
-    answers the request its report names, not the child's first open one (forkWorkReportRequestId,
-    client-runtime forkChildRequests pendingRequestFor), and falls back to the answered view once that
-    request settles. A coordinator's timeline end drops the "Subagent needs input" line for its
-    own delegate_task child whose open request is a question (coordinatorChildInputs in
-    useThreadLifecycle, forkWorkReports isForkDelegatedTaskChildOf); side chats, nested
-    delegates, native subagents and approvals keep it. A coordinator has one definition,
-    @t3tools/shared/forkBotTags isForkCoordinatorThread, which the server and web both read:
-    tagged, listed, and neither a bot nor a delegate. Project members stay under their lead. Subagents and
-    delegated children no longer inherit the tag (forkSubagentTags drops it, as a bot's identity);
-    the lineage check stays for side chats, which copy their parent's tags, and for children made
-    before. The thread menus offer one switch item (COORDINATOR_MENU_ID) that flips the thread,
-    through one pick handler (useSetCoordinator useCoordinatorMenuPick). On the first send a failed tag stops before the task, which stays in
-    the draft; switching from the menu puts the tag back when the rules could not be sent. With
-    no host, an ordinary
-    thread draws the notice as before. Approvals do not wake the parent, so they wait in the
-    child. Bots (sprints), subagents and side chats get no switch.
-    On iOS (sprints spec step 7) the thread bar's ⋯ menu (fork/No3yScreenHeader useNo3yThreadBar)
-    offers the same switch item (fork/no3yCoordinator, from client-runtime coordinatorSwitchOf as a
-    primitive atom so the bar re-renders only when it flips; archived threads are refused as web's
-    useTellThread does), running client-runtime switchCoordinator with the same messages; the New
-    agent screen's pills end with a Coordinator pill (fork/No3yNewAgent DraftPill with a leading
-    fork/No3yCheckboxMark, iOS kit 33:473: checkbox, workflow-square-10, label), held per draft key
-    for the session in an atom (fork/no3yCoordinatorDraft). A switched-on send marks the queued task
-    `coordinator` (NewTaskDraftScreen, mobile outbox schema). Outbox delivery sends it as web does,
-    through fork/no3yCoordinatorDelivery no3yFirstSend (shared coordinatorFirstSendTurns): the rules
-    create the thread, then the tag, then the task queued behind, each under its own command id
-    (`<command>:coordinator-rules` / `:coordinator-tag`) so a retry has the server replay the steps
-    it took. A step rejected before the rules created the thread hands the task back to a new draft
-    with the switch on; once the thread exists, to that thread's composer with the reason (a new
-    draft would make a second thread). A queued coordinator whose thread exists (its rules made it,
-    perhaps before a restart lost the in-memory launch record) is resent, not handed back: the tag
-    again (it changes nothing once set), then the task as it stands, with no PR checkout. Until the
-    thread carries the tag that always holds; once it does, only for an unedited send a restart cut
-    off, since the task may have landed and the server would answer an edited one with the old turn
-    (no3yCoordinatorResumes). A coordinator creation stops "preparing" once its rules message and a
-    run arrive (pending-thread-creation no3yCreationMessageId), since a handed-back task never does.
-    Mobile has no coordinator panel or slash command yet.
-  tier: 4
-  files:
-    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
-    - apps/web/src/custom/forkSidebarVisibleThreads.ts
-    - packages/client-runtime/src/forkCoordinatorThreads.ts
-    - apps/web/src/custom/coordinator/useSetCoordinator.ts
-    - apps/web/src/custom/coordinator/useIsCoordinatorThread.ts
-    - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
-    - apps/web/src/custom/coordinator/CoordinatorAgent.tsx
-    - apps/web/src/custom/coordinator/subagentsPanel.ts
-    - apps/web/src/custom/coordinator/CoordinatorMemory.tsx
-    - apps/web/src/custom/coordinator/CoordinatorTile.tsx
-    - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
-    - apps/web/src/custom/coordinator/CoordinatorSidebar.css
-    - apps/web/src/custom/coordinator/coordinatorThreadHost.tsx
-    - apps/web/src/custom/bots/BotThreadsCard.tsx
-    - apps/web/src/custom/bots/BotThreadRowChips.tsx
-    - apps/web/src/custom/coordinator/coordinatorDraft.ts
-    - apps/web/src/custom/coordinator/SidebarV2CoordinatorsSection.tsx
-    - apps/web/src/custom/SidebarV2ListSection.tsx
-    - apps/web/src/custom/sidebarV2SectionThreads.ts
-    - apps/web/src/custom/coordinator/CoordinatorDraftToggle.tsx
-    - apps/web/src/custom/CheckboxPill.tsx
-    - apps/web/src/custom/CheckboxPill.css
-    - apps/fork-storybook/stories/fork/CheckboxPill.stories.tsx
-    - apps/mobile/fork/no3yCoordinator.ts
-    - apps/mobile/fork/no3yCoordinatorDraft.ts
-    - apps/mobile/fork/no3yCoordinatorDelivery.ts
-    - apps/mobile/fork/No3yCheckboxMark.tsx
-    - packages/shared/src/forkCoordinatorGlyph.ts
-  shadows: []
-  watch:
-    - apps/web/src/components/CommandPalette.tsx
-    - apps/web/src/components/chat/useRightPanelActions.ts
-    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
-    - apps/server/src/storageCleanup.ts
-    - apps/server/src/storageCleanup.test.ts
-    - apps/web/src/state/linkedThreadView.ts
-    - apps/web/src/state/linkedThreadView.test.ts
-    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
-    - apps/web/src/components/chat/ThreadSubagentsPanel.tsx
-    - apps/web/test/fakeEnvironment.ts
-    - apps/server/src/orchestration-v2/ProviderTurnStartService.ts
-    - apps/server/src/orchestration-v2/runtimeLayer.ts
-    # A stopped child can wake its parent before the handoff fixture disposes the notice.
-    - apps/server/src/peer/handoff/ThreadHandoff.test.ts
-    # Unfenced (strict JSON): the `./forkCoordinatorGlyph` subpath export.
-    - packages/shared/package.json
-    - apps/mobile/fork/no3yHostSheet.ts
-    - apps/mobile/fork/No3yHostSections.tsx
-    - apps/mobile/fork/No3yNewAgent.tsx
-    - apps/mobile/fork/No3yScreenHeader.tsx
-    - apps/mobile/src/features/threads/NewTaskDraftScreen.tsx
-    - apps/mobile/src/features/threads/ThreadRouteScreen.tsx
-    - apps/mobile/src/state/thread-outbox-model.ts
-    - apps/mobile/src/state/threadOutboxDelivery.ts
-    - apps/mobile/src/state/pending-thread-creation.ts
-    - apps/web/src/components/Sidebar.tsx
-    - apps/web/src/custom/ComposerShell.css
-    - apps/web/src/components/chat/useThreadLifecycle.tsx
-    - apps/web/src/custom/childRequestControls.ts
-    - apps/web/src/custom/threadLaunchCards/ForkThreadLaunchCards.tsx
-    - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
-    - apps/web/src/custom/threadLaunchCards/forkThreadHost.ts
-    - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
-    - apps/web/src/custom/bots/quietBotWakes.ts
-    - apps/web/src/custom/bots/quietBotWakes.test.ts
-    - apps/web/src/custom/forkWorkReports.ts
-    - apps/web/src/components/chat/MessagesTimeline.tsx
-    - apps/web/src/components/chat/MessagesTimeline.logic.ts
-    - apps/server/src/orchestration-v2/DelegatedTaskQuestionReactor.ts
-    - apps/server/src/orchestration-v2/Orchestrator.ts
-    - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
-    - packages/shared/src/forkBotTags.ts
-    - apps/web/src/components/Sidebar.logic.ts
-    - apps/web/src/custom/SidebarV2ListSection.tsx
-    - apps/web/src/custom/sprints/SidebarV2SprintsSection.tsx
-    - apps/web/src/theme.custom.palettes.css
-    - apps/web/src/theme.custom.glass.css
-    - apps/web/src/theme.custom.inlet-black.css
-    - apps/web/src/custom/forkDraftLiquidGlass.ts
-    - apps/web/src/components/chat/ChatComposer.tsx
-    - apps/web/src/components/chat/useComposerSend.ts
-    - apps/web/src/components/chat/useComposerMenuItems.ts
-    - apps/web/src/composer-logic.ts
-    - apps/web/src/components/ChatView.tsx
-    - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
-    - apps/web/src/hooks/useThreadActionMenu.ts
-    - apps/web/src/hooks/useThreadActionMenu.test.ts
-    - apps/web/src/custom/bots/BotThreadsChild.tsx
-    - apps/web/src/custom/bots/botWork.ts
-    - apps/web/src/custom/sprints/SprintPanel.tsx
-    - apps/web/src/custom/sprints/sprintThreadHost.tsx
-    - packages/shared/src/forkBotTags.test.ts
-    - apps/web/src/hooks/useThreadActionMenu.test.ts
-    - apps/web/src/custom/bots/botWork.ts
-    - apps/web/src/custom/bots/BotThreadsChild.tsx
-    - apps/web/src/custom/bots/botThreadsPanelStore.ts
-  verify:
-    - apps/server/src/orchestration-v2/forkDelegatedCompletionDelivery.test.ts
-    - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
-    - apps/web/src/custom/coordinator/coordinatorDraft.test.ts
-    - packages/client-runtime/src/forkCoordinatorThreads.test.ts
-    - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
-    - apps/mobile/src/state/pending-thread-creation.test.ts
-    - apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts
-    - apps/web/src/__fork_guards__/forkBotWorkThreads.test.ts
-    - apps/web/src/__fork_guards__/forkSprints.test.ts
-    - apps/web/src/custom/threadLaunchCards/threadLaunch.logic.test.ts
-
 - id: no3y-sprint-threads-sheet
   intent: >
-    On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 3, iOS kit
-    page 26:145) shows its glyph before the title in the thread bar (the plain folder for a sprint,
-    the coordinator glyph for a coordinator) and a Threads button before
-    usage, with an amber count of its threads in Needs input. The button pushes a project’s Threads
-    page with Back and room for the dock. Coordinators keep their native formSheet
-    (0.5 / 0.9 detents, grabber) listing delegated children and subagents. A project lists
+    On the iPhone, a sprint's conversation (iOS sprints spec step 3, iOS kit
+    page 26:145) shows the plain folder before the title in the thread bar and a Threads button
+    before usage, with an amber count of its threads in Needs input. The button pushes the
+    project’s Threads page with Back and room for the dock. It lists
     Attention needed, Working and Completed first, then Ready to merge, Idle and Settled
     when present. The device remembers section folds
     per host and machine. Only Settled starts folded. Every project child, including Working,
     uses the normal thread row with status on the right and the provider mark and model
-    under the title, without a folder. Keep pins and snooze times visible. Neither project
-    nor coordinator rows offer a model choice explanation on iPhone.
-    Coordinators retain the Mac section order and detailed rows with PR chips, model, effort,
-    time and an optional activity line. No row opens a thread detail stream.
+    under the title, without a folder. Keep pins and snooze times visible. No row
+    offers a model choice explanation on iPhone. No row opens a thread detail stream.
     Search matches titles and branches; one glass menu holds Status, Project (when
     the threads span several) and Sort by. Rows keep the standard swipes and long-press menu (a
     settled row swipes to un-settle). Opening a project child pushes it above Threads so Back returns
-    to that list, then to the caller. A coordinator closes its sheet before pushing a child.
+    to that list, then to the caller.
     The project title menu switches between Threads, PRs and Notes. PRs shares the Mac panel’s
     search, filters, open priority and day sections. The chip and title open the PR and the thread
     name opens the child. Notes remains Mac-only. While the list is open it
@@ -11397,13 +11146,13 @@
     - apps/mobile/src/persistence/mobile-preferences.ts
     # The thread bar draws the host glyph and the Threads button.
     - apps/mobile/fork/No3yScreenHeader.tsx
-    # Project and coordinator rows and the project page’s tap targets.
+    # Project rows and the project page’s tap targets.
     - apps/mobile/fork/No3yStatusSectionHeader.tsx
     - apps/mobile/fork/No3yThreadRow.tsx
     # The shared section rule, effort words and chip cap.
     - packages/client-runtime/src/forkBotWorkRoster.ts
     - packages/client-runtime/src/forkBotDigestLinks.ts
-    # Registers the project page and coordinator sheet.
+    # Registers the project page.
     - apps/mobile/src/Stack.tsx
     # Passes the thread id to the no3y thread bar.
     - apps/mobile/src/features/threads/ThreadHeader.tsx
@@ -11414,9 +11163,9 @@
 
 - id: no3y-sprint-transcript-rows
   intent: >
-    On the iPhone, a sprint's or coordinator's conversation (iOS sprints spec step 4, iOS kit Hook
+    On the iPhone, a sprint's conversation (iOS sprints spec step 4, iOS kit Hook
     row 31:311) draws the threads it started and its work reports from shells. Project children
-    use the normal two-line row without a folder. Coordinator rows and request card headers
+    use the normal two-line row without a folder. Other rows and request card headers
     keep the arm off the reply, the thread's provider mark wearing its status
     as a corner badge, the title, its PR chip and a short activity line (background work, the
     thinking word, the error of a failed thread, "Archived"), from the shell only. The feed
@@ -11430,7 +11179,7 @@
     replied stand on their own in the feed. Report notices and started launches are no
     step of a host's work, so neither folds into "Worked for"; plain threads keep
     no3y-notification-in-fold, and a launch still starting or failed stays a step. They leave the
-    work groups inside the fold (NO3Y_WORK_GROUP, the feed display's workGroup), after it picks the
+    work groups inside the fold (no3yWorkGroup, the feed display's workGroup), after it picks the
     replies that stay in view: there they still count as work, as on web. Placement is web's
     placeThreadRowsUnderReplies ported onto the mobile feed on the shared client-runtime readings.
     The feed arrives without its quiet wakes (fork-quiet-transcript), so a report a quiet wake kept
@@ -11445,7 +11194,7 @@
     A question or approval a thread waits on is answered in place (No3yThreadRequests), after all
     the host's wake says about it: alone as its own card, or in the "needs you" card, by the Mac's
     rules. An answer goes to the thread, and into a sprint's ANSWERS.md (client-runtime
-    forkSprintAnswers; a coordinator keeps none); the answered card keeps the question and the pick.
+    forkSprintAnswers); the answered card keeps the question and the pick.
     While the owner answers, the feed stays still (no3yAnsweringHold, the Mac's forkAnsweringHold for
     touch), and a card opened or typed in scrolls itself clear of the composer and the keyboard.
     Unlike the Mac's, a pause in answering leaves the feed where it is: only an answer returns it to
@@ -11496,10 +11245,10 @@
 
 - id: fork-quiet-transcript
   intent: >
-    A sprint's or coordinator's transcript leaves out the same noise on the Mac and the iPhone (owner,
-    2026-11-29: a phone coordinator chat stacked a column of bare "Nothing to report." replies, each
+    A sprint's transcript leaves out the same noise on the Mac and the iPhone (owner,
+    2026-11-29: a phone chat stacked a column of bare "Nothing to report." replies, each
     with its own action row). The rules live once in client-runtime forkQuietTranscript: a quiet
-    wake by its host's mode (fork-bots, fork-coordinator-threads: which runs hide, from which entry,
+    wake (fork-bots: which runs hide, from which entry,
     and which reports stay as their thread's row) and a host's quiet compactions
     (fork-quiet-live-turn: all but an explicit /compact, an answered resume question's and a failed
     one). Turn items and messages are read there too (forkQuietReadOfItem, forkQuietReadOfMessage,
@@ -11509,7 +11258,7 @@
     decides, and custom/forkQuietCompaction.logic) and the iPhone's feed
     (apps/mobile/fork/no3yQuietTranscript, one reading per activity, since a work group can hold
     several launches). forkQuietWakes decides from every entry, start included, so a tool-call
-    mode never changes what hides. ThreadFeed quiets a sprint's or coordinator's feed before it
+    mode never changes what hides. ThreadFeed quiets a sprint's feed before it
     folds and hands the quiet runs to the thread-row placer; its revealed message (a jump's
     target) and that run stay, the jump done or not. It is keyed on the unsettled and failed run
     ids, not the latestRun object. Each client says whether a reply's run finished: web from its
@@ -11525,7 +11274,7 @@
     - apps/web/src/__fork_guards__/forkQuietTranscript.test.ts
   shadows: []
   watch:
-    # Fenced: the host kind, the quieted feed the presentation folds, and the placer's quiet runs.
+    # Fenced: whether the thread is a host, the quieted feed the presentation folds, and the placer's quiet runs.
     - apps/mobile/src/features/threads/ThreadFeed.tsx
     # The feed shapes the iPhone reading walks (message, activity-group, activity).
     - packages/client-runtime/src/work-log/threadFeed.ts
@@ -11541,27 +11290,18 @@
     Upstream settles a subagent with its parent: the settlement store returns a subagent only once
     its parent is settled or archived, and the sweep then settles it with no pull request check.
     That fits a native subagent, which works in its parent's checkout, but a worktree delegate
-    (delegate_task with its own checkout, as every coordinator child runs) has its own branch and
-    pull request. On 2026-11-27 a coordinator auto-settled when the last pull request it linked
+    (delegate_task with its own checkout) has its own branch and
+    pull request. On 2026-11-27 a parent auto-settled when the last pull request it linked
     merged, and all eight of its children settled with it, including ones with unmerged branches
     and no pull request yet. A delegate (the delegate_task thread id prefix, fixed at creation) in
     a checkout other than its parent's now settles like any thread, on its own pull request or
     inactivity, never with its parent; every other subagent still settles with it, even after its
     parent moves checkout (@t3tools/shared/forkBotTags isForkOwnCheckoutDelegate, and its SQL form
     in ProjectionStore getSettlementCandidates, which returns settlesWithParent for the sweep's
-    shortcut). A delegate's pull request that only its parent links (the coordinator watching it)
+    shortcut). A delegate's pull request that only its parent links (the parent watching it)
     still settles the delegate on merge (ThreadSettlementService linkedByAnotherThread), and
     storage cleanup never borrows the parent's settlement to remove a delegate's own worktree
-    (storageCleanup worktreeSettlementChain). On 2026-11-30 the owner asked that a coordinator's
-    children act like sidebar threads: upstream then settled a finished subagent as soon as its
-    parent held its result, so shared-checkout coordinator children settled within a minute of
-    finishing, with no pull request and even with auto-settle off. A coordinator's delegate (parent
-    passes isForkCoordinatorThread, in SQL) now never settles with its parent in any checkout; it
-    settles on its own pull request or the auto-settle days, and the per-thread opt-out and
-    Settings apply. A delegate in the coordinator's checkout shares its branch, so the coordinator's
-    own pull request merging or closing settles it. The rule reads the parent's current tags, so
-    "Stop coordinating" returns its delegates to settling with it. Storage cleanup is unchanged: a
-    shared worktree is judged by its owner.
+    (storageCleanup worktreeSettlementChain).
   tier: 4
   files:
     - apps/server/src/orchestration-v2/forkChildSettlement.test.ts
@@ -11571,8 +11311,9 @@
     - apps/server/src/orchestration-v2/ProjectionStore.ts
     - apps/server/src/orchestration-v2/ThreadSettlementService.ts
     - apps/server/src/orchestration-v2/ThreadSettlementService.test.ts
-    - apps/server/src/orchestration-v2/SubagentProjection.test.ts
     - apps/server/src/orchestration-v2/ProjectionSettlement.test.ts
+    # A stopped child can wake its parent before the handoff fixture disposes the notice.
+    - apps/server/src/peer/handoff/ThreadHandoff.test.ts
     - apps/server/src/storageCleanup.ts
     - apps/server/src/storageCleanup.test.ts
     - packages/shared/src/forkBotTags.ts
@@ -11587,7 +11328,7 @@
   intent: >
     The right panel's pull-requests surface remembers which thread it belongs to
     when opened from an embedded thread (a side chat, or a child opened in a
-    sprint's or coordinator's panel). For a normal thread opened in its own
+    sprint's panel). For a normal thread opened in its own
     panel, the surface stays upstream's singleton `{ id: "pull-requests", kind:
     "pull-requests" }` with no `threadRef`, and renders and titles itself
     identically to upstream. When a hosted guest opens `"pull-requests"` via
@@ -11692,19 +11433,16 @@
 
 - id: fork-panel-trimmed-children
   intent: >
-    A sprint's Threads panel and a coordinator's Subagents panel retain finished and settled
-    children, under Settled and Previous respectively. Shell snapshots
+    A sprint's Threads panel retains finished and settled children, under Settled. Shell snapshots
     leave out idle subagents (omitIdleSubagents) and settled top-level threads beyond the 25 newest
-    (omitOlderSettled), so before this a coordinator's finished children (subagents) and a sprint's
+    (omitOlderSettled), so before this a sprint's
     settled launched threads dropped out of the panel on the next snapshot (a reload or
     reconnect). The panel's listing (custom/bots/BotThreadsPanel useBotThreadsListing) holds the
     owner's thread family while it lists (custom/bots/useHeldBotWork, threadFamilies.mount), which
     merges those rows behind the shell's. The host's conversation holds the same family (custom/
     threadLaunchCards/ForkThreadHostProvider, set around the timeline of a conversation that has a
     forkThreadHost), so its launch and report rows keep their child's shell while the panel is
-    closed. An embedded coordinator holds its children for question cards too. A coordinator's children share
-    its root, so upstream's
-    family read already returns them. A bot's launched threads have their own roots, so for a
+    closed. A bot's launched threads have their own roots, so for a
     thread tagged `bot` the family read also returns its active top-level threads tagged
     bot-work:<its id>, not their subagents, which inherit the tag and which the panel never lists
     (ProjectionStore forkBotWorkFamilyRows: a primary-key check of the requested thread's tags, then
@@ -11714,7 +11452,6 @@
   files:
     - apps/web/src/custom/bots/useHeldBotWork.ts
     - apps/web/src/custom/threadLaunchCards/ForkThreadHostProvider.tsx
-    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
     - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
   shadows: []
   watch:
@@ -11727,7 +11464,6 @@
     - apps/web/test/fakeEnvironment.ts
   verify:
     - apps/web/src/__fork_guards__/forkPanelTrimmedChildren.test.ts
-    - apps/web/src/custom/coordinator/CoordinatorPanel.browser.test.tsx
     - apps/server/src/orchestration-v2/ProjectionStore.test.ts
 
 - id: fork-minimap-left-edge
@@ -11952,14 +11688,14 @@
   intent: >
     A section header leads its hover controls with Mark all as read (owner, 2026-12-06), shown only
     while the section has a thread drawing an unread mark: the Done dot or the woke mark. It covers
-    the status sections, Pinned, Snoozed, Settled, Projects, Coordinators and the sections of a
-    project's or coordinator's Threads panel. A folder header has it in its menu instead, since a
+    the status sections, Pinned, Snoozed, Settled, Projects and the sections of a
+    project's Threads panel. A folder header has it in its menu instead, since a
     sixth button left no room for the folder's name. The flat list's Threads row has none.
     Folded rows count. Failed threads and ones waiting on the owner keep their marks. Marking read
     records the visit opening the thread would (thread.visit at its last activity), without the
     open, so it needs no server change and syncs.
 
-    The Projects and Coordinators headers also read the threads under their cards, so no child keeps
+    The Projects header also reads the threads under its cards, so no child keeps
     a dot. Shell snapshots leave out finished subagents and older settled threads
     (fork-panel-trimmed-children), so while the header is hovered or has keyboard focus the button
     reads each host's family too (custom/hostChildThreads over client-runtime's omittedRowsAtom,
@@ -12021,7 +11757,6 @@
     - apps/web/src/custom/sprints/sprintPanelState.ts
     - apps/web/src/custom/sprints/ProjectChatPanel.tsx
     - apps/web/src/custom/sidebarActionsBridge.ts
-    - apps/web/src/custom/coordinator/CoordinatorPanel.tsx
     - apps/web/src/custom/sprints/SprintPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
     - apps/web/src/custom/bots/BotThreadsPanelToggle.tsx
@@ -12084,8 +11819,6 @@
     - packages/client-runtime/src/forkSprintPullRequests.test.ts
     - apps/web/src/custom/bots/BotThreadsCard.tsx
     - apps/web/src/custom/bots/BotThreadsPanel.tsx
-    - apps/web/src/custom/coordinator/CoordinatorSidebar.css
-    - apps/web/src/custom/coordinator/CoordinatorSidebar.tsx
     - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
     - apps/web/src/custom/sprints/SidebarV2SprintList.tsx
     - apps/web/src/custom/sprints/SprintPullRequests.tsx
@@ -12262,7 +11995,7 @@
     without a word. A folder's own page shows a larger preview with a Custom or Automatic badge, and
     a Project tiles section whose Change tile opens the header's own tile picker (fork-sprint-tiles),
     with a reset to automatic. Changing a folder's icon remakes its projects' tiles at once, keeping
-    the owner's picks. Looking at either page writes nothing. Coordinators' tiles are not listed.
+    the owner's picks. Looking at either page writes nothing.
     Web and desktop only.
   tier: 4
   files:
@@ -12287,7 +12020,7 @@
     The iPhone Home's Projects can show as a grid of tiles, matching the Mac's fork-sprints-grid
     (owner, 2026-12-10): "Show as grid" in a long-press menu on the Projects header (a tap still
     folds it), saved per device as the no3yProjectsGrid mobile preference. Project rows fold into
-    rows of four tiles; coordinators stay rows, and a search lists projects as rows so a message
+    rows of four tiles; a search lists projects as rows so a message
     match keeps its excerpt. Tiles are 60pt (owner, 2026-12-10), the first under the header label
     and the four spread to the rows' right edge. Each tile wears its row's status on its rounded
     top-right corner, cut out of the tile with a mask as on the Mac: an amber count of the threads
@@ -12477,8 +12210,7 @@
 - id: fork-project-thread-settings
   intent: >
     The sliders on a project member's row and its chat headers open the same thread settings.
-    A member can coordinate delegates while reporting to its original lead. The project Threads
-    tab can create a thread directly in its base folder, attaching it before opening chat.
+    The project Threads tab can create a thread directly in its base folder, attaching it before opening chat.
   tier: 4
   files:
     - apps/web/src/custom/sprints/ProjectThreadSettings.tsx
@@ -12486,7 +12218,7 @@
   watch:
     - apps/web/src/components/chat/ChatHeader.tsx
   verify:
-    - apps/web/src/__fork_guards__/forkCoordinatorThreads.test.ts
+    - apps/web/src/__fork_guards__/forkSprints.test.ts
     - apps/server/src/orchestration-v2/SubagentProjection.test.ts
 - id: fork-lead-compaction
   intent: >
@@ -12516,3 +12248,22 @@
     - apps/server/src/orchestration-v2/BackgroundCompaction.test.ts
     - apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts
     - apps/web/src/__fork_guards__/forkSprints.test.ts
+- id: fork-removed-coordinators
+  intent: >
+    Coordinator threads were removed on 2026-12-24 (owner's request). Old ones are ordinary
+    threads: nothing reads their `coordinator` tag. Two leftovers of the old feature stay handled.
+    A linked tab saved beside a coordinator can show a machine this client is connected to, so
+    Connect to interact opens that thread there instead of pairing again. And an iPhone updated
+    between a coordinator's rules message and its task settles that thread's "preparing" on the
+    rules message. Its task goes back to that thread's composer draft, with no notice.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/state/linkedThreadView.ts
+    - apps/mobile/src/state/pending-thread-creation.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkRemovedCoordinators.test.ts
+    - apps/web/src/state/linkedThreadView.test.ts
+    - apps/mobile/src/state/pending-thread-creation.test.ts
+    - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts

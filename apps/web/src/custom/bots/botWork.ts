@@ -5,7 +5,6 @@
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import {
   resolveThreadListStatus,
@@ -35,12 +34,12 @@ import {
   threadParentOf,
 } from "@t3tools/client-runtime/fork-bot-work-roster";
 
-/** Projects share their panel with their work. A coordinator has its own panel only. */
+/** Projects share their panel with their work. */
 export function botThreadsPanelBotId(
   thread: Pick<EnvironmentThreadShell, "id" | "source" | "lineage" | "environmentId">,
   parent: Pick<EnvironmentThreadShell, "id" | "source" | "archivedAt" | "environmentId"> | null,
 ) {
-  if (isSprintThread(thread.source) || isForkCoordinatorThread(thread.source)) return thread.id;
+  if (isSprintThread(thread.source)) return thread.id;
   const owner = threadParentOf(thread);
   return parent !== null &&
     parent.id === owner?.threadId &&

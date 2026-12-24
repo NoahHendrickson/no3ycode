@@ -1,6 +1,5 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
-import { coordinatorSwitchOf } from "@t3tools/client-runtime/fork-coordinator-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -36,13 +35,7 @@ import { buildThreadRouteParams } from "~/threadRoutes";
 import { closeBotThreadsPanel } from "../bots/botThreadsPanelStore";
 import { BotThreadRowChips, useBotThreadRowChips } from "../bots/BotThreadRowChips";
 import { useForkThreadModel } from "../forkThreadModel";
-import { useSetCoordinator } from "../coordinator/useSetCoordinator";
-import {
-  CoordinatorIcon,
-  PencilIcon,
-  SlidersHorizontalIcon,
-  XIcon,
-} from "../icons/lucide-hugeicons";
+import { PencilIcon, SlidersHorizontalIcon, XIcon } from "../icons/lucide-hugeicons";
 import { SidebarV2IconButton } from "../SidebarV2IconButton";
 import { resolveSidebarV2CardStatus } from "../sidebarV2CardStatus";
 import { SprintModelPicker } from "./SprintModelPicker";
@@ -142,9 +135,6 @@ function ThreadSettingsContent({
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const update = useOrchestrationCommand(threadEnvironment.updateMetadata);
   const [name, setName] = useState<string | null>(null);
-  const [switching, setSwitching] = useState(false);
-  const setCoordinator = useSetCoordinator();
-  const direction = coordinatorSwitchOf(thread.source);
   const navigate = useNavigate();
   const chips = useBotThreadRowChips(thread, environmentId);
   const openPr = useOpenPrLink(ref);
@@ -288,44 +278,21 @@ function ThreadSettingsContent({
           </Detail>
         )}
       </div>
-      <div className="space-y-2 px-3 py-3">
-        <p className="text-muted-foreground">
-          {direction === "stop"
-            ? gt`This thread delegates tasks and still reports to ${{ name: lead?.title ?? gt`the lead` }}.`
-            : gt`Let this thread delegate tasks while it keeps reporting to ${{ name: lead?.title ?? gt`the lead` }}.`}
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {direction && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canOperate || switching || thread.archivedAt !== null}
-              onClick={() => {
-                setSwitching(true);
-                void setCoordinator(thread, direction === "start").finally(() =>
-                  setSwitching(false),
-                );
-              }}
-            >
-              <CoordinatorIcon />
-              {direction === "start" ? gt`Make coordinator` : gt`Stop coordinating`}
-            </Button>
-          )}
-          {!inChat && (
-            <PopoverClose
-              render={<Button size="sm" variant="ghost" />}
-              onClick={() => {
-                if (window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches)
-                  closeBotThreadsPanel(owner);
-                void navigate({
-                  to: "/$environmentId/$threadId",
-                  params: buildThreadRouteParams(ref),
-                });
-              }}
-            >{gt`Open full chat`}</PopoverClose>
-          )}
+      {!inChat && (
+        <div className="flex justify-end px-3 py-3">
+          <PopoverClose
+            render={<Button size="sm" variant="ghost" />}
+            onClick={() => {
+              if (window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches)
+                closeBotThreadsPanel(owner);
+              void navigate({
+                to: "/$environmentId/$threadId",
+                params: buildThreadRouteParams(ref),
+              });
+            }}
+          >{gt`Open full chat`}</PopoverClose>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -26,7 +26,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-subagents";
 import { subagentRequest, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
   OrchestrationV2Subagent,
@@ -66,7 +66,6 @@ import {
   useServerConfigs,
 } from "~/state/entities";
 import {
-  useEnvironment,
   useEnvironmentConnected,
   useEnvironmentProvidersIgnoringCheckedAt,
 } from "~/state/environments";
@@ -97,13 +96,6 @@ import {
   toSubagentElapsedInput,
   type PanelSubagentStopTarget,
 } from "./threadSubagentsPanel.logic";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import {
-  CoordinatorAgent,
-  type CoordinatorAgentDetails,
-} from "~/custom/coordinator/CoordinatorAgent";
-import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
 import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 /* fork:end fork-thread-machine */
@@ -116,11 +108,6 @@ const TRIGGER_CLASS =
   "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70";
 
 interface PanelCtxValue {
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  readonly coordinator: boolean;
-  readonly machine: string | null;
-  /* fork:end fork-coordinator-threads */
-
   readonly threadRef: ScopedThreadRef;
   readonly currentThread: Pick<
     OrchestrationV2ThreadShell,
@@ -257,13 +244,12 @@ function SubagentRowLayout(props: {
   readonly rowId?: string;
   readonly depth: number;
   readonly rail?: boolean;
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  readonly agent: CoordinatorAgentDetails;
-  /* fork:end fork-coordinator-threads */
   readonly avatar: ReactNode;
   readonly title: string;
   readonly titleBadge?: ReactNode;
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+  /** Where the subagent runs; a linked environment's own label covers one not saved here. */
+  readonly machine: { readonly environmentId: EnvironmentId; readonly linkedLabel?: string };
   readonly machineFallback?: ReactNode;
   /* fork:end fork-thread-machine */
   readonly trailing?: ReactNode;
@@ -276,18 +262,10 @@ function SubagentRowLayout(props: {
 }) {
   const clampedDepth = Math.min(props.depth, 3);
   const hasActions = Boolean(props.actions);
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = use(PanelCtx)!.coordinator;
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-  const machine = useThreadMachine(props.agent.environmentId, props.agent.machine);
-  const body = coordinator ? (
-    <>
-      <CoordinatorAgent {...props.agent} title={props.title} />
-      <ThreadMachineLabel mode="icon" machine={machine} />
-    </>
-  ) : (
-    /* fork:end fork-thread-machine */
-    /* fork:end fork-coordinator-threads */
+  const machine = useThreadMachine(props.machine.environmentId, props.machine.linkedLabel);
+  /* fork:end fork-thread-machine */
+  const body = (
     <>
       {props.avatar}
       {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
@@ -337,13 +315,10 @@ function SubagentRowLayout(props: {
       </span>
     </>
   );
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const rowClass = cn(ROW_CLASS, coordinator && "py-1");
-  /* fork:end fork-coordinator-threads */
   return (
     <div
       data-subagent-panel-row={props.rowId}
-      className={rowClass}
+      className={ROW_CLASS}
       style={{ paddingLeft: `${0.5 + clampedDepth * 1.25}rem` }}
     >
       {props.rail ? (
@@ -398,12 +373,6 @@ function SubagentRowLayout(props: {
   );
 }
 
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-function reportedModel(metadata: ReturnType<typeof resolveSubagentMetadata>) {
-  return metadata.modelSlug !== null ? metadata.modelLabel : null;
-}
-/* fork:end fork-coordinator-threads */
-
 function RemoteSubagentRow(props: {
   readonly row: ThreadSubagentOverviewRow;
   readonly subagent: OrchestrationV2Subagent & {
@@ -442,25 +411,9 @@ function RemoteSubagentRow(props: {
     <div role="listitem">
       <SubagentRowLayout
         rowId={row.key}
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        agent={{
-          seed: row.key,
-          environmentId: remoteChild.environmentId,
-          providerInstanceId: subagent.providerInstanceId,
-          driver: provider?.driver,
-          status: row.status,
-          request: childShell ? subagentRequest(childShell.source) : null,
-          machine: remoteChild.label,
-          model: reportedModel(
-            resolveSubagentMetadata({
-              model: subagent.model ?? null,
-              modelSelection: childShell?.modelSelection ?? subagent.modelSelection,
-              provider,
-            }),
-          ),
-        }}
-        /* fork:end fork-coordinator-threads */
-
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        machine={{ environmentId: remoteChild.environmentId, linkedLabel: remoteChild.label }}
+        /* fork:end fork-thread-machine */
         depth={row.depth}
         avatar={
           <EnvironmentSubagentAvatar
@@ -569,9 +522,7 @@ function SubagentRowItem(props: {
     },
     m,
   );
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const modelLabel = reportedModel(metadata);
-  /* fork:end fork-coordinator-threads */
+  const modelLabel = metadata.modelSlug !== null ? metadata.modelLabel : null;
   const branchLabel =
     childShell?.branch && childShell.branch !== ctx.currentThread?.branch
       ? childShell.branch
@@ -630,19 +581,9 @@ function SubagentRowItem(props: {
             <div role="listitem">
               <SubagentRowLayout
                 depth={depth + 1}
-                /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-                agent={{
-                  seed: member.id,
-                  environmentId: ctx.threadRef.environmentId,
-                  providerInstanceId,
-                  driver,
-                  status: member.status,
-                  machine: ctx.machine,
-                  model: reportedModel(
-                    resolveSubagentMetadata({ model: member.model ?? null, provider }),
-                  ),
-                }}
-                /* fork:end fork-coordinator-threads */
+                /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+                machine={{ environmentId: ctx.threadRef.environmentId }}
+                /* fork:end fork-thread-machine */
                 rail
                 avatar={
                   providerInstanceId ? (
@@ -725,19 +666,9 @@ function SubagentRowItem(props: {
     <div role="listitem">
       <SubagentRowLayout
         rowId={childThreadId ?? row.key}
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        agent={{
-          seed: row.key,
-          environmentId: ctx.threadRef.environmentId,
-          providerInstanceId,
-          driver,
-          status,
-          request: attentionKind,
-          machine: ctx.machine,
-          model: modelLabel,
-        }}
-        /* fork:end fork-coordinator-threads */
-
+        /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+        machine={{ environmentId: ctx.threadRef.environmentId }}
+        /* fork:end fork-thread-machine */
         depth={depth}
         avatar={
           providerInstanceId ? (
@@ -916,18 +847,12 @@ function SubagentRowItem(props: {
                   <span dir="auto" className="min-w-0 flex-1 truncate">
                     {phase.title}
                   </span>
-                  {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-                  {!ctx.coordinator ? (
-                    <>
-                      <span className="shrink-0 tabular-nums">
-                        {phase.settledCount}/{phase.members.length}
-                      </span>
-                      <span className="shrink-0 tabular-nums empty:hidden">
-                        <AgentElapsed agent={phaseElapsed(phase)} compact />
-                      </span>
-                    </>
-                  ) : null}
-                  {/* fork:end fork-coordinator-threads */}
+                  <span className="shrink-0 tabular-nums">
+                    {phase.settledCount}/{phase.members.length}
+                  </span>
+                  <span className="shrink-0 tabular-nums empty:hidden">
+                    <AgentElapsed agent={phaseElapsed(phase)} compact />
+                  </span>
                 </button>
                 {isOpen ? renderWorkflowMembers(phase.members) : null}
               </div>
@@ -1000,14 +925,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     resolve: m,
   });
 
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const coordinator = currentShell !== null && isForkCoordinatorThread(currentShell.source);
-  const machine = useEnvironment(coordinator ? environmentId : null)?.label ?? null;
-  // A completed descendant can sit between two live roots. Keep each tree together.
-  const firstPrevious = coordinator
-    ? overview.rows.findIndex((row) => row.depth === 0 && !row.subtreeActive)
-    : -1;
-  /* fork:end fork-coordinator-threads */
   // A workflow starts expanded when it is active as its row first appears, and stays as it is
   // from then on, whether or not its row has been scrolled into view yet.
   const newWorkflowRows = overview.rows.filter(
@@ -1097,10 +1014,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     <TooltipProvider>
       <PanelCtx
         value={{
-          /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-          coordinator,
-          machine,
-          /* fork:end fork-coordinator-threads */
           threadRef,
           currentThread,
           currentProject:
@@ -1159,19 +1072,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
                 scrollElement={scrollElement}
                 data={overview.rows}
                 keyExtractor={(row) => row.key}
-                /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-                renderItem={({ item: row, index }) => (
-                  <>
-                    {coordinator && (index === 0 || index === firstPrevious) ? (
-                      <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                        {row.subtreeActive ? gt`Active` : gt`Previous`}
-                      </div>
-                    ) : null}
-                    <SubagentRowItem row={row} />
-                  </>
-                )}
-                extraData={firstPrevious}
-                /* fork:end fork-coordinator-threads */
+                renderItem={({ item: row }) => <SubagentRowItem row={row} />}
                 estimatedItemSize={48}
                 drawDistance={480}
               />

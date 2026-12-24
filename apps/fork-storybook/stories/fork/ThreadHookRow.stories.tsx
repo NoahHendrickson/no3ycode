@@ -138,7 +138,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** A thread a sprint or coordinator started, as the conversation lists it under the reply that
+/** A thread a sprint started, as the conversation lists it under the reply that
     started it: its provider mark wearing its status, title, its PRs as row chips, then what its background work
     is doing. A failed thread says why after its mark. */
 export const States: Story = {

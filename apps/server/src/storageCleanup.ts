@@ -30,9 +30,6 @@ import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
 /* fork:begin fork-own-checkout-child-settlement — see .fork/customizations.yaml#fork-own-checkout-child-settlement */
 import { isForkOwnCheckoutDelegate } from "@t3tools/shared/forkBotTags";
 /* fork:end fork-own-checkout-child-settlement */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { COORDINATOR_MEMORY_DIRECTORY } from "@t3tools/shared/forkBotTags";
-/* fork:end fork-coordinator-threads */
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as Context from "effect/Context";
@@ -877,12 +874,7 @@ const make = Effect.gen(function* () {
       for (const target of nested.length > 0 ? nested : [step.folder]) yield* report(target);
     }
     if (scratchRoot !== null)
-      for (const folder of yield* directories(scratchRoot, null)) {
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        if (path.basename(folder) === COORDINATOR_MEMORY_DIRECTORY) continue;
-        /* fork:end fork-coordinator-threads */
-        yield* report(folder, true);
-      }
+      for (const folder of yield* directories(scratchRoot, null)) yield* report(folder, true);
 
     // Discovery runs git probes, so the measurement budget starts after it.
     const measurementDeadline = (yield* Clock.currentTimeMillis) + 30_000;

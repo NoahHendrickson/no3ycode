@@ -293,7 +293,6 @@
     "./fork-sprint-pull-request-list": "./src/forkSprintPullRequestList.ts",
     "./fork-sprint-pull-requests": "./src/forkSprintPullRequests.ts",
     "./fork-thread-launches": "./src/forkThreadLaunches.ts",
-    "./fork-coordinator-threads": "./src/forkCoordinatorThreads.ts",
     "./fork-thread-runs-revision": "./src/forkThreadRunsRevision.ts",
     "./fork-sprint-files": "./src/forkSprintFiles.ts",
     "./fork-host-folder-files": "./src/forkHostFolderFiles.ts",

@@ -762,7 +762,7 @@ describe("fork guard: fork-composer-shell", () => {
     expect(chatComposer).toMatch(
       /const composerAttachAction = showComposerAttachAction \? \([\s\S]*?\) : null;(?:(?!fork:begin fork-composer-shell)[\s\S])*?\/\* fork:end fork-composer-shell \*\//u,
     );
-    // Attach leads the slot; a new-thread draft's Coordinator toggle may follow it (fork-coordinator-threads).
+    // Attach leads the slot.
     expect(chatComposer).toMatch(/leadingAction=\{[\s\S]{0,400}?\bcomposerAttachAction\b/u);
     expect(theme).toMatch(
       /:is\(\[data-fork-composer-action="attach"\],\s*\[data-fork-composer-action="dictate"\]\)\s*\{[^}]*padding-inline:\s*0/u,
@@ -962,7 +962,7 @@ describe("fork guard: fork-composer-shell", () => {
     // The PR chip left the branch group for the row above.
     expect(prChip).toContain("<ThreadPullRequestBadgeControl");
     expect(branchSelector).not.toContain("<ThreadPullRequestBadgeControl");
-    // An embedded thread (a side chat, or one opened in a sprint's or coordinator's panel) shows
+    // An embedded thread (a side chat, or one opened in a sprint's panel) shows
     // its own PR chip ungated and opens its own PR list in the host panel (fork-embedded-pr-list).
     expect(chatView).toMatch(/<>\s*<ComposerPullRequestChip\b/u);
     expect(chatView).not.toContain("canOpenList");

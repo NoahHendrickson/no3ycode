@@ -1,6 +1,6 @@
 /**
  * A thread row's pull request chips — see `.fork/customizations.yaml#fork-sprints` and
- * `#fork-thread-launch-cards`. The sprint and coordinator panel rows and a thread's row in a
+ * `#fork-thread-launch-cards`. The sprint panel rows and a thread's row in a
  * conversation read and draw them here, so both rows show the same chips.
  */
 import {

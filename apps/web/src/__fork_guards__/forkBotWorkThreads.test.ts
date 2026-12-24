@@ -13,7 +13,6 @@ import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,
-  FORK_COORDINATOR_TAG,
   FORK_SPRINT_TAG,
 } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
@@ -531,13 +530,10 @@ describe("fork guard: fork-bot-work-threads", () => {
     expect(
       botThreadsPanelBotId(makeThreadFixture({ id: "mine" as Thread["id"] }), null),
     ).toBeNull();
-    // Coordinator helpers do not inherit the dedicated panel.
-    const lead = withTags(makeThreadFixture({ id: "lead" as Thread["id"] }), [
-      FORK_COORDINATOR_TAG,
-    ]);
-    expect(botThreadsPanelBotId(lead, null)).toBe(lead.id);
+    // A thread still tagged `coordinator` is an ordinary one, and so are its helpers.
+    const lead = withTags(makeThreadFixture({ id: "lead" as Thread["id"] }), ["coordinator"]);
+    expect(botThreadsPanelBotId(lead, null)).toBeNull();
     expect(botThreadsPanelBotId(subagentOf("lead"), lead)).toBeNull();
-    expect(botThreadsPanelBotId(subagentOf("lead"), { ...lead, archivedAt: AT })).toBeNull();
   });
 
   it("restores a maximized right panel so the Threads toggle always shows the panel", () => {

@@ -80,9 +80,6 @@ export function useComposerMenuItems({
   freshSessionAvailable,
   forkAvailable,
   secretAvailable,
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  coordinateAvailable,
-  /* fork:end fork-coordinator-threads */
   compactSlashCommandAvailable,
   slashCommandAtPromptStart,
   selectedProvider,
@@ -106,9 +103,6 @@ export function useComposerMenuItems({
   readonly freshSessionAvailable: boolean;
   readonly forkAvailable: boolean;
   readonly secretAvailable: boolean;
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  readonly coordinateAvailable: boolean;
-  /* fork:end fork-coordinator-threads */
   readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
   readonly selectedProvider: ProviderDriverKind;
@@ -340,20 +334,6 @@ export function useComposerMenuItems({
               },
             ] as const)
           : []),
-        /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-        ...(coordinateAvailable
-          ? ([
-              {
-                id: "slash:coordinate",
-                type: "slash-command",
-                command: "coordinate",
-                label: "/coordinate",
-                // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-                description: "Start or switch this thread to coordinating",
-              },
-            ] as const)
-          : []),
-        /* fork:end fork-coordinator-threads */
       ] satisfies ReadonlyArray<Extract<ComposerCommandItem, { type: "slash-command" }>>;
       const slashMenuSkills = getProviderSkillsForSlashMenu(
         selectedProviderSkills,

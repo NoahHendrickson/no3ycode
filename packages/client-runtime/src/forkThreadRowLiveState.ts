@@ -1,7 +1,7 @@
 /**
  * A thread row's live read of its thread: its background work and where its pull request stands —
  * see `.fork/customizations.yaml#fork-thread-launch-cards`. Shared by the Mac (launch rows, the
- * sprint and coordinator Threads panels) and iOS.
+ * sprint Threads panels) and iOS.
  */
 import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
 import type {

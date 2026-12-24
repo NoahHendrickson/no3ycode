@@ -56,7 +56,6 @@ export function useSprintThreadSplit(
   const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
   const view = useLocation({ select: (location) => sprintChildView(location.state, childKey) });
-  // Coordinating members still belong to the project even when their header opens Subagents.
   const owner = view && thread ? threadParentOf(thread) : null;
   const parent = useQuietThreadShell(owner);
   const sprint = parent && isListedSprint(parent) ? parent : null;

@@ -15,7 +15,7 @@ import {
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, forkLaunchedThreads } from "./threadLaunch.logic";
 import { forkLiveStatusRows } from "../forkWorkingRowLast";
-import { legacyWorkReportEntry, SPRINT_HOST, workReportEntry } from "../forkWorkReportFixtures";
+import { legacyWorkReportEntry, workReportEntry } from "../forkWorkReportFixtures";
 
 /** A reply's thread rows, less the ones an earlier reply keeps only for a merge strip. */
 function drawnRows(row: { readonly forkThreadRows?: ReadonlyArray<ForkThreadRow> }) {
@@ -76,7 +76,7 @@ describe("launch rows", () => {
       isWorking: false,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkHost: forkHosted ? SPRINT_HOST : null,
+      forkHosted,
     }).flatMap((row) =>
       row.kind === "fork-thread-launch"
         ? [`launch:${row.launches.map((launch) => launch.id).join("+")}`]
@@ -316,8 +316,8 @@ describe("launch rows", () => {
         ...(runningRunId === undefined ? {} : { runningRunId: RunId.make(runningRunId) }),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkQuietWakes: "bot",
-        forkHost: SPRINT_HOST,
+        forkQuietWakes: true,
+        forkHosted: true,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.map((entry) => `report:${entry.label}`)
@@ -426,7 +426,7 @@ describe("launch rows", () => {
           toolCallVisibility: flags.toolCallVisibility ?? "showAll",
           turnDiffSummaries: [],
           supportsConversationRollback: false,
-          forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
+          forkHosted: flags.forkHosted !== false,
           forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
           forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
         }),
@@ -526,7 +526,7 @@ describe("launch rows", () => {
         runningRunId: RunId.make(runningRunId),
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHost: forkHosted ? SPRINT_HOST : null,
+        forkHosted,
       }).flatMap((row) =>
         row.kind === "work"
           ? row.groupedEntries.flatMap((entry) =>
@@ -617,8 +617,8 @@ describe("launch rows", () => {
         isWorking: false,
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkQuietWakes: "bot",
-        forkHost: SPRINT_HOST,
+        forkQuietWakes: true,
+        forkHosted: true,
         ...options,
       }).flatMap((row) => {
         if (row.kind === "message") return [row.message.id];
@@ -658,7 +658,7 @@ describe("launch rows", () => {
         "about z",
       ]);
       // Elsewhere the notice is no card, and starts its turn.
-      expect(shown(entries, { forkHost: null })[0]).toBe("a has a question");
+      expect(shown(entries, { forkHosted: false })[0]).toBe("a has a question");
     });
 
     it("shows under a quiet wake and above a working one's status, opened or not", () => {
@@ -692,7 +692,7 @@ describe("launch rows", () => {
         timelineEntries: working,
         turnDiffSummaries: [],
         supportsConversationRollback: false,
-        forkHost: SPRINT_HOST,
+        forkHosted: true,
         ...live,
       }).flatMap((row) => (row.kind === "work-live" ? [row.groupId] : []));
       expect(shown(working, { ...live, expandedWorkGroupIds: new Set(groupId) })).toEqual([
@@ -720,8 +720,8 @@ describe("launch rows", () => {
       isWorking: false,
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-      forkQuietWakes: "bot",
-      forkHost: SPRINT_HOST,
+      forkQuietWakes: true,
+      forkHosted: true,
     });
     // The moved launch stays on the later reply's forkThreadRows (where ForkThreadRowList draws
     // kind="launch" and ForkThreadReadyToMerge), never on the launch reply or as a report row.

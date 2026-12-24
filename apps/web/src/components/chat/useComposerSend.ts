@@ -186,9 +186,6 @@ import type { useWorktreeSetup } from "./useWorktreeSetup";
 /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
 import { forkDesignChanges } from "~/custom/designMode/designChangeDraftStore";
 /* fork:end fork-design-mode */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useCoordinatorDraftStart } from "~/custom/coordinator/coordinatorDraft";
-/* fork:end fork-coordinator-threads */
 
 const ENVIRONMENT_UNAVAILABLE_SEND_TOAST_TRAIL_SIZE = 3;
 
@@ -436,13 +433,6 @@ export function useComposerSend(input: ComposerSendInput) {
   const startThreadTurn = useOrchestrationCommand(startComposerTurn, {
     reportFailure: false,
   });
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     A draft switched to coordinating sends the standing rules first, its task queued behind. */
-  const forkStartOwnerTurn = useCoordinatorDraftStart(
-    startThreadTurn,
-    isLocalDraftThread ? draftId : null,
-  );
-  /* fork:end fork-coordinator-threads */
   const uploadThreadFeedback = useOrchestrationCommand(threadEnvironment.uploadFeedback, {
     reportFailure: false,
   });
@@ -1767,9 +1757,7 @@ export function useComposerSend(input: ComposerSendInput) {
         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
           ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
           : undefined;
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      const launch = forkStartOwnerTurn({
-        /* fork:end fork-coordinator-threads */
+      const launch = startThreadTurn({
         environmentId,
         input: {
           threadId: threadIdForSend,

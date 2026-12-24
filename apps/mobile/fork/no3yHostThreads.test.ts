@@ -100,6 +100,7 @@ function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial
   return build(threads, options).items.map((item) => {
     switch (item.type) {
       case "no3y-host-header":
+        return "# projects";
       case "no3y-section-header":
         return `# ${item.section}`;
       case "no3y-host":
@@ -118,19 +119,15 @@ function hostRow(threads: ReadonlyArray<EnvironmentThreadShell>, id: string) {
   );
 }
 
-describe("Sprints and Coordinators sections", () => {
+describe("Projects section", () => {
   const petal = thread("petal", ["bot", "mascot:Heart"]);
   const sprint = thread("sprint", ["bot", "sprint"], { title: "no3y code" });
-  const coordinator = thread("coordinator", ["coordinator"], { title: "Café rollout" });
   const plain = thread("plain");
 
-  it("lists a sprint and a coordinator in their sections above the status groups, and nowhere else", () => {
-    const threads = [petal, sprint, coordinator, plain];
-    expect(layout(threads)).toEqual([
-      "# sprints",
+  it("lists a sprint in its section above the status groups, and nowhere else", () => {
+    expect(layout([petal, sprint, plain])).toEqual([
+      "# projects",
       "host sprint",
-      "# coordinators",
-      "host coordinator",
       "# idle",
       // A thread tagged `bot` alone (a Petal from before) is an ordinary thread, as on web.
       "petal",
@@ -138,31 +135,44 @@ describe("Sprints and Coordinators sections", () => {
     ]);
   });
 
-  it("orders each section oldest first, and folds a section", () => {
+  it("lists a thread that was a coordinator, and the threads it started, as ordinary threads", () => {
+    const old = (id: string, overrides: Partial<EnvironmentThreadShell> = {}) =>
+      thread(id, ["coordinator"], overrides);
+    const threads = [
+      old("asking", needsYou),
+      old("plain-old"),
+      old("snoozed", { snoozedUntil: "2026-11-29T18:00:00.000Z" }),
+      old("settled", { settledOverride: "settled", settledAt: "2026-11-29T11:00:00.000Z" }),
+      thread("launched", [], working),
+      // Its delegated tasks are subagents, reached from the thread itself.
+      delegated("task", "plain-old", needsYou),
+    ];
+    expect(layout(threads)).toEqual([
+      "# input",
+      "asking",
+      "# working",
+      "launched",
+      "# idle",
+      "plain-old",
+      "# snoozed",
+      "snoozed",
+      "# settled",
+      "settled",
+    ]);
+  });
+
+  it("orders projects oldest first, and folds the section", () => {
     const newer = thread("newer", ["bot", "sprint"], { createdAt: "2026-11-29T11:00:00.000Z" });
     const archived = thread("archived", ["bot", "sprint"], { archivedAt: NOW });
-    expect(layout([newer, archived, sprint])).toEqual(["# sprints", "host sprint", "host newer"]);
+    expect(layout([newer, archived, sprint])).toEqual(["# projects", "host sprint", "host newer"]);
     expect(layout([newer, sprint], { collapsedSections: new Set(["sprints"]) })).toEqual([
-      "# sprints",
+      "# projects",
     ]);
   });
 
-  it("keeps a snoozed or settled coordinator on its shelf, where it can be woken", () => {
-    const snoozed = thread("snoozed", ["coordinator"], {
-      snoozedUntil: "2026-11-29T18:00:00.000Z",
-    });
-    const settled = thread("settled", ["coordinator"], {
-      settledOverride: "settled",
-      settledAt: "2026-11-29T11:00:00.000Z",
-    });
-    expect(layout([snoozed, settled])).toEqual(["# snoozed", "snoozed", "# settled", "settled"]);
-  });
-
-  it("searches hosts as it searches threads: folded accents, and the jump to a message", () => {
-    expect(layout([coordinator, plain], { searchQuery: "cafe" })).toEqual([
-      "# coordinators",
-      "host coordinator",
-    ]);
+  it("searches projects as it searches threads: folded accents, and the jump to a message", () => {
+    const cafe = thread("cafe", ["bot", "sprint"], { title: "Café rollout" });
+    expect(layout([cafe, plain], { searchQuery: "cafe" })).toEqual(["# projects", "host cafe"]);
     const matchKey = threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id });
     const found = build([sprint, plain], {
       searchQuery: "in a message",
@@ -172,14 +182,14 @@ describe("Sprints and Coordinators sections", () => {
     expect(found.contentOnlyThreadKeys.has(matchKey)).toBe(true);
     // A folded section stays folded while searching, so its chevron still works.
     expect(
-      layout([coordinator], { searchQuery: "cafe", collapsedSections: new Set(["coordinators"]) }),
-    ).toEqual(["# coordinators"]);
+      layout([cafe], { searchQuery: "cafe", collapsedSections: new Set(["sprints"]) }),
+    ).toEqual(["# projects"]);
   });
 
   it("follows the environment, project, chat and automation filters", () => {
     const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
     expect(layout([sprint, elsewhere], { environmentId: OTHER_ENV })).toEqual([
-      "# sprints",
+      "# projects",
       "host elsewhere",
     ]);
     expect(
@@ -187,9 +197,7 @@ describe("Sprints and Coordinators sections", () => {
         projectRefs: [{ environmentId: ENV, projectId: ProjectId.make("other") }],
       }),
     ).toEqual([]);
-    expect(layout([thread("chat", ["chat", "coordinator"])], { excludeChatThreads: true })).toEqual(
-      [],
-    );
+    expect(layout([thread("chat", ["chat"])], { excludeChatThreads: true })).toEqual([]);
     const scheduled = thread("scheduled", ["bot", "sprint"]);
     expect(
       layout([
@@ -201,12 +209,12 @@ describe("Sprints and Coordinators sections", () => {
     ).toEqual([]);
   });
 
-  it("follows the status filter by each host's own status, as Pinned does", () => {
-    const asking = thread("asking", ["coordinator"], needsYou);
-    expect(layout([coordinator, asking], { statusFilter: "input" })).toEqual([
-      "# coordinators",
+  it("follows the status filter by each project's own status, as Pinned does", () => {
+    const asking = thread("asking", ["bot", "sprint"], needsYou);
+    expect(layout([sprint, asking], { statusFilter: "input" })).toEqual([
+      "# projects",
       "host asking",
-      // The asking coordinator is not also listed under Needs input.
+      // The asking project is not also listed under Needs input.
     ]);
   });
 
@@ -233,19 +241,11 @@ describe("Sprints and Coordinators sections", () => {
     expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 2, working: 2, done: 1 });
   });
 
-  it("counts a coordinator's delegated children, and nothing for a host without any", () => {
-    const threads = [
-      coordinator,
-      sprint,
-      delegated("a", "coordinator", needsYou),
-      delegated("b", "coordinator", completed),
-      delegated("c", "coordinator", completed),
-    ];
-    expect(hostRow(threads, "coordinator")?.counts).toEqual({ input: 1, working: 0, done: 2 });
-    expect(hostRow(threads, "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
+  it("counts nothing for a project without children", () => {
+    expect(hostRow([sprint, plain], "sprint")?.counts).toEqual({ input: 0, working: 0, done: 0 });
   });
 
-  it("previews three project threads including unread results, keeping coordinator PRs separate", () => {
+  it("previews three project threads including unread results", () => {
     const pr = (number: number, snapshot: object) =>
       ({
         pullRequests: [
@@ -289,19 +289,5 @@ describe("Sprints and Coordinators sections", () => {
     ]);
     expect(branches([sprint, runs, finished])).toEqual([["runs", "finished"], 0]);
     expect(branches([sprint, finished])).toEqual([["finished"], 0]);
-
-    const row = hostRow(
-      [
-        coordinator,
-        delegated("failing", "coordinator", { ...working, ...pr(8, { checksState: "failing" }) }),
-        delegated("ready", "coordinator", { ...completed, ...ready }),
-        delegated("runs", "coordinator", working),
-      ],
-      "coordinator",
-    );
-    expect(row?.tree.branches).toHaveLength(2);
-    expect(row?.tree.more).toBe(1);
-    expect([row?.pullRequest?.number, row?.morePullRequests]).toEqual([8, 1]);
-    expect(hostRow([sprint, failing], "sprint")?.pullRequest).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("shows a sprint or coordinator only launches that started, under the working line until their turn ends", () => {
+  it("shows a sprint only launches that started, under the working line until their turn ends", () => {
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
       "forkLaunchesOnlyStarted: forkThreadHost !== null,",
     );
@@ -63,7 +63,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("draws a work report's notice as the reporting thread's row", () => {
     const row = readSibling("../components/chat/TimelineWorkEntryRow.tsx");
-    expect(row).toContain("forkReportOfWorkEntry(props.workEntry, forkHost)");
+    expect(row).toContain("forkWorkReportOfWorkEntry(props.workEntry)");
     expect(row).toContain("<ForkWorkReportRow");
   });
 
@@ -147,7 +147,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const rows = readSibling("../custom/threadLaunchCards/ForkThreadLaunchCards.tsx");
     expect(rows).toContain("<ForkThreadRequestCard");
     expect(rows).toContain("<host.AnsweredRequest");
-    // Only a host answers inline (a sprint's or a coordinator's timeline).
+    // Only a host answers inline (a sprint's timeline).
     expect(rows).toContain("{host === null ? (\n        threadRow");
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
       "<ForkThreadHostProvider host={forkThreadHost}>",
@@ -156,7 +156,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "(options.keepRequestReports && isRequestReport(fact))",
     );
     expect(readSibling("../components/chat/MessagesTimeline.tsx")).toContain(
-      "forkHost: forkThreadHost,",
+      "forkHosted: forkThreadHost !== null,",
     );
   });
 

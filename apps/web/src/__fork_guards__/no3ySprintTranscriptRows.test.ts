@@ -2,8 +2,7 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#no3y-sprint-transcript-rows`.
  *
- * Pins where the iPhone's sprint and coordinator transcripts draw their thread rows, which an
- * upstream sync of the feed could silently drop: only a host places them, a reply draws its rows
+ * Pins where the iPhone's sprint transcripts draw their thread rows, which an upstream sync of the feed could silently drop: only a host places them, a reply draws its rows
  * above its actions, and standing rows render as their own feed entry.
  */
 
@@ -18,20 +17,18 @@ const feed = read("../../../mobile/src/features/threads/ThreadFeed.tsx");
 const pending = read("../../../mobile/src/features/threads/pending-thread-feed.ts");
 
 describe("no3y-sprint-transcript-rows", () => {
-  it("places thread rows only in a sprint's or coordinator's feed", () => {
-    expect(feed).toMatch(/const threadHost = useNo3yHostKind\(/u);
-    expect(feed).toMatch(/threadHost === null\s*\?\s*no3yPresentedFeed\s*:\s*placeThreadRows\(/u);
+  it("places thread rows only in a sprint's feed", () => {
+    expect(feed).toMatch(/const threadHost = useIsNo3yThreadHost\(/u);
+    expect(feed).toMatch(/threadHost\s*\?\s*placeThreadRows\([\s\S]{0,200}?:\s*no3yPresentedFeed/u);
   });
 
   it("folds a host's feed without its launches and reports, which the placer still reads", () => {
-    expect(feed).toContain("...(no3yHost ? { workGroup: NO3Y_WORK_GROUP[no3yHost] } : {}),");
+    expect(feed).toContain("...(no3yHost ? { workGroup: no3yWorkGroup } : {}),");
     expect(feed).toMatch(/placeThreadRows\(\s*no3yPresentedFeed,\s*no3yHostFeed,/u);
   });
 
   it("holds a host's thread family for as long as its feed is mounted", () => {
-    expect(feed).toContain(
-      "useNo3yHostFamily(props.environmentId, props.threadId, threadHost !== null);",
-    );
+    expect(feed).toContain("useNo3yHostFamily(props.environmentId, props.threadId, threadHost);");
   });
 
   it("draws a reply's rows before its actions, and standing rows on their own", () => {

@@ -3,7 +3,7 @@ import type { EditorId } from "@t3tools/contracts/editor";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { ProjectScript } from "@t3tools/contracts/project";
 
-import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
@@ -54,17 +54,11 @@ import {
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
 import { Menu, MenuPopup } from "../ui/menu";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { CoordinatorMemory } from "~/custom/coordinator/CoordinatorMemory";
-/* fork:end fork-coordinator-threads */
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
   "anchor" | "handle"
 > {
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  coordinator?: boolean;
-  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
   hiddenOrigin?: { origin: string; row: ReactNode } | undefined;
   /* fork:end fork-thread-origin-dismiss */
@@ -383,14 +377,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               {/* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */}
               {props.hiddenOrigin?.row}
               {/* fork:end fork-thread-origin-dismiss */}
-              {/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */}
-              {props.coordinator && (
-                <CoordinatorMemory
-                  key={scopedThreadKey(activeThreadRef)}
-                  threadRef={activeThreadRef}
-                />
-              )}
-              {/* fork:end fork-coordinator-threads */}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled.
                   `:not(:empty)` instead of `>*` makes WebKit restyle the page for each added icon. */}

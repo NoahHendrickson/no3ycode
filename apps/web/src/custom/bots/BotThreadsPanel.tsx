@@ -1,8 +1,8 @@
 /**
  * A Threads panel's parts — see `.fork/customizations.yaml#fork-bot-work-threads`: a stage column
  * between the conversation and the right panel, in the right panel's shell (a sheet where that is
- * one), listing the owner's work by status. A sprint's panel (sprints/SprintPanel) and a
- * coordinator's (coordinator/CoordinatorPanel) are built from its frame, list, search and controls.
+ * one), listing the owner's work by status. A sprint's panel (sprints/SprintPanel) is
+ * built from its frame, list, search and controls.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -431,8 +431,7 @@ export function useBotThreadsRow(
 
 /** A bot panel's thread row: its status mark, then the title and time over `detail`. With
     `arm`, an arm drops from the mark and turns into the detail's last line (a sprint card's
-    status line). The sprint and coordinator panels share it, so they keep one focus, current and
-    menu behaviour. */
+    status line). It keeps the focus, current and menu behaviour. */
 export function BotThreadsRowFrame(props: {
   readonly status: ComponentProps<typeof SidebarV2StatusMark>["status"];
   readonly seed: string;

@@ -28,7 +28,6 @@ import {
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { useNo3ySentChats } from "./no3yChatTagging";
-import type { No3yHostSectionKey } from "./no3yHostThreads";
 
 // Kept at module scope so navigating into a thread and back preserves 5-minute Completed holds.
 const mobileCompletedHolds = createSidebarV2CompletedHoldTracker();
@@ -101,7 +100,7 @@ export function useNo3yStatusGroupedList(input: {
     () => new Set(),
   );
 
-  const toggleSection = (section: SidebarV2StatusHeaderKey | No3yHostSectionKey) => {
+  const toggleSection = (section: SidebarV2StatusHeaderKey | "sprints") => {
     if (section === "snoozed") {
       input.toggleSnoozedShelf();
       return;

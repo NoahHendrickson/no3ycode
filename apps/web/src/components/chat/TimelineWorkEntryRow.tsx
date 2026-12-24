@@ -100,11 +100,8 @@ import { ForkSubagentNotice } from "~/custom/ForkSubagentGroup";
 /* fork:end fork-subagent-spawn-card */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkWorkReportRow } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
-import { forkReportOfWorkEntry } from "~/custom/forkWorkReports";
+import { forkWorkReportOfWorkEntry } from "~/custom/forkWorkReports";
 /* fork:end fork-thread-launch-cards */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
-/* fork:end fork-coordinator-threads */
 
 const NO_TARGET = Atom.make(null);
 
@@ -364,12 +361,8 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     A delegated child's question is its card where the host answers inline (a coordinator). */
-  const forkHost = useForkThreadHost();
-  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
-  const forkReport = forkReportOfWorkEntry(props.workEntry, forkHost);
+  const forkReport = forkWorkReportOfWorkEntry(props.workEntry);
   if (forkReport !== null) {
     return <ForkWorkReportRow report={forkReport} fallback={<WorkEntryLogRow {...props} />} />;
   }

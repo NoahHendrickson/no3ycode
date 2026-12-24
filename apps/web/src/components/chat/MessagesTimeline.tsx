@@ -207,9 +207,6 @@ import { SprintEmptyConversationOr } from "~/custom/sprints/SprintEmptyConversat
 /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
 import { useIsBotThread } from "~/custom/bots/useIsBotThread";
 /* fork:end fork-bots */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useIsCoordinatorThread } from "~/custom/coordinator/useIsCoordinatorThread";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import { ForkThreadRowList } from "~/custom/threadLaunchCards/ForkThreadLaunchCards";
 import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
@@ -652,9 +649,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots */
   const forkIsBotThread = useIsBotThread(citationThreadRef);
   /* fork:end fork-bots */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const forkIsCoordinator = useIsCoordinatorThread(citationThreadRef);
-  /* fork:end fork-coordinator-threads */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
   const forkThreadHost = useForkThreadHost();
   /* fork:end fork-thread-launch-cards */
@@ -853,18 +847,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
     revealedMessageId,
     /* fork:begin fork-bots — see .fork/customizations.yaml#fork-bots
        Find searches every run, so quiet wakes show while it is open. */
-    forkQuietWakes: findActive
-      ? null
-      : forkIsBotThread
-        ? "bot"
-        : /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-          forkIsCoordinator
-          ? "coordinator"
-          : /* fork:end fork-coordinator-threads */ null,
+    forkQuietWakes: !findActive && forkIsBotThread,
     /* fork:end fork-bots */
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-       A host (a sprint, a coordinator) keeps its threads' question cards in a quiet wake. */
-    forkHost: forkThreadHost,
+       A host (a sprint) keeps its threads' question cards in a quiet wake. */
+    forkHosted: forkThreadHost !== null,
     /* fork:end fork-thread-launch-cards */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
        Find matches reply text, so it shows the replies, as it swaps Zen for hideAll. */

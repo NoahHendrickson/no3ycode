@@ -129,14 +129,6 @@ import {
   stoppedDelegatedTasksNote,
   stoppedPullRequestWatchesNote,
 } from "./RestartBackgroundNote.ts";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import {
-  FORK_COORDINATOR_RULE,
-  coordinatorMemoryPath,
-  isForkCoordinatorThread,
-} from "@t3tools/shared/forkBotTags";
-import { ManagedProjectFolders } from "../project/ManagedProjectFolders.ts";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
 import { withForkNextStepsNote } from "./forkNextStepsNote.ts";
 /* fork:end fork-next-steps */
@@ -508,34 +500,6 @@ export const layer: Layer.Layer<
     const fileSystem = yield* FileSystem.FileSystem;
     const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
     const path = yield* Path.Path;
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    const managedFolders = yield* Effect.serviceOption(ManagedProjectFolders);
-    const coordinatorContext = Effect.fnUntraced(function* (
-      thread: OrchestrationV2ThreadProjection["thread"],
-    ) {
-      if (!isForkCoordinatorThread(thread)) return "";
-      const root = Option.isSome(managedFolders)
-        ? yield* managedFolders.value.scratchRoot
-        : Option.none<string>();
-      const role = `New coordinator default: ${FORK_COORDINATOR_RULE}`;
-      if (Option.isNone(root)) return role;
-      const file = path.join(root.value, coordinatorMemoryPath(thread.id));
-      const stat = yield* Effect.result(fileSystem.stat(file));
-      if (stat._tag === "Failure" && stat.failure.reason._tag !== "NotFound") {
-        return `${role} Coordinator memory is unavailable. Do not overwrite it.`;
-      }
-      const saved = stat._tag === "Success" && stat.success.size > 0;
-      if (thread.runtimeMode !== "full-access") {
-        return saved
-          ? `${role} Coordinator memory at "${file}" is read-only. Use it only if already accessible without approval. Do not request access.`
-          : `${role} No coordinator note saved. Ignore old versions. Leave memory edits to the user.`;
-      }
-      const memory = saved
-        ? "Read this note before working. It replaces earlier versions."
-        : "No note saved. Ignore old versions. Create only when needed.";
-      return `${role} Coordinator memory at "${file}". ${memory} Keep only current, explicit standing preferences and decisions. Never save secrets, approvals or progress.`;
-    });
-    /* fork:end fork-coordinator-threads */
     const projects = yield* ProjectStore.ProjectStoreV2;
     const setupScripts = yield* ProjectSetupScriptRunner.ProjectSetupScriptRunner;
     // Optional so the orchestration core keeps running without the provider registry in tests.
@@ -3472,16 +3436,7 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [
-            delivery.context,
-            sideChatContext,
-            turnContext,
-            /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-            slashCommand || compact || turnInput.resume
-              ? ""
-              : yield* coordinatorContext(projection.thread),
-            /* fork:end fork-coordinator-threads */
-          ]
+          const context = [delivery.context, sideChatContext, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

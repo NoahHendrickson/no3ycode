@@ -9,6 +9,7 @@ import { useConnectLinkedEnvironment } from "./linkedThreadView";
 const pairing = vi.hoisted(() => ({
   navigate: vi.fn(),
   finish: vi.fn(),
+  readEnvironment: vi.fn(),
 }));
 
 vi.mock("@effect/atom-react", () => ({
@@ -42,15 +43,37 @@ vi.mock("./use-atom-command", () => ({
     });
   },
 }));
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-vi.mock("./environments", () => ({ readEnvironment: () => null }));
-/* fork:end fork-coordinator-threads */
+vi.mock("./environments", () => ({ readEnvironment: pairing.readEnvironment }));
 vi.mock("./query", () => ({}));
 vi.mock("../lib/sideChatPane", () => ({}));
 
 const ref = scopeThreadRef(EnvironmentId.make("env-1"), ThreadId.make("thread-A"));
 
 describe("useConnectLinkedEnvironment", () => {
+  it("opens the thread without pairing when this client is already connected there", async () => {
+    const surface = linkedThreadSurface({
+      viaEnvironmentId: ref.environmentId,
+      environmentId: EnvironmentId.make("env-2"),
+      threadId: ThreadId.make("remote"),
+      label: "Remote",
+      title: null,
+    });
+    useRightPanelStore.setState({ byThreadKey: {}, threadPanelVisibilityByThreadKey: {} });
+    useRightPanelStore.getState().openLinkedThread(ref, surface);
+    pairing.navigate.mockClear();
+    pairing.finish.mockClear();
+    pairing.readEnvironment.mockReturnValueOnce({ connection: { phase: "connected" } });
+
+    const result = await useConnectLinkedEnvironment(ref, surface).connect();
+
+    expect(result).toEqual({ type: "connected" });
+    expect(pairing.finish).not.toHaveBeenCalled();
+    expect(pairing.navigate).toHaveBeenCalledOnce();
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).surfaces,
+    ).toEqual([]);
+  });
+
   it.each([
     {
       choice: "switches tabs",

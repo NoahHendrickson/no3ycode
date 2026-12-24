@@ -30,7 +30,7 @@ describe("no3y-projects-grid", () => {
   it("offers Show as grid on the Projects header's long press", () => {
     const header = read("fork/No3yHostSections.tsx");
     expect(header).toContain('title: "Show as grid"');
-    expect(header).toContain('if (props.section === "sprints") return <ProjectsSectionLabel');
+    expect(header).toContain("useNo3yProjectsGrid()");
   });
 
   it("keeps the choice in device preferences", () => {

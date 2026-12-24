@@ -91,7 +91,7 @@ export function SidebarV2MarkReadMenuItem(props: {
   );
 }
 
-/** For the Projects and Coordinators headers: their cards and every thread under them, those the
+/** For the Projects header: their cards and every thread under them, those the
     shell leaves out included while the header is `engaged`. */
 export function SidebarV2HostsMarkRead(props: {
   readonly hosts: ReadonlyArray<EnvironmentThreadShell>;

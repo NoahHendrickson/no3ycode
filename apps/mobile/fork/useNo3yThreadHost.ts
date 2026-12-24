@@ -1,7 +1,7 @@
 /**
  * Whether the open thread hosts a Threads sheet, its badge and its saved section folds — see
  * `.fork/customizations.yaml#no3y-sprint-threads-sheet`. Primitive atoms, so the thread bar
- * re-renders only when the kind or the count changes, not on every shell update.
+ * re-renders only when either answer or the count changes, not on every shell update.
  */
 import { useAtomValue } from "@effect/atom-react";
 import { isHostChild, type HostChildGroupKey } from "@t3tools/client-runtime/fork-bot-work-roster";
@@ -21,13 +21,10 @@ import {
   hostSectionFolded,
   toggleHostSection,
   countNo3yHostNeedsYou,
-  no3yHostKind,
-  type No3yHostKind,
+  isNo3yThreadHost,
 } from "./no3yHostSheet";
 
-const NO_HOST_ATOM = Atom.make<No3yHostKind | null>(null).pipe(
-  Atom.withLabel("no3y-thread-host:none"),
-);
+const NO_HOST_ATOM = Atom.make(false).pipe(Atom.withLabel("no3y-thread-host:none"));
 const NO_COUNT_ATOM = Atom.make(0).pipe(Atom.withLabel("no3y-thread-host-needs-you:none"));
 
 function refOf(key: string) {
@@ -35,10 +32,10 @@ function refOf(key: string) {
   return { environmentId: EnvironmentId.make(environmentId), threadId: ThreadId.make(threadId) };
 }
 
-const hostKindAtom = Atom.family((key: string) =>
+const isHostAtom = Atom.family((key: string) =>
   Atom.make((get) => {
     const shell = get(environmentThreadShells.threadShellAtom(refOf(key)));
-    return shell === null ? null : no3yHostKind(shell);
+    return shell !== null && isNo3yThreadHost(shell);
   }).pipe(Atom.withLabel(`no3y-thread-host:${key}`)),
 );
 
@@ -68,22 +65,22 @@ export function useNo3yHostChildren(ref: {
   return useAtomValue(hostChildrenAtom(JSON.stringify([ref.environmentId, ref.threadId])));
 }
 
-/** Whether the thread is a sprint or a coordinator, without following its live shell's ticks. */
-export function useNo3yHostKind(ref: {
+/** Whether the thread is a project, without following its live shell's ticks. */
+export function useIsNo3yThreadHost(ref: {
   readonly environmentId: string;
   readonly threadId: string;
-}): No3yHostKind | null {
-  return useAtomValue(hostKindAtom(JSON.stringify([ref.environmentId, ref.threadId])));
+}): boolean {
+  return useAtomValue(isHostAtom(JSON.stringify([ref.environmentId, ref.threadId])));
 }
 
-/** The thread's host kind and how many of its children need the owner; null for other threads. */
+/** How many of a project's children need the owner; null for other threads. */
 export function useNo3yThreadHost(
   ref: { readonly environmentId: string; readonly threadId: string } | undefined,
-): { readonly kind: No3yHostKind; readonly needsYou: number } | null {
+): { readonly needsYou: number } | null {
   const key = ref === undefined ? null : JSON.stringify([ref.environmentId, ref.threadId]);
-  const kind = useAtomValue(key === null ? NO_HOST_ATOM : hostKindAtom(key));
-  const needsYou = useAtomValue(kind === null || key === null ? NO_COUNT_ATOM : needsYouAtom(key));
-  return kind === null ? null : { kind, needsYou };
+  const isHost = useAtomValue(key === null ? NO_HOST_ATOM : isHostAtom(key));
+  const needsYou = useAtomValue(!isHost || key === null ? NO_COUNT_ATOM : needsYouAtom(key));
+  return isHost ? { needsYou } : null;
 }
 
 /** Keeps a host's thread family in the shell rows while `held`: the shell leaves out its older

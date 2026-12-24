@@ -69,7 +69,7 @@ const threadsByKey = new Map([
       environmentId,
       projectId,
       // oxlint-disable-next-line t3code/no-untranslated-copy -- test fixture data
-      title: "Sprint coordinator",
+      title: "Sprint lead",
       branch: "sprint-main",
       worktreePath: null,
       deletedAt: null,

@@ -5405,23 +5405,13 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
           },
         })
         .pipe(Effect.flip);
+      // A thread that was a coordinator keeps the tag, which now says nothing about it.
       yield* orchestrator.dispatch({
         type: "thread.tag.set",
         threadId,
-        commandId: CommandId.make("coordinate"),
+        commandId: CommandId.make("old-coordinator-tag"),
         tag: "coordinator",
         tagged: true,
-      });
-      yield* orchestrator
-        .dispatch({ ...move, commandId: CommandId.make("conflicting-role") })
-        .pipe(Effect.flip);
-      assert.equal((yield* shellOf(threadId))?.worktreePath, folder);
-      yield* orchestrator.dispatch({
-        type: "thread.tag.set",
-        threadId,
-        commandId: CommandId.make("stop-coordinate"),
-        tag: "coordinator",
-        tagged: false,
       });
       yield* orchestrator.dispatch({
         type: "thread.settle",
@@ -5430,7 +5420,7 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
       });
       yield* orchestrator.dispatch({ ...move, commandId: CommandId.make("convert-sprint") });
       const lead = yield* shellOf(threadId);
-      assert.deepEqual(lead?.tags, ["sprint", "bot"]);
+      assert.deepEqual(lead?.tags, ["coordinator", "sprint", "bot"]);
       assert.isNull(lead?.settledOverride);
       assert.equal(lead?.title, "Planning");
       assert.equal(lead?.worktreePath, cwd);

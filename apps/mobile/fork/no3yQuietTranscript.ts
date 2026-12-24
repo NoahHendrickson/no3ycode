@@ -1,5 +1,5 @@
 /**
- * What a sprint's or coordinator's phone transcript leaves out — see
+ * What a sprint's phone transcript leaves out — see
  * `.fork/customizations.yaml#fork-quiet-transcript`: its quiet wakes and automatic compactions,
  * by the rules the Mac uses (client-runtime forkQuietTranscript), dropped before the feed folds.
  */
@@ -20,7 +20,6 @@ import {
   type ThreadFeedActivity,
   type ThreadFeedEntry,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import type { No3yHostKind } from "./no3yHostSheet";
 
 /** One feed entry, or one activity of a work group: a group can hold several launches. */
 interface Unit {
@@ -77,7 +76,6 @@ export interface No3yQuietFeed {
  */
 export function no3yQuietFeed(
   feed: ReadonlyArray<ThreadFeedEntry>,
-  host: No3yHostKind,
   run: { readonly unsettledRunId: RunId | null; readonly failedRunId: RunId | null },
   revealedMessageId: string | null,
 ): No3yQuietFeed {
@@ -92,7 +90,7 @@ export function no3yQuietFeed(
       runId !== null && runId !== run.unsettledRunId && !unfinished.has(runId),
     );
   };
-  const wakes = forkQuietWakes(units, readWake, host === "sprint" ? "bot" : "coordinator", {
+  const wakes = forkQuietWakes(units, readWake, {
     revealedMessageId,
     keepRequestReports: true,
   });

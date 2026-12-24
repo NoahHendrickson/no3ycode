@@ -342,10 +342,6 @@ import { isUnassignedDraft } from "~/custom/newAgentDraft";
 /* fork:begin fork-touch-affordances — see .fork/customizations.yaml#fork-touch-affordances */
 import { ForkReturnGlyph } from "~/custom/ForkReturnGlyph";
 /* fork:end fork-touch-affordances */
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useCoordinatorComposer } from "~/custom/coordinator/coordinatorDraft";
-import { CoordinatorDraftToggle } from "~/custom/coordinator/CoordinatorDraftToggle";
-/* fork:end fork-coordinator-threads */
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { shouldUseCompactComposerModelSlot } from "../../custom/composerModelSlotCompact";
 import { ComposerPromptRow, ComposerShell } from "../../custom/ComposerShell";
@@ -1703,16 +1699,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerPreviewAnnotations.length === 0 &&
     composerReviewComments.length === 0;
   const linkedEnvironments = useLinkedEnvironments(environmentId);
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-  const forkCoordinator = useCoordinatorComposer({
-    draft:
-      routeKind === "draft" && draftId !== null
-        ? { draftId, threadId: routeThreadRef.threadId }
-        : null,
-    threadRef: routeKind === "server" ? routeThreadRef : null,
-    canOperate: canOperateThread,
-  });
-  /* fork:end fork-coordinator-threads */
   const {
     items: composerMenuItems,
     isLoading: isComposerMenuLoading,
@@ -1731,9 +1717,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     forkAvailable: props.onForkLatest !== undefined,
     secretAvailable: canStorePastedSecrets && !requiresSelections,
     freshSessionAvailable: props.onFreshSession !== undefined,
-    /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-    coordinateAvailable: forkCoordinator.commandAvailable,
-    /* fork:end fork-coordinator-threads */
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
     selectedProvider,
@@ -2891,18 +2874,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         else if (clearCommand()) props.onFreshSession?.();
         return;
       }
-      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-      if (item.command === "coordinate") {
-        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
-          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
-        });
-        if (applied) {
-          setComposerHighlightedItemId(null);
-          forkCoordinator.runCommand();
-        }
-        return;
-      }
-      /* fork:end fork-coordinator-threads */
       if (item.command === "side" || item.command === "btw") {
         if (props.sideChatDisabledReason) return;
         const applied = applyPromptReplacement(
@@ -5458,18 +5429,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? [alternateSendShortcutLabel, "↵↵"].filter(Boolean).join(" / ")
       : alternateSendShortcutLabel;
   /* fork:end fork-double-enter-steer */
-  /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads
-     A new-thread draft's Coordinator toggle, beside attach; not on the collapsed phone pill. */
-  const forkCoordinatorToggle =
-    forkCoordinator.toggle !== null && !isComposerCollapsedMobile ? (
-      <CoordinatorDraftToggle
-        on={forkCoordinator.toggle.on}
-        onChange={forkCoordinator.toggle.setOn}
-        // A local flag: a draft with no project yet has no operate scope to wait for.
-        disabled={isSendBusy}
-      />
-    ) : null;
-  /* fork:end fork-coordinator-threads */
   const composerPrimaryActionSlot = (
     <div
       data-chat-composer-actions="right"
@@ -5952,18 +5911,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   ) : null}
                   {/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */}
                   <ComposerPromptRow
-                    leadingAction={
-                      /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-                      forkCoordinatorToggle === null ? (
-                        composerAttachAction
-                      ) : (
-                        <>
-                          {composerAttachAction}
-                          {forkCoordinatorToggle}
-                        </>
-                      )
-                      /* fork:end fork-coordinator-threads */
-                    }
+                    leadingAction={composerAttachAction}
                     action={composerPrimaryActionSlot}
                     approvalPending={activePendingApproval !== null}
                     mobilePendingActionsVisible={showMobilePendingAnswerActions}

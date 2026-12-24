@@ -43,7 +43,7 @@ export function startSidebarThreadInProject(projectKey: string): boolean {
 }
 
 /** The sidebar's own row actions, each with its toasts, for thread rows drawn outside it (a
-    sprint's or coordinator's thread cards; fork-sprints). Settle and snooze stay on the thread. */
+    sprint's thread cards; fork-sprints). Settle and snooze stay on the thread. */
 export interface SidebarThreadActions {
   readonly openSprintChild: (threadRef: ScopedThreadRef) => void;
   readonly pin: (threadRef: ScopedThreadRef) => void;

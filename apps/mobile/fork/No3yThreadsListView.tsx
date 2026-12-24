@@ -75,8 +75,7 @@ import {
 } from "./mobileStatusGrouping";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
-import { no3yHostKind, no3yHostThreadsRoute } from "./no3yHostSheet";
-import { No3yHostRow, No3yHostSectionHeader } from "./No3yHostSections";
+import { No3yHostRow, No3yProjectsSectionHeader } from "./No3yHostSections";
 /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
 import { No3yProjectsGridRow } from "./No3yProjectsGrid";
 import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
@@ -367,12 +366,11 @@ export function No3yThreadsListView(props: {
     }
     if (item.type === "no3y-host-header") {
       return (
-        <No3yHostSectionHeader
-          section={item.section}
+        <No3yProjectsSectionHeader
           count={item.count}
           isFirst={item.isFirst}
           collapsed={item.collapsed}
-          onToggle={toggleSection}
+          onToggle={() => toggleSection("sprints")}
         />
       );
     }
@@ -408,11 +406,6 @@ export function No3yThreadsListView(props: {
           }
           resolveProviderInstance={resolveProviderInstance}
           providersByEnvironmentId={props.providersByEnvironmentId}
-          project={
-            props.projectByKey.get(
-              scopedProjectKey(item.thread.environmentId, item.thread.projectId),
-            ) ?? null
-          }
           treeCollapsed={
             hostTrees.loaded
               ? hostTrees.collapsed.includes(
@@ -428,17 +421,13 @@ export function No3yThreadsListView(props: {
           searchQuery={props.searchMatchedQuery}
           onOpen={selectThread}
           onOpenThreads={(host) => {
-            const kind = no3yHostKind(host);
-            if (!kind) return;
             navigation.dispatch(
-              StackActions.push(no3yHostThreadsRoute(kind), {
+              StackActions.push("No3yProjectThreads", {
                 environmentId: String(host.environmentId),
                 threadId: String(host.id),
               }),
             );
           }}
-          settlementSupported={props.settlementEnvironmentIds.has(item.thread.environmentId)}
-          onSettle={props.onSettleThread}
           onToggleTree={(host) => hostTrees.toggle(scopedThreadKey(host.environmentId, host.id))}
           onRename={props.onRenameThread}
           onArchive={props.onArchiveThread}

@@ -24,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A sprint's or a coordinator's Threads panel search bar, over its list: the search, always open
+/** A sprint's Threads panel search bar, over its list: the search, always open
     across the panel's width, then the filter menu (status groups, and projects when there is a
     choice) and sort. They act on the panel's view, held here as the panel holds it. */
 export const SearchBar: Story = {

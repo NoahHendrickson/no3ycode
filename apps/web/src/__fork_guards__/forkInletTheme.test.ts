@@ -415,7 +415,7 @@ describe("fork guard: fork-inlet-theme", () => {
     for (const suffix of ['[data-align="end"]::after', '[data-side="left"]::after']) {
       expect(hoverCardAfter(suffix), suffix).not.toMatch(/gradient|scale/u);
     }
-    // The Threads header's icon menus, and the Sprints/Coordinators gear, hang from their
+    // The Threads header's icon menus, and the Sprints gear, hang from their
     // buttons the same way.
     const chrome = readSibling("../custom/SidebarV2ChromeRows.tsx");
     expect(chrome.match(/data-fork-tab-trigger=""/gu)).toHaveLength(3);

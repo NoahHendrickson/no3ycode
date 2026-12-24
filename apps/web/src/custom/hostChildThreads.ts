@@ -1,5 +1,5 @@
 /**
- * The child threads of a project or coordinator that the shell leaves out (finished subagents,
+ * The child threads of a project that the shell leaves out (finished subagents,
  * older settled threads) — see `.fork/customizations.yaml#sidebar-section-mark-read`. Read without
  * mounting the family, which would re-render every list of threads.
  */

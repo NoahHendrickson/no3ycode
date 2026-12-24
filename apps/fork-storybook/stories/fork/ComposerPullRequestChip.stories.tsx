@@ -79,7 +79,7 @@ export const Checks: Story = {
   ),
 };
 
-/** The row variant a sprint's or coordinator's panel row wears (PullRequestRowChip, Basic UI kit
+/** The row variant a sprint's panel row wears (PullRequestRowChip, Basic UI kit
     551:2943): 22px, deeper, its CI pill 3px in. Each state, and an open PR's checks. */
 export const RowVariant: Story = {
   parameters: { controls: { disable: true } },

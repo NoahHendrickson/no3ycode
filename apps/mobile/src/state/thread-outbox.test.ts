@@ -582,6 +582,13 @@ describe("thread outbox", () => {
     expect(decodeQueuedThreadMessage(encodeQueuedThreadMessage(creationMessage))).toEqual(
       creationMessage,
     );
+    // fork: a task an older build queued as a coordinator's is sent as an ordinary one.
+    expect(
+      decodeQueuedThreadMessage({
+        ...(encodeQueuedThreadMessage(creationMessage) as object),
+        coordinator: true,
+      }),
+    ).toEqual(creationMessage);
     expect(isQueuedThreadCreationSendable(creationMessage)).toBe(true);
     expect(
       isQueuedThreadCreationSendable({
