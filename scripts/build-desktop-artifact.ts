@@ -1133,8 +1133,9 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 // Loose files slow NSIS installs. Web assets over LARGE_ASSET_BYTES count toward this too.
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 90;
 // fork:begin fork-desktop-release — see .fork/customizations.yaml#fork-desktop-release
-// One entry per server chunk loaded at startup; a runaway generator still trips this.
-export const WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT = 128;
+// One entry per server chunk loaded at startup. Each on-demand import upstream adds splits shared
+// code into more chunks, so the count grows with syncs. A runaway generator still trips this.
+export const WINDOWS_SERVER_COMPILE_CACHE_FILE_LIMIT = 512;
 // fork:end fork-desktop-release
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
