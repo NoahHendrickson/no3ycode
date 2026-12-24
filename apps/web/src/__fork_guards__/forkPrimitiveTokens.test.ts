@@ -24,8 +24,10 @@ const count = (text: string, needle: string) => text.split(needle).length - 1;
 
 describe("fork guard: fork-design-primitives", () => {
   it("rounds popups and their rows from the menu tokens", () => {
-    expect(count(read("menu.tsx"), POPUP)).toBe(1);
-    expect(count(read("menu.tsx"), ROW)).toBe(4);
+    // The menu's popup and row strings are shared with the in-page context menu.
+    const menu = read("menu.tsx") + read("../../custom/menuClassNames.ts");
+    expect(count(menu, POPUP)).toBe(1);
+    expect(count(menu, ROW)).toBe(4);
     expect(count(read("select.tsx"), POPUP)).toBe(2);
     expect(count(read("select.tsx"), ROW)).toBe(1);
     expect(count(read("combobox.tsx"), POPUP)).toBe(1);

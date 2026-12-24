@@ -4972,6 +4972,8 @@
     so it shares the row label's baseline.
   tier: 1
   files:
+    - apps/web/src/custom/contextMenuIcons.tsx
+    - apps/web/src/custom/menuClassNames.ts
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
     - apps/web/src/components/ChatView.tsx
@@ -4999,10 +5001,14 @@
     - apps/web/src/components/chat/TraitsPicker.tsx
     # Draws the "Start from origin" footer hairline as a border-t.
     - apps/web/src/components/BranchToolbarBranchSelector.tsx
-    # The web build's context menu: its separators run edge to edge (fenced inline style).
+    # The in-page context menu (every right-click menu in browsers and the Mac app) is drawn as a
+    # dropdown menu: its class strings (custom/menuClassNames) and slots, the app's icons (custom/contextMenuIcons),
+    # MenuSubPopup's offsets and edge-to-edge separators, with none of upstream's inline styles.
+    # It is solid (data-fork-solid-popup; owner, 2026-12-24).
     - apps/web/src/contextMenuFallback.ts
   verify:
     - apps/web/src/__fork_guards__/forkPopupSurface.test.ts
+    - apps/web/src/__fork_guards__/forkContextMenuStyle.browser.test.tsx
 
 - id: fork-glass-floor-color
   intent: >
