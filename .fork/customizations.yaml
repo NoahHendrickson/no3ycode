@@ -6079,7 +6079,7 @@
     A thread with no host draws a report as the thread's row alone, and its quiet wake goes whole.
     The card, open or answered, comes after everything its wake says (owner, 2026-12-06: the
     question "was sent before the screenshots, it should have been the opposite order";
-    placeRequestCardsAfterReplies), so what it asks about reads first. While the wake works it
+    placeRowsAtRunEnds), so what it asks about reads first. While the wake works it
     sits above the status line, and a quiet wake leaves it alone in place. A reply landing above
     the card must not move it under the owner's hand, so while they point at an open card or type
     in it (forkAnsweringHold) the list holds its row, the "needs you" card keeps its lines and

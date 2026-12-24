@@ -117,8 +117,10 @@ import {
   splitLiveLaunches,
   type ForkThreadRow,
   forkThreadRowListsEqual,
-  placeRequestCardsAfterReplies,
+  liveLaunchRunId,
+  placeRowsAtRunEnds,
   placeThreadRowsUnderReplies,
+  runsStoppedAtWork,
 } from "~/custom/threadLaunchCards/threadLaunch.logic";
 import type { ForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
 /* fork:end fork-thread-launch-cards */
@@ -2190,17 +2192,15 @@ export function deriveMessagesTimelineRows(
      can carry them; a turn that ended without one keeps them there until it settles. */
   const forkHost = input.forkHost ?? null;
   const forkHosted = forkHost !== null;
-  const forkUnsettledRunId = input.isWorking
-    ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
-    : null;
-  const forkReplyLanded =
-    forkAnsweringRunId(input) === null &&
-    forkRowEntries.some(
-      (entry) => entry.kind === "message" && timelineEntryRunId(entry) === forkUnsettledRunId,
-    );
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
     forkRowEntries,
-    forkReplyLanded ? null : forkUnsettledRunId,
+    liveLaunchRunId(
+      input.isWorking
+        ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
+        : null,
+      input.latestRun?.turnEnded === true,
+      forkRowEntries,
+    ),
   );
   const forkLaunched = forkLaunchedThreads(forkRowEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
@@ -3232,15 +3232,16 @@ export function deriveMessagesTimelineRows(
 
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      Upstream: the same rows without the two placing calls around them. */
-  const result = placeRequestCardsAfterReplies(
+  const result = placeRowsAtRunEnds(
     placeThreadRowsUnderReplies(
       attachTrailingToolGroupsToAssistant(
         attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
       ),
       forkLaunched,
       forkQuietWakes.quietRunIds,
-      deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
-      withoutSupersededBlankReplies(input.timelineEntries),
+      unsettledRunId,
+      // From every entry: steps the user hides still count as work.
+      runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries)),
     ),
     forkHost,
     timelineEntries,

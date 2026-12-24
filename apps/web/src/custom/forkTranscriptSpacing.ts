@@ -121,7 +121,7 @@ function cardRoom(
 function gapsOf(above: Box | undefined, box: Box, below: Box | undefined): Gaps | null {
   const top = gapBetween(above, box);
   const cardAbove = box.mayDrawCard ? cardRoom(above, box) : 0;
-  // Its own turn's words all come above a card (placeRequestCardsAfterReplies).
+  // Its own turn's words all come above a card (placeRowsAtRunEnds).
   const nextTurn = below?.spacing === "reply" || below?.spacing === "other";
   const cardBelow = box.mayDrawCard
     ? cardRoom(box, below, nextTurn ? CARD_TO_NEXT_TURN_GAP : undefined)

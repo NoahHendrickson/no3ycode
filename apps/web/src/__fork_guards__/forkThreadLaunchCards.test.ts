@@ -96,9 +96,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
     // Finished reports join their wake's reply (a quiet wake's, the reply before) in the same pass,
     // above the reply's actions, never above its work log or under its actions.
-    expect(logic).toContain(
-      "const result = placeRequestCardsAfterReplies(\n    placeThreadRowsUnderReplies(",
-    );
+    expect(logic).toContain("const result = placeRowsAtRunEnds(\n    placeThreadRowsUnderReplies(");
     expect(logic).toContain("forkLaunched,");
     expect(readSibling("../components/chat/TimelineAssistantRows.tsx")).toContain(
       "<ForkThreadRowList listId={row.id} rows={row.forkThreadRows}",

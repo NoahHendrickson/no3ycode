@@ -54,16 +54,28 @@ export function forkLaunchedThreadIds(
 
 type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
 
-/** Takes the launches of the run still answering out of its steps, which then stay one group, as
-    one row for under the working line; the same entries when there are none. */
+/** The run whose launches wait under the working line: the one at work, and one whose turn ended
+    without a reply until it settles. */
+export function liveLaunchRunId(
+  unsettledRunId: RunId | null,
+  turnEnded: boolean,
+  entries: ReadonlyArray<TimelineEntry>,
+): RunId | null {
+  const replied = (entry: TimelineEntry) =>
+    entry.kind === "message" && timelineEntryRunId(entry) === unsettledRunId;
+  return turnEnded && entries.some(replied) ? null : unsettledRunId;
+}
+
+/** Takes the live run's launches out of its steps, which then stay one group, as one row for
+    under the working line; the same entries when there are none. */
 export function splitLiveLaunches(
   entries: ReadonlyArray<TimelineEntry>,
-  answeringRunId: RunId | null,
+  liveRunId: RunId | null,
 ): { readonly entries: ReadonlyArray<TimelineEntry>; readonly liveRow: LaunchRow | null } {
-  if (answeringRunId === null) return { entries, liveRow: null };
+  if (liveRunId === null) return { entries, liveRow: null };
   type LaunchEntry = Extract<TimelineEntry, { kind: "fork-thread-launch" }>;
   const isLive = (entry: TimelineEntry): entry is LaunchEntry =>
-    entry.kind === "fork-thread-launch" && entry.runId === answeringRunId;
+    entry.kind === "fork-thread-launch" && entry.runId === liveRunId;
   const live = entries.filter(isLive);
   const first = live[0];
   if (first === undefined) return { entries, liveRow: null };
@@ -73,7 +85,7 @@ export function splitLiveLaunches(
       kind: "fork-thread-launch",
       id: first.id,
       createdAt: first.createdAt,
-      runId: answeringRunId,
+      runId: liveRunId,
       launches: oncePerThread(live.map(({ id, launch }) => ({ kind: "launch", id, launch }))),
       live: true,
     },
@@ -171,7 +183,7 @@ export type ForkThreadRow =
 type WorkRow = Extract<MessagesTimelineRow, { kind: "work" }>;
 
 /** A work row's finished reports, all from one run, when it holds nothing else. A question or
-    approval report is its card, which placeRequestCardsAfterReplies places. */
+    approval report is its card, which placeRowsAtRunEnds places. */
 function finishedReports(row: WorkRow): { runId: RunId; reports: ForkThreadRow[] } | null {
   const runId = row.groupedEntries[0]?.runId;
   if (runId == null) return null;
@@ -184,6 +196,11 @@ function finishedReports(row: WorkRow): { runId: RunId; reports: ForkThreadRow[]
   return { runId, reports };
 }
 
+/** Work after a steer folds under `<run>:steer:<message>`, which deriveTurnFolds makes. */
+function turnFoldOwnRunId(foldRunId: RunId): RunId {
+  return RunId.make(foldRunId.split(":steer:")[0]!);
+}
+
 /** The run a row belongs to; undefined for a kind that names none. */
 function rowRunId(row: MessagesTimelineRow): RunId | null | undefined {
   switch (row.kind) {
@@ -193,8 +210,7 @@ function rowRunId(row: MessagesTimelineRow): RunId | null | undefined {
     case "work":
       return row.groupedEntries[0]?.runId;
     case "turn-fold":
-      // Work after a steer folds under a key of its own.
-      return RunId.make(row.runId.split(":steer:")[0]!);
+      return turnFoldOwnRunId(row.runId);
     case "work-toggle":
     case "attempt-fold":
     case "fork-thread-launch":
@@ -269,7 +285,7 @@ function oncePerThread(launches: LaunchRow["launches"]): LaunchRow["launches"] {
 }
 
 /** Runs stopped while still at work, whose last message was narration rather than a reply. */
-function runsStoppedAtWork(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<RunId> {
+export function runsStoppedAtWork(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<RunId> {
   const atWork = new Set<RunId>();
   const stopped = new Set<RunId>();
   for (const entry of entries) {
@@ -289,14 +305,14 @@ function runsStoppedAtWork(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<R
 
 /** Hangs thread rows in replies above their actions, once per thread: a launch on its turn's last
     reply or a later settled one about its thread, a finished report on its settled wake's reply or
-    the one before a quiet wake. A launch with no such reply follows its turn's last row; other
-    reports stay put. Earlier replies about a launched thread keep a merge-only row. */
+    the one before a quiet wake. The rest stay put. Earlier replies about a launched thread keep a
+    merge-only row. */
 export function placeThreadRowsUnderReplies(
   rows: ReadonlyArray<MessagesTimelineRow>,
   launched: ForkLaunchedThreads,
   quietRunIds: ReadonlySet<RunId>,
   liveRunId: RunId | null,
-  timelineEntries: ReadonlyArray<TimelineEntry>,
+  stoppedAtWork: ReadonlySet<RunId>,
 ): MessagesTimelineRow[] {
   const launchedThreadIds = new Set<ThreadId>();
   const replyByRun = new Map<
@@ -333,17 +349,17 @@ export function placeThreadRowsUnderReplies(
     ),
     { ...launched, launched: launchedThreadIds },
   );
-  const stoppedAtWork = runsStoppedAtWork(timelineEntries);
   // The rows that move into replies, and what each reply gets of them, in row order.
   const moved = new Set<number>();
   const moves: Array<{ readonly reply: number; readonly items: ReadonlyArray<ForkThreadRow> }> = [];
   rows.forEach((row, rowIndex) => {
     if (row.kind === "fork-thread-launch") {
       const threadId = launchThreadId(row);
-      const own = row.runId === null ? undefined : replyByRun.get(row.runId);
-      const ownReply = row.runId !== null && stoppedAtWork.has(row.runId) ? undefined : own;
+      const lastWords = row.runId === null ? undefined : replyByRun.get(row.runId);
+      // A turn stopped at work gave no reply: its last words only bound where a later one counts.
+      const ownReply = row.runId !== null && stoppedAtWork.has(row.runId) ? undefined : lastWords;
       const later = (threadId === null ? undefined : repliesAbout.get(threadId))?.filter(
-        ({ index }) => index >= rowIndex && (own === undefined || index > own.index),
+        ({ index }) => index >= rowIndex && (lastWords === undefined || index > lastWords.index),
       );
       const replies: ForkReplyPlace[] = [
         ...(ownReply === undefined
@@ -396,53 +412,50 @@ export function placeThreadRowsUnderReplies(
     threadRowsAt.set(reply, list);
     shownAt.set(reply, shown);
   }
-  const launchesAfter = new Map<number, LaunchRow>();
-  let lastOfRun: ReadonlyMap<RunId, number> | null = null;
-  rows.forEach((row, index) => {
-    if (row.kind !== "fork-thread-launch" || row.runId === null || moved.has(index)) return;
-    lastOfRun ??= lastRowOfRuns(rows, timelineEntries);
-    const at = lastOfRun.get(row.runId)!;
-    const group = launchesAfter.get(at);
-    launchesAfter.set(
-      at,
-      group === undefined
-        ? row
-        : { ...group, launches: oncePerThread([...group.launches, ...row.launches]) },
-    );
-    moved.add(index);
-  });
-  return rows.flatMap((row, index): MessagesTimelineRow[] => {
+  return rows.flatMap((row, index) => {
+    if (moved.has(index)) return [];
     const forkThreadRows = threadRowsAt.get(index);
-    const launches = launchesAfter.get(index);
-    const shown =
-      row.kind === "message" && forkThreadRows !== undefined ? { ...row, forkThreadRows } : row;
-    return [...(moved.has(index) ? [] : [shown]), ...(launches === undefined ? [] : [launches])];
+    return row.kind === "message" && forkThreadRows !== undefined
+      ? { ...row, forkThreadRows }
+      : row;
   });
 }
 
-/** Where the host answers a question or approval inline, its card comes after everything its wake
-    says, so what it asks about reads first. With no reply (a quiet wake, or one still working) the
-    card shows all the same; the live activity row and its open details stay below it. */
-export function placeRequestCardsAfterReplies(
+/** What waits for the end of its run: launches with no reply to hang under, in one row, then,
+    where the host answers a question or approval inline, its card, so everything the wake says
+    reads first. The live activity row and its open details stay below them. */
+export function placeRowsAtRunEnds(
   rows: MessagesTimelineRow[],
   host: Pick<ForkThreadHost, "delegatedQuestionOf"> | null,
   timelineEntries: ReadonlyArray<TimelineEntry>,
 ): MessagesTimelineRow[] {
-  if (host === null) return rows;
   const isCard = (row: MessagesTimelineRow) =>
+    host !== null &&
     row.kind === "work" &&
     row.groupedEntries[0] !== undefined &&
     forkReportOfWorkEntry(row.groupedEntries[0], host)?.requestKind != null;
-  const moved = new Set(rows.filter((row) => isCard(row) && rowRunId(row) != null));
+  const moved = new Set(
+    rows.filter(
+      (row) => (row.kind === "fork-thread-launch" || isCard(row)) && rowRunId(row) != null,
+    ),
+  );
   if (moved.size === 0) return rows;
   const lastOfRun = lastRowOfRuns(rows, timelineEntries);
+  const launchesAfter = new Map<number, LaunchRow>();
   const cardsAfter = new Map<number, MessagesTimelineRow[]>();
-  for (const card of moved) {
-    const at = lastOfRun.get(rowRunId(card)!)!;
-    cardsAfter.set(at, [...(cardsAfter.get(at) ?? []), card]);
+  for (const row of moved) {
+    const at = lastOfRun.get(rowRunId(row)!)!;
+    if (row.kind === "fork-thread-launch") {
+      const launches = [...(launchesAfter.get(at)?.launches ?? []), ...row.launches];
+      launchesAfter.set(at, {
+        ...(launchesAfter.get(at) ?? row),
+        launches: oncePerThread(launches),
+      });
+    } else cardsAfter.set(at, [...(cardsAfter.get(at) ?? []), row]);
   }
   return rows.flatMap((row, index) => [
     ...(moved.has(row) ? [] : [row]),
+    ...(launchesAfter.has(index) ? [launchesAfter.get(index)!] : []),
     ...(cardsAfter.get(index) ?? []),
   ]);
 }
