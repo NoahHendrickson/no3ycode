@@ -191,6 +191,7 @@ import { dispatchingQueuedMessageIdsAtom, editingQueuedMessageIdsAtom } from "./
 const sendingMessageIds = () => Object.keys(appAtomRegistry.get(dispatchingQueuedMessageIdsAtom));
 import { createThreadOutboxDelivery } from "./threadOutboxDelivery";
 import { workspaceConnections } from "./workspace";
+import * as composerDrafts from "./use-composer-drafts";
 
 const message = (overrides: Partial<QueuedThreadMessage> = {}): QueuedThreadMessage => ({
   environmentId: EnvironmentId.make("secondary"),
@@ -667,6 +668,32 @@ describe("queued delivery timing", () => {
     finishSlow.resolve(AsyncResult.success({}));
     await allDelivered;
     expect(state.start).toHaveBeenCalledTimes(2);
+  });
+
+  it("hands a queued new task whose thread already exists back to that thread", async () => {
+    // fork-removed-coordinators: an older app could create the thread before sending the task.
+    setOperateGrant("secondary", true);
+    appAtomRegistry.set(state.threadShells, [state.thread, { ...state.thread, id: "new-thread" }]);
+    await state.manager.enqueue(
+      message({
+        threadId: ThreadId.make("new-thread"),
+        text: "Fix the flaky test",
+        creation: {
+          projectId: ProjectId.make("project"),
+          projectCwd: "/repo",
+          workspaceMode: "local",
+          branch: null,
+          worktreePath: null,
+        },
+      }),
+    );
+    await runDrain();
+    expect(state.start).not.toHaveBeenCalled();
+    expect(composerDrafts.mergeComposerDraftContent).toHaveBeenLastCalledWith(
+      "secondary:new-thread",
+      expect.objectContaining({ text: "Fix the flaky test" }),
+    );
+    expect(remaining()).toEqual([]);
   });
 
   it("sends at once when its environment reconnects instead of waiting out the backoff", async () => {

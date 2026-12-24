@@ -12255,7 +12255,7 @@
     A linked tab saved beside a coordinator can show a machine this client is connected to, so
     Connect to interact opens that thread there instead of pairing again. And an iPhone updated
     between a coordinator's rules message and its task settles that thread's "preparing" on the
-    rules message, since the task goes back to a draft.
+    rules message. Its task goes back to that thread's composer draft, with no notice.
   tier: 4
   files: []
   shadows: []
@@ -12263,5 +12263,7 @@
     - apps/web/src/state/linkedThreadView.ts
     - apps/mobile/src/state/pending-thread-creation.ts
   verify:
+    - apps/web/src/__fork_guards__/forkRemovedCoordinators.test.ts
     - apps/web/src/state/linkedThreadView.test.ts
     - apps/mobile/src/state/pending-thread-creation.test.ts
+    - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts

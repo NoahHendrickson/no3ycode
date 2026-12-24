@@ -6889,7 +6889,7 @@
   "6d68e5b480f74ad2": ["Kunde inte läsa in aktivitet för", " ", { "t": "Select", "i": 1, "d": { "b": { "mr": "merge requesten", "cr": "ändringsbegäran", "other": "pull requesten" }, "t": "s" } }],
   "8ee720af9d54a762": "Förhandsvisning saknas",
   "21143872c444ccc5": "Det gick inte att läsa in artefakterna",
-  "8a1f9bbe21d7c3c8": "Previous",
+  "8a1f9bbe21d7c3c8": "Föregående",
   "5eb8c8980296dbfb": "Nästa",
   "c317fa79a76d4963": "Källkod",
   "552a619e54d5a384": "Inga artefakter för den här versionen",
