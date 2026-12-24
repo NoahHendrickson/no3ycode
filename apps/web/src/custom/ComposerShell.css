@@ -264,13 +264,28 @@
    bottom) and a halo; in light mode those blur to grey on the pale fill, so it is one hairline
    in the ink. A PR whose state is unknown stays neutral; a draft is a white wash in dark mode. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-status-chip="pull-request"] {
+  --fork-pr-chip-pad-end: calc(var(--spacing) * 2.5);
+  --fork-pr-chip-ci-inset: calc(var(--spacing) * 1);
   gap: calc(var(--spacing) * 1.5);
-  padding-inline: calc(var(--spacing) * 2.25) calc(var(--spacing) * 2.5);
+  padding-inline: calc(var(--spacing) * 2.25) var(--fork-pr-chip-pad-end);
+  background: var(--fork-pr-chip-fill);
+  box-shadow: var(--fork-pr-chip-edge);
+
+  /* A span inside a row's button keeps its fill; the row owns the hover. */
+  &:is(a, button):hover {
+    background: var(--fork-pr-chip-fill-hover);
+  }
+
+  /* A chip with no known state keeps its glyph's own tone. */
+  &[data-pr-state] .fork-pr-tone {
+    color: var(--fork-pr-chip-ink);
+  }
 
   /* The shared badge wraps its glyph and number in a display: contents text-xs span; the chip's
      own type reaches the number through it, like every other chip label. */
   & > span {
     font-size: inherit;
+    font-weight: inherit;
     line-height: inherit;
   }
 
@@ -282,18 +297,19 @@
 }
 
 /* An open PR's CI rides the chip's end as an inner pill, inset 4px from the chip on every side
-   it touches (the chip pads its end 10px), its corners concentric with the chip's. The dark wash
-   keeps the green dot legible on the open fill. */
+   it touches (it reaches into the end padding), its corners concentric with the chip's. The dark
+   wash keeps the green dot legible on the open fill. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-fork-composer-status-chip="pull-request"]
   > [data-fork-pr-chip-ci] {
   display: inline-flex;
-  height: calc(var(--fork-status-chip-height) - var(--spacing) * 2);
+  height: calc(var(--fork-status-chip-height) - var(--fork-pr-chip-ci-inset) * 2);
   align-items: center;
   gap: calc(var(--spacing) * 1);
-  margin-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * -1.5);
+  margin-inline: calc(var(--spacing) * 0.5)
+    calc(var(--fork-pr-chip-ci-inset) - var(--fork-pr-chip-pad-end));
   padding-inline: calc(var(--spacing) * 1.5);
-  border-radius: calc(var(--radius-lg) - var(--spacing) * 1);
+  border-radius: calc(var(--radius-lg) - var(--fork-pr-chip-ci-inset));
   background: var(--fork-black-8);
   color: var(--fork-pr-chip-ink, currentcolor);
   font-size: var(--text-2xs);
@@ -304,41 +320,6 @@
   [data-fork-composer-status-chip="pull-request"]
   > [data-fork-pr-chip-ci] {
   background: var(--fork-black-25);
-}
-
-:root[data-fork="noahhendrickson-t3code"]
-  [data-fork-composer-status-chip="pull-request"]:is(
-    [data-pr-state="open"],
-    [data-pr-state="merged"],
-    [data-pr-state="closed"]
-  ) {
-  background: var(--fork-pr-chip-fill);
-  box-shadow: var(--fork-pr-chip-edge);
-
-  /* A span inside a row's button keeps its fill; the row owns the hover. */
-  &:is(a, button):hover {
-    background: var(--fork-pr-chip-fill-hover);
-  }
-
-  & .fork-pr-tone {
-    color: var(--fork-pr-chip-ink);
-  }
-}
-
-/* In dark mode a draft is white at an opacity on every theme, as the kit binds it in every dark
-   mode: the vessel's solid gray read as a plaque over the Threads panel's glass (owner). Its tone
-   class is upstream's zinc (pullRequestIcons.tsx), so the ink goes on the badge's span. */
-:root[data-fork="noahhendrickson-t3code"].dark
-  [data-fork-composer-status-chip="pull-request"][data-pr-state="draft"] {
-  background: var(--fork-white-8);
-
-  &:is(a, button):hover {
-    background: var(--fork-white-12);
-  }
-
-  & > span:not([data-fork-pr-chip-ci]) {
-    color: var(--fork-white-65);
-  }
 }
 
 /* A merged PR's purple: its chip, and a finished merge card's icon. */
@@ -394,8 +375,37 @@
   }
 }
 
+/* A draft, and a PR whose state is unknown: the neutral status chip's surface. */
+:root[data-fork="noahhendrickson-t3code"]
+  [data-fork-composer-status-chip="pull-request"]:is(
+    [data-pr-state="draft"],
+    :not([data-pr-state])
+  ) {
+  --fork-pr-chip-fill: var(--fork-composer-vessel-bg, var(--card));
+  --fork-pr-chip-fill-hover:
+    linear-gradient(var(--fork-composer-control-hover), var(--fork-composer-control-hover)),
+    var(--fork-pr-chip-fill);
+  --fork-pr-chip-edge: var(
+    --fork-status-chip-edge,
+    inset 0 0 0 1px var(--fork-composer-border, var(--border))
+  );
+}
+
+/* In dark mode a draft is white at an opacity on every theme, as the kit binds it in every dark
+   mode: the vessel's solid gray read as a plaque over the Threads panel's glass (owner). Its tone
+   class is upstream's zinc (pullRequestIcons.tsx), so the ink goes on the badge's span. */
+:root[data-fork="noahhendrickson-t3code"].dark
+  [data-fork-composer-status-chip="pull-request"][data-pr-state="draft"] {
+  --fork-pr-chip-fill: var(--fork-white-8);
+  --fork-pr-chip-fill-hover: var(--fork-white-12);
+
+  & > span:not([data-fork-pr-chip-ci]) {
+    color: var(--fork-white-65);
+  }
+}
+
 /* Glass draws the composer's chip as the Chip in the owner's "Liquid Glass recreations" Figma
-   (9:434; the iPhone's is flatGlassTheme.ts controlFinish): a full pill with the same rim line,
+   (9:442; the iPhone's is flatGlassTheme.ts controlFinish): a full pill with the same rim line,
    tight rim and two glows from the top and the bottom, and a dark line down each side. Figma adds
    the light to its fill, so here it is alpha over each state's own colour, in that state's ink. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
@@ -413,43 +423,29 @@
     inset 0 14px 10.67px -14px var(--fork-pr-chip-wide),
     inset 0 -14px 10.67px -14px var(--fork-pr-chip-wide), 0.5px 0 0 0 var(--fork-black-35),
     -0.5px 0 0 0 var(--fork-black-35);
-  padding-inline: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+  --fork-pr-chip-fill-hover:
+    linear-gradient(var(--fork-white-6), var(--fork-white-6)), var(--fork-pr-chip-fill);
+  --fork-pr-chip-pad-end: calc(var(--spacing) * 3);
+  padding-inline-start: calc(var(--spacing) * 2.5);
   border-radius: calc(infinity * 1px);
-  background: var(--fork-pr-chip-fill);
-  box-shadow: var(--fork-pr-chip-edge);
   font-weight: 500;
-
-  &:is(a, button):hover {
-    background: linear-gradient(var(--fork-white-6), var(--fork-white-6)), var(--fork-pr-chip-fill);
-  }
 
   &:is(a, button):active {
     background:
       linear-gradient(var(--fork-white-12), var(--fork-white-12)), var(--fork-pr-chip-fill);
   }
 
-  & > span {
-    font-weight: inherit;
-  }
-
-  /* The CI pill keeps its 4px inset, its ends concentric with the chip's. */
   & > [data-fork-pr-chip-ci] {
-    margin-inline-end: calc(var(--spacing) * -2);
     padding-inline: calc(var(--spacing) * 2);
     border-radius: inherit;
   }
 
-  /* Unknown and draft: the neutral Chip's fainter light. */
-  &:not([data-pr-state="open"], [data-pr-state="merged"], [data-pr-state="closed"]) {
-    --fork-pr-chip-fill: var(--fork-composer-vessel-bg);
+  /* The neutral Chip's fainter light. */
+  &:is([data-pr-state="draft"], :not([data-pr-state])) {
     --fork-pr-chip-rim: var(--fork-white-18);
     --fork-pr-chip-tight: var(--fork-white-10);
     --fork-pr-chip-glow: var(--fork-white-7);
     --fork-pr-chip-wide: var(--fork-white-7);
-  }
-
-  &[data-pr-state="draft"] {
-    --fork-pr-chip-fill: var(--fork-white-8);
   }
 }
 
@@ -472,8 +468,10 @@
   --fork-status-chip-edge: none;
   --fork-pr-chip-edge: none;
   --fork-status-chip-height: var(--fork-thread-row-height);
+  --fork-pr-chip-pad-end: calc(var(--spacing) * 1.5);
+  --fork-pr-chip-ci-inset: calc(var(--spacing) * 0.75);
   gap: calc(var(--spacing) * 1);
-  padding-inline: calc(var(--spacing) * 1.5);
+  padding-inline-start: calc(var(--spacing) * 1.5);
   border-radius: calc(var(--spacing) * 2);
   font-size: var(--text-xs);
   line-height: var(--text-xs--line-height);
@@ -484,11 +482,9 @@
   }
 
   & > [data-fork-pr-chip-ci] {
-    height: calc(var(--spacing) * 4);
-    margin-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * -0.75);
     padding-inline: calc(var(--spacing) * 1);
-    /* Concentric with the chip: its 8px corner less the 3px inset. */
-    border-radius: calc(var(--spacing) * 2 - var(--spacing) * 0.75);
+    /* Concentric with the chip's own 8px corner. */
+    border-radius: calc(var(--spacing) * 2 - var(--fork-pr-chip-ci-inset));
   }
 }
 

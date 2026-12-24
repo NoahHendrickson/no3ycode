@@ -3933,8 +3933,9 @@
     under a bright top rim, a draft stays neutral; Glass keeps those colours and
     draws the chip as the full-pill Chip of the owner's "Liquid Glass recreations"
     Figma (GmzMWoee5bTlx0QcvB8m0w 9:442), lit from both ends, hover and press a white
-    wash, while other themes and the row variant keep the flatter chip; an open PR's CI (its link
-    snapshot's checksState) rides the chip's end as an inner pill, a still dot
+    wash, wherever the composer variant is drawn (the ready-to-merge card and a
+    project's PR list too), while other themes and the row variant keep the
+    flatter chip; an open PR's CI (its link snapshot's checksState) rides the chip's end as an inner pill, a still dot
     from SidebarV2StatusIndicator (amber running, green passing, red failing)
     and "CI"; an "Auto-merge" chip follows
     it while the current open PR has auto-merge armed, read from the PR's detail
