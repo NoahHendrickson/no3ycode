@@ -13,8 +13,8 @@ const labelsOf = (offers: ReadonlyArray<Pick<ForkNextStepsOffer, "steps">>) =>
     .map((offer) => offer.steps.map((step) => JSON.stringify(step.label)).join(", "))
     .join("; ");
 
-/** How many of its threads' cards a lead's note gives in full, oldest first. The rest, and never its
-    own, go without what they ask, but keep the key that clears them. */
+/** How many of its threads' cards a lead's note gives in full: those its chat shows, then the hidden
+    ones, oldest first. The rest, and never its own, go without what they ask, but keep their key. */
 const FULL_THREAD_CARDS = 12;
 
 const quoted = (text: string, chars: number) =>
@@ -25,25 +25,28 @@ function age(since: string, now: DateTime.Utc): string {
   return hours >= 48 ? `${Math.floor(hours / 24)}d old` : hours >= 1 ? `${hours}h old` : "new";
 }
 
-/** One line a lead judges a card by: what it asks, which thread, how old, and its latest PRs. */
+const factsOf = ({ facts, showOnly }: ForkWaitingCard) => [
+  ...facts.pullRequests.map((link) => `PR #${link.number} ${link.snapshot?.state}`),
+  ...(facts.workedSince ? ["its thread has worked since"] : []),
+  ...(facts.settled ? ["its thread is settled"] : []),
+  ...(showOnly === true ? ["only an answer closes it"] : []),
+];
+
+/** One line a lead judges a card by: which thread, how old, what happened since, and what it asks. */
 function cardLine(
   card: ForkWaitingCard,
   leadId: ThreadId,
   now: DateTime.Utc,
   full: boolean,
 ): string {
-  const pullRequests = (card.thread.pullRequests ?? [])
-    .filter((link) => link.source !== "stack-dismissed" && link.snapshot !== null)
-    .slice(-2)
-    .map((link) => `#${link.number} ${link.snapshot?.state}`);
   const from =
-    card.thread.id === leadId
-      ? ["yours"]
-      : [
-          quoted(card.thread.title, 60),
-          ...(pullRequests.length > 0 ? [`PR ${pullRequests.join(", ")}`] : []),
-        ];
-  const facts = `- ${card.key}: ${[...from, card.kind === "steps" ? "next steps" : "question", age(card.since, now)].join(", ")}`;
+    card.thread.id !== leadId
+      ? quoted(card.thread.title, 60)
+      : card.about === undefined
+        ? "yours"
+        : `yours about ${quoted(card.about, 60)}`;
+  const kind = card.kind === "steps" ? "next steps" : "question";
+  const facts = `- ${card.key}: ${[from, kind, age(card.since, now), ...factsOf(card)].join(", ")}`;
   if (!full) return facts;
   const picks = card.picks.slice(0, 4).map((pick) => quoted(pick, 60));
   return `${facts}: ${[...(card.asks === "" ? [] : [quoted(card.asks, 160)]), picks.join(" / ")].join(" ")}`;
@@ -56,13 +59,22 @@ function forkWaitingCardsNote(
   now: DateTime.Utc,
 ): string | null {
   if (cards.length === 0) return null;
-  const own = cards.filter((card) => card.thread.id === leadId);
-  const theirs = cards.filter((card) => card.thread.id !== leadId);
+  let given = 0;
+  const group = (header: string, hidden: boolean) => {
+    const listed = cards.filter((card) => card.hidden === hidden);
+    if (listed.length === 0) return [];
+    const own = listed.filter((card) => card.thread.id === leadId);
+    const theirs = listed.filter((card) => card.thread.id !== leadId);
+    return [
+      header,
+      ...own.map((card) => cardLine(card, leadId, now, true)),
+      ...theirs.map((card) => cardLine(card, leadId, now, given++ < FULL_THREAD_CARDS)),
+    ];
+  };
   return [
-    "Cards in this project still waiting on your owner:",
-    ...own.map((card) => cardLine(card, leadId, now, true)),
-    ...theirs.map((card, index) => cardLine(card, leadId, now, index < FULL_THREAD_CARDS)),
-    "Clear only those that clearly no longer apply, with clear_waiting_cards. Leave the rest open and don't mention them.",
+    ...group("Cards in this project still waiting on your owner:", false),
+    ...group("Hidden from this chat after a day without an answer, but still open:", true),
+    "With clear_waiting_cards, clear those whose subject has since been finished, merged, replaced or decided. When you suspect one, check it once. Leave the rest open and don't mention them. Bring a hidden one back only when your owner asks about it or what is waiting.",
   ].join("\n");
 }
 

@@ -306,7 +306,7 @@
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
-    "hash": "2d03c2e49dadbe1c",
+    "hash": "313c249876488ed8",
     "node": "4:2482"
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
@@ -324,12 +324,12 @@
     "reason": "predates kit node recording"
   },
   "apps/fork-storybook/stories/fork/MergeCard.stories.tsx": {
-    "hash": "e3ddcfe4a11539a1",
+    "hash": "f9a8e4f5a305af13",
     "node": null,
-    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07); its kit frame needs the Kit bridge for its text"
+    "reason": "New card (2026-12-05), now also the stacked needs-you card (2026-12-06), with roomier rows, a purple merged icon, solid merge buttons and the ready card's PR chip (2026-12-07), and next steps that fold under a line (2026-12-23); its kit frame needs the Kit bridge for its text"
   },
   "apps/fork-storybook/stories/fork/MergeStrip.stories.tsx": {
-    "hash": "5b7abfc3c1baf54a",
+    "hash": "2b96e70c972a0217",
     "node": null,
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
@@ -349,7 +349,7 @@
     "reason": "the next steps card and its waiting chip are not drawn in the kit"
   },
   "apps/fork-storybook/stories/fork/ReadyToMerge.stories.tsx": {
-    "hash": "31c1a13f807a5f20",
+    "hash": "4a325bdf1f40bdb2",
     "node": "563:10497"
   },
   "apps/fork-storybook/stories/fork/SettingsRows.stories.tsx": {
@@ -424,7 +424,7 @@
     "reason": "The kit draws no Appearance theme picker (Settings rows has only Settings row and Settings section)"
   },
   "apps/fork-storybook/stories/fork/ThreadCardMeta.stories.tsx": {
-    "hash": "1d539cf7f7e1fd3e",
+    "hash": "5d1d4ff52ebda18e",
     "node": "412:1469"
   },
   "apps/fork-storybook/stories/fork/ThreadCardSubtitle.stories.tsx": {
@@ -432,7 +432,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "005bf2debb33561b",
+    "hash": "5ab8104ed8218bfd",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {
@@ -441,7 +441,7 @@
     "reason": "The model picker's rows with checkboxes; the kit has no project panel menus yet"
   },
   "apps/fork-storybook/stories/fork/ThreadRequestCard.stories.tsx": {
-    "hash": "e3ab17a00d148b72",
+    "hash": "00ece092fb46e81f",
     "node": "563:10659"
   },
   "apps/fork-storybook/stories/fork/ThreadsPanelControls.stories.tsx": {

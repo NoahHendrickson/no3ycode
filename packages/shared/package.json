@@ -480,6 +480,10 @@
       "types": "./src/forkNextSteps.ts",
       "import": "./src/forkNextSteps.ts"
     },
+    "./forkCardExpiry": {
+      "types": "./src/forkCardExpiry.ts",
+      "import": "./src/forkCardExpiry.ts"
+    },
     "./forkBotTags": {
       "types": "./src/forkBotTags.ts",
       "import": "./src/forkBotTags.ts"

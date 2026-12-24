@@ -1449,8 +1449,19 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
 
   const isRemote = thread.environmentId !== props.currentEnvironmentId;
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-  const machine = useThreadMachine(thread.environmentId);
-  const machineSlot = machine && <ThreadMachineLabel machine={machine} mode="fit" />;
+  // A project names a machine only for its running threads, and leaves it to their rows once open.
+  const machineEnvironmentId = !isSprintThread(thread.source)
+    ? thread.environmentId
+    : props.sprintList?.childrenVisible
+      ? null
+      : (props.botWork?.machine ?? null);
+  const machine = useThreadMachine(machineEnvironmentId);
+  const machineIsRemote =
+    machineEnvironmentId !== null && machineEnvironmentId !== props.currentEnvironmentId;
+  const machineSlot =
+    machineEnvironmentId === null ? null : machine ? (
+      <ThreadMachineLabel machine={machine} mode="fit" />
+    ) : undefined;
   /* fork:end fork-thread-machine */
 
   /* fork:begin sidebar-v2-dev-server-pulse — see .fork/customizations.yaml#sidebar-v2-dev-server-pulse */
@@ -1851,7 +1862,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     ? SIDEBAR_V2_TRAILING_OFFSET.threadCardStatus
     : SIDEBAR_V2_TRAILING_OFFSET.cardStatus;
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-  const showCardMachine = (props.compact === true || threadCard) && (machine !== null || isRemote);
+  const showCardMachine =
+    (props.compact === true || threadCard) && (machine !== null || machineIsRemote);
   const keepStatusBox = keepsStatusColumn({
     hasStatus: showCardStatus,
     hasMachine: showCardMachine,
@@ -2349,7 +2361,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               {/* fork:end fork-split-threads */}
               {/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */}
               {showCardMachine ? (
-                <SidebarV2ThreadCardMachineMark machine={machine} isRemote={isRemote} />
+                <SidebarV2ThreadCardMachineMark machine={machine} isRemote={machineIsRemote} />
               ) : null}
               {/* fork:end fork-thread-machine */}
               {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
@@ -2427,8 +2439,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               prSlot={prBadge}
               modelLabel={cardModelName}
               /* fork:end sidebar-v2-card-rows */
-              isRemote={isRemote}
               /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+              isRemote={machineIsRemote}
               machineSlot={machineSlot}
               /* fork:end fork-thread-machine */
             />

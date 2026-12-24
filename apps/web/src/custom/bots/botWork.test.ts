@@ -1,4 +1,4 @@
-import { ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,
@@ -48,5 +48,37 @@ describe("botWorkByBot", () => {
       status: "failed",
       count: 1,
     });
+  });
+
+  it("names the machine of the bot's running threads, its own first, and never its own turn's", () => {
+    const running = { runtime: { ...failed, status: "running" as const } };
+    const remote = EnvironmentId.make("studio-pc");
+    // Launched from the bot's machine onto another one.
+    const away = (id: string, overrides: Partial<Thread>) => {
+      const thread = child(id, { environmentId: remote, ...overrides });
+      const forkWorkOwner = {
+        environmentId: sprint.environmentId,
+        threadId: sprint.id,
+        joinedAtMs: 0,
+      };
+      return { ...thread, source: { ...thread.source, tags: [], forkWorkOwner } };
+    };
+    const machine = (...threads: ReadonlyArray<Thread>) =>
+      botWorkByBot([sprint, ...threads]).get("environment-test:sprint")?.machine ?? null;
+
+    expect(machine(child("idle"), child("asks", { hasPendingUserInput: true }))).toBeNull();
+    expect(botWorkByBot([{ ...sprint, ...running }]).get("environment-test:sprint")).toEqual({
+      attention: null,
+      working: true,
+      machine: null,
+    });
+    expect(machine(child("runs", running))).toBe(sprint.environmentId);
+    expect(machine(away("runs", running))).toBe(remote);
+    expect(machine(away("runs", running), child("local", running))).toBe(sprint.environmentId);
+    expect(machine(child("local", running), away("runs", running))).toBe(sprint.environmentId);
+    // A thread that asks takes the status, not the machine.
+    expect(machine(child("asks", { hasPendingUserInput: true }), away("runs", running))).toBe(
+      remote,
+    );
   });
 });

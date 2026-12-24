@@ -134,8 +134,8 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 22,
-  sha256: "c8a3d12dd5ad081226db9bfd8d9ea28bc81fca464fd591e14543ab331b6d3bed",
+  version: 23,
+  sha256: "cad3ee0168e618df37bbfde783b49fbee6210d92b29190b4d9734afd054927b4",
 };
 
 const isConversionInput = Schema.is(ForkCreateSprintInput);
@@ -282,6 +282,24 @@ Ship search
     expect(list).toContain("props.renderPullRequest(thread, pr)");
     expect(sidebar).toMatch(/renderPullRequest=\{[^]*?<SidebarThreadPullRequestBadge/);
     expect(list).toContain("<ThreadMachineLabel ");
+  });
+
+  it("shows a project's arrow on hover, focus or touch, and its machine only for running threads", () => {
+    const list = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
+    const fold = list.slice(list.indexOf("fold: ("), list.indexOf("<SidebarV2SectionCaret"));
+    for (const reveal of [
+      "opacity-0",
+      "group-has-focus-visible/v2-row:opacity-100",
+      "group-focus-visible/v2-row:opacity-100",
+      "group-any-hover/v2-row:opacity-100",
+      "[@media(any-hover:none)]:opacity-100",
+    ]) {
+      expect(fold).toContain(reveal);
+    }
+    // botWork.test.ts covers which machine that is.
+    expect(readSibling("../components/Sidebar.tsx")).toMatch(
+      /machineEnvironmentId = !isSprintThread\(thread\.source\)\s*\? thread\.environmentId\s*: props\.sprintList\?\.childrenVisible\s*\? null\s*: \(props\.botWork\?\.machine \?\? null\);/,
+    );
   });
 
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {

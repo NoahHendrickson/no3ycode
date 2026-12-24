@@ -34,10 +34,11 @@ import { NO3Y_GLASS_RISE_IN, NO3Y_LAYOUT } from "./no3yMotion";
 import { dismissNo3yNextSteps, No3yNextStepRows } from "./No3yNextSteps";
 import { No3yPillButton } from "./No3yPillButton";
 import { useNo3yOpenThread } from "./No3yThreadParts";
+import { no3yCardVisibility } from "./no3yTimelineCards";
 
 const RADIUS = 22;
 
-const waitingAtom = createForkWaitingAtom(environmentThreadShells);
+const waitingAtom = createForkWaitingAtom(environmentThreadShells, no3yCardVisibility);
 const NOTHING_ATOM = Atom.writable(
   (): ForkWaiting => ({ items: [], open: false }),
   (_context, _open: boolean) => {},

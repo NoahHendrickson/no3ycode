@@ -6167,9 +6167,9 @@
     conversation has an open question or approval and two or more things wait on the owner, asks
     and ready PRs, one card holds them (client-runtime forkNeedsYouCards, ForkNeedsYouCard) in the
     merge card's chrome, under the latest reply or request report holding one of them. Asks come
-    first, oldest first, each with how long it has waited and Answer or Review, which opens the
+    first, oldest first, each with how long it has waited and a caret, which opens the
     thread's own question or approval card in place under its line (the oldest opens with the
-    card); ready PRs follow with Merge PR, or Merge all when one ready card covers them. The asks'
+    card, unless a line has next steps: fork-next-steps); ready PRs follow with Merge PR, or Merge all when one ready card covers them. The asks'
     inline cards and the ready PRs' own cards give way to it; queues stay their own cards. One ask
     alone keeps its inline card. An ask counts only while it is the thread's pending request (the
     report key's request id against shell.source.pendingRuntimeRequest), so an answered or
@@ -8963,7 +8963,8 @@
     says one of its labels word for word (a click does), the owner dismisses it (a tag on the
     thread), its agent names it in a later call's `close`, or the thread is settled or archived. Any
     other message leaves it open (owner, 2026-12-07: "i dont like that questions disappear if i put
-    a new message"). Only the agent can tell an answer in words, so each message it gets while offers
+    a new message"). A project's own chat stops showing one after a day (fork-cards-hide-after-a-day).
+    Only the agent can tell an answer in words, so each message it gets while offers
     are open ends with a note of them (a lead's lists its whole project's cards instead,
     fork-lead-clears-cards), and of which one the message picks from. Calls from before
     `close` open nothing, so old offers never come back. Clients hold no rule of their own, since each
@@ -8978,8 +8979,17 @@
     shows in its project's chat, under the thread's row, which turns its arm down onto the card, even
     where the reply links the thread or its PR merged (forkThreadRowItems' offer item). A
     ready-to-merge or merge card for the same thread wins. The lead hears of a new offer at once, in
-    a notice no other covers. ProjectionStore's inline_work_output marks the call, so the server
-    finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
+    a notice no other covers.
+    Steps about a thread that has a line in the "needs you" card open under that line, behind a
+    caret, not in a card of their own (owner, 2026-12-23: "we should have the four options being a
+    part of that two needs you thing that you can like expand or collapse"). A thread's own offer
+    is about it; a lead names the thread in the call's `about`. The card then stands at the reply
+    that offers them when that is the latest of its places, so the steps never end up further up
+    the chat than the reply, and the first line with the lead's steps stands open. While steps are
+    open the line's own Merge PR gives way to them, so a thread's own steps, which may offer no
+    merge, start folded. An offer that names no thread, or one with no line
+    there, keeps its card under the reply. ProjectionStore's inline_work_output marks the call, so
+    the server finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
     The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
     asks in a native alert. Its chip is a pill in the row above the composer (No3yWaiting).
@@ -8992,6 +9002,7 @@
   tier: 3
   files:
     - apps/mobile/fork/No3yNextSteps.tsx
+    - apps/mobile/fork/No3yReplyNextSteps.tsx
     - apps/mobile/fork/No3yPillButton.tsx
     - apps/mobile/fork/No3yWaiting.tsx
     - apps/mobile/fork/no3yTellThread.ts
@@ -9027,6 +9038,7 @@
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
     - apps/web/src/custom/threadLaunchCards/forkMergeCards.test.ts
+    - packages/client-runtime/src/forkTimelineCards.test.ts
 - id: fork-lead-notes
   intent: >
     A project lead can read an open owner question and send a separate note to its own
@@ -9062,10 +9074,14 @@
     pile up on the owner (owner, 2026-12-08: "the project main thread should also kind of be like
     looking at those and auto dismissing them if they're like irrelevant now"). It looks only on
     turns it already has: each message it gets ends with its project's open cards, oldest first
-    (forkNextStepsNote), with what each asks, its thread, its age and its thread's latest PRs. Past a
+    (forkNextStepsNote), with what each asks, its thread, its age and what happened since: the state
+    of the PRs its thread owns and its steps name, and whether its thread has worked again. Past a
     dozen, threads' cards lose what they ask but keep their key, so none is out of reach.
-    No timer, poll or extra turn. The seeded rules say when: never for age alone, never when unsure,
-    and quietly.
+    No timer, poll or extra turn. The seeded rules say when: once the subject was finished, merged,
+    replaced or decided, never for age alone, after at most one look, and quietly. Until 2026-12-23
+    the rules forbade that look and the note said nothing of a lead's own cards but their age, and
+    those are nearly all it leaves behind (owner: "project leads need to do a better job of
+    dismissing out of date questions and next steps").
     clear_waiting_cards takes only keys from that list (orchestration-v2/forkWaitingCards), so it
     can't reach another project's cards or an approval, which the list leaves out. Only leads see
     the tool, so it costs other agents no context (forkProjectLeadsOnly). Next steps go the way the
@@ -9075,7 +9091,8 @@
     turn waiting on it gets why in place of the answer. Where none waits, the thread isn't told, as
     with the owner's Dismiss: a message would start a turn there. The tool tells the lead so, and to
     write to the thread if it has work left. A live question of another provider than Claude or
-    Codex is left out, since it can be a form that would take the words as its value.
+    Codex can be a form that would take the words as its value, so the lead can bring it back but
+    not clear it.
     The first of an answer and a clear wins. Clients needed no change: they draw cards from the
     thread's shell and requests.
   tier: 3
@@ -9097,6 +9114,36 @@
     - packages/shared/src/t3McpToolPresentation.ts
   verify:
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
+- id: fork-cards-hide-after-a-day
+  intent: >
+    A question or next steps card the owner leaves unanswered for 24 hours stops showing in its
+    project's chat: transcript, chip and count, on the Mac and the phone (owner, 2026-12-23: "if a Q
+    goes unanswered for like 24hrs, it shouldnt show in the project lead thread unless i ask about
+    it"). This narrows "i dont like that questions disappear" (fork-next-steps) to a card's first
+    day. Hiding is only a way of drawing: the card stays open, the thread that asked still shows it,
+    can be answered there and keeps its waiting status. Approvals always show, and so does the
+    lead's own question, which is its composer and holds its turn.
+    One rule, forkCardHidesAt (@t3tools/shared/forkCardExpiry), is read by the server for the
+    lead's list and by every client. Clients wait on the moment itself (client-runtime
+    forkCardVisibility on clock's deadlineStore), so an open chat drops the card with no reload and
+    no server message. A question being answered in the transcript stays until the answering hold
+    ends (ForkHeldCards.atMs).
+    The lead's list names hidden cards apart, and clear_waiting_cards `show` brings one back for a
+    day when the owner asks. That is a tag on the lead's own thread
+    (`card-shown:<key>:<when>`), which reaches every client as dismissals do, needs no new field or
+    command, and works for a card on a linked machine. The lead's server can't list those, so
+    `all` covers them. Expired tags go when the next one is set.
+  tier: 3
+  files:
+    - packages/shared/src/forkCardExpiry.ts
+    - packages/client-runtime/src/forkCardVisibility.ts
+  shadows: []
+  watch:
+    - packages/client-runtime/src/clock.ts
+    - apps/web/src/components/chat/MessagesTimeline.tsx
+  verify:
+    - packages/client-runtime/src/forkCardVisibility.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
 - id: fork-bot-crew-rules
   intent: >
@@ -11973,6 +12020,9 @@
     At a row's right end the order is PR, machine, status (owner, 2026-12-22): the machine icon
     sits directly left of the status mark, a shown name leads the icon, and a row that draws no
     status keeps an empty box there, so both icons line up down the list with or without a PR.
+    A project's own sidebar row shows a machine only while its threads are running, and only while
+    collapsed, since their rows show it once open (owner, 2026-12-23). When they
+    run on several machines it is the project's own if one runs there, else one of theirs.
     The pin and hover actions go between the PR and the machine. Second lines keep their own order.
     Keep compact sidebar project children on one line with the same
     unboxed PR badge as regular threads. The PR opens independently of the thread.
@@ -12051,6 +12101,8 @@
     They sit flush with the list, with a 16px provider mark on the left and status aligned with the
     project's on the right. Idle rows and expanded project headers leave no empty status slot,
     unless they show a machine, which keeps its column (fork-thread-machine).
+    A project's fold arrow shows only while its row is hovered or holds keyboard focus, and always
+    on a device that cannot hover (owner, 2026-12-23). Its room is kept, so the name never moves.
     An expanded project has no fill of its own (owner, 2026-12-19). Only the open row, the lead or
     one child, takes the normal active thread highlight, at the width of the other sidebar rows.
     Hover and context actions share the thread controls, including Settle and Snooze and their
