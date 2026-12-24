@@ -113,7 +113,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
     NodeFS.writeFileSync(NodePath.join(folder, relativePath), contents);
   };
   for (const file of files) write(file.relativePath, file.contents);
-  const run = (event: "UserPromptSubmit" | "SessionStart") => {
+  const run = (event: "UserPromptSubmit" | "SessionStart", env = {}) => {
     const settings = JSON.parse(
       NodeFS.readFileSync(NodePath.join(folder, ".claude/settings.json"), "utf8"),
     );
@@ -121,7 +121,7 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
       "/bin/sh",
       ["-c", settings.hooks[event][0].hooks[0].command],
       {
-        env: { PATH: process.env.PATH, CLAUDE_PROJECT_DIR: folder },
+        env: { PATH: process.env.PATH, CLAUDE_PROJECT_DIR: folder, ...env },
         encoding: "utf8",
       },
     );
@@ -131,13 +131,15 @@ function sprintFolder(files: ReadonlyArray<{ relativePath: string; contents: str
     write,
     runTurnHook: () => run("UserPromptSubmit"),
     runSessionStart: () => run("SessionStart"),
+    runInCompactionCopy: (event: Parameters<typeof run>[0]) =>
+      run(event, { T3CODE_COMPACTION_COPY: "1" }),
   };
 }
 
 // The generated files for `seeded`'s sprint, pinned to the rules version they ship as.
 const PINNED_RULES = {
-  version: 23,
-  sha256: "cad3ee0168e618df37bbfde783b49fbee6210d92b29190b4d9734afd054927b4",
+  version: 24,
+  sha256: "b7497d51ab02f83e043d3ca5e222ac00a5234a8dbcaa9e5073366b247f935a38",
 };
 
 const isConversionInput = Schema.is(ForkCreateSprintInput);
@@ -694,6 +696,25 @@ Ship search
       const next = run();
       expect(next).not.toContain("Composer polish");
       expect(next).not.toContain("PROJECTS.md");
+    } finally {
+      NodeFS.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  // fork-lead-compaction: the copy's hooks run in the sprint's folder while it keeps working.
+  it("still shows the sprint what a background compaction's copy was shown", () => {
+    const { folder, write, runTurnHook, runInCompactionCopy } = sprintFolder(seeded);
+    try {
+      runTurnHook();
+      write("MEMORY.md", `${seededFile("MEMORY.md")}\n- The relay uses port 4555.\n`);
+      write("context/report.md", "Done.");
+      write(".claude/owner-edits/CREW.md", "");
+      expect(runInCompactionCopy("SessionStart")).toContain("report.md");
+      expect(runInCompactionCopy("UserPromptSubmit")).toBe("");
+      const told = runTurnHook();
+      expect(told).toContain("The relay uses port 4555.");
+      expect(told).toContain("report.md");
+      expect(told).toContain("Your owner changed CREW.md.");
     } finally {
       NodeFS.rmSync(folder, { recursive: true, force: true });
     }

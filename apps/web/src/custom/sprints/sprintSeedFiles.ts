@@ -6,7 +6,11 @@
  */
 import { FORK_SPRINT_NOTE_MAX_BYTES, type ForkSprintSeedPath } from "@t3tools/contracts/rpc";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
+import {
+  FORK_BOT_CREW_FILE,
+  FORK_BOT_QUIET_REPLY,
+  FORK_COMPACTION_COPY_ENV,
+} from "@t3tools/shared/forkBotTags";
 
 import {
   SPRINT_PROJECTS_FILE,
@@ -24,7 +28,7 @@ import {
 
 /** Raise it whenever a generated file's text changes, so refreshSprintRules brings existing
     sprints up to date; the fork-sprints guard pins the generated text to it. */
-export const SPRINT_RULES_VERSION = 23;
+export const SPRINT_RULES_VERSION = 24;
 /** The first line of CLAUDE.md, naming the version of the rules below it. */
 export const SPRINT_RULES_MARKER = `<!-- sprint-rules: ${SPRINT_RULES_VERSION} -->`;
 
@@ -304,6 +308,12 @@ const SESSION_START_HOOK = `${HOOKS_DIRECTORY}/session-start.sh`;
 const HOOK_LIB_SCRIPT = `# Shared by the sprint's hooks (T3 Code writes this file).
 D="$CLAUDE_PROJECT_DIR"
 S="$D/.claude"
+# A background compaction runs on a copy of the session. The sprint itself has not seen what the
+# copy is shown, so the copy keeps its own record. Only session-start.sh runs for one.
+if [ -n "$${FORK_COMPACTION_COPY_ENV}" ]; then
+  S=$(mktemp -d) || exit 0
+  trap 'rm -rf "$S"' EXIT
+fi
 M="$D/${SPRINT_MEMORY_FILE}"
 C="$D/${SPRINT_CONTEXT_DIRECTORY}"
 # MEMORY.md, CREW.md, PROJECTS.md and the library listing as last shown, so a change shows only what changed.
@@ -407,6 +417,7 @@ at_paths() {
 `;
 
 const TURN_HOOK_SCRIPT = `# Runs before each of the sprint's turns (T3 Code writes this file).
+if [ -n "$${FORK_COMPACTION_COPY_ENV}" ]; then exit 0; fi
 . "$CLAUDE_PROJECT_DIR/${HOOK_LIB}"
 
 # A resumed session keeps the date it started with.

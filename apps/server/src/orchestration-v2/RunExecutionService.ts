@@ -75,6 +75,9 @@ import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
 import { userFacingDatabaseErrorMessage } from "./UserFacingErrors.ts";
+/* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+import { compactsInBackground } from "./forkLeadCompaction.ts";
+/* fork:end fork-lead-compaction */
 
 export interface ProviderEventRoutingState {
   readonly ownedThreadIds: ReadonlySet<ThreadId>;
@@ -816,10 +819,17 @@ export const layer: Layer.Layer<
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const providerEventIngestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
-    const backgroundCompactionEnabled = serverSettings.getSettings.pipe(
-      Effect.map((settings) => settings.backgroundCompactionEnabled),
-      Effect.orElseSucceed(() => true),
-    );
+    /* fork:begin fork-lead-compaction — see .fork/customizations.yaml#fork-lead-compaction */
+    const backgroundCompactionEnabled = (
+      input: Pick<RunExecutionServiceV2StartRootRunInput, "appThread" | "session">,
+    ) =>
+      serverSettings.getSettings.pipe(
+        Effect.map((settings) =>
+          compactsInBackground(settings, input.appThread, input.session.driver),
+        ),
+        Effect.orElseSucceed(() => true),
+      );
+    /* fork:end fork-lead-compaction */
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
@@ -2261,7 +2271,7 @@ export const layer: Layer.Layer<
               input.session.prepareCompaction !== undefined &&
               event.providerTurn.status === "running" &&
               tokenUsage !== undefined &&
-              (yield* backgroundCompactionEnabled)
+              (yield* backgroundCompactionEnabled(input))
             ) {
               const nativeThreadId = (yield* Ref.get(latestProviderThread)).nativeThreadRef
                 ?.nativeId;
