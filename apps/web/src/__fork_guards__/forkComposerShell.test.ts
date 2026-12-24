@@ -641,15 +641,21 @@ describe("fork guard: fork-composer-shell", () => {
     expect(prChip).toContain("data-pr-state={resolvePullRequestChipState({");
     expect(prChip).toContain("resolvePullRequestChipState(");
     expect(branchSelector).toContain("data-fork-branch-group");
-    expect(shellCss).toMatch(
-      /\[data-pr-state="open"\],\s*\[data-pr-state="merged"\],\s*\[data-pr-state="closed"\]/u,
-    );
     expect(shellCss).toMatch(/\.fork-pr-tone\s*\{\s*color:\s*var\(--fork-pr-chip-ink\)/u);
     // Light, dark, and the row variant's deeper dark fill (a bot panel's thread row).
     for (const state of ["open", "merged", "closed"]) {
       expect(shellCss.split(`&[data-pr-state="${state}"]`).length - 1).toBe(3);
     }
     expect(shellCss).toContain('[data-fork-pr-chip-variant="row"]');
+    // Glass alone draws the Figma glass pill, on the composer variant and never the row one; its
+    // press is a wash over the state's fill, not a replacement for it.
+    const glassPress = rules.find((rule) =>
+      rule.selector.endsWith(
+        '[data-fork-composer-status-chip="pull-request"]:not([data-fork-pr-chip-variant="row"]):is(a, button):active',
+      ),
+    );
+    expect(glassPress?.selector).toContain('.dark[data-fork-theme="cool-darker"]');
+    expect(glassPress?.body).toContain("var(--fork-pr-chip-fill)");
     expect(prChip).toContain('data-fork-pr-chip-variant={variant === "row" ? "row" : undefined}');
     expect(
       ruleBodyFor(rules, [
