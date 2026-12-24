@@ -1408,7 +1408,6 @@
   files:
     - apps/web/src/custom/sidebarV2ProjectGrouping.ts
     - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
-    - apps/web/src/custom/SidebarV2ProjectGroupHeader.browser.test.tsx
     - apps/web/src/theme.custom.css
     # Shared with fork-sidebar-chrome, which owns the two rows themselves and
     # their metrics; this entry owns only the grouping switch inside the scope

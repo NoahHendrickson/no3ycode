@@ -90,7 +90,7 @@ export const SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY: SortingStrategy = () =>
 
 export function SidebarV2ProjectGroupHeader(props: {
   readonly label: string | null;
-  /** The folder's tile, `SIDEBAR_V2_CARD_ALIGNMENT_PX.headerTile` tall. */
+  /** The folder's tile, `SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox` tall. */
   readonly tile?: ReactNode;
   /** The section's project key — the sortable id under manual sort. */
   readonly projectKey: string;

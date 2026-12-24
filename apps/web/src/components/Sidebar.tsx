@@ -6352,7 +6352,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                       <FolderMark
                                         folder={headerFolder}
                                         projects={headerProjectsIn(headerFolder.memberProjects)}
-                                        size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerTile}
+                                        size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox}
                                       />
                                     ) : null
                                   }

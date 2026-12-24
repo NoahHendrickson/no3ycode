@@ -40,7 +40,7 @@ const headerTile = (monogram: string, color: string) => (
   <SprintTileMark
     tile={{ kind: "monogram", color }}
     monogram={monogram}
-    size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerTile}
+    size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox}
   />
 );
 

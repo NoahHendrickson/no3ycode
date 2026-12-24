@@ -150,9 +150,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   statusBoxWidth: 12,
   statusBoxHeight: 14,
   headerPad: 12,
+  /** Also a folder tile's height. The tile is 20 wide, so it overhangs the box by 2 a side. */
   headerMarkBox: 16,
-  /** A folder tile's height in that box. It is 20 wide, so it overhangs the box by 2 a side. */
-  headerTile: 16,
   headerGap: 6,
   listGap: 2,
   headerLead: 22,
