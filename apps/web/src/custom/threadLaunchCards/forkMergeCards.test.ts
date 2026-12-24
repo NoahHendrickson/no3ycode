@@ -64,4 +64,24 @@ describe("forkMergeCardPlacesKey", () => {
       ["b", { list: 3, reportKey: "b:r2", kind: "approval" }],
     ]);
   });
+
+  it("knows the row each turn's own steps go under, in a chat that has threads", () => {
+    const reply = (kind: string, runId: string, showAssistantMeta?: boolean) => ({
+      kind,
+      message: { runId },
+      showAssistantMeta,
+    });
+    const replies = [
+      reply("message", "r1", true),
+      reply("message", "r2", false),
+      reply("assistant-meta", "r2"),
+    ];
+    const rows = [{ kind: "message", forkThreadRows: [launch("a")] }, ...replies] as never;
+    const places = readForkPlaces(forkMergeCardPlacesKey(rows, "local" as never));
+    expect([...places.replies]).toEqual([
+      ["r1", 1],
+      ["r2", 2],
+    ]);
+    expect(forkMergeCardPlacesKey(replies as never, "local" as never)).toBe("");
+  });
 });

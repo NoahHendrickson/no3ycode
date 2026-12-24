@@ -1097,7 +1097,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const forkPlacesKey = forkMergeCardPlacesKey(rows, activeThreadEnvironmentId);
   const forkAnsweringHold = useForkAnsweringHoldFor(listRef, listIdentityKey, {
     placesKey: forkPlacesKey,
-    inline: forkThreadHost !== null,
+    host: forkThreadHost?.hostRef ?? null,
   });
   /* fork:end fork-thread-launch-cards */
   const maintainVisibleContentPosition = {

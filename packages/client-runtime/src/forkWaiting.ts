@@ -16,6 +16,7 @@ import * as Equal from "effect/Equal";
 
 import { scopeThreadRef } from "./environment/scoped.ts";
 import { isHostChild } from "./forkBotWorkRoster.ts";
+import type { ForkCardVisibility } from "./forkCardVisibility.ts";
 import { isSprintThread } from "./forkSprintThreads.ts";
 import { parseThreadKey, threadKey } from "./state/entities.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
@@ -116,18 +117,24 @@ const openedAtom = Atom.family((key: string) =>
 
 /** A client's live read of what waits; write to open or close the card. Only a project's chat reads
     the thread list. */
-export function createForkWaitingAtom(shells: {
-  readonly quietThreadShellAtom: (ref: ScopedThreadRef) => Atom.Atom<EnvironmentThreadShell | null>;
-  readonly quietThreadShellsAtom: Atom.Atom<ReadonlyArray<EnvironmentThreadShell>>;
-}) {
+export function createForkWaitingAtom(
+  shells: {
+    readonly quietThreadShellAtom: (
+      ref: ScopedThreadRef,
+    ) => Atom.Atom<EnvironmentThreadShell | null>;
+    readonly quietThreadShellsAtom: Atom.Atom<ReadonlyArray<EnvironmentThreadShell>>;
+  },
+  { cardShownAtom }: ForkCardVisibility,
+) {
   const itemsAtom = Atom.family((key: string) =>
     Atom.make((get): ReadonlyArray<ForkWaitingItem> => {
-      const host = get(shells.quietThreadShellAtom(parseThreadKey(key)));
+      const hostRef = parseThreadKey(key);
+      const host = get(shells.quietThreadShellAtom(hostRef));
       if (host === null) return [];
       return forkWaitingItems(
         host,
         isSprintThread(host.source) ? get(shells.quietThreadShellsAtom) : [],
-      );
+      ).filter((item) => item.kind === "approval" || get(cardShownAtom(hostRef, item)));
     }).pipe(
       Atom.withEquality<ReadonlyArray<ForkWaitingItem>>(Equal.equals),
       Atom.withLabel(`fork-waiting:items:${key}`),

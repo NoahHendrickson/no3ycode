@@ -3,12 +3,13 @@ import { EnvironmentId, ProviderDriverKind, RuntimeRequestId, ThreadId } from "@
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
+import { ForkNextStepsCardView } from "~/custom/nextSteps/ForkNextStepsCardView";
 import {
   ForkAnsweredRequestCardView,
   ForkMergeCardLineView,
   ForkMergeCardView,
   ForkMergeRequestChipView,
-  ForkNeedsYouRequestView,
+  ForkNeedsYouSectionView,
   ForkNeedsYouToggleView,
   ForkThreadApprovalCardView,
   ForkThreadHookRowView,
@@ -151,10 +152,74 @@ function AskLine(props: {
       title={props.title}
       stage=""
       note={props.waited}
-      action={<ForkNeedsYouToggleView request={props.request} open={props.open} onClick={noop} />}
+      action={<ForkNeedsYouToggleView opens={props.request} open={props.open} onClick={noop} />}
       tone="now"
       onOpenThread={noop}
       stacked
+    />
+  );
+}
+
+/** A ready PR's line. `open` is set when next steps are about it: open, they offer its merge. */
+function ReadyLine(props: { readonly open?: boolean }) {
+  return (
+    <ForkMergeCardLineView
+      mark={<Mark seed="Project icons from favicons" waiting={false} />}
+      chip={
+        <StoryPullRequestChip
+          number={659}
+          title="Project icons from favicons"
+          state="open"
+          checks="passing"
+        />
+      }
+      title="Project icons from favicons"
+      stage="Ready"
+      action={
+        props.open === true ? null : (
+          <ForkMergeRequestChipView sent={false} disabled={false} onClick={noop} />
+        )
+      }
+      toggle={
+        props.open === undefined ? null : (
+          <ForkNeedsYouToggleView opens="steps" open={props.open} onClick={noop} />
+        )
+      }
+      tone="later"
+      onOpenThread={noop}
+      stacked
+    />
+  );
+}
+
+/** The next steps about a ready PR, open under its line, or folded behind its caret. */
+function NeedsYouStepsCard(props: { readonly open: boolean }) {
+  return (
+    <ForkMergeCardView
+      kind="needs-you"
+      title="2 need you"
+      aside={null}
+      lines={
+        <>
+          <AskLine title="Write the onboarding copy" request="question" waited="4h" open={false} />
+          <ReadyLine open={props.open} />
+          {props.open ? (
+            <ForkNeedsYouSectionView section="steps">
+              <ForkNextStepsCardView
+                steps={[
+                  { label: "Merge PR #659 now", button: "Merge" },
+                  { label: "Hold it until the icons are redrawn", button: "Hold" },
+                ]}
+                picked={undefined}
+                disabled={false}
+                onPick={noop}
+                onDismiss={noop}
+                className="rounded-none border-0"
+              />
+            </ForkNeedsYouSectionView>
+          ) : null}
+        </>
+      }
     />
   );
 }
@@ -170,27 +235,11 @@ function NeedsYouCard() {
       lines={
         <>
           <AskLine title="Write the onboarding copy" request="question" waited="4h" open />
-          <ForkNeedsYouRequestView request="question">
+          <ForkNeedsYouSectionView section="question">
             <LiveQuestion inStack />
-          </ForkNeedsYouRequestView>
+          </ForkNeedsYouSectionView>
           <AskLine title="Bump the web dependencies" request="approval" waited="25m" open={false} />
-          <ForkMergeCardLineView
-            mark={<Mark seed="Project icons from favicons" waiting={false} />}
-            chip={
-              <StoryPullRequestChip
-                number={659}
-                title="Project icons from favicons"
-                state="open"
-                checks="passing"
-              />
-            }
-            title="Project icons from favicons"
-            stage="Ready"
-            action={<ForkMergeRequestChipView sent={false} disabled={false} onClick={noop} />}
-            tone="later"
-            onOpenThread={noop}
-            stacked
-          />
+          <ReadyLine />
         </>
       }
     />
@@ -256,6 +305,16 @@ export const States: Story = {
       <Row label="Needs you">
         <Frame>
           <NeedsYouCard />
+        </Frame>
+      </Row>
+      <Row label="Needs you, with next steps">
+        <Frame>
+          <NeedsYouStepsCard open />
+        </Frame>
+      </Row>
+      <Row label="Next steps folded">
+        <Frame>
+          <NeedsYouStepsCard open={false} />
         </Frame>
       </Row>
       <Row label="Answered">

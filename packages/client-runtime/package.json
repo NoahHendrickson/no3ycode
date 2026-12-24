@@ -743,6 +743,10 @@
       "types": "./src/forkNextSteps.ts",
       "default": "./src/forkNextSteps.ts"
     },
+    "./fork-card-visibility": {
+      "types": "./src/forkCardVisibility.ts",
+      "default": "./src/forkCardVisibility.ts"
+    },
     "./fork-waiting": {
       "types": "./src/forkWaiting.ts",
       "default": "./src/forkWaiting.ts"

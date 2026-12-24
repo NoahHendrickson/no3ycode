@@ -5,20 +5,28 @@
  */
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type {
-  ForkNeedsYouCardLine,
-  PlacedForkNeedsYouCard,
+import {
+  type ForkNeedsYouCardLine,
+  forkNeedsYouLineKey,
+  forkNeedsYouOpenLine,
+  type ForkThreadOffer,
+  type PlacedForkNeedsYouCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import { useRef, useState } from "react";
-import { Pressable, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useNowMinuteMs } from "../src/lib/clock";
 import { relativeTime } from "../src/lib/time";
-import { flatGlassPalette, NO3Y_CONTROL_SIZE } from "./flatGlassTheme";
+import { flatGlassPalette, type FlatGlassPalette, NO3Y_CONTROL_SIZE } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import type { No3yAnswering } from "./no3yAnsweringHold";
 import { no3yCardDivider, No3yGlassCard } from "./No3yGlassCard";
@@ -32,6 +40,7 @@ import {
   TranscriptCard,
   useMergeAll,
 } from "./No3yMergeCards";
+import { No3yNextStepsSection } from "./No3yNextSteps";
 import { statusAccessibilityLabel } from "./No3yStatusMark";
 import { No3yThreadMark, useNo3yOpenThread, useNo3yThreadRead } from "./No3yThreadParts";
 import { No3yAnsweringArea, No3yThreadRequestBody } from "./No3yThreadRequestBody";
@@ -41,12 +50,10 @@ import { type No3yFeedHost, readyCardsShown, useNo3yAnswering } from "./no3yTime
 const BAR_HEIGHT = 64;
 
 type AskLine = Extract<ForkNeedsYouCardLine, { kind: "ask" }>;
-
-// A thread that asks while its PR is ready has a line of each kind.
-const lineKey = (line: ForkNeedsYouCardLine) => `${line.kind}:${scopedThreadKey(line.threadRef)}`;
+type ReadyLine = Extract<ForkNeedsYouCardLine, { kind: "ready" }>;
 
 /** Everything in the chat waiting on the owner at once: asks, oldest first, each answered in place
-    under its line, then ready PRs. */
+    under its line, then ready PRs. The next steps about a thread open under its line too. */
 export function No3yNeedsYouCard(props: {
   readonly listId: string;
   readonly card: PlacedForkNeedsYouCard;
@@ -57,14 +64,8 @@ export function No3yNeedsYouCard(props: {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const { host, answering } = useNo3yAnswering(props.listId);
-  const asks = card.lines.filter((line): line is AskLine => line.kind === "ask");
-  // The owner's pick (null: folded by hand); until then, or once it is answered, the oldest ask.
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
-  const oldest = asks[0] === undefined ? null : lineKey(asks[0]);
-  const open =
-    chosen === undefined || (chosen !== null && !asks.some((line) => lineKey(line) === chosen))
-      ? oldest
-      : chosen;
+  const openKey = forkNeedsYouOpenLine(card.lines, chosen);
   const nowMs = useNowMinuteMs();
   const mergeAll = useMergeAll(card.mergeAll);
   const Card = props.flush === true ? No3yGlassCard : TranscriptCard;
@@ -73,18 +74,23 @@ export function No3yNeedsYouCard(props: {
       <Card palette={palette}>
         <CardHeader title={`${card.lines.length} need you`} palette={palette} />
         {card.lines.map((line) => {
-          const key = lineKey(line);
+          const key = forkNeedsYouLineKey(line);
+          const disclosure = {
+            open: openKey === key,
+            onToggle: () => setChosen(openKey === key ? null : key),
+            host,
+            answering,
+          };
           if (line.kind === "ready") {
             // The card holds the PR as its own ready card would, should checks run again.
             readyCardsShown.add(line.pr.url);
             return (
-              <MergeLine
+              <ReadyLineItem
                 key={key}
                 line={line}
-                now={false}
-                stacked
                 offersMerge={mergeAll.linesMerge}
                 palette={palette}
+                {...disclosure}
               />
             );
           }
@@ -92,11 +98,8 @@ export function No3yNeedsYouCard(props: {
             <AskLineItem
               key={key}
               line={line}
-              open={open === key}
-              onToggle={() => setChosen(open === key ? null : key)}
               waited={relativeTime(line.since, Math.max(nowMs, Date.parse(line.since)))}
-              host={host}
-              answering={answering}
+              {...disclosure}
             />
           );
         })}
@@ -108,20 +111,16 @@ export function No3yNeedsYouCard(props: {
   );
 }
 
-function AskLineItem(props: {
-  readonly line: AskLine;
+/** Whether a line stands open, and what opening it takes. */
+interface LineDisclosure {
   readonly open: boolean;
   readonly onToggle: () => void;
-  readonly waited: string;
   readonly host: No3yFeedHost | null;
   readonly answering: No3yAnswering | null;
-}) {
-  const { line, host, answering, open } = props;
-  const { themeAppearance } = useAppearancePreferences();
-  const palette = flatGlassPalette(themeAppearance);
-  const openThread = useNo3yOpenThread();
-  const { thread, status } = useNo3yThreadRead(line.threadRef);
-  const title = thread?.title ?? "Thread";
+}
+
+/** Brings what the owner just opened under a line out from behind the composer. */
+function useShowOpened({ open, onToggle, host, answering }: LineDisclosure) {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const section = useRef<ViewInstance>(null);
@@ -137,6 +136,116 @@ function AskLineItem(props: {
       if (covered > 0 && room > 0) answering?.reveal(Math.min(covered, room));
     });
   };
+  return {
+    section,
+    toggle: () => {
+      opening.current = !open;
+      onToggle();
+    },
+    onOpenedLayout: (event: LayoutChangeEvent) => showOpened(event.nativeEvent.layout.height),
+  };
+}
+
+/** A line's caret, which opens what waits under it. */
+function LineCaret(props: {
+  readonly label: string;
+  readonly open: boolean;
+  readonly onPress: () => void;
+  readonly palette: FlatGlassPalette;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      accessibilityState={{ expanded: props.open }}
+      onPress={props.onPress}
+      style={({ pressed }) => ({
+        width: NO3Y_CONTROL_SIZE,
+        height: NO3Y_CONTROL_SIZE,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <HugeIcon
+        icon={props.open ? ArrowDown01Icon : ArrowRight01Icon}
+        size={16}
+        color={props.palette.faintInk}
+      />
+    </Pressable>
+  );
+}
+
+/** What stands open under a line, ruled off from it. */
+function LineSection(props: {
+  readonly palette: FlatGlassPalette;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <View onLayout={props.onLayout} style={no3yCardDivider(props.palette, true)}>
+      {props.children}
+    </View>
+  );
+}
+
+/** The next steps about a line's thread. */
+function LineSteps(props: {
+  readonly offers: ReadonlyArray<ForkThreadOffer>;
+  readonly palette: FlatGlassPalette;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
+}) {
+  const { offers, ...section } = props;
+  return offers.map(({ threadRef, offer }) => (
+    <LineSection key={offer.id} {...section}>
+      <No3yNextStepsSection thread={threadRef} offer={offer} />
+    </LineSection>
+  ));
+}
+
+function ReadyLineItem(
+  props: LineDisclosure & {
+    readonly line: ReadyLine;
+    /** The card lets a ready line offer its own Merge. */
+    readonly offersMerge: boolean;
+    readonly palette: FlatGlassPalette;
+  },
+) {
+  const { line, open, palette } = props;
+  const { section, toggle, onOpenedLayout } = useShowOpened(props);
+  return (
+    <View ref={section}>
+      <MergeLine
+        line={line}
+        now={false}
+        stacked
+        offersMerge={props.offersMerge}
+        stepsOpen={open}
+        toggle={
+          line.offers.length === 0 ? null : (
+            <LineCaret
+              label={`Next steps for PR ${line.pr.number}`}
+              open={open}
+              onPress={toggle}
+              palette={palette}
+            />
+          )
+        }
+        palette={palette}
+      />
+      {open ? <LineSteps offers={line.offers} palette={palette} onLayout={onOpenedLayout} /> : null}
+    </View>
+  );
+}
+
+function AskLineItem(props: LineDisclosure & { readonly line: AskLine; readonly waited: string }) {
+  const { line, host, answering, open } = props;
+  const { themeAppearance } = useAppearancePreferences();
+  const palette = flatGlassPalette(themeAppearance);
+  const openThread = useNo3yOpenThread();
+  const { thread, status } = useNo3yThreadRead(line.threadRef);
+  const title = thread?.title ?? "Thread";
+  const { section, toggle, onOpenedLayout } = useShowOpened(props);
   const request =
     !open || thread === null || host === null || answering === null
       ? null
@@ -176,37 +285,19 @@ function AskLineItem(props: {
           </Text>
           <Text style={{ ...CARD_NOTE, color: palette.metaInk }}>{props.waited}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${line.request === "question" ? "Answer" : "Review"}: ${title}`}
-          accessibilityState={{ expanded: open }}
-          onPress={() => {
-            opening.current = !open;
-            props.onToggle();
-          }}
-          style={({ pressed }) => ({
-            width: NO3Y_CONTROL_SIZE,
-            height: NO3Y_CONTROL_SIZE,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <HugeIcon
-            icon={open ? ArrowDown01Icon : ArrowRight01Icon}
-            size={16}
-            color={palette.faintInk}
-          />
-        </Pressable>
+        <LineCaret
+          label={`${line.request === "question" ? "Answer" : "Review"}: ${title}`}
+          open={open}
+          onPress={toggle}
+          palette={palette}
+        />
       </View>
       {request === null ? null : (
-        <View
-          onLayout={(event) => showOpened(event.nativeEvent.layout.height)}
-          style={no3yCardDivider(palette, true)}
-        >
+        <LineSection palette={palette} onLayout={onOpenedLayout}>
           <No3yThreadRequestBody {...request} kind={line.request} inStack />
-        </View>
+        </LineSection>
       )}
+      {open ? <LineSteps offers={line.offers} palette={palette} onLayout={onOpenedLayout} /> : null}
     </View>
   );
 }
