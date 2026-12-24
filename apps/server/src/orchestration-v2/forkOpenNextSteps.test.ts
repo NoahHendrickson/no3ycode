@@ -568,8 +568,12 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
         [work.threadId, undefined],
       );
       yield* work.turn(3, "completed");
-      // Its own open PR, then two it only links to.
-      const link = (number: number, source: "created" | "agent", state: "open" | "merged") => ({
+      // Its own open PR, then one it only links to and that one's stack.
+      const link = (
+        number: number,
+        source: "created" | "agent" | "stack",
+        state: "open" | "merged",
+      ) => ({
         host: "github.com",
         repository: "acme/app",
         number,
@@ -590,7 +594,7 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       yield* work.thread(null, undefined, [
         link(1, "created", "open"),
         link(2, "agent", "merged"),
-        link(3, "agent", "merged"),
+        link(3, "stack", "merged"),
       ]);
       const own = (yield* cards).filter(({ thread }) => thread.id === lead.threadId);
       const { title } = (yield* lead.store.getThreadShell(work.threadId))!;

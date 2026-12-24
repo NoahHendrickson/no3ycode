@@ -79,7 +79,8 @@ export function withdrawnQuestionText(because: string): string {
 const NAMED_PULL_REQUESTS = /(?:#|\bPRs? |\bpull request )(\d+)/giu;
 
 /** The state of the pull requests a card is about: those its steps name, wherever in the project
-    they are linked, and its thread's own latest two, not ones it linked for reference. A number two repositories share says nothing. */
+    they are linked, and its thread's own latest two, not ones it linked for reference or their
+    stacks. A number two repositories share says nothing. */
 function pullRequestFacts(
   steps: ForkNextStepsOffer["steps"],
   subject: OrchestrationV2ThreadShell | undefined,
@@ -88,7 +89,8 @@ function pullRequestFacts(
   const about = new Map(
     readable(subject)
       .filter(
-        ({ source, snapshot }) => source !== "agent" || snapshot?.headBranch === subject?.branch,
+        ({ source, snapshot }) =>
+          source === "created" || source === "manual" || snapshot?.headBranch === subject?.branch,
       )
       .slice(-2)
       .map((link) => [link.url, link]),
