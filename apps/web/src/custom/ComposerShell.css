@@ -394,6 +394,65 @@
   }
 }
 
+/* Glass draws the composer's chip as the Chip in the owner's "Liquid Glass recreations" Figma
+   (9:434; the iPhone's is flatGlassTheme.ts controlFinish): a full pill with the same rim line,
+   tight rim and two glows from the top and the bottom, and a dark line down each side. Figma adds
+   the light to its fill, so here it is alpha over each state's own colour, the glows in its ink. */
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
+  [data-fork-composer-status-chip="pull-request"]:not([data-fork-pr-chip-variant="row"]) {
+  --fork-pr-chip-rim: var(--fork-white-50);
+  --fork-pr-chip-tight: var(--fork-white-25);
+  --fork-pr-chip-glow: rgb(from var(--fork-pr-chip-ink) r g b / 45%);
+  --fork-pr-chip-wide: rgb(from var(--fork-pr-chip-ink) r g b / 16%);
+  --fork-pr-chip-edge:
+    inset 0 1.1px 1px -0.6px var(--fork-pr-chip-rim),
+    inset 0 -1.1px 1px -0.6px var(--fork-pr-chip-rim),
+    inset 0 6.5px 1px -6px var(--fork-pr-chip-tight),
+    inset 0 -6.5px 1px -6px var(--fork-pr-chip-tight),
+    inset 0 6px 4px -6px var(--fork-pr-chip-glow), inset 0 -6px 4px -6px var(--fork-pr-chip-glow),
+    inset 0 14px 10.67px -14px var(--fork-pr-chip-wide),
+    inset 0 -14px 10.67px -14px var(--fork-pr-chip-wide), 0.5px 0 0 0 var(--fork-black-35),
+    -0.5px 0 0 0 var(--fork-black-35);
+  padding-inline: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+  border-radius: calc(infinity * 1px);
+  background: var(--fork-pr-chip-fill);
+  box-shadow: var(--fork-pr-chip-edge);
+  font-weight: 500;
+
+  &:is(a, button):hover {
+    background: linear-gradient(var(--fork-white-6), var(--fork-white-6)), var(--fork-pr-chip-fill);
+  }
+
+  &:is(a, button):active {
+    background:
+      linear-gradient(var(--fork-white-12), var(--fork-white-12)), var(--fork-pr-chip-fill);
+  }
+
+  & > span {
+    font-weight: inherit;
+  }
+
+  /* The CI pill keeps its 4px inset, its ends concentric with the chip's. */
+  & > [data-fork-pr-chip-ci] {
+    margin-inline-end: calc(var(--spacing) * -2);
+    padding-inline: calc(var(--spacing) * 2);
+    border-radius: inherit;
+  }
+
+  /* Unknown and draft: the neutral Chip's fainter light. */
+  &:not([data-pr-state="open"], [data-pr-state="merged"], [data-pr-state="closed"]) {
+    --fork-pr-chip-fill: var(--fork-composer-vessel-bg);
+    --fork-pr-chip-rim: var(--fork-white-25);
+    --fork-pr-chip-tight: var(--fork-white-16);
+    --fork-pr-chip-glow: var(--fork-white-7);
+    --fork-pr-chip-wide: var(--fork-white-7);
+  }
+
+  &[data-pr-state="draft"] {
+    --fork-pr-chip-fill: var(--fork-white-8);
+  }
+}
+
 :root[data-fork="noahhendrickson-t3code"] {
   /* A conversation's thread row (threadCardViews.tsx) is at least its row chip's height. */
   --fork-thread-row-height: calc(var(--spacing) * 5.5);
