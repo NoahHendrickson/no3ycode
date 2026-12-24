@@ -102,11 +102,13 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   /** The project header's label button's inline padding — the same 12 as
       `cardPad`, which is the whole invariant. */
   headerPad: "px-3",
-  /** The header's tile/folder/chevron box: the design's 16px glyph, no box of
+  /** The header's tile/folder box: the design's 16px glyph, no box of
       its own beyond that. */
   headerMarkBox: "size-4",
-  /** Header mark to label. */
-  headerGap: "gap-1.5",
+  /** Header mark to label. The 20px tile overhangs its box by 2, so this
+      leaves it 6 clear of the name; the folder glyphs, with no overhang, sit
+      the full 8 off. Shared on purpose, so every header's name starts on one x. */
+  headerGap: "gap-2",
   /** The list ul's gap — the only vertical space between rows. */
   listGap: "gap-0.5",
   /** What a header adds above itself, on top of `listGap`, to reach 24 —
@@ -152,7 +154,7 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   headerPad: 12,
   /** Also a folder tile's height. The tile is 20 wide, so it overhangs the box by 2 a side. */
   headerMarkBox: 16,
-  headerGap: 6,
+  headerGap: 8,
   listGap: 2,
   headerLead: 22,
   headerLeadCollapsed: 6,
