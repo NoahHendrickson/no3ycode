@@ -19,6 +19,7 @@ import {
 } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { ForkThreadLaunch } from "@t3tools/client-runtime/fork-thread-launches";
 import { type ForkThreadRow, forkLaunchedThreads } from "./threadLaunch.logic";
+import { forkLiveStatusRows } from "../forkWorkingRowLast";
 import { legacyWorkReportEntry, SPRINT_HOST, workReportEntry } from "../forkWorkReportFixtures";
 
 /** A reply's thread rows, less the ones an earlier reply keeps only for a merge strip. */
@@ -113,7 +114,7 @@ describe("launch rows", () => {
     ).toEqual(["reply:started", "in-reply:a+b"]);
   });
 
-  it("leaves launches where they were in a turn with no reply", () => {
+  it("leaves launches in their own turn when it has no reply", () => {
     expect(order([launchEntry("a", "run-1"), reply("other", "run-2")])).toEqual([
       "launch:a",
       "reply:other",
@@ -377,60 +378,93 @@ describe("launch rows", () => {
     ).toContain("report:thread-y finished");
   });
 
-  it("holds a sprint turn's started launches while its replies are held", () => {
+  it("keeps a running turn's launches under its working line until it ends", () => {
     const run2 = RunId.make("run-2");
     const step = (id: string): TimelineEntry => ({
       id,
       kind: "work",
       createdAt: at,
-      entry: { id, createdAt: at, runId: run2, label: id, tone: "tool" },
+      entry: {
+        id,
+        createdAt: at,
+        runId: run2,
+        label: id,
+        tone: "tool",
+        toolLifecycleStatus: "completed",
+      },
     });
-    const rows = (flags: {
-      readonly turnEnded?: boolean;
-      readonly forkHosted?: boolean;
-      readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
-      readonly forkShowLatestHeldReply?: boolean;
-    }) =>
-      deriveMessagesTimelineRows({
-        timelineEntries: [
-          launchEntry("a", "run-1"),
-          reply("started", "run-1"),
-          step("read"),
-          launchEntry("b", "run-2"),
-          step("edit"),
-        ],
-        isWorking: true,
-        runningRunId: run2,
-        latestRun: {
-          runId: run2,
-          status: "running",
-          startedAt: at,
-          completedAt: null,
-          turnEnded: flags.turnEnded ?? false,
-        },
-        turnDiffSummaries: [],
-        supportsConversationRollback: false,
-        forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
-        forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
-        forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
-      }).flatMap((row) =>
-        row.kind === "fork-thread-launch"
-          ? row.launches.map((launch) => launch.id)
-          : row.kind === "message"
-            ? (drawnRows(row)?.map((launch) => launch.id) ?? [])
-            : row.kind === "work" || row.kind === "work-live"
-              ? ["steps"]
-              : [],
-      );
-    // An earlier turn's row stays; the running turn's waits, and its steps stay one group.
-    expect(rows({})).toEqual(["a", "steps"]);
-    expect(rows({ turnEnded: true })).toContain("b");
-    // Where its reply shows (Find open, a live stream, a turn waiting on the owner), so does it.
-    expect(rows({ forkLiveReplyHold: undefined })).toContain("b");
-    expect(rows({ forkLiveReplyHold: "chunks" })).toContain("b");
-    expect(rows({ forkShowLatestHeldReply: true })).toContain("b");
-    // A plain thread draws it at once.
-    expect(rows({ forkHosted: false })).toContain("b");
+    const turn = [step("read"), launchEntry("b", "run-2"), step("edit"), launchEntry("c", "run-2")];
+    const rows = (
+      flags: {
+        readonly entries?: TimelineEntry[];
+        readonly status?: "running" | "completed" | "interrupted";
+        readonly forkHosted?: boolean;
+        readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
+        readonly forkShowLatestHeldReply?: boolean;
+      } = {},
+    ) => {
+      const status = flags.status ?? "running";
+      const running = status === "running";
+      return forkLiveStatusRows(
+        deriveMessagesTimelineRows({
+          timelineEntries: [
+            launchEntry("a", "run-1"),
+            reply("started", "run-1"),
+            ...(flags.entries ?? turn),
+          ],
+          isWorking: running,
+          runningRunId: running ? run2 : null,
+          latestRun: {
+            runId: run2,
+            status,
+            startedAt: at,
+            completedAt: running ? null : at,
+            turnEnded: !running,
+          },
+          expandedRunIds: new Set(status === "interrupted" ? [run2] : []),
+          turnDiffSummaries: [],
+          supportsConversationRollback: false,
+          forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
+          forkLiveReplyHold: "forkLiveReplyHold" in flags ? flags.forkLiveReplyHold : "all",
+          forkShowLatestHeldReply: flags.forkShowLatestHeldReply ?? false,
+        }),
+        flags.forkShowLatestHeldReply,
+      ).map((row) => {
+        const launches =
+          row.kind === "fork-thread-launch"
+            ? row.launches
+            : row.kind === "message"
+              ? drawnRows(row)
+              : undefined;
+        return [row.kind, ...(launches?.map((launch) => launch.id) ?? [])].join(" ");
+      });
+    };
+    const earlier = "message a";
+    const live = ["working", "fork-thread-launch b c"];
+    // The turn's steps stay one group, folded into the line, whatever lands after a launch.
+    expect(rows()).toEqual([earlier, ...live]);
+    expect(rows({ entries: turn.slice(0, 2) })).toEqual([
+      earlier,
+      "working",
+      "fork-thread-launch b",
+    ]);
+    // Replies that show mid-turn (NoeyLessZen, Find, a turn waiting on the owner) never take them.
+    const said = [...turn, reply("said", "run-2"), step("test")];
+    for (const forkLiveReplyHold of ["all", "chunks", undefined] as const) {
+      expect(rows({ entries: said, forkLiveReplyHold }).slice(-2)).toEqual(live);
+    }
+    expect(rows({ entries: said, forkShowLatestHeldReply: true }).slice(-2)).toEqual(live);
+    // A plain thread's too.
+    expect(rows({ forkHosted: false })).toEqual([earlier, ...live]);
+
+    const done = rows({ entries: [...turn, reply("done", "run-2")], status: "completed" });
+    expect(done.at(-1)).toBe("message b c");
+    expect(done.filter((row) => row.includes("b c"))).toHaveLength(1);
+    // Stopped before a reply: after the opened steps, not among them.
+    const stopped = rows({ status: "interrupted" });
+    expect(stopped).toContain("work");
+    expect(stopped.at(-1)).toBe("fork-thread-launch b c");
+    expect(stopped.filter((row) => row.startsWith("fork-thread-launch"))).toHaveLength(1);
   });
 
   it("shows a launched thread once: its later turn reports add no second row", () => {

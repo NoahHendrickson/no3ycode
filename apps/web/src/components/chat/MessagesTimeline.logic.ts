@@ -114,7 +114,7 @@ import { quietWakesOf } from "~/custom/bots/quietBotWakes";
 /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
 import {
   forkLaunchedThreads,
-  withoutHeldLaunches,
+  splitLiveLaunches,
   type ForkThreadRow,
   forkThreadRowListsEqual,
   placeRequestCardsAfterReplies,
@@ -819,6 +819,8 @@ type MessagesTimelineRowContent =
       createdAt: string;
       runId: RunId | null;
       launches: ReadonlyArray<Extract<ForkThreadRow, { kind: "launch" }>>;
+      /** The running turn's: it trails the working line (forkLiveStatusRows). */
+      live?: true;
     }
   /* fork:end fork-thread-launch-cards */
   | {
@@ -2158,8 +2160,7 @@ export function deriveMessagesTimelineRows(
         each mode's policy is in client-runtime forkQuietTranscript. */
     forkQuietWakes?: ForkQuietWakeMode | null;
     /** The sprint or coordinator hosting the timeline: it keeps a question or approval report,
-        where it answers its threads inline, after the wake's reply, and shows a turn's launches
-        with the turn's reply. */
+        where it answers its threads inline, after the wake's reply. */
     forkHost?: Pick<ForkThreadHost, "delegatedQuestionOf"> | null;
     /* fork:end fork-bots */
     /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
@@ -2185,17 +2186,15 @@ export function deriveMessagesTimelineRows(
   if (forkHeldReplyId !== undefined) forkUnshownEntryIds.add(forkHeldReplyId);
   /* fork:end fork-quiet-live-turn */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
-     A host's launches wait while its turn's replies all do, then show with them; "chunks" shows
-     some replies mid-turn, so it holds none. */
+     A running turn's launches leave its steps for one row under the working line, until its reply
+     can carry them. */
   const forkHost = input.forkHost ?? null;
   const forkHosted = forkHost !== null;
-  const timelineEntries = withoutHeldLaunches(
+  const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
     forkRowEntries,
-    forkHosted && input.forkLiveReplyHold === "all" && input.forkShowLatestHeldReply !== true
-      ? forkAnsweringRunId(input)
-      : null,
+    forkAnsweringRunId(input),
   );
-  const forkLaunched = forkLaunchedThreads(timelineEntries, forkHosted);
+  const forkLaunched = forkLaunchedThreads(forkRowEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
   /* fork:end fork-thread-launch-cards */
   /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
@@ -3233,10 +3232,12 @@ export function deriveMessagesTimelineRows(
       forkLaunched,
       forkQuietWakes.quietRunIds,
       deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null),
+      timelineEntries,
     ),
     forkHost,
     timelineEntries,
   );
+  if (forkLiveLaunches !== null) result.push(forkLiveLaunches);
   /* fork:end fork-thread-launch-cards */
   return result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
@@ -3691,7 +3692,11 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards */
     case "fork-thread-launch": {
       const bl = b as typeof a;
-      return a.createdAt === bl.createdAt && forkThreadRowListsEqual(a.launches, bl.launches);
+      return (
+        a.createdAt === bl.createdAt &&
+        a.live === bl.live &&
+        forkThreadRowListsEqual(a.launches, bl.launches)
+      );
     }
     /* fork:end fork-thread-launch-cards */
 

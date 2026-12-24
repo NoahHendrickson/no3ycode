@@ -49,27 +49,33 @@ export function forkLaunchedThreadIds(
   return ids;
 }
 
-/** Drops the launches of the run still answering, so its steps stay one group and its rows show
-    with its reply; the same array when there are none. */
-export function withoutHeldLaunches(
+type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
+
+/** Takes the launches of the run still answering out of its steps, which then stay one group, as
+    one row for under the working line; the same entries when there are none. */
+export function splitLiveLaunches(
   entries: ReadonlyArray<TimelineEntry>,
   answeringRunId: RunId | null,
-): ReadonlyArray<TimelineEntry> {
-  if (answeringRunId === null) return entries;
-  const held = (entry: TimelineEntry) =>
+): { readonly entries: ReadonlyArray<TimelineEntry>; readonly liveRow: LaunchRow | null } {
+  if (answeringRunId === null) return { entries, liveRow: null };
+  type LaunchEntry = Extract<TimelineEntry, { kind: "fork-thread-launch" }>;
+  const isLive = (entry: TimelineEntry): entry is LaunchEntry =>
     entry.kind === "fork-thread-launch" && entry.runId === answeringRunId;
-  return entries.some(held) ? entries.filter((entry) => !held(entry)) : entries;
+  const live = entries.filter(isLive);
+  const first = live[0];
+  if (first === undefined) return { entries, liveRow: null };
+  return {
+    entries: entries.filter((entry) => !isLive(entry)),
+    liveRow: {
+      kind: "fork-thread-launch",
+      id: first.id,
+      createdAt: first.createdAt,
+      runId: answeringRunId,
+      launches: live.map(({ id, launch }) => ({ kind: "launch", id, launch })),
+      live: true,
+    },
+  };
 }
-
-/** Launches in one row: consecutive in the same run, as the transcript groups subagents. */
-function sameLaunchGroup(
-  previous: { readonly runId: RunId | null } | undefined,
-  next: { readonly runId: RunId | null },
-): boolean {
-  return previous !== undefined && previous.runId !== null && previous.runId === next.runId;
-}
-
-type LaunchRow = Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }>;
 
 export interface ForkLaunchedThreads {
   /** Reports that draw no row, since their thread's launch row, or its latest finished report
@@ -195,6 +201,31 @@ function rowRunId(row: MessagesTimelineRow): RunId | null | undefined {
   }
 }
 
+/** Each run's last row above its live activity row. */
+function lastRowOfRuns(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  timelineEntries: ReadonlyArray<TimelineEntry>,
+): ReadonlyMap<RunId, number> {
+  // These rows leave out the run their entries name.
+  const outputRuns = new Map<string, RunId | null>();
+  for (const entry of timelineEntries) {
+    if (entry.kind === "html-render" || entry.kind === "sent-message" || entry.kind === "mcp-app") {
+      outputRuns.set(entry.id, entry.runId);
+    }
+  }
+  const lastOfRun = new Map<RunId, number>();
+  let runId: RunId | null | undefined;
+  let inLiveGroup = false;
+  rows.forEach((row, index) => {
+    inLiveGroup = isForkLiveRow(row) || (inLiveGroup && isForkGroupDetail(row));
+    // Viewed images follow the tool group that opened them.
+    if (row.kind === "proposed-plan") runId = row.proposedPlan.runId;
+    else if (row.kind !== "viewed-images") runId = rowRunId(row) ?? outputRuns.get(row.id);
+    if (runId != null && !inLiveGroup) lastOfRun.set(runId, index);
+  });
+  return lastOfRun;
+}
+
 /** The reply a quiet wake's report joins: the latest one before it, when only that reply's own
     rows and other quiet wakes' reports lie between; -1 when another turn does. */
 function replyBeforeQuietReport(
@@ -228,13 +259,14 @@ function forkThreadRowKey(row: ForkThreadRow): string {
 
 /** Hangs thread rows in replies above their actions, once per thread: a launch on its turn's last
     reply or a later settled one about its thread, a finished report on its settled wake's reply or
-    the one before a quiet wake; others stay put. Each earlier reply about a launched thread keeps a
-    merge-only row, so a merge stays with the reply that told of it. */
+    the one before a quiet wake. A launch with no such reply follows its turn's last row; other
+    reports stay put. Earlier replies about a launched thread keep a merge-only row. */
 export function placeThreadRowsUnderReplies(
   rows: ReadonlyArray<MessagesTimelineRow>,
   launched: ForkLaunchedThreads,
   quietRunIds: ReadonlySet<RunId>,
   liveRunId: RunId | null,
+  timelineEntries: ReadonlyArray<TimelineEntry>,
 ): MessagesTimelineRow[] {
   const launchedThreadIds = new Set<ThreadId>();
   const replyByRun = new Map<
@@ -332,24 +364,26 @@ export function placeThreadRowsUnderReplies(
     threadRowsAt.set(reply, list);
     shownAt.set(reply, shown);
   }
-  const out: MessagesTimelineRow[] = [];
+  const launchesAfter = new Map<number, LaunchRow>();
+  let lastOfRun: ReadonlyMap<RunId, number> | null = null;
   rows.forEach((row, index) => {
-    if (moved.has(index)) return;
-    if (row.kind === "fork-thread-launch") {
-      const previous = out.at(-1);
-      if (previous?.kind === "fork-thread-launch" && sameLaunchGroup(previous, row)) {
-        out[out.length - 1] = { ...previous, launches: [...previous.launches, ...row.launches] };
-      } else {
-        out.push(row);
-      }
-      return;
-    }
-    const forkThreadRows = threadRowsAt.get(index);
-    out.push(
-      row.kind === "message" && forkThreadRows !== undefined ? { ...row, forkThreadRows } : row,
+    if (row.kind !== "fork-thread-launch" || row.runId === null || moved.has(index)) return;
+    lastOfRun ??= lastRowOfRuns(rows, timelineEntries);
+    const at = lastOfRun.get(row.runId)!;
+    const group = launchesAfter.get(at);
+    launchesAfter.set(
+      at,
+      group === undefined ? row : { ...group, launches: [...group.launches, ...row.launches] },
     );
+    moved.add(index);
   });
-  return out;
+  return rows.flatMap((row, index): MessagesTimelineRow[] => {
+    const forkThreadRows = threadRowsAt.get(index);
+    const launches = launchesAfter.get(index);
+    const shown =
+      row.kind === "message" && forkThreadRows !== undefined ? { ...row, forkThreadRows } : row;
+    return [...(moved.has(index) ? [] : [shown]), ...(launches === undefined ? [] : [launches])];
+  });
 }
 
 /** Where the host answers a question or approval inline, its card comes after everything its wake
@@ -367,23 +401,7 @@ export function placeRequestCardsAfterReplies(
     forkReportOfWorkEntry(row.groupedEntries[0], host)?.requestKind != null;
   const moved = new Set(rows.filter((row) => isCard(row) && rowRunId(row) != null));
   if (moved.size === 0) return rows;
-  // These rows leave out the run their entries name.
-  const outputRuns = new Map<string, RunId | null>();
-  for (const entry of timelineEntries) {
-    if (entry.kind === "html-render" || entry.kind === "sent-message" || entry.kind === "mcp-app") {
-      outputRuns.set(entry.id, entry.runId);
-    }
-  }
-  const lastOfRun = new Map<RunId, number>();
-  let runId: RunId | null | undefined;
-  let inLiveGroup = false;
-  rows.forEach((row, index) => {
-    inLiveGroup = isForkLiveRow(row) || (inLiveGroup && isForkGroupDetail(row));
-    // Viewed images follow the tool group that opened them.
-    if (row.kind === "proposed-plan") runId = row.proposedPlan.runId;
-    else if (row.kind !== "viewed-images") runId = rowRunId(row) ?? outputRuns.get(row.id);
-    if (runId != null && !inLiveGroup) lastOfRun.set(runId, index);
-  });
+  const lastOfRun = lastRowOfRuns(rows, timelineEntries);
   const cardsAfter = new Map<number, MessagesTimelineRow[]>();
   for (const card of moved) {
     const at = lastOfRun.get(rowRunId(card)!)!;

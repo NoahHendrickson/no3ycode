@@ -6004,19 +6004,19 @@
     MessagesTimeline draws it. Not being a work entry, the turn's "Worked for" fold never swallows
     it. placeLaunchesUnderReplies, the only place launches group, then moves a turn's launches, as
     one group, onto the turn's last reply shown (forkLaunches), which draws them between its text
-    and its hover-only actions (TimelineAssistantRows), so the three hover as one; a launch stays
-    where the call happened (one run's consecutive calls in one row) only when neither its launch
-    turn nor any later referring turn shows a reply.
-    A host (a sprint or a coordinator) shows only launches that started, and only once their turn
-    can show its reply (owner, 2026-11-29: "I don't like how we show that you tried to start a
+    and its hover-only actions (TimelineAssistantRows), so the three hover as one; when neither its
+    launch turn nor any later referring turn shows a reply (a turn stopped early), a launch follows
+    its turn's last row, never among its steps.
+    While the turn still answers, in every chat and with every reply hold, its launches sit in one
+    row under the working line, apart from its steps (owner, 2026-12-23: "I don't like seeing the
+    thread being spun up in that tool list"): splitLiveLaunches takes them out of the entries, so
+    the steps stay one group, and forkLiveStatusRows keeps the row (`live`) below the line it moves
+    to the end. Both slide together as steps land (forkTimelineRowMotion counts the row as live).
+    A host (a sprint or a coordinator) shows only launches that started (owner, 2026-11-29: "I don't like how we show that you tried to start a
     thread before the actual response comes through"): ThreadTimeline sets forkLaunchesOnlyStarted on
     the entries input, so session-logic leaves a call still running or failed as the tool step it is
     (a failed attempt the agent retried sits in "Worked for"; useIncrementalTimelineEntries and the
-    incremental derive compare the flag), and deriveMessagesTimelineRows drops the launches of the
-    turn still answering from its entries (withoutHeldLaunches, where the timeline has a forkHost),
-    exactly while all that turn's replies are held (forkLiveReplyHold "all", not "chunks", which
-    shows some replies mid-turn, and not forkShowLatestHeldReply),
-    so its steps stay one group. A plain thread keeps the Starting / Could not start rows.
+    incremental derive compare the flag). A plain thread keeps the Starting / Could not start rows.
     A launch whose thread a later settled turn refers to moves instead to the latest such turn's
     last reply shown: forkLaunchedThreads reads shared threadReports in one pass for hidden
     work-report wakes (reportThreadsByRun) and kept inline question/approval wakes
@@ -6975,7 +6975,8 @@
     bottom border and at most one live row (a thinking line, live reasoning,
     or the running tool group) at the turn's tail. The fork folds
     useStableRows' output instead of touching upstream's derivation: the
-    working row moves to the end, and the live row folds into a copy of it
+    working row moves to the end, above only the threads the turn started
+    (fork-thread-launch-cards), and the live row folds into a copy of it
     (`forkLive`, rendered by ForkLiveStatusLine) iff it is the tail, with
     nothing after it but its own open details and thumbnails. So the stretch
     still running draws no row of its own, its chevron opens the group in

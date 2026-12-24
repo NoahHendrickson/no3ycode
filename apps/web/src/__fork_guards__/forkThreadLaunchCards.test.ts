@@ -30,7 +30,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
     );
   });
 
-  it("shows a sprint or coordinator only launches that started, once their turn ends", () => {
+  it("shows a sprint or coordinator only launches that started, under the working line until their turn ends", () => {
     expect(readSibling("../components/chat/ThreadTimeline.tsx")).toContain(
       "forkLaunchesOnlyStarted: forkThreadHost !== null,",
     );
@@ -41,7 +41,10 @@ describe("fork guard: fork-thread-launch-cards", () => {
       "left.forkLaunchesOnlyStarted === right.forkLaunchesOnlyStarted",
     );
     expect(readSibling("../components/chat/MessagesTimeline.logic.ts")).toContain(
-      "const timelineEntries = withoutHeldLaunches(",
+      "if (forkLiveLaunches !== null) result.push(forkLiveLaunches);",
+    );
+    expect(readSibling("../custom/forkWorkingRowLast.ts")).toContain(
+      "[...fold(rows.slice(0, -1), lineYields), last]",
     );
   });
 
@@ -69,7 +72,7 @@ describe("fork guard: fork-thread-launch-cards", () => {
 
   it("drops a launched thread's turn reports, so its row shows once", () => {
     const logic = readSibling("../components/chat/MessagesTimeline.logic.ts");
-    expect(logic).toContain("forkLaunchedThreads(timelineEntries, forkHosted)");
+    expect(logic).toContain("forkLaunchedThreads(forkRowEntries, forkHosted)");
     expect(logic).toContain("if (forkUnshownEntryIds.has(timelineEntry.id)) continue;");
   });
 

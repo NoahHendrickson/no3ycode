@@ -21,15 +21,16 @@ import {
   type ComponentPropsWithoutRef,
 } from "react";
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
-import { isForkSettledTool, isForkStatusLine } from "./forkWorkingRowLast";
+import { isForkLiveLaunchRow, isForkSettledTool, isForkStatusLine } from "./forkWorkingRowLast";
 
-// The live activity line: the thinking row, the working row, and a running
-// tool group. They reuse their ids across turns and sit at the tail.
+// The live activity line: the thinking row, the working row and the threads under
+// it, and a running tool group. They reuse their ids across turns and sit at the tail.
 // A finished tool the fold draws settled still holds upstream's live slot.
 function isLiveRow(row: MessagesTimelineRow): boolean {
   return (
     row.kind === "thinking" ||
     row.kind === "working" ||
+    isForkLiveLaunchRow(row) ||
     (row.kind === "work-live" && (row.active || isForkSettledTool(row)))
   );
 }
@@ -95,7 +96,7 @@ export function createTimelineRowMotion(): TimelineRowMotion {
         entering.clear();
         thread = { identity, rows, known: new Set(), liveIds: new Set() };
         for (const row of rows) (isLiveRow(row) ? thread.liveIds : thread.known).add(row.id);
-        const carried = carriedLiveId(rows.at(-1));
+        const carried = carriedLiveId(rows.findLast((row) => !isForkLiveLaunchRow(row)));
         if (carried !== undefined) thread.liveIds.add(carried);
         return;
       }
@@ -107,7 +108,13 @@ export function createTimelineRowMotion(): TimelineRowMotion {
       const liveIds = new Set<string>();
       const arrived: MessagesTimelineRow[] = [];
       let start = rows.length - 1;
-      // The working row trails everything (fork-working-row-last). Opening its
+      const launches = rows[start];
+      if (launches !== undefined && isForkLiveLaunchRow(launches)) {
+        liveIds.add(launches.id);
+        if (!thread.liveIds.has(launches.id)) arrived.push(launches);
+        start -= 1;
+      }
+      // The working row trails everything else (fork-working-row-last). Opening its
       // folded group adds details above it, which is expansion, not arrival.
       const working = rows[start];
       if (working?.kind === "working") {

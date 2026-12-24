@@ -76,7 +76,7 @@ function boxOf(row: MessagesTimelineRow, host: ForkThreadHost | null): Box {
         bottom: (row.continuesWorkLog || row.expanded === true ? 0 : 8) + 2,
       };
     case "working":
-      // The fold leaves it last, so nothing reads its bottom.
+      // Only the threads its turn started can follow it, and they add no gap.
       return { spacing: "live", top: 4, bottom: 0 };
     case "event":
       // A subagent's start line is spaced as a tool row: WorkLogBlock's pb-2 around its py-0.5.

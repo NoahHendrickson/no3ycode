@@ -1,6 +1,6 @@
 /**
  * Live status line — see `.fork/customizations.yaml#fork-working-row-last`.
- * The working row moves to the end. The live row folds into it iff it is the turn's
+ * The working row moves to the end, above only the threads the turn started. The live row folds into it iff it is the turn's
  * tail, so the tail is one line; a live row with a reply after it stays in place above
  * a plain Thinking line. A failed tool's grouped `thinking` row folds too, like any live row.
  */
@@ -36,6 +36,10 @@ export const isForkLiveRow = (row: MessagesTimelineRow): row is ForkLiveRow =>
 // Upstream follows the live group with its open details and thumbnails; those stay in place.
 export const isForkGroupDetail = (row: MessagesTimelineRow) =>
   (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
+
+/** The running turn's launched threads, which trail the status line. */
+export const isForkLiveLaunchRow = (row: MessagesTimelineRow | undefined): boolean =>
+  row?.kind === "fork-thread-launch" && row.live === true;
 
 // Upstream keeps the latest tool as the active live row after it succeeds; out of
 // the status line it would still read "Running". Only an end status settles it:
@@ -105,7 +109,11 @@ export function forkLiveStatusRows(
   const cache = lineYields ? foldedWhileYielding : folded;
   const cached = cache.get(rows);
   if (cached) return cached;
-  const result = fold(rows, lineYields);
+  const last = rows.at(-1);
+  const result =
+    last !== undefined && isForkLiveLaunchRow(last)
+      ? [...fold(rows.slice(0, -1), lineYields), last]
+      : fold(rows, lineYields);
   cache.set(rows, result);
   return result;
 }
