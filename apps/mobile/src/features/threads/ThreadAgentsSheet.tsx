@@ -624,6 +624,7 @@ function AgentRow(props: {
   if (props.row.subagent) {
     return (
       <No3yAgentsSheetRowSwap
+        key={props.row.key}
         environmentId={props.tree.environmentId}
         subagent={props.row.subagent}
         onOpen={props.tree.onOpen}

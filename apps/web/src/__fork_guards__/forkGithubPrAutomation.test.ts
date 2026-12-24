@@ -58,6 +58,10 @@ describe("fork guard: GitHub PR automation", () => {
     expect(
       automationScheduleFromDraft({ ...draft, githubPrOpened: false, scheduleMode: "interval" }),
     ).toEqual({ type: "interval", everyMs: 900000 });
+    // Settings the save cannot inherit are sent whole, blanks included.
+    expect(automationScheduleFromDraft({ ...draft, githubPrOpened: false }, true)).toMatchObject({
+      filters: [],
+    });
   });
   it("retains the triggering repository, PR and commit independently of the current thread title", () => {
     const commit = "a".repeat(40);

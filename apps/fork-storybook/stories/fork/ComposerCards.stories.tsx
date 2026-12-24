@@ -408,6 +408,7 @@ function QueuedRuns({ editing = false }: { editing?: boolean }) {
         editBlockedReason={null}
         onEditQueuedRun={noop}
         onCancelEdit={noop}
+        onOpenThread={noop}
         expanded={expanded}
         onExpandedChange={setExpanded}
         steerShortcut={STEER_SHORTCUT}
@@ -553,6 +554,7 @@ export const Stacked: Story = {
                 editBlockedReason={null}
                 onEditQueuedRun={noop}
                 onCancelEdit={noop}
+                onOpenThread={noop}
                 expanded
                 onExpandedChange={noop}
               />

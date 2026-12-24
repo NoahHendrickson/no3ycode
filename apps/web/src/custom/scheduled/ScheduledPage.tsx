@@ -6,6 +6,7 @@
  * every run the environment ever made. The shell is the Usage page's:
  * SidebarInset, the workspace header, a scroll area, the wide container.
  */
+import { T, useGT, Var } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
@@ -27,7 +28,12 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import {
+  reportedScheduledRunStatus,
+  scheduledTaskThreadMode,
+  type ScheduledTask,
+} from "@t3tools/contracts/scheduledTask";
+import { isSettingsConfigPending } from "@t3tools/client-runtime/state/shared-settings";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -65,11 +71,12 @@ import { requestConfirmDialog } from "~/confirmDialog";
 import { isElectron } from "~/env";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useProjects } from "~/state/entities";
-import { type EnvironmentPresentation } from "~/state/environments";
+import { useEnvironments, type EnvironmentPresentation } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
 import { serverEnvironment } from "~/state/server";
 import { readEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { ScheduledTaskThreadLink } from "~/components/settings/ScheduledTasksSettings";
 import { scheduleLabel } from "~/components/settings/scheduledTasksSettings.logic";
 import { matchesTaskQuery, relativeLabel, shortModelName } from "./scheduledPage.logic";
 import { ScheduledCard, useConnectedEnvironments } from "./scheduledPageChrome";
@@ -111,6 +118,7 @@ export function ScheduledPage() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const environments = useConnectedEnvironments();
+  const loading = isSettingsConfigPending(useEnvironments().environments);
   const atRoot = search.task === undefined && search.view === undefined;
   useEscapeToLeave(() => {
     if (atRoot) void navigateToMainApp();
@@ -143,9 +151,9 @@ export function ScheduledPage() {
                 starter={search.starter}
               />
             ) : search.view === "runs" ? (
-              <AllRuns environments={environments} />
+              <AllRuns environments={environments} loading={loading} />
             ) : (
-              <TaskList environments={environments} />
+              <TaskList environments={environments} loading={loading} />
             )}
           </WorkspacePageContainer>
         </ScrollArea>
@@ -154,7 +162,10 @@ export function ScheduledPage() {
   );
 }
 
-function TaskList(props: { readonly environments: ReadonlyArray<EnvironmentPresentation> }) {
+function TaskList(props: {
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  readonly loading: boolean;
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [environmentFilter, setEnvironmentFilter] = useState<EnvironmentId | "all">("all");
@@ -197,7 +208,11 @@ function TaskList(props: { readonly environments: ReadonlyArray<EnvironmentPrese
         </Button>
       </div>
 
-      {props.environments.length === 0 ? (
+      {props.environments.length === 0 && props.loading ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          <T>Loading automations…</T>
+        </p>
+      ) : props.environments.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -357,6 +372,7 @@ function TaskRow(props: {
   readonly timeZone: string | undefined;
 }) {
   const { environmentId, task } = props;
+  const gt = useGT();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const navigate = useNavigate();
   const projects = useProjects();
@@ -372,6 +388,11 @@ function TaskRow(props: {
   );
   const [busy, setBusy] = useState(false);
   const isWebhook = task.schedule.type === "webhook";
+  const runStatus = reportedScheduledRunStatus(task);
+  const continuesThread =
+    task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread" ? task.threadId : null;
+  const scheduledBy =
+    task.createdFrom && task.createdFrom.threadId !== task.threadId ? task.createdFrom : null;
   const toggle = useAtomCommand(serverEnvironment.setScheduledTaskEnabled, {
     label: "scheduled task enabled",
   });
@@ -435,6 +456,34 @@ function TaskRow(props: {
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-medium text-foreground">{task.title}</span>
           <span className="truncate text-muted-foreground">{projectLabel}</span>
+          {continuesThread !== null || scheduledBy !== null ? (
+            // The links open their threads, not the row's automation.
+            <span
+              className="flex min-w-0 flex-wrap gap-x-3 text-muted-foreground"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {continuesThread !== null ? (
+                <ScheduledTaskThreadLink
+                  environmentId={environmentId}
+                  reference={{ threadId: continuesThread }}
+                />
+              ) : null}
+              {scheduledBy !== null ? (
+                <span className="inline-flex min-w-0 gap-1">
+                  <T>
+                    Scheduled by{" "}
+                    <Var>
+                      <ScheduledTaskThreadLink
+                        environmentId={environmentId}
+                        reference={scheduledBy}
+                      />
+                    </Var>
+                  </T>
+                </span>
+              ) : null}
+            </span>
+          ) : null}
         </div>
       </TableCell>
       <TableCell>
@@ -470,10 +519,18 @@ function TaskRow(props: {
         ) : (
           <div className="flex flex-col">
             <span className="text-muted-foreground">{relativeLabel(task.lastRunAt)}</span>
-            {task.lastRunStatus === "failed" ? (
+            {runStatus === "failed" ? (
               <Badge variant="error">Failed to start</Badge>
-            ) : task.lastRunStatus === "running" ? (
-              <Badge variant="info">Starting</Badge>
+            ) : runStatus === "queued" ? (
+              <Badge variant="outline">
+                {gt({ context: "scheduled task run status" })`Queued`}
+              </Badge>
+            ) : runStatus === "running" ? (
+              <Badge variant="info">
+                {task.lastRunStatus === "running"
+                  ? "Starting"
+                  : gt({ context: "scheduled task run status" })`Running`}
+              </Badge>
             ) : null}
           </div>
         )}
@@ -533,7 +590,10 @@ function TaskRow(props: {
   );
 }
 
-function AllRuns(props: { readonly environments: ReadonlyArray<EnvironmentPresentation> }) {
+function AllRuns(props: {
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  readonly loading: boolean;
+}) {
   return (
     <div className="flex flex-col gap-6" data-testid="scheduled-all-runs-view">
       <div className="flex flex-col gap-3">
@@ -551,7 +611,9 @@ function AllRuns(props: { readonly environments: ReadonlyArray<EnvironmentPresen
         </p>
       </div>
       {props.environments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Connect an environment to see its runs.</p>
+        <p className="text-sm text-muted-foreground" role="status">
+          {props.loading ? <T>Loading runs…</T> : "Connect an environment to see its runs."}
+        </p>
       ) : (
         <ScheduledCard>
           <Table>

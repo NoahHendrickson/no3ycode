@@ -8,10 +8,12 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
+import { messageSenderReference } from "@t3tools/client-runtime/thread-origin";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadReference } from "@t3tools/contracts/orchestrationV2";
 import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import { trimMessageText } from "@t3tools/shared/model";
 import {
@@ -49,6 +51,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { isImageAttachment, type ChatMessage } from "~/types";
 import { cn } from "~/lib/utils";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
+import { ThreadNameLink } from "~/components/chat/ThreadNameLink";
 import {
   queuedMessageParts,
   type EditQueuedRunRequest,
@@ -76,15 +79,27 @@ const SENDER_LABEL = { agent: "Agent", automation: "Automation", t3code: "T3 Cod
 
 /** Who queued it, when it was not the owner typing: the guest's name, or the agent or automation. */
 function queuedSender(
-  message: Parameters<typeof resolveUserMessagePresentation>[0] | undefined,
-): { readonly label: string; readonly guest: boolean } | null {
+  message:
+    | (Parameters<typeof resolveUserMessagePresentation>[0] &
+        Parameters<typeof messageSenderReference>[0])
+    | undefined,
+): {
+  readonly label: string;
+  readonly guest: boolean;
+  /** The sending agent's thread, here or in a linked environment. */
+  readonly thread: OrchestrationV2ThreadReference | null;
+} | null {
   if (!message) return null;
   const presentation = resolveUserMessagePresentation(message);
   if (presentation.attribution === "guest" && presentation.guestName !== undefined) {
-    return { label: presentation.guestName, guest: true };
+    return { label: presentation.guestName, guest: true, thread: null };
   }
   if (presentation.attribution === null || presentation.attribution === "guest") return null;
-  return { label: SENDER_LABEL[presentation.attribution], guest: false };
+  return {
+    label: SENDER_LABEL[presentation.attribution],
+    guest: false,
+    thread: presentation.attribution === "agent" ? messageSenderReference(message) : null,
+  };
 }
 
 type ThreadQueueProjection = Parameters<typeof deriveThreadQueueWorkflowState>[0];
@@ -126,6 +141,7 @@ export function ForkQueuedRunsBanner({
   readonly editBlockedReason: string | null;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
   readonly onCancelEdit: () => void;
+  readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
   /** Collapsed, the card leaves the dock and ChatView shows it as a pill in the chip row. */
   readonly expanded: boolean;
   readonly onExpandedChange: (expanded: boolean) => void;
@@ -582,7 +598,15 @@ export function ForkQueuedRunsBanner({
                         ))}
                       </span>
                     ) : null}
-                    {item.sender ? (
+                    {item.sender?.thread ? (
+                      <span className="flex max-w-40 shrink-0">
+                        <ThreadNameLink
+                          environmentId={props.environmentId}
+                          reference={item.sender.thread}
+                          onOpenThread={props.onOpenThread}
+                        />
+                      </span>
+                    ) : item.sender ? (
                       <span
                         className={cn(
                           "shrink-0",

@@ -4387,6 +4387,7 @@ export default function ChatView(props: ChatViewProps) {
           )}
           onEditQueuedRun={queuedRunEdit.beginEdit}
           onCancelEdit={queuedRunEdit.cancelEdit}
+          onOpenThread={onOpenRelatedThreadStable}
           expanded={forkQueueExpanded}
           onExpandedChange={setForkQueueExpanded}
         />

@@ -1178,7 +1178,10 @@ function ScheduledTaskRow({
 const selectShellTitle = (shell: EnvironmentThreadShell | null) =>
   shell === null ? null : shell.title.trim();
 
-function ScheduledTaskThreadLink({
+/* fork:begin fork-scheduled-page — see .fork/customizations.yaml#fork-scheduled-page */
+// Exported for the fork's Automations page.
+export function ScheduledTaskThreadLink({
+  /* fork:end fork-scheduled-page */
   environmentId,
   reference,
 }: {

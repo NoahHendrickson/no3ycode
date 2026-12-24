@@ -71,7 +71,10 @@ describe("fork guard: fork-scheduled-page", () => {
     expect(editor).toContain('aria-label="Agent instructions"');
     // Both doors write the same row: the fork reuses upstream's draft logic.
     expect(detail).toContain('from "~/components/settings/scheduledTasksSettings.logic"');
-    expect(detail).toContain("scheduleFromDraft(draft)");
+    expect(detail).toContain(
+      "cannotInheritWebhookSettings(openedTask?.schedule.type, task?.schedule.type)",
+    );
+    expect(detail).toContain('draft.sendMode === (openedTask?.sendMode ?? "queue")');
     expect(detail).toContain('creationSource: "web"');
   });
 

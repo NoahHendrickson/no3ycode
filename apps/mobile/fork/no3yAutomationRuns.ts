@@ -4,7 +4,7 @@
  * automation tile's result line.
  */
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
-import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { reportedScheduledRunStatus, type ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { mSource } from "gt-react-native";
 
 import { formatNextScheduledTaskRun } from "../src/features/settings/scheduledTaskPresentation";
@@ -51,16 +51,21 @@ export function groupNo3yRuns<Run>(
 }
 
 /**
- * An automation tile's result line and mark: Paused when off, then a running or failed last run,
+ * An automation tile's result line and mark: a queued or running last run, then Paused when off, then a failed one,
  * then the next run, then how long since the last one.
  */
 export function no3yAutomationTileStatus(
-  task: Pick<ScheduledTask, "enabled" | "lastRunStatus" | "lastRunAt" | "nextRunAt">,
+  task: Pick<
+    ScheduledTask,
+    "enabled" | "lastRunStatus" | "lastRunQueued" | "lastRunInProgress" | "lastRunAt" | "nextRunAt"
+  >,
   now: number,
 ): { readonly line: string; readonly mark: SidebarV2CardStatusKind | null } {
-  if (task.lastRunStatus === "running") return { line: "Running now", mark: "working" };
+  const runStatus = reportedScheduledRunStatus(task);
+  if (runStatus === "queued") return { line: "Queued", mark: "waiting" };
+  if (runStatus === "running") return { line: "Running now", mark: "working" };
   if (!task.enabled) return { line: "Paused", mark: null };
-  if (task.lastRunStatus === "failed") return { line: "Last run failed", mark: "failed" };
+  if (runStatus === "failed") return { line: "Last run failed", mark: "failed" };
   if (task.nextRunAt !== null) {
     return { line: formatNextScheduledTaskRun(task.nextRunAt, now), mark: null };
   }

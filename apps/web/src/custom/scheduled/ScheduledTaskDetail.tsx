@@ -13,7 +13,7 @@ import {
  * dialog so both doors write the same row; the switch on an existing task
  * flips the server immediately, the way the list's switch does.
  */
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, PlayIcon, Trash2Icon } from "../icons/lucide-hugeicons";
@@ -22,6 +22,7 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
   MIN_SCHEDULED_TASK_INTERVAL_MS,
   type ScheduledTask,
+  type ScheduledTaskSendMode,
   type ScheduledTaskUpsertInput,
   type ScheduledTaskWebhookDeliverySummary,
 } from "@t3tools/contracts/scheduledTask";
@@ -32,6 +33,11 @@ import {
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@t3tools/contracts/orchestrationV2";
+import {
+  SCHEDULED_TASK_SEND_MODE_COPY,
+  SCHEDULED_TASK_SEND_MODES,
+} from "@t3tools/client-runtime/scheduled-task-send-mode";
+import { cannotInheritWebhookSettings } from "@t3tools/client-runtime/scheduled-task-webhook";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -239,6 +245,7 @@ function TaskDetailForm(props: {
   // A new task can target any connected environment; an existing one cannot move.
   const [environmentId, setEnvironmentId] = useState(props.environmentId);
   const gt = useGT();
+  const messages = useMessages();
   const environment = useEnvironment(environmentId);
   const offersGateScripts =
     environment?.serverConfig?.environment.capabilities.scheduledTaskGateScripts === true;
@@ -252,6 +259,10 @@ function TaskDetailForm(props: {
       ? { ...props.initialDraft, projectId: projects[0]?.id ?? "" }
       : props.initialDraft,
   );
+  const offersSendMode =
+    draft.threadMode === "continue" &&
+    !draft.githubPrOpened &&
+    environment?.serverConfig?.environment.capabilities.scheduledTaskSendMode === true;
   const selectedProjectId = draft.projectId || projects[0]?.id || "";
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
   const model = useScheduledTaskModel({ environmentId, draft, project: selectedProject });
@@ -271,6 +282,8 @@ function TaskDetailForm(props: {
     label: "scheduled task delete",
   });
   const [newTaskId] = useState(() => ScheduledTaskId.make(`scheduled-task:${randomUUID()}`));
+  // The row the draft was filled from; `task` is live, and another client may change it meanwhile.
+  const [openedTask, setOpenedTask] = useState(task);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const submissionPending = useRef(false);
@@ -360,7 +373,10 @@ function TaskDetailForm(props: {
       reportFailure("Choose repositories", "Select at least one repository from this environment.");
       return;
     }
-    const schedule = scheduleFromDraft(draft);
+    const schedule = scheduleFromDraft(
+      draft,
+      cannotInheritWebhookSettings(openedTask?.schedule.type, task?.schedule.type),
+    );
     if (schedule === null) {
       for (const error of scheduleDraftErrors(draft)) reportFailure(error.title, error.description);
       return;
@@ -423,6 +439,8 @@ function TaskDetailForm(props: {
       schedule,
       projectId: selectedProjectId as ProjectId,
       threadId: draft.threadId ? (draft.threadId as ThreadId) : null,
+      // Only an edited mode is sent, so a stale form keeps a mode changed elsewhere.
+      ...(draft.sendMode === (openedTask?.sendMode ?? "queue") ? {} : { sendMode: draft.sendMode }),
       workspaceStrategy,
       modelSelection,
       runtimeMode: draft.runtimeMode,
@@ -448,6 +466,7 @@ function TaskDetailForm(props: {
       });
     } else {
       setDraft(taskToDraft(result.value.task));
+      setOpenedTask(result.value.task);
     }
   };
 
@@ -603,6 +622,38 @@ function TaskDetailForm(props: {
                 />
                 <p className="text-sm text-muted-foreground">
                   <T>Runs before each scheduled run. The agent starts only if it exits 0.</T>
+                </p>
+              </div>
+            ) : null}
+            {offersSendMode ? (
+              <div className="space-y-2">
+                <Label htmlFor="scheduled-task-send-mode">
+                  {gt({ context: "how a scheduled task sends its prompt" })`Delivery`}
+                </Label>
+                <Select
+                  value={draft.sendMode}
+                  onValueChange={(value) =>
+                    setDraft((current) => ({
+                      ...current,
+                      sendMode: value as ScheduledTaskSendMode,
+                    }))
+                  }
+                >
+                  <SelectTrigger size="sm" id="scheduled-task-send-mode">
+                    <SelectValue>
+                      {messages(SCHEDULED_TASK_SEND_MODE_COPY[draft.sendMode].label)}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {SCHEDULED_TASK_SEND_MODES.map((mode) => (
+                      <SelectItem key={mode} value={mode}>
+                        {messages(SCHEDULED_TASK_SEND_MODE_COPY[mode].label)}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  {messages(SCHEDULED_TASK_SEND_MODE_COPY[draft.sendMode].description)}
                 </p>
               </div>
             ) : null}

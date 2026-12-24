@@ -26,6 +26,7 @@ export function automationTaskToDraft(task: ScheduledTask): AutomationDraft {
 
 export function automationScheduleFromDraft(
   draft: AutomationDraft,
+  sendWebhookSettings = false,
 ): ScheduledTaskUpsertSchedule | null {
   if (draft.githubPrOpened)
     return {
@@ -36,7 +37,7 @@ export function automationScheduleFromDraft(
         })),
       },
     };
-  const schedule = scheduleFromDraft(draft);
+  const schedule = scheduleFromDraft(draft, undefined, sendWebhookSettings);
   return schedule?.type === "webhook" ? { ...schedule, github: null } : schedule;
 }
 
